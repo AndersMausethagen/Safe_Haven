@@ -13,8 +13,10 @@ MonoBehaviour:
   m_Name: LootEpic
   m_EditorClassIdentifier: Assembly-CSharp::SoundDefinition
   displayName: Loot Epic
+  caption: 
   clips:
   - {fileID: 8300000, guid: cb6c2df86a51ed642839c1ff16b0f8de, type: 3}
+  - {fileID: 8300000, guid: b4eb761788bfc9945b3b5e9225358b01, type: 3}
   channel: 2
   volume: 0.95
   volumeVariation: 0
@@ -25,3 +27,4 @@ MonoBehaviour:
   maxAtOnce: 4
   minimumGap: 0.03
   priority: 1
+  takesTheMix: 0

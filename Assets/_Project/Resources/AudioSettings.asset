@@ -95,6 +95,29 @@ MonoBehaviour:
   questStarted: {fileID: 11400000, guid: 53fe372285257d84faf9ea69968a9b0f, type: 2}
   questCompleted: {fileID: 11400000, guid: c08cfff61a51d7442a93c4dae8255955, type: 2}
   crafted: {fileID: 11400000, guid: 267e4afb23133494087d8d9ce98fe7e4, type: 2}
+  craftedAt:
+  - station: 3
+    sound: {fileID: 11400000, guid: 6dc9da1183f1f2340ad31230072617fd, type: 2}
+  - station: 7
+    sound: {fileID: 11400000, guid: 34dfc00114f0eb54fa4369e0d5903db1, type: 2}
+  - station: 1
+    sound: {fileID: 11400000, guid: 34dfc00114f0eb54fa4369e0d5903db1, type: 2}
+  - station: 13
+    sound: {fileID: 11400000, guid: 34dfc00114f0eb54fa4369e0d5903db1, type: 2}
+  - station: 5
+    sound: {fileID: 11400000, guid: fda4dfc2109a78040bced2a56341a6de, type: 2}
+  - station: 10
+    sound: {fileID: 11400000, guid: fda4dfc2109a78040bced2a56341a6de, type: 2}
+  - station: 4
+    sound: {fileID: 11400000, guid: 92c3d2e93c9e3d44fa1b0a0e5a421ddc, type: 2}
+  - station: 6
+    sound: {fileID: 11400000, guid: 3236e929c2345404b85c1b861dd2d8ba, type: 2}
+  - station: 9
+    sound: {fileID: 11400000, guid: 3236e929c2345404b85c1b861dd2d8ba, type: 2}
+  - station: 0
+    sound: {fileID: 11400000, guid: 4a7b7ecaaccbb5545bd91a6b350d4bc3, type: 2}
+  - station: 8
+    sound: {fileID: 11400000, guid: 30c207577ec1b044f9f8c0a5de6188a1, type: 2}
   built: {fileID: 11400000, guid: 71d32d19fa2628e499bcf9ca9b6cbc57, type: 2}
   consumed: {fileID: 11400000, guid: ee31a77f3dbdcca43bcc610efc0a937e, type: 2}
   itemDropped: {fileID: 11400000, guid: 84687844a16074a4183e5e77ab7f4054, type: 2}
