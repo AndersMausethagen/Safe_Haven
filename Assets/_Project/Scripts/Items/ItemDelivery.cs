@@ -45,7 +45,9 @@ public static class ItemDelivery
         }
 
         int inBag = bag == null ? 0 : newFind ? bag.GiveMade(stack, cause) : bag.Container.AddStack(stack);
-        ItemContainer stash = toStash && GameSession.Stash != null ? GameSession.Stash.Items : null;
+        // At home only, decided here rather than by each caller (third co-op pass, 2026-11-29): six passed "true" as if always home, and
+        // a guest's refund, trade or reward went into the copy of the host's stash, which then sent it to the host as the guest's change.
+        ItemContainer stash = toStash && Place.AtHome && GameSession.Stash != null ? GameSession.Stash.Items : null;
         Delivery rest = Give(null, stack.WithCount(stack.Count - inBag), stash, dropAt != null ? dropAt : bag != null ? bag.transform : null);
         // A find the stash took is had as surely as one in the bag: a full bag at home made a request's 10 Iron Ore count 0 for a
         // collect quest (review 2026-11-27). What fell to the ground counts when picked up, as any drop does not: open.

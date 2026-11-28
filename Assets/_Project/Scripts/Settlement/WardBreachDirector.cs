@@ -480,6 +480,12 @@ public sealed class WardBreachDirector : MonoBehaviour
     private IDamageable Objective(MonsterAI ai, int index)
     {
         Vector3 from = ai.transform.position;
+        // Hurt where it stands (not one of the ward's few): it turns on whoever did it before anything else (review 2026-11-29).
+        if (!ReferenceEquals(ai.Target, ward) && ai.HurtLately(out IDamageable struck))
+        {
+            return struck;
+        }
+
         int atWard = AtTheWard(hunters.Count) - (ReferenceEquals(ai.Target, ward) ? 1 : 0);
         bool wardHasRoom = ward != null && atWard < WardBreachSettings.Current.MostAtTheWard;
         if (wardHasRoom && index % 2 == 0 && !HomeAssault.BreaksWalls(ai) && CanWalkTo(from, ward.transform.position))
@@ -545,7 +551,7 @@ public sealed class WardBreachDirector : MonoBehaviour
         {
             if (reward.Item != null && reward.Amount > 0 && player != null && player.TryGetComponent(out ItemInventory bag))
             {
-                ItemDelivery.Give(bag, new ItemStack(reward.Item, reward.Amount), newFind: true, toStash: true, player.transform, ArrivalCause.Rewarded);
+                ItemDelivery.Give(bag, new ItemStack(reward.Item, reward.Amount), newFind: true, toStash: Place.AtHome, player.transform, ArrivalCause.Rewarded);
             }
         }
 

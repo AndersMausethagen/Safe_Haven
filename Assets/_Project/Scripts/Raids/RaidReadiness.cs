@@ -150,7 +150,8 @@ public static class RaidReadiness
         for (int i = 0; i < bag.SlotCount; i++)
         {
             ItemStack stack = bag.GetSlot(i);
-            if (!stack.IsEmpty && !stack.Item.IsRaidModifier && !PackForRaid.IsKit(stack, inventory.Quick))
+            // A Portal Spark is spent going through: for the raid as much as a draught.
+            if (!stack.IsEmpty && !stack.Item.IsRaidModifier && !PackForRaid.IsKit(stack, inventory.Quick) && stack.Item != SettlementSettings.Current.PortalSpark)
             {
                 loose++;
             }

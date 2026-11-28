@@ -296,9 +296,28 @@ public sealed class ItemContainer
     }
 
     /// <summary>How many of the item would fit right now: room on its stacks and in empty unlocked slots, within the weight budget.</summary>
+    /// <summary>
+    /// A bag behind a torn backpack (ItemInventory.IsTorn, 2026-11-28): nothing new comes in (made or given, a stack from outside, a move
+    /// or transfer from another container), but what it holds moves about inside it and the gear worn goes back in (TakesBackFrom), so
+    /// swapping a weapon, putting the torch away or equipping from the bag keep working. Its slots stay open.
+    /// </summary>
+    public bool TakesNothingNew { get; private set; }
+
+    private ItemContainer takesBackFrom;
+    // The container a TransferTo is moving from, for the time of the move: its own and the gear's are no arrivals.
+    private ItemContainer arrivingFrom;
+
+    public void SetTakesNothingNew(bool refuses, ItemContainer takingBackFrom = null)
+    {
+        TakesNothingNew = refuses;
+        takesBackFrom = takingBackFrom;
+    }
+
+    private bool RefusesFrom(ItemContainer source) => TakesNothingNew && source != this && (source == null || source != takesBackFrom);
+
     public int SpaceFor(ItemDefinition item)
     {
-        if (item == null)
+        if (item == null || RefusesFrom(arrivingFrom))
         {
             return 0;
         }
@@ -347,6 +366,11 @@ public sealed class ItemContainer
         if (item != null && item.IsWaterMeasure)
         {
             return PourWater(amount);
+        }
+
+        if (RefusesFrom(arrivingFrom))
+        {
+            return 0;
         }
 
         amount = item != null ? Mathf.Min(amount, FitsByWeight(item)) : 0;
@@ -534,7 +558,7 @@ public sealed class ItemContainer
     /// <summary>AddStack, but only into slots first to first + count - 1.</summary>
     public int AddStackWithin(ItemStack stack, int first, int count)
     {
-        if (stack.IsEmpty)
+        if (stack.IsEmpty || (RefusesFrom(arrivingFrom) && !stack.Item.IsWaterMeasure))
         {
             return 0;
         }
@@ -579,7 +603,17 @@ public sealed class ItemContainer
             return 0;
         }
 
-        int moved = target.AddStackWithin(stack, first, count);
+        int moved;
+        target.arrivingFrom = this;
+        try
+        {
+            moved = target.AddStackWithin(stack, first, count);
+        }
+        finally
+        {
+            target.arrivingFrom = null;
+        }
+
         if (moved > 0)
         {
             RemoveAt(index, moved);
@@ -604,7 +638,7 @@ public sealed class ItemContainer
     public bool MoveTo(int from, ItemContainer target, int to)
     {
         if (target == null || (target == this && from == to) || !IsValid(from) || !target.IsValid(to) || slots[from].IsEmpty
-            || !target.IsUnlocked(to) || !target.CanHold(to, slots[from].Item))
+            || !target.IsUnlocked(to) || !target.CanHold(to, slots[from].Item) || target.RefusesFrom(this))
         {
             return false;
         }

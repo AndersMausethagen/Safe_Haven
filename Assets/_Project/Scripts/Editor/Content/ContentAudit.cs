@@ -89,6 +89,8 @@ public static class ContentAudit
     private static readonly string[] ItemNeither =
     {
         "ContentDatabase.items", "CompanionDefinition.arrow", "CompanionDefinition.weapon", "RaidDefinition.likelyItems", "TradeSettings.coin",
+        // The cheat menu's essences button (a playtest tool, not a source in the game).
+        "CheatSettings.essenceItems",
         "TraderDefinition.alsoBuys", "TraderDefinition.refuses", "TraderDefinition.wants", "RaidRumourDefinition.teaches",
         // Only shown in a resident's hand: the woodcutter's axe at a ring, the Farmer's water on the way back (nothing made or spent).
         "WorkerSettings.fellingTool", "FarmSettings.waterCarried",

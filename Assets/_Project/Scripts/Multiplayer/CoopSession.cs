@@ -637,6 +637,11 @@ public sealed class CoopSession : MonoBehaviour, IGameSystem
         {
             journeys[request.ClientNetworkId] = split >= 0 ? payload.Substring(split + 1) : "";
         }
+        else
+        {
+            // Theirs and ours: a version apart is the usual cause, and the log is where a tester's report shows it.
+            Note("Refused", $"{reason} (theirs {theirs}, ours {settings.ProtocolVersion})");
+        }
 
         response.CreatePlayerObject = response.Approved;
         response.Reason = reason;
@@ -773,9 +778,17 @@ public sealed class CoopSession : MonoBehaviour, IGameSystem
         haven.EndVisit(true);
     }
 
-    private void OnFriendArrived(NetworkPlayerAvatar friend) => GameMessages.Post($"{friend.DisplayName} is here.");
+    private void OnFriendArrived(NetworkPlayerAvatar friend)
+    {
+        GameMessages.Post($"{friend.DisplayName} is here.");
+        Note("FriendArrived", UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
+    }
 
-    private void OnFriendLeft(NetworkPlayerAvatar friend) => GameMessages.Post($"{friend.DisplayName} left.");
+    private void OnFriendLeft(NetworkPlayerAvatar friend)
+    {
+        GameMessages.Post($"{friend.DisplayName} left.");
+        Note("FriendLeft", UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
+    }
 
     private void SetState(CoopState next)
     {
@@ -792,8 +805,14 @@ public sealed class CoopSession : MonoBehaviour, IGameSystem
 
         // Online, the Escape menu still opens but the world keeps running.
         GamePause.FreezesTime = state == CoopState.Offline;
+        Note(state.ToString(), state == CoopState.Offline ? LastProblem ?? "" : "");
         StateChanged?.Invoke(state);
     }
+
+    // A row in the playtest log for each turn of a session (third co-op pass, 2026-11-29: none of the testers' logs said anything about
+    // co-op, so a session that went wrong couldn't be read back). Counts and reasons only, never a friend's name: the logs are sent in.
+    private void Note(string what, string detail) =>
+        PlaytestLogger.Note("Coop", what, network != null && network.IsServer ? network.ConnectedClientsIds.Count : 0, detail);
 
     private void OnDestroy()
     {

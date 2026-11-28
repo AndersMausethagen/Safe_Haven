@@ -642,7 +642,8 @@ public sealed class PlayerEquipment : MonoBehaviour, LeaseWatch.ILastingHold
     {
         ItemStack stack = gear.Get(slot);
         bool broken = stack.IsBroken;
-        if (broken && !wasBroken[(int)slot] && !restoring)
+        // A torn pack says what it means itself (BackpackCapacity: it holds what it holds, takes nothing new).
+        if (broken && !wasBroken[(int)slot] && !restoring && !stack.Item.IsBackpack)
         {
             GameMessages.Post($"{stack.Item.DisplayName} is broken and gives nothing until it is repaired.", MessageKind.Warning);
         }

@@ -310,6 +310,15 @@ public static class Cheats
             }
         }
 
+        // The life things and sparks, items now: the bag, then the stash at home, then the ground.
+        foreach (ItemDefinition item in CheatSettings.Current.EssenceItems)
+        {
+            if (item != null && player.TryGetComponent(out ItemInventory bag))
+            {
+                ItemDelivery.Give(bag, new ItemStack(item, amount), newFind: false, toStash: true, player.transform);
+            }
+        }
+
         return Did("Essences", $"{amount} of every essence, as far as they fit.");
     }
 

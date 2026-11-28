@@ -280,6 +280,15 @@ public static class HavenBuildings
         {
             SettlementSettings.WardLevel next = settings.WardLevels[level];
             var costs = new List<HavenCost>();
+            // Things first (Life Orbs: items since 2026-11-28), then essence.
+            foreach (ItemAmount cost in next.items)
+            {
+                if (cost.Item != null)
+                {
+                    costs.Add(new HavenCost(cost.Item.DisplayName, pool != null ? pool.Have(cost.Item) : 0, cost.Amount));
+                }
+            }
+
             foreach (ResourceAmount cost in next.cost)
             {
                 if (cost.Resource != null)

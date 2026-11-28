@@ -52,7 +52,8 @@ public static class PlayerUnstuck
 
         Transform body = player.transform;
         Vector3 from = body.position;
-        Vector3 to = WayOut(from, body.forward);
+        // Everything solid but the player's own body.
+        Vector3 to = WayOut(from, body.forward, Physics.DefaultRaycastLayers & ~(1 << player.gameObject.layer));
         player.Persistence.MoveTo(new PlayerPose(to, body.eulerAngles.y));
         nextAt = Time.unscaledTime + WaitSeconds;
         GameMessages.Post("You work yourself free.", MessageKind.Info);
@@ -62,23 +63,26 @@ public static class PlayerUnstuck
     }
 
     /// <summary>Where the player goes from <paramref name="from"/> facing <paramref name="facing"/>: walkable ground a step ahead, else
-    /// to a side or back, else a little up and ahead.</summary>
-    public static Vector3 WayOut(Vector3 from, Vector3 facing)
+    /// to a side or back, each only with nothing solid between (<paramref name="blockers"/>: no way through a wall, a gate or a door,
+    /// review 2026-11-29); else a little straight up.</summary>
+    public static Vector3 WayOut(Vector3 from, Vector3 facing, int blockers = Physics.DefaultRaycastLayers)
     {
         facing.y = 0f;
         facing = facing.sqrMagnitude > 0.01f ? facing.normalized : Vector3.forward;
         Vector3 across = Vector3.Cross(Vector3.up, facing);
+        Vector3 hip = Vector3.up * 1f;
         foreach (Vector2 step in Steps)
         {
             Vector3 wanted = from + facing * step.y + across * step.x;
             if (NavMesh.SamplePosition(wanted, out NavMeshHit hit, SampleReach, NavMesh.AllAreas) && hit.position.y - from.y < HighestStep
-                && (hit.position - from).sqrMagnitude > 0.25f)
+                && (hit.position - from).sqrMagnitude > 0.25f
+                && !Physics.Linecast(from + hip, hit.position + hip, blockers, QueryTriggerInteraction.Ignore))
             {
                 return hit.position + Vector3.up * 0.05f;
             }
         }
 
-        return from + facing * 1f + Vector3.up * 1f;
+        return from + Vector3.up * 0.6f;
     }
 
     // Points, not the player's own decimal commas: the log is a CSV.

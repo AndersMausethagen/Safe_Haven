@@ -149,7 +149,7 @@ public sealed partial class RaidPreparationWindow
     {
         if (leftPage == LeftPage.Ready && readyPage != null && readyPage.activeSelf && Time.unscaledTime >= nextReadyDraw)
         {
-            DrawReady();
+            DrawReady(false);
         }
     }
 
@@ -168,7 +168,9 @@ public sealed partial class RaidPreparationWindow
         leftTabs.SetBadge((int)LeftPage.Ready, serious);
     }
 
-    private void DrawReady()
+    // Whole on a Refresh (a click, the bag changed); each second only what runs down (effects' time, the stations' crafts): what the
+    // stations can make reads every known recipe against bag and stash, too much to do every second (review 2026-11-29).
+    private void DrawReady(bool whole = true)
     {
         nextReadyDraw = Time.unscaledTime + ReadyRedrawSeconds;
         UIStyle style = UIStyle.Current;
@@ -211,8 +213,13 @@ public sealed partial class RaidPreparationWindow
         effectsNone.gameObject.SetActive(shownEffects.Count == 0);
         effectsNone.text = "Nothing: no meal, tonic or blessing is at work on you.";
 
-        DrawMeals(style);
-        DrawMakes(style);
+        if (whole)
+        {
+            DrawMeals(style);
+            DrawMakes(style);
+        }
+
+        DrawStations(style);
     }
 
     private void DrawMeals(UIStyle style)
@@ -268,8 +275,6 @@ public sealed partial class RaidPreparationWindow
         shownMakes.Clear();
         GameObject player = plan.Player;
         QuickItems quick = inventory != null ? inventory.Quick : null;
-        var ready = new List<string>();
-        string underWay = null;
         foreach ((StationQueue queue, string at) in HavenStations())
         {
             foreach (RecipeDefinition recipe in StationCrafting.KnownRecipesFor(player, queue.Type, queue))
@@ -278,16 +283,6 @@ public sealed partial class RaidPreparationWindow
                 {
                     shownMakes.Add((recipe, queue, at, StationCrafting.QueueableCount(player, queue, recipe)));
                 }
-            }
-
-            if (queue.Output is ItemDefinition made && made.IsConsumable && queue.OutputAmount > 0)
-            {
-                ready.Add($"{made.DisplayName} ×{queue.OutputAmount}");
-            }
-
-            if (underWay == null && queue.Current != null && queue.Current.Output != null && queue.Current.Output.IsConsumable)
-            {
-                underWay = $"{queue.Current.DisplayName} at the {at}, {RaidStats.FormatTime(queue.CurrentRemaining)}";
             }
         }
 
@@ -320,6 +315,26 @@ public sealed partial class RaidPreparationWindow
 
         makesNone.gameObject.SetActive(shownMakes.Count == 0);
         makesNone.text = Place.AtHome ? "Nothing known to make for the road yet: the Cauldron brews draughts, the Kitchen cooks." : "Your stations are at home.";
+    }
+
+    // What is ready and under way at every station at home (a second Cauldron's draughts too, review 2026-11-29).
+    private void DrawStations(UIStyle style)
+    {
+        var ready = new List<string>();
+        string underWay = null;
+        foreach ((StationQueue queue, string at) in HavenStations(every: true))
+        {
+            if (ReadyThere(queue) is ItemDefinition made)
+            {
+                ready.Add($"{made.DisplayName} ×{queue.OutputAmount}");
+            }
+
+            if (underWay == null && queue.Current != null && queue.Current.Output != null && queue.Current.Output.IsConsumable)
+            {
+                underWay = $"{queue.Current.DisplayName} at the {at}, {RaidStats.FormatTime(queue.CurrentRemaining)}";
+            }
+        }
+
         var said = new List<string>();
         if (ready.Count > 0)
         {
@@ -335,10 +350,16 @@ public sealed partial class RaidPreparationWindow
         takeButton.gameObject.SetActive(ready.Count > 0);
     }
 
-    // Each kind of station standing at home, the one with the most room in its queue: where the road's things are made from here.
-    private static List<(StationQueue queue, string at)> HavenStations()
+    // Something to use up waiting in a station's output, or null.
+    private static ItemDefinition ReadyThere(StationQueue queue) =>
+        queue.Output is ItemDefinition made && made.IsConsumable && !made.IsEquippable && queue.OutputAmount > 0 ? made : null;
+
+    // Each kind of station standing at home, the one with the most room in its queue: where the road's things are made from here; with
+    // <paramref name="every"/>, all of them (what is ready is read from each).
+    private static List<(StationQueue queue, string at)> HavenStations(bool every = false)
     {
         var best = new Dictionary<CraftingStationType, CraftingStation>();
+        var all = new List<(StationQueue, string)>();
         if (Place.AtHome)
         {
             foreach (CraftingStation station in CraftingStation.Active)
@@ -348,11 +369,20 @@ public sealed partial class RaidPreparationWindow
                     continue;
                 }
 
-                if (!best.TryGetValue(station.Type, out CraftingStation had) || station.Queue.FreeQueueSlots > had.Queue.FreeQueueSlots)
+                if (every)
+                {
+                    all.Add((station.Queue, station.Type.DisplayName()));
+                }
+                else if (!best.TryGetValue(station.Type, out CraftingStation had) || station.Queue.FreeQueueSlots > had.Queue.FreeQueueSlots)
                 {
                     best[station.Type] = station;
                 }
             }
+        }
+
+        if (every)
+        {
+            return all;
         }
 
         var list = new List<(StationQueue, string)>();
@@ -411,15 +441,18 @@ public sealed partial class RaidPreparationWindow
     private void TakeReady()
     {
         int taken = 0;
-        foreach ((StationQueue queue, _) in HavenStations())
+        bool anyReady = false;
+        foreach ((StationQueue queue, _) in HavenStations(every: true))
         {
-            if (queue.Output is ItemDefinition made && made.IsConsumable)
+            if (ReadyThere(queue) != null)
             {
+                anyReady = true;
                 taken += StationCrafting.Collect(plan.Player, queue);
             }
         }
 
-        GameMessages.Post(taken > 0 ? $"{taken} taken from the stations into your bag." : "No room in your bag.", taken > 0 ? MessageKind.Info : MessageKind.Warning);
+        GameMessages.Post(taken > 0 ? $"{taken} taken from the stations into your bag." : anyReady ? "No room in your bag." : "Nothing is ready yet.",
+            taken > 0 ? MessageKind.Info : MessageKind.Warning);
         Refresh();
     }
 

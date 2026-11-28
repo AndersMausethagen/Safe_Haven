@@ -13,10 +13,13 @@ public sealed class CheatSettings : GameSettings<CheatSettings>
     [SerializeField] private List<RaidDefinition> raids = new List<RaidDefinition>();
     [SerializeField] private List<WeatherDefinition> weathers = new List<WeatherDefinition>();
     [SerializeField] private List<ResourceDefinition> essences = new List<ResourceDefinition>();
+    [Tooltip("Given with the essences (Life Motes, Life Orbs, Portal Sparks...: items since 2026-11-28), into the bag, then the stash.")]
+    [SerializeField] private List<ItemDefinition> essenceItems = new List<ItemDefinition>();
 
     public bool IsAvailable => Application.isEditor || Debug.isDebugBuild || inReleaseBuilds;
     public IReadOnlyList<MonsterDefinition> Creatures => creatures;
     public IReadOnlyList<RaidDefinition> Raids => raids;
     public IReadOnlyList<WeatherDefinition> Weathers => weathers;
     public IReadOnlyList<ResourceDefinition> Essences => essences;
+    public IReadOnlyList<ItemDefinition> EssenceItems => essenceItems;
 }

@@ -31,7 +31,7 @@ public sealed class WardBreachTests
             Assert.IsTrue(breach.ThreatensHome, breach.name);
             Assert.Greater(breach.LaneCount, 1, breach.name);
             Assert.Greater(breach.WaveCount, 1, breach.name);
-            Assert.IsNotEmpty(breach.Reward, breach.name);
+            Assert.Greater(breach.Reward.Count + breach.RewardItems.Count, 0, $"{breach.name} gives something (essence or things)");
             for (int wave = 0; wave < breach.WaveCount; wave++)
             {
                 Assert.IsNotEmpty(breach.Roster(wave), $"{breach.name} wave {wave}");

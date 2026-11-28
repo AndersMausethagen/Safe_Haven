@@ -191,9 +191,20 @@ public sealed class DurabilityTests
         ItemDefinition stone = Gear("stone thing");
         Assert.Greater(inventory.Container.Add(stone, 1), 0, "a whole bag takes things");
 
-        inventory.SetTorn(true);
+        var gear = new ItemContainer(4, 1);
+        var stash = new ItemContainer(4, 1);
+        gear.Add(stone, 1);
+        stash.Add(stone, 1);
+        inventory.SetTorn(true, gear);
         Assert.AreEqual(1, inventory.Container.Count(stone), "what it holds stays");
         Assert.AreEqual(0, inventory.Container.Add(stone, 1), "nothing new goes in");
+        Assert.AreEqual(0, stash.TransferTo(0, inventory.Container), "nor from the stash");
+        Assert.IsFalse(stash.MoveTo(0, inventory.Container, 5), "nor dragged in");
+
+        // The review of 2026-11-29: locking every slot stopped weapon swaps, the torch and equipping from the bag.
+        int at = FirstWith(inventory.Container, stone);
+        Assert.IsTrue(inventory.Container.MoveTo(at, inventory.Container, at == 3 ? 4 : 3), "it moves about inside the bag");
+        Assert.AreEqual(1, gear.TransferTo(0, inventory.Container), "the gear worn goes back in");
         Assert.AreEqual(1, inventory.Container.RemoveAt(FirstWith(inventory.Container, stone), 1), "it can still be taken out");
 
         inventory.SetTorn(false);

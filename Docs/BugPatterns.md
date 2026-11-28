@@ -490,3 +490,28 @@ The user: "a systematic bug hunt, the usual routine, fix the cause not the sympt
 **Bandwidth and work:** player poses once a second when nobody shares the place; a friend's body redressed only when its dress changes (`PlayerLookState.DressesLike`); the stash counted as it changes; carts marked by their cargo (`ISharedState`); other saved parts written out at most every 120 frames, and forgotten when a shared state is applied. Not changed: the settlement's JSON compare every 2 s (a version counter would need every write to go through `RecordChanging`, which isn't true yet).
 
 **Open:** the hand-written "host passes it on" in six parts (no bug today; a `CoopLink.Relay` would make it one); 143 raw `HavenVisit.IsVisiting` reads where `Place.InFriendsHaven`/`FollowingAHost` may be meant (one fixed: quest arrows on a followed raid); "Always allow" for a friend's build and stash rights; a join code (needs a public lobby and a real Steam app id); the stash race where a guest takes and puts back the same item before the host's answer.
+
+## Eleventh round (2026-11-29): co-op, third pass, and the review of the 11-28 batch
+
+The user: "carry on with co-op bug fixing too". Evidence first: the testers' playtest logs held **no co-op rows at all**, so a session
+that went wrong couldn't be read back. Then by pattern, as before.
+
+- **Co-op in the playtest log.** `CoopSession` writes a `Coop` row at every turn of a session (Hosting, Joining, Joined, Offline with its
+  reason), each refusal at the door (the reason, both versions: a version apart is the usual cause), and a friend arriving or leaving.
+  Counts and reasons only, never a friend's name: the logs are sent in.
+- **One rule for "the stash may take what the bag can't".** `ItemDelivery.Give(toStash: true)` was trusted to mean "at home", and six
+  callers passed it as if always home (demolition refunds, a cancelled craft, gear out of a retired slot, a request's reward, gear back
+  from a resident, a trade). A guest's copy of the host's stash took it and sent it to the host as the guest's change. Now the choke
+  point decides: the stash takes only `Place.AtHome`.
+- **Raw `HavenVisit.IsVisiting` reads (round 10's open item), the ones that also run on a followed raid:** read through, all meant
+  (cairns never in another's world, a guest's own Haven is kept aside during a visit so changes to it would be lost, the host's stations
+  and renown are counted in the host's game). Left as they are.
+- **The review of the 11-28 batch** found 8, all fixed: a torn backpack locked every bag slot and so stopped weapon swaps, the torch and
+  equipping from the bag (now `ItemContainer.TakesNothingNew`: only arrivals from outside are refused; moves inside and gear coming back
+  from the worn slots pass); weapon wear from bursts, falling trees and enchantments (now only Melee, Shot, Shield Bash); the Haven
+  window's ward cost without its Life Orbs; a creature hurt at a building walked to the ward (it turns on its attacker first now);
+  Unstuck through walls (a clear line now, the fallback straight up); two messages for a torn pack; the Ready page read one station of
+  each kind and recounted every recipe each second; the essence cheat lost the five that became items, and a carried Portal Spark
+  counted as "not for the raid".
+
+**Open:** the stash race (round 10), "Always allow", a join code, `CoopLink.Relay`: unchanged.

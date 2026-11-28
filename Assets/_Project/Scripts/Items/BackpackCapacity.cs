@@ -58,6 +58,7 @@ public sealed class BackpackCapacity : MonoBehaviour
 
         items.Container.RemoveWeightBonus(this);
         items.SetBonusSlots(0);
+        items.SetTorn(false);
         applied = null;
     }
 
@@ -87,7 +88,7 @@ public sealed class BackpackCapacity : MonoBehaviour
                               $"{DurabilitySettings.Current.RepairPlaces}. What it holds stays.", MessageKind.Warning);
         }
 
-        items.SetTorn(torn);
+        items.SetTorn(torn, equipment != null ? equipment.Gear.Slots : null);
         items.SetBonusSlots(slotBonus);
 
         if (best == applied)

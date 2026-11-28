@@ -79,7 +79,9 @@ public static class ArmourWear
     // Once a swing, however many it finds; a spell, a building or a wall wear nothing.
     private static void WearWeapon(Damageable victim, DamageInfo damage, DamageResult result)
     {
-        if (!result.Landed || victim.Category != TargetCategory.Creature || (damage.Technique & HitTechnique.Spell) != 0
+        // A swing, a shot or a bash: not a status's burst, a felled tree, a riposte enchantment or a skill's spell (review 2026-11-29).
+        if (!result.Landed || victim.Category != TargetCategory.Creature
+            || (damage.Technique & (HitTechnique.Melee | HitTechnique.Shot | HitTechnique.ShieldBash)) == 0
             || !Player.IsPlayer(damage.Source.gameObject) || !damage.Source.TryGetComponent(out PlayerEquipment equipment))
         {
             return;
