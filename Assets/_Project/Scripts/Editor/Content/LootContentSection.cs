@@ -163,7 +163,9 @@ public static class LootOverview
         foreach (string guid in AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/_Project/Prefabs", "Assets/_Project/Data" }))
         {
             string path = AssetDatabase.GUIDToAssetPath(guid);
-            if (!AssetDatabase.GetDependencies(path, true).Any(tablePaths.Contains))
+            // Direct dependencies only: a cache or a body names its table itself, and a nested prefab is scanned in its own right. The
+            // recursive walk went through every mesh and texture and took over three minutes (2026-11-28).
+            if (!AssetDatabase.GetDependencies(path, false).Any(tablePaths.Contains))
             {
                 continue;
             }
