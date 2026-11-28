@@ -91,6 +91,7 @@ public sealed class SavesScreen : MonoBehaviour
 
     private void OnDestroy()
     {
+        ForgetPictures();
         if (current == this)
         {
             current = null;
@@ -237,8 +238,26 @@ public sealed class SavesScreen : MonoBehaviour
     // Whether a row above has had its mark (the newest is listed first).
     private bool newestShown;
 
+    // The rows' save pictures, made from files: destroyed with the rows.
+    private readonly List<Sprite> pictures = new List<Sprite>();
+
+    private void ForgetPictures()
+    {
+        foreach (Sprite picture in pictures)
+        {
+            if (picture != null)
+            {
+                Destroy(picture.texture);
+                Destroy(picture);
+            }
+        }
+
+        pictures.Clear();
+    }
+
     private void Refresh()
     {
+        ForgetPictures();
         for (int i = content.childCount - 1; i >= 0; i--)
         {
             Transform child = content.GetChild(i);
@@ -280,16 +299,32 @@ public sealed class SavesScreen : MonoBehaviour
         bool playing = InGame && save.Slot == SaveGameService.CurrentSlot;
         int actions = InGame ? 4 : 3;
         float textRight = 36f + actions * (ActionWidth + 8f);
+        // The game as it was saved (SavePicture), 16:9 at the row's height; a save from before pictures shows a dark plate.
+        const float pictureWidth = (RowHeight - 12f) * 16f / 9f;
+        RectTransform frame = OptionsWidgets.Place(OptionsWidgets.Rect("Picture", row), new Vector2(0f, 0.5f), new Vector2(pictureWidth, RowHeight - 12f), new Vector2(8f, 0f));
+        Image plate = frame.gameObject.AddComponent<Image>();
+        plate.color = new Color(0f, 0f, 0f, 0.45f);
+        plate.raycastTarget = false;
+        Sprite shot = SavePicture.Load(SaveGameService.Storage.PicturePathFor(save.Slot));
+        if (shot != null)
+        {
+            pictures.Add(shot);
+            plate.sprite = shot;
+            plate.color = Color.white;
+            plate.preserveAspect = true;
+        }
+
+        float textLeft = pictureWidth + 22f;
         // The game being played, else the newest save (the list's first), says so: the one most likely wanted.
         string mark = playing ? "playing now" : newestShown ? "" : "latest";
         newestShown = true;
         TMP_Text name = OptionsWidgets.Text("Name", row, mark.Length > 0 ? $"{save.Name}  <size=70%><color={UIStyle.Current.AccentHex}>{mark}</color></size>" : save.Name, 26f, OptionsWidgets.Body);
-        OptionsWidgets.Stretch((RectTransform)name.transform, new Vector2(18f, 44f), new Vector2(-textRight, -8f));
+        OptionsWidgets.Stretch((RectTransform)name.transform, new Vector2(textLeft, 44f), new Vector2(-textRight, -8f));
         name.fontStyle = FontStyles.Bold;
         name.textWrappingMode = TextWrappingModes.NoWrap;
         name.overflowMode = TextOverflowModes.Truncate; // Not Ellipsis: the fonts have no "…" (TMP warned and truncated anyway), and the UI shows none.
         TMP_Text details = OptionsWidgets.Text("Details", row, save.Details, 19f, save.IsReadable ? OptionsWidgets.Muted : new Color(1f, 0.48f, 0.42f), TextAlignmentOptions.TopLeft);
-        OptionsWidgets.Stretch((RectTransform)details.transform, new Vector2(18f, 10f), new Vector2(-textRight, -54f));
+        OptionsWidgets.Stretch((RectTransform)details.transform, new Vector2(textLeft, 10f), new Vector2(-textRight, -54f));
         details.textWrappingMode = TextWrappingModes.NoWrap;
         details.overflowMode = TextOverflowModes.Truncate; // Not Ellipsis: the fonts have no "…" (TMP warned and truncated anyway), and the UI shows none.
 

@@ -333,6 +333,7 @@ public static class SaveGameService
             Storage.Write(slot, data);
             CurrentSlot = slot;
             CurrentName = name;
+            SavePicture.Take(Storage.PicturePathFor(slot));
             return true;
         }
         catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException)

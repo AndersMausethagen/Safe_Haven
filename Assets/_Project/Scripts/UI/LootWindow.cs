@@ -35,6 +35,8 @@ public sealed class LootWindow : MonoBehaviour
     {
         private readonly LootWindow owner;
         private readonly List<ItemSlotView> views = new List<ItemSlotView>();
+        // Each slot's gear score against what is worn there (the UX pass of 2026-11-28): "+12" green, "-5" red, nothing for non-gear.
+        private readonly List<TMP_Text> compares = new List<TMP_Text>();
 
         public Grid(LootWindow owner, RectTransform root)
         {
@@ -56,6 +58,7 @@ public sealed class LootWindow : MonoBehaviour
             }
 
             views.Clear();
+            compares.Clear();
             Root.GetComponent<GridLayoutGroup>().constraintCount = Mathf.Min(MostColumns, container.Columns);
             for (int i = 0; i < container.SlotCount; i++)
             {
@@ -64,6 +67,11 @@ public sealed class LootWindow : MonoBehaviour
                 view.Bind(this, i);
                 views.Add(view);
                 view.Show(container.GetSlot(i), false);
+                TMP_Text compare = Label("Compare", view.transform, 3f, 2f, Cell - 6f, 16f, 13f, UIStyle.Current.Good, TextAlignmentOptions.TopLeft);
+                compare.fontStyle = FontStyles.Bold;
+                compare.raycastTarget = false;
+                compares.Add(compare);
+                owner.ShowCompare(compare, container.GetSlot(i));
                 // Only what it holds: an empty slot at opening isn't shown (taking leaves its slot, so nothing jumps).
                 view.gameObject.SetActive(!container.GetSlot(i).IsEmpty);
             }
@@ -98,6 +106,7 @@ public sealed class LootWindow : MonoBehaviour
             if (index >= 0 && index < views.Count)
             {
                 views[index].Show(Container.GetSlot(index), false);
+                owner.ShowCompare(compares[index], Container.GetSlot(index));
             }
         }
 
@@ -439,6 +448,37 @@ public sealed class LootWindow : MonoBehaviour
         }
     }
 
+    // A piece of gear's score against what the looter wears in its place (an empty place counts as nothing worn).
+    private void ShowCompare(TMP_Text label, ItemStack stack)
+    {
+        PlayerEquipment equipment = looter != null ? looter.GetComponent<PlayerEquipment>() : null;
+        if (stack.IsEmpty || !stack.Item.IsEquippable || equipment == null || !GearSlots.TryFindSlot(stack.Item, equipment.Gear.Slots, out GearSlot slot))
+        {
+            label.text = "";
+            return;
+        }
+
+        ItemStack worn = equipment.Gear.Get(slot);
+        int delta = GearScore.Of(stack) - (worn.IsEmpty ? 0 : GearScore.Of(worn));
+        UIStyle style = UIStyle.Current;
+        label.text = delta > 0 ? $"+{delta}" : delta < 0 ? delta.ToString() : "=";
+        label.color = delta > 0 ? style.Good : delta < 0 ? style.Warning : style.Muted;
+    }
+
+    // Gear: what wearing it in place of what is worn changes (GearCompare), under the tooltip's words.
+    private string CompareWithWorn(ItemStack stack)
+    {
+        PlayerEquipment equipment = looter != null ? looter.GetComponent<PlayerEquipment>() : null;
+        if (stack.IsEmpty || !stack.Item.IsEquippable || equipment == null || !GearSlots.TryFindSlot(stack.Item, equipment.Gear.Slots, out GearSlot slot))
+        {
+            return "";
+        }
+
+        ItemStack worn = equipment.Gear.Get(slot);
+        List<string> lines = GearCompare.Lines(stack, worn, UIStyle.Current.Good, UIStyle.Current.Warning);
+        return lines.Count > 0 ? $"\n<size=90%>{(worn.IsEmpty ? "Nothing worn there" : $"Against your {worn.DisplayName}")}:\n{string.Join("\n", lines)}</size>" : "";
+    }
+
     private void Describe(ItemStack stack)
     {
         if (stack.IsEmpty)
@@ -447,7 +487,7 @@ public sealed class LootWindow : MonoBehaviour
         }
         else
         {
-            tooltip.Show(stack, InputDevices.UsingGamepad ? "Press to take it." : "Click to take it.");
+            tooltip.Show(stack, (InputDevices.UsingGamepad ? "Press to take it." : "Click to take it.") + CompareWithWorn(stack));
         }
     }
 

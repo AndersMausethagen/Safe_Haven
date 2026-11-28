@@ -26,6 +26,9 @@ public sealed class SaveStorage
 
     public string PathFor(string slot) => Path.Combine(Directory, slot + Extension);
 
+    /// <summary>The save's small picture (SavePicture), beside it.</summary>
+    public string PicturePathFor(string slot) => Path.Combine(Directory, slot + ".jpg");
+
     public bool Exists(string slot) => File.Exists(PathFor(slot)) || File.Exists(BackupPathFor(slot));
 
     /// <summary>Every save in the folder, by slot. A save that only has its backup left still counts.</summary>
@@ -112,6 +115,7 @@ public sealed class SaveStorage
     {
         File.Delete(PathFor(slot));
         File.Delete(BackupPathFor(slot));
+        File.Delete(PicturePathFor(slot));
     }
 
     private string BackupPathFor(string slot) => Path.Combine(Directory, slot + BackupExtension);

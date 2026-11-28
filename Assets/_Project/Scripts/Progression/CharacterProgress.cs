@@ -15,6 +15,10 @@ public sealed class CharacterProgress
     private readonly HashSet<string> perks = new HashSet<string>();
     private readonly Dictionary<string, int> skillRanks = new Dictionary<string, int>();
     private readonly HashSet<string> crafted = new HashSet<string>();
+    // Recipes the player has looked at (a station's list, "New" until then: the UX pass of 2026-11-28), and whether the list is kept yet:
+    // a save from before it marks what was known then as seen, so only what is learned after is new.
+    private readonly HashSet<string> seenRecipes = new HashSet<string>();
+    private bool seenRecipesKept;
     private readonly HashSet<string> stones = new HashSet<string>();
     // An ability's altar choices (SkillOption), by "skill id#rank" -> option id; and how often each ability has been cast.
     private readonly Dictionary<string, string> skillChoices = new Dictionary<string, string>();
@@ -659,6 +663,49 @@ public sealed class CharacterProgress
                 setOut[entry.Key] = entry.Value;
             }
         }
+    }
+
+    /// <summary>Recipes looked at in a station's list.</summary>
+    public IEnumerable<string> SeenRecipes => seenRecipes;
+
+    /// <summary>False until the seen list is first kept (a new game, or a save from before it).</summary>
+    public bool SeenRecipesKept => seenRecipesKept;
+
+    /// <summary>True when <paramref name="id"/> was learned and not yet looked at: its row says "New".</summary>
+    public bool IsNewRecipe(string id) => seenRecipesKept && !string.IsNullOrEmpty(id) && !seenRecipes.Contains(id);
+
+    public void SeeRecipe(string id)
+    {
+        if (!string.IsNullOrEmpty(id))
+        {
+            seenRecipes.Add(id);
+        }
+    }
+
+    /// <summary>The first time the list is kept: everything known now counts as seen, so a save from before it isn't all "New".</summary>
+    public void StartKeepingSeenRecipes(IEnumerable<string> knownNow)
+    {
+        if (seenRecipesKept)
+        {
+            return;
+        }
+
+        seenRecipesKept = true;
+        foreach (string id in knownNow)
+        {
+            SeeRecipe(id);
+        }
+    }
+
+    public void RestoreSeenRecipes(IEnumerable<string> saved, bool kept)
+    {
+        seenRecipes.Clear();
+        foreach (string id in saved ?? new string[0])
+        {
+            SeeRecipe(id);
+        }
+
+        seenRecipesKept = kept;
     }
 
     /// <summary>The kit saved in this place (0 to Loadouts.Count - 1), or null.</summary>

@@ -579,8 +579,20 @@ public sealed class OptionsScreen : MonoBehaviour
             lines.Add($"<color={UIStyle.Current.MutedHex}>Default: {focused.Default}</color>");
         }
 
+        // What it costs to run (OptionCosts): the settings to lower first when the game runs slowly.
+        if (OptionCosts.TryGet(focused.Option, out OptionCosts.Level cost, out string costNote))
+        {
+            UIStyle style = UIStyle.Current;
+            string tone = cost == OptionCosts.Level.High ? style.DangerHex : cost == OptionCosts.Level.Medium ? UIStyle.Hex(style.Warning) : UIStyle.Hex(style.Good);
+            lines.Add($"Performance cost: <color={tone}><b>{OptionCosts.Name(cost)}</b></color>");
+        }
+
         detailValue.text = string.Join("\n", lines);
         detailHelp.text = focused.Help ?? "";
+        if (OptionCosts.TryGet(focused.Option, out _, out string note) && !string.IsNullOrEmpty(note))
+        {
+            detailHelp.text += $"\n<color={UIStyle.Current.MutedHex}>{note}</color>";
+        }
         if (resetRow != null)
         {
             bool reset = focused.Reset != null && !string.IsNullOrEmpty(focused.Default) && now != focused.Default;
@@ -1020,10 +1032,15 @@ public sealed class OptionsScreen : MonoBehaviour
         OptionsWidgets.Place((RectTransform)button.transform, anchor, new Vector2(KeyColumn, 42f), position);
         button.interactable = InputRebinds.HasBinding(row, scheme);
         button.gameObject.AddComponent<OptionsHover>().Entered = () => Focus(focus);
-        void Refresh() => label.text = InputRebinds.Describe(row, scheme);
+        void Refresh() => label.text = scheme == GameInput.KeyboardMouse ? Keycap(InputRebinds.Describe(row, scheme)) : InputRebinds.Describe(row, scheme);
         Refresh();
         return Refresh;
     }
+
+    // A key's name drawn as a key (the UX pass of 2026-11-28: the Controls tab was words in buttons): a light cap behind it, bold.
+    // The pad column already shows the buttons' own glyphs (ControllerGlyphs); an unbound "–" stays plain.
+    private static string Keycap(string key) =>
+        string.IsNullOrEmpty(key) || key == "–" || ControllerGlyphs.IsGlyph(key) ? key : $"<mark=#FFFFFF26 padding=\"9,9,3,3\"><b>{key}</b></mark>";
 
     // Reset puts the tab's defaults in the draft, to be saved like any change. The keys are the exception: they go back at once.
     private void ResetTab()

@@ -360,6 +360,9 @@ public sealed class ProgressSaveData
     public List<AmountSaveData> setOut = new List<AmountSaveData>();
     /// <summary>The kits saved on the planner's "Your kit" page. Missing in older saves.</summary>
     public List<LoadoutSaveData> loadouts = new List<LoadoutSaveData>();
+    /// <summary>Recipes looked at (no longer "New"), and whether that list is kept yet. Missing in older saves.</summary>
+    public List<string> seenRecipes = new List<string>();
+    public bool seenRecipesKept;
     /// <summary>Raids fallen in (Damage Taken › Grows With Falls). Missing in older saves.</summary>
     public int falls;
     /// <summary>The death rules (DeathRules as a number). Missing in older saves: Normal, the default.</summary>

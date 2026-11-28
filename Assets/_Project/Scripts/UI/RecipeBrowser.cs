@@ -263,6 +263,13 @@ public sealed partial class RecipeBrowser : MonoBehaviour
             selected = first != null || shown.Count == 0 ? first : shown[0];
         }
 
+        // "New" on what was learned since it was last looked at; the one shown in the detail pane is looked at.
+        CharacterProgress progress = GameSession.Progress;
+        if (progress != null && !progress.SeenRecipesKept && Player.Current != null && Player.Current.TryGetComponent(out PlayerCrafting crafting))
+        {
+            progress.StartKeepingSeenRecipes(System.Linq.Enumerable.Select(crafting.KnownRecipes, known => known.Id));
+        }
+
         while (rows.Count < shown.Count)
         {
             RecipeRowView row = Instantiate(rowPrefab, list);
@@ -285,7 +292,13 @@ public sealed partial class RecipeBrowser : MonoBehaviour
                 rows[i].name = recipe.DisplayName;
                 rows[i].Show(recipe, count, problem, recipe == selected, away || materials, away ? 0 : maker.Waiting(recipe));
                 rows[i].ShowFavourite(IsFavourite(recipe));
+                rows[i].ShowNew(progress != null && recipe != selected && progress.IsNewRecipe(recipe.Id));
             }
+        }
+
+        if (progress != null && selected != null)
+        {
+            progress.SeeRecipe(selected.Id);
         }
 
         emptyLabel.gameObject.SetActive(shown.Count == 0);

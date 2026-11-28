@@ -313,10 +313,19 @@ public sealed partial class RaidPreparationWindow
                 Color rim = stack.Item.Rarity > ItemRarity.Common ? Rarity.ColorOf(stack.Item.Rarity) : HearthKit.Faded(style.Accent, 0.5f);
                 AddChoice(stack.Item.Icon, stack.DisplayName, null, rim, badge,
                     () => PutOn(equipment, from, index, listed, slot),
-                    () => tooltip.Show(stack, $"From your {where.ToLowerInvariant()}. {(delta > 0 ? $"Gear score +{delta}." : delta < 0 ? $"Gear score {delta}." : "Same gear score.")}"),
+                    () => tooltip.Show(stack, $"From your {where.ToLowerInvariant()}. {(delta > 0 ? $"Gear score +{delta}." : delta < 0 ? $"Gear score {delta}." : "Same gear score.")}"
+                        + CompareLines(listed, worn)),
                     delta > 0 ? style.Good : delta < 0 ? style.Warning : style.Muted);
             }
         }
+    }
+
+    // What wearing it instead changes, a line a stat (GearCompare), under the tooltip's own words.
+    private static string CompareLines(ItemStack candidate, ItemStack worn)
+    {
+        UIStyle style = UIStyle.Current;
+        List<string> lines = GearCompare.Lines(candidate, worn, style.Good, style.Warning);
+        return lines.Count > 0 ? $"\n<size=90%>{(worn.IsEmpty ? "Putting it on" : $"In place of {worn.DisplayName}")}:\n{string.Join("\n", lines)}</size>" : "";
     }
 
     // Puts on the piece listed, if it is still where it was listed (the stash can change under an open picker: a co-op snapshot,

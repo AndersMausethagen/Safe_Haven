@@ -104,6 +104,31 @@ public sealed class RecipeRowView : MonoBehaviour, IPointerClickHandler, IPointe
         return parts.Length == 0 ? problem : parts.Length == 1 ? $"Missing {parts[0]}" : $"Missing {parts[0]} +{parts.Length - 1}";
     }
 
+    private TMP_Text newSeal;
+
+    /// <summary>A small "NEW" by its name while it hasn't been looked at (CharacterProgress.IsNewRecipe).</summary>
+    public void ShowNew(bool isNew)
+    {
+        if (newSeal == null && isNew)
+        {
+            UIStyle style = UIStyle.Current;
+            newSeal = CodeUI.Label("New", nameLabel.transform, 0f, 0f, 60f, 18f, 12f, style.AccentBright, TextAlignmentOptions.TopRight);
+            var rect = newSeal.rectTransform;
+            rect.anchorMin = rect.anchorMax = new Vector2(1f, 1f);
+            rect.pivot = new Vector2(1f, 1f);
+            rect.anchoredPosition = new Vector2(-4f, 0f);
+            newSeal.text = "NEW";
+            newSeal.fontStyle = FontStyles.Bold;
+            newSeal.characterSpacing = 6f;
+            newSeal.raycastTarget = false;
+        }
+
+        if (newSeal != null)
+        {
+            newSeal.gameObject.SetActive(isNew);
+        }
+    }
+
     public void Show(RecipeDefinition recipe, int count, string problem, bool selected, bool muted, int waiting)
     {
         Recipe = recipe;

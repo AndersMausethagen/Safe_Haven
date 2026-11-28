@@ -1073,6 +1073,8 @@ public static class SaveMapper
         {
             into.setOut.Add(new AmountSaveData { id = kit.Key, amount = kit.Value });
         }
+        into.seenRecipes.AddRange(progress.SeenRecipes);
+        into.seenRecipesKept = progress.SeenRecipesKept;
         for (int i = 0; i < Loadouts.Count; i++)
         {
             SavedLoadout loadout = progress.GetLoadout(i);
@@ -1272,6 +1274,7 @@ public static class SaveMapper
         }
 
         progress.SetOutKit(setOut);
+        progress.RestoreSeenRecipes(saved.seenRecipes, saved.seenRecipesKept);
         foreach (LoadoutSaveData kit in saved.loadouts ?? new List<LoadoutSaveData>())
         {
             if (kit == null || kit.index < 0 || kit.index >= Loadouts.Count)
