@@ -155,42 +155,41 @@ MonoBehaviour:
     lines:
     - That great rotten thing in the hollow. We killed it, you and me. How does a person forget a thing like that?
   allBackLine: That's the last of it, I think. Every raid, every road, you. Whatever the forest took, it didn't get to keep it.
-  portalRepairCost:
-  - resource: {fileID: 11400000, guid: a86ac9a152512464ab08e0446c161e61, type: 2}
+  portalRepairCost: []
+  portalRepairItems:
+  - item: {fileID: 11400000, guid: fafdd4b691e7ccb44a5c8296b12cb7df, type: 2}
     amount: 3
-  portalSpark: {fileID: 11400000, guid: 7c3265a359bc4024c824268926942039, type: 2}
+  portalSpark: {fileID: 11400000, guid: 73f96929e53680e4da0fddb189d025cb, type: 2}
   secondsPerSpark: 180
   maxSparksPerRaid: 2
   portalLevels:
   - title: Steadied
     description: 'A second safe pocket: what you put there comes home even from a lost raid.'
-    cost:
-    - resource: {fileID: 11400000, guid: a86ac9a152512464ab08e0446c161e61, type: 2}
-      amount: 4
+    cost: []
     items:
     - item: {fileID: 11400000, guid: 8cf878eb4a61eb943917a1f9421bb40a, type: 2}
       amount: 4
     - item: {fileID: 11400000, guid: 59d371b7b63e8e24bb946051d808bc9b, type: 2}
       amount: 4
+    - item: {fileID: 11400000, guid: fafdd4b691e7ccb44a5c8296b12cb7df, type: 2}
+      amount: 4
     extraPocketSlots: 1
     extractionCut: 0
   - title: Bound
     description: 'Iron ties in the stones: every way home opens 20% faster.'
-    cost:
-    - resource: {fileID: 11400000, guid: a86ac9a152512464ab08e0446c161e61, type: 2}
-      amount: 6
+    cost: []
     items:
     - item: {fileID: 11400000, guid: f243c15300698e044a98d785099354c6, type: 2}
       amount: 4
     - item: {fileID: 11400000, guid: 3b6626518ea9eb040b7d45591fac015b, type: 2}
       amount: 4
+    - item: {fileID: 11400000, guid: fafdd4b691e7ccb44a5c8296b12cb7df, type: 2}
+      amount: 6
     extraPocketSlots: 0
     extractionCut: 0.2
   - title: Moonlit
     description: A third safe pocket, and the way home opens faster again.
     cost:
-    - resource: {fileID: 11400000, guid: a86ac9a152512464ab08e0446c161e61, type: 2}
-      amount: 8
     - resource: {fileID: 11400000, guid: e991fd5ccf0ce314cafafff8badfe173, type: 2}
       amount: 10
     items:
@@ -198,6 +197,8 @@ MonoBehaviour:
       amount: 4
     - item: {fileID: 11400000, guid: 03656529f70038c47baa4a9103025a81, type: 2}
       amount: 2
+    - item: {fileID: 11400000, guid: fafdd4b691e7ccb44a5c8296b12cb7df, type: 2}
+      amount: 8
     extraPocketSlots: 1
     extractionCut: 0.2
   baseWardRadius: 16
@@ -205,6 +206,7 @@ MonoBehaviour:
   - cost:
     - resource: {fileID: 11400000, guid: e991fd5ccf0ce314cafafff8badfe173, type: 2}
       amount: 6
+    items: []
     extraRadius: 6
     raidSeconds: 90
     opens: Opens tier II raids.
@@ -217,7 +219,8 @@ MonoBehaviour:
   - cost:
     - resource: {fileID: 11400000, guid: e991fd5ccf0ce314cafafff8badfe173, type: 2}
       amount: 12
-    - resource: {fileID: 11400000, guid: a86ac9a152512464ab08e0446c161e61, type: 2}
+    items:
+    - item: {fileID: 11400000, guid: fafdd4b691e7ccb44a5c8296b12cb7df, type: 2}
       amount: 4
     extraRadius: 6
     raidSeconds: 90
@@ -232,7 +235,8 @@ MonoBehaviour:
   - cost:
     - resource: {fileID: 11400000, guid: e991fd5ccf0ce314cafafff8badfe173, type: 2}
       amount: 20
-    - resource: {fileID: 11400000, guid: a86ac9a152512464ab08e0446c161e61, type: 2}
+    items:
+    - item: {fileID: 11400000, guid: fafdd4b691e7ccb44a5c8296b12cb7df, type: 2}
       amount: 6
     extraRadius: 6
     raidSeconds: 90
@@ -246,7 +250,8 @@ MonoBehaviour:
   - cost:
     - resource: {fileID: 11400000, guid: e991fd5ccf0ce314cafafff8badfe173, type: 2}
       amount: 32
-    - resource: {fileID: 11400000, guid: a86ac9a152512464ab08e0446c161e61, type: 2}
+    items:
+    - item: {fileID: 11400000, guid: fafdd4b691e7ccb44a5c8296b12cb7df, type: 2}
       amount: 10
     extraRadius: 6
     raidSeconds: 90

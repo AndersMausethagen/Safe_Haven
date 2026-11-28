@@ -540,7 +540,17 @@ public sealed class WardBreachDirector : MonoBehaviour
             pool.Add(reward.Resource, reward.Amount);
         }
 
-        string rewards = breach.Reward.Count > 0 ? $" Reward: {AmountText.Describe(breach.Reward)}." : "";
+        // Things (Life Orbs) as every reward arrives: the bag, then the stash, then the ground (ItemDelivery).
+        foreach (ItemAmount reward in breach.RewardItems)
+        {
+            if (reward.Item != null && reward.Amount > 0 && player != null && player.TryGetComponent(out ItemInventory bag))
+            {
+                ItemDelivery.Give(bag, new ItemStack(reward.Item, reward.Amount), newFind: true, toStash: true, player.transform, ArrivalCause.Rewarded);
+            }
+        }
+
+        string given = AmountText.Describe(breach.RewardItems) + (breach.RewardItems.Count > 0 && breach.Reward.Count > 0 ? ", " : "") + AmountText.Describe(breach.Reward);
+        string rewards = given.Length > 0 ? $" Reward: {given}." : "";
         // What holding it off has taught the defences (8.7): the upgrades that waited for this many breaches won.
         PlayerCrafting crafting = player != null ? player.GetComponent<PlayerCrafting>() : null;
         List<string> opened = crafting != null ? BuildingUnlocks.OpenedByBreaches(GameSession.Here.BreachesWon, crafting.Buildings) : new List<string>();

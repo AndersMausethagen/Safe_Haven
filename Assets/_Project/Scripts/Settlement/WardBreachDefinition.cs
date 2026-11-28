@@ -67,6 +67,8 @@ public sealed class WardBreachDefinition : ScriptableObject
 
     [Header("Reward")]
     [SerializeField] private List<ResourceAmount> reward = new List<ResourceAmount>();
+    [Tooltip("Things given as well (Life Orbs: items since 2026-11-28).")]
+    [SerializeField] private List<ItemAmount> rewardItems = new List<ItemAmount>();
     [Tooltip("Raised when the breach is won, for quests.")]
     [SerializeField, RaisedByGame] private GameEventDefinition wonEvent;
 
@@ -87,6 +89,7 @@ public sealed class WardBreachDefinition : ScriptableObject
     public float EnemyHealthMultiplier => enemyHealthMultiplier;
     public float EnemyPowerMultiplier => enemyPowerMultiplier;
     public IReadOnlyList<ResourceAmount> Reward => reward;
+    public IReadOnlyList<ItemAmount> RewardItems => rewardItems;
     public GameEventDefinition WonEvent => wonEvent;
 
     /// <summary>Everyone who comes in a wave (from 0), in the order they arrive, with every group counted.</summary>

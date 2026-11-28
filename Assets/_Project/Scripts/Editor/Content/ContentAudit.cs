@@ -50,11 +50,15 @@ public static class ContentAudit
         "HomecomingSettings.visits[].item",
         // What a happening out in the Haven's land leaves to take, once in its span (HavenHappenings: the swarm's honeycomb).
         "HavenHappenings.happenings[].item",
+        // What holding off a breach gives (Life Orbs: items since 2026-11-28).
+        "WardBreachDefinition.rewardItems[].item",
     };
 
     private static readonly string[] ItemUses =
     {
         "RecipeDefinition.itemCost", "BuildingDefinition.constructionItems", "BuildingDefinition.upgrades[].cost",
+        // Waking and raising the portal, and a raid's extra time (Life Orbs and Portal Sparks: items since 2026-11-28).
+        "SettlementSettings.portalRepairItems", "SettlementSettings.wardLevels", "SettlementSettings.portalSpark",
         "RaidEventDefinition.choices[].cost", "HavenRequestDefinition.wanted", "SettlementSettings.portalLevels", "TraderDefinition.asks[].wanted",
         "QuestDefinition.objectives", "FishingSettings.bait", "LanternDefinition.refill", "JobDefinition.workTool", "TerritorySettings.pactRune",
         // Raising an outpost (Outposts).

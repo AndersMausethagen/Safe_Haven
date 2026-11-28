@@ -43,8 +43,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: a05ec5c068d801f4ca366a23e00a7460, type: 2}
   - {fileID: 11400000, guid: 6a6c76b4e635d9e48be91d875f758c4a, type: 2}
   - {fileID: 11400000, guid: fcf0552d231ec8b40a3de2796f1bc4c3, type: 2}
+  - {fileID: 11400000, guid: fafdd4b691e7ccb44a5c8296b12cb7df, type: 2}
   likelyResources:
-  - {fileID: 11400000, guid: a86ac9a152512464ab08e0446c161e61, type: 2}
   - {fileID: 11400000, guid: c0e409a7cd38400498ff1c7037737b96, type: 2}
   regionalLoot: {fileID: 11400000, guid: 89ed79d7f74c8a0418f6d179f7291dd1, type: 2}
   eliteLoot: {fileID: 11400000, guid: 0a66653fb034ad84989592eb5e75a272, type: 2}

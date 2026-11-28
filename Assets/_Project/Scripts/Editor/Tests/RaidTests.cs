@@ -85,13 +85,13 @@ public sealed class RaidTests
     [Test]
     public void SparkCost_IsOnePortalSparkPerSpark()
     {
-        ResourceDefinition spark = SettlementSettings.Current.PortalSpark;
-        Assert.IsNotNull(spark, "Resources/SettlementSettings needs its Portal Spark resource.");
+        ItemDefinition spark = SettlementSettings.Current.PortalSpark;
+        Assert.IsNotNull(spark, "Resources/SettlementSettings needs its Portal Spark item.");
 
-        List<ResourceAmount> cost = RaidLauncher.SparkCost(2);
+        List<ItemAmount> cost = RaidLauncher.SparkCost(2);
 
         Assert.AreEqual(1, cost.Count);
-        Assert.AreEqual(spark, cost[0].Resource);
+        Assert.AreEqual(spark, cost[0].Item);
         Assert.AreEqual(2, cost[0].Amount);
         Assert.IsEmpty(RaidLauncher.SparkCost(0));
     }

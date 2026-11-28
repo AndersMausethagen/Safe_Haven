@@ -55,12 +55,15 @@ MonoBehaviour:
     greatOnly: 0
     onlySource: 0
     source: 2
+    otherPerson: {fileID: 0}
+    mark: {fileID: 0}
   closedBy: {fileID: 0}
   startDelay: 0
   startsInAFight: 0
   startsWithoutWaiting: 0
   onStarted: []
   objectivesInOrder: 0
+  formerStepCount: 0
   objectives:
   - type: 5
     description: Extract from the Misty Woods
@@ -86,19 +89,26 @@ MonoBehaviour:
     greatOnly: 0
     onlySource: 0
     source: 2
+    otherPerson: {fileID: 0}
+    mark: {fileID: 0}
   unlocksBuildings: []
+  unlocksModules: []
   turnInToGiver: 0
   turnInTo: 
   rewardItems:
   - item: {fileID: 11400000, guid: a167bc765cfa5094491385117d4c09e9, type: 2}
     amount: 1
-  rewardResources:
-  - resource: {fileID: 11400000, guid: 7c3265a359bc4024c824268926942039, type: 2}
+  - item: {fileID: 11400000, guid: 73f96929e53680e4da0fddb189d025cb, type: 2}
     amount: 1
+  rewardResources: []
   rewardRecipes: []
+  rewardSkills: []
+  teachesAtStart: []
   rewardEnchantments: []
   rewardWorkFor: {fileID: 0}
   rewardWork: 0
+  rewardPassion: 0
+  rewardMark: {fileID: 0}
   experience: 0
   completionEvent: {fileID: 0}
   onCompleted: []

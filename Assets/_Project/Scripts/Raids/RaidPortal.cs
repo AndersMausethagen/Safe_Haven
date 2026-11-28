@@ -254,10 +254,12 @@ public sealed class RaidPortal : MonoBehaviour, IStationMenuExtension, IInteract
     private void AddRepair(MenuPage page, GameObject user)
     {
         IReadOnlyList<ResourceAmount> cost = SettlementSettings.Current.PortalRepairCost;
-        bool affordable = MaterialPool.For(user).CanAfford(cost, null, out string missing);
+        IReadOnlyList<ItemAmount> items = SettlementSettings.Current.PortalRepairItems;
+        bool affordable = MaterialPool.For(user).CanAfford(cost, items, out string missing);
         bool unlocked = repairRequires.IsMet;
+        string paid = AmountText.Describe(items) + (items.Count > 0 && cost.Count > 0 ? ", " : "") + AmountText.Describe(cost);
         page.Add(new MenuAction("Wake the portal", !unlocked ? repairLockedText
-            : AmountText.Describe(cost) + (affordable ? "" : $"   <color={UIStyle.Current.DangerHex}>{missing}</color>"), unlocked && affordable,
+            : paid + (affordable ? "" : $"   <color={UIStyle.Current.DangerHex}>{missing}</color>"), unlocked && affordable,
             () => Repair(user), closesMenu: true) { HostOnly = true });
     }
 
@@ -273,7 +275,7 @@ public sealed class RaidPortal : MonoBehaviour, IStationMenuExtension, IInteract
             GameMessages.Post(repairLockedText, MessageKind.Warning);
             return;
         }
-        if (IsRepaired || !MaterialPool.For(user).TrySpend(SettlementSettings.Current.PortalRepairCost))
+        if (IsRepaired || !MaterialPool.For(user).TrySpend(SettlementSettings.Current.PortalRepairCost, SettlementSettings.Current.PortalRepairItems))
         {
             return;
         }

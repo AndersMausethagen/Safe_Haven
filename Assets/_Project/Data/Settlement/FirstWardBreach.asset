@@ -27,7 +27,8 @@ MonoBehaviour:
   secondsBetweenEnemies: 2.5
   enemyHealthMultiplier: 1
   enemyPowerMultiplier: 1
-  reward:
-  - resource: {fileID: 11400000, guid: a86ac9a152512464ab08e0446c161e61, type: 2}
+  reward: []
+  rewardItems:
+  - item: {fileID: 11400000, guid: fafdd4b691e7ccb44a5c8296b12cb7df, type: 2}
     amount: 2
   wonEvent: {fileID: 0}

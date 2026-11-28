@@ -709,8 +709,9 @@ public static class SaveMapper
             var more = new List<(UnityEngine.Object, int)>();
             foreach (StationOutputSaveData slot in entry.moreOutput ?? new List<StationOutputSaveData>())
             {
+                // A resource that became an item (Life Orbs, Portal Sparks: 2026-11-28) keeps its id.
                 UnityEngine.Object made = slot == null || string.IsNullOrEmpty(slot.id) ? null
-                    : slot.isResource ? (UnityEngine.Object)content.FindResource(slot.id) : content.FindItem(slot.id);
+                    : slot.isResource && content.FindResource(slot.id) is ResourceDefinition resource ? resource : content.FindItem(slot.id);
                 if (made != null)
                 {
                     more.Add((made, slot.amount));

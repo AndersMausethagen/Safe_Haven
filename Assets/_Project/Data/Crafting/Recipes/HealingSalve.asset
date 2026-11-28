@@ -17,13 +17,18 @@ MonoBehaviour:
   output: {fileID: 11400000, guid: 7400170a621d51d43a051a8899ec5b20, type: 2}
   outputResource: {fileID: 0}
   outputAmount: 2
-  resourceCost:
-  - resource: {fileID: 11400000, guid: 6d764d1847a8e4b4dade94e4406968b5, type: 2}
-    amount: 2
+  resourceCost: []
   itemCost:
   - item: {fileID: 11400000, guid: 7e57bf86766de2341bd9c47b5830cf76, type: 2}
+    amount: 2
+  - item: {fileID: 11400000, guid: 41ebf02db9bb51240b21cf2d739aaf1e, type: 2}
     amount: 2
   station: 0
   craftSeconds: 5
   knownFromStart: 1
+  minimumStationTier: 0
+  requiredSkill: {fileID: 0}
+  requiredSkillLevel: 0
   sortOrder: 13
+  needsModule: {fileID: 0}
+  replaces: {fileID: 0}

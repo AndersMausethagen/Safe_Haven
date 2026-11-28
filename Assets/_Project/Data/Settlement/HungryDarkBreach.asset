@@ -25,17 +25,21 @@ MonoBehaviour:
   - groups:
     - enemy: {fileID: 7477446688404098989, guid: 237fc76d161bb114aa2049a864298943, type: 3}
       count: 4
+      fromBreachesWon: 0
   - groups:
     - enemy: {fileID: 7477446688404098989, guid: 237fc76d161bb114aa2049a864298943, type: 3}
       count: 2
+      fromBreachesWon: 0
     - enemy: {fileID: 3085881180223279310, guid: 049004d8140885f4db2790503b4ab12d, type: 3}
       count: 4
+      fromBreachesWon: 0
   enemyPrefab: {fileID: 0}
   enemyCount: 3
   secondsBetweenEnemies: 1.5
   enemyHealthMultiplier: 0.75
   enemyPowerMultiplier: 0.8
-  reward:
-  - resource: {fileID: 11400000, guid: a86ac9a152512464ab08e0446c161e61, type: 2}
+  reward: []
+  rewardItems:
+  - item: {fileID: 11400000, guid: fafdd4b691e7ccb44a5c8296b12cb7df, type: 2}
     amount: 3
   wonEvent: {fileID: 0}

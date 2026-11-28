@@ -53,12 +53,15 @@ MonoBehaviour:
     greatOnly: 0
     onlySource: 0
     source: 2
+    otherPerson: {fileID: 0}
+    mark: {fileID: 0}
   closedBy: {fileID: 0}
   startDelay: 0
   startsInAFight: 0
   startsWithoutWaiting: 0
   onStarted: []
   objectivesInOrder: 0
+  formerStepCount: 0
   objectives:
   - type: 15
     description: 
@@ -84,6 +87,8 @@ MonoBehaviour:
     greatOnly: 0
     onlySource: 0
     source: 2
+    otherPerson: {fileID: 0}
+    mark: {fileID: 0}
   unlocksBuildings: []
   unlocksModules: []
   turnInToGiver: 0
@@ -91,13 +96,17 @@ MonoBehaviour:
   rewardItems:
   - item: {fileID: 11400000, guid: f16a0b28ff854334ca83d11f754ac93a, type: 2}
     amount: 1
-  rewardResources:
-  - resource: {fileID: 11400000, guid: a86ac9a152512464ab08e0446c161e61, type: 2}
+  - item: {fileID: 11400000, guid: fafdd4b691e7ccb44a5c8296b12cb7df, type: 2}
     amount: 2
+  rewardResources: []
   rewardRecipes: []
+  rewardSkills: []
+  teachesAtStart: []
   rewardEnchantments: []
   rewardWorkFor: {fileID: 0}
   rewardWork: 0
+  rewardPassion: 0
+  rewardMark: {fileID: 0}
   experience: 0
   completionEvent: {fileID: 0}
   onCompleted: []

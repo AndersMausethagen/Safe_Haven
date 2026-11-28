@@ -118,6 +118,7 @@ public static class WantedAtHome
         {
             var portal = new Target { Name = $"the portal's tier {Tiers.ToRoman(PortalTiers.Of(settlement) + 1)}" };
             portal.Resources.AddRange(ward.cost);
+            portal.Items.AddRange(ward.items);
             targets.Add(portal);
         }
 

@@ -14,14 +14,19 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RecipeDefinition
   id: portalspark
   displayName: 
-  output: {fileID: 0}
-  outputResource: {fileID: 11400000, guid: 7c3265a359bc4024c824268926942039, type: 2}
+  output: {fileID: 11400000, guid: 73f96929e53680e4da0fddb189d025cb, type: 2}
+  outputResource: {fileID: 0}
   outputAmount: 1
-  resourceCost:
-  - resource: {fileID: 11400000, guid: a86ac9a152512464ab08e0446c161e61, type: 2}
+  resourceCost: []
+  itemCost:
+  - item: {fileID: 11400000, guid: fafdd4b691e7ccb44a5c8296b12cb7df, type: 2}
     amount: 2
-  itemCost: []
   station: 8
   craftSeconds: 10
   knownFromStart: 1
+  minimumStationTier: 0
+  requiredSkill: {fileID: 0}
+  requiredSkillLevel: 0
   sortOrder: 0
+  needsModule: {fileID: 0}
+  replaces: {fileID: 0}

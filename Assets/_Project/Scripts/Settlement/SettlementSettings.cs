@@ -14,6 +14,8 @@ public sealed class SettlementSettings : GameSettings<SettlementSettings>
     {
         [Tooltip("What strengthening the ward to this level costs.")]
         public List<ResourceAmount> cost = new List<ResourceAmount>();
+        [Tooltip("Things it costs as well (Life Orbs: items since 2026-11-28).")]
+        public List<ItemAmount> items = new List<ItemAmount>();
         [Tooltip("Meters added to the buildable radius at this level.")]
         [Min(0f)] public float extraRadius = 6f;
         [Tooltip("Seconds added to every raid: a stronger Portal holds the way home open for longer.")]
@@ -219,8 +221,11 @@ public sealed class SettlementSettings : GameSettings<SettlementSettings>
     [Header("Portal")]
     [Tooltip("What repairing the ruined portal costs (GDD §14.3: Life Orbs from the clearing).")]
     [SerializeField] private List<ResourceAmount> portalRepairCost = new List<ResourceAmount>();
-    [Tooltip("The resource spent to extend a raid (GDD §7.3).")]
-    [SerializeField] private ResourceDefinition portalSpark;
+    [Tooltip("Things repairing the portal costs as well (Life Orbs: items since 2026-11-28).")]
+    [SerializeField] private List<ItemAmount> portalRepairItems = new List<ItemAmount>();
+    [Tooltip("What is spent to extend a raid (GDD §7.3): an item since 2026-11-28 (the user: \"under essences only Cursed and " +
+             "Purified Essence; the rest items kept in slots, with some weight\").")]
+    [SerializeField] private ItemDefinition portalSpark;
     [Tooltip("Seconds each Portal Spark adds to a raid.")]
     [SerializeField, Min(0f)] private float secondsPerSpark = 180f;
     [Tooltip("Most Portal Sparks one raid can use.")]
@@ -262,7 +267,8 @@ public sealed class SettlementSettings : GameSettings<SettlementSettings>
     [SerializeField] private JobDefinition purifierJob;
 
     public IReadOnlyList<ResourceAmount> PortalRepairCost => portalRepairCost;
-    public ResourceDefinition PortalSpark => portalSpark;
+    public IReadOnlyList<ItemAmount> PortalRepairItems => portalRepairItems;
+    public ItemDefinition PortalSpark => portalSpark;
     public float SecondsPerSpark => secondsPerSpark;
     public int MaxSparksPerRaid => maxSparksPerRaid;
     public float BaseWardRadius => baseWardRadius;

@@ -115,8 +115,8 @@ MonoBehaviour:
             toTier: 0
             fixedAmount: 0
             onlyInRaid: {fileID: 0}
-          - item: {fileID: 0}
-            resource: {fileID: 11400000, guid: a86ac9a152512464ab08e0446c161e61, type: 2}
+          - item: {fileID: 11400000, guid: fafdd4b691e7ccb44a5c8296b12cb7df, type: 2}
+            resource: {fileID: 0}
             minQuantity: 2
             maxQuantity: 4
             probability: 1

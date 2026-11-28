@@ -13,13 +13,8 @@ MonoBehaviour:
   m_Name: ResourceCatalog
   m_EditorClassIdentifier: Assembly-CSharp::ResourceCatalog
   resources:
-  - {fileID: 11400000, guid: a86ac9a152512464ab08e0446c161e61, type: 2}
-  - {fileID: 11400000, guid: 7e7ce1240b073e24998850c32ad1c248, type: 2}
-  - {fileID: 11400000, guid: 6d764d1847a8e4b4dade94e4406968b5, type: 2}
   - {fileID: 11400000, guid: c0e409a7cd38400498ff1c7037737b96, type: 2}
-  - {fileID: 11400000, guid: 7c3265a359bc4024c824268926942039, type: 2}
   - {fileID: 11400000, guid: e991fd5ccf0ce314cafafff8badfe173, type: 2}
-  - {fileID: 11400000, guid: 3d259ba2e9b280c4388c17af0308cc69, type: 2}
   categories:
   - {fileID: 11400000, guid: e289374eba5676d42a49c5a224658e6d, type: 2}
   - {fileID: 11400000, guid: a2e85aeb12bf8f94d8f26c30e7c9dbdd, type: 2}

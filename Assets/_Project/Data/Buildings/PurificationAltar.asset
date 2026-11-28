@@ -19,12 +19,12 @@ MonoBehaviour:
   faction: 0
   combatStats: {fileID: 11400000, guid: 01155c9e2dd7c27468c1a359f747e1a1, type: 2}
   prefab: {fileID: 6037293471147771744, guid: 2139a483d64f51f4aace40f89b955510, type: 3}
-  constructionCost:
-  - resource: {fileID: 11400000, guid: a86ac9a152512464ab08e0446c161e61, type: 2}
-    amount: 4
+  constructionCost: []
   constructionItems:
   - item: {fileID: 11400000, guid: 56d5b46db28b77247a5a7a09b087ff4b, type: 2}
     amount: 6
+  - item: {fileID: 11400000, guid: fafdd4b691e7ccb44a5c8296b12cb7df, type: 2}
+    amount: 4
   showInBuildMenu: 1
   knownFromStart: 0
   sortOrder: 9

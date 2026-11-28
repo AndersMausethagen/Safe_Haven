@@ -116,7 +116,7 @@ public sealed class ResourceSection : ContentSection
     public override Type AssetType => typeof(ResourceDefinition);
     public override string Folder => "Assets/_Project/Data/ResourceInventory/Definitions";
     public override string Help =>
-        "Weightless, metered magic resources shown as bars, such as Life Motes, Cursed Essence and Portal Sparks. Each " +
+        "Weightless, metered magic resources shown as bars: Cursed Essence and Purified Essence (Life Motes, Life Orbs and Portal Sparks are items since 2026-11-28). Each " +
         "belongs to a category (its tab in the essence panel) and a tier. Materials like wood and ore are items now; make " +
         "them on the Items page and say where they grow on the Gathering Nodes page.";
 

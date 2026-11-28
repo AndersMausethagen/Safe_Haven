@@ -134,21 +134,21 @@ public static class RaidLauncher
             return $"A raid can use at most {settings.MaxSparksPerRaid} Portal Sparks.";
         }
 
-        return MaterialPool.For(player).CanAfford(SparkCost(sparks), null, out string missing) ? null : missing;
+        return MaterialPool.For(player).CanAfford(null, SparkCost(sparks), out string missing) ? null : missing;
     }
 
     /// <summary>The seconds a raid gets on top of its rules: Portal Sparks, and what residents' jobs add.</summary>
     public static float ExtraSeconds(int sparks) =>
         sparks * SettlementSettings.Current.SecondsPerSpark + GameSession.Here.JobBonus(job => job.RaidSeconds) + HavenReadiness.RaidSeconds;
 
-    /// <summary>What a number of Portal Sparks costs, as resources.</summary>
-    public static List<ResourceAmount> SparkCost(int sparks)
+    /// <summary>What a number of Portal Sparks costs, as items (kept in slots since 2026-11-28).</summary>
+    public static List<ItemAmount> SparkCost(int sparks)
     {
-        var cost = new List<ResourceAmount>();
-        ResourceDefinition spark = SettlementSettings.Current.PortalSpark;
+        var cost = new List<ItemAmount>();
+        ItemDefinition spark = SettlementSettings.Current.PortalSpark;
         if (spark != null && sparks > 0)
         {
-            cost.Add(new ResourceAmount(spark, sparks));
+            cost.Add(new ItemAmount(spark, sparks));
         }
 
         return cost;
@@ -220,7 +220,7 @@ public static class RaidLauncher
         }
 
         // Paid once, here, before anything else changes (GDD §23.4: an extension costs exactly once).
-        if (sparks > 0 && !MaterialPool.For(player).TrySpend(SparkCost(sparks)))
+        if (sparks > 0 && !MaterialPool.For(player).TrySpend(null, SparkCost(sparks)))
         {
             problem = "Not enough Portal Sparks.";
             return false;

@@ -2384,8 +2384,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ResourceSource
   drops:
     entries:
-    - item: {fileID: 0}
-      resource: {fileID: 11400000, guid: 6d764d1847a8e4b4dade94e4406968b5, type: 2}
+    - item: {fileID: 11400000, guid: 41ebf02db9bb51240b21cf2d739aaf1e, type: 2}
+      resource: {fileID: 0}
       minQuantity: 3
       maxQuantity: 5
       probability: 1

@@ -216,7 +216,7 @@ public sealed class HavenOverview
         {
             string needs = PortalTiers.Missing(nextTier, GameSession.Here);
             Steps.Add(new Step($"Raise the portal to {PortalTiers.Title(PortalTiers.Current + 1)}",
-                needs.Length > 0 ? needs : $"{AmountText.Describe(nextTier.cost)}, at the portal.", use, 0));
+                needs.Length > 0 ? needs : $"{PortalTiers.CostText(nextTier)}, at the portal.", use, 0));
         }
 
         int left = Overgrowth.All.Count(piece => !piece.IsCleared);

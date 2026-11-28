@@ -14,15 +14,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RecipeDefinition
   id: life_essence
   displayName: 
-  output: {fileID: 0}
-  outputResource: {fileID: 11400000, guid: 3d259ba2e9b280c4388c17af0308cc69, type: 2}
+  output: {fileID: 11400000, guid: 38ebe9a2675b32049b357a511a4a677f, type: 2}
+  outputResource: {fileID: 0}
   outputAmount: 1
-  resourceCost:
-  - resource: {fileID: 11400000, guid: a86ac9a152512464ab08e0446c161e61, type: 2}
+  resourceCost: []
+  itemCost:
+  - item: {fileID: 11400000, guid: 41ebf02db9bb51240b21cf2d739aaf1e, type: 2}
     amount: 2
-  - resource: {fileID: 11400000, guid: 6d764d1847a8e4b4dade94e4406968b5, type: 2}
+  - item: {fileID: 11400000, guid: fafdd4b691e7ccb44a5c8296b12cb7df, type: 2}
     amount: 2
-  itemCost: []
   station: 4
   craftSeconds: 15
   knownFromStart: 1

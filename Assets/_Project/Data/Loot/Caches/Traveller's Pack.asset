@@ -25,6 +25,7 @@ MonoBehaviour:
       fromTier: 0
       toTier: 0
       fixedAmount: 0
+      onlyInRaid: {fileID: 0}
     - item: {fileID: 11400000, guid: 4df650debd4ce21459e04a0c92ffa207, type: 2}
       resource: {fileID: 0}
       minQuantity: 1
@@ -33,6 +34,7 @@ MonoBehaviour:
       fromTier: 0
       toTier: 0
       fixedAmount: 0
+      onlyInRaid: {fileID: 0}
     - item: {fileID: 11400000, guid: 79744f7a29634cb408f4829b51ec5918, type: 2}
       resource: {fileID: 0}
       minQuantity: 1
@@ -41,6 +43,7 @@ MonoBehaviour:
       fromTier: 0
       toTier: 0
       fixedAmount: 0
+      onlyInRaid: {fileID: 0}
     - item: {fileID: 11400000, guid: 05a3b8e12c05cb548b40065962d3b860, type: 2}
       resource: {fileID: 0}
       minQuantity: 1
@@ -49,6 +52,7 @@ MonoBehaviour:
       fromTier: 0
       toTier: 0
       fixedAmount: 0
+      onlyInRaid: {fileID: 0}
     - item: {fileID: 11400000, guid: d0c7b274979b4ad46a9f3bf89b8cfa64, type: 2}
       resource: {fileID: 0}
       minQuantity: 1
@@ -57,6 +61,7 @@ MonoBehaviour:
       fromTier: 0
       toTier: 0
       fixedAmount: 0
+      onlyInRaid: {fileID: 0}
     - item: {fileID: 11400000, guid: 3bc6e2e24b1b9d74baa393728cf8b617, type: 2}
       resource: {fileID: 0}
       minQuantity: 1
@@ -65,6 +70,7 @@ MonoBehaviour:
       fromTier: 0
       toTier: 0
       fixedAmount: 0
+      onlyInRaid: {fileID: 0}
     - item: {fileID: 11400000, guid: 67c64a707cfb7bb4dbb4695008c9df54, type: 2}
       resource: {fileID: 0}
       minQuantity: 1
@@ -73,6 +79,7 @@ MonoBehaviour:
       fromTier: 0
       toTier: 0
       fixedAmount: 0
+      onlyInRaid: {fileID: 0}
     - item: {fileID: 11400000, guid: a167bc765cfa5094491385117d4c09e9, type: 2}
       resource: {fileID: 0}
       minQuantity: 1
@@ -81,6 +88,7 @@ MonoBehaviour:
       fromTier: 0
       toTier: 0
       fixedAmount: 0
+      onlyInRaid: {fileID: 0}
     - item: {fileID: 11400000, guid: c16c6e5687072684f98624510f9c6be6, type: 2}
       resource: {fileID: 0}
       minQuantity: 1
@@ -89,6 +97,7 @@ MonoBehaviour:
       fromTier: 0
       toTier: 0
       fixedAmount: 0
+      onlyInRaid: {fileID: 0}
     - item: {fileID: 11400000, guid: c9c58cc9c8a25eb4787a64e96598e266, type: 2}
       resource: {fileID: 0}
       minQuantity: 1
@@ -97,6 +106,7 @@ MonoBehaviour:
       fromTier: 0
       toTier: 0
       fixedAmount: 0
+      onlyInRaid: {fileID: 0}
     - item: {fileID: 11400000, guid: ab9557872793c7140880753d737120a3, type: 2}
       resource: {fileID: 0}
       minQuantity: 1
@@ -105,6 +115,7 @@ MonoBehaviour:
       fromTier: 0
       toTier: 0
       fixedAmount: 0
+      onlyInRaid: {fileID: 0}
     - item: {fileID: 0}
       resource: {fileID: 11400000, guid: c0e409a7cd38400498ff1c7037737b96, type: 2}
       minQuantity: 1
@@ -113,6 +124,7 @@ MonoBehaviour:
       fromTier: 0
       toTier: 0
       fixedAmount: 0
+      onlyInRaid: {fileID: 0}
     - item: {fileID: 11400000, guid: ecd7be96c26c3794ea423515bcaf8585, type: 2}
       resource: {fileID: 0}
       minQuantity: 1
@@ -121,6 +133,7 @@ MonoBehaviour:
       fromTier: 0
       toTier: 0
       fixedAmount: 1
+      onlyInRaid: {fileID: 0}
     - item: {fileID: 11400000, guid: 9a9b05ce86e28a546ab88dbfd2f5e304, type: 2}
       resource: {fileID: 0}
       minQuantity: 1
@@ -129,6 +142,7 @@ MonoBehaviour:
       fromTier: 0
       toTier: 0
       fixedAmount: 1
+      onlyInRaid: {fileID: 0}
     - item: {fileID: 11400000, guid: d50ecf78aa2823b4da064d9faffa84ab, type: 2}
       resource: {fileID: 0}
       minQuantity: 1
@@ -137,3 +151,49 @@ MonoBehaviour:
       fromTier: 0
       toTier: 0
       fixedAmount: 1
+      onlyInRaid: {fileID: 0}
+    - item: {fileID: 11400000, guid: 41ebf02db9bb51240b21cf2d739aaf1e, type: 2}
+      resource: {fileID: 0}
+      minQuantity: 2
+      maxQuantity: 5
+      probability: 0.35
+      fromTier: 0
+      toTier: 0
+      fixedAmount: 0
+      onlyInRaid: {fileID: 0}
+    - item: {fileID: 11400000, guid: fafdd4b691e7ccb44a5c8296b12cb7df, type: 2}
+      resource: {fileID: 0}
+      minQuantity: 1
+      maxQuantity: 2
+      probability: 0.15
+      fromTier: 0
+      toTier: 0
+      fixedAmount: 0
+      onlyInRaid: {fileID: 0}
+    - item: {fileID: 11400000, guid: 38ebe9a2675b32049b357a511a4a677f, type: 2}
+      resource: {fileID: 0}
+      minQuantity: 1
+      maxQuantity: 1
+      probability: 0.08
+      fromTier: 0
+      toTier: 0
+      fixedAmount: 0
+      onlyInRaid: {fileID: 0}
+    - item: {fileID: 11400000, guid: 73f96929e53680e4da0fddb189d025cb, type: 2}
+      resource: {fileID: 0}
+      minQuantity: 1
+      maxQuantity: 1
+      probability: 0.05
+      fromTier: 0
+      toTier: 0
+      fixedAmount: 0
+      onlyInRaid: {fileID: 0}
+    - item: {fileID: 11400000, guid: 31d40041f554b21429e42c3cc18a5962, type: 2}
+      resource: {fileID: 0}
+      minQuantity: 1
+      maxQuantity: 1
+      probability: 0.08
+      fromTier: 3
+      toTier: 0
+      fixedAmount: 0
+      onlyInRaid: {fileID: 0}

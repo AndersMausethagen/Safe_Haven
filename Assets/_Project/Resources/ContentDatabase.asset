@@ -304,6 +304,11 @@ MonoBehaviour:
   - {fileID: 11400000, guid: adbd13d5f52aca34985ee5e749a9b54b, type: 2}
   - {fileID: 11400000, guid: 08f5a55bd75f82047be9befd8aa991ad, type: 2}
   - {fileID: 11400000, guid: a5eabca2e16e6f84ebb2e0e08c719675, type: 2}
+  - {fileID: 11400000, guid: 41ebf02db9bb51240b21cf2d739aaf1e, type: 2}
+  - {fileID: 11400000, guid: fafdd4b691e7ccb44a5c8296b12cb7df, type: 2}
+  - {fileID: 11400000, guid: 38ebe9a2675b32049b357a511a4a677f, type: 2}
+  - {fileID: 11400000, guid: 73f96929e53680e4da0fddb189d025cb, type: 2}
+  - {fileID: 11400000, guid: 31d40041f554b21429e42c3cc18a5962, type: 2}
   resourceCatalog: {fileID: 11400000, guid: 82528be8462042341acfc62489e5c91f, type: 2}
   recipeBook: {fileID: 11400000, guid: cd7724124d8b393439143345d7f2b45f, type: 2}
   saveablePrefabs:

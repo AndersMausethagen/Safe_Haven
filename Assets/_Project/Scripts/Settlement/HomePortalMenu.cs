@@ -89,12 +89,12 @@ public sealed class HomePortalMenu
         SettlementSettings.WardLevel next = sleeping ? null : PortalTiers.Next(settlement);
         if (next != null)
         {
-            bool affordable = MaterialPool.For(user).CanAfford(next.cost, null, out string missing);
+            bool affordable = MaterialPool.For(user).CanAfford(next.cost, next.items, out string missing);
             // Beyond its materials a tier asks one or two things (decision 8.4): those show in place of the cost until they stand.
             string needs = PortalTiers.Missing(next, settlement);
             string opens = string.IsNullOrEmpty(next.opens) ? "" : $". {next.opens}";
             // What is missing shows as its state on the right ("Not enough"), so the line keeps to what it costs and gives.
-            string detail = needs.Length > 0 ? needs : $"{AmountText.Describe(next.cost)}  →  ward {settings.WardRadiusAt(level + 1):0} m{opens}";
+            string detail = needs.Length > 0 ? needs : $"{PortalTiers.CostText(next)}  →  ward {settings.WardRadiusAt(level + 1):0} m{opens}";
             bool open = needs.Length == 0;
             page.Add(new MenuAction($"Raise the portal to {PortalTiers.Title(tier + 1)}", detail, affordable && open, () => StrengthenWard(user))
                 { Icon = "Barding", Status = !open ? "Needs more" : affordable ? "" : "Not enough" });
@@ -245,12 +245,12 @@ public sealed class HomePortalMenu
             return;
         }
 
-        if (!MaterialPool.For(user).TrySpend(settings.WardLevels[level].cost))
+        if (!MaterialPool.For(user).TrySpend(settings.WardLevels[level].cost, settings.WardLevels[level].items))
         {
             return;
         }
 
-        HavenDecisions.Do("ward.raise", level.ToString(System.Globalization.CultureInfo.InvariantCulture), settings.WardLevels[level].cost);
+        HavenDecisions.Do("ward.raise", level.ToString(System.Globalization.CultureInfo.InvariantCulture), settings.WardLevels[level].cost, settings.WardLevels[level].items);
     }
 
     // The ward raised from the level the player saw (another may have raised it meanwhile).

@@ -9,6 +9,10 @@ using System.Collections.Generic;
 /// </summary>
 public static class PortalTiers
 {
+    /// <summary>What raising to <paramref name="level"/> costs, in words: its things, then its essence.</summary>
+    public static string CostText(SettlementSettings.WardLevel level) =>
+        level == null ? "" : AmountText.Describe(level.items) + (level.items.Count > 0 && level.cost.Count > 0 ? ", " : "") + AmountText.Describe(level.cost);
+
     /// <summary>The portal's tier now.</summary>
     public static int Current => Of(GameSession.Here);
 

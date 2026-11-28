@@ -95,11 +95,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ResourceSource
   drops:
     entries:
-    - item: {fileID: 0}
-      resource: {fileID: 11400000, guid: a86ac9a152512464ab08e0446c161e61, type: 2}
+    - item: {fileID: 11400000, guid: fafdd4b691e7ccb44a5c8296b12cb7df, type: 2}
+      resource: {fileID: 0}
       minQuantity: 1
       maxQuantity: 1
       probability: 1
+      fromTier: 0
+      toTier: 0
+      fixedAmount: 0
+      onlyInRaid: {fileID: 0}
   grantOnInteractionComplete: 1
 --- !u!114 &6345556893868452515
 MonoBehaviour:

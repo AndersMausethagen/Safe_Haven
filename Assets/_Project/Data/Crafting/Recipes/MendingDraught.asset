@@ -17,13 +17,13 @@ MonoBehaviour:
   output: {fileID: 11400000, guid: 92179f516b64dce4482c9d696da5dc41, type: 2}
   outputResource: {fileID: 0}
   outputAmount: 1
-  resourceCost:
-  - resource: {fileID: 11400000, guid: 3d259ba2e9b280c4388c17af0308cc69, type: 2}
-    amount: 1
+  resourceCost: []
   itemCost:
   - item: {fileID: 11400000, guid: 7e57bf86766de2341bd9c47b5830cf76, type: 2}
     amount: 2
   - item: {fileID: 11400000, guid: 1dd65120c9bb0304c8a45a8012af934c, type: 2}
+    amount: 1
+  - item: {fileID: 11400000, guid: 38ebe9a2675b32049b357a511a4a677f, type: 2}
     amount: 1
   station: 4
   craftSeconds: 15
