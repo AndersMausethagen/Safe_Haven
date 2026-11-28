@@ -48,12 +48,23 @@ public sealed class BossEncounterDefinition : ScriptableObject
     [Tooltip("Told when it enrages. Empty: made from the boss's name.")]
     [SerializeField] private string enrageLine;
 
+    [Header("The arena's tool")]
+    [Tooltip("Pitch braziers placed round the arena's rim as the fight begins (PitchBrazier, Docs/HeartrootPlaytest_2026-11-23.md P4). " +
+             "Empty: none.")]
+    [SerializeField] private PitchBrazier arenaBrazier;
+    [SerializeField, Min(0)] private int brazierCount = 4;
+    [Tooltip("Metres from the arena's middle (its Arena Hazard Drops' centre, else the boss's place) to each brazier.")]
+    [SerializeField, Min(2f)] private float brazierRadius = 14f;
+
     [Header("Failing")]
     [Tooltip("Durability each piece of deployed equipment loses when the encounter fails (the user: 10%). An expedition's is Durability " +
              "Settings › Loss On Failed Raid.")]
     [SerializeField, Range(0f, 1f)] private float wearOnFailure = 0.1f;
 
     public BossDefinition Boss => boss;
+    public PitchBrazier ArenaBrazier => arenaBrazier;
+    public int BrazierCount => brazierCount;
+    public float BrazierRadius => brazierRadius;
     public string BossName => boss != null ? boss.DisplayName : name;
     public string ArrivalLine => string.IsNullOrWhiteSpace(arrivalLine) ? $"Beyond the mist: {BossName}." : arrivalLine;
     public QuestCondition OpensWhen => opensWhen;

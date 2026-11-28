@@ -96,8 +96,15 @@ public sealed class PoiseMeter
         Current = Mathf.Clamp01(fraction) * Max;
     }
 
-    public void Tick(float now, float deltaTime)
+    /// <summary>Comes back after Recovery Delay without a hit. <paramref name="held"/>: it doesn't come back now (a boss striking, or with
+    /// its Rootlings alive: Docs/HeartrootPlaytest_2026-11-23.md P6).</summary>
+    public void Tick(float now, float deltaTime, bool held = false)
     {
+        if (held)
+        {
+            return;
+        }
+
         if (now - lastHit >= recoveryDelay)
         {
             Current = Mathf.Min(Max, Current + recoveryPerSecond * deltaTime);

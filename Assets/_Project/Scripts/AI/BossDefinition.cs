@@ -11,6 +11,9 @@ public sealed class BossPhase
     [TextArea] public string line;
     [Tooltip("It reels for this long as it changes: a moment to get a blow in, or to get clear.")]
     [Min(0f)] public float reelSeconds = 1.6f;
+    [Tooltip("It falls for this long as the stage begins, its heart open as in a topple, in place of the reel: the vulnerability stage " +
+             "(Docs/HeartrootPlaytest_2026-11-23.md P3). Its poise doesn't grow for it. 0: it reels.")]
+    [Min(0f)] public float fallSeconds;
     [Tooltip("Its blows hit this much harder from now on: 0.15 is 15%.")]
     [Min(0f)] public float damageBonus;
     [Tooltip("How its body glows from now on, as far as its material has an emission map. Black: no change.")]

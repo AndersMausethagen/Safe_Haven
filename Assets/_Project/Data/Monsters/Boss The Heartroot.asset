@@ -19,18 +19,21 @@ MonoBehaviour:
   - belowHealth: 0.66
     line: The ground shakes. Roots begin to tear free.
     reelSeconds: 2.5
+    fallSeconds: 6
     damageBonus: 0.1
     glow: {r: 0.275, g: 1.32, b: 0.22000001, a: 1}
     sound: {fileID: 11400000, guid: 7a7933cc7f7f0ad4aaf1e1190ea7248a, type: 2}
   - belowHealth: 0.33
     line: The old heart splits, and what is in it is angry.
     reelSeconds: 2.5
+    fallSeconds: 6
     damageBonus: 0.2
     glow: {r: 0.55, g: 2.64, b: 0.44000003, a: 1}
     sound: {fileID: 11400000, guid: 7a7933cc7f7f0ad4aaf1e1190ea7248a, type: 2}
   - belowHealth: 0.12
     line: 'The Heartroot drives its roots into the hollow. The ground comes for you: stay close to it.'
     reelSeconds: 0.2
+    fallSeconds: 0
     damageBonus: 0
     glow: {r: 0.8, g: 3.2, b: 0.6, a: 1}
     sound: {fileID: 11400000, guid: 7a7933cc7f7f0ad4aaf1e1190ea7248a, type: 2}

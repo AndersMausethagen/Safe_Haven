@@ -151,7 +151,8 @@ public sealed partial class MonsterAI
 
         bool reeling = IsReeling;
         bool weighty = GuardRules.FellsReeling(damage.Technique);
-        float hit = damage.Poise * MarkScale;
+        // A boss burning (a pitch brazier's spill, P4) has its poise worn twice as fast.
+        float hit = damage.Poise * MarkScale * (Topples && TryGetComponent(out Burning burning) && burning.IsBurning ? 2f : 1f);
         bool broke = poise.Hit(hit, Time.time);
         if (!broke && reeling && weighty)
         {
@@ -210,6 +211,9 @@ public sealed partial class MonsterAI
     private bool toppleForStrike;
     private bool strikeToppledNow;
     private bool heartStrikeDue;
+    // The topple's first blow, and whether it was a charged heavy or a weapon art: then the heart strike counts double (P2).
+    private bool toppleFirstBlowTaken;
+    private bool heartStrikeDoubled;
     private float toppleLength;
     private int toppledFrame = -1;
     // A boss's new stage began its reel on this frame, its health then this (ReelForStage): the blow that crossed the mark, handled
@@ -217,8 +221,8 @@ public sealed partial class MonsterAI
     private int stageReelFrame = -1;
     private float stageReelHealth;
 
-    // True when a break of its poise topples it rather than staggering it.
-    private bool Topples => definition != null && definition.Topples;
+    /// <summary>True when a break of its poise topples it rather than staggering it (a boss).</summary>
+    public bool Topples => definition != null && definition.Topples;
 
     /// <summary>True while it lies toppled: a long stagger (it is felled too, so it falls, lies and gets up), its heart open to the
     /// Topple Strike. On a friend's copy, while the host's creature lies toppled.</summary>
@@ -323,6 +327,8 @@ public sealed partial class MonsterAI
     {
         toppleLength = seconds;
         heartStrikeDue = true;
+        toppleFirstBlowTaken = false;
+        heartStrikeDoubled = false;
         toppledFrame = Time.frameCount;
         CameraShake.Add(ToppleShake);
         AudioManager.Play(definition.ToppleSound, transform.position + Vector3.up * ChestHeight);
@@ -344,7 +350,8 @@ public sealed partial class MonsterAI
         }
 
         heartStrikeDue = false;
-        float amount = DamageCalculator.BeforeDefenses(definition.ToppleStrike * damageable.MaxHealth, DamageType.Physical, StrikeKind.None,
+        float share = definition.ToppleStrike * (heartStrikeDoubled ? 2f : 1f);
+        float amount = DamageCalculator.BeforeDefenses(share * damageable.MaxHealth, DamageType.Physical, StrikeKind.None,
             combatant.Stats, combatant.Rules, damageable.TakenScale);
         // A finisher's weight (a strong hit's flash, sound and stop), not a backstab's: it isn't a second backstab to answer or remember.
         damageable.ApplyDamage(new DamageInfo(by, null, amount, DamageType.Physical, true, point, direction, 0f, HitTechnique.Finisher));
@@ -362,6 +369,26 @@ public sealed partial class MonsterAI
 
         Topple(-transform.forward, 0f, false);
         return IsToppled;
+    }
+
+    /// <summary>
+    /// A boss's new stage that begins with a fall (Boss Phase › Fall Seconds): it goes down for <paramref name="seconds"/>, its heart open
+    /// as in a topple, its poise not grown. Already down, it lies on at least that long. Not on a friend's copy.
+    /// </summary>
+    public void FallForStage(float seconds)
+    {
+        if (IsRemote || definition == null || CurrentState == State.Dead || seconds <= 0f)
+        {
+            return;
+        }
+
+        if (IsToppled)
+        {
+            StaggerAtLeast(seconds);
+            return;
+        }
+
+        Topple(-transform.forward, seconds, false, false, ToppleCause.Stage);
     }
 
     /// <summary>
@@ -392,6 +419,18 @@ public sealed partial class MonsterAI
             stageReelFrame = Time.frameCount;
             stageReelHealth = damageable.CurrentHealth;
         }
+    }
+
+    // Notes the topple's first blow (not a burning tick): a charged heavy or a weapon art doubles the heart strike to come.
+    private void NoteToppleBlow(DamageInfo damage)
+    {
+        if (!IsToppled || toppleFirstBlowTaken || (damage.Technique & HitTechnique.OverTime) != 0)
+        {
+            return;
+        }
+
+        toppleFirstBlowTaken = true;
+        heartStrikeDoubled = (damage.Technique & (HitTechnique.Charged | HitTechnique.WeaponArt)) != 0;
     }
 
     // True once, for the blow whose loss of health began a stage's reel just now (ReelForStage, this frame, at this health).

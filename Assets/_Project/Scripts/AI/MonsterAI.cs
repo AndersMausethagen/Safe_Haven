@@ -96,6 +96,8 @@ public sealed partial class MonsterAI : MonoBehaviour, IEventSubject, IStaggerab
 
     private bool roaming;
     private PoiseMeter poise;
+    // Its Rootlings' ties (null for most): a boss's poise holds while any live.
+    private BoundSummons bound;
     private float staggerUntil;
 
     private MonsterSenses senses;
@@ -492,6 +494,7 @@ public sealed partial class MonsterAI : MonoBehaviour, IEventSubject, IStaggerab
         attacks.Summoned += (action, roots) => Summoned?.Invoke(action, roots);
         // Summons tied to it by sap lines (Monster Attack › Bond Poise Share / Bond Topple Seconds: the Heartroot's Rootlings).
         BoundSummons.AddIfBound(this, definition);
+        bound = GetComponent<BoundSummons>();
         CombatTechniqueSettings technique = CombatTechniqueSettings.Current;
         // A boss's poise can wait longer before it comes back (Monster Definition › Poise Recovery Delay), so it builds across exchanges.
         poise = new PoiseMeter(definition.Poise > 0f ? definition.Poise : technique.DefaultPoise,
@@ -572,7 +575,8 @@ public sealed partial class MonsterAI : MonoBehaviour, IEventSubject, IStaggerab
             return;
         }
 
-        poise?.Tick(Time.time, Time.deltaTime);
+        // A boss's poise holds while it strikes and while its bound summons live, so light blows add up (P6).
+        poise?.Tick(Time.time, Time.deltaTime, Topples && (CurrentState == State.Attacking || (bound != null && bound.Alive > 0)));
         TrackTargetMovement();
         if (CurrentState == State.Staggered)
         {

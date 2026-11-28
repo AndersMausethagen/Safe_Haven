@@ -11,4 +11,6 @@ public enum ToppleCause
     Strike = 3,
     /// <summary>Every summon of one call killed in time (Monster Attack › Bond Topple Seconds).</summary>
     Bond = 4,
+    /// <summary>A new stage of a boss's fight began with a fall (Boss Phase › Fall Seconds).</summary>
+    Stage = 5,
 }

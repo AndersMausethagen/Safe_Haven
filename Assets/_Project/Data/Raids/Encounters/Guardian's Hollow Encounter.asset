@@ -30,4 +30,7 @@ MonoBehaviour:
   enrageRamp: 0.15
   enrageInterval: 30
   enrageLine: 'The Heartroot''s split heart burns white: it no longer holds anything back.'
+  arenaBrazier: {fileID: 2459049677654173336, guid: 6a4759690f1dba04ba1670ba341e13a7, type: 3}
+  brazierCount: 4
+  brazierRadius: 14
   wearOnFailure: 0.1

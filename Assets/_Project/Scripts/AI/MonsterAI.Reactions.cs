@@ -211,6 +211,7 @@ public sealed partial class MonsterAI
     {
         // Before it reacts: a hit from the shadows is judged by how things stood when it landed.
         LastHitAmbushed = damageable.DamageTakenMultiplier > 1f && IsUnawareOf(BlowOrigin(damage));
+        NoteToppleBlow(damage);
         // A raised shield taking a blow: the arm jolts and the body is shoved back a little.
         if (result.Blocked && ShieldArcNow > 0f && !IsWeaponGuarding)
         {

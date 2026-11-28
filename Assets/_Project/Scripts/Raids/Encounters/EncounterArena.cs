@@ -138,6 +138,14 @@ public sealed class EncounterArena : MonoBehaviour, ISceneSetup
             }
         }
 
+        // The arena's tool, placed from the encounter's data (P4): round the drops' ring centre, else the boss's place.
+        if (Definition != null && Definition.ArenaBrazier != null)
+        {
+            ArenaHazardDrops drops = FindAnyObjectByType<ArenaHazardDrops>();
+            Vector3 centre = drops != null ? drops.Centre : boss != null ? boss.transform.position : transform.position;
+            PitchBrazier.PlaceRing(Definition.ArenaBrazier, centre, Definition.BrazierRadius, Definition.BrazierCount);
+        }
+
         yield break;
     }
 

@@ -473,7 +473,12 @@ public sealed class BossEncounter : MonoBehaviour
         }
 
         // Toppled, it stays down at least the reel; the blow that crossed the mark still wears its poise (MonsterAI.ReelForStage).
-        if (next.reelSeconds > 0f && !catchingUp)
+        // A stage that begins with a fall (Boss Phase › Fall Seconds) floors it, its heart open: the opening the mark is worth.
+        if (next.fallSeconds > 0f && !catchingUp)
+        {
+            ai.FallForStage(next.fallSeconds);
+        }
+        else if (next.reelSeconds > 0f && !catchingUp)
         {
             ai.ReelForStage(next.reelSeconds);
         }

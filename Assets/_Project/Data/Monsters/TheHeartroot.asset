@@ -72,6 +72,7 @@ MonoBehaviour:
     comboFromTier: 0
     holdChance: 0
     breakAway: 0
+    breakAwayDelay: 0
     breakAwaySeconds: {x: 0.8, y: 1.4}
     holdSeconds: 0.45
     projectilePrefab: {fileID: 0}
@@ -137,6 +138,7 @@ MonoBehaviour:
     comboFromTier: 0
     holdChance: 0
     breakAway: 0
+    breakAwayDelay: 0
     breakAwaySeconds: {x: 0.8, y: 1.4}
     holdSeconds: 0.45
     projectilePrefab: {fileID: 0}
@@ -201,6 +203,7 @@ MonoBehaviour:
     comboFromTier: 0
     holdChance: 0
     breakAway: 0
+    breakAwayDelay: 0
     breakAwaySeconds: {x: 0.8, y: 1.4}
     holdSeconds: 0.45
     projectilePrefab: {fileID: 0}
@@ -265,6 +268,7 @@ MonoBehaviour:
     comboFromTier: 0
     holdChance: 0
     breakAway: 0
+    breakAwayDelay: 0
     breakAwaySeconds: {x: 0.8, y: 1.4}
     holdSeconds: 0.45
     projectilePrefab: {fileID: 0}
@@ -329,6 +333,7 @@ MonoBehaviour:
     comboFromTier: 0
     holdChance: 0
     breakAway: 0
+    breakAwayDelay: 0
     breakAwaySeconds: {x: 0.8, y: 1.4}
     holdSeconds: 0.45
     projectilePrefab: {fileID: 0}
@@ -385,7 +390,7 @@ MonoBehaviour:
     belowHealth: 0.85
     hazardPrefab: {fileID: 0}
     hazardEvery: 0
-    openAfter: 3
+    openAfter: 0
     toppleAfter: 0
     followUps: []
     comboChance: 0.5
@@ -393,6 +398,7 @@ MonoBehaviour:
     comboFromTier: 0
     holdChance: 0
     breakAway: 0
+    breakAwayDelay: 0
     breakAwaySeconds: {x: 0.8, y: 1.4}
     holdSeconds: 0.45
     projectilePrefab: {fileID: 0}
@@ -457,6 +463,7 @@ MonoBehaviour:
     comboFromTier: 0
     holdChance: 0
     breakAway: 0
+    breakAwayDelay: 0
     breakAwaySeconds: {x: 0.8, y: 1.4}
     holdSeconds: 0.45
     projectilePrefab: {fileID: 0}
@@ -521,6 +528,7 @@ MonoBehaviour:
     comboFromTier: 0
     holdChance: 0.4
     breakAway: 0
+    breakAwayDelay: 0
     breakAwaySeconds: {x: 0.8, y: 1.4}
     holdSeconds: 0.45
     projectilePrefab: {fileID: 0}
@@ -587,6 +595,7 @@ MonoBehaviour:
     comboFromTier: 0
     holdChance: 0
     breakAway: 0
+    breakAwayDelay: 0
     breakAwaySeconds: {x: 0.8, y: 1.4}
     holdSeconds: 0.45
     projectilePrefab: {fileID: 0}
@@ -651,6 +660,7 @@ MonoBehaviour:
     comboFromTier: 0
     holdChance: 0
     breakAway: 0
+    breakAwayDelay: 0
     breakAwaySeconds: {x: 0.8, y: 1.4}
     holdSeconds: 0.45
     projectilePrefab: {fileID: 0}
@@ -715,6 +725,7 @@ MonoBehaviour:
     comboFromTier: 0
     holdChance: 0
     breakAway: 0
+    breakAwayDelay: 0
     breakAwaySeconds: {x: 0.8, y: 1.4}
     holdSeconds: 0.45
     projectilePrefab: {fileID: 0}
@@ -779,6 +790,7 @@ MonoBehaviour:
     comboFromTier: 0
     holdChance: 0.35
     breakAway: 0
+    breakAwayDelay: 0
     breakAwaySeconds: {x: 0.8, y: 1.4}
     holdSeconds: 0.45
     projectilePrefab: {fileID: 0}
@@ -843,6 +855,7 @@ MonoBehaviour:
     comboFromTier: 0
     holdChance: 0
     breakAway: 0
+    breakAwayDelay: 0
     breakAwaySeconds: {x: 0.8, y: 1.4}
     holdSeconds: 0.45
     projectilePrefab: {fileID: 0}
@@ -907,6 +920,7 @@ MonoBehaviour:
     comboFromTier: 0
     holdChance: 0
     breakAway: 0
+    breakAwayDelay: 0
     breakAwaySeconds: {x: 0.8, y: 1.4}
     holdSeconds: 0.45
     projectilePrefab: {fileID: 0}
@@ -974,6 +988,7 @@ MonoBehaviour:
     comboFromTier: 0
     holdChance: 0
     breakAway: 0
+    breakAwayDelay: 0
     breakAwaySeconds: {x: 0.8, y: 1.4}
     holdSeconds: 0.45
     projectilePrefab: {fileID: 0}
@@ -1038,6 +1053,7 @@ MonoBehaviour:
     comboFromTier: 0
     holdChance: 0
     breakAway: 0
+    breakAwayDelay: 0
     breakAwaySeconds: {x: 0.8, y: 1.4}
     holdSeconds: 0.45
     projectilePrefab: {fileID: 0}
@@ -1102,6 +1118,7 @@ MonoBehaviour:
     comboFromTier: 0
     holdChance: 0
     breakAway: 0
+    breakAwayDelay: 0
     breakAwaySeconds: {x: 0.8, y: 1.4}
     holdSeconds: 0.45
     projectilePrefab: {fileID: 0}
@@ -1166,6 +1183,7 @@ MonoBehaviour:
     comboFromTier: 0
     holdChance: 0
     breakAway: 0
+    breakAwayDelay: 0
     breakAwaySeconds: {x: 0.8, y: 1.4}
     holdSeconds: 0.45
     projectilePrefab: {fileID: 4774033439812504928, guid: 0341f72fdde922a42ab1f9b82b288aba, type: 3}
@@ -1222,6 +1240,7 @@ MonoBehaviour:
   stealReach: 1.5
   escapeDistance: 40
   corneredSeconds: 4
+  ladenSpeed: 0.7
   canBeFinished: 0
   flankSpread: 0
   flanksFromTier: 0
@@ -1238,10 +1257,10 @@ MonoBehaviour:
   arrowDodge: 0
   poise: 450
   parryResponse: 0
-  poiseRecoveryDelay: 5
-  toppleSeconds: 3
+  poiseRecoveryDelay: 7
+  toppleSeconds: 5
   poiseGrowth: 0.3
-  toppleStrike: 0.02
+  toppleStrike: 0.05
   toppleBreaksArmour: 1
   toppleSound: {fileID: 11400000, guid: bd4c0f66bb9194e408eb044199ed92c1, type: 2}
   openWhileStriking: 0

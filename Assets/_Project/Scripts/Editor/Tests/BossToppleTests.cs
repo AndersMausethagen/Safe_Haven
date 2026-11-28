@@ -74,6 +74,56 @@ public sealed class BossToppleTests
         Assert.AreEqual(365f, poise.Current, 1e-3f, "coming back");
     }
 
+    // P6 (the user, 2026-11-28): a boss's poise holds while it strikes or its Rootlings live, and comes back when that ends.
+    [Test]
+    public void AHeldPoise_DoesntComeBack_UntilLetGo()
+    {
+        var poise = new PoiseMeter(450f, 7f, 15f);
+        poise.Hit(100f, 0f);
+        poise.Tick(20f, 1f, held: true);
+        Assert.AreEqual(350f, poise.Current, 1e-3f, "held: nothing back however long");
+        poise.Tick(21f, 1f);
+        Assert.AreEqual(365f, poise.Current, 1e-3f, "let go, long past its delay: coming back");
+    }
+
+    // The answers of 2026-11-28 (Docs/HeartrootPlaytest_2026-11-23.md §7, all as recommended) are in the Heartroot's data.
+    [Test]
+    public void TheHeartroot_HasItsBiggerOpenings_FallsAtItsMarks_AndBraziers()
+    {
+        var heartroot = UnityEditor.AssetDatabase.LoadAssetAtPath<MonsterDefinition>("Assets/_Project/Data/Monsters/TheHeartroot.asset");
+        Assert.AreEqual(5f, heartroot.ToppleSeconds, "P2: 5 s down");
+        Assert.AreEqual(0.05f, heartroot.ToppleStrike, 1e-4f, "P2: the heart strike 5%");
+        Assert.AreEqual(7f, heartroot.PoiseRecoveryDelay, "P6: 7 s");
+        foreach (MonsterAttack attack in heartroot.Attacks)
+        {
+            Assert.IsFalse(attack.bondToppleSeconds > 0f && attack.openAfter > 0f, "the call no longer lies open: its Rootlings are the opening");
+        }
+
+        var boss = UnityEditor.AssetDatabase.LoadAssetAtPath<BossDefinition>("Assets/_Project/Data/Monsters/Boss The Heartroot.asset");
+        Assert.AreEqual(6f, boss.Phases[0].fallSeconds, "P3: a fall at 66%");
+        Assert.AreEqual(6f, boss.Phases[1].fallSeconds, "P3: a fall at 33%");
+        var encounter = UnityEditor.AssetDatabase.LoadAssetAtPath<BossEncounterDefinition>("Assets/_Project/Data/Raids/Encounters/Guardian's Hollow Encounter.asset");
+        Assert.IsNotNull(encounter.ArenaBrazier, "P4: braziers");
+        Assert.AreEqual(4, encounter.BrazierCount);
+    }
+
+    // P4: four braziers evenly round the middle, each facing it, so the spill runs toward the fight.
+    [Test]
+    public void BraziersStandRoundTheMiddle_FacingIt()
+    {
+        var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<PitchBrazier>("Assets/_Project/Prefabs/Raids/Encounters/Pitch Brazier.prefab");
+        Assert.IsNotNull(prefab);
+        List<PitchBrazier> placed = PitchBrazier.PlaceRing(prefab, new Vector3(500f, 0f, 500f), 14f, 4);
+        placed.ForEach(brazier => made.Add(brazier.gameObject));
+        Assert.AreEqual(4, placed.Count);
+        foreach (PitchBrazier brazier in placed)
+        {
+            Vector3 toMiddle = new Vector3(500f, brazier.transform.position.y, 500f) - brazier.transform.position;
+            Assert.AreEqual(14f, toMiddle.magnitude, 0.05f);
+            Assert.Greater(Vector3.Dot(brazier.transform.forward, toMiddle.normalized), 0.99f, "facing the middle");
+        }
+    }
+
     [Test]
     public void TheHeartStrike_CostsItsShareOfHealth_WhateverTheBarkHasLeft()
     {
