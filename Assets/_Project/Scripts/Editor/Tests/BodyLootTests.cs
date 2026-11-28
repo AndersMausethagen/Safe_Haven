@@ -65,6 +65,41 @@ public sealed class BodyLootTests
         Assert.IsTrue(remains == null, "emptied, the body's loot is gone");
     }
 
+    // The user, 2026-11-28: "all lootable interactions should open the loot UI". A chest is a loot source as a body is: its roll waits
+    // inside, is taken a stack at a time or all, and once empty it is gone from the window and can't be searched again.
+    [Test]
+    public void AChestsLoot_WaitsInside_IsTakenAsABodysIs_AndEmptyItIsDone()
+    {
+        Assert.IsNotNull(Hide);
+        GameObject chest = Made("A test's chest");
+        chest.AddComponent<Interactable>();
+        var cache = chest.AddComponent<LootCache>();
+        GameObject looter = Made("A test's looter");
+        var bag = looter.AddComponent<ItemInventory>();
+        var fields = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        typeof(LootCache).GetField("contents", fields).SetValue(cache, LootableRemains.Packed(null, new List<ItemAmount> { new ItemAmount(Hide, 3), new ItemAmount(Hide, 900) }));
+        typeof(LootCache).GetField("rolled", fields).SetValue(cache, true);
+
+        ILootSource source = cache;
+        Assert.IsFalse(source.IsGone);
+        Assert.AreEqual(903, source.Items.Count(Hide), "the roll waits inside");
+        int version = source.Version;
+        Assert.IsTrue(source.Take(0, looter));
+        Assert.Greater(bag.Container.Count(Hide), 0, "taken into the bag");
+        Assert.Greater(source.Version, version, "the window redraws");
+
+        bag.Container.Clear();
+        int stayed = source.TakeAll(looter, false);
+        for (int round = 0; round < 20 && stayed > 0; round++)
+        {
+            bag.Container.Clear();
+            stayed = source.TakeAll(looter, false);
+        }
+
+        Assert.IsTrue(cache.IsEmpty && source.IsGone, "emptied, the window closes on it");
+        Assert.IsFalse(chest.GetComponent<Interactable>().enabled, "and it can't be searched again");
+    }
+
     [Test]
     public void WhatDoesntFit_StaysOnTheBody()
     {

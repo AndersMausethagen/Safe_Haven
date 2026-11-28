@@ -6,8 +6,9 @@ using UnityEngine.UI;
 using static CodeUI;
 
 /// <summary>
-/// What a slain creature carried (LootableRemains, BodyLootSettings), opened by looting its body: its items as the bag's slots and its
-/// resources as chips with their icons. Click one to take it, or Take All (selected first on a controller). The game's own tooltip on a
+/// What a slain creature carried (LootableRemains, BodyLootSettings), opened by looting its body, and what any other loot holds (a raid's
+/// chest, crate or pack, the player's cairn: ILootSource; the user, 2026-11-28, "all lootable interactions should open the loot UI"): its
+/// items as the bag's slots and its resources as chips with their icons. Click one to take it, or Take All (selected first on a controller). The game's own tooltip on a
 /// hovered stack. It closes when everything is taken (the body sinks), when the player walks away, or with the close button; what was
 /// left stays on the body. Built in code the first time a body is looted (Hearthline 3, as the cargo window).
 /// </summary>
@@ -142,7 +143,7 @@ public sealed class LootWindow : MonoBehaviour
     private int openedFrame = -1;
     private ItemTooltipView tooltip;
     private Grid grid;
-    private LootableRemains shown;
+    private ILootSource shown;
     private GameObject looter;
     private int drawnVersion = -1;
     private int shownOthers = -1;
@@ -150,16 +151,16 @@ public sealed class LootWindow : MonoBehaviour
 
     public static LootWindow Current { get; private set; }
 
-    /// <summary>The body whose loot is shown, while open.</summary>
-    public LootableRemains Shown => window != null && window.IsOpen ? shown : null;
+    /// <summary>The loot shown, while open.</summary>
+    public ILootSource Shown => window != null && window.IsOpen ? shown : null;
 
-    public bool IsShowing(LootableRemains remains) => remains != null && Shown == remains;
+    public bool IsShowing(ILootSource source) => source != null && ReferenceEquals(Shown, source);
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetForNewPlaySession() => Current = null;
 
     /// <summary>Opens <paramref name="remains"/>' loot for <paramref name="user"/>, building the window the first time.</summary>
-    public static void Show(LootableRemains remains, GameObject user)
+    public static void Show(ILootSource remains, GameObject user)
     {
         (Current != null ? Current : Create()).Open(remains, user);
     }
@@ -194,15 +195,15 @@ public sealed class LootWindow : MonoBehaviour
         }
     }
 
-    private void Open(LootableRemains remains, GameObject user)
+    private void Open(ILootSource remains, GameObject user)
     {
-        if (remains == null || user == null || TransportSettings.Current.SlotPrefab == null)
+        if (remains == null || remains.IsGone || user == null || TransportSettings.Current.SlotPrefab == null)
         {
             return;
         }
 
         // Interact on the body it already shows: Update takes everything instead of opening it again.
-        if (window != null && window.IsOpen && shown == remains)
+        if (window != null && window.IsOpen && ReferenceEquals(shown, remains))
         {
             return;
         }
@@ -253,7 +254,7 @@ public sealed class LootWindow : MonoBehaviour
         }
 
         float reach = BodyLootSettings.Current.WindowReach;
-        if (shown == null || looter == null || (shown.transform.position - looter.transform.position).sqrMagnitude > reach * reach)
+        if (shown == null || shown.IsGone || looter == null || (shown.Position - looter.transform.position).sqrMagnitude > reach * reach)
         {
             window.Close();
             return;
@@ -292,8 +293,9 @@ public sealed class LootWindow : MonoBehaviour
     private readonly List<LootableRemains> nearby = new List<LootableRemains>();
     private readonly List<LootableRemains> emptying = new List<LootableRemains>();
 
-    private int NearbyCount() => shown != null && looter != null
-        ? LootableRemains.Near(shown, looter.transform.position, BodyLootSettings.Current.TakeAllRadius, nearby) : 0;
+    // Bodies only: a chest's Take all takes from the chest.
+    private int NearbyCount() => shown is LootableRemains body && looter != null
+        ? LootableRemains.Near(body, looter.transform.position, BodyLootSettings.Current.TakeAllRadius, nearby) : 0;
 
     private void TakeAll()
     {
@@ -302,7 +304,13 @@ public sealed class LootWindow : MonoBehaviour
             return;
         }
 
-        NearbyCount();
+        if (NearbyCount() == 0)
+        {
+            // One source says its own "no room" words (a body, a chest, the cairn).
+            shown.TakeAll(looter, true);
+            return;
+        }
+
         emptying.Clear();
         emptying.AddRange(nearby);
         int stayed = shown.TakeAll(looter, false);
@@ -314,11 +322,10 @@ public sealed class LootWindow : MonoBehaviour
             }
         }
 
-        bool several = emptying.Count > 0;
         emptying.Clear();
         if (stayed > 0)
         {
-            GameMessages.Post(several ? "No room for the rest: it stays on the bodies." : "No room for the rest: it stays on the body.", MessageKind.Warning);
+            GameMessages.Post("No room for the rest: it stays on the bodies.", MessageKind.Warning);
         }
     }
 

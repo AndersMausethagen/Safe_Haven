@@ -14,7 +14,7 @@ using UnityEngine;
 /// </summary>
 [InAFriendsHaven(HavenUse.Anyone, "personal loot: each game rolls and loots its own")]
 [DisallowMultipleComponent]
-public sealed class LootableRemains : MonoBehaviour, IInteractionVerb, IInteractionName
+public sealed class LootableRemains : MonoBehaviour, IInteractionVerb, IInteractionName, ILootSource
 {
     private const int Columns = 5;
     private const float FollowEvery = 0.4f;
@@ -76,6 +76,8 @@ public sealed class LootableRemains : MonoBehaviour, IInteractionVerb, IInteract
 
     public string Verb => "Loot";
     public string InteractionName => Title;
+    public Vector3 Position => transform.position;
+    public bool IsGone => this == null || finished;
 
     /// <summary>True when nothing is left: no items, no resources, nothing still to be found.</summary>
     public bool IsEmpty => Items.CountItems() == 0 && resources.Count == 0 && relics == 0 && inscriptions.Count == 0;
@@ -215,9 +217,9 @@ public sealed class LootableRemains : MonoBehaviour, IInteractionVerb, IInteract
         resources.Add(added);
     }
 
-    // What it holds in rows just enough for it: filled into a scratch grid as roomy as the stacks need (an item past its stack size takes
-    // several), then copied over.
-    private static ItemContainer Packed(ItemContainer held, IReadOnlyList<ItemAmount> items)
+    /// <summary>What it holds in rows just enough for it (a chest's loot is packed so too): filled into a scratch grid as roomy as the
+    /// stacks need (an item past its stack size takes several), then copied over.</summary>
+    public static ItemContainer Packed(ItemContainer held, IReadOnlyList<ItemAmount> items)
     {
         int needed = 0;
         if (held != null)
@@ -384,7 +386,6 @@ public sealed class LootableRemains : MonoBehaviour, IInteractionVerb, IInteract
 
     /// <summary>Takes everything that fits. Returns how many item stacks and resource kinds stayed for want of room.</summary>
     public int TakeAll(GameObject looter) => TakeAll(looter, true);
-
     /// <summary>The same; <paramref name="tell"/> false leaves the "no room" word to the caller (Take all over several bodies says it once).</summary>
     public int TakeAll(GameObject looter, bool tell)
     {

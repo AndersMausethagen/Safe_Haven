@@ -5,8 +5,9 @@ using UnityEngine;
 /// <summary>
 /// A supply cache found in raids: a chest, a crate, a fallen traveller's pack. A chest is locked: the player has to pick it
 /// first (PlayerLockpicking), which is heard, and so is its lid coming up. Searching it (its Interactable) rolls the loot
-/// table once, scaled by the raid's loot modifier, and hands the player what fits: items to the bag, resources to the
-/// resource bars. Whatever doesn't fit stays inside for another search; once empty it shows its empty look and can't be
+/// table once, scaled by the raid's loot modifier, and opens the loot window on what it holds (LootWindow, as a body's; the user,
+/// 2026-11-28: "all lootable interactions should open the loot UI"): take a stack, a resource, or all. A relic or an inscription is
+/// found as it is first opened. What is left stays inside for another search; once empty it shows its empty look and can't be
 /// searched again. The Interactable beside it must be Work, not Use, and must not deactivate on completion.
 /// <para>
 /// What it holds is its Loot Table asset (a kind of cache: a hunter's cache, a barrow chest, a troll's hoard) when one is set, plus
@@ -17,7 +18,7 @@ using UnityEngine;
 [RequireComponent(typeof(Interactable))]
 [OnAFriendsCopy(CopyRule.Same, "personal loot: each game rolls its own")]
 [InAFriendsHaven(HavenUse.NotInAHaven, "a raid's cache, personal loot")]
-public sealed class LootCache : MonoBehaviour, IInteractionVerb
+public sealed class LootCache : MonoBehaviour, IInteractionVerb, ILootSource
 {
     [Tooltip("What this kind of cache holds (Data/Loot/Caches). Empty: the inline Drops list below.")]
     [SerializeField] private LootTable table;
@@ -34,7 +35,7 @@ public sealed class LootCache : MonoBehaviour, IInteractionVerb
 
     private const int MostEarlyTier = 2;
 
-    private readonly List<ItemAmount> contents = new List<ItemAmount>();
+    private ItemContainer contents = new ItemContainer(1, 1);
     private readonly List<ResourceAmount> resourceContents = new List<ResourceAmount>();
     private bool holdsRelic;
     private bool holdsInscription;
@@ -48,7 +49,14 @@ public sealed class LootCache : MonoBehaviour, IInteractionVerb
 
     /// <summary>How much more it holds than its table (a cache a stage revealed, StageReveal): 1 for none.</summary>
     public float ExtraLoot { get; set; } = 1f;
-    public bool IsEmpty => rolled && contents.Count == 0 && resourceContents.Count == 0;
+    public bool IsEmpty => rolled && contents.CountItems() == 0 && resourceContents.Count == 0;
+
+    public string Title => interactable != null ? WorldInteractionIndicator.NameOf(interactable) : name;
+    public ItemContainer Items => contents;
+    public IReadOnlyList<ResourceAmount> Resources => resourceContents;
+    public int Version { get; private set; }
+    public Vector3 Position => transform.position;
+    public bool IsGone => this == null || !gameObject.activeInHierarchy || IsEmpty;
     public int LockPins => lockPins;
     public bool SmallFind => smallFind;
 
@@ -128,37 +136,93 @@ public sealed class LootCache : MonoBehaviour, IInteractionVerb
             gaveSomething |= SkillLore.Roll(searcher, SkillLoreSettings.Current.RareCacheChance, "a supply cache") != null;
         }
 
-        if (!gaveSomething && contents.Count == 0 && resourceContents.Count == 0)
+        if (!gaveSomething && IsEmpty)
         {
             GameMessages.Post("Nothing useful inside.");
         }
 
-        List<ResourceAmount> resourcesLeft = LootGrant.GiveResources(searcher, resourceContents);
-        resourceContents.Clear();
-        resourceContents.AddRange(resourcesLeft);
-        if (resourceContents.Count > 0)
+        Version++;
+        ShowState();
+        if (!IsEmpty)
         {
-            GameMessages.Post("Can't carry more, still inside: " + AmountText.Describe(resourceContents), MessageKind.Warning);
+            LootWindow.Show(this, searcher);
+        }
+    }
+
+    /// <summary>Takes the stack in <paramref name="index"/> into <paramref name="looter"/>'s bag, as much as fits, as it lies.</summary>
+    public bool Take(int index, GameObject looter)
+    {
+        ItemInventory bag = looter != null ? looter.GetComponentInParent<ItemInventory>() : null;
+        ItemStack stack = contents.IsValid(index) ? contents.GetSlot(index) : ItemStack.Empty;
+        if (bag == null || stack.IsEmpty)
+        {
+            return false;
         }
 
-        var leftOver = new List<ItemAmount>();
-        foreach (ItemAmount entry in contents)
+        int given = bag.GiveMade(stack, ArrivalCause.Found);
+        if (given > 0)
         {
-            int given = bag.Give(entry.Item, entry.Amount, ArrivalCause.Found);
-            if (given < entry.Amount)
+            contents.RemoveAt(index, given);
+            Version++;
+            ShowState();
+        }
+
+        return given > 0;
+    }
+
+    /// <summary>Takes resource <paramref name="index"/> to <paramref name="looter"/>'s bars, as much as they hold.</summary>
+    public bool TakeResource(int index, GameObject looter)
+    {
+        if (looter == null || index < 0 || index >= resourceContents.Count)
+        {
+            return false;
+        }
+
+        ResourceAmount wanted = resourceContents[index];
+        List<ResourceAmount> left = LootGrant.GiveResources(looter, new List<ResourceAmount> { wanted });
+        int kept = left.Count > 0 ? left[0].Amount : 0;
+        if (kept > 0)
+        {
+            resourceContents[index] = new ResourceAmount(wanted.Resource, kept);
+        }
+        else
+        {
+            resourceContents.RemoveAt(index);
+        }
+
+        Version++;
+        ShowState();
+        return kept < wanted.Amount;
+    }
+
+    /// <summary>Takes everything that fits. How many stacks and resource kinds stayed for want of room.</summary>
+    public int TakeAll(GameObject looter, bool tell)
+    {
+        for (int i = 0; i < contents.SlotCount; i++)
+        {
+            if (!contents.GetSlot(i).IsEmpty)
             {
-                leftOver.Add(new ItemAmount(entry.Item, entry.Amount - given));
+                Take(i, looter);
             }
         }
 
-        contents.Clear();
-        contents.AddRange(leftOver);
-        if (contents.Count > 0)
+        for (int i = resourceContents.Count - 1; i >= 0; i--)
         {
-            GameMessages.Post("Bag full, still inside: " + AmountText.Describe(contents), MessageKind.Warning);
+            TakeResource(i, looter);
         }
 
-        ShowState();
+        int stayed = resourceContents.Count;
+        for (int i = 0; i < contents.SlotCount; i++)
+        {
+            stayed += contents.GetSlot(i).IsEmpty ? 0 : 1;
+        }
+
+        if (stayed > 0 && tell)
+        {
+            GameMessages.Post("No room for the rest: it stays inside.", MessageKind.Warning);
+        }
+
+        return stayed;
     }
 
     // A chest's lid is heard however well the lock was picked; a pack without a lock opens silently.
@@ -197,15 +261,8 @@ public sealed class LootCache : MonoBehaviour, IInteractionVerb
             regional.Drops.Roll(tier, multiplier, items);
         }
 
-        foreach (ItemAmount drop in items)
-        {
-            if (RaidDirector.Current != null && (IsAboveThePlayer(drop.Item, GameSession.Home.SmithyTier) || !RaidDirector.Current.Session.Allows(drop.Item)))
-            {
-                continue;
-            }
-
-            contents.Add(drop);
-        }
+        items.RemoveAll(drop => RaidDirector.Current != null && (IsAboveThePlayer(drop.Item, GameSession.Home.SmithyTier) || !RaidDirector.Current.Session.Allows(drop.Item)));
+        contents = LootableRemains.Packed(null, items);
 
         Drops.RollResources(tier, multiplier, resourceContents);
         if (regional != null)
@@ -231,6 +288,12 @@ public sealed class LootCache : MonoBehaviour, IInteractionVerb
     private void ShowState()
     {
         bool empty = IsEmpty;
+        // Taken from before Awake too (a loot source in an edit-mode test).
+        if (interactable == null)
+        {
+            interactable = GetComponent<Interactable>();
+        }
+
         if (fullVisual != null)
         {
             fullVisual.SetActive(!empty);

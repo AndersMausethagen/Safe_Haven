@@ -7,12 +7,13 @@ using UnityEngine.AI;
 /// Where the player fell at home (the death rules, DeathRuleSet › Cairn): a pile of stones holding what the fall took from the bag
 /// (and, under Harsh, what was worn), and the share of the lessons it gives back once it is emptied. It stays until it is emptied,
 /// through saves and raids; a second fall makes a second cairn and nothing is destroyed. Marked on the map (MinimapHud). Only in the
-/// player's own Haven: a fall in a friend's leaves nothing behind (HomeFalls).
+/// player's own Haven: a fall in a friend's leaves nothing behind (HomeFalls). Taking back opens the loot window on it (LootWindow,
+/// ILootSource; the user, 2026-11-28): a stack at a time, or Take all, which also puts gear back on.
 /// </summary>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(Interactable))]
 [InAFriendsHaven(HavenUse.HostOnly, "the player's own: a visitor neither leaves one (HomeFalls) nor takes the host's")]
-public sealed class Cairn : MonoBehaviour, ISaveable, IInteractionName, IInteractionVerb, IInteractionCondition
+public sealed class Cairn : MonoBehaviour, ISaveable, IInteractionName, IInteractionVerb, IInteractionCondition, ILootSource
 {
     private const int MostSlots = 96;
     private const float GroundSearch = 6f;
@@ -32,8 +33,11 @@ public sealed class Cairn : MonoBehaviour, ISaveable, IInteractionName, IInterac
 
     private readonly ItemContainer held = new ItemContainer(MostSlots, 1);
     private readonly List<AmountSaveData> lessons = new List<AmountSaveData>();
+    private static readonly List<ResourceAmount> NoResources = new List<ResourceAmount>();
     private Interactable interactable;
     private long fellUtc;
+    private int before;
+    private bool gone;
 
     /// <summary>Every cairn in the loaded scene.</summary>
     public static IReadOnlyList<Cairn> All => all;
@@ -42,6 +46,13 @@ public sealed class Cairn : MonoBehaviour, ISaveable, IInteractionName, IInterac
     public string InteractionName => "Your cairn";
     public string Verb => "Take back your things";
     public int Stacks => StacksIn(held);
+
+    public string Title => InteractionName;
+    public ItemContainer Items => held;
+    public IReadOnlyList<ResourceAmount> Resources => NoResources;
+    public int Version { get; private set; }
+    public Vector3 Position => transform.position;
+    public bool IsGone => this == null || gone;
 
     private void Awake() => interactable = GetComponent<Interactable>();
 
@@ -132,18 +143,50 @@ public sealed class Cairn : MonoBehaviour, ISaveable, IInteractionName, IInterac
         return reason == null;
     }
 
-    // Everything that fits goes back into the bag (gear too: it is put on again from there); once the cairn is empty, half the lessons
-    // come back with it and it is gone.
+    // Opens the loot window on what lies here; a cairn holding only lessons gives them back at once.
     private void OnTaken()
     {
         GameObject user = interactable.Interactor;
-        if (user == null || !user.TryGetComponent(out ItemInventory inventory))
+        if (user == null || !user.TryGetComponent(out ItemInventory _))
         {
             return;
         }
 
-        int before = StacksIn(held);
-        if (user.TryGetComponent(out PlayerEquipment equipment) && equipment.Gear != null)
+        before = Mathf.Max(before, StacksIn(held));
+        if (StacksIn(held) == 0)
+        {
+            Emptied();
+            return;
+        }
+
+        LootWindow.Show(this, user);
+    }
+
+    /// <summary>Takes one stack back into the bag, as much as fits.</summary>
+    public bool Take(int index, GameObject looter)
+    {
+        if (gone || looter == null || !looter.TryGetComponent(out ItemInventory inventory) || held.GetSlot(index).IsEmpty)
+        {
+            return false;
+        }
+
+        int moved = held.TransferTo(index, inventory.Container);
+        Version++;
+        AfterTaking();
+        return moved > 0;
+    }
+
+    public bool TakeResource(int index, GameObject looter) => false;
+
+    /// <summary>Everything that fits goes back into the bag, gear put on again where its slot is free.</summary>
+    public int TakeAll(GameObject looter, bool tell)
+    {
+        if (gone || looter == null || !looter.TryGetComponent(out ItemInventory inventory))
+        {
+            return StacksIn(held);
+        }
+
+        if (looter.TryGetComponent(out PlayerEquipment equipment) && equipment.Gear != null)
         {
             equipment.Gear.AutoEquipFrom(held);
         }
@@ -153,13 +196,34 @@ public sealed class Cairn : MonoBehaviour, ISaveable, IInteractionName, IInterac
             held.TransferTo(i, inventory.Container);
         }
 
+        Version++;
         int left = StacksIn(held);
-        if (left > 0)
+        if (left > 0 && tell)
         {
             GameMessages.Post($"Your bag can't hold the rest: {left} stack{(left == 1 ? "" : "s")} still lie in the cairn.", MessageKind.Warning);
+        }
+
+        AfterTaking();
+        return left;
+    }
+
+    private void AfterTaking()
+    {
+        if (StacksIn(held) == 0)
+        {
+            Emptied();
+        }
+    }
+
+    // Once the cairn is empty, half the lessons come back with it and it is gone.
+    private void Emptied()
+    {
+        if (gone)
+        {
             return;
         }
 
+        gone = true;
         var back = new List<string>();
         LevelingSettings settings = LevelingSettings.Current;
         foreach (AmountSaveData lesson in lessons)
@@ -194,7 +258,7 @@ public sealed class Cairn : MonoBehaviour, ISaveable, IInteractionName, IInterac
     public void RestoreState(string state)
     {
         Saved saved = JsonUtility.FromJson<Saved>(state);
-        var content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
+        var content = UnityEngine.Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
         held.Clear();
         if (saved.slots != null && content != null)
         {
