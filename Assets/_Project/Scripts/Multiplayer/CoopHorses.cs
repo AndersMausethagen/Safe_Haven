@@ -32,7 +32,6 @@ public sealed class CoopHorses : ICoopPart
     private const string RefusedMessage = "SafeHaven.HorseRefused";
     private const string LetGoMessage = "SafeHaven.HorseLetGo";
     private const string GoneMessage = "SafeHaven.HorseGone";
-    private const string HelloMessage = "SafeHaven.HorseHello";
 
     /// <summary>Seconds between poses of a horse that moves (or is ridden, or fights the rope), and of one standing about.</summary>
     public const float FastPoseSeconds = 1f / 15f;
@@ -225,20 +224,11 @@ public sealed class CoopHorses : ICoopPart
         }
     }
 
-    // HorseHello: a guest's playtest id (whose horses they are, Horse.OwnerId).
-    private struct HorseHelloMessage : INetworkSerializable
-    {
-        public string Owner;
-
-        public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter => serializer.SerializeValue(ref Owner);
-    }
-
     private static CoopHorses current;
     private static Material ropeMaterial;
 
     private readonly Dictionary<uint, Entry> entries = new Dictionary<uint, Entry>();
     private readonly Dictionary<uint, ulong> keepers = new Dictionary<uint, ulong>();
-    private readonly Dictionary<ulong, string> owners = new Dictionary<ulong, string>();
     private readonly List<Entry> scratch = new List<Entry>();
     private readonly List<uint> scratchKeys = new List<uint>();
     private readonly List<PoseIn> received = new List<PoseIn>();
@@ -338,18 +328,10 @@ public sealed class CoopHorses : ICoopPart
         {
             link.On(ClaimMessage, OnClaim);
             link.On(LetGoMessage, OnLetGo);
-            link.On(HelloMessage, (sender, reader) =>
-            {
-                reader.ReadNetworkSerializable(out HorseHelloMessage hello);
-                owners[sender] = hello.Owner ?? "";
-            });
         }
         else
         {
             link.On(RefusedMessage, OnRefused);
-            using FastBufferWriter writer = CoopLink.Writer();
-            writer.WriteNetworkSerializable(new HorseHelloMessage { Owner = GameSession.Playtest.Id ?? "" });
-            link.ToHost(HelloMessage, writer);
         }
     }
 
@@ -370,12 +352,8 @@ public sealed class CoopHorses : ICoopPart
             SetKeeper(key, CoopLink.NoOne);
         }
 
-        if (owners.TryGetValue(clientId, out string owner) && !string.IsNullOrEmpty(owner))
-        {
-            SendHome(owner);
-        }
+        // The horses they tamed here go home with them: CoopSession lets go of them, with their carts (FriendBelongings).
 
-        owners.Remove(clientId);
         friendsSeen.Remove(clientId);
     }
 
@@ -421,7 +399,6 @@ public sealed class CoopHorses : ICoopPart
 
         entries.Clear();
         keepers.Clear();
-        owners.Clear();
         friendsSeen.Clear();
         scene = default;
     }
@@ -548,7 +525,7 @@ public sealed class CoopHorses : ICoopPart
         friendsHere.Clear();
         foreach (NetworkPlayerAvatar avatar in NetworkPlayerAvatar.All)
         {
-            if (avatar != null && avatar.OwnerClientId != link.LocalId && avatar.Look.Place.Equals(CoopPlace.Key))
+            if (avatar != null && avatar.OwnerClientId != link.LocalId && avatar.Is(FriendState.Here))
             {
                 friendsHere.Add(avatar.OwnerClientId);
             }
@@ -572,12 +549,9 @@ public sealed class CoopHorses : ICoopPart
 
     private bool HostIsHere()
     {
-        foreach (NetworkPlayerAvatar avatar in NetworkPlayerAvatar.All)
+        if (NetworkPlayerAvatar.Friend(NetworkManager.ServerClientId, FriendState.Here) != null)
         {
-            if (avatar != null && avatar.OwnerClientId == NetworkManager.ServerClientId)
-            {
-                return avatar.Look.Place.Equals(CoopPlace.Key);
-            }
+            return true;
         }
 
         return false;
@@ -1060,28 +1034,6 @@ public sealed class CoopHorses : ICoopPart
         SetKeeper(key, CoopLink.NoOne);
     }
 
-    // The host's game had horses of a friend who has gone home with them.
-    private void SendHome(string owner)
-    {
-        scratch.Clear();
-        scratch.AddRange(entries.Values);
-        foreach (Entry entry in scratch)
-        {
-            Horse horse = entry.Horse;
-            if (horse != null && horse.IsTamed && horse.OwnerId == owner && horse.TryGetComponent(out SaveableEntity saved) && saved.IsPersistent)
-            {
-                // Off it first: the host riding the guest's horse as it went home was left aboard nothing, unable to move.
-                if (horse.Rider != null && horse.Rider.Riding == horse)
-                {
-                    horse.Rider.Dismount(thrown: false);
-                }
-
-                saved.MarkDestroyed();
-                Object.Destroy(horse.gameObject);
-            }
-        }
-    }
-
     private void ReleaseAbsentKeepers()
     {
         scratchKeys.Clear();
@@ -1093,11 +1045,7 @@ public sealed class CoopHorses : ICoopPart
             }
 
             // Kept by a friend who is somewhere else now (left the Haven with it still in hand, say): the host runs it again.
-            bool here = false;
-            foreach (NetworkPlayerAvatar avatar in NetworkPlayerAvatar.All)
-            {
-                here |= avatar != null && avatar.OwnerClientId == pair.Value && avatar.Look.Place.Equals(CoopPlace.Key);
-            }
+            bool here = NetworkPlayerAvatar.Friend(pair.Value, FriendState.Here) != null;
 
             if (!link.IsConnected(pair.Value) || (!here && entries.TryGetValue(pair.Key, out Entry entry) && entry.Horse != null))
             {

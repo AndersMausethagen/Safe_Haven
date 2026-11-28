@@ -181,7 +181,7 @@ public sealed class VisitorAccess : ICoopPart
         using (var writer = new FastBufferWriter(4, Allocator.Temp))
         {
             writer.WriteNetworkSerializable(new RightAskMessage { Right = (byte)right });
-            network.CustomMessagingManager.SendNamedMessage(AskMessage, NetworkManager.ServerClientId, writer, NetworkDelivery.ReliableFragmentedSequenced);
+            link.Send(AskMessage, NetworkManager.ServerClientId, writer, NetworkDelivery.ReliableFragmentedSequenced);
         }
 
         GameMessages.Post(right == VisitorRight.Build ? $"You asked {HavenVisit.HostName} to let you build here."
@@ -229,7 +229,16 @@ public sealed class VisitorAccess : ICoopPart
             return;
         }
 
-        if (stash.TakeSnapshot(WorldTransfer.Unpack<StashShare.Snapshot>(snapshot.Packed), GameSession.Stash, Content()))
+        StashShare.Snapshot taken = WorldTransfer.Unpack<StashShare.Snapshot>(snapshot.Packed);
+        // What the host's stash couldn't do of this player's change: settled here, once, before the copy is taken on.
+        Player player = Player.Current;
+        string settled = player != null ? StashShare.Settle(taken.shortfall, player.Bag, player.GetComponent<ResourceInventory>(), Content()) : null;
+        if (!string.IsNullOrEmpty(settled))
+        {
+            GameMessages.Post(settled, MessageKind.Warning);
+        }
+
+        if (stash.TakeSnapshot(taken, GameSession.Stash, Content()))
         {
             HavenVisit.StashArrived();
         }
@@ -270,7 +279,7 @@ public sealed class VisitorAccess : ICoopPart
                 {
                     using var writer = new FastBufferWriter(8, Allocator.Temp);
                     writer.WriteNetworkSerializable(new RightAnswerMessage { Right = (byte)right, Yes = false });
-                    network.CustomMessagingManager.SendNamedMessage(AnswerMessage, pair.Key, writer, NetworkDelivery.ReliableFragmentedSequenced);
+                    link.Send(AnswerMessage, pair.Key, writer, NetworkDelivery.ReliableFragmentedSequenced);
                 }
             }
         }
@@ -335,7 +344,7 @@ public sealed class VisitorAccess : ICoopPart
         using (var writer = new FastBufferWriter(8, Allocator.Temp))
         {
             writer.WriteNetworkSerializable(new RightAnswerMessage { Right = (byte)right, Yes = yes });
-            network.CustomMessagingManager.SendNamedMessage(AnswerMessage, clientId, writer, NetworkDelivery.ReliableFragmentedSequenced);
+            link.Send(AnswerMessage, clientId, writer, NetworkDelivery.ReliableFragmentedSequenced);
         }
 
         if (yes && right == VisitorRight.Stash)
@@ -356,11 +365,12 @@ public sealed class VisitorAccess : ICoopPart
         }
 
         // Always answered, even when nothing could be done: the guest waits for this number before taking the stash on.
+        StashShare.Change shortfall = null;
         try
         {
             StashShare.Change change = WorldTransfer.Unpack<StashShare.Change>(changed.Packed);
             stashApplied[sender] = Mathf.Max(stashApplied.TryGetValue(sender, out int applied) ? applied : 0, change.number);
-            StashShare.ApplyChange(change, GameSession.Stash, Content());
+            shortfall = StashShare.ApplyChange(change, GameSession.Stash, Content());
         }
         catch (Exception exception)
         {
@@ -368,14 +378,20 @@ public sealed class VisitorAccess : ICoopPart
         }
         finally
         {
-            SendSnapshot(sender);
+            SendSnapshot(sender, shortfall);
         }
     }
 
-    private void SendSnapshot(ulong clientId)
+    private void SendSnapshot(ulong clientId, StashShare.Change settle = null)
     {
         int applied = stashApplied.TryGetValue(clientId, out int number) ? number : 0;
-        Send(StashMessage, clientId, WorldTransfer.Pack(StashShare.SnapshotOf(GameSession.Stash, applied)));
+        StashShare.Snapshot snapshot = StashShare.SnapshotOf(GameSession.Stash, applied);
+        if (settle != null)
+        {
+            snapshot.shortfall = settle;
+        }
+
+        Send(StashMessage, clientId, WorldTransfer.Pack(snapshot));
     }
 
     private void StashUsers()
@@ -395,7 +411,7 @@ public sealed class VisitorAccess : ICoopPart
     {
         using var writer = new FastBufferWriter(packed.Length + 16, Allocator.Temp);
         writer.WriteNetworkSerializable(new StashPacketMessage { Packed = packed });
-        network.CustomMessagingManager.SendNamedMessage(message, to, writer, NetworkDelivery.ReliableFragmentedSequenced);
+        link.Send(message, to, writer, NetworkDelivery.ReliableFragmentedSequenced);
     }
 
     // A guest asks for a VisitorRight.

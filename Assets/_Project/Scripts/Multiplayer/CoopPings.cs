@@ -150,7 +150,7 @@ public sealed class CoopPings : ICoopPart
 
         using var writer = new FastBufferWriter(512, Allocator.Temp);
         writer.WriteNetworkSerializable(new PingMarkMessage { Place = place ?? CoopPlace.Key, At = at, Enemy = enemy, Who = who, WhoId = whoId });
-        network.CustomMessagingManager.SendNamedMessage(PingMessage, to, writer, NetworkDelivery.ReliableFragmentedSequenced);
+        link.Send(PingMessage, to, writer, NetworkDelivery.ReliableFragmentedSequenced);
     }
 
     // The message: where (CoopPlace.Key), the spot, whether it is an enemy, and who made it (by name and client id).

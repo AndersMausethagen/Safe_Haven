@@ -317,9 +317,19 @@ public sealed class CoopSession : MonoBehaviour, IGameSystem
 
     // ---- The parts
 
+    // The session's messages, kept so what a guest said before being let in is sent as it is (CoopLink.Flush).
+    private CoopLink link;
+
+    // Each guest's journey id, from their connection (the host's game): whose horses and carts are whose.
+    private readonly System.Collections.Generic.Dictionary<ulong, string> journeys = new System.Collections.Generic.Dictionary<ulong, string>();
+
+    /// <summary>The journey id a connected guest gave as they joined (the host's game), or "".</summary>
+    public static string PlayerIdOf(ulong clientId) =>
+        Current != null && Current.journeys.TryGetValue(clientId, out string id) ? id ?? "" : "";
+
     private void BeginParts()
     {
-        var link = new CoopLink(network);
+        link = new CoopLink(network);
         foreach (ICoopPart part in parts)
         {
             part.Begin(link);
@@ -459,7 +469,10 @@ public sealed class CoopSession : MonoBehaviour, IGameSystem
 
     private bool StartClient(string failure, out string problem)
     {
-        network.NetworkConfig.ConnectionData = Encoding.UTF8.GetBytes(settings.ProtocolVersion);
+        // The version, and who this is (their journey's id): the host knows whose things are whose from the first moment, with no
+        // message of its own that could arrive before the connection (tenth round: a horse's hello was dropped that way).
+        string journey = GameSession.Playtest != null ? GameSession.Playtest.Id ?? "" : "";
+        network.NetworkConfig.ConnectionData = Encoding.UTF8.GetBytes(settings.ProtocolVersion + "\n" + journey);
         if (!network.StartClient())
         {
             problem = failure;
@@ -489,8 +502,15 @@ public sealed class CoopSession : MonoBehaviour, IGameSystem
             return;
         }
 
-        string theirs = request.Payload != null ? Encoding.UTF8.GetString(request.Payload) : string.Empty;
+        string payload = request.Payload != null ? Encoding.UTF8.GetString(request.Payload) : string.Empty;
+        int split = payload.IndexOf('\n');
+        string theirs = split >= 0 ? payload.Substring(0, split) : payload;
         response.Approved = MayJoin(theirs, settings.ProtocolVersion, network.ConnectedClientsIds.Count, settings.MaxPlayers, out string reason);
+        if (response.Approved)
+        {
+            journeys[request.ClientNetworkId] = split >= 0 ? payload.Substring(split + 1) : "";
+        }
+
         response.CreatePlayerObject = response.Approved;
         response.Reason = reason;
     }
@@ -573,6 +593,7 @@ public sealed class CoopSession : MonoBehaviour, IGameSystem
         if (state == CoopState.Joining && clientId == network.LocalClientId)
         {
             SetState(CoopState.Joined);
+            link?.Flush();
             haven.AskForHaven();
         }
     }
@@ -594,6 +615,9 @@ public sealed class CoopSession : MonoBehaviour, IGameSystem
                 part.FriendLeft(clientId);
             }
 
+            // What was theirs in this Haven went home with them: let go of here, loaded or kept (FriendBelongings).
+            FriendBelongings.LetGo(PlayerIdOf(clientId));
+            journeys.Remove(clientId);
             return;
         }
 

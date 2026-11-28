@@ -53,12 +53,72 @@ public sealed class NetworkPlayerAvatar : NetworkBehaviour
     private Companion ownCompanion;
     private AnimatorMirror companionMirror;
     private PoseSnapshot companionOutgoing;
+    private const float LonelyPoseInterval = 1f;
+    private float nextLonelyPose;
     // The owner's last cast, and the server time it left the rod (worked out once per cast, so clock drift doesn't resend it).
     private float castLandsAt = float.NaN;
     private double castAt;
 
     /// <summary>Every player in the session, you included.</summary>
     public static IReadOnlyList<NetworkPlayerAvatar> All => all;
+
+    /// <summary>
+    /// Whether a friend counts: <see cref="FriendState.Here"/> only shares your place; the others are also drawn here, and
+    /// <see cref="FriendState.Alive"/> has health left, <see cref="FriendState.UpOrWaiting"/> stands or is down waiting for help,
+    /// <see cref="FriendState.Up"/> is neither down nor out.
+    /// </summary>
+    public bool Is(FriendState state)
+    {
+        if (look.Value.Place.Length == 0 || !look.Value.Place.Equals(CoopPlace.Key))
+        {
+            return false;
+        }
+
+        PlayerLookState shown = look.Value;
+        switch (state)
+        {
+            case FriendState.Here: return true;
+            case FriendState.Shown: return IsVisible;
+            case FriendState.Alive: return IsVisible && shown.Health > 0;
+            case FriendState.UpOrWaiting: return IsVisible && (shown.Health > 0 || shown.Downed);
+            default: return IsVisible && !shown.Downed && shown.Health > 0;
+        }
+    }
+
+    /// <summary>
+    /// The friends in your place who are <paramref name="state"/>, into <paramref name="into"/> (cleared first; null to only count).
+    /// The one question "a friend here, and how" asks (tenth round: seven copies of it disagreed on downed, drawn and dead).
+    /// </summary>
+    public static int Friends(FriendState state, List<NetworkPlayerAvatar> into = null)
+    {
+        into?.Clear();
+        int count = 0;
+        foreach (NetworkPlayerAvatar avatar in all)
+        {
+            // Friends: everyone but you.
+            if (avatar != null && !avatar.IsOwner && avatar.Is(state))
+            {
+                count++;
+                into?.Add(avatar);
+            }
+        }
+
+        return count;
+    }
+
+    /// <summary>One player's avatar (yours too, when asked for) if it is <paramref name="state"/> in your place, else null.</summary>
+    public static NetworkPlayerAvatar Friend(ulong clientId, FriendState state)
+    {
+        foreach (NetworkPlayerAvatar avatar in all)
+        {
+            if (avatar != null && avatar.OwnerClientId == clientId && avatar.Is(state))
+            {
+                return avatar;
+            }
+        }
+
+        return null;
+    }
 
     /// <summary>The name a player goes by in the session, or "A friend" before their avatar has arrived.</summary>
     public static string NameOf(ulong clientId)
@@ -167,6 +227,18 @@ public sealed class NetworkPlayerAvatar : NetworkBehaviour
         }
 
         nextPose = Time.unscaledTime + settings.PoseInterval;
+        // Nobody shares this place (friends elsewhere, or none drawn here yet): nobody draws these poses, so one a second keeps the
+        // others' buffers fresh for an arrival, not twenty (tenth round: about 245 bytes a pose, to every player, all the time).
+        if (Friends(FriendState.Here) == 0)
+        {
+            if (Time.unscaledTime < nextLonelyPose)
+            {
+                return;
+            }
+
+            nextLonelyPose = Time.unscaledTime + LonelyPoseInterval;
+        }
+
         Animator animator = player.GetComponent<Animator>();
         if (animator != ownAnimator)
         {
@@ -416,7 +488,7 @@ public sealed class NetworkPlayerAvatar : NetworkBehaviour
     }
 
     // This friend stands where this game's player is, so what they loose can be seen.
-    private bool HereToSee() => look.Value.Place.Length > 0 && look.Value.Place.Equals(CoopPlace.Key);
+    private bool HereToSee() => Is(FriendState.Here);
 
     [Rpc(SendTo.NotOwner, Delivery = RpcDelivery.Unreliable)]
     private void PoseRpc(PoseSnapshot pose)
@@ -513,7 +585,7 @@ public sealed class NetworkPlayerAvatar : NetworkBehaviour
             companionPoses.Clear();
         }
 
-        if (body != null)
+        if (body != null && !before.DressesLike(now))
         {
             body.Dress(now, Content());
         }

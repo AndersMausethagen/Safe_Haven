@@ -27,7 +27,7 @@ public interface ITransportDriver
 [DisallowMultipleComponent]
 [RequireComponent(typeof(Rigidbody), typeof(Interactable))]
 [InAFriendsHaven(HavenUse.AsksTheHost, "a cart's cargo is the host's stores (HavenVisit.StoresNeedAsking); pulling it is anyone's")]
-public sealed class Transport : MonoBehaviour, ISaveable, ICargoHold
+public sealed class Transport : MonoBehaviour, ISaveable, ICargoHold, ISharedState
 {
     /// <summary>What a raycast may stand a wheel or a person on: not transports themselves (Ignore Raycast), not water.</summary>
     public const int GroundMask = ~((1 << 2) | (1 << 4));
@@ -98,6 +98,9 @@ public sealed class Transport : MonoBehaviour, ISaveable, ICargoHold
 
     /// <summary>This player's to open and pack: their own, or the Haven's own while they are at home.</summary>
     public bool IsMine => string.IsNullOrEmpty(ownerId) ? !HavenVisit.IsVisiting : ownerId == ThisPlayer;
+
+    /// <summary>Whose it is: the journey id of the player who set it down from their kit, "" for the Haven's own (FriendBelongings).</summary>
+    public string OwnerId => ownerId ?? "";
     public Rigidbody Body { get; private set; }
     public ITransportDriver Driver { get; private set; }
     public float Weight => Cargo.CurrentWeight;
@@ -133,7 +136,25 @@ public sealed class Transport : MonoBehaviour, ISaveable, ICargoHold
         Cargo = new ItemContainer(definition.Columns, definition.Rows);
         Cargo.SetWeightCapacity(definition.OverloadLimit);
         Cargo.WeightChanged += OnCargoChanged;
+        Cargo.SlotChanged += _ => cargoChanges++;
         UpdateMass();
+    }
+
+    // Co-op: what a friend would see change (its cargo, whose it is, coming home), counted rather than written out as JSON on every look
+    // of HavenSync (tenth round).
+    private int cargoChanges;
+
+    public bool IsShared => true;
+
+    public int SharedMark
+    {
+        get
+        {
+            unchecked
+            {
+                return (cargoChanges * 31 + (ownerId ?? "").GetHashCode()) * 31 + (arriving ? 1 : 0);
+            }
+        }
     }
 
     private void OnEnable()

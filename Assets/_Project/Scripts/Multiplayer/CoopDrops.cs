@@ -24,6 +24,10 @@ public sealed class CoopDrops : ICoopPart, IDisposable
     private readonly Dictionary<string, ulong> claimedBy = new Dictionary<string, ulong>();
     // Drops picked up to the last item: a late claim for one is never granted.
     private readonly HashSet<string> gone = new HashSet<string>();
+    // The host's record of every shared drop on the run, wherever it lies (tenth round): a friend arriving in a place later, or still
+    // loading as it fell, is told of what lies there, as CreatureHost tells of creatures. Only while a raid runs.
+    private readonly Dictionary<string, SharedDropMessage> known = new Dictionary<string, SharedDropMessage>();
+    private readonly Dictionary<ulong, FixedString128Bytes> friendPlaces = new Dictionary<ulong, FixedString128Bytes>();
     private CoopLink link;
 
     private NetworkManager network => link?.Network;
@@ -67,9 +71,75 @@ public sealed class CoopDrops : ICoopPart, IDisposable
 
     public void Tick()
     {
+        if (link == null || !link.IsHost)
+        {
+            return;
+        }
+
+        if (GameSession.ActiveRaid == null)
+        {
+            known.Clear();
+            friendPlaces.Clear();
+            return;
+        }
+
+        // A friend newly in a place hears of every drop lying there.
+        foreach (NetworkPlayerAvatar friend in NetworkPlayerAvatar.All)
+        {
+            if (friend == null || friend.IsOwner || friend.Look.Place.Length == 0)
+            {
+                continue;
+            }
+
+            FixedString128Bytes place = friend.Look.Place;
+            if (friendPlaces.TryGetValue(friend.OwnerClientId, out FixedString128Bytes was) && was.Equals(place))
+            {
+                continue;
+            }
+
+            friendPlaces[friend.OwnerClientId] = place;
+            foreach (SharedDropMessage drop in known.Values)
+            {
+                if (drop.Place.Equals(place))
+                {
+                    SendDrop(drop.Id, drop.State, drop.At, drop.Facing, drop.Place, link.Only(friend.OwnerClientId));
+                }
+            }
+        }
     }
 
-    public void FriendLeft(ulong clientId) => Forget(clientId);
+    // The host's record of a drop: kept, updated with what is left, forgotten when it is all taken.
+    private void Remember(string id, string state, Vector3 at, Quaternion facing, FixedString128Bytes place)
+    {
+        if (link != null && link.IsHost && !string.IsNullOrEmpty(id))
+        {
+            known[id] = new SharedDropMessage { Place = place, Id = id, State = state, At = at, Facing = facing };
+        }
+    }
+
+    private void RememberLeft(string id, string left)
+    {
+        if (!known.TryGetValue(id, out SharedDropMessage drop))
+        {
+            return;
+        }
+
+        if (string.IsNullOrEmpty(left))
+        {
+            known.Remove(id);
+        }
+        else
+        {
+            drop.State = left;
+            known[id] = drop;
+        }
+    }
+
+    public void FriendLeft(ulong clientId)
+    {
+        Forget(clientId);
+        friendPlaces.Remove(clientId);
+    }
 
     public void End()
     {
@@ -80,6 +150,8 @@ public sealed class CoopDrops : ICoopPart, IDisposable
         }
 
         Clear();
+        known.Clear();
+        friendPlaces.Clear();
     }
 
     /// <summary>A friend left: what they were picking up is free again.</summary>
@@ -145,7 +217,7 @@ public sealed class CoopDrops : ICoopPart, IDisposable
 
         using var writer = new FastBufferWriter(128, Allocator.Temp);
         writer.WriteNetworkSerializable(new DropIdMessage { Id = item.ShareId });
-        network.CustomMessagingManager.SendNamedMessage(ClaimMessage, NetworkManager.ServerClientId, writer, NetworkDelivery.ReliableFragmentedSequenced);
+        link.Send(ClaimMessage, NetworkManager.ServerClientId, writer, NetworkDelivery.ReliableFragmentedSequenced);
         return true;
     }
 
@@ -161,6 +233,7 @@ public sealed class CoopDrops : ICoopPart, IDisposable
         KeepToThisScene();
         item.ShareId = Guid.NewGuid().ToString("N");
         drops[item.ShareId] = item;
+        Remember(item.ShareId, ((ISaveable)item).CaptureState(), item.transform.position, item.transform.rotation, CoopPlace.Key);
         SendDrop(item.ShareId, ((ISaveable)item).CaptureState(), item.transform.position, item.transform.rotation, CoopPlace.Key,
             link.IsHost ? link.Guests() : link.Only(NetworkManager.ServerClientId));
     }
@@ -174,7 +247,7 @@ public sealed class CoopDrops : ICoopPart, IDisposable
 
         using var writer = new FastBufferWriter(1024, Allocator.Temp, 64 * 1024);
         writer.WriteNetworkSerializable(new SharedDropMessage { Place = place, Id = id, State = state, At = at, Facing = facing });
-        network.CustomMessagingManager.SendNamedMessage(DropMessage, to, writer, NetworkDelivery.ReliableFragmentedSequenced);
+        link.Send(DropMessage, to, writer, NetworkDelivery.ReliableFragmentedSequenced);
     }
 
     private void OnDrop(ulong sender, FastBufferReader reader)
@@ -182,6 +255,7 @@ public sealed class CoopDrops : ICoopPart, IDisposable
         reader.ReadNetworkSerializable(out SharedDropMessage drop);
         if (network.IsServer)
         {
+            Remember(drop.Id, drop.State, drop.At, drop.Facing, drop.Place);
             SendDrop(drop.Id, drop.State, drop.At, drop.Facing, drop.Place, link.Guests(sender));
         }
 
@@ -217,7 +291,7 @@ public sealed class CoopDrops : ICoopPart, IDisposable
             claimedBy[id] = sender;
         }
 
-        network.CustomMessagingManager.SendNamedMessage(free ? GrantedMessage : DeniedMessage, sender, writer, NetworkDelivery.ReliableFragmentedSequenced);
+        link.Send(free ? GrantedMessage : DeniedMessage, sender, writer, NetworkDelivery.ReliableFragmentedSequenced);
     }
 
     private void OnGranted(ulong sender, FastBufferReader reader)
@@ -225,15 +299,18 @@ public sealed class CoopDrops : ICoopPart, IDisposable
         reader.ReadNetworkSerializable(out DropIdMessage granted);
         string id = granted.Id;
         string left = string.Empty;
-        if (drops.TryGetValue(id, out DroppedItem item) && item != null && Player.Current != null)
+        // Granted but no longer here to take (the scene changed, the player gone): declined, so the host only frees the claim. Answered
+        // as "all taken" it vanished for everyone (tenth round).
+        bool declined = !(drops.TryGetValue(id, out DroppedItem item) && item != null && Player.Current != null);
+        if (!declined)
         {
             item.PickUp(Player.Current.gameObject);
             left = item != null && !item.Stack.IsEmpty ? ((ISaveable)item).CaptureState() : string.Empty;
         }
 
         using var writer = new FastBufferWriter(1024, Allocator.Temp, 64 * 1024);
-        writer.WriteNetworkSerializable(new DropLeftMessage { Id = id, Left = left });
-        network.CustomMessagingManager.SendNamedMessage(ResultMessage, NetworkManager.ServerClientId, writer, NetworkDelivery.ReliableFragmentedSequenced);
+        writer.WriteNetworkSerializable(new DropLeftMessage { Id = id, Left = left, Declined = declined });
+        link.Send(ResultMessage, NetworkManager.ServerClientId, writer, NetworkDelivery.ReliableFragmentedSequenced);
     }
 
     private void OnResult(ulong sender, FastBufferReader reader)
@@ -245,6 +322,14 @@ public sealed class CoopDrops : ICoopPart, IDisposable
         {
             return;
         }
+
+        if (result.Declined)
+        {
+            claimedBy.Remove(id);
+            return;
+        }
+
+        RememberLeft(id, left);
 
         if (drops.TryGetValue(id, out DroppedItem item))
         {
@@ -264,6 +349,7 @@ public sealed class CoopDrops : ICoopPart, IDisposable
     private void Settle(string id, ulong except)
     {
         string left = drops.TryGetValue(id, out DroppedItem item) && item != null && !item.Stack.IsEmpty ? ((ISaveable)item).CaptureState() : string.Empty;
+        RememberLeft(id, left);
         if (string.IsNullOrEmpty(left))
         {
             drops.Remove(id);
@@ -283,7 +369,7 @@ public sealed class CoopDrops : ICoopPart, IDisposable
 
         using var writer = new FastBufferWriter(1024, Allocator.Temp, 64 * 1024);
         writer.WriteNetworkSerializable(new DropLeftMessage { Id = id, Left = left });
-        network.CustomMessagingManager.SendNamedMessage(UpdateMessage, to, writer, NetworkDelivery.ReliableFragmentedSequenced);
+        link.Send(UpdateMessage, to, writer, NetworkDelivery.ReliableFragmentedSequenced);
     }
 
     private void OnUpdate(ulong sender, FastBufferReader reader)
@@ -354,11 +440,14 @@ public sealed class CoopDrops : ICoopPart, IDisposable
     {
         public string Id;
         public string Left;
+        /// <summary>The grant couldn't be used (the claimer no longer there): the drop stays, only the claim is freed.</summary>
+        public bool Declined;
 
         public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
         {
             serializer.SerializeValue(ref Id);
             serializer.SerializeValue(ref Left);
+            serializer.SerializeValue(ref Declined);
         }
     }
 }

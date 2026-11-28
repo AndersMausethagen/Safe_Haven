@@ -362,13 +362,34 @@ public sealed class SaveableEntity : MonoBehaviour
                     }
                     else
                     {
-                        mark = mark * 31 + (saveable.CaptureState()?.GetHashCode() ?? 0);
+                        mark = mark * 31 + WrittenMark(saveable);
                     }
                 }
             }
 
             return mark;
         }
+    }
+
+    // A component without a mark of its own (ISharedState) is written out to be compared: at most every WrittenEvery frames, the
+    // last answer kept between (tenth round: HavenSync's twice-a-second look wrote JSON for every torch, fitting and chest each time,
+    // in the host's game and every guest's). A change shows within that time; components that change often give a mark instead.
+    // Counted in frames (about two seconds): a throttle, not a time the state keeps.
+    private const int WrittenEvery = 120;
+    private Dictionary<ISaveable, (int mark, int at)> writtenMarks;
+
+    private int WrittenMark(ISaveable saveable)
+    {
+        writtenMarks ??= new Dictionary<ISaveable, (int, int)>();
+        int now = Time.frameCount;
+        if (writtenMarks.TryGetValue(saveable, out (int mark, int at) kept) && now - kept.at < WrittenEvery)
+        {
+            return kept.mark;
+        }
+
+        int mark = saveable.CaptureState()?.GetHashCode() ?? 0;
+        writtenMarks[saveable] = (mark, now);
+        return mark;
     }
 
     /// <summary>False for a component kept to each player (the explored map, the clock): it is never sent or overwritten.</summary>

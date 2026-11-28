@@ -177,7 +177,7 @@ public sealed partial class MonsterAI
     /// Open After, not its Topple Seconds (<see cref="IsToppledByStrike"/>).</param>
     public void ApplyRemotePose(double time, Vector3 position, float yaw, float speed, State state, RemoteHunt hunting = RemoteHunt.None,
         float poiseShare = 1f, bool waiting = false, bool felled = false, bool guarding = false, float noticeLevel = 0f, RemoteHunt noticing = RemoteHunt.None,
-        bool marked = false, bool shieldSplintered = false, bool strikeTopple = false)
+        bool marked = false, bool shieldSplintered = false, bool strikeTopple = false, float toppleSeconds = 0f)
     {
         remoteMarked = marked;
         // The host's creature's shield splintered (a friend's blows count toward it there): this copy's goes too.
@@ -224,8 +224,10 @@ public sealed partial class MonsterAI
                 // same blows and out of any strike it was playing, but not told back to the host. Toppled, its own length, its heart
                 // open, its bark breaking here too; a strike's topple lasts that strike's Open After, as the host's does, whichever
                 // strike this copy is playing or has played (it is told by the host's game, not guessed from the copy's own timing).
-                float toppleFor = strikeTopple ? StrikeToppleSeconds(definition.Attacks, CurrentState == State.Attacking ? attacks.Action : null,
-                    LastAction, definition.ToppleSeconds) : definition.ToppleSeconds;
+                // The host's own length when it says (a stage's fall, a bond's, one lengthened), else worked out as before.
+                float toppleFor = toppleSeconds > 0f ? toppleSeconds
+                    : strikeTopple ? StrikeToppleSeconds(definition.Attacks, CurrentState == State.Attacking ? attacks.Action : null,
+                        LastAction, definition.ToppleSeconds) : definition.ToppleSeconds;
                 felling = felled;
                 toppling = toppled;
                 toppleForStrike = toppled && strikeTopple;

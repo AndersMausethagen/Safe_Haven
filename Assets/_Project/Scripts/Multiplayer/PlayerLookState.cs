@@ -13,6 +13,15 @@ public struct PlayerLookState : INetworkSerializable, IEquatable<PlayerLookState
 {
     private const char Separator = '|';
 
+    /// <summary>
+    /// True when <paramref name="other"/> dresses a body the same: name, body, clothes, gear and what is in hand. Health, place, stealth and
+    /// the rest change often and dress nothing (tenth round: every health change redressed the friend's body, splitting the gear again).
+    /// </summary>
+    public bool DressesLike(in PlayerLookState other) =>
+        Name.Equals(other.Name) && Gender == other.Gender && Skin == other.Skin && Hair == other.Hair && HairColour == other.HairColour
+        && Brows == other.Brows && Beard == other.Beard && Eyes == other.Eyes && Underclothes == other.Underclothes && Clothes == other.Clothes
+        && Gear.Equals(other.Gear) && Held.Equals(other.Held);
+
     public FixedString64Bytes Name;
     public int Gender;
     public int Skin;

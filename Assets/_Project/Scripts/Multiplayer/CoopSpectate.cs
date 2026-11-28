@@ -118,18 +118,8 @@ public static class CoopSpectate
     // Friends on this run who are up and about.
     private static int Standing()
     {
-        standing.Clear();
-        Unity.Collections.FixedString128Bytes place = CoopPlace.Key;
-        foreach (NetworkPlayerAvatar friend in NetworkPlayerAvatar.All)
-        {
-            if (friend != null && !friend.IsOwner && friend.IsVisible && friend.Body != null && !friend.Look.Downed && friend.Look.Health > 0
-                && friend.Look.Place.Equals(place))
-            {
-                standing.Add(friend);
-            }
-        }
-
-        return standing.Count;
+        // Up means drawn here, so each has a body to watch.
+        return NetworkPlayerAvatar.Friends(FriendState.Up, standing);
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

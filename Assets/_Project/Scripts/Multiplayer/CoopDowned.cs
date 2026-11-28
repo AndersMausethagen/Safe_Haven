@@ -221,7 +221,7 @@ public sealed class CoopDowned : ICoopPart, IDisposable
             Seconds = seconds,
         });
         ulong to = network.IsServer ? friendClientId : NetworkManager.ServerClientId;
-        network.CustomMessagingManager.SendNamedMessage(HelpingMessage, to, writer, NetworkDelivery.ReliableFragmentedSequenced);
+        link.Send(HelpingMessage, to, writer, NetworkDelivery.ReliableFragmentedSequenced);
     }
 
     private void OnHelping(ulong sender, FastBufferReader reader)
@@ -231,7 +231,7 @@ public sealed class CoopDowned : ICoopPart, IDisposable
         {
             using var writer = new FastBufferWriter(128, Allocator.Temp);
             writer.WriteNetworkSerializable(help);
-            network.CustomMessagingManager.SendNamedMessage(HelpingMessage, help.Target, writer, NetworkDelivery.ReliableFragmentedSequenced);
+            link.Send(HelpingMessage, help.Target, writer, NetworkDelivery.ReliableFragmentedSequenced);
             return;
         }
 
@@ -268,7 +268,7 @@ public sealed class CoopDowned : ICoopPart, IDisposable
             Helper = GameSession.Appearance != null ? GameSession.Appearance.DisplayName : CharacterAppearance.DefaultName,
         });
         ulong to = network.IsServer ? friendClientId : NetworkManager.ServerClientId;
-        network.CustomMessagingManager.SendNamedMessage(HelpUpMessage, to, writer, NetworkDelivery.ReliableFragmentedSequenced);
+        link.Send(HelpUpMessage, to, writer, NetworkDelivery.ReliableFragmentedSequenced);
     }
 
     private void OnHelpUp(ulong sender, FastBufferReader reader)
@@ -279,7 +279,7 @@ public sealed class CoopDowned : ICoopPart, IDisposable
         {
             using var writer = new FastBufferWriter(128, Allocator.Temp);
             writer.WriteNetworkSerializable(help);
-            network.CustomMessagingManager.SendNamedMessage(HelpUpMessage, help.Target, writer, NetworkDelivery.ReliableFragmentedSequenced);
+            link.Send(HelpUpMessage, help.Target, writer, NetworkDelivery.ReliableFragmentedSequenced);
             return;
         }
 
@@ -466,17 +466,7 @@ public sealed class CoopDowned : ICoopPart, IDisposable
     // A friend on this run who is up and about.
     private bool FriendStandingHere()
     {
-        FixedString128Bytes place = CoopPlace.Key;
-        foreach (NetworkPlayerAvatar friend in NetworkPlayerAvatar.All)
-        {
-            // Up and about: neither down nor dead (health 0, watching the others).
-            if (friend != null && !friend.IsOwner && friend.IsVisible && !friend.Look.Downed && friend.Look.Health > 0 && friend.Look.Place.Equals(place))
-            {
-                return true;
-            }
-        }
-
-        return false;
+        return NetworkPlayerAvatar.Friends(FriendState.Up) > 0;
     }
 
     // Entering Play doesn't reload scripts in this project: statics carry over from the last session unless cleared.

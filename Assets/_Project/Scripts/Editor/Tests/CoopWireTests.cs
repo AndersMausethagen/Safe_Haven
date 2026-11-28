@@ -48,6 +48,8 @@ public sealed class CoopWireTests
         [33] = "a8f6cfbe8adce864b74cfa2b70072aa1",
         // 2026-11-24 (skills review): the host shows friends the reactions of statuses on its creatures (CreatureReactionShown: steam).
         [34] = "162648434da5553ffa1ca8cf4bd7e3a0",
+        // Tenth round: creature ids whole, a topple's length in poses, a drop's grant declined, the guest's journey in the connection.
+        [35] = "1ce5bd324a2a3b0faab3a1509adeb1b0",
     };
 
     /// <summary>The fingerprint of the messages as they are now.</summary>

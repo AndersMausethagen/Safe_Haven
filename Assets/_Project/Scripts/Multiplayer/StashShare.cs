@@ -23,6 +23,12 @@ public sealed class StashShare
         /// <summary>The last of this guest's changes the stash includes.</summary>
         public int applied;
         public StashSaveData stash = new StashSaveData();
+        /// <summary>
+        /// What of the guest's last change the host's stash couldn't do (tenth round): taken out but already gone (negative: the guest's
+        /// bag gives it up), or put in with no room (positive: back to the guest). Their game acted first; this settles it, so no item is
+        /// made from nothing or lost.
+        /// </summary>
+        public Change shortfall = new Change();
     }
 
     [Serializable]
@@ -48,6 +54,7 @@ public sealed class StashShare
 
     public void Reset()
     {
+        Watch(null);
         itemsBefore.Clear();
         resourcesBefore.Clear();
         sent = 0;
@@ -60,15 +67,45 @@ public sealed class StashShare
     /// <summary>True when the host's stash changed since this was last asked (it is then sent to the guests using it).</summary>
     public bool HostStashChanged(StashStorage stash)
     {
-        int mark = Mark(SaveMapper.ToSlots(stash.Items), Amounts(stash.Resources));
-        if (mark == hostMark)
+        // Counted as it changes (its slots, its resources), not written out and compared every look (tenth round: the whole stash was
+        // turned into slots and key strings twice a second while a guest used it). A new stash (a new game) is a change.
+        if (stash != watched)
+        {
+            Watch(stash);
+            hostMark = -1;
+        }
+
+        if (stashChanges == hostMark)
         {
             return false;
         }
 
-        hostMark = mark;
+        hostMark = stashChanges;
         return true;
     }
+
+    private StashStorage watched;
+    private int stashChanges;
+
+    private void Watch(StashStorage stash)
+    {
+        if (watched != null)
+        {
+            watched.Items.SlotChanged -= OnStashSlot;
+            watched.Resources.Changed -= OnStashResource;
+        }
+
+        watched = stash;
+        if (stash != null)
+        {
+            stash.Items.SlotChanged += OnStashSlot;
+            stash.Resources.Changed += OnStashResource;
+        }
+    }
+
+    private void OnStashSlot(int slot) => stashChanges++;
+
+    private void OnStashResource(ResourceChange change) => stashChanges++;
 
     public static Snapshot SnapshotOf(StashStorage stash, int applied)
     {
@@ -78,9 +115,11 @@ public sealed class StashShare
         return snapshot;
     }
 
-    /// <summary>A guest's change on the host's stash. What can't be done (the stash got full, or what they took is gone) is logged.</summary>
-    public static void ApplyChange(Change change, StashStorage stash, IContentLookup content)
+    /// <summary>A guest's change on the host's stash. Returns what couldn't be done (the stash got full, or what they took is gone), to
+    /// send back with the next snapshot (Snapshot.shortfall).</summary>
+    public static Change ApplyChange(Change change, StashStorage stash, IContentLookup content)
     {
+        var shortfall = new Change { number = change.number };
         foreach (SlotSaveData kind in change.items)
         {
             ItemDefinition item = content.FindItem(kind.item);
@@ -94,9 +133,10 @@ public sealed class StashShare
                 var stack = new List<SlotSaveData> { kind.With(-1, kind.count) };
                 int before = stash.Items.Count(item);
                 SaveMapper.ReadSlots(stack, stash.Items, content, new List<string>());
-                if (stash.Items.Count(item) - before < kind.count)
+                int missed = kind.count - (stash.Items.Count(item) - before);
+                if (missed > 0)
                 {
-                    Debug.LogWarning($"Co-op: the stash was too full for all of a friend's {item.DisplayName}.");
+                    shortfall.items.Add(kind.With(-1, missed));
                 }
             }
             else
@@ -105,7 +145,7 @@ public sealed class StashShare
                 left -= stash.Items.Remove(item, left);
                 if (left > 0)
                 {
-                    Debug.LogWarning($"Co-op: a friend took {left} {item.DisplayName} the stash no longer had.");
+                    shortfall.items.Add(kind.With(-1, -left));
                 }
             }
         }
@@ -124,9 +164,61 @@ public sealed class StashShare
             }
             else
             {
-                stash.Resources.Remove(resource, -amount.amount);
+                int short_ = -amount.amount - stash.Resources.Remove(resource, -amount.amount);
+                if (short_ > 0)
+                {
+                    shortfall.resources.Add(new AmountSaveData { id = amount.id, amount = -short_ });
+                }
             }
         }
+
+        return shortfall;
+    }
+
+    /// <summary>
+    /// A guest settles what the host couldn't do of their change: what they took that was already gone leaves their bag (and resources
+    /// their bars), what didn't fit in the stash comes back to the bag or the ground. What was settled, for a line to the player.
+    /// </summary>
+    public static string Settle(Change shortfall, ItemInventory bag, ResourceInventory bars, IContentLookup content)
+    {
+        if (shortfall == null || shortfall.IsEmpty)
+        {
+            return null;
+        }
+
+        var gone = new List<string>();
+        foreach (SlotSaveData kind in shortfall.items)
+        {
+            ItemDefinition item = content.FindItem(kind.item);
+            if (item == null || kind.count == 0)
+            {
+                continue;
+            }
+
+            if (kind.count < 0)
+            {
+                int removed = bag != null ? bag.Container.Remove(item, -kind.count) : 0;
+                gone.Add($"{removed} {item.DisplayName}");
+            }
+            else
+            {
+                var back = new ItemContainer(1, 1);
+                SaveMapper.ReadSlots(new List<SlotSaveData> { kind.With(0, kind.count) }, back, content, new List<string>());
+                ItemDelivery.Give(bag, back.GetSlot(0), newFind: false, toStash: false, bag != null ? bag.transform : null);
+            }
+        }
+
+        foreach (AmountSaveData amount in shortfall.resources)
+        {
+            ResourceDefinition resource = content.FindResource(amount.id);
+            if (resource != null && amount.amount < 0 && bars != null)
+            {
+                bars.Storage.Remove(resource, -amount.amount);
+                gone.Add($"{-amount.amount} {resource.DisplayName}");
+            }
+        }
+
+        return gone.Count > 0 ? "Someone took it first: " + string.Join(", ", gone) + " went back." : null;
     }
 
     // Takes stacks of exactly this kind and condition first. Returns how many are still to take.

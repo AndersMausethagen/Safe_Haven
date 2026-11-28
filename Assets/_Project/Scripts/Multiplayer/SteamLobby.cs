@@ -124,6 +124,14 @@ public sealed class SteamLobby : IDisposable
             return;
         }
 
+        // Closed while Steam was still making it (the session ended at once): left, never advertised (tenth round: a lobby and its
+        // "Join Game" outlived the session).
+        if (!IsHosting)
+        {
+            SteamMatchmaking.LeaveLobby(new CSteamID(created.m_ulSteamIDLobby));
+            return;
+        }
+
         LobbyId = created.m_ulSteamIDLobby;
         var lobby = new CSteamID(LobbyId);
         SteamMatchmaking.SetLobbyData(lobby, HostKey, SteamUser.GetSteamID().m_SteamID.ToString());

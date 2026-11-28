@@ -199,13 +199,15 @@ public sealed class HavenShare : ICoopPart, IDisposable
         link.ToGuests(message, writer, except);
     }
 
-    // A guest's change: taken on here (the host's next look sends the result to everyone), and passed to the other guests.
+    // A guest's change: taken on here and passed to the other guests; never sent back to the guest it came from.
     private void OnEntitiesFromGuest(ulong sender, FastBufferReader reader)
     {
         reader.ReadNetworkSerializable(out HavenPacketMessage changes);
         try
         {
-            sync.Apply(changes.Packet, true, noteMarks: false);
+            // Noted as seen: the host's next look must not send the guest its own change back, half a second old (tenth round: a
+            // pulled cart jumped back, cargo put in twice in a row lost the second).
+            sync.Apply(changes.Packet, true, noteMarks: true);
         }
         catch (Exception exception)
         {

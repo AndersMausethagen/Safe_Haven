@@ -282,11 +282,10 @@ public sealed class RaidsTogether : ICoopPart, IDisposable
     private void RewardTogether(string raid)
     {
         var together = new HashSet<ulong>();
-        FixedString128Bytes place = CoopPlace.Key;
         foreach (NetworkPlayerAvatar friend in NetworkPlayerAvatar.All)
         {
-            if (friend != null && !friend.IsOwner && friend.IsVisible && friend.Body != null && friend.Look.Health > 0 && friend.Look.Place.Equals(place)
-                && Player.Current != null && Vector3.Distance(friend.Body.transform.position, Player.Current.transform.position) <= TogetherReach)
+            if (friend != null && !friend.IsOwner && friend.Is(FriendState.Alive) && Player.Current != null
+                && Vector3.Distance(friend.Body.transform.position, Player.Current.transform.position) <= TogetherReach)
             {
                 together.Add(friend.OwnerClientId);
             }

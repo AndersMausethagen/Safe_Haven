@@ -21,9 +21,11 @@ public sealed class CreatureHost
     /// <summary>Metres beyond which a creature's pose goes three times a second instead of ten (unless its state changes).</summary>
     private const float NearReach = 40f;
 
-    /// <summary>Poses per unreliable message (22 bytes each), under the transport's single-packet limit (no more than 54 of the old
-    /// 19-byte poses).</summary>
+    /// <summary>Poses per unreliable message (PoseBytes each: 46 x 25 = 1,150 plus the time), under the transport's 1,296-byte
+    /// single-packet limit.</summary>
     private const int PosesPerMessage = 46;
+    // One pose's bytes on the wire (CreaturePose): the buffer is sized from it, and 46 of them stay under one packet (1,150 + the time).
+    private const int PoseBytes = 25;
 
     /// <summary>Seconds after which a creature's pose is sent again even when nothing changed, in case one was lost.</summary>
     private const float KeyframeSeconds = 1f;
@@ -58,6 +60,7 @@ public sealed class CreatureHost
         // How full its awareness is, and whom it is noticing (RemoteHunt, for that friend): their stealth readout.
         public byte Notice;
         public byte Noticing;
+        public byte Topple;
         public float At;
     }
 
@@ -192,7 +195,7 @@ public sealed class CreatureHost
         TellOfVanished();
         ticks++;
         FixedString128Bytes place = CoopPlace.Key;
-        ScaleForParty(place);
+        ScaleForParty();
         foreach (NetworkPlayerAvatar friend in NetworkPlayerAvatar.All)
         {
             if (friend == null || friend.OwnerClientId == NetworkManager.ServerClientId)
@@ -242,19 +245,11 @@ public sealed class CreatureHost
     }
 
     // Each friend on the run adds a share of every creature's health (health keeps its share of the maximum as it grows).
-    private void ScaleForParty(FixedString128Bytes place)
+    private void ScaleForParty()
     {
-        int friends = 0;
-        foreach (NetworkPlayerAvatar friend in NetworkPlayerAvatar.All)
-        {
-            // Standing, or down and waiting to be helped up (so the count doesn't flap): one fallen for good and watching the others
-            // (CoopSpectate) left the survivors fighting at +60% for each of them for the rest of the run.
-            if (friend != null && friend.OwnerClientId != NetworkManager.ServerClientId && friend.IsVisible && friend.Look.Place.Equals(place)
-                && (friend.Look.Health > 0 || friend.Look.Downed))
-            {
-                friends++;
-            }
-        }
+        // Standing, or down and waiting to be helped up (so the count doesn't flap): one fallen for good and watching the others
+        // (CoopSpectate) left the survivors fighting at +60% for each of them for the rest of the run. The host is the one asking.
+        int friends = NetworkPlayerAvatar.Friends(FriendState.UpOrWaiting);
 
         bool changed = friends != friendsOnRun;
         friendsOnRun = friends;
@@ -383,7 +378,7 @@ public sealed class CreatureHost
             bool seen = last.TryGetValue(id, out SentPose was);
             bool changed = !seen || (was.Position - pose.Position).sqrMagnitude > 0.0009f || was.Yaw != pose.Yaw || was.State != pose.State
                 || was.Health != pose.Health || was.Speed != pose.Speed || was.Hunting != pose.Hunting || was.Poise != pose.Poise
-                || was.Notice != pose.Notice || was.Noticing != pose.Noticing;
+                || was.Notice != pose.Notice || was.Noticing != pose.Noticing || was.Topple != pose.Topple;
             bool due = !seen || now - was.At >= KeyframeSeconds;
             bool far = distance > NearReach * NearReach;
             if ((!changed && !due) || (far && !due && seen && was.State == pose.State && ticks % 3 != 0))
@@ -398,14 +393,14 @@ public sealed class CreatureHost
         for (int from = 0; from < outgoing.Count; from += PosesPerMessage)
         {
             int count = Mathf.Min(PosesPerMessage, outgoing.Count - from);
-            using var poses = new FastBufferWriter(16 + count * 22, Allocator.Temp);
+            using var poses = new FastBufferWriter(16 + count * PoseBytes, Allocator.Temp);
             posing.Clear();
             for (int i = from; i < from + count; i++)
             {
                 (int id, SentPose pose) = outgoing[i];
                 posing.Add(new CreaturePose
                 {
-                    Id = (ushort)id,
+                    Id = id,
                     Position = pose.Position,
                     Yaw = pose.Yaw,
                     Speed = pose.Speed,
@@ -415,6 +410,7 @@ public sealed class CreatureHost
                     Poise = pose.Poise,
                     Notice = pose.Notice,
                     Noticing = pose.Noticing,
+                    Topple = pose.Topple,
                 });
             }
 
@@ -439,8 +435,12 @@ public sealed class CreatureHost
         Poise = PoiseByte(hosted.Ai),
         Notice = (byte)Mathf.Clamp(Mathf.RoundToInt(Mathf.Round(hosted.Ai.AwarenessLevel * PoiseSteps) / PoiseSteps * 255f), 0, 255),
         Noticing = (byte)NoticingFor(hosted.Ai, friend),
+        Topple = ToppleByte(hosted.Ai),
         At = now,
     };
+
+    private static byte ToppleByte(MonsterAI ai) =>
+        ai.TryGetToppleOpening(out _, out float length) ? (byte)Mathf.Clamp(Mathf.CeilToInt(length * 10f), 1, 255) : (byte)0;
 
     // Whom it is noticing, for that friend: them (their body here), someone else on the players' side, or nobody.
     private static MonsterAI.RemoteHunt NoticingFor(MonsterAI creature, ulong friend)
@@ -645,17 +645,8 @@ public sealed class CreatureHost
     // The body in this game of a friend on the host's run, or null (gone, elsewhere, or down for good).
     private static FriendHitbox FriendOnThisRun(ulong clientId)
     {
-        FixedString128Bytes place = CoopPlace.Key;
-        foreach (NetworkPlayerAvatar avatar in NetworkPlayerAvatar.All)
-        {
-            if (avatar != null && avatar.OwnerClientId == clientId && avatar.Look.Place.Equals(place) && avatar.Body != null
-                && avatar.Body.TryGetComponent(out FriendHitbox hitbox) && hitbox.IsAlive)
-            {
-                return hitbox;
-            }
-        }
-
-        return null;
+        NetworkPlayerAvatar avatar = NetworkPlayerAvatar.Friend(clientId, FriendState.Here);
+        return avatar != null && avatar.Body != null && avatar.Body.TryGetComponent(out FriendHitbox hitbox) && hitbox.IsAlive ? hitbox : null;
     }
 
     // Whether a blow of this size ends the creature as it stands: after its defenses, and unless it can't be hit just now.
@@ -847,14 +838,14 @@ public sealed class CreatureHost
             HolderId = new FixedString64Bytes(holder.Id ?? string.Empty),
             WithId = new FixedString64Bytes(reaction.with.Id ?? string.Empty),
         });
-        link.Network.CustomMessagingManager.SendNamedMessage(CoopCreatures.ReactionShownMessage, statusTo, writer, NetworkDelivery.ReliableSequenced);
+        link.Send(CoopCreatures.ReactionShownMessage, statusTo, writer, NetworkDelivery.ReliableSequenced);
     }
 
     private void SendStatus(IReadOnlyList<ulong> to, int id, StatusEffectDefinition status, float seconds)
     {
         using var writer = new FastBufferWriter(96, Allocator.Temp);
         writer.WriteNetworkSerializable(new CreatureStatusShownMessage { Id = id, StatusId = new FixedString64Bytes(status.Id ?? string.Empty), Seconds = seconds });
-        link.Network.CustomMessagingManager.SendNamedMessage(CoopCreatures.StatusShownMessage, to, writer, NetworkDelivery.ReliableSequenced);
+        link.Send(CoopCreatures.StatusShownMessage, to, writer, NetworkDelivery.ReliableSequenced);
     }
 
 

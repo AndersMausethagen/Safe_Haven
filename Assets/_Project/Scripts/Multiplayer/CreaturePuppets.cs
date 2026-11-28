@@ -172,16 +172,7 @@ public sealed class CreaturePuppets : IRaidCreatureSource
     // The host stands in this place (their avatar's place is this game's).
     private static bool HostHere()
     {
-        FixedString128Bytes place = CoopPlace.Key;
-        foreach (NetworkPlayerAvatar friend in NetworkPlayerAvatar.All)
-        {
-            if (friend != null && friend.OwnerClientId == NetworkManager.ServerClientId && friend.Look.Place.Equals(place))
-            {
-                return true;
-            }
-        }
-
-        return false;
+        return NetworkPlayerAvatar.Friend(NetworkManager.ServerClientId, FriendState.Here) != null;
     }
 
     private void HandBack(bool quiet)
@@ -375,7 +366,7 @@ public sealed class CreaturePuppets : IRaidCreatureSource
                     (MonsterAI.RemoteHunt)(hunting & CreatureHost.HuntMask), pose.Poise / 255f, (hunting & CreatureHost.WaitingFlag) != 0,
                     (hunting & CreatureHost.FelledFlag) != 0, (hunting & CreatureHost.GuardingFlag) != 0, pose.Notice / 255f, (MonsterAI.RemoteHunt)pose.Noticing,
                     (hunting & CreatureHost.MarkedFlag) != 0, (hunting & CreatureHost.ShieldBrokenFlag) != 0,
-                    (hunting & CreatureHost.StrikeToppleFlag) != 0);
+                    (hunting & CreatureHost.StrikeToppleFlag) != 0, pose.Topple / 10f);
                 if (puppet.Health != null)
                 {
                     puppet.Health.ShowShare(pose.Health / 255f);
@@ -637,8 +628,16 @@ public sealed class CreaturePuppets : IRaidCreatureSource
         }
 
         puppet.HitByMe = true;
+        CreatureHitMessage hit = CreatureHitMessage.Of(puppet.Id, damage, result);
+        // This player's fire on their copy (a pitch brazier tipped here: Burning lives on the copy, the host never sees it) wears the
+        // host's poise as it would here (tenth round: a friend's brazier never doubled it).
+        if (creature.TryGetComponent(out Burning burning))
+        {
+            hit.Poise *= burning.PoiseWear;
+        }
+
         using var writer = new FastBufferWriter(96, Allocator.Temp);
-        writer.WriteNetworkSerializable(CreatureHitMessage.Of(puppet.Id, damage, result));
+        writer.WriteNetworkSerializable(hit);
         link.ToHost(CoopCreatures.HitMessage, writer);
     }
 

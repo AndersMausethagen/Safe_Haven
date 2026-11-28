@@ -91,7 +91,7 @@ public sealed class CoopGround : ICoopPart
 
         using var writer = new FastBufferWriter(256, Allocator.Temp);
         writer.WriteNetworkSerializable(left);
-        network.CustomMessagingManager.SendNamedMessage(GroundLeftMessage, to, writer, NetworkDelivery.ReliableSequenced);
+        link.Send(GroundLeftMessage, to, writer, NetworkDelivery.ReliableSequenced);
     }
 }
 

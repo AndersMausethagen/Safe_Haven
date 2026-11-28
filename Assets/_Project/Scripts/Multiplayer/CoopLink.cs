@@ -77,8 +77,43 @@ public sealed class CoopLink
         return false;
     }
 
-    public void Send(string message, ulong to, FastBufferWriter writer, NetworkDelivery delivery = Ordered) =>
+    public void Send(string message, ulong to, FastBufferWriter writer, NetworkDelivery delivery = Ordered)
+    {
+        // A guest not yet let in (approval, the connection still coming up): the host would drop it unheard, as a horse's hello was
+        // (tenth round). Kept, in order, and sent as the connection comes (Flush). Only reliable messages: a pose is stale by then.
+        if (!IsHost && !Network.IsConnectedClient)
+        {
+            if (delivery != NetworkDelivery.Unreliable && delivery != NetworkDelivery.UnreliableSequenced)
+            {
+                waiting.Add((message, to, writer.ToArray(), delivery));
+            }
+
+            return;
+        }
+
         Network.CustomMessagingManager.SendNamedMessage(message, to, writer, delivery);
+    }
+
+    private readonly List<(string message, ulong to, byte[] bytes, NetworkDelivery delivery)> waiting =
+        new List<(string, ulong, byte[], NetworkDelivery)>();
+
+    /// <summary>Sends what a guest said before it was let in, in the order it was said. CoopSession calls it as the connection comes.</summary>
+    public void Flush()
+    {
+        if (!Network.IsConnectedClient)
+        {
+            return;
+        }
+
+        foreach ((string message, ulong to, byte[] bytes, NetworkDelivery delivery) in waiting)
+        {
+            using var writer = Writer(bytes.Length + 8, bytes.Length + 64);
+            writer.WriteBytesSafe(bytes);
+            Network.CustomMessagingManager.SendNamedMessage(message, to, writer, delivery);
+        }
+
+        waiting.Clear();
+    }
 
     public void Send(string message, IReadOnlyList<ulong> to, FastBufferWriter writer, NetworkDelivery delivery = Ordered)
     {

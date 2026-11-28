@@ -11,7 +11,7 @@ using UnityEngine;
 /// host). The messages:
 /// <list type="bullet">
 /// <item><c>CreatureSpawn</c> (reliable): new creatures near a friend, by prefab id, with elite affixes.</item>
-/// <item><c>CreaturePoses</c> (unreliable, 22 bytes each, with whom it is after, whether it waits its turn, its poise, and how full its
+/// <item><c>CreaturePoses</c> (unreliable, 25 bytes each, with whom it is after, whether it waits its turn, its poise, and how full its
 /// awareness is of whom: the friend's stealth readout): only those that moved or changed, each at least once a second.</item>
 /// <item><c>CreatureStrike</c>: a strike's action, target, time, where it began and where it is aimed; <c>CreatureDied</c>, <c>CreatureGone</c>.</item>
 /// <item><c>CreatureHit</c> (friend to host): a blow landed on a puppet, by the friend or the companion they brought.</item>
@@ -206,12 +206,13 @@ public struct CreaturePosesMessage : INetworkSerializable
 }
 
 /// <summary>
-/// One creature's pose (22 bytes): position exact, the rest a byte each (facing in 256ths of a turn, speed in tenths, state,
+/// One creature's pose (25 bytes): how long its topple lasts, its id whole (an int, as everywhere else: a ushort wrapped past 65,535 creatures in one session
+/// and moved the wrong copy, tenth round), position exact, the rest a byte each (facing in 256ths of a turn, speed in tenths, state,
 /// health and poise in 255ths, the hunting byte with CreatureHost's flags, how full its awareness is and whom it is noticing).
 /// </summary>
 public struct CreaturePose : INetworkSerializable
 {
-    public ushort Id;
+    public int Id;
     public Vector3 Position;
     public byte Yaw;
     public byte Speed;
@@ -221,9 +222,13 @@ public struct CreaturePose : INetworkSerializable
     public byte Poise;
     public byte Notice;
     public byte Noticing;
+    /// <summary>How long its topple lasts in the host's game, in tenths of a second (0: not toppled): a stage's fall, a bond's or a
+    /// lengthened one lasts as long on a friend's copy, not the copy's own guess (tenth round).</summary>
+    public byte Topple;
 
     public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
     {
+        serializer.SerializeValue(ref Topple);
         serializer.SerializeValue(ref Id);
         serializer.SerializeValue(ref Position);
         serializer.SerializeValue(ref Yaw);
