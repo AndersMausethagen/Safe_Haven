@@ -139,6 +139,27 @@ public sealed class LootPile : ILootSource
 
         closed = true;
         ItemInventory bag = looter != null ? looter.GetComponentInParent<ItemInventory>() : null;
+        // No one left to give it to (a scene going, the player gone): left behind and noted, as loot that didn't fit always is, never
+        // dropped into a scene that is unloading. PlayerHandover.Settle makes this the rare case.
+        if (bag == null)
+        {
+            var left = new List<ItemAmount>();
+            for (int i = 0; i < Items.SlotCount; i++)
+            {
+                if (!Items.GetSlot(i).IsEmpty)
+                {
+                    left.Add(new ItemAmount(Items.GetSlot(i).Item, Items.GetSlot(i).Count));
+                }
+            }
+
+            Debug.LogWarning($"A loot pile ({Title}) closed with no one to take it: {left.Count} stacks left behind.");
+            LootGrant.LeftBehind(looter, left);
+            LootGrant.LeftBehind(looter, resources);
+            Items.Clear();
+            resources.Clear();
+            return;
+        }
+
         bool fell = false;
         for (int i = 0; i < Items.SlotCount; i++)
         {

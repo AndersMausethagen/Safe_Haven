@@ -467,7 +467,10 @@ public sealed class PrologueDirector : MonoBehaviour
         // The expedition's supplies are not the settlement's starting inventory: what was worn comes through, as after a
         // failed raid, and what was carried does not. No durability penalty.
         if (definition.WornGearComesHome)
+        {
+            PlayerHandover.Settle(Player.Current.gameObject);
             GameSession.CarryPlayerState(PlayerSnapshot.Capture(Player.Current.gameObject).WhatWasWorn());
+        }
         // The portal tells what happened at the stones, over the storm, while home loads behind it. The cinematic
         // holds the game still, which does not stop this from waiting a frame at a time.
         if (definition.EndingCinematic != null)

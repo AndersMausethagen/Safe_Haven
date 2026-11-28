@@ -169,6 +169,37 @@ public sealed class AltarStage : MonoBehaviour
     /// Makes <paramref name="apply"/> a held button for this stage: <paramref name="can"/> says whether it may be done now,
     /// <paramref name="does"/> does it, and <paramref name="what"/> names its moment and the line shown when it is done.
     /// </summary>
+    // What a hold is for, read as it begins and again each frame (tenth round, 2026-11-28): a hold kept through a tab, a new subject or
+    // the window closing committed whatever was shown at its end, spending the essence on another piece.
+    private Func<string> holdFor;
+    private string heldFor;
+
+    /// <summary>Names what a hold is for (the page, the piece, the working): a hold whose answer changes is let go, never committed.</summary>
+    public void HoldFor(Func<string> what) => holdFor = what;
+
+    /// <summary>Lets go of a hold under way without committing it (the window closing, the page or the choice changing).</summary>
+    public void CancelHold()
+    {
+        if (!holding)
+        {
+            return;
+        }
+
+        holding = false;
+        autoHold = false;
+        AudioManager.Stop(Feel.Charge);
+        if (held > 0.05f && isActiveAndEnabled)
+        {
+            Play(Feel.Cancel);
+        }
+    }
+
+    private void OnDisable()
+    {
+        CancelHold();
+        held = 0f;
+    }
+
     public void Attach(Button apply, Func<bool> can, Action does, Func<(AltarMoment, string)> what)
     {
         button = apply;
@@ -200,6 +231,7 @@ public sealed class AltarStage : MonoBehaviour
         holding = true;
         autoHold = byItself;
         held = 0f;
+        heldFor = holdFor != null ? holdFor() : null;
         holdingMoment = describe != null ? describe().moment : AltarMoment.Small;
         Play(Feel.Charge);
     }
@@ -223,6 +255,11 @@ public sealed class AltarStage : MonoBehaviour
     {
         float dt = Time.unscaledDeltaTime;
         float duration = Feel.HoldFor(holdingMoment);
+        if (holding && holdFor != null && holdFor() != heldFor)
+        {
+            CancelHold();
+        }
+
         if (holding)
         {
             held += dt;

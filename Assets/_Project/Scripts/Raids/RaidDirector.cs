@@ -590,13 +590,7 @@ public sealed class RaidDirector : MonoBehaviour
         running = false;
         LiftMist();
         HavenReadiness.EndRest(player);
-        // An event's reward still in the loot window goes into the bag before it is copied for home.
-        LootWindow.HandOverPiles();
-        if (player.TryGetComponent(out HandCraftQueue crafts))
-        {
-            crafts.Stop();
-        }
-
+        PlayerHandover.Settle(player);
         PlayerSnapshot final = PlayerSnapshot.Capture(player);
         GameSession.AbandonRaid(Session);
         GameSession.CarryPlayerState(final);
@@ -700,13 +694,9 @@ public sealed class RaidDirector : MonoBehaviour
         // The mist lets go first, and the rest that was for this raid ends, so the bag and the body copied for home are the player's own.
         LiftMist();
         HavenReadiness.EndRest(player);
-        // Crafts under way give their materials back before the bag is copied for home, as at a launch: one finishing on the way
-        // (or refunded when the scene unloads) would land in a bag already copied.
-        if (player != null && player.TryGetComponent(out HandCraftQueue crafts))
-        {
-            crafts.Stop();
-        }
-
+        // Crafts under way, loot still in a window: into the bag before it is copied for home (one finishing on the way, or a take after
+        // the copy, would land in a bag no longer kept).
+        PlayerHandover.Settle(player);
         PlayerSnapshot final = player != null ? PlayerSnapshot.Capture(player) : Session.Loadout;
         bool extracted = Session.Outcome == RaidOutcome.Extracted;
         // A failed raid keeps knowledge, the safe pocket and the deployed equipment, worn down (GDD §8.3).

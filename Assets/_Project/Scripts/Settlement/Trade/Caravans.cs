@@ -73,11 +73,26 @@ public static class Caravans
     /// "in 2 raids" for one on a round, "likely" or "maybe" by their chance, "after raid 4" or "once the Smithy is tier 2" for one not
     /// yet on the road. Null for one who never comes.
     /// </summary>
-    public static string Forecast(TraderDefinition trader, TradeState state, IHavenView here, TradeSettings settings)
+    public static string Forecast(TraderDefinition trader, TradeState state, IHavenView here, TradeSettings settings) =>
+        Forecast(trader, state, here, settings, true);
+
+    /// <summary>The same, knowing whether a Trading Post stands (TradingPost.AnyStands): without one nobody comes, and the first trader
+    /// (Here First) comes as soon as one does.</summary>
+    public static string Forecast(TraderDefinition trader, TradeState state, IHavenView here, TradeSettings settings, bool postStands)
     {
         if (trader == null)
         {
             return null;
+        }
+
+        if (!postStands)
+        {
+            return trader.HereFirst ? "once a Trading Post stands" : null;
+        }
+
+        if (state.RolledAt < 0 && trader.HereFirst && here.SmithyTier >= trader.SmithyTier)
+        {
+            return "arriving at the post";
         }
 
         int next = here.SuccessfulExtractions + 1;

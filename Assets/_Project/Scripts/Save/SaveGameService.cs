@@ -318,8 +318,6 @@ public static class SaveGameService
             return false;
         }
 
-        // A place's find still in the loot window is in the bag before the save is made (it was marked taken already).
-        LootWindow.HandOverPiles();
         // Crafts under way go on through a save at home (F5, autosaves stopped them with "You stop crafting" each time); in a
         // friend's Haven they stop as before, the save going into another journey.
         SaveData data = Capture(keepCrafts: !HavenVisit.IsVisiting);
@@ -357,9 +355,11 @@ public static class SaveGameService
     {
         PlayerPersistence player = Player.Current.Persistence;
         Player.Current.TryGetComponent(out HandCraftQueue crafts);
-        if (!forWorldOnly && !keepCrafts && crafts != null)
+        // Loot still in a window and crafts under way settle into the bag first (a save keeps its crafts going); only the world is
+        // wanted when the Haven is sent to a friend, whose player side is thrown away.
+        if (!forWorldOnly)
         {
-            crafts.Stop();
+            PlayerHandover.Settle(Player.Current.gameObject, keepCrafts);
         }
 
         // Objects keep their own state; it is gathered into memory first, then copied out.

@@ -18,9 +18,34 @@ public sealed class TradingPost : MonoBehaviour
     [Tooltip("Seconds between looking whether a homecoming's traders have been rolled.")]
     [SerializeField, Min(0.5f)] private float checkEvery = 2f;
 
+    private static readonly List<TradingPost> posts = new List<TradingPost>();
+
     private Interactable interactable;
     private Construction construction;
     private float nextCheck;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetForNewPlaySession() => posts.Clear();
+
+    /// <summary>True when a post stands in the loaded Haven (not a plan or a scaffold): the one rule for "traders can come" that the
+    /// roll here and the Haven window's forecast both ask (tenth round: the forecast promised traders to a Haven with no post).</summary>
+    public static bool AnyStands
+    {
+        get
+        {
+            foreach (TradingPost post in posts)
+            {
+                if (post != null && post.Stands)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+    }
+
+    private bool Stands => construction == null || (!construction.IsPlan && construction.IsStanding);
 
     private void Awake()
     {
@@ -28,9 +53,17 @@ public sealed class TradingPost : MonoBehaviour
         construction = GetComponentInParent<Construction>();
     }
 
-    private void OnEnable() => interactable.Completed.AddListener(OnUsed);
+    private void OnEnable()
+    {
+        interactable.Completed.AddListener(OnUsed);
+        posts.Add(this);
+    }
 
-    private void OnDisable() => interactable.Completed.RemoveListener(OnUsed);
+    private void OnDisable()
+    {
+        interactable.Completed.RemoveListener(OnUsed);
+        posts.Remove(this);
+    }
 
     private void Update()
     {
@@ -42,7 +75,7 @@ public sealed class TradingPost : MonoBehaviour
         nextCheck = Time.time + checkEvery;
         // A friend's Haven is the host's: their traders, rolled in their game.
         // A plan or a scaffold is no post yet: nobody comes to it, and the Pedlar's first visit waits until it stands.
-        if (HavenVisit.IsVisiting || !Place.AtHome || GameSession.Home == null || construction != null && (construction.IsPlan || !construction.IsStanding))
+        if (HavenVisit.IsVisiting || !Place.AtHome || GameSession.Home == null || !Stands)
         {
             return;
         }

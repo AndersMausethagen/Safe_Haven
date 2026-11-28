@@ -919,6 +919,8 @@ public sealed class AltarWindow : MonoBehaviour
         // Held, not clicked: the stage charges while it is held and answers when it is done.
         stage.Attach(applyButton, () => shownOffer != null && shownOffer.Problem == null, Apply,
             () => (shownOffer != null ? shownOffer.Moment : AltarMoment.Small, ResultLine()));
+        // A hold is for this page, this piece and this working: any change lets it go uncommitted.
+        stage.HoldFor(() => shownOffer != null ? $"{page}|{subjectIndex}|{offerIndex}|{shownOffer.Name}|{shownOffer.Summary}" : null);
         // Drawn over the words below it: its sparks fly over the text.
         stage.transform.SetAsLastSibling();
     }

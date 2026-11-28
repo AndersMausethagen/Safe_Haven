@@ -104,7 +104,7 @@ public sealed class HavenOverview
             return false;
         }
 
-        return !building.TryGetComponent(out Construction construction) || construction.IsStanding;
+        return building.IsStanding;
     }
 
     // Why the haven is being built: who has made it home, and who still needs its light.
@@ -163,7 +163,6 @@ public sealed class HavenOverview
             return idle;
         }
 
-        var standing = new HashSet<BuildingDefinition>(BuildingObject.Active.Where(building => building.Definition != null).Select(building => building.Definition));
         // A free place counted once: two idle smiths and one cold forge are one to see to (review 2026-11-28).
         var counted = new HashSet<JobDefinition>();
         foreach (ResidentRecord record in here.Residents)
@@ -176,7 +175,8 @@ public sealed class HavenOverview
             foreach (JobDefinition job in here.JobsOpenTo(record.Resident))
             {
                 bool theirs = record.Resident.Jobs != null && System.Array.IndexOf(record.Resident.Jobs, job) >= 0;
-                bool free = job != null && job.Workplace != null && standing.Contains(job.Workplace) && !counted.Contains(job)
+                // Standing as BuildingObject says it (no plan, scaffold or ruin: tenth round, a laid-out Smithy read as "standing idle").
+                bool free = job != null && job.Workplace != null && BuildingObject.CountStanding(job.Workplace) > 0 && !counted.Contains(job)
                     && !here.Residents.Any(other => other.Job == job);
                 if (theirs && free)
                 {
@@ -298,7 +298,7 @@ public sealed class HavenOverview
         var coming = new List<string>();
         foreach (TraderDefinition trader in settings.Traders)
         {
-            string when = Caravans.Forecast(trader, trade, GameSession.Here, settings);
+            string when = Caravans.Forecast(trader, trade, GameSession.Here, settings, TradingPost.AnyStands);
             if (when != null && coming.Count < 3)
             {
                 coming.Add($"{trader.DisplayName} {when}");

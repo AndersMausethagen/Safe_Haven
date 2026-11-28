@@ -105,6 +105,8 @@ public sealed class TradeWindow : MonoBehaviour
 
     private void OnDisable()
     {
+        // Gone with its scene while open (UIWindow.OnDisable raises no OpenChanged): the session-long stash forgets it too.
+        Watch(null, null);
         if (Current == this)
         {
             Current = null;
@@ -163,6 +165,17 @@ public sealed class TradeWindow : MonoBehaviour
             BuildTabs();
         }
 
+        // The stores changing under it (residents hauling to the stash): redrawn at most twice a second, and never under a press, which
+        // would land on a card made anew and be lost (tenth round).
+        bool pressing = UnityEngine.InputSystem.Mouse.current != null && UnityEngine.InputSystem.Mouse.current.leftButton.isPressed;
+        if (storesChanged && !pressing && Time.unscaledTime >= nextStoresRedraw)
+        {
+            storesChanged = false;
+            dirty = true;
+            nextStoresRedraw = Time.unscaledTime + 0.5f;
+        }
+
+        // The player's own clicks redraw at once.
         if (dirty)
         {
             dirty = false;
@@ -378,7 +391,10 @@ public sealed class TradeWindow : MonoBehaviour
         }
     }
 
-    private void OnStoresChanged(int slot) => dirty = true;
+    private void OnStoresChanged(int slot) => storesChanged = true;
+
+    private bool storesChanged;
+    private float nextStoresRedraw;
 
     // ----- Parts -----
 

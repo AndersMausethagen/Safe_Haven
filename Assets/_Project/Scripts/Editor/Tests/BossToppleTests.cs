@@ -107,6 +107,23 @@ public sealed class BossToppleTests
         Assert.AreEqual(4, encounter.BrazierCount);
     }
 
+    // Tenth round: only a fire that says so (the brazier's pitch) wears poise faster; a coated blade's or an arrow's doesn't, and the
+    // strongest fire on it decides until it goes out.
+    [Test]
+    public void OnlyPitchFire_WearsPoiseFaster()
+    {
+        var body = new GameObject("A test's boss");
+        made.Add(body);
+        Damageable target = body.AddComponent<Damageable>();
+        Burning ordinary = Burning.Apply(target, null, 5f, 3f);
+        Assert.IsNotNull(ordinary);
+        Assert.AreEqual(1f, ordinary.PoiseWear, "an arrow's or a coated blade's fire");
+        Burning.Apply(target, null, 5f, 3f, 2f);
+        Assert.AreEqual(2f, ordinary.PoiseWear, "the pitch: twice");
+        Burning.Apply(target, null, 5f, 3f);
+        Assert.AreEqual(2f, ordinary.PoiseWear, "a weaker fire on top doesn't lower it while it burns");
+    }
+
     // P4: four braziers evenly round the middle, each facing it, so the spill runs toward the fight.
     [Test]
     public void BraziersStandRoundTheMiddle_FacingIt()

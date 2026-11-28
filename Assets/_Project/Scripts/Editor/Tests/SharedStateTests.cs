@@ -162,6 +162,47 @@ public sealed class SharedStateTests
             "time) and pause through GamePause: a milestone's own slow overwrote hit stops and cut an ultimate's beat (Docs/BugPatterns.md, ninth round)");
     }
 
+    // ----- The player copied to go somewhere else -----
+
+    // Copies of a player only read (a risk shown, the save's own capture inside SaveGameService.Capture, the loader building one).
+    private static readonly Dictionary<string, string> PlayerReads = new Dictionary<string, string>
+    {
+        { "Player/PlayerPersistence.cs", "the capture itself, called by SaveGameService.Capture, which settles first" },
+        { "Raids/Encounters/EncounterGate.cs", "reads what a fall would cost, nothing is handed over" },
+        { "UI/RaidHudView.cs", "reads what a fall would cost" },
+        { "UI/RaidPreparationWindow.Preparation.cs", "reads what a fall would cost" },
+        { "Save/SaveMapper.cs", "builds a loaded save's player from its data" },
+        { "Player/PlayerSnapshot.cs", "where Capture is written" },
+    };
+
+    // Tenth round (2026-11-28): crafts and loot on their way into the bag were settled at two of six copies, each by hand; a raid's end
+    // copied the bag with an event's reward still in the loot window, and a take after the copy moved items out of a body into a bag
+    // no longer kept. Every copy of a player for a handover settles it first, through one step.
+    [Test]
+    public void APlayerCopiedForAHandover_IsSettledFirst()
+    {
+        var unsettled = new List<string>();
+        foreach ((string path, string source) in ConventionTests.RuntimeScripts())
+        {
+            string file = path.Substring("Assets/_Project/Scripts/".Length);
+            if (PlayerReads.ContainsKey(file) || file == "Player/PlayerHandover.cs")
+            {
+                continue;
+            }
+
+            // SaveGameService.Capture settles inside, so its callers (a save, a friend's Haven entered or left) need nothing more.
+            bool copies = Regex.IsMatch(source, @"PlayerSnapshot\s*\.\s*Capture\s*\(\s*\w");
+            bool stopsCrafts = Regex.IsMatch(source, @"\bcrafts\s*\.\s*Stop\s*\(");
+            if ((copies && !source.Contains("PlayerHandover.Settle(")) || (stopsCrafts && file != "Crafting/HandCraftQueue.cs"))
+            {
+                unsettled.Add(file);
+            }
+        }
+
+        CollectionAssert.IsEmpty(unsettled, "settle the player before copying it for a handover (PlayerHandover.Settle: crafts stop, loot piles go into the bag, " +
+            "the loot window closes), or list a copy that only reads in PlayerReads with why");
+    }
+
     // ----- A creature's body -----
 
     // Scripts whose agents are their own, never a creature's: a horse, a companion, a resident walking home, the Nøkken's stripped figure.

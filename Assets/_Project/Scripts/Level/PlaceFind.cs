@@ -157,13 +157,9 @@ public sealed class PlaceFind : MonoBehaviour, IInteractionName, IInteractionVer
             return false;
         }
 
-        // Taken whole or not at all: a full bag lost the stack for good, and the quest still counted it. A thing only to use needs no room.
-        if (find.item != null && Player.Current.Bag.Container.SpaceFor(find.item) < find.amount)
-        {
-            reason = $"Your bag has no room for {find.amount} {find.item.DisplayName}.";
-            return false;
-        }
-
+        // No room check: it opens the loot window (LootPile), and what the bag can't hold goes to the stash or the ground as the window
+        // closes. The old check here (one span's worth) and the take's (every span waiting) disagreed, and a yield built up over days
+        // took the gather and gave nothing (tenth round).
         // What it takes (planks to lay), carried in the bag.
         if (find.costItem != null && Player.Current.Bag.Container.Count(find.costItem) < find.costAmount)
         {
@@ -194,8 +190,7 @@ public sealed class PlaceFind : MonoBehaviour, IInteractionName, IInteractionVer
         // As many spans' worth as built up (a yield), else one.
         int waiting = Waiting(place, find, days, GameSession.Progress.HasUsedStone);
         int amount = find.amount * Mathf.Max(1, waiting);
-        if (waiting == 0 || (find.item != null && player.Bag.Container.SpaceFor(find.item) < amount)
-            || (find.costItem != null && player.Bag.Container.Count(find.costItem) < find.costAmount))
+        if (waiting == 0 || (find.costItem != null && player.Bag.Container.Count(find.costItem) < find.costAmount))
         {
             return;
         }

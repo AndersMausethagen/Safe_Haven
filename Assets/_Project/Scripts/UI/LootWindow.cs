@@ -402,6 +402,12 @@ public sealed class LootWindow : MonoBehaviour
             return;
         }
 
+        // Its stacks put in a new container (an elite's roll joining a body shown): shown anew, or the slots point at the old one.
+        if (!ReferenceEquals(grid.Container, shown.Items))
+        {
+            grid.Show(shown.Items);
+        }
+
         drawnVersion = shown.Version;
         IReadOnlyList<ResourceAmount> resources = shown.Resources;
         BuildChips(resources);

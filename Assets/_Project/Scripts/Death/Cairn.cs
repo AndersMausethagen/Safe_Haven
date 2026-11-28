@@ -170,13 +170,18 @@ public sealed class Cairn : MonoBehaviour, ISaveable, IInteractionName, IInterac
             return false;
         }
 
-        ItemDefinition item = held.GetSlot(index).Item;
-        int moved = held.TransferTo(index, inventory.Container);
-        // Gear goes back on where its slot is free, as taking everything back always did (review 2026-11-28).
-        if (moved > 0 && looter.TryGetComponent(out PlayerEquipment equipment) && equipment.Gear != null)
+        // Gear goes back on where its slot is free, as taking everything back always did: this very piece, from the cairn (tenth round:
+        // equipping "the first of its kind in the bag" put an older spare on instead).
+        if (looter.TryGetComponent(out PlayerEquipment equipment) && equipment.Gear != null && GearSet.CanEquip(held.GetSlot(index), out _)
+            && GearSlots.TryFindSlot(held.GetSlot(index).Item, equipment.Gear.Slots, out GearSlot slot) && equipment.Gear.Get(slot).IsEmpty
+            && equipment.Gear.EquipTo(held, index, slot, out _))
         {
-            equipment.Gear.AutoEquipFrom(inventory.Container, item);
+            Version++;
+            AfterTaking();
+            return true;
         }
+
+        int moved = held.TransferTo(index, inventory.Container);
 
         Version++;
         AfterTaking();

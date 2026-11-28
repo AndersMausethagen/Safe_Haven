@@ -20,8 +20,20 @@ public sealed class Burning : MonoBehaviour
 
     public bool IsBurning => enabled && Time.time < endsAt;
 
+    /// <summary>
+    /// How much faster its poise wears while this fire burns: 1 for an ordinary fire (an arrow's, a coated blade's), more for one that says
+    /// so (a pitch brazier's spill, 2). Ends with the fire. Tenth round, 2026-11-28: the brazier's rule read "any burning", so a coated
+    /// blade, which keeps a boss alight all fight, doubled every blow's poise.
+    /// </summary>
+    public float PoiseWear => IsBurning ? poiseWear : 1f;
+
+    private float poiseWear = 1f;
+
     /// <summary>Sets <paramref name="target"/> burning for <paramref name="seconds"/>.</summary>
-    public static Burning Apply(Damageable target, Combatant source, float damagePerSecond, float seconds)
+    public static Burning Apply(Damageable target, Combatant source, float damagePerSecond, float seconds) => Apply(target, source, damagePerSecond, seconds, 1f);
+
+    /// <summary>The same, with how much faster its poise wears while it burns (<see cref="PoiseWear"/>): the strongest fire on it decides.</summary>
+    public static Burning Apply(Damageable target, Combatant source, float damagePerSecond, float seconds, float poiseWear)
     {
         if (target == null || !target.IsAlive || damagePerSecond <= 0f || seconds <= 0f)
         {
@@ -34,6 +46,7 @@ public sealed class Burning : MonoBehaviour
         }
 
         bool fresh = !burning.IsBurning;
+        burning.poiseWear = fresh ? Mathf.Max(1f, poiseWear) : Mathf.Max(burning.poiseWear, poiseWear);
         burning.target = target;
         burning.source = source;
         // As strong as who set it alight hits (their Damage Bonus: a raid's tier, an elite, a boss's phase).

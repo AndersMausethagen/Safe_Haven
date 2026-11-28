@@ -346,11 +346,8 @@ public static class RaidLauncher
         int sparks, bool large, float extraSeconds, float extractionCut, int foretoldEvents, ResidentDefinition companion, float elapsed,
         IReadOnlyList<string> questsUnderWay)
     {
-        // Crafts under way give their materials back before the save and the kit copied for the raid (not when the scene unloads).
-        if (player.TryGetComponent(out HandCraftQueue crafts))
-        {
-            crafts.Stop();
-        }
+        // Crafts under way and loot still in a window settle before the save and the kit copied for the raid (not when the scene unloads).
+        PlayerHandover.Settle(player);
 
         // What the player sets out with, for Pack as Last Time at home (PackForRaid), kept in the save written now.
         PackForRaid.Remember(player);

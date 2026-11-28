@@ -26,6 +26,8 @@ public sealed class PitchBrazier : MonoBehaviour, IInteractionVerb, IInteraction
     [SerializeField, Min(0f)] private float burnPerSecond = 12f;
     [Tooltip("Seconds a boss keeps burning after it steps out of the spill.")]
     [SerializeField, Min(0.5f)] private float burnAfter = 2f;
+    [Tooltip("How much faster a boss's poise wears while it burns in the pitch (Burning › Poise Wear).")]
+    [SerializeField, Min(1f)] private float poiseWear = 2f;
     [Tooltip("Shown while it burns: the flame and its light. Hidden while it is tipped.")]
     [SerializeField] private GameObject flame;
     [SerializeField] private SoundDefinition tipSound;
@@ -38,6 +40,7 @@ public sealed class PitchBrazier : MonoBehaviour, IInteractionVerb, IInteraction
     private float nextBurn;
 
     public bool IsLit => Time.time >= relightAt;
+    private float PoiseWear => poiseWear;
     public string Verb => "Tip the brazier";
     public string InteractionName => "Pitch brazier";
 
@@ -124,7 +127,7 @@ public sealed class PitchBrazier : MonoBehaviour, IInteractionVerb, IInteraction
             MonsterAI creature = Near[i] != null ? Near[i].GetComponentInParent<MonsterAI>() : null;
             if (creature != null && creature.Topples && creature.TryGetComponent(out Damageable body))
             {
-                Burning.Apply(body, tipper, burnPerSecond, burnAfter);
+                Burning.Apply(body, tipper, burnPerSecond, burnAfter, PoiseWear);
             }
         }
     }

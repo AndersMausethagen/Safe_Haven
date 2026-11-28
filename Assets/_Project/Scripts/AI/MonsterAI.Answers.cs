@@ -151,8 +151,8 @@ public sealed partial class MonsterAI
 
         bool reeling = IsReeling;
         bool weighty = GuardRules.FellsReeling(damage.Technique);
-        // A boss burning (a pitch brazier's spill, P4) has its poise worn twice as fast.
-        float hit = damage.Poise * MarkScale * (Topples && TryGetComponent(out Burning burning) && burning.IsBurning ? 2f : 1f);
+        // A fire that says so (a pitch brazier's spill, P4: Burning › Poise Wear) wears its poise faster; an ordinary fire doesn't.
+        float hit = damage.Poise * MarkScale * (TryGetComponent(out Burning burning) ? burning.PoiseWear : 1f);
         bool broke = poise.Hit(hit, Time.time);
         if (!broke && reeling && weighty)
         {
@@ -211,9 +211,10 @@ public sealed partial class MonsterAI
     private bool toppleForStrike;
     private bool strikeToppledNow;
     private bool heartStrikeDue;
-    // The topple's first blow, and whether it was a charged heavy or a weapon art: then the heart strike counts double (P2).
-    private bool toppleFirstBlowTaken;
-    private bool heartStrikeDoubled;
+    // Each attacker's first blow of the topple, and those whose first was a charged heavy or a weapon art: their heart strike counts
+    // double (P2). Kept per attacker (tenth round): one creature-wide flag let a friend's or a companion's light blow spoil the player's.
+    private readonly System.Collections.Generic.HashSet<Combatant> toppleFirstBlows = new System.Collections.Generic.HashSet<Combatant>();
+    private readonly System.Collections.Generic.HashSet<Combatant> heartStrikeDoubled = new System.Collections.Generic.HashSet<Combatant>();
     private float toppleLength;
     private int toppledFrame = -1;
     // A boss's new stage began its reel on this frame, its health then this (ReelForStage): the blow that crossed the mark, handled
@@ -327,8 +328,8 @@ public sealed partial class MonsterAI
     {
         toppleLength = seconds;
         heartStrikeDue = true;
-        toppleFirstBlowTaken = false;
-        heartStrikeDoubled = false;
+        toppleFirstBlows.Clear();
+        heartStrikeDoubled.Clear();
         toppledFrame = Time.frameCount;
         CameraShake.Add(ToppleShake);
         AudioManager.Play(definition.ToppleSound, transform.position + Vector3.up * ChestHeight);
@@ -350,7 +351,7 @@ public sealed partial class MonsterAI
         }
 
         heartStrikeDue = false;
-        float share = definition.ToppleStrike * (heartStrikeDoubled ? 2f : 1f);
+        float share = definition.ToppleStrike * (by != null && heartStrikeDoubled.Contains(by) ? 2f : 1f);
         float amount = DamageCalculator.BeforeDefenses(share * damageable.MaxHealth, DamageType.Physical, StrikeKind.None,
             combatant.Stats, combatant.Rules, damageable.TakenScale);
         // A finisher's weight (a strong hit's flash, sound and stop), not a backstab's: it isn't a second backstab to answer or remember.
@@ -425,13 +426,16 @@ public sealed partial class MonsterAI
     private void NoteToppleBlow(DamageInfo damage)
     {
         // The blow that brought it down (a stage's mark crossed, HealthChanged before Damaged) isn't the topple's first blow.
-        if (!IsToppled || toppleFirstBlowTaken || toppledFrame == Time.frameCount || (damage.Technique & HitTechnique.OverTime) != 0)
+        if (!IsToppled || damage.Source == null || toppledFrame == Time.frameCount
+            || (damage.Technique & (HitTechnique.OverTime | HitTechnique.Finisher)) != 0 || !toppleFirstBlows.Add(damage.Source))
         {
             return;
         }
 
-        toppleFirstBlowTaken = true;
-        heartStrikeDoubled = (damage.Technique & (HitTechnique.Charged | HitTechnique.WeaponArt)) != 0;
+        if ((damage.Technique & (HitTechnique.Charged | HitTechnique.WeaponArt)) != 0)
+        {
+            heartStrikeDoubled.Add(damage.Source);
+        }
     }
 
     // True once, for the blow whose loss of health began a stage's reel just now (ReelForStage, this frame, at this health).
