@@ -11,6 +11,7 @@ using UnityEngine;
 /// </summary>
 [RequireComponent(typeof(Interactable))]
 [OnAFriendsCopy(CopyRule.Same, "each game places and tips its own; the fire its player lays hurts the copy it sees")]
+[InAFriendsHaven(HavenUse.NotInAHaven, "a boss arena's tool, never in a Haven")]
 public sealed class PitchBrazier : MonoBehaviour, IInteractionVerb, IInteractionName, IInteractionCondition
 {
     private static readonly Collider[] Near = new Collider[24];
