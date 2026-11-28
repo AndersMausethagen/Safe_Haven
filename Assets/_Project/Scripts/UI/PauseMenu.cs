@@ -272,6 +272,23 @@ public sealed class PauseMenu : MonoBehaviour
         revokeButton = MenuButton("Coop Revoke Button", AskRevoke, out TMP_Text revokeLabel);
         revokeLabel.text = "Take Back Permissions";
         coopLeaveButton = MenuButton("Coop Leave Button", LeaveCoop, out coopLeaveLabel);
+        // Friends in the game: invite one straight from here, or walk to one whose Haven is open (FriendsPage).
+        friendsButton = MenuButton("Coop Friends Button", ShowFriends, out TMP_Text friendsLabel);
+        friendsLabel.text = "Friends";
+    }
+
+    private Button friendsButton;
+
+    private void ShowFriends()
+    {
+        GameObject player = Player.Current != null ? Player.Current.gameObject : null;
+        if (player == null)
+        {
+            return;
+        }
+
+        Close();
+        FriendsPage.Show(player, player.transform, 9999f);
     }
 
     private void HookAsks(VisitorAccess access)
@@ -352,7 +369,7 @@ public sealed class PauseMenu : MonoBehaviour
         {
             if (!coop.InviteFriends())
             {
-                statusLabel.text = $"<color={UIStyle.Current.DangerHex}>Steam's invite window isn't available yet.</color>";
+                statusLabel.text = $"<color={UIStyle.Current.DangerHex}>{coop.InviteProblem}</color>";
             }
         }
         else if (coop.Host(out string problem))
@@ -399,6 +416,8 @@ public sealed class PauseMenu : MonoBehaviour
         revokeButton.gameObject.SetActive(coop.IsHost && coop.Access.AnyAllowed);
         askLabel.text = asks == 1 ? "A Friend Asks" : $"Friends Ask ({asks})";
         coopLeaveButton.gameObject.SetActive(coop.IsActive);
+        friendsButton.gameObject.SetActive(coop.SteamReady);
+        friendsButton.interactable = !leaving;
         coopLeaveButton.interactable = !leaving;
         coopLeaveLabel.text = coop.IsHost ? "Close to Friends" : "Leave Session";
     }

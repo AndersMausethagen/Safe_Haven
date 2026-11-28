@@ -95,6 +95,12 @@ public sealed class MainMenuView : MonoBehaviour
         RefreshSave();
         // The early alpha notice, once each time the game starts (the user, 2026-11-28).
         AlphaDisclaimer.ShowOnce(discordInvite);
+        // A friend's invite waiting for a game to bring (Steam started the game to join, or the invite came here).
+        if (CoopSession.Current != null)
+        {
+            CoopSession.Current.JoinPending += ShowInvite;
+            ShowInvite();
+        }
     }
 
     private void RefreshSave()
@@ -184,6 +190,57 @@ public sealed class MainMenuView : MonoBehaviour
 #else
         Application.Quit();
 #endif
+    }
+
+    private RectTransform inviteBanner;
+
+    // "Ann invited you": continue into the newest save and walk through to them, or not now (the join review of 2026-11-28: the menu
+    // said nothing, the line went to a message feed the menu doesn't have).
+    private void ShowInvite()
+    {
+        CoopSession coop = CoopSession.Current;
+        string from = coop != null ? coop.PendingInviteFrom : null;
+        if (inviteBanner != null)
+        {
+            Destroy(inviteBanner.gameObject);
+            inviteBanner = null;
+        }
+
+        if (string.IsNullOrEmpty(from))
+        {
+            return;
+        }
+
+        UIStyle style = UIStyle.Current;
+        Transform canvas = newGameButton.GetComponentInParent<Canvas>().rootCanvas.transform;
+        inviteBanner = CodeUI.Box("Invite Banner", canvas, new Vector2(0.5f, 1f), new Vector2(720f, 150f), new Vector2(0f, -40f));
+        inviteBanner.pivot = new Vector2(0.5f, 1f);
+        HearthKit.Card(inviteBanner, "Back", 0f, 0f, 720f, 150f, 0.94f, style.Panel, 1.4f);
+        bool canJoin = latest != null;
+        TMP_Text line = CodeUI.Label("Line", inviteBanner, 24f, 18f, 672f, 60f, 22f, style.Text, TextAlignmentOptions.Center);
+        line.text = canJoin ? $"<b>{from}</b> invited you to play together." : $"<b>{from}</b> invited you. Start a game first: you can join once you reach your Haven.";
+        if (canJoin)
+        {
+            CodeUI.AddButton("Join", inviteBanner, 120f, 86f, 260f, UIRole.Kind.PrimaryButton, () =>
+            {
+                Destroy(inviteBanner.gameObject);
+                LoadGame();
+            }, out _).text = "Continue and join";
+        }
+
+        CodeUI.AddButton("Not now", inviteBanner, canJoin ? 400f : 230f, 86f, 200f, UIRole.Kind.Button, () =>
+        {
+            coop.DropPendingInvite();
+            Destroy(inviteBanner.gameObject);
+        }, out _).text = "Not now";
+    }
+
+    private void OnDestroy()
+    {
+        if (CoopSession.Current != null)
+        {
+            CoopSession.Current.JoinPending -= ShowInvite;
+        }
     }
 
     private void SetButtons(bool interactable)

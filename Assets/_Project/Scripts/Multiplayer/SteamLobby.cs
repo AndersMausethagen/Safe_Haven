@@ -35,14 +35,38 @@ public sealed class SteamLobby : IDisposable
         }
     }
 
+    /// <summary>A Steam friend, for the in-game friends list (CoopSession.Friends): who, and how they can be reached now.</summary>
+    public readonly struct SteamFriend
+    {
+        public readonly ulong Id;
+        public readonly string Name;
+        /// <summary>Online (not offline or invisible).</summary>
+        public readonly bool Online;
+        /// <summary>Playing this game now.</summary>
+        public readonly bool PlayingThis;
+        /// <summary>The lobby they are in (this game's), 0 when none: they can be walked to.</summary>
+        public readonly ulong Lobby;
+
+        public SteamFriend(ulong id, string name, bool online, bool playingThis, ulong lobby)
+        {
+            Id = id;
+            Name = name;
+            Online = online;
+            PlayingThis = playingThis;
+            Lobby = lobby;
+        }
+    }
+
     public const string ConnectCommand = "+connect_lobby";
     private const string HostKey = "host";
     private const string VersionKey = "version";
 
     /// <summary>A friend's lobby was entered: connect to this host (Steam id), who plays this protocol version.</summary>
     public event Action<ulong, string> HostFound;
-    /// <summary>A friend asked to join through Steam: join their lobby when ready (lobby id).</summary>
-    public event Action<ulong> JoinAsked;
+    /// <summary>A friend asked to join through Steam: join their lobby when ready (lobby id, and the friend who asked or 0).</summary>
+    public event Action<ulong, ulong> JoinAsked;
+    /// <summary>The lobby this game hosts is made: invites can go out now (before, there was nothing to invite to).</summary>
+    public event Action Opened;
     /// <summary>Something went wrong, for the player.</summary>
     public event Action<string> Failed;
 
@@ -74,16 +98,48 @@ public sealed class SteamLobby : IDisposable
         lobbyCreated.Set(SteamMatchmaking.CreateLobby(ELobbyType.k_ELobbyTypeFriendsOnly, maxPlayers));
     }
 
-    /// <summary>Opens Steam's invite dialog for the open lobby. False when there is none yet.</summary>
+    /// <summary>Opens Steam's invite dialog for the open lobby. False when there is none yet or the Steam overlay is off.</summary>
     public bool Invite()
     {
-        if (LobbyId == 0)
+        if (LobbyId == 0 || !OverlayOn)
         {
             return false;
         }
 
         SteamFriends.ActivateGameOverlayInviteDialog(new CSteamID(LobbyId));
         return true;
+    }
+
+    /// <summary>True when Steam's overlay works in this game (its invite dialog needs it; inviting one friend doesn't).</summary>
+    public bool OverlayOn => SteamUtils.IsOverlayEnabled();
+
+    /// <summary>Invites one friend to the open lobby straight from the game, no overlay needed. False when there is no lobby yet.</summary>
+    public bool Invite(ulong friend)
+    {
+        return LobbyId != 0 && friend != 0 && SteamMatchmaking.InviteUserToLobby(new CSteamID(LobbyId), new CSteamID(friend));
+    }
+
+    /// <summary>A friend's name as Steam has it.</summary>
+    public static string NameOf(ulong friend) => friend != 0 ? SteamFriends.GetFriendPersonaName(new CSteamID(friend)) : "A friend";
+
+    /// <summary>The player's Steam friends: those playing this game first, then the rest online, then offline, by name.</summary>
+    public System.Collections.Generic.List<SteamFriend> Friends()
+    {
+        var found = new System.Collections.Generic.List<SteamFriend>();
+        AppId_t game = SteamUtils.GetAppID();
+        int count = SteamFriends.GetFriendCount(EFriendFlags.k_EFriendFlagImmediate);
+        for (int i = 0; i < count; i++)
+        {
+            CSteamID friend = SteamFriends.GetFriendByIndex(i, EFriendFlags.k_EFriendFlagImmediate);
+            EPersonaState persona = SteamFriends.GetFriendPersonaState(friend);
+            bool playing = SteamFriends.GetFriendGamePlayed(friend, out FriendGameInfo_t played) && played.m_gameID.AppID() == game;
+            ulong lobby = playing && played.m_steamIDLobby.IsValid() ? played.m_steamIDLobby.m_SteamID : 0;
+            found.Add(new SteamFriend(friend.m_SteamID, SteamFriends.GetFriendPersonaName(friend), persona != EPersonaState.k_EPersonaStateOffline, playing, lobby));
+        }
+
+        found.Sort((a, b) => a.PlayingThis != b.PlayingThis ? (a.PlayingThis ? -1 : 1) : a.Online != b.Online ? (a.Online ? -1 : 1)
+            : string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
+        return found;
     }
 
     /// <summary>Enters a friend's lobby; <see cref="HostFound"/> follows.</summary>
@@ -136,8 +192,10 @@ public sealed class SteamLobby : IDisposable
         var lobby = new CSteamID(LobbyId);
         SteamMatchmaking.SetLobbyData(lobby, HostKey, SteamUser.GetSteamID().m_SteamID.ToString());
         SteamMatchmaking.SetLobbyData(lobby, VersionKey, version);
-        // "Join Game" in a friend's Steam list starts (or tells) their game with this.
+        // "Join Game" in a friend's Steam list starts (or tells) their game with this; the group shows who plays together.
         SteamFriends.SetRichPresence("connect", $"{ConnectCommand} {LobbyId}");
+        SteamFriends.SetRichPresence("steam_player_group", LobbyId.ToString());
+        Opened?.Invoke();
     }
 
     /// <summary>Friends (from the Steam friends list) playing this game in an open session that can be joined.</summary>
@@ -187,13 +245,14 @@ public sealed class SteamLobby : IDisposable
         return found;
     }
 
-    private void OnLobbyJoinRequested(GameLobbyJoinRequested_t request) => JoinAsked?.Invoke(request.m_steamIDLobby.m_SteamID);
+    private void OnLobbyJoinRequested(GameLobbyJoinRequested_t request) =>
+        JoinAsked?.Invoke(request.m_steamIDLobby.m_SteamID, request.m_steamIDFriend.m_SteamID);
 
     private void OnPresenceJoinRequested(GameRichPresenceJoinRequested_t request)
     {
         if (TryParseConnect(request.m_rgchConnect, out ulong lobby))
         {
-            JoinAsked?.Invoke(lobby);
+            JoinAsked?.Invoke(lobby, request.m_steamIDFriend.m_SteamID);
         }
     }
 
@@ -226,6 +285,10 @@ public sealed class SteamLobby : IDisposable
 #else
     public void Open(int maxPlayers, string protocolVersion) => Failed?.Invoke("This build has no Steam.");
     public bool Invite() => false;
+    public bool OverlayOn => false;
+    public bool Invite(ulong friend) => false;
+    public static string NameOf(ulong friend) => "A friend";
+    public System.Collections.Generic.List<SteamFriend> Friends() => new System.Collections.Generic.List<SteamFriend>();
     public void Enter(ulong lobbyId) => Failed?.Invoke("This build has no Steam.");
     public System.Collections.Generic.List<FriendHaven> FriendsHosting() => new System.Collections.Generic.List<FriendHaven>();
     public void Close() { }

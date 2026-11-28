@@ -138,11 +138,20 @@ public sealed class HomePortalMenu
             case CoopState.Offline:
                 page.Add(new MenuAction("Call friends to Safe Haven", coop.SteamReady ? "I'll open my way and call to them" : noSteam, coop.SteamReady,
                     () => CallFriends(coop), closesMenu: true));
+                page.Add(new MenuAction("Your friends", "Invite one by name, or walk to one whose way is open", coop.SteamReady,
+                    () => global::FriendsPage.Show(user, portal.transform), closesMenu: true) { Icon = "Bond" });
                 page.Add(new MenuAction("Walk to a friend's Haven", coop.SteamReady ? "I hear other doors. Name one, and I'll carry you" : noSteam, coop.SteamReady,
                     () => ActionMenuWindow.Current.Open(() => FriendsPage(user, coop), user, portal.transform), closesMenu: true) { Icon = "Lead" });
                 break;
             case CoopState.Hosting:
-                page.Add(new MenuAction("Call another friend", $"My way stands open ({coop.PlayerCount} here)", coop.ViaSteam, () => coop.InviteFriends()));
+                page.Add(new MenuAction("Call another friend", $"My way stands open ({coop.PlayerCount} here)", coop.ViaSteam, () =>
+                {
+                    if (!coop.InviteFriends())
+                    {
+                        GameMessages.Post(coop.InviteProblem, MessageKind.Warning);
+                    }
+                }));
+                page.Add(new MenuAction("Your friends", "Invite one by name", coop.ViaSteam, () => global::FriendsPage.Show(user, portal.transform), closesMenu: true) { Icon = "Bond" });
                 page.Add(new MenuAction("Close the way", "Friends here go home", true, () => coop.Leave(), closesMenu: true));
                 break;
             case CoopState.Joined:
@@ -189,7 +198,11 @@ public sealed class HomePortalMenu
         }
 
         GameMessages.Post("The portal hums, and its way stands open. Your friends can walk through to you.", MessageKind.Gain);
-        coop.InviteFriends();
+        // Opens as soon as Steam has made the way (CoopSession waits for the lobby); without Steam's overlay, the friends page instead.
+        if (!coop.InviteFriends())
+        {
+            GameMessages.Post(coop.InviteProblem, MessageKind.Warning);
+        }
     }
 
     // The friends whose door is open now, rebuilt while it shows, so one who opens theirs appears.

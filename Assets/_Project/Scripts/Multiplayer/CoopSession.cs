@@ -57,6 +57,12 @@ public sealed class CoopSession : MonoBehaviour, IGameSystem
     private CoopState state;
     private string autoStart;
     private ulong pendingLobby;
+    // Who asked (a Steam friend's id), for the words and the main menu's banner.
+    private ulong pendingFrom;
+    // Invites asked for before Steam had made the lobby (it is made a moment after hosting): sent as it is (SteamLobby.Opened). The
+    // invite dialog asked for straight after hosting found no lobby and silently didn't open (the join review of 2026-11-28).
+    private bool inviteDialogWaiting;
+    private readonly List<ulong> invitesWaiting = new List<ulong>();
     private readonly List<ICoopPart> parts = new List<ICoopPart>();
     private HavenShare haven;
     private bool partsRunning;
@@ -76,6 +82,19 @@ public sealed class CoopSession : MonoBehaviour, IGameSystem
     public string LastProblem { get; private set; } = string.Empty;
 
     public event Action<CoopState> StateChanged;
+
+    /// <summary>A friend's invite is waiting for a game to bring into it (the main menu shows it).</summary>
+    public event Action JoinPending;
+
+    /// <summary>The friend whose invite waits (their Steam name), or null when none does.</summary>
+    public string PendingInviteFrom => pendingLobby != 0 ? (pendingFrom != 0 ? SteamLobby.NameOf(pendingFrom) : "A friend") : null;
+
+    /// <summary>Lets a waiting invite go (the main menu's "Not now").</summary>
+    public void DropPendingInvite()
+    {
+        pendingLobby = 0;
+        pendingFrom = 0;
+    }
 
     /// <summary>Friends' questions to the host (building, the stash) and the answers.</summary>
     public VisitorAccess Access { get; private set; }
@@ -98,6 +117,7 @@ public sealed class CoopSession : MonoBehaviour, IGameSystem
         {
             lobby = new SteamLobby();
             lobby.JoinAsked += OnSteamJoinAsked;
+            lobby.Opened += OnLobbyOpened;
             lobby.HostFound += OnSteamHostFound;
             lobby.Failed += OnSteamFailed;
             steam.ShuttingDown += DropLobby;
@@ -153,9 +173,10 @@ public sealed class CoopSession : MonoBehaviour, IGameSystem
         // A Steam join asked for before there was a game to bring into it.
         if (pendingLobby != 0 && lobby != null)
         {
-            ulong id = pendingLobby;
+            ulong id = pendingLobby, from = pendingFrom;
             pendingLobby = 0;
-            OnSteamJoinAsked(id);
+            pendingFrom = 0;
+            OnSteamJoinAsked(id, from);
         }
 
         // A tagged test instance starts once it has a player to bring.
@@ -205,10 +226,89 @@ public sealed class CoopSession : MonoBehaviour, IGameSystem
         return true;
     }
 
-    /// <summary>Opens Steam's invite dialog while hosting through Steam.</summary>
+    /// <summary>
+    /// Opens Steam's invite dialog while hosting through Steam: now, or as soon as Steam has made the lobby. False (with
+    /// <see cref="InviteProblem"/>) when it can't: not hosting through Steam, or Steam's overlay is off.
+    /// </summary>
     public bool InviteFriends()
     {
-        return IsHost && ViaSteam && lobby != null && lobby.Invite();
+        if (!IsHost || !ViaSteam || lobby == null)
+        {
+            return false;
+        }
+
+        if (lobby.LobbyId == 0)
+        {
+            inviteDialogWaiting = true;
+            return true;
+        }
+
+        return lobby.Invite();
+    }
+
+    /// <summary>Why the invite dialog can't open, for the menus.</summary>
+    public string InviteProblem => lobby != null && !lobby.OverlayOn ? "Steam's overlay is off in this game: invite friends from the Friends list instead."
+        : "Steam's invite window isn't available yet.";
+
+    /// <summary>The player's Steam friends, playing this game first (empty without Steam).</summary>
+    public List<SteamLobby.SteamFriend> SteamFriends() => SteamReady && lobby != null ? lobby.Friends() : new List<SteamLobby.SteamFriend>();
+
+    /// <summary>
+    /// Invites one friend from the game, no overlay needed: opening this Haven to friends first when it isn't (at home, not on a raid).
+    /// False with a reason when it can't be done now.
+    /// </summary>
+    public bool InviteFriend(ulong friend, out string problem)
+    {
+        problem = string.Empty;
+        if (!SteamReady || lobby == null)
+        {
+            problem = "Friends are invited through Steam, and Steam isn't running.";
+            return false;
+        }
+
+        if (IsActive && !IsHost)
+        {
+            problem = "You're in a friend's Haven: they invite.";
+            return false;
+        }
+
+        if (!IsActive && !Host(out problem))
+        {
+            return false;
+        }
+
+        if (lobby.LobbyId == 0)
+        {
+            invitesWaiting.Add(friend);
+        }
+        else if (!lobby.Invite(friend))
+        {
+            problem = "Steam couldn't send the invite.";
+            return false;
+        }
+
+        GameMessages.Post($"Invited {SteamLobby.NameOf(friend)}. They can join from their Steam invite or Friends list.", MessageKind.Info);
+        return true;
+    }
+
+    // Steam made the lobby: what was asked for meanwhile goes out now.
+    private void OnLobbyOpened()
+    {
+        if (inviteDialogWaiting)
+        {
+            inviteDialogWaiting = false;
+            if (!lobby.Invite())
+            {
+                GameMessages.Post(InviteProblem, MessageKind.Warning);
+            }
+        }
+
+        foreach (ulong friend in invitesWaiting)
+        {
+            lobby.Invite(friend);
+        }
+
+        invitesWaiting.Clear();
     }
 
     /// <summary>Friends in an open session of this game (through Steam) that this player could visit: empty without Steam.</summary>
@@ -386,13 +486,35 @@ public sealed class CoopSession : MonoBehaviour, IGameSystem
 
     // ---- Steam
 
-    // A friend's invite or "Join Game": join them, leaving any session we are in, once there is a game to bring.
-    private void OnSteamJoinAsked(ulong lobbyId)
+    /// <summary>
+    /// A friend's invite or "Join Game": join them once there is a game to bring and it can go (the join review of 2026-11-28: it
+    /// left a session at once, sending friends home, even when the join was bound to fail; the main menu said nothing). Without a game
+    /// (the main menu) it waits, and the menu offers to continue into it. On a raid or the walk to the Haven it waits until home. Hosting
+    /// friends, it never sends them home on its own: the player closes the Haven first.
+    /// </summary>
+    private void OnSteamJoinAsked(ulong lobbyId, ulong from)
     {
+        string who = from != 0 ? SteamLobby.NameOf(from) : "your friend";
         if (Player.Current == null)
         {
             pendingLobby = lobbyId;
-            GameMessages.Post("Load a game to join your friend.");
+            pendingFrom = from;
+            JoinPending?.Invoke();
+            return;
+        }
+
+        if (Place.OnRaid || PrologueDirector.Current != null)
+        {
+            pendingLobby = lobbyId;
+            pendingFrom = from;
+            GameMessages.Post($"{Capitalised(who)} asked you over. You'll walk through to them once you're home.", MessageKind.Info);
+            return;
+        }
+
+        if (IsHost && NetworkPlayerAvatar.All.Count > 1)
+        {
+            GameMessages.Post($"{Capitalised(who)} asked you over, but friends are in your Haven. Close it to friends (Escape), then accept again.",
+                MessageKind.Warning);
             return;
         }
 
@@ -401,9 +523,14 @@ public sealed class CoopSession : MonoBehaviour, IGameSystem
             Leave();
         }
 
-        GameMessages.Post("Joining your friend...");
+        GameMessages.Post($"Walking through to {who}...");
         lobby.Enter(lobbyId);
     }
+
+    private static string Capitalised(string text) => string.IsNullOrEmpty(text) ? text : char.ToUpperInvariant(text[0]) + text.Substring(1);
+
+    /// <summary>Goes to a friend's session through Steam, as their invite would.</summary>
+    private void OnSteamJoinAsked(ulong lobbyId) => OnSteamJoinAsked(lobbyId, 0);
 
     private void OnSteamHostFound(ulong hostId, string hostVersion)
     {
@@ -594,6 +721,7 @@ public sealed class CoopSession : MonoBehaviour, IGameSystem
         {
             SetState(CoopState.Joined);
             link?.Flush();
+            GameMessages.Post("Through. Your friend's Haven is on its way...", MessageKind.Info);
             haven.AskForHaven();
         }
     }
