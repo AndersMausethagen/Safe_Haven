@@ -17,7 +17,7 @@ MonoBehaviour:
   clips:
   - {fileID: 8300000, guid: 4f8092b897059a4448a1a899bf8b7ffe, type: 3}
   channel: 2
-  volume: 0.8
+  volume: 0.72
   volumeVariation: 0.1
   pitchRange: {x: 0.97, y: 1.03}
   positional: 0

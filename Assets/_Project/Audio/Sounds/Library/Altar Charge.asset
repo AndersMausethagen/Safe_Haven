@@ -18,7 +18,7 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 8837424a898454042aff24f4da675a22, type: 3}
   - {fileID: 8300000, guid: 6e8f6af094f19d64083590cd3b593dec, type: 3}
   channel: 2
-  volume: 0.8
+  volume: 0.34
   volumeVariation: 0.1
   pitchRange: {x: 0.99, y: 1.01}
   positional: 0

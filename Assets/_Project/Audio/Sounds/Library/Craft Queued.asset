@@ -20,7 +20,7 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 749513ecf2d350448a29153218b55bea, type: 3}
   - {fileID: 8300000, guid: fac95419382a04242b3d073a6a029f4a, type: 3}
   channel: 2
-  volume: 0.45
+  volume: 0.5
   volumeVariation: 0.05
   pitchRange: {x: 1, y: 1}
   positional: 0

@@ -13,12 +13,13 @@ MonoBehaviour:
   m_Name: Crafted
   m_EditorClassIdentifier: SafeHaven::SoundDefinition
   displayName: Crafted
+  caption: 
   clips:
   - {fileID: 8300000, guid: 69dfa5876b1716f4d9a1551be1705dce, type: 3}
   - {fileID: 8300000, guid: 38d87078740fa564ebd5acb187b582ea, type: 3}
   - {fileID: 8300000, guid: a57921feeec36234c8712bf2853ffd89, type: 3}
   channel: 2
-  volume: 0.5
+  volume: 0.46
   volumeVariation: 0.1
   pitchRange: {x: 0.94, y: 1.06}
   positional: 0
@@ -27,3 +28,4 @@ MonoBehaviour:
   maxAtOnce: 2
   minimumGap: 0.03
   priority: 1
+  takesTheMix: 0
