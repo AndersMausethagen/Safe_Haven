@@ -255,9 +255,35 @@ public sealed class LootWindow : MonoBehaviour
 
     private void OnDisable()
     {
+        // Gone with its scene while a pile shows (review 2026-11-28): what is left goes where it can, never lost with the window.
+        HandOverPile();
         if (Current == this)
         {
             Current = null;
+        }
+    }
+
+    /// <summary>
+    /// A pile shown now (LootPile: a place's find, an event's reward) puts what is left in the bag before the bag is copied (a raid
+    /// ending, a save): it would be lost with the window otherwise. Bodies and chests keep theirs. Safe to call when nothing shows.
+    /// </summary>
+    public static void HandOverPiles()
+    {
+        if (Current != null)
+        {
+            Current.HandOverPile();
+        }
+    }
+
+    private void HandOverPile()
+    {
+        if (shown is LootPile pile)
+        {
+            pile.Closed(looter);
+            if (window != null && window.IsOpen)
+            {
+                window.Close();
+            }
         }
     }
 

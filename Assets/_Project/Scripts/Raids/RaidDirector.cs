@@ -590,6 +590,8 @@ public sealed class RaidDirector : MonoBehaviour
         running = false;
         LiftMist();
         HavenReadiness.EndRest(player);
+        // An event's reward still in the loot window goes into the bag before it is copied for home.
+        LootWindow.HandOverPiles();
         if (player.TryGetComponent(out HandCraftQueue crafts))
         {
             crafts.Stop();

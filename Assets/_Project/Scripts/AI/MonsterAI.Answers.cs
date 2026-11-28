@@ -261,7 +261,7 @@ public sealed partial class MonsterAI
     // whatever brought it on: the finale's kill window comes however its hold ends, and every game lies as long (IsToppledByStrike).
     private void Topple(Vector3 blowDirection, float seconds, bool grows, bool forStrike = false, ToppleCause cause = ToppleCause.Blows)
     {
-        float strikes = ToppleAfterNow;
+        float strikes = cause == ToppleCause.Stage ? 0f : ToppleAfterNow;
         if (strikes > 0f)
         {
             seconds = strikes;
@@ -424,7 +424,8 @@ public sealed partial class MonsterAI
     // Notes the topple's first blow (not a burning tick): a charged heavy or a weapon art doubles the heart strike to come.
     private void NoteToppleBlow(DamageInfo damage)
     {
-        if (!IsToppled || toppleFirstBlowTaken || (damage.Technique & HitTechnique.OverTime) != 0)
+        // The blow that brought it down (a stage's mark crossed, HealthChanged before Damaged) isn't the topple's first blow.
+        if (!IsToppled || toppleFirstBlowTaken || toppledFrame == Time.frameCount || (damage.Technique & HitTechnique.OverTime) != 0)
         {
             return;
         }

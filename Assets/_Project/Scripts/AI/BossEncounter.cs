@@ -478,7 +478,9 @@ public sealed class BossEncounter : MonoBehaviour
         {
             ai.FallForStage(next.fallSeconds);
         }
-        else if (next.reelSeconds > 0f && !catchingUp)
+
+        // A fall it couldn't take (unyielding, or a friend's copy): the reel, as before.
+        if ((next.fallSeconds <= 0f || !ai.IsToppled) && next.reelSeconds > 0f && !catchingUp)
         {
             ai.ReelForStage(next.reelSeconds);
         }

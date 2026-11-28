@@ -19,7 +19,7 @@ public sealed class SavePicture : MonoBehaviour
     /// <summary>Takes the picture for <paramref name="path"/> at the end of this frame.</summary>
     public static void Take(string path)
     {
-        if (!Application.isPlaying || Application.isBatchMode || string.IsNullOrEmpty(path))
+        if (!Application.isPlaying || Application.isBatchMode || string.IsNullOrEmpty(path) || SceneTransition.IsBusy)
         {
             return;
         }
@@ -36,8 +36,28 @@ public sealed class SavePicture : MonoBehaviour
 
     private IEnumerator Capture(string path)
     {
+        // The menus and the HUD off for the one frame the picture is taken from: the pause menu or the Saved Games screen isn't the
+        // game (review 2026-11-28).
+        var hidden = new System.Collections.Generic.List<Canvas>();
+        foreach (Canvas canvas in FindObjectsByType<Canvas>(FindObjectsSortMode.None))
+        {
+            if (canvas.enabled && canvas.isRootCanvas && canvas.renderMode != RenderMode.WorldSpace)
+            {
+                canvas.enabled = false;
+                hidden.Add(canvas);
+            }
+        }
+
         yield return new WaitForEndOfFrame();
         Texture2D screen = ScreenCapture.CaptureScreenshotAsTexture();
+        foreach (Canvas canvas in hidden)
+        {
+            if (canvas != null)
+            {
+                canvas.enabled = true;
+            }
+        }
+
         RenderTexture small = RenderTexture.GetTemporary(Width, Height, 0);
         RenderTexture before = RenderTexture.active;
         Graphics.Blit(screen, small);

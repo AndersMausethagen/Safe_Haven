@@ -318,6 +318,8 @@ public static class SaveGameService
             return false;
         }
 
+        // A place's find still in the loot window is in the bag before the save is made (it was marked taken already).
+        LootWindow.HandOverPiles();
         // Crafts under way go on through a save at home (F5, autosaves stopped them with "You stop crafting" each time); in a
         // friend's Haven they stop as before, the save going into another journey.
         SaveData data = Capture(keepCrafts: !HavenVisit.IsVisiting);

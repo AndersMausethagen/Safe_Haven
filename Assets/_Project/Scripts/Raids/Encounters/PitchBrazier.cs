@@ -104,7 +104,7 @@ public sealed class PitchBrazier : MonoBehaviour, IInteractionVerb, IInteraction
 
     private void Update()
     {
-        if (!IsLit && Time.time >= relightAt - 0.05f && flame != null && !flame.activeSelf)
+        if (IsLit && !interactable.enabled)
         {
             ShowFlame(true);
             AudioManager.Play(relightSound, transform.position);
