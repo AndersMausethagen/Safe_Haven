@@ -208,6 +208,12 @@ public sealed class LootWindow : MonoBehaviour
             return;
         }
 
+        // Another loot opened over a pile: the pile's rest goes where it can first.
+        if (shown is LootPile replaced && !ReferenceEquals(replaced, remains))
+        {
+            replaced.Closed(looter);
+        }
+
         shown = remains;
         looter = user;
         titleLabel.text = remains.Title;
@@ -494,6 +500,12 @@ public sealed class LootWindow : MonoBehaviour
             {
                 tooltip.Hide();
                 grid.Hide();
+                // Loot with nowhere to stay (a place's find, an event's reward) goes where it can as the window closes.
+                if (shown is LootPile pile)
+                {
+                    pile.Closed(looter);
+                }
+
                 shown = null;
                 looter = null;
             }

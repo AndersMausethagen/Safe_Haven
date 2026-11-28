@@ -225,7 +225,13 @@ public sealed class PlaceFind : MonoBehaviour, IInteractionName, IInteractionVer
             glints = null;
         }
 
-        int given = find.item != null ? player.Bag.Give(find.item, amount, ArrivalCause.Found) : 0;
+        // Shown in the loot window (the user, 2026-11-28: "use the loot window"); room for it was checked above, and closing it puts
+        // what is left in the bag (LootPile).
+        int given = find.item != null ? amount : 0;
+        if (find.item != null)
+        {
+            LootPile.Show(find.name, player.gameObject, new[] { new ItemAmount(find.item, amount) }, null);
+        }
         if (find.questTarget != null)
         {
             QuestDeeds.Raise(GameEventKind.Used, find.questTarget, player.gameObject);

@@ -34,6 +34,7 @@ public sealed class LootCache : MonoBehaviour, IInteractionVerb, ILootSource
     [SerializeField] private bool smallFind;
 
     private const int MostEarlyTier = 2;
+    private const float ReopenSeconds = 0.25f;
 
     private ItemContainer contents = new ItemContainer(1, 1);
     private readonly List<ResourceAmount> resourceContents = new List<ResourceAmount>();
@@ -111,6 +112,8 @@ public sealed class LootCache : MonoBehaviour, IInteractionVerb, ILootSource
         {
             Fill();
             LiftLid(searcher);
+            // Searched once, it lies open: opening it again is a glance, not another search (the user, 2026-11-28).
+            interactable.Duration = Mathf.Min(interactable.Duration, ReopenSeconds);
         }
 
         // A relic or an inscription is something: "Nothing useful inside" only when the cache gave nothing at all (review 2026-11-17, R3).

@@ -50,21 +50,14 @@ public sealed class GiveLootOutcome : RaidEventOutcome
         }
 
         float multiplier = context.Session.Parameters.LootMultiplier * RaidDirector.StageLootNow;
-        ItemInventory bag = context.Player.GetComponent<ItemInventory>();
         // Rows by the raid's tier (From/To Tier); the amount is scaled here with the event's own random, so Fixed Amount isn't read.
+        var items = new List<ItemAmount>();
         foreach (ItemAmount drop in loot.Roll(context.Session.Tier, 1f))
         {
-            if (!context.Session.Allows(drop.Item))
+            int amount = context.Session.Allows(drop.Item) ? RaidParameters.ScaleAmount(drop.Amount, multiplier, (float)context.Random.NextDouble()) : 0;
+            if (amount > 0)
             {
-                continue;
-            }
-
-            int amount = RaidParameters.ScaleAmount(drop.Amount, multiplier, (float)context.Random.NextDouble());
-            int given = amount > 0 && bag != null ? bag.Give(drop.Item, amount, ArrivalCause.Found) : 0;
-            if (given < amount)
-            {
-                GameMessages.Post($"Bag full, left behind: {amount - given} {drop.Item.DisplayName}", MessageKind.Warning);
-                LootGrant.LeftBehind(context.Player, new[] { new ItemAmount(drop.Item, amount - given) });
+                items.Add(new ItemAmount(drop.Item, amount));
             }
         }
 
@@ -74,7 +67,8 @@ public sealed class GiveLootOutcome : RaidEventOutcome
             resources.Add(new ResourceAmount(drop.Resource, RaidParameters.ScaleAmount(drop.Amount, multiplier, (float)context.Random.NextDouble())));
         }
 
-        LootGrant.LeftBehind(context.Player, LootGrant.GiveResources(context.Player, resources));
+        // In the loot window (the user, 2026-11-28); closing it puts the rest in the bag or at the player's feet (LootPile).
+        LootPile.Show("Found", context.Player, items, resources);
     }
 }
 

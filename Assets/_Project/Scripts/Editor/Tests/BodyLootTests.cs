@@ -100,6 +100,26 @@ public sealed class BodyLootTests
         Assert.IsFalse(chest.GetComponent<Interactable>().enabled, "and it can't be searched again");
     }
 
+    // A place's find or an event's reward has nowhere to stay: closing the window puts what is left in the bag, never loses it.
+    [Test]
+    public void APileClosedHalfTaken_PutsTheRestInTheBag()
+    {
+        GameObject looter = Made("A test's looter");
+        var bag = looter.AddComponent<ItemInventory>();
+        var pile = (LootPile)System.Activator.CreateInstance(typeof(LootPile), System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic, null,
+            new object[] { "Found", Vector3.zero, new List<ItemAmount> { new ItemAmount(Hide, 2) }, new List<ResourceAmount>() }, null);
+        ILootSource source = pile;
+        Assert.IsFalse(source.IsGone);
+        Assert.AreEqual(2, source.Items.Count(Hide));
+        Assert.AreEqual(0, bag.Container.Count(Hide), "shown, not given");
+
+        pile.Closed(looter);
+        Assert.AreEqual(2, bag.Container.Count(Hide), "closed untaken, it went to the bag");
+        Assert.IsTrue(source.IsGone);
+        pile.Closed(looter);
+        Assert.AreEqual(2, bag.Container.Count(Hide), "and only once");
+    }
+
     [Test]
     public void WhatDoesntFit_StaysOnTheBody()
     {
