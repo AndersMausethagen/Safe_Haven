@@ -297,6 +297,10 @@ public sealed partial class MonsterAI
             return;
         }
 
+        // Kept even when it doesn't turn (at a building it keeps breaking it): whoever sends it on (WardBreachDirector) can turn it.
+        lastHurtBy = attackerTarget;
+        lastHurtAt = Time.time;
+
         // A wall-breaker at a wall turns on whoever hurts it (HomeAssault); it goes back to the walls when they stop.
         bool atStructure = target is Damageable structure && structure != null && structure.Category == TargetCategory.Structure;
         if (CanTarget(target) && !atStructure && TakeGrudge(attacker, attackerTarget))

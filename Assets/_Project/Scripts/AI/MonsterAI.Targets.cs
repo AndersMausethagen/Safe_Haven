@@ -114,4 +114,16 @@ public sealed partial class MonsterAI
 
     /// <summary>Something has hurt it lately (Perception › Provoked Seconds).</summary>
     public bool IsProvoked => Time.time < provokedUntil;
+
+    /// <summary>Who hurt it within Perception › Provoked Seconds and is still up, whether or not it turned on them (at a building it
+    /// doesn't by itself).</summary>
+    public bool HurtLately(out IDamageable by)
+    {
+        by = lastHurtBy;
+        bool up = by is UnityEngine.Object unityObject ? unityObject != null && by.IsAlive : by != null && by.IsAlive;
+        return up && Time.time - lastHurtAt < PerceptionSettings.Current.ProvokedSeconds;
+    }
+
+    private IDamageable lastHurtBy;
+    private float lastHurtAt = float.NegativeInfinity;
 }

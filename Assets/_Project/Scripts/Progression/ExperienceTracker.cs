@@ -489,7 +489,7 @@ public sealed class ExperienceTracker : MonoBehaviour, IGameSystem
             case GameEventKind.QuestCompleted:
                 if (gameEvent.Subject is QuestDefinition quest)
                 {
-                    GrantInsight(quest.Experience > 0 ? quest.Experience : settings.QuestExperience);
+                    GrantInsight(QuestInsight.Listed(quest, settings));
                 }
 
                 break;

@@ -102,8 +102,17 @@ public sealed class LevelingSettings : GameSettings<LevelingSettings>
     [SerializeField, Min(1f)] private float watchReach = 20f;
 
     [Header("Insight (put into any skill)")]
-    [Tooltip("For a completed quest without its own Experience.")]
-    [SerializeField, Min(0)] private int questExperience = 50;
+    [Tooltip("A completed optional or Haven quest without its own Experience: the base QuestInsight builds on (by its steps and dangers).")]
+    [SerializeField, Min(0)] private int questExperience = 60;
+    [Tooltip("The base for a main story quest (QuestInsight; the user, 2026-11-28: \"quest rewards on most quests should be a sum of " +
+             "Insight, by how hard they are\").")]
+    [SerializeField, Min(0)] private int mainQuestInsight = 200;
+    [Tooltip("The base for a side quest or a rescue.")]
+    [SerializeField, Min(0)] private int sideQuestInsight = 150;
+    [Tooltip("More for each step past the first.")]
+    [SerializeField, Min(0)] private int questStepInsight = 25;
+    [Tooltip("More for each dangerous step: a kill, raids, a rescue, a breach held, something torn down.")]
+    [SerializeField, Min(0)] private int questDangerInsight = 50;
     [SerializeField, Min(0)] private int raidExtractedExperience = 150;
     [Tooltip("A raid that went wrong still teaches something.")]
     [SerializeField, Min(0)] private int raidFailedExperience = 40;
@@ -171,6 +180,10 @@ public sealed class LevelingSettings : GameSettings<LevelingSettings>
     /// <summary>The share more experience a skill gets from its mentor building at this built tier (0 when unbuilt or I).</summary>
     public float MentorBonus(int builtTier) => Mathf.Max(0, builtTier - 1) * mentorBonusPerTier;
     public int QuestExperience => questExperience;
+    public int MainQuestInsight => mainQuestInsight;
+    public int SideQuestInsight => sideQuestInsight;
+    public int QuestStepInsight => questStepInsight;
+    public int QuestDangerInsight => questDangerInsight;
     public int RaidExtractedExperience => raidExtractedExperience;
     public int RaidFailedExperience => raidFailedExperience;
     public int FirstCraftExperience => firstCraftExperience;

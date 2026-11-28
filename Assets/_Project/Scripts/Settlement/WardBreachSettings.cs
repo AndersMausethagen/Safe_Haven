@@ -30,6 +30,10 @@ public sealed class WardBreachSettings : GameSettings<WardBreachSettings>
     [SerializeField, Min(0f)] private float wardHealthPerLevel = 0.15f;
     [Tooltip("Metres the player can lead attackers before they give up and go back to the clearing.")]
     [SerializeField, Min(1f)] private float chaseLimit = 18f;
+    [Tooltip("Attackers at the ward at once. Every other attacker makes for it while fewer are there; the rest take the buildings, and those " +
+             "with neither go for whoever hurts them or the player (the user, 2026-11-28: \"not every enemy should focus the portal ... if " +
+             "more than 3 attack the portal, the rest should go for the player or the NPCs attacking them\").")]
+    [SerializeField, Min(1)] private int mostAtTheWard = 3;
     [Tooltip("Seconds after which any attackers left slink away and the breach counts as held, so none can stay stuck forever.")]
     [SerializeField, Min(30f)] private float longestDefense = 300f;
 
@@ -77,6 +81,7 @@ public sealed class WardBreachSettings : GameSettings<WardBreachSettings>
     public Damageable WardAnchor => wardAnchor;
     public float WardHealthPerLevel => wardHealthPerLevel;
     public float ChaseLimit => chaseLimit;
+    public int MostAtTheWard => mostAtTheWard;
     public float LongestDefense => longestDefense;
     public float RepairShare => repairShare;
     public int StrainRaids => strainRaids;

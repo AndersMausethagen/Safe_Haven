@@ -226,7 +226,9 @@ public sealed class QuestDefinition : ScriptableObject
     /// <summary>The rewards in words: "3 Iron Ingot, 10 Hardwood, recipe: Iron Axe".</summary>
     public string DescribeRewards()
     {
-        var parts = new List<string> { AmountText.Describe(rewardItems), AmountText.Describe(rewardResources) };
+        // Insight first, as what is really given (Insight Scale applied): every quest pays some (QuestInsight).
+        int insight = ExperienceTracker.InsightWorth(QuestInsight.Listed(this, LevelingSettings.Current));
+        var parts = new List<string> { insight > 0 ? $"{insight} Insight" : "", AmountText.Describe(rewardItems), AmountText.Describe(rewardResources) };
         foreach (RecipeDefinition recipe in rewardRecipes)
         {
             if (recipe != null)

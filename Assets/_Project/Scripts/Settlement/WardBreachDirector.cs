@@ -434,33 +434,76 @@ public sealed class WardBreachDirector : MonoBehaviour
         }
     }
 
-    // A fight with someone close is left alone, and so is a building or the ward still standing (HomeAssault). Otherwise: on to the next.
+    // At most Most At The Ward on the ward, the first of them kept at it. Anyone else at a building turns on whoever hurts it (at a
+    // building a creature doesn't by itself), and a fight with someone close is left alone (HomeAssault). Otherwise: on to the next.
     private void Direct(MonsterAI ai, int index)
     {
-        if (HomeAssault.StaysOnFight(ai, WardBreachSettings.Current.ChaseLimit))
+        bool atWard = ward != null && ReferenceEquals(ai.Target, ward);
+        if (atWard && AtTheWard(index) < WardBreachSettings.Current.MostAtTheWard)
         {
             return;
         }
 
-        Damageable objective = Objective(ai, index);
-        if (objective != null)
+        bool atBuilding = !atWard && ai.Target is Damageable structure && structure != null && structure.Category == TargetCategory.Structure;
+        if (!atWard && HomeAssault.StaysOnFight(ai, WardBreachSettings.Current.ChaseLimit) && !(atBuilding && ai.HurtLately(out _)))
+        {
+            return;
+        }
+
+        IDamageable objective = Objective(ai, index);
+        if (objective != null && !ReferenceEquals(objective, ai.Target))
         {
             ai.Engage(objective);
         }
     }
 
-    // Every other attacker makes for the ward as long as a way to it is open. The rest, and any walled off, take the nearest
-    // building. A wall-breaker goes for the walls first, and for the ward only when nothing is left standing.
-    private Damageable Objective(MonsterAI ai, int index)
+    // Attackers before this one in the list breaking the ward now: the first Most At The Ward keep at it.
+    private int AtTheWard(int before)
+    {
+        int at = 0;
+        for (int i = 0; i < before && i < hunters.Count; i++)
+        {
+            MonsterAI other = hunters[i];
+            if (other != null && other.CurrentState != MonsterAI.State.Dead && ReferenceEquals(other.Target, ward))
+            {
+                at++;
+            }
+        }
+
+        return at;
+    }
+
+    // Every other attacker makes for the ward while fewer than Most At The Ward are at it and a way to it is open; the rest take the
+    // nearest building. Those left over (the ward full, no building standing) and anyone hurt lately go for whoever hurt them, else the
+    // player: not all of them stand at the portal (the user, 2026-11-28). A wall-breaker goes for the walls first, and for the ward only
+    // when nothing is left standing.
+    private IDamageable Objective(MonsterAI ai, int index)
     {
         Vector3 from = ai.transform.position;
-        if (ward != null && index % 2 == 0 && !HomeAssault.BreaksWalls(ai) && CanWalkTo(from, ward.transform.position))
+        int atWard = AtTheWard(hunters.Count) - (ReferenceEquals(ai.Target, ward) ? 1 : 0);
+        bool wardHasRoom = ward != null && atWard < WardBreachSettings.Current.MostAtTheWard;
+        if (wardHasRoom && index % 2 == 0 && !HomeAssault.BreaksWalls(ai) && CanWalkTo(from, ward.transform.position))
         {
             return ward;
         }
 
-        Damageable nearest = HomeAssault.Objective(ai, from);
-        return nearest != null ? nearest : ward;
+        if (ai.HurtLately(out IDamageable hurtBy))
+        {
+            return hurtBy;
+        }
+
+        Damageable building = HomeAssault.Objective(ai, from);
+        if (building != null && (index % 2 == 1 || HomeAssault.BreaksWalls(ai)))
+        {
+            return building;
+        }
+
+        if (playerHealth != null && playerHealth.IsAlive)
+        {
+            return playerHealth;
+        }
+
+        return building != null ? building : wardHasRoom ? ward : null;
     }
 
     private bool CanWalkTo(Vector3 from, Vector3 to)

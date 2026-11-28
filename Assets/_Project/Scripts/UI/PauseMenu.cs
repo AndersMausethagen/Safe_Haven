@@ -82,6 +82,7 @@ public sealed class PauseMenu : MonoBehaviour
         optionsButton.onClick.AddListener(ShowOptions);
         AddJournalButton();
         AddReportButton();
+        AddUnstuckButton();
         AddCoopButton();
         HookAsks(CoopSession.Current != null ? CoopSession.Current.Access : null);
         quitButton.onClick.AddListener(AskQuit);
@@ -256,6 +257,35 @@ public sealed class PauseMenu : MonoBehaviour
         if (label != null)
         {
             label.text = "Report a Bug or Idea";
+        }
+    }
+
+    private Button unstuckButton;
+
+    // Stuck in the ground or between rocks: a step out onto walkable ground (PlayerUnstuck), above Options with the report.
+    private void AddUnstuckButton()
+    {
+        if (unstuckButton != null || Player.Current == null)
+        {
+            return;
+        }
+
+        unstuckButton = Instantiate(optionsButton, optionsButton.transform.parent);
+        unstuckButton.name = "Unstuck Button";
+        unstuckButton.transform.SetSiblingIndex(optionsButton.transform.GetSiblingIndex());
+        unstuckButton.onClick = new Button.ButtonClickedEvent();
+        unstuckButton.onClick.AddListener(() =>
+        {
+            if (Player.Current != null)
+            {
+                Close();
+                PlayerUnstuck.Free(Player.Current);
+            }
+        });
+        TMPro.TMP_Text label = unstuckButton.GetComponentInChildren<TMPro.TMP_Text>();
+        if (label != null)
+        {
+            label.text = "Unstuck";
         }
     }
 
