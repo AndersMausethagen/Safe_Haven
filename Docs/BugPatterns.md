@@ -472,3 +472,21 @@ Open:
 - In co-op, the thief robs only the host, and a Watchful elite reads only the host's wind-up for a backstab. Both need the co-op wire.
 - Stone-to-stone travel is offered in a friend's Haven, but the portal's old ways are not.
 - `CarriedBurden.Update` makes three `TryGetComponent` calls a frame.
+
+## Tenth round: settle before the copy, and co-op by pattern (2026-11-28)
+
+The user: "a systematic bug hunt, the usual routine, fix the cause not the symptom", then "more co-op bug hunting: look for patterns and change the structure so new bugs can't happen, not hundreds of similar checks". Evidence first (the build's `Player.log` was clean, the playtest CSVs had no `Stuck` rows; the SafeHaven wolf `Flank` rows were the scripted first ward breach), then three read-only hunters (loot/items/saves, combat/AI/bosses, menus/Haven), two co-op hunters (bugs and bandwidth, then the parts not yet read), a join/invite researcher, and two reviewers of my own fixes. The reviewers found seven of mine wrong or incomplete again (a stale co-op mark that could echo and duplicate, the pitch's poise wear kept alive by any fire, the loot window closed by every save, the host's own things let go of when a guest shared their id, and three smaller): review your own fixes every round.
+
+**New choke points, each held by one test instead of a check in every part:**
+- `PlayerHandover.Settle(player, keepCrafts)`: crafts stop, a loot pile goes into the bag, the loot window closes, before every copy of the player (raid launch, end, turn back, save, a friend's Haven entered or left, the prologue's end). Two of six copies settled crafts by hand, none the loot. Guard: `SharedStateTests.APlayerCopiedForAHandover_IsSettledFirst`.
+- `CoopLink` is the only sender and holds what a guest says until it is let in (a horse's hello was dropped unheard). Guard: `CoopStructureTests.EveryMessage_GoesOutThroughCoopLink`.
+- `NetworkPlayerAvatar.Is(FriendState)` / `Friends` / `Friend`: one "a friend here, and how" (seven copies disagreed on downed, drawn and dead; the friend's hitbox had an eighth). Guard: `CoopStructureTests.AFriendHere_IsAskedOfTheAvatar`.
+- `FriendBelongings`: whose a horse or cart is, and what the host lets go of as a guest leaves, loaded or kept, in the Haven only, never its own id. The guest's journey id comes with the connection (`CoopSession.PlayerIdOf`). Guard: `CoopStructureTests.WhatGoesHomeWithAFriend_IsFriendBelongings`.
+- `PlayerInterrupt.Downed`: going down ends every activity, as death does (guard 6 covers new activities by itself).
+- `HavenDecisions` is the one way a guest pays for the host's world: the Pact Rune moved onto it, and `CoopDecisions` pays back asks never answered when a session ends.
+- The run's clock is the host's: `RaidsTogether` sends `RaidClock`, a guest's event time is asked of the host (`RaidTimeAsk`), and `RaidSession.FollowClock` takes it.
+- Smaller single answers: `Burning.PoiseWear` (only the fire that says so wears poise faster), `BuildingObject.CountStanding` for idle work, `TradingPost.AnyStands` for the forecast, `StashShare` settling a guest's shortfall, a declined drop grant, the host's record of drops for late arrivals.
+
+**Bandwidth and work:** player poses once a second when nobody shares the place; a friend's body redressed only when its dress changes (`PlayerLookState.DressesLike`); the stash counted as it changes; carts marked by their cargo (`ISharedState`); other saved parts written out at most every 120 frames, and forgotten when a shared state is applied. Not changed: the settlement's JSON compare every 2 s (a version counter would need every write to go through `RecordChanging`, which isn't true yet).
+
+**Open:** the hand-written "host passes it on" in six parts (no bug today; a `CoopLink.Relay` would make it one); 143 raw `HavenVisit.IsVisiting` reads where `Place.InFriendsHaven`/`FollowingAHost` may be meant (one fixed: quest arrows on a followed raid); "Always allow" for a friend's build and stash rights; a join code (needs a public lobby and a real Steam app id); the stash race where a guest takes and puts back the same item before the host's answer.
