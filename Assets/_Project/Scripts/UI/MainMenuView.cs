@@ -36,7 +36,7 @@ public sealed class MainMenuView : MonoBehaviour
     [Tooltip("Reports problems, such as a damaged save.")]
     [SerializeField] private TMP_Text statusLabel;
     [Tooltip("The playtest Discord's invite link, for the early alpha notice's button. Empty: the notice names the Discord without a button.")]
-    [SerializeField] private string discordInvite = "";
+    [SerializeField] private string discordInvite = "https://discord.gg/7zsqRyW2dx";
 
     private SaveSlotInfo latest;
 
