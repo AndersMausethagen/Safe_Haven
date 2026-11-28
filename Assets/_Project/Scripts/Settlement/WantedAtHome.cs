@@ -251,13 +251,48 @@ public static class WantedAtHome
         MaterialPool home = Home(player);
         foreach (Target target in Targets(GameSession.Home, GameSession.Progress, Resources.Load<ContentDatabase>(ContentDatabase.ResourceName)))
         {
-            if (Brought(target, items, resources) && Compute(new[] { target }, home).Count == 0)
+            // Whole now and not before this haul: a level already whole isn't said again every raid (review 2026-11-28).
+            if (Brought(target, items, resources) && Compute(new[] { target }, home).Count == 0 && ShortWithout(target, home, items, resources))
             {
                 whole.Add(target.Name);
             }
         }
 
         return whole;
+    }
+
+    // Whether the target lacked something at home before the haul's share of it came.
+    private static bool ShortWithout(Target target, MaterialPool home, IReadOnlyList<ItemAmount> items, IReadOnlyList<ResourceAmount> resources)
+    {
+        foreach (ItemAmount cost in target.Items)
+        {
+            int brought = 0;
+            for (int i = 0; items != null && i < items.Count; i++)
+            {
+                brought += items[i].Item == cost.Item ? items[i].Amount : 0;
+            }
+
+            if (cost.Item != null && brought > 0 && home.Have(cost.Item) - brought < cost.Amount)
+            {
+                return true;
+            }
+        }
+
+        foreach (ResourceAmount cost in target.Resources)
+        {
+            int brought = 0;
+            for (int i = 0; resources != null && i < resources.Count; i++)
+            {
+                brought += resources[i].Resource == cost.Resource ? resources[i].Amount : 0;
+            }
+
+            if (cost.Resource != null && brought > 0 && home.Have(cost.Resource) - brought < cost.Amount)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static bool Brought(Target target, IReadOnlyList<ItemAmount> items, IReadOnlyList<ResourceAmount> resources)

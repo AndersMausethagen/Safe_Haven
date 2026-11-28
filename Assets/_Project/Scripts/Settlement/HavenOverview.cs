@@ -164,6 +164,8 @@ public sealed class HavenOverview
         }
 
         var standing = new HashSet<BuildingDefinition>(BuildingObject.Active.Where(building => building.Definition != null).Select(building => building.Definition));
+        // A free place counted once: two idle smiths and one cold forge are one to see to (review 2026-11-28).
+        var counted = new HashSet<JobDefinition>();
         foreach (ResidentRecord record in here.Residents)
         {
             if (record.Resident == null || record.Job != null)
@@ -174,9 +176,11 @@ public sealed class HavenOverview
             foreach (JobDefinition job in here.JobsOpenTo(record.Resident))
             {
                 bool theirs = record.Resident.Jobs != null && System.Array.IndexOf(record.Resident.Jobs, job) >= 0;
-                bool free = job != null && job.Workplace != null && standing.Contains(job.Workplace) && !here.Residents.Any(other => other.Job == job);
+                bool free = job != null && job.Workplace != null && standing.Contains(job.Workplace) && !counted.Contains(job)
+                    && !here.Residents.Any(other => other.Job == job);
                 if (theirs && free)
                 {
+                    counted.Add(job);
                     idle.Add((record, job));
                     break;
                 }

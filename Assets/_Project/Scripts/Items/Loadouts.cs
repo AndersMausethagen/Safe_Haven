@@ -79,6 +79,7 @@ public static class Loadouts
             // The main hand first: a saved two-hander has to clear the off-hand, and a saved off-hand piece then finds the hand free.
             var order = new List<GearSlot>(saved.Gear.Keys);
             order.Sort((a, b) => Rank(a).CompareTo(Rank(b)));
+            bool mainMissing = false;
             foreach (GearSlot slot in order)
             {
                 string id = saved.Gear[slot];
@@ -88,9 +89,20 @@ public static class Loadouts
                     continue;
                 }
 
+                // Worn in a slot the kit leaves alone now (a one-hander in the off-hand): put away first, so it is found in the bag.
+                for (int other = 0; other < GearSlots.Count; other++)
+                {
+                    ItemStack there = gear.Slots.GetSlot(other);
+                    if (other != (int)slot && !there.IsEmpty && there.Item.Id == id && !saved.Gear.ContainsKey((GearSlot)other))
+                    {
+                        PutAway(gear, (GearSlot)other, bag, stash);
+                    }
+                }
+
                 if (!Find(id, slot, bag, stash, out ItemContainer from, out int index))
                 {
                     missing.Add(NameOf(id, findItem));
+                    mainMissing |= slot == GearSlot.MainHand;
                     continue;
                 }
 
@@ -103,8 +115,9 @@ public static class Loadouts
                 }
 
                 ItemStack main = gear.Get(GearSlot.MainHand);
-                if (slot == GearSlot.OffHand && !main.IsEmpty && main.Item.IsWeapon && main.Item.Weapon.RequiresBothHands
-                    && !PutAway(gear, GearSlot.MainHand, bag, stash))
+                bool twoHanderWorn = !main.IsEmpty && main.Item.IsWeapon && main.Item.Weapon.RequiresBothHands;
+                // The kit's own weapon wasn't found: the two-hander stays in hand rather than leave the player with none (review 2026-11-28).
+                if (slot == GearSlot.OffHand && twoHanderWorn && (mainMissing || !PutAway(gear, GearSlot.MainHand, bag, stash)))
                 {
                     missing.Add(item.DisplayName);
                     continue;

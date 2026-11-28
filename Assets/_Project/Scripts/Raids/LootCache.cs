@@ -152,6 +152,11 @@ public sealed class LootCache : MonoBehaviour, IInteractionVerb, ILootSource
     /// <summary>Takes the stack in <paramref name="index"/> into <paramref name="looter"/>'s bag, as much as fits, as it lies.</summary>
     public bool Take(int index, GameObject looter)
     {
+        if (this == null)
+        {
+            return false;
+        }
+
         ItemInventory bag = looter != null ? looter.GetComponentInParent<ItemInventory>() : null;
         ItemStack stack = contents.IsValid(index) ? contents.GetSlot(index) : ItemStack.Empty;
         if (bag == null || stack.IsEmpty)
@@ -173,7 +178,7 @@ public sealed class LootCache : MonoBehaviour, IInteractionVerb, ILootSource
     /// <summary>Takes resource <paramref name="index"/> to <paramref name="looter"/>'s bars, as much as they hold.</summary>
     public bool TakeResource(int index, GameObject looter)
     {
-        if (looter == null || index < 0 || index >= resourceContents.Count)
+        if (this == null || looter == null || index < 0 || index >= resourceContents.Count)
         {
             return false;
         }

@@ -472,9 +472,9 @@ public sealed class HorsePanelWindow : MonoBehaviour
 
     // Where the bond changes the horse (HorseSettings): it stops throwing its rider, strikes at your command, fears little, will breed;
     // ticks on the bond bars, lit once passed (the review of 2026-11-28: the bar said nothing of what it was climbing to).
-    private static readonly List<float> bondMarks = new List<float>();
+    private readonly List<float> bondMarks = new List<float>();
 
-    private static List<float> BondMarks()
+    private List<float> BondMarks()
     {
         HorseSettings settings = HorseSettings.Current;
         bondMarks.Clear();

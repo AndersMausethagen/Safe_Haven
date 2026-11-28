@@ -33,7 +33,7 @@ public sealed class Cairn : MonoBehaviour, ISaveable, IInteractionName, IInterac
 
     private readonly ItemContainer held = new ItemContainer(MostSlots, 1);
     private readonly List<AmountSaveData> lessons = new List<AmountSaveData>();
-    private static readonly List<ResourceAmount> NoResources = new List<ResourceAmount>();
+    private static readonly ResourceAmount[] NoResources = Array.Empty<ResourceAmount>();
     private Interactable interactable;
     private long fellUtc;
     private int before;
@@ -170,7 +170,14 @@ public sealed class Cairn : MonoBehaviour, ISaveable, IInteractionName, IInterac
             return false;
         }
 
+        ItemDefinition item = held.GetSlot(index).Item;
         int moved = held.TransferTo(index, inventory.Container);
+        // Gear goes back on where its slot is free, as taking everything back always did (review 2026-11-28).
+        if (moved > 0 && looter.TryGetComponent(out PlayerEquipment equipment) && equipment.Gear != null)
+        {
+            equipment.Gear.AutoEquipFrom(inventory.Container, item);
+        }
+
         Version++;
         AfterTaking();
         return moved > 0;
