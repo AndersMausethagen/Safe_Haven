@@ -432,6 +432,7 @@ public sealed class HorsePanelWindow : MonoBehaviour
         rows[2].Set($"{stats.carryWeight:0} kg", 0f, style.Text, style.Accent);
         rows[3].Set($"{stats.gallopSpeed:0.0} m/s", 0f, style.Text, style.Accent);
         rows[4].Set($"{horse.CurrentBond():0} / 100", bond, style.Accent, style.Danger);
+        rows[4].SetMarks(BondMarks(), bond);
     }
 
     private void RefreshOverview(UIStyle style, HorseDefinition kind, HorseStats stats, float health, float breath, float bond)
@@ -469,16 +470,59 @@ public sealed class HorsePanelWindow : MonoBehaviour
         tip.text = Tip(horse, groomed);
     }
 
+    // Where the bond changes the horse (HorseSettings): it stops throwing its rider, strikes at your command, fears little, will breed;
+    // ticks on the bond bars, lit once passed (the review of 2026-11-28: the bar said nothing of what it was climbing to).
+    private static readonly List<float> bondMarks = new List<float>();
+
+    private static List<float> BondMarks()
+    {
+        HorseSettings settings = HorseSettings.Current;
+        bondMarks.Clear();
+        foreach (float at in new[] { settings.ThrowsBelowBond, settings.StrikeBond, settings.FearlessBond, settings.BreedingBond })
+        {
+            float share = at / HorseBondRules.Most;
+            if (share > 0f && share < 1f && !bondMarks.Contains(share))
+            {
+                bondMarks.Add(share);
+            }
+        }
+
+        return bondMarks;
+    }
+
+    // The next tick the bond climbs to, in words; null once all are passed.
+    private static string NextBondStep(float bond)
+    {
+        HorseSettings settings = HorseSettings.Current;
+        (float at, string what)[] steps =
+        {
+            (settings.ThrowsBelowBond, "it stops throwing you"), (settings.StrikeBond, "it strikes out at your command"),
+            (settings.FearlessBond, "it fears little"), (settings.BreedingBond, "it is ready to breed"),
+        };
+
+        (float at, string what) next = (float.MaxValue, null);
+        foreach ((float at, string what) step in steps)
+        {
+            if (step.at > bond && step.at < next.at && step.at < HorseBondRules.Most)
+            {
+                next = step;
+            }
+        }
+
+        return next.what != null ? $"Grooming, treats and long rides grow it. At {next.at:0} {next.what}." : null;
+    }
+
     private void RefreshCare(UIStyle style, float health, float breath, float bond)
     {
         careRows[0].Set($"{horse.Health.CurrentHealth:0} / {horse.Health.MaxHealth:0}", health, style.Good, style.Danger);
         careRows[1].Set($"{horse.Stamina:0} / {horse.MaxStamina:0}", breath, style.Water, style.Warning);
         careRows[2].Set($"{horse.CurrentBond():0} / 100", bond, style.Accent, style.Danger);
+        careRows[2].SetMarks(BondMarks(), bond);
         careNotes[0].text = health >= 0.999f ? "Whole." : horse.IsStabled ? "Healing in the stable." : "A treat mends it; the stable heals it.";
         careNotes[1].text = "Spent galloping and swimming; comes back at a walk.";
         float strike = HorseSettings.Current.StrikeBond;
-        careNotes[2].text = horse.StrikesOnCommand ? "Fond of you: it strikes out at your command."
-            : $"Grooming, treats and long rides grow it. At {strike:0} it strikes out at your command.";
+        careNotes[2].text = NextBondStep(horse.CurrentBond()) ?? (horse.StrikesOnCommand ? "Fond of you: it strikes out at your command."
+            : $"Grooming, treats and long rides grow it. At {strike:0} it strikes out at your command.");
         careSummary.text = CareSummary(horse);
 
         // The treats in the player's bag, best first, as pictures with how many and what each is worth.

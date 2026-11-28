@@ -68,6 +68,40 @@ public static class Caravans
         return found;
     }
 
+    /// <summary>
+    /// When <paramref name="trader"/> may come next, as the Haven window's forecast says it (the rules of Comes, read ahead, not rolled):
+    /// "in 2 raids" for one on a round, "likely" or "maybe" by their chance, "after raid 4" or "once the Smithy is tier 2" for one not
+    /// yet on the road. Null for one who never comes.
+    /// </summary>
+    public static string Forecast(TraderDefinition trader, TradeState state, IHavenView here, TradeSettings settings)
+    {
+        if (trader == null)
+        {
+            return null;
+        }
+
+        int next = here.SuccessfulExtractions + 1;
+        if (here.SmithyTier < trader.SmithyTier)
+        {
+            return $"once the Smithy is tier {Tiers.ToRoman(trader.SmithyTier)}";
+        }
+
+        if (next < trader.FromRaid)
+        {
+            return $"from raid {trader.FromRaid}";
+        }
+
+        if (trader.EveryNthRaid > 0)
+        {
+            int left = (trader.EveryNthRaid - next % trader.EveryNthRaid) % trader.EveryNthRaid;
+            return left == 0 ? "after your next raid" : $"in {left + 1} raids";
+        }
+
+        TradeState.Trader record = state.Knows(trader.Id) ? state.Of(trader.Id) : null;
+        float chance = record != null && TradeRules.Tier(record.Standing, settings) >= 2 ? Mathf.Max(trader.VisitChance, trader.TrustedVisitChance) : trader.VisitChance;
+        return chance <= 0f ? null : chance >= 0.6f ? "likely after your next raid" : chance >= 0.3f ? "maybe after your next raid" : "now and then";
+    }
+
     /// <summary>Whether they will deal now (the Hidden Folk only after dark); <paramref name="why"/> says why not.</summary>
     public static bool DealsNow(TraderDefinition trader, bool dark, out string why)
     {

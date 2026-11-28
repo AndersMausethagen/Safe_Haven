@@ -451,9 +451,13 @@ public sealed partial class RaidResultsScreen : MonoBehaviour
         SeeThrough();
         // What came home first, then the rest a beat later (the haul is the news; the facts explain it).
         const float RightAfter = 0.35f;
-        float span = contentFadeSeconds + RightAfter;
+        // The haul's numbers count up as it shows (KitHaul.CountUp), over a little longer than the fade.
+        const float CountSeconds = 1.2f;
+        float span = Mathf.Max(contentFadeSeconds + RightAfter, CountSeconds);
         for (float t = 0f; t < span && contentFadeSeconds > 0f; t += Time.unscaledDeltaTime)
         {
+            first?.CountUp(t / CountSeconds);
+            second?.CountUp(t / CountSeconds);
             if (haulGroup != null)
             {
                 haulGroup.alpha = Mathf.SmoothStep(0f, 1f, t / contentFadeSeconds);
@@ -464,6 +468,8 @@ public sealed partial class RaidResultsScreen : MonoBehaviour
         }
 
         content.alpha = 1f;
+        first?.CountUp(1f);
+        second?.CountUp(1f);
         if (haulGroup != null)
         {
             haulGroup.alpha = 1f;

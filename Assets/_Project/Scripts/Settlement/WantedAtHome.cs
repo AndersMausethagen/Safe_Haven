@@ -236,6 +236,57 @@ public static class WantedAtHome
         return Compute(Targets(GameSession.Home, GameSession.Progress, Resources.Load<ContentDatabase>(ContentDatabase.ResourceName)), Home(player));
     }
 
+    /// <summary>
+    /// The targets a raid's haul made whole: each wants something in <paramref name="items"/> or <paramref name="resources"/> and now has
+    /// all it needs at home (bag and stash). The results screen says them ("Everything is home for the Smithy II").
+    /// </summary>
+    public static List<string> MadeWhole(Player player, IReadOnlyList<ItemAmount> items, IReadOnlyList<ResourceAmount> resources)
+    {
+        var whole = new List<string>();
+        if (player == null || GameSession.Progress == null)
+        {
+            return whole;
+        }
+
+        MaterialPool home = Home(player);
+        foreach (Target target in Targets(GameSession.Home, GameSession.Progress, Resources.Load<ContentDatabase>(ContentDatabase.ResourceName)))
+        {
+            if (Brought(target, items, resources) && Compute(new[] { target }, home).Count == 0)
+            {
+                whole.Add(target.Name);
+            }
+        }
+
+        return whole;
+    }
+
+    private static bool Brought(Target target, IReadOnlyList<ItemAmount> items, IReadOnlyList<ResourceAmount> resources)
+    {
+        foreach (ItemAmount cost in target.Items)
+        {
+            for (int i = 0; items != null && i < items.Count; i++)
+            {
+                if (cost.Item != null && items[i].Item == cost.Item && items[i].Amount > 0)
+                {
+                    return true;
+                }
+            }
+        }
+
+        foreach (ResourceAmount cost in target.Resources)
+        {
+            for (int i = 0; resources != null && i < resources.Count; i++)
+            {
+                if (cost.Resource != null && resources[i].Resource == cost.Resource && resources[i].Amount > 0)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>The tooltip's line for a material, or null when nothing tracked wants it.</summary>
     public static string LineFor(Object material, Player player)
     {

@@ -390,6 +390,11 @@ public sealed class AltarWindow : MonoBehaviour
     private TMP_Text codexTold;
     private readonly List<KitPictureCard> codexCards = new List<KitPictureCard>();
     private readonly List<EnchantmentDefinition> codexShown = new List<EnchantmentDefinition>();
+    // Which the codex shows: all, the known ones, or the known ones that fit something worn or in hand now, what can go on today (the UX
+    // pass of 2026-11-28; with the unknown ones too it showed 45 of 49).
+    private static readonly string[] CodexFilters = { "All", "Known", "For my gear" };
+    private KitTabs codexTabs;
+    private int codexFilter;
 
     private void BuildCodexPage(UIStyle style)
     {
@@ -398,6 +403,12 @@ public sealed class AltarWindow : MonoBehaviour
         Heading("Inscriptions", page, Margin, BodyTop, 500f, style);
         codexCount = Label("Count", page, Width - Margin - 300f, BodyTop, 300f, 30f, 18f, style.Muted);
         codexCount.alignment = TextAlignmentOptions.Right;
+        codexTabs = new KitTabs(page, Margin + 260f, BodyTop - 2f, 140f, 30f, CodexFilters, chosen =>
+        {
+            codexFilter = chosen;
+            codexTold.text = "";
+            DrawCodex();
+        }, 8f);
         RectTransform view = CodeUI.At("View", page, Margin, BodyTop + 36f, Width - Margin * 2f, BodyBottom - BodyTop - 110f);
         view.gameObject.AddComponent<RectMask2D>();
         view.gameObject.AddComponent<Image>().color = Color.clear;
@@ -415,12 +426,23 @@ public sealed class AltarWindow : MonoBehaviour
     {
         UIStyle style = UIStyle.Current;
         codexShown.Clear();
+        codexTabs.Show(codexFilter);
+        List<ItemDefinition> wearing = codexFilter == 2 ? Wearing() : null;
+        int all = 0;
         foreach (EnchantmentDefinition enchantment in EssenceSettings.Current.Enchantments)
         {
-            if (enchantment != null)
+            if (enchantment == null)
             {
-                codexShown.Add(enchantment);
+                continue;
             }
+
+            all++;
+            if ((codexFilter >= 1 && !GameSession.Progress.Knows(enchantment)) || (wearing != null && !wearing.Exists(enchantment.Fits)))
+            {
+                continue;
+            }
+
+            codexShown.Add(enchantment);
         }
 
         // Known first, then by tier and name, as the Enchant tab lists them.
@@ -469,7 +491,7 @@ public sealed class AltarWindow : MonoBehaviour
 
         int rows = (codexShown.Count + perRow - 1) / perRow;
         codexContent.sizeDelta = new Vector2(codexContent.sizeDelta.x, rows * (CodexCard + 50f));
-        codexCount.text = $"{knownCount} of {codexShown.Count} known";
+        codexCount.text = codexFilter == 0 ? $"{knownCount} of {all} known" : $"{codexShown.Count} of {all} shown";
         if (string.IsNullOrEmpty(codexTold.text))
         {
             codexTold.text = $"<color=#{ColorUtility.ToHtmlStringRGB(style.Muted)}>Point at an inscription to read it. Unknown ones are learned from their inscriptions, read at home.</color>";
@@ -477,6 +499,23 @@ public sealed class AltarWindow : MonoBehaviour
     }
 
     private static string Roman(int tier) => Tiers.ToRoman(tier);
+
+    // What is worn and in hand now, for the codex's "Fits my gear".
+    private List<ItemDefinition> Wearing()
+    {
+        var worn = new List<ItemDefinition>();
+        PlayerEquipment equipment = viewer != null ? viewer.GetComponent<PlayerEquipment>() : null;
+        for (int i = 0; equipment != null && i < GearSlots.Count; i++)
+        {
+            ItemStack stack = equipment.Gear.Slots.GetSlot(i);
+            if (!stack.IsEmpty)
+            {
+                worn.Add(stack.Item);
+            }
+        }
+
+        return worn;
+    }
 
     private void TellCodex(int index)
     {

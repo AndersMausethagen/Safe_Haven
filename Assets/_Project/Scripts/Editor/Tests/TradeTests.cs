@@ -298,6 +298,34 @@ public sealed class TradeTests
         CollectionAssert.AreEqual(first, second);
     }
 
+    // The Haven window's forecast (Caravans.Forecast) says what the roll will do for the traders it can be sure of: the Tinker waits for the
+    // Smithy, a trader on a round comes when it says "after your next raid" and not before.
+    [Test]
+    public void TheForecast_AgreesWithTheVisits()
+    {
+        var settlement = new SettlementState();
+        Caravans.EnsureRolled(settlement.Trade, settlement, Settings);
+        TraderDefinition tinker = Settings.Traders.FirstOrDefault(t => t != null && t.Id == "tinker");
+        Assert.IsNotNull(tinker);
+        StringAssert.StartsWith("once the Smithy", Caravans.Forecast(tinker, settlement.Trade, settlement, Settings));
+
+        List<TraderDefinition> rounds = Settings.Traders.Where(t => t != null && t.EveryNthRaid > 0 && t.SmithyTier <= settlement.SmithyTier).ToList();
+        for (int raid = 1; raid <= 12; raid++)
+        {
+            var said = new Dictionary<TraderDefinition, string>();
+            rounds.ForEach(t => said[t] = Caravans.Forecast(t, settlement.Trade, settlement, Settings));
+            settlement.RecordExtraction();
+            List<TraderDefinition> came = Caravans.EnsureRolled(settlement.Trade, settlement, Settings);
+            foreach (TraderDefinition trader in rounds)
+            {
+                if (raid >= trader.FromRaid)
+                {
+                    Assert.AreEqual(said[trader] == "after your next raid", came.Contains(trader), $"{trader.Id} at raid {raid}: \"{said[trader]}\"");
+                }
+            }
+        }
+    }
+
     [Test]
     public void TheTraders_SurviveASave()
     {

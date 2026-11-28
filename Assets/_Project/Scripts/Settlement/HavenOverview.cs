@@ -143,18 +143,30 @@ public sealed class HavenOverview
     // needs a resident working as the Alchemist", while Ingrid, the expedition's alchemist, had no job, and nothing said so here).
     private void ReadIdleWorkStep()
     {
-        var here = GameSession.Here;
+        // At most two, so the rest of the list still shows.
+        foreach ((ResidentRecord record, JobDefinition job) in IdleAtTheirTrade(GameSession.Here).Take(2))
+        {
+            Steps.Add(new Step($"Give {record.Resident.DisplayName} work: {job.DisplayName}",
+                $"The {job.Workplace.DisplayName} stands idle. Speak to them, or see People.", "", 0));
+        }
+    }
+
+    /// <summary>
+    /// Residents without a job while a standing workplace of their own trade has nobody at it, each with that job: what the Haven window's
+    /// steps and the Haven badge on the HUD (HavenHud) both point at.
+    /// </summary>
+    public static List<(ResidentRecord record, JobDefinition job)> IdleAtTheirTrade(IHavenView here)
+    {
+        var idle = new List<(ResidentRecord, JobDefinition)>();
         if (here == null)
         {
-            return;
+            return idle;
         }
 
         var standing = new HashSet<BuildingDefinition>(BuildingObject.Active.Where(building => building.Definition != null).Select(building => building.Definition));
-        // At most two, so the rest of the list still shows.
-        int shown = 0;
         foreach (ResidentRecord record in here.Residents)
         {
-            if (record.Resident == null || record.Job != null || shown >= 2)
+            if (record.Resident == null || record.Job != null)
             {
                 continue;
             }
@@ -162,16 +174,16 @@ public sealed class HavenOverview
             foreach (JobDefinition job in here.JobsOpenTo(record.Resident))
             {
                 bool theirs = record.Resident.Jobs != null && System.Array.IndexOf(record.Resident.Jobs, job) >= 0;
-                bool idle = job != null && job.Workplace != null && standing.Contains(job.Workplace) && !here.Residents.Any(other => other.Job == job);
-                if (theirs && idle)
+                bool free = job != null && job.Workplace != null && standing.Contains(job.Workplace) && !here.Residents.Any(other => other.Job == job);
+                if (theirs && free)
                 {
-                    Steps.Add(new Step($"Give {record.Resident.DisplayName} work: {job.DisplayName}",
-                        $"The {job.Workplace.DisplayName} stands idle. Speak to them, or see People.", "", 0));
-                    shown++;
+                    idle.Add((record, job));
                     break;
                 }
             }
         }
+
+        return idle;
     }
 
     private void ReadSteps(HavenSettings settings, GameObject user)
@@ -191,6 +203,8 @@ public sealed class HavenOverview
         }
 
         ReadIdleWorkStep();
+        // A trader at the post now is a thing to do before the next raid; who is on the road is said last.
+        ReadTradeStep(use, hereNow: true);
 
         // The portal's next tier: its materials, or what it still waits for (decision 8.4).
         SettlementSettings.WardLevel nextTier = PortalTiers.Next(GameSession.Here);
@@ -249,6 +263,47 @@ public sealed class HavenOverview
             {
                 Steps.Add(new Step("Build something new", string.Join(", ", missing), build, 0));
             }
+        }
+
+        ReadTradeStep(use, hereNow: false);
+    }
+
+    // Who is at the trading post now, else who may come after the next raid (Caravans.Forecast): a raid planned around a trader's visit,
+    // the fence's round or the smith's first call.
+    private void ReadTradeStep(string use, bool hereNow)
+    {
+        TradeSettings settings = TradeSettings.Current;
+        if (settings == null || !Place.AtHome || HavenVisit.IsVisiting)
+        {
+            return;
+        }
+
+        TradeState trade = GameSession.Home.Trade;
+        List<TraderDefinition> here = Caravans.HereNow(trade, GameSession.Here, settings);
+        if (here.Count > 0 || hereNow)
+        {
+            if (here.Count > 0 && hereNow)
+            {
+                Steps.Add(new Step($"Trade with {string.Join(" and ", here.Select(trader => trader.DisplayName))}",
+                    "At the trading post until your next raid.", use, 0));
+            }
+
+            return;
+        }
+
+        var coming = new List<string>();
+        foreach (TraderDefinition trader in settings.Traders)
+        {
+            string when = Caravans.Forecast(trader, trade, GameSession.Here, settings);
+            if (when != null && coming.Count < 3)
+            {
+                coming.Add($"{trader.DisplayName} {when}");
+            }
+        }
+
+        if (coming.Count > 0)
+        {
+            Steps.Add(new Step("Traders on the road", string.Join(" · ", coming), "", 0));
         }
     }
 }

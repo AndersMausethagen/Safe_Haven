@@ -292,7 +292,10 @@ public sealed class HavenHud : MonoBehaviour
         int to = last ? from : settings.Ranks[rank + 1].renown;
         badge.text = settings.Ranks.Count == 0 ? "" : settings.Ranks[rank].name;
         string key = GameInput.KeyLabel(GameInput.Haven);
-        standing.text = last ? $"{renown} renown  <alpha=#99>{key}" : $"{renown} / {to} renown  <alpha=#99>{key}";
+        // Someone home without work while their trade's workplace stands empty: said here, where H is, as the Haven window's step says it.
+        int idle = Place.AtHome ? HavenOverview.IdleAtTheirTrade(GameSession.Here).Count : 0;
+        string idleNote = idle > 0 ? $"  <color={UIStyle.Hex(UIStyle.Current.Warning)}>{idle} idle</color>" : "";
+        standing.text = (last ? $"{renown} renown" : $"{renown} / {to} renown") + idleNote + $"  <alpha=#99>{key}";
         KitBar.Drive(fill, last ? 1f : Mathf.Clamp01((renown - from) / (float)Mathf.Max(1, to - from)));
     }
 

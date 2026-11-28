@@ -75,6 +75,40 @@ public sealed class KitStatRow
         }
     }
 
+    private readonly System.Collections.Generic.List<Image> marks = new System.Collections.Generic.List<Image>();
+
+    /// <summary>Thin ticks across the bar at <paramref name="at"/> (fractions: a horse's bond milestones), lit once
+    /// <paramref name="fraction"/> has passed them. Made the first time, moved after.</summary>
+    public void SetMarks(System.Collections.Generic.IReadOnlyList<float> at, float fraction)
+    {
+        if (!hasBar || fill == null || !(fill.parent is RectTransform track))
+        {
+            return;
+        }
+
+        UIStyle style = UIStyle.Current;
+        float width = track.sizeDelta.x, height = track.sizeDelta.y;
+        for (int i = 0; i < at.Count; i++)
+        {
+            if (i >= marks.Count)
+            {
+                Image made = CodeUI.At("Mark " + i, track, 0f, -3f, 2f, height + 6f).gameObject.AddComponent<Image>();
+                made.raycastTarget = false;
+                marks.Add(made);
+            }
+
+            Image mark = marks[i];
+            mark.gameObject.SetActive(true);
+            mark.rectTransform.anchoredPosition = new Vector2(Mathf.Round(width * Mathf.Clamp01(at[i])) - 1f, 3f);
+            mark.color = fraction >= at[i] ? style.AccentBright : HearthKit.Faded(style.Text, 0.55f);
+        }
+
+        for (int i = at.Count; i < marks.Count; i++)
+        {
+            marks[i].gameObject.SetActive(false);
+        }
+    }
+
     // A value on the right takes all the room its name leaves (a fixed 120 cut the Fight card's lines short with "...", the user
     // 2026-11-21). Measured once its window is open: hidden text measures nothing.
     private void Fit()

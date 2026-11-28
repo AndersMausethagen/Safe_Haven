@@ -24,6 +24,10 @@ public sealed class KitHaul
     private readonly List<(GameObject root, Image icon, Image rim, TMP_Text count, TMP_Text more)> cards =
         new List<(GameObject, Image, Image, TMP_Text, TMP_Text)>();
     private readonly List<TMP_Text> names = new List<TMP_Text>();
+    // What each shown card counts, for CountUp: its amount, and the sign and colour it is written in.
+    private readonly List<int> amounts = new List<int>();
+    private string countSign = "";
+    private string countHex = "";
 
     private float Step => cardSize + Gap + (named ? NameHeight : 0f);
 
@@ -102,6 +106,9 @@ public sealed class KitHaul
         // Past the room, the last card counts the rest.
         int cardsShown = shown.Count <= room ? shown.Count : room;
         int rest = shown.Count - (shown.Count <= room ? shown.Count : room - 1);
+        amounts.Clear();
+        countSign = sign;
+        countHex = ColorUtility.ToHtmlStringRGB(tint);
         for (int i = 0; i < cardsShown; i++)
         {
             if (i >= cards.Count)
@@ -122,7 +129,8 @@ public sealed class KitHaul
             card.icon.sprite = last ? null : shown[i].picture;
             card.rim.color = last ? HearthKit.Faded(style.Accent, 0.3f) : shown[i].rim;
             card.count.transform.parent.gameObject.SetActive(!last);
-            card.count.text = last ? "" : $"<color=#{ColorUtility.ToHtmlStringRGB(tint)}>{sign}{Short(shown[i].amount)}</color>";
+            card.count.text = last ? "" : $"<color=#{countHex}>{sign}{Short(shown[i].amount)}</color>";
+            amounts.Add(last ? -1 : shown[i].amount);
             card.more.gameObject.SetActive(last);
             card.more.text = last ? $"+{rest}\n<size=60%>more</size>" : "";
         }
@@ -130,6 +138,26 @@ public sealed class KitHaul
         HideCards(cardsShown);
         int rowsUsed = (cardsShown + perRow - 1) / perRow;
         return HeadingHeight + 4f + rowsUsed * Step;
+    }
+
+    /// <summary>
+    /// Counts the cards' numbers up from nothing (a results screen's haul arriving, Hades' and Deep Rock's tally): <paramref name="t"/>
+    /// from 0 to 1, eased out, each card a little after the one before. At 1 every card says its whole amount, as Show wrote it.
+    /// </summary>
+    public void CountUp(float t)
+    {
+        for (int i = 0; i < amounts.Count && i < cards.Count; i++)
+        {
+            if (amounts[i] < 0)
+            {
+                continue;
+            }
+
+            float own = Mathf.Clamp01(t * 1.4f - i * 0.4f / Mathf.Max(1, amounts.Count));
+            float eased = 1f - (1f - own) * (1f - own);
+            int now = own >= 1f ? amounts[i] : Mathf.RoundToInt(amounts[i] * eased);
+            cards[i].count.text = $"<color=#{countHex}>{countSign}{Short(now)}</color>";
+        }
     }
 
     private void HideCards(int from)

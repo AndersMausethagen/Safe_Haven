@@ -531,6 +531,17 @@ public sealed class StationWindow : MonoBehaviour
     private void PlaceOutputUnderQueue()
     {
         var layout = queueGrid.GetComponent<GridLayoutGroup>();
+        // One row while the queue fits in it (six at 46 px across the 312 of the column: a sixth slot wrapped alone onto a second row),
+        // else rows of five at 56.
+        int slots = queued.Views.Count;
+        int columns = slots == 6 ? 6 : 5;
+        float cell = columns == 6 ? 46f : 56f;
+        if (layout.constraintCount != columns)
+        {
+            layout.constraintCount = columns;
+            layout.cellSize = new Vector2(cell, cell);
+        }
+
         int rows = Mathf.CeilToInt(queued.Views.Count / (float)Mathf.Max(1, layout.constraintCount));
         float height = rows * layout.cellSize.y + Mathf.Max(0, rows - 1) * layout.spacing.y;
         outputGroup.anchoredPosition = new Vector2(outputGroup.anchoredPosition.x, queueGrid.anchoredPosition.y - height - OutputGap);
