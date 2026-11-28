@@ -35,6 +35,8 @@ public sealed class MainMenuView : MonoBehaviour
     [SerializeField] private TMP_Text saveInfoLabel;
     [Tooltip("Reports problems, such as a damaged save.")]
     [SerializeField] private TMP_Text statusLabel;
+    [Tooltip("The playtest Discord's invite link, for the early alpha notice's button. Empty: the notice names the Discord without a button.")]
+    [SerializeField] private string discordInvite = "";
 
     private SaveSlotInfo latest;
 
@@ -91,6 +93,8 @@ public sealed class MainMenuView : MonoBehaviour
     {
         statusLabel.text = "";
         RefreshSave();
+        // The early alpha notice, once each time the game starts (the user, 2026-11-28).
+        AlphaDisclaimer.ShowOnce(discordInvite);
     }
 
     private void RefreshSave()
