@@ -9,6 +9,9 @@ using UnityEngine.UI;
 /// </summary>
 public sealed class NoiseMeterView : MonoBehaviour
 {
+    // Gives way to windows (HudGivesWay), which is told of each HUD part as it is made.
+    private void Awake() => HudGivesWay.Register(this);
+
     private PlayerNoise noise;
     private GameObject panel;
     private RectTransform fill;

@@ -16,6 +16,9 @@ using TMPro;
 [RequireComponent(typeof(Canvas))]
 public sealed class RaidHudView : MonoBehaviour
 {
+    // Gives way to windows (HudGivesWay), which is told of each HUD part as it is made.
+    private void Awake() => HudGivesWay.Register(this);
+
     private const float NameSeconds = 8f;
     private const float ArrowGap = 18f;
     private const float RumourHintAfter = 3f;

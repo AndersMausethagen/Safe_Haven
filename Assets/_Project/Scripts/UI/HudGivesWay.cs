@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -10,7 +9,12 @@ using UnityEngine;
 /// <para>Each HUD part is moved into a holder of its own with a CanvasGroup (a part's own group runs its own showing and
 /// hiding, and an object takes only one), stretched over its canvas so nothing moves. A part that shares a canvas with
 /// windows is held alone; one with its own canvas has everything on that canvas held. Parts made later (built in code
-/// when first needed) are found as they appear. Runs by itself from the first scene.</para>
+/// when first needed) are held as they appear. Runs by itself from the first scene.</para>
+/// <para>Each HUD part tells of itself as it is made (<see cref="Register"/>, from its Awake). Messages (MessageFeedView) and the
+/// player's own item bar don't, on purpose, nor the skill bar, which stays up beside the bag and the character sheet so the player
+/// sees what they put on it (SkillBarView fades itself). Until 2026-11-28 the parts were searched for over the whole scene, 15 types
+/// once a second while any window was open: 77 ms each time in the Haven (27,000 scripts), a hitch every second under every window
+/// (the user's playtest: "very low framerate with the Cauldron window open").</para>
 /// </summary>
 public sealed class HudGivesWay : MonoBehaviour
 {
@@ -18,16 +22,32 @@ public sealed class HudGivesWay : MonoBehaviour
     private const float FadeSpeed = 7f;
     private const float ScanSeconds = 1f;
 
-    // What is HUD. Messages (MessageFeedView) and the player's own item bar are left out on purpose, and so is the skill bar,
-    // which stays up beside the bag and the character sheet so the player sees what they put on it (SkillBarView fades itself).
-    private static readonly Type[] HudParts =
+    // HUD parts made and not yet held: held at the next look under a window, when the windows they may share a canvas with exist.
+    private static readonly List<Component> waiting = new List<Component>();
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetForNewPlaySession()
     {
-        typeof(PlayerVitalsView), typeof(QuestTrackerView), typeof(NoiseMeterView), typeof(EnvironmentHudView),
-        typeof(MinimapHud), typeof(HavenHud), typeof(TutorialNoticeHud), typeof(ExperienceHud), typeof(QuiverHud), typeof(RegionTitleHud),
-        typeof(FishingHud), typeof(QuestWaypointHud), typeof(PartyHud), typeof(RaidHudView), typeof(TransportHud),
-    };
+        waiting.Clear();
+        madeSince = false;
+    }
+
+    /// <summary>A HUD part, made: it fades out while a window covers the screen. Called from the part's Awake.</summary>
+    public static void Register(Component part)
+    {
+        if (part != null && !waiting.Contains(part))
+        {
+            waiting.Add(part);
+            madeSince = true;
+        }
+    }
+
+    // A part was made since the last look: the next frame under a window looks (one not yet on a canvas waits for the next second).
+    private static bool madeSince;
 
     private readonly List<CanvasGroup> holders = new List<CanvasGroup>();
+    // The HUD's own canvases, held whole: looked over again under a window for what they made since (markers, notices).
+    private readonly List<RectTransform> ownCanvases = new List<RectTransform>();
     // Per look: whether a root canvas holds windows (searching the shared UI root for one, part by part, was most of a look).
     private readonly Dictionary<Canvas, bool> sharesWithWindows = new Dictionary<Canvas, bool>();
     private float shown = 1f;
@@ -57,18 +77,19 @@ public sealed class HudGivesWay : MonoBehaviour
 
     private void Update()
     {
-        // The parts are only looked for while a window covers the HUD (the moment one opens, then every second): uncovered,
-        // a part not yet held shows as it is, which is what showing means. Every second in every scene, the 16 searches of
-        // the whole scene were a steady cost.
+        // The parts are only held while a window covers the HUD (new ones the moment they come, the HUD's own canvases the
+        // moment one opens, then every second): uncovered, a part not yet held shows as it is, which is what showing means. And
+        // by then the windows a part may share its canvas with are there, which decides how it is held.
         bool covered = Covered;
         if (!covered)
         {
             nextScan = 0f;
         }
-        else if (Time.unscaledTime >= nextScan)
+        else if (madeSince || Time.unscaledTime >= nextScan)
         {
             nextScan = Time.unscaledTime + ScanSeconds;
-            Scan();
+            madeSince = false;
+            Look();
         }
 
         shown = Mathf.MoveTowards(shown, covered ? 0f : 1f, Time.unscaledDeltaTime * FadeSpeed);
@@ -93,18 +114,35 @@ public sealed class HudGivesWay : MonoBehaviour
         writtenTo = holders.Count;
     }
 
-    private void Scan()
+    private void Look()
     {
         sharesWithWindows.Clear();
-        foreach (Type type in HudParts)
+        for (int i = waiting.Count - 1; i >= 0; i--)
         {
-            foreach (UnityEngine.Object found in FindObjectsByType(type, FindObjectsInactive.Include))
+            Component part = waiting[i];
+            if (part == null)
             {
-                if (found is Component part && part.GetComponentInParent<Canvas>(true) is Canvas canvas)
-                {
-                    Hold(part.transform, canvas.rootCanvas);
-                }
+                waiting.RemoveAt(i);
+                continue;
             }
+
+            // Made in code and not yet put on its canvas: held at a later look.
+            if (part.GetComponentInParent<Canvas>(true) is Canvas canvas)
+            {
+                Hold(part.transform, canvas.rootCanvas);
+                waiting.RemoveAt(i);
+            }
+        }
+
+        for (int i = ownCanvases.Count - 1; i >= 0; i--)
+        {
+            if (ownCanvases[i] == null)
+            {
+                ownCanvases.RemoveAt(i);
+                continue;
+            }
+
+            HoldCanvas(ownCanvases[i]);
         }
     }
 
@@ -158,6 +196,11 @@ public sealed class HudGivesWay : MonoBehaviour
         if (existing == null)
         {
             holders.Add(holder.GetComponent<CanvasGroup>());
+        }
+
+        if (!ownCanvases.Contains(root))
+        {
+            ownCanvases.Add(root);
         }
 
         var loose = new List<Transform>();

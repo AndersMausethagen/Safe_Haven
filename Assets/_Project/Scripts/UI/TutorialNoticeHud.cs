@@ -160,6 +160,7 @@ public sealed class TutorialNoticeHud : MonoBehaviour
 
     private void Awake()
     {
+        HudGivesWay.Register(this);
         Current = this;
     }
 

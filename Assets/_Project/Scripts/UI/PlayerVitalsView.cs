@@ -95,6 +95,7 @@ public sealed class PlayerVitalsView : MonoBehaviour
 
     private void Awake()
     {
+        HudGivesWay.Register(this);
         if (staminaFrame != null)
         {
             frameColor = staminaFrame.color;

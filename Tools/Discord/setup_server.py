@@ -85,11 +85,20 @@ New here? Ask the Developer for the **Playtester** role to see the builds and fe
 
 HOW_TO = """**How to playtest**
 
-1. **Get the build** from #builds (the newest post). Unzip or install it anywhere and run `Safe Haven.exe`.
-2. **Play as you like.** There's no right way: we want to see what you do.
-3. **Press F8** the moment something is wrong, confusing, or great. It takes a screenshot and asks for a few words. That's the best feedback there is.
-4. **Send your logs** when you stop: Escape menu > **Send my reports**. It makes a zip and opens its folder: drag that zip into #playtest-logs.
-5. **Talk about it** in #feedback: one post per topic, with a tag (Bug, Idea, Confusing, Liked, Balance, Performance, Co-op).
+**1. Install once, with the itch app: it keeps the game up to date for you.**
+- Get the itch app: <https://itch.io/app>, and log in with your itch.io account.
+- Open the game's page in the app: <https://and3rs.itch.io/safe-haven> (you need access: ask the Developer if it says you can't see it).
+- Press **Install**, then **Launch**.
+- From then on, every new build downloads by itself (only what changed), and you always start the newest from the app. No more zips.
+- Downloaded the zip from the website instead? It won't update: the game's start menu tells you when a newer build is out.
+
+**2. Play as you like.** There's no right way: we want to see what you do. Saves can and will break between builds.
+
+**3. Press F8** the moment something is wrong, confusing, or great. It takes a screenshot and asks for a few words. That's the best feedback there is.
+
+**4. Send your logs** when you stop: Escape menu > **Send my reports**. It sends them straight to #playtest-logs; if it can't, it makes a zip and opens its folder for you to drag in.
+
+**5. Talk about it** in #feedback: one post per topic, with a tag (Bug, Idea, Confusing, Liked, Balance, Performance, Co-op).
 
 The F1 menu has playtest cheats: runs that use them are marked, so use them freely if you're stuck."""
 
@@ -97,7 +106,8 @@ The F1 menu has playtest cheats: runs that use them are marked, so use them free
 def load_config():
     if not os.path.exists(CONFIG):
         return {}
-    with open(CONFIG, encoding="utf-8") as f:
+    # utf-8-sig: PublishBuild.ps1 (Windows PowerShell) writes the file with a byte-order mark.
+    with open(CONFIG, encoding="utf-8-sig") as f:
         return json.load(f)
 
 

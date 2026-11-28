@@ -11,6 +11,9 @@ using static CodeUI;
 /// </summary>
 public sealed class TransportHud : MonoBehaviour
 {
+    // Gives way to windows (HudGivesWay), which is told of each HUD part as it is made.
+    private void Awake() => HudGivesWay.Register(this);
+
     private const float Width = 300f;
     private const float Height = 180f;
 

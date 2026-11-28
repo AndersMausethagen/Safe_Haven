@@ -10,6 +10,9 @@ using UnityEngine.UI;
 /// </summary>
 public sealed class PartyHud : MonoBehaviour
 {
+    // Gives way to windows (HudGivesWay), which is told of each HUD part as it is made.
+    private void Awake() => HudGivesWay.Register(this);
+
     private const float Width = 260f;
     private const float RowHeight = 46f;
     private const float Top = -190f;

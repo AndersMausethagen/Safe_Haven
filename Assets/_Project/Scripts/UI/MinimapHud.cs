@@ -16,6 +16,9 @@ using UnityEngine.UI;
 /// </summary>
 public sealed class MinimapHud : MonoBehaviour
 {
+    // Gives way to windows (HudGivesWay), which is told of each HUD part as it is made.
+    private void Awake() => HudGivesWay.Register(this);
+
     private const float Margin = 26f;
     private const float RefreshSeconds = 0.25f;
     private const float ZoomSpeed = 8f;

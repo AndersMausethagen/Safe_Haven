@@ -9,6 +9,9 @@ using UnityEngine.UI;
 /// </summary>
 public sealed class RegionTitleHud : MonoBehaviour
 {
+    // Gives way to windows (HudGivesWay), which is told of each HUD part as it is made.
+    private void Awake() => HudGivesWay.Register(this);
+
     private const float CheckSeconds = 0.5f;
     private const float ShowSeconds = 4.5f;
     private const float FadeSeconds = 1.2f;

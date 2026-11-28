@@ -10,6 +10,9 @@ using UnityEngine.UI;
 /// </summary>
 public sealed class QuestWaypointHud : MonoBehaviour
 {
+    // Gives way to windows (HudGivesWay), which is told of each HUD part as it is made.
+    private void Awake() => HudGivesWay.Register(this);
+
     private const float EdgeMargin = 70f;
     private const float HideWithin = 4f;
 

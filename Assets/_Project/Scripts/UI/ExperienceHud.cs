@@ -12,6 +12,9 @@ using UnityEngine.UI;
 /// </summary>
 public sealed class ExperienceHud : MonoBehaviour
 {
+    // Gives way to windows (HudGivesWay), which is told of each HUD part as it is made.
+    private void Awake() => HudGivesWay.Register(this);
+
     private const float GainSeconds = 1.6f;
     private const float BannerSeconds = 2.6f;
     private const float MilestoneBannerSeconds = 5f;

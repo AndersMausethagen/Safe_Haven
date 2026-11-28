@@ -13,6 +13,9 @@ using TMPro;
 /// </summary>
 public sealed class QuestTrackerView : MonoBehaviour
 {
+    // Gives way to windows (HudGivesWay), which is told of each HUD part as it is made.
+    private void Awake() => HudGivesWay.Register(this);
+
     private static string Done => UIStyle.Current.GoodHex;
     private static string Muted => UIStyle.Current.MutedHex;
 

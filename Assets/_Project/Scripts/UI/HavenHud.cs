@@ -14,6 +14,9 @@ using UnityEngine.UI;
 /// </summary>
 public sealed class HavenHud : MonoBehaviour
 {
+    // Gives way to windows (HudGivesWay), which is told of each HUD part as it is made.
+    private void Awake() => HudGivesWay.Register(this);
+
     private static Color Gold => UIStyle.Current.Accent;
     private static Color Body => UIStyle.Current.Text;
     private const float GainSeconds = 2f;

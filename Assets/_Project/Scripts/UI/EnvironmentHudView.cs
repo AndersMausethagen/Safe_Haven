@@ -6,6 +6,9 @@ using UnityEngine;
 [DefaultExecutionOrder(100)]
 public sealed class EnvironmentHudView : MonoBehaviour
 {
+    // Gives way to windows (HudGivesWay), which is told of each HUD part as it is made.
+    private void Awake() => HudGivesWay.Register(this);
+
     [SerializeField] private DayNightCycle cycle;
     [SerializeField] private WeatherSystem weather;
     [SerializeField] private EnvironmentTimelineGraphic timeline;

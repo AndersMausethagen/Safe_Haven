@@ -10,6 +10,9 @@ using UnityEngine.UI;
 /// </summary>
 public sealed class QuiverHud : MonoBehaviour
 {
+    // Gives way to windows (HudGivesWay), which is told of each HUD part as it is made.
+    private void Awake() => HudGivesWay.Register(this);
+
     private static readonly Color BarBack = new Color(0f, 0f, 0f, 0.45f);
     private static readonly Color BarFill = new Color(1f, 0.97f, 0.9f, 0.9f);
     private static readonly Color BarPerfect = new Color(1f, 0.78f, 0.3f, 1f);

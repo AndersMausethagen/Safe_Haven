@@ -13,6 +13,9 @@ using UnityEngine.UI;
 /// </summary>
 public sealed class FishingHud : MonoBehaviour
 {
+    // Gives way to windows (HudGivesWay), which is told of each HUD part as it is made.
+    private void Awake() => HudGivesWay.Register(this);
+
     private const float MeterHeight = 300f;
     private const float SafeLow = 0.2f;
     private const float SafeHigh = 0.85f;
