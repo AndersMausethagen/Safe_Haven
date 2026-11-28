@@ -256,6 +256,7 @@ public sealed partial class RaidPreparationWindow : MonoBehaviour
         }
 
         tooltip.Follow(GameInput.PointerPosition);
+        UpdateReady();
     }
 
     public void Open(RaidPortal source, GameObject user)
@@ -279,6 +280,10 @@ public sealed partial class RaidPreparationWindow : MonoBehaviour
             Watch(null);
             plan.End();
             tooltip.Hide();
+            if (askPanel != null)
+            {
+                askPanel.SetActive(false);
+            }
         }
     }
 
@@ -381,15 +386,22 @@ public sealed partial class RaidPreparationWindow : MonoBehaviour
         ShowPlace(raid != null ? raid.PlaceArtwork : null);
         descriptionLabel.text = raid != null ? raid.Description : "";
         bool kitShown = leftPage == LeftPage.Kit;
+        bool readyShown = leftPage == LeftPage.Ready;
         leftTabs.Show((int)leftPage);
         List<string> kitProblems = KitProblems();
         kitWarning = KitWarning(kitProblems);
         leftTabs.SetBadge((int)LeftPage.Kit, kitProblems.Count);
-        briefing.SetActive(raid != null && !kitShown);
+        CheckReadiness(kitProblems);
+        briefing.SetActive(raid != null && leftPage == LeftPage.Place);
         kitPage.SetActive(kitShown);
+        readyPage.SetActive(readyShown);
         if (kitShown)
         {
             DrawKit();
+        }
+        else if (readyShown)
+        {
+            DrawReady();
         }
 
         preparation.SetActive(raid != null && !closed);
@@ -402,7 +414,7 @@ public sealed partial class RaidPreparationWindow : MonoBehaviour
         }
 
         RaidTimeOfDay timeOfDay = plan.TimeOfDay;
-        if (!kitShown)
+        if (leftPage == LeftPage.Place)
         {
             DrawBriefing(raid, timeOfDay, closed);
         }
@@ -452,6 +464,14 @@ public sealed partial class RaidPreparationWindow : MonoBehaviour
     }
 
     private void Enter()
+    {
+        if (plan.Portal != null)
+        {
+            AskOrLaunch();
+        }
+    }
+
+    private void Launch()
     {
         if (plan.Portal == null)
         {

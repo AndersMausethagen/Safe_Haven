@@ -18,6 +18,8 @@ public sealed partial class RaidPreparationWindow
     {
         Place = 0,
         Kit = 1,
+        // RaidPreparationWindow.Ready
+        Ready = 2,
     }
 
     private static readonly GearSlot[] HandSlots = { GearSlot.MainHand, GearSlot.OffHand, GearSlot.Light, GearSlot.AxeTool, GearSlot.PickaxeTool, GearSlot.SickleTool };
@@ -52,8 +54,8 @@ public sealed partial class RaidPreparationWindow
 
     private void BuildKit(UIStyle style)
     {
-        const float tabWidth = 120f;
-        leftTabs = new KitTabs(panel, Margin + ColumnWidth - tabWidth * 2f - 8f, BodyTop - 4f, tabWidth, PageSwitchHeight - 6f, new[] { "The place", "Your kit" }, ShowLeft, 8f);
+        const float tabWidth = 104f;
+        leftTabs = new KitTabs(panel, Margin + ColumnWidth - tabWidth * 3f - 16f, BodyTop - 4f, tabWidth, PageSwitchHeight - 6f, new[] { "The place", "Your kit", "Ready" }, ShowLeft, 8f);
         RectTransform page = At("Kit", panel, Margin, LeftTop, ColumnWidth, BodyBottom - LeftTop);
         kitPage = page.gameObject;
         float y = 0f;
@@ -78,6 +80,7 @@ public sealed partial class RaidPreparationWindow
         kitCheck.fontSizeMax = 14f;
         BuildPicker(page, style);
         kitPage.SetActive(false);
+        BuildReady(style);
     }
 
     // A row of cards spread over the column; returns the height below it.
@@ -421,24 +424,45 @@ public sealed partial class RaidPreparationWindow
             return;
         }
 
-        // Consumables: one of each kind in the bag.
+        // Consumables: one of each kind in the bag, then what only the stash holds (the user, 2026-11-28: "I have stewed berries in a
+        // chest, but can't choose them"): chosen from there, a stack of it comes into the bag as it goes on the bar.
         var seen = new HashSet<ItemDefinition>();
         ItemContainer bag = inventory != null ? inventory.Container : null;
-        for (int i = 0; bag != null && i < bag.SlotCount; i++)
+        ItemContainer stash = Place.StashUsable && GameSession.Stash != null ? GameSession.Stash.Items : null;
+        foreach (ItemContainer from in new[] { bag, stash })
         {
-            ItemStack stack = bag.GetSlot(i);
-            // Things to use up only (draughts, food, bandages), as the slot says: IsUsable also takes gear, blueprints and mounts.
-            if (stack.IsEmpty || !QuickItems.Accepts(stack.Item) || !stack.Item.IsConsumable || stack.Item.IsEquippable || !seen.Add(stack.Item))
+            for (int i = 0; from != null && i < from.SlotCount; i++)
             {
-                continue;
-            }
+                ItemStack stack = from.GetSlot(i);
+                // Things to use up only (draughts, food, bandages), as the slot says: IsUsable also takes gear, blueprints and mounts.
+                if (stack.IsEmpty || !QuickItems.Accepts(stack.Item) || !stack.Item.IsConsumable || stack.Item.IsEquippable || !seen.Add(stack.Item))
+                {
+                    continue;
+                }
 
-            ItemDefinition item = stack.Item;
-            AddChoice(item.Icon, item.DisplayName, null, HearthKit.Faded(style.Accent, 0.5f), inventory.CountCarried(item).ToString(),
-                () => skills.Loadout.EquipItem(index, item), () => tooltip.ShowDefinition(item));
+                ItemDefinition item = stack.Item;
+                int carried = inventory != null ? inventory.CountCarried(item) : 0;
+                int stored = stash != null ? stash.Count(item) : 0;
+                string where = carried > 0 ? carried.ToString() : $"{stored} home";
+                AddChoice(item.Icon, item.DisplayName, null, HearthKit.Faded(carried > 0 ? style.Accent : style.Muted, 0.5f), where,
+                    () => BringAndEquip(index, item, skills),
+                    () => tooltip.ShowDefinition(item));
+            }
         }
 
-        EndPicker("Nothing in your bag to use from the bar: draughts, food and bandages go here." + (Place.StashUsable ? " Pack as last time takes them from the stash." : ""));
+        EndPicker("Nothing to use from the bar in your bag" + (stash != null ? " or at home" : "") + ": draughts, food and bandages go here.");
+    }
+
+    // Onto the bar, and with none carried a stack of it from home into the bag, so the slot has something to use.
+    private void BringAndEquip(int index, ItemDefinition item, PlayerSkills skills)
+    {
+        if (inventory != null && inventory.CountCarried(item) == 0 && Place.StashUsable && GameSession.Stash != null)
+        {
+            int brought = PackForRaid.Bring(item, item.MaximumStack, inventory.Container, GameSession.Stash.Items);
+            GameMessages.Post(brought > 0 ? $"{item.DisplayName} ×{brought} from home into your bag." : "No room in your bag.", brought > 0 ? MessageKind.Info : MessageKind.Warning);
+        }
+
+        skills.Loadout.EquipItem(index, item);
     }
 
     private int pickerShown;

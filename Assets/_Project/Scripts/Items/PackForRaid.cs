@@ -67,30 +67,42 @@ public static class PackForRaid
             }
 
             int missing = wanted.Value - (carried.TryGetValue(wanted.Key, out int have) ? have : bag.Count(item));
-            for (int i = 0; i < stash.SlotCount && missing > 0; i++)
-            {
-                ItemStack stack = stash.GetSlot(i);
-                if (stack.IsEmpty || stack.Item != item)
-                {
-                    continue;
-                }
-
-                ItemStack piece = stack.WithCount(Mathf.Min(stack.Count, missing));
-                int placed = bag.AddStackWithin(piece, 0, bag.SlotCount);
-                if (placed <= 0)
-                {
-                    break;
-                }
-
-                stash.RemoveAt(i, placed);
-                missing -= placed;
-                moved += placed;
-            }
-
+            int brought = Bring(item, missing, bag, stash);
+            moved += brought;
+            missing -= brought;
             if (missing > 0)
             {
                 shortfall?.Add($"{item.DisplayName} ×{missing}");
             }
+        }
+
+        return moved;
+    }
+
+    /// <summary>
+    /// Takes up to <paramref name="count"/> of <paramref name="item"/> from <paramref name="stash"/> into <paramref name="bag"/>, as far as
+    /// the bag has room: a plain transfer, stack by stack, each keeping what it is. Returns how many moved. The planner's pickers bring
+    /// draughts and food from home this way (the user, 2026-11-28: "I have stewed berries in a chest, but can't choose them").
+    /// </summary>
+    public static int Bring(ItemDefinition item, int count, ItemContainer bag, ItemContainer stash)
+    {
+        int moved = 0;
+        for (int i = 0; item != null && bag != null && stash != null && i < stash.SlotCount && moved < count; i++)
+        {
+            ItemStack stack = stash.GetSlot(i);
+            if (stack.IsEmpty || stack.Item != item)
+            {
+                continue;
+            }
+
+            int placed = bag.AddStackWithin(stack.WithCount(Mathf.Min(stack.Count, count - moved)), 0, bag.SlotCount);
+            if (placed <= 0)
+            {
+                break;
+            }
+
+            stash.RemoveAt(i, placed);
+            moved += placed;
         }
 
         return moved;

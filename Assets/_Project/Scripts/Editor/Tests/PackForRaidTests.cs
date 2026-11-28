@@ -51,6 +51,27 @@ public sealed class PackForRaidTests
         Assert.IsEmpty(shortfall);
     }
 
+    // The planner's pickers (2026-11-28: "stewed berries in a chest, but can't choose them"): up to what was asked, across the stash's
+    // stacks, and only what the bag has room for, the rest left at home.
+    [Test]
+    public void Bringing_TakesUpToTheCount_AndOnlyWhatTheBagHolds()
+    {
+        ItemDefinition bandage = Item("Bandage");
+        Assert.Greater(bandage.MaximumStack, 1, "a stackable test item");
+        var stash = new ItemContainer(10, 2);
+        stash.Add(bandage, bandage.MaximumStack);
+        stash.Add(bandage, 3);
+        var bag = new ItemContainer(6, 2);
+        Assert.AreEqual(bandage.MaximumStack + 2, PackForRaid.Bring(bandage, bandage.MaximumStack + 2, bag, stash), "across two stacks");
+        Assert.AreEqual(1, stash.Count(bandage));
+
+        var tiny = new ItemContainer(1, 1);
+        stash.Add(bandage, bandage.MaximumStack * 2);
+        int brought = PackForRaid.Bring(bandage, 999, tiny, stash);
+        Assert.AreEqual(bandage.MaximumStack, brought, "one slot holds one stack");
+        Assert.AreEqual(bandage.MaximumStack * 2 + 1 - brought, stash.Count(bandage), "the rest stays home");
+    }
+
     // The review of 2026-11-19: a spare weapon on the quickbar was taken for kit and pulled from the stash.
     [Test]
     public void GearOnTheQuickbar_IsNeverKit()
