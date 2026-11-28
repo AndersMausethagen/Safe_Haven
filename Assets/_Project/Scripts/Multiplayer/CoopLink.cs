@@ -117,7 +117,14 @@ public sealed class CoopLink
 
     public void Send(string message, IReadOnlyList<ulong> to, FastBufferWriter writer, NetworkDelivery delivery = Ordered)
     {
-        if (to.Count > 0)
+        // One recipient goes the single way, which holds a guest's words until it is let in (a list sent to the host skipped the hold).
+        if (to.Count == 1)
+        {
+            Send(message, to[0], writer, delivery);
+            return;
+        }
+
+        if (to.Count > 0 && (IsHost || Network.IsConnectedClient))
         {
             Network.CustomMessagingManager.SendNamedMessage(message, to, writer, delivery);
         }

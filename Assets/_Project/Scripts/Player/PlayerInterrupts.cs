@@ -17,6 +17,9 @@ public enum PlayerInterrupt
     WindowOpened = 8,
     /// <summary>The weapon in hand changed or was put away (PlayerCombat.WeaponChanged).</summary>
     WeaponSwapped = 16,
+    /// <summary>Knocked down on a raid with friends, waiting to be helped up (CoopDowned): ends every activity, as death does (tenth
+    /// round: a swing, a line cast, a ride and a craft went on while the player crawled).</summary>
+    Downed = 32,
 }
 
 /// <summary>
@@ -78,7 +81,8 @@ public sealed class PlayerInterrupts : MonoBehaviour
                 continue;
             }
 
-            if (reason != PlayerInterrupt.Died && (activity.EndsOn & reason) == 0)
+            // Death and going down end every activity, whatever it says.
+            if (reason != PlayerInterrupt.Died && reason != PlayerInterrupt.Downed && (activity.EndsOn & reason) == 0)
             {
                 continue;
             }

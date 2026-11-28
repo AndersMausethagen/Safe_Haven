@@ -220,8 +220,8 @@ public sealed class PlaceFind : MonoBehaviour, IInteractionName, IInteractionVer
             glints = null;
         }
 
-        // Shown in the loot window (the user, 2026-11-28: "use the loot window"); room for it was checked above, and closing it puts
-        // what is left in the bag (LootPile).
+        // Shown in the loot window (the user, 2026-11-28: "use the loot window"); closing it puts what is left in the bag, the stash
+        // or the ground (LootPile), so no room is needed.
         int given = find.item != null ? amount : 0;
         if (find.item != null)
         {

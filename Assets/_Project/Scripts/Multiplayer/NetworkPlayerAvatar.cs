@@ -541,7 +541,9 @@ public sealed class NetworkPlayerAvatar : NetworkBehaviour
         }
         if (hitbox != null)
         {
-            hitbox.IsDown = look.Value.Downed || fallen;
+            // Up as FriendState.Up says it, the one answer (tenth round: this read "fallen" only on a raid, so a friend lying dead at home
+            // was still struck and hunted while every other part said they were down).
+            hitbox.IsDown = !Is(FriendState.Up);
             hitbox.Visibility = look.Value.Visibility / 255f;
             hitbox.IsDrawing = look.Value.Drawing;
         }

@@ -419,6 +419,9 @@ public sealed class SaveableEntity : MonoBehaviour
     /// </summary>
     public void ApplyShared(EntityState incoming)
     {
+        // What was written out before is no longer what it holds: the mark noted after this (HavenSync) must be read afresh, or the
+        // old one ran out two seconds later as a "change" and sent the state back (review of the tenth round).
+        writtenMarks?.Clear();
         if (incoming == null || destroyed)
         {
             return;

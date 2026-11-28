@@ -165,10 +165,6 @@ public sealed class AltarStage : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Makes <paramref name="apply"/> a held button for this stage: <paramref name="can"/> says whether it may be done now,
-    /// <paramref name="does"/> does it, and <paramref name="what"/> names its moment and the line shown when it is done.
-    /// </summary>
     // What a hold is for, read as it begins and again each frame (tenth round, 2026-11-28): a hold kept through a tab, a new subject or
     // the window closing committed whatever was shown at its end, spending the essence on another piece.
     private Func<string> holdFor;
@@ -200,6 +196,10 @@ public sealed class AltarStage : MonoBehaviour
         held = 0f;
     }
 
+    /// <summary>
+    /// Makes <paramref name="apply"/> a held button for this stage: <paramref name="can"/> says whether it may be done now,
+    /// <paramref name="does"/> does it, and <paramref name="what"/> names its moment and the line shown when it is done.
+    /// </summary>
     public void Attach(Button apply, Func<bool> can, Action does, Func<(AltarMoment, string)> what)
     {
         button = apply;

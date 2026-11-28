@@ -123,6 +123,14 @@ public sealed class ChangeTimeOutcome : RaidEventOutcome
 
     public override void Apply(RaidEventContext context)
     {
+        // On the host's run the clock is the host's: asked of it, and the change comes back with its clock (RaidsTogether).
+        if (CoopSession.Current != null && CoopSession.Current.Raids != null && CoopSession.Current.Raids.AskHostForTime(seconds))
+        {
+            GameMessages.Post(seconds >= 0f ? $"+{RaidStats.FormatTime(seconds)} for everyone on the run." : $"-{RaidStats.FormatTime(-seconds)} for everyone on the run.",
+                seconds >= 0f ? MessageKind.Gain : MessageKind.Warning);
+            return;
+        }
+
         // What the clock really took: "-0:45 lost" at 30 s left took 15 s, and at 8 s none.
         float changed = context.Session.AddTime(seconds);
         string said = changed > 0.5f ? $"+{RaidStats.FormatTime(changed)} on the clock."

@@ -233,6 +233,9 @@ public sealed class TerritoryTests
             Assert.IsTrue(Territory.CanOffer(Region, user, out _));
             Territory.Offer(Region, user);
             Assert.AreEqual(0, Territory.RunesHeld(user), "The guest's own rune is spent.");
+            // The rune is the host's decision now (HavenDecisions "lands.rune": paid here, given back if refused or never answered),
+            // not a land work sent and forgotten (tenth round).
+            Assert.IsTrue(HavenDecisions.All.ContainsKey("lands.rune"));
 
             RegionTaskKind kind = Settings.Info(Region).task;
             CountTask(Region, kind);
@@ -241,9 +244,9 @@ public sealed class TerritoryTests
             Assert.AreEqual(hold, lands.HoldOf(Region), 0.01f, "Nothing changes in the mirror: the host's answer comes back with the settlement.");
             Assert.AreEqual(0, lands.Of(Region).TaskProgress);
             Assert.AreEqual(0f, lands.Incursion.Weakened, 0.01f);
-            CollectionAssert.AreEqual(new[] { LandWork.Rune, LandWork.Task, LandWork.Heart }, sent.Select(s => s.work).ToArray());
+            CollectionAssert.AreEqual(new[] { LandWork.Task, LandWork.Heart }, sent.Select(s => s.work).ToArray());
             Assert.IsTrue(sent.All(s => s.region == Region));
-            Assert.AreEqual((int)kind, sent[1].detail, "The task's kind goes with it, for the host to check.");
+            Assert.AreEqual((int)kind, sent[0].detail, "The task's kind goes with it, for the host to check.");
 
             int turn = lands.Turn;
             Territory.Turn(true);

@@ -33,13 +33,17 @@ public static class FriendBelongings
     /// <summary>The host lets go of everything of <paramref name="owner"/>'s, loaded or kept. How many things went.</summary>
     public static int LetGo(string owner)
     {
-        if (string.IsNullOrEmpty(owner))
+        // Never the host's own (a guest on a copy of the host's journey carries the same id), and only in the Haven, the one place a
+        // guest takes things home from (HavenVisit.TakeHorsesHome).
+        string own = GameSession.Playtest != null ? GameSession.Playtest.Id ?? "" : "";
+        if (string.IsNullOrEmpty(owner) || owner == own)
         {
             return 0;
         }
 
         int gone = 0;
-        foreach (SaveableEntity saved in Object.FindObjectsByType<SaveableEntity>(FindObjectsSortMode.None))
+        bool havenLoaded = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == HavenVisit.HavenScene;
+        foreach (SaveableEntity saved in havenLoaded ? Object.FindObjectsByType<SaveableEntity>(FindObjectsSortMode.None) : new SaveableEntity[0])
         {
             if (saved == null || !saved.IsPersistent || OwnerOfLive(saved) != owner)
             {
@@ -60,6 +64,11 @@ public static class FriendBelongings
         // The scenes not loaded now (the host on a raid as the guest left): their kept state.
         foreach (SceneState scene in GameSession.World.Scenes.Values)
         {
+            if (scene.Scene != HavenVisit.HavenScene)
+            {
+                continue;
+            }
+
             foreach (EntityState entity in scene.Entities.Values)
             {
                 if (!entity.Destroyed && OwnerOf(entity.Components) == owner)

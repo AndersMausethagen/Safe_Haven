@@ -73,6 +73,8 @@ public sealed class CoopDowned : ICoopPart, IDisposable
         Reset();
         link.On(HelpUpMessage, OnHelpUp);
         link.On(HelpingMessage, OnHelping);
+        NetworkPlayerAvatar.FriendLeft -= OnAvatarLeft;
+        NetworkPlayerAvatar.FriendLeft += OnAvatarLeft;
     }
 
     /// <summary>
@@ -108,12 +110,29 @@ public sealed class CoopDowned : ICoopPart, IDisposable
         }
     }
 
-    public void FriendLeft(ulong clientId)
+    public void FriendLeft(ulong clientId) => HelperGone(clientId);
+
+    // A helper who left mid-hold (in any game, the host's or a guest's: NetworkPlayerAvatar.FriendLeft is heard in every game) leaves
+    // no "X is helping" and filling bar behind until the bleed-out (tenth round).
+    private void HelperGone(ulong clientId)
     {
+        if (helpStartedAt >= 0f && helperId == clientId)
+        {
+            helpStartedAt = -1f;
+        }
+    }
+
+    private void OnAvatarLeft(NetworkPlayerAvatar avatar)
+    {
+        if (avatar != null)
+        {
+            HelperGone(avatar.OwnerClientId);
+        }
     }
 
     public void End()
     {
+        NetworkPlayerAvatar.FriendLeft -= OnAvatarLeft;
         Reset();
         link = null;
     }
@@ -393,10 +412,11 @@ public sealed class CoopDowned : ICoopPart, IDisposable
         bleedOutAt = Time.time + seconds;
         aloneSince = -1f;
         health.AddInvulnerability(this);
-        // Whatever they were working at (a cache, a friend to help up) stops: it doesn't finish while they lie bleeding.
+        // Whatever they were doing stops (working at a cache, a swing, a cast line, a ride, a craft): told as one interruption, so every
+        // activity ends as it does on death, now and for any added later (guard 6).
         if (interactor != null)
         {
-            interactor.CancelInteraction();
+            PlayerInterrupts.For(interactor.gameObject).Raise(PlayerInterrupt.Downed);
         }
 
         SetActing(false);

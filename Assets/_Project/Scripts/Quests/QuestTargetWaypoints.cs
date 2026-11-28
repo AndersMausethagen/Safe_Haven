@@ -134,8 +134,10 @@ public sealed class QuestTargetWaypoints : MonoBehaviour
         missing = false;
         QuestLog log = QuestManager.Current != null ? QuestManager.Current.Log : GameSession.Quests;
         var wanted = new HashSet<QuestWaypoint>();
-        // In a friend's Haven, no arrows from the visitor's own log: their finds and quest scenes aren't stood in the host's land.
-        if (log != null && !HavenVisit.IsVisiting)
+        // In a friend's Haven, no arrows from the visitor's own log: their finds and quest scenes aren't stood in the host's land. On a
+        // raid followed with the host they are (everything counts there, QuestObjective): Place says which (tenth round: IsVisiting is
+        // true on the followed raid too, and the guest lost every arrow there).
+        if (log != null && !Place.InFriendsHaven)
         {
             BoundaryStone[] stones = null;
             SceneTargets here = null;

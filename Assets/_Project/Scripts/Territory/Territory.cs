@@ -368,10 +368,11 @@ public static class Territory
 
         // Home Only: a rune laid in a friend's stone moves the friend's quests (FromFriend), not this player's own.
         Tell(Settings.RuneOffered);
+        // In a friend's Haven it is their decision, paid for here and given back if their game refuses it or the session ends first
+        // (HavenDecisions: the one way a guest pays for the host's world; tenth round, a refused rune was simply lost).
         if (HavenVisit.IsVisiting)
         {
-            SendToHost(LandWork.Rune, region, 0);
-            GameMessages.Post($"The rune sinks into the stone. {Host}'s hold on {region} grows.", MessageKind.Gain);
+            HavenDecisions.Do("lands.rune", region, null, new[] { new ItemAmount(Settings.PactRune, 1) });
             return;
         }
 
@@ -391,6 +392,20 @@ public static class Territory
         Settings.PactRune != null && user != null ? MaterialPool.For(user).Have(Settings.PactRune) : 0;
 
     private static bool HasRune(GameObject user) => RunesHeld(user) > 0;
+
+    // A Pact Rune a friend laid in a stone of this Haven (HavenDecisions, made in the host's game).
+    [HavenDecision("lands.rune")]
+    private static HavenDecisions.Outcome RuneFromFriend(string region)
+    {
+        if (State == null || string.IsNullOrEmpty(region) || !State.IsClaimed(region))
+        {
+            return HavenDecisions.Outcome.Refused($"The rune found no lit stone in {region}: it is back in your bag.");
+        }
+
+        RaiseHold(region, Settings.RuneHold);
+        Changed?.Invoke();
+        return HavenDecisions.Outcome.Made($"The rune sinks into the stone. {region}: {Describe(region)}.");
+    }
 
     private static bool SpendRune(GameObject user) =>
         MaterialPool.For(user).TrySpend(new List<ResourceAmount>(), new[] { new ItemAmount(Settings.PactRune, 1) });

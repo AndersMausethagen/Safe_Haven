@@ -90,7 +90,7 @@ public static class Caravans
             return trader.HereFirst ? "once a Trading Post stands" : null;
         }
 
-        if (state.RolledAt < 0 && trader.HereFirst && here.SmithyTier >= trader.SmithyTier)
+        if (state.RolledAt < 0 && trader.HereFirst && here.SmithyTier >= trader.SmithyTier && here.SuccessfulExtractions >= trader.FromRaid)
         {
             return "arriving at the post";
         }

@@ -427,7 +427,8 @@ public sealed partial class MonsterAI
     {
         // The blow that brought it down (a stage's mark crossed, HealthChanged before Damaged) isn't the topple's first blow.
         if (!IsToppled || damage.Source == null || toppledFrame == Time.frameCount
-            || (damage.Technique & (HitTechnique.OverTime | HitTechnique.Finisher)) != 0 || !toppleFirstBlows.Add(damage.Source))
+            || (damage.Technique & HitTechnique.OverTime) != 0 || ((damage.Technique & HitTechnique.Finisher) != 0 && damage.Attack == null)
+            || !toppleFirstBlows.Add(damage.Source))
         {
             return;
         }

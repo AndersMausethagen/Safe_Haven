@@ -12,6 +12,9 @@ public sealed class CoopDecisions : ICoopPart
     private const string AnswerMessage = "SafeHaven.DecisionAnswer";
 
     private CoopLink link;
+    // What this guest paid for asks the host hasn't answered yet, oldest first (answers come back in order, on one channel). Given
+    // back if the session ends first (tenth round: the host quitting after a guest paid kept the payment for nobody).
+    private readonly System.Collections.Generic.Queue<string> open = new System.Collections.Generic.Queue<string>();
 
     /// <summary>The session's, while one runs.</summary>
     public static CoopDecisions Current { get; private set; }
@@ -45,6 +48,20 @@ public sealed class CoopDecisions : ICoopPart
 
     public void End()
     {
+        // Asked and paid for, never answered: back to the guest.
+        bool any = false;
+        while (open.Count > 0)
+        {
+            string paid = open.Dequeue();
+            any |= !string.IsNullOrEmpty(paid);
+            HavenDecisions.GiveBack(paid);
+        }
+
+        if (any)
+        {
+            GameMessages.Post("Your friend's Haven closed before it answered: what you gave is back with you.", MessageKind.Info);
+        }
+
         link = null;
         if (Current == this)
         {
@@ -63,6 +80,7 @@ public sealed class CoopDecisions : ICoopPart
         using FastBufferWriter writer = CoopLink.Writer(256, 16 * 1024);
         writer.WriteNetworkSerializable(new DecisionAskMessage { Name = name ?? "", Args = args ?? "", Paid = paid ?? "" });
         link.ToHost(AskMessage, writer);
+        open.Enqueue(paid ?? "");
         return true;
     }
 
@@ -80,9 +98,14 @@ public sealed class CoopDecisions : ICoopPart
         link.Send(AnswerMessage, sender, writer);
     }
 
-    private static void OnAnswer(ulong sender, FastBufferReader reader)
+    private void OnAnswer(ulong sender, FastBufferReader reader)
     {
         reader.ReadNetworkSerializable(out DecisionAnswerMessage answer);
+        if (open.Count > 0)
+        {
+            open.Dequeue();
+        }
+
         HavenDecisions.Say(answer.Done ? HavenDecisions.Outcome.Made(answer.Text) : HavenDecisions.Outcome.Refused(answer.Text));
         if (!answer.Done)
         {

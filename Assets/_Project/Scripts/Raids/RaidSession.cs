@@ -161,6 +161,22 @@ public sealed class RaidSession
         return bonusSeconds - before;
     }
 
+    /// <summary>
+    /// Co-op, a guest on the host's run: takes the host's clock as it is (the run's length, what has run, overtime), so both end
+    /// together however events changed the time (RaidsTogether's clock; tenth round, each game kept its own after the launch).
+    /// </summary>
+    public void FollowClock(float totalSeconds, float elapsed, float overtime)
+    {
+        if (IsOver)
+        {
+            return;
+        }
+
+        bonusSeconds = totalSeconds - Parameters.Duration;
+        Elapsed = Mathf.Clamp(elapsed, 0f, TotalSeconds);
+        Overtime = Mathf.Max(0f, overtime);
+    }
+
     /// <summary>What didn't fit in the bag (or the essence bars) and stayed out there, for the summary.</summary>
     public IReadOnlyList<ItemAmount> ItemsLeftBehind => itemsLeftBehind;
     public IReadOnlyList<ResourceAmount> ResourcesLeftBehind => resourcesLeftBehind;

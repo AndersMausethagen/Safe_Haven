@@ -50,6 +50,8 @@ public sealed class CoopWireTests
         [34] = "162648434da5553ffa1ca8cf4bd7e3a0",
         // Tenth round: creature ids whole, a topple's length in poses, a drop's grant declined, the guest's journey in the connection.
         [35] = "1ce5bd324a2a3b0faab3a1509adeb1b0",
+        // The run's clock is the host's: RaidClock to guests, RaidTimeAsk from them.
+        [36] = "38ed1d29d4ff58aec510cb0a0c80b748",
     };
 
     /// <summary>The fingerprint of the messages as they are now.</summary>

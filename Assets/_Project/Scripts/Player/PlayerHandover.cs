@@ -17,7 +17,8 @@ public static class PlayerHandover
     public static void Settle(GameObject player, bool keepCrafts = false)
     {
         LootWindow.HandOverPiles();
-        if (LootWindow.Current != null)
+        // A save to disk (keepCrafts) isn't a handover: a body being looted stays open through F5 or an autosave.
+        if (!keepCrafts && LootWindow.Current != null)
         {
             LootWindow.Current.Close();
         }

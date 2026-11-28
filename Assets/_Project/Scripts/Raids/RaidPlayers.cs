@@ -18,9 +18,11 @@ public static class RaidPlayers
             into.Add(local.transform.position);
         }
 
+        // Every friend drawn here counts as somewhere, up or down, as this game's own player does (tenth round: a downed friend no
+        // longer counted, so a pack could be spawned beside them and camps round them put to sleep).
         foreach (FriendHitbox friend in FriendHitbox.Active)
         {
-            if (friend != null && friend.IsAlive)
+            if (friend != null)
             {
                 into.Add(friend.transform.position);
             }

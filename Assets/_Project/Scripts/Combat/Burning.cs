@@ -25,9 +25,12 @@ public sealed class Burning : MonoBehaviour
     /// so (a pitch brazier's spill, 2). Ends with the fire. Tenth round, 2026-11-28: the brazier's rule read "any burning", so a coated
     /// blade, which keeps a boss alight all fight, doubled every blow's poise.
     /// </summary>
-    public float PoiseWear => IsBurning ? poiseWear : 1f;
+    public float PoiseWear => IsBurning && Time.time < wearEndsAt ? poiseWear : 1f;
 
     private float poiseWear = 1f;
+    // Kept up only by the fire that wears poise (the pitch): a coated blade's fire, re-lit with every blow, kept the 2x on all fight
+    // after a single tip (review of the tenth round).
+    private float wearEndsAt;
 
     /// <summary>Sets <paramref name="target"/> burning for <paramref name="seconds"/>.</summary>
     public static Burning Apply(Damageable target, Combatant source, float damagePerSecond, float seconds) => Apply(target, source, damagePerSecond, seconds, 1f);
@@ -46,7 +49,12 @@ public sealed class Burning : MonoBehaviour
         }
 
         bool fresh = !burning.IsBurning;
-        burning.poiseWear = fresh ? Mathf.Max(1f, poiseWear) : Mathf.Max(burning.poiseWear, poiseWear);
+        if (poiseWear > 1f)
+        {
+            bool wearing = Time.time < burning.wearEndsAt;
+            burning.poiseWear = wearing ? Mathf.Max(burning.poiseWear, poiseWear) : poiseWear;
+            burning.wearEndsAt = Time.time + seconds;
+        }
         burning.target = target;
         burning.source = source;
         // As strong as who set it alight hits (their Damage Bonus: a raid's tier, an elite, a boss's phase).

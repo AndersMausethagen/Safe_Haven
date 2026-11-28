@@ -20,6 +20,11 @@ public sealed class RaidsTogether : ICoopPart, IDisposable
     private const string OpenMessage = "SafeHaven.RaidOpen";
     private const string ClosedMessage = "SafeHaven.RaidClosed";
     private const string NewsMessage = "SafeHaven.RaidNews";
+    private const string ClockMessage = "SafeHaven.RaidClock";
+    private const string TimeAskMessage = "SafeHaven.RaidTimeAsk";
+    // The host's clock to its guests this often: what events add or take shows everywhere within it.
+    private const float ClockEvery = 2f;
+    private float nextClock;
 
     /// <summary>Seconds a host's raid must still have for friends to follow.</summary>
     private const float FollowUntilSecondsLeft = 60f;
@@ -60,11 +65,82 @@ public sealed class RaidsTogether : ICoopPart, IDisposable
         {
             link.On(OpenMessage, OnRaidOpen);
             link.On(ClosedMessage, (sender, _) => openRaid = null);
+            link.On(ClockMessage, OnClock);
+        }
+        else
+        {
+            link.On(TimeAskMessage, OnTimeAsk);
         }
     }
 
+    // ---- The run's clock: the host's (tenth round: a "+2:00" taken by one player changed only their own game's clock, and one was
+    // pulled out two minutes before the other)
+
     public void Tick()
     {
+        RaidSession run = GameSession.ActiveRaid;
+        if (link == null || !link.IsHost || run == null || run.IsOver || Time.unscaledTime < nextClock || link.Guests().Count == 0)
+        {
+            return;
+        }
+
+        nextClock = Time.unscaledTime + ClockEvery;
+        using var writer = CoopLink.Writer(32);
+        writer.WriteNetworkSerializable(new RaidClockMessage { Seed = run.Seed, Total = run.TotalSeconds, Elapsed = run.Elapsed, Overtime = run.Overtime });
+        link.ToGuests(ClockMessage, writer);
+    }
+
+    /// <summary>
+    /// A guest on the host's run asks the host for time an event gave or took (ChangeTimeOutcome): the host's clock is the run's. True
+    /// when asked (the change then comes back with the clock); false when this game keeps its own clock.
+    /// </summary>
+    public bool AskHostForTime(float seconds)
+    {
+        if (link == null || link.IsHost || !Place.FollowingAHost || GameSession.ActiveRaid == null)
+        {
+            return false;
+        }
+
+        using var writer = CoopLink.Writer(16);
+        writer.WriteNetworkSerializable(new RaidTimeAskMessage { Seed = GameSession.ActiveRaid.Seed, Seconds = seconds });
+        link.ToHost(TimeAskMessage, writer);
+        return true;
+    }
+
+    private void OnTimeAsk(ulong sender, FastBufferReader reader)
+    {
+        reader.ReadNetworkSerializable(out RaidTimeAskMessage ask);
+        RaidSession run = GameSession.ActiveRaid;
+        if (run == null || run.IsOver || run.Seed != ask.Seed)
+        {
+            return;
+        }
+
+        float changed = run.AddTime(ask.Seconds);
+        if (Mathf.Abs(changed) > 0.5f)
+        {
+            GameMessages.Post($"{NetworkPlayerAvatar.NameOf(sender)}: {(changed > 0f ? "+" : "-")}{RaidStats.FormatTime(Mathf.Abs(changed))} on the clock.",
+                changed > 0f ? MessageKind.Gain : MessageKind.Warning);
+        }
+
+        nextClock = 0f;
+    }
+
+    private void OnClock(ulong sender, FastBufferReader reader)
+    {
+        reader.ReadNetworkSerializable(out RaidClockMessage clock);
+        RaidSession run = GameSession.ActiveRaid;
+        if (run != null && run.Seed == clock.Seed && Place.FollowingAHost)
+        {
+            run.FollowClock(clock.Total, clock.Elapsed, clock.Overtime);
+        }
+
+        // At home still: the follow window counts down from the host's clock, not the launch's guess.
+        if (openRaid != null && openRaid.seed == clock.Seed)
+        {
+            openRaid.totalSeconds = clock.Total;
+            openRaidSince = Time.unscaledTime - clock.Elapsed;
+        }
     }
 
     public void FriendLeft(ulong clientId)
@@ -254,6 +330,36 @@ public sealed class RaidsTogether : ICoopPart, IDisposable
     }
 
     // The host's run, packed (WorldTransfer.Pack of a RaidInvite).
+    // The host's run clock: which run, its length, what has run, and overtime.
+    private struct RaidClockMessage : INetworkSerializable
+    {
+        public int Seed;
+        public float Total;
+        public float Elapsed;
+        public float Overtime;
+
+        public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
+        {
+            serializer.SerializeValue(ref Seed);
+            serializer.SerializeValue(ref Total);
+            serializer.SerializeValue(ref Elapsed);
+            serializer.SerializeValue(ref Overtime);
+        }
+    }
+
+    // A guest's ask for time an event gave or took, on this run.
+    private struct RaidTimeAskMessage : INetworkSerializable
+    {
+        public int Seed;
+        public float Seconds;
+
+        public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
+        {
+            serializer.SerializeValue(ref Seed);
+            serializer.SerializeValue(ref Seconds);
+        }
+    }
+
     private struct RaidOpenMessage : INetworkSerializable
     {
         public byte[] Packet;

@@ -135,8 +135,10 @@ public sealed class HavenSync : IDisposable
     /// raid), and onto the loaded objects, creating what was placed and removing what is gone.
     /// </summary>
     /// <param name="noteMarks">
-    /// False on the host for a guest's changes: its marks are left as they were, so its next look sends the result to everyone,
-    /// the sender included. When two players change the same thing at once, both games end with the host's.
+    /// False: the marks are left as they were, so the next look sends the result to everyone. The host now notes a guest's changes
+    /// (HavenShare), so a guest's own change isn't sent back to them half a second old (it made a pulled cart jump back and lost cargo
+    /// put in twice in a row, tenth round). When two players change the same thing within one look, each game keeps the last it
+    /// applied until its next change.
     /// </param>
     public int Apply(byte[] packed, bool withMovement, bool noteMarks = true)
     {
