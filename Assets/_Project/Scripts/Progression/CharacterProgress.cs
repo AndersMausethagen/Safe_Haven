@@ -23,6 +23,8 @@ public sealed class CharacterProgress
     private readonly List<string> tracked = new List<string>();
     // What the last raid set out with (PackForRaid): item id to how many.
     private readonly Dictionary<string, int> setOut = new Dictionary<string, int>();
+    // The kits saved on the planner's "Your kit" page (Loadouts), by place; null where none is saved.
+    private readonly SavedLoadout[] loadouts = new SavedLoadout[Loadouts.Count];
     // Creatures met, by id, with how many the player's side has slain: the journal's record.
     private readonly Dictionary<string, int> creatures = new Dictionary<string, int>();
 
@@ -656,6 +658,18 @@ public sealed class CharacterProgress
             {
                 setOut[entry.Key] = entry.Value;
             }
+        }
+    }
+
+    /// <summary>The kit saved in this place (0 to Loadouts.Count - 1), or null.</summary>
+    public SavedLoadout GetLoadout(int index) => index >= 0 && index < loadouts.Length ? loadouts[index] : null;
+
+    /// <summary>Saves a kit in this place, replacing what was there; null empties it.</summary>
+    public void SetLoadout(int index, SavedLoadout loadout)
+    {
+        if (index >= 0 && index < loadouts.Length)
+        {
+            loadouts[index] = loadout;
         }
     }
 

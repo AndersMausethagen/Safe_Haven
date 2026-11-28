@@ -358,6 +358,8 @@ public sealed class ProgressSaveData
     public List<AmountSaveData> skillUses = new List<AmountSaveData>();
     /// <summary>What the last raid set out with (PackForRaid): id and how many. Missing in older saves.</summary>
     public List<AmountSaveData> setOut = new List<AmountSaveData>();
+    /// <summary>The kits saved on the planner's "Your kit" page. Missing in older saves.</summary>
+    public List<LoadoutSaveData> loadouts = new List<LoadoutSaveData>();
     /// <summary>Raids fallen in (Damage Taken › Grows With Falls). Missing in older saves.</summary>
     public int falls;
     /// <summary>The death rules (DeathRules as a number). Missing in older saves: Normal, the default.</summary>
@@ -583,6 +585,16 @@ public sealed class AmountSaveData
 {
     public string id;
     public int amount;
+}
+
+/// <summary>A saved kit (SavedLoadout): its place, name, gear (item id in id, the GearSlot as a number in amount) and bar entries.</summary>
+[Serializable]
+public sealed class LoadoutSaveData
+{
+    public int index;
+    public string name;
+    public List<AmountSaveData> gear = new List<AmountSaveData>();
+    public List<string> bar = new List<string>();
 }
 
 /// <summary>A moment of real time for an id, as UTC ticks (DateTime.Ticks).</summary>

@@ -33,7 +33,10 @@ public sealed partial class RaidPreparationWindow
     private readonly List<KitPictureCard> barCards = new List<KitPictureCard>();
     private TMP_Text kitGear;
     private TMP_Text kitBag;
-
+    private TMP_Text kitCheck;
+    // The kit check's sentence, made each Refresh, "" when all is well.
+    private string kitWarning = "";
+    private readonly TMP_Text[] loadoutNames = new TMP_Text[Loadouts.Count];
     // The picker: one slot's choices over the page.
     private GameObject picker;
     private TMP_Text pickerTitle;
@@ -66,6 +69,13 @@ public sealed partial class RaidPreparationWindow
         kitGear = Label("Gear", page, 0f, y + 8f, ColumnWidth, 26f, 17f, style.Text);
         kitBag = Label("Bag", page, 0f, y + 36f, ColumnWidth - 220f, 26f, 16f, style.Muted);
         AddButton("Pack", page, ColumnWidth - 210f, y + 30f, 210f, UIRole.Kind.Button, PackAgain, out _).text = "Pack as last time";
+        BuildLoadouts(page, y + 84f, style);
+        // What would be a pity to find out in the raid, on the "Worn" heading's line.
+        kitCheck = Label("Check", page, ColumnWidth - 380f, HeadingHeight + 4f + handCards[0].Height + 8f + 8f, 380f, 24f, 14f, style.Warning);
+        kitCheck.alignment = TextAlignmentOptions.MidlineRight;
+        kitCheck.enableAutoSizing = true;
+        kitCheck.fontSizeMin = 11f;
+        kitCheck.fontSizeMax = 14f;
         BuildPicker(page, style);
         kitPage.SetActive(false);
     }
@@ -174,6 +184,8 @@ public sealed partial class RaidPreparationWindow
         kitBag.text = bag != null
             ? $"Bag {bag.CountItems()} of {bag.SlotCount}" + (bag.HasWeightLimit ? $"  ·  {bag.CurrentWeight:0} / {bag.WeightCapacity:0} weight" : "")
             : "";
+        kitCheck.text = kitWarning;
+        DrawLoadouts();
         reopenPicker?.Invoke();
     }
 
@@ -492,5 +504,105 @@ public sealed partial class RaidPreparationWindow
     {
         PackForRaid.Pack(plan.Player);
         Refresh();
+    }
+
+    // ----- Saved kits -----
+
+    // Three saved kits under the page (Hunt: Showdown's loadout presets): "Wear" puts one on from the bag and stash, "Save" keeps what
+    // is worn and on the bar now in its place.
+    private void BuildLoadouts(Transform page, float y, UIStyle style)
+    {
+        Heading("Saved kits", page, 0f, y, ColumnWidth, style);
+        y += HeadingHeight + 4f;
+        const float save = 64f, gap = 4f, between = 10f;
+        float each = (ColumnWidth - between * (Loadouts.Count - 1)) / Loadouts.Count;
+        for (int i = 0; i < Loadouts.Count; i++)
+        {
+            int index = i;
+            float x = i * (each + between);
+            loadoutNames[i] = AddButton("Wear " + i, page, x, y, each - save - gap, UIRole.Kind.Button, () => WearLoadout(index), out _);
+            loadoutNames[i].enableAutoSizing = true;
+            loadoutNames[i].fontSizeMin = 11f;
+            loadoutNames[i].fontSizeMax = 16f;
+            AddButton("Save " + i, page, x + each - save, y, save, UIRole.Kind.Button, () => SaveLoadout(index), out _).text = "Save";
+        }
+    }
+
+    private void DrawLoadouts()
+    {
+        CharacterProgress progress = GameSession.Progress;
+        for (int i = 0; i < Loadouts.Count; i++)
+        {
+            SavedLoadout saved = progress != null ? progress.GetLoadout(i) : null;
+            // An empty place stays a button (a disabled one hid its words): a click says how to fill it.
+            loadoutNames[i].text = saved != null ? saved.Name : $"<color={UIStyle.Current.MutedHex}>Kit {i + 1}: empty</color>";
+        }
+    }
+
+    private void SaveLoadout(int index)
+    {
+        GameObject player = plan.Player;
+        if (GameSession.Progress == null || player == null || !player.TryGetComponent(out PlayerEquipment equipment) || !player.TryGetComponent(out PlayerSkills skills))
+        {
+            return;
+        }
+
+        SavedLoadout saved = Loadouts.Capture(equipment.Gear, skills.Loadout);
+        GameSession.Progress.SetLoadout(index, saved);
+        GameMessages.Post($"Kit {index + 1} saved: {saved.Name}.");
+        UIMotion.Sound(AudioManager.Sounds != null ? AudioManager.Sounds.Click : null);
+        Refresh();
+    }
+
+    private void WearLoadout(int index)
+    {
+        GameObject player = plan.Player;
+        SavedLoadout saved = GameSession.Progress != null ? GameSession.Progress.GetLoadout(index) : null;
+        if (saved == null)
+        {
+            GameMessages.Post($"Kit {index + 1} is empty: set up your kit, then Save keeps it here.");
+            return;
+        }
+
+        if (player == null || !player.TryGetComponent(out PlayerEquipment equipment) || !player.TryGetComponent(out PlayerSkills skills))
+        {
+            return;
+        }
+
+        ContentDatabase content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
+        ItemContainer stash = Place.StashUsable && GameSession.Stash != null ? GameSession.Stash.Items : null;
+        List<string> missing = Loadouts.Wear(saved, equipment.Gear, inventory != null ? inventory.Container : null, stash, skills.Loadout,
+            skills.KnownSkills, id => content != null ? content.FindItem(id) : null);
+        GameMessages.Post(missing.Count == 0 ? $"Wearing {saved.Name}." : $"Wearing {saved.Name}, but not found: {string.Join(", ", missing)}.",
+            missing.Count == 0 ? MessageKind.Info : MessageKind.Warning);
+        UIMotion.Sound(AudioManager.Sounds != null ? AudioManager.Sounds.Click : null);
+        ClosePicker();
+        Refresh();
+    }
+
+    // The kit check (Loadouts.Check) for what is worn and on the bar now: shown on the kit page, counted on its tab, and said by Enter.
+    private List<string> KitProblems()
+    {
+        GameObject player = plan.Player;
+        if (player == null)
+        {
+            return new List<string>();
+        }
+
+        PlayerEquipment equipment = player.GetComponent<PlayerEquipment>();
+        PlayerSkills skills = player.GetComponent<PlayerSkills>();
+        return Loadouts.Check(equipment != null ? equipment.Gear : null, skills != null ? skills.Loadout : null,
+            skills != null ? skills.KnownSkills : null, item => inventory != null ? inventory.CountCarried(item) : 0);
+    }
+
+    private string KitWarning(List<string> problems)
+    {
+        if (problems.Count == 0)
+        {
+            return "";
+        }
+
+        string said = string.Join(", ", problems);
+        return char.ToUpperInvariant(said[0]) + said.Substring(1) + ".";
     }
 }

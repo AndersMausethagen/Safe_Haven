@@ -1073,6 +1073,28 @@ public static class SaveMapper
         {
             into.setOut.Add(new AmountSaveData { id = kit.Key, amount = kit.Value });
         }
+        for (int i = 0; i < Loadouts.Count; i++)
+        {
+            SavedLoadout loadout = progress.GetLoadout(i);
+            if (loadout == null)
+            {
+                continue;
+            }
+
+            var saved = new LoadoutSaveData { index = i, name = loadout.Name };
+            foreach (KeyValuePair<GearSlot, string> worn in loadout.Gear)
+            {
+                saved.gear.Add(new AmountSaveData { id = worn.Value, amount = (int)worn.Key });
+            }
+
+            // JsonUtility keeps no nulls in a list of strings: an empty slot is "".
+            foreach (string entry in loadout.Bar)
+            {
+                saved.bar.Add(entry ?? "");
+            }
+
+            into.loadouts.Add(saved);
+        }
         foreach (KeyValuePair<string, int> creature in progress.Creatures)
         {
             into.creatures.Add(new AmountSaveData { id = creature.Key, amount = creature.Value });
@@ -1250,6 +1272,29 @@ public static class SaveMapper
         }
 
         progress.SetOutKit(setOut);
+        foreach (LoadoutSaveData kit in saved.loadouts ?? new List<LoadoutSaveData>())
+        {
+            if (kit == null || kit.index < 0 || kit.index >= Loadouts.Count)
+            {
+                continue;
+            }
+
+            var loadout = new SavedLoadout(kit.name);
+            foreach (AmountSaveData worn in kit.gear ?? new List<AmountSaveData>())
+            {
+                if (worn != null && !string.IsNullOrEmpty(worn.id) && System.Enum.IsDefined(typeof(GearSlot), worn.amount))
+                {
+                    loadout.Gear[(GearSlot)worn.amount] = worn.id;
+                }
+            }
+
+            for (int i = 0; kit.bar != null && i < kit.bar.Count && i < SkillLoadout.SlotCount; i++)
+            {
+                loadout.Bar[i] = string.IsNullOrEmpty(kit.bar[i]) ? null : kit.bar[i];
+            }
+
+            progress.SetLoadout(kit.index, loadout);
+        }
         var runs = new List<KeyValuePair<string, int>>();
         foreach (AmountSaveData run in saved.plainRuns ?? new List<AmountSaveData>())
         {

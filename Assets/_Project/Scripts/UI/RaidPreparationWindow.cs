@@ -382,6 +382,9 @@ public sealed partial class RaidPreparationWindow : MonoBehaviour
         descriptionLabel.text = raid != null ? raid.Description : "";
         bool kitShown = leftPage == LeftPage.Kit;
         leftTabs.Show((int)leftPage);
+        List<string> kitProblems = KitProblems();
+        kitWarning = KitWarning(kitProblems);
+        leftTabs.SetBadge((int)LeftPage.Kit, kitProblems.Count);
         briefing.SetActive(raid != null && !kitShown);
         kitPage.SetActive(kitShown);
         if (kitShown)

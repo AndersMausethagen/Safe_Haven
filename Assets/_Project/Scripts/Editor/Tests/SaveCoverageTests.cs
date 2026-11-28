@@ -53,6 +53,8 @@ public sealed class SaveCoverageTests
         ["Progress.skillRanks"] = "EssenceTests (skill ranks)",
         // A dictionary of real times the probe can't fill.
         ["Progress.encounterKills"] = "EncounterTests.GatesReachedAndKills_SurviveASave",
+        // Saved kits name gear slots and bar entries the filler doesn't give.
+        ["Progress.loadouts"] = "LoadoutTests.SavedKits_SurviveASave",
         // Stacks of real items the probe can't invent.
         ["Progress.LostOnes.records[0].Carried"] = "LostOneTests.TheRoster_SurvivesASave (what it carries, wear and all)",
     };
