@@ -62,9 +62,16 @@ public static class Repairs
             return cost;
         }
 
-        // A smith makes repairs cheaper.
+        // A light scratch is mended for nothing: no single ore to top a piece up (Docs/DurabilityResearch_2026-11-28.md §3.5).
+        if (1f - stack.Durability < settings.FreeRepairBelowMissing)
+        {
+            return cost;
+        }
+
+        // A smith makes repairs cheaper; a piece let break costs more to mend than one mended in time.
         float discount = Mathf.Clamp01(GameSession.Here.JobBonus(job => job.GearRepairDiscount));
-        float share = settings.FullRepairCostShare * (1f - discount) * (1f - stack.Durability) / Mathf.Max(1, recipe.OutputAmount);
+        float broken = stack.IsBroken ? settings.BrokenRepairSurcharge : 1f;
+        float share = settings.FullRepairCostShare * (1f - discount) * broken * (1f - stack.Durability) / Mathf.Max(1, recipe.OutputAmount);
         foreach (ItemAmount part in recipe.ItemCost)
         {
             int amount = Share(part.Item != null ? part.Amount : 0, share, settings);

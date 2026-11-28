@@ -343,7 +343,8 @@ public sealed class GatheringMinigamePage : SystemsPage
         }
 
         SettingsPanel(settings, "Gathering minigame", "Resources/GatheringMinigameSettings");
-        float wear = DurabilitySettings.Current.WearPerGlancingBlow;
+        // A tier I tool's share of a glancing blow's points (GearWear).
+        float wear = DurabilitySettings.Current.ToolPointsPerGlancingBlow / Mathf.Max(1, DurabilitySettings.Current.ToolDurability);
         BeginDerived();
         foreach (GatheringToolProfile profile in settings.Profiles)
         {

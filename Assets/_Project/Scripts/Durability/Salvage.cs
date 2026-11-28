@@ -48,14 +48,30 @@ public static class Salvage
             return yield;
         }
 
-        float share = settings.SalvageShare * Mathf.Clamp01(stack.Durability) / Mathf.Max(1, recipe.OutputAmount);
+        // Salvage Share whole, Salvage Share Broken broken, in a line between (the user, 2026-11-28: "broken gear should give very little
+        // back, based on durability"; it gave nothing before).
+        float condition = Mathf.Clamp01(stack.Durability);
+        float share = Mathf.Lerp(settings.SalvageShareBroken, settings.SalvageShare, condition) / Mathf.Max(1, recipe.OutputAmount);
+        ItemAmount main = default;
         foreach (ItemAmount part in recipe.ItemCost)
         {
+            if (part.Item != null && part.Amount > main.Amount)
+            {
+                main = part;
+            }
+
             int amount = part.Item != null ? Mathf.FloorToInt(part.Amount * share * count + 0.0001f) : 0;
             if (amount > 0)
             {
                 yield.Add(new ItemAmount(part.Item, amount));
             }
+        }
+
+        // However worn, a piece gives at least one of what it is mostly made of: never all of it (a ring of one silver gives nothing, as
+        // before, or breaking it down would be a free re-roll of its quality).
+        if (yield.Count == 0 && main.Item != null && main.Amount >= 2 && recipe.OutputAmount == 1)
+        {
+            yield.Add(new ItemAmount(main.Item, count));
         }
 
         return yield;

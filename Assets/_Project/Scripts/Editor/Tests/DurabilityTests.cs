@@ -134,10 +134,11 @@ public sealed class DurabilityTests
     public void Settings_CountFailedRaidsUntilNewGearBreaks()
     {
         DurabilitySettings settings = Create<DurabilitySettings>("durability");
+        // A tier I piece's share (the by-tier list, Docs/DurabilityResearch_2026-11-28.md).
         int RaidsAt(float loss)
         {
             var data = new SerializedObject(settings);
-            data.FindProperty("lossOnFailedRaid").floatValue = loss;
+            data.FindProperty("failedRaidShareByTier").GetArrayElementAtIndex(1).floatValue = loss;
             data.ApplyModifiedPropertiesWithoutUndo();
             return settings.FailedRaidsUntilBroken;
         }
@@ -146,6 +147,78 @@ public sealed class DurabilityTests
         Assert.AreEqual(4, RaidsAt(0.25f));
         Assert.AreEqual(4, RaidsAt(0.3f));
         Assert.AreEqual(int.MaxValue, RaidsAt(0f), "no wear: never breaks");
+    }
+
+    // ----- Points (Docs/DurabilityResearch_2026-11-28.md) -----
+
+    // The user, 2026-11-28: "worse gear has lower durability, higher tiers more; gear loses a given sum".
+    [Test]
+    public void HigherTierGear_LastsMorePoints_AndTheSameBlowWearsItLess()
+    {
+        ContentDatabase content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
+        ItemDefinition low = null, high = null;
+        foreach (ItemDefinition item in content.Items)
+        {
+            if (item == null || !item.IsWeapon || item.Weapon.IsShield || item.MaxDurabilityOverride > 0 || GearWear.MostOf(item) <= 0)
+            {
+                continue;
+            }
+
+            if (low == null || item.Tier < low.Tier) low = item;
+            if (high == null || item.Tier > high.Tier) high = item;
+        }
+
+        Assert.IsNotNull(low);
+        Assert.Greater(high.Tier, low.Tier, "weapons of more than one tier ship");
+        Assert.Greater(GearWear.MostOf(high), GearWear.MostOf(low));
+
+        var slots = new ItemContainer(2, 1);
+        slots.SetSlot(0, new ItemStack(low, 1, 1f));
+        slots.SetSlot(1, new ItemStack(high, 1, 1f));
+        GearWear.Wear(slots, 0, 30f);
+        GearWear.Wear(slots, 1, 30f);
+        Assert.AreEqual(GearWear.MostOf(low) - 30, GearWear.PointsLeft(slots.GetSlot(0)), "a given sum off, not a share");
+        Assert.Greater(slots.GetSlot(1).Durability, slots.GetSlot(0).Durability, "the same wear is a smaller share of the better piece");
+    }
+
+    // The user, 2026-11-28: "a backpack broken in a raid shouldn't stop working, but new items can't go into the bag until it is repaired".
+    [Test]
+    public void ATornPack_KeepsTheBag_ButTakesNothingNew()
+    {
+        var player = new GameObject("Torn");
+        created.Add(player);
+        var inventory = player.AddComponent<ItemInventory>();
+        ItemDefinition stone = Gear("stone thing");
+        Assert.Greater(inventory.Container.Add(stone, 1), 0, "a whole bag takes things");
+
+        inventory.SetTorn(true);
+        Assert.AreEqual(1, inventory.Container.Count(stone), "what it holds stays");
+        Assert.AreEqual(0, inventory.Container.Add(stone, 1), "nothing new goes in");
+        Assert.AreEqual(1, inventory.Container.RemoveAt(FirstWith(inventory.Container, stone), 1), "it can still be taken out");
+
+        inventory.SetTorn(false);
+        Assert.Greater(inventory.Container.Add(stone, 1), 0, "mended, it takes things again");
+    }
+
+    [Test]
+    public void ABlowFromBehind_WearsThePackMore()
+    {
+        DurabilitySettings rules = Create<DurabilitySettings>("rules");
+        Assert.Greater(ArmourWear.BackpackWear(15f, true, rules), ArmourWear.BackpackWear(15f, false, rules));
+        Assert.Greater(ArmourWear.BackpackWear(15f, false, rules), 0f);
+    }
+
+    private static int FirstWith(ItemContainer container, ItemDefinition item)
+    {
+        for (int i = 0; i < container.SlotCount; i++)
+        {
+            if (container.GetSlot(i).Item == item)
+            {
+                return i;
+            }
+        }
+
+        return -1;
     }
 
     // ----- Repairs -----
@@ -166,25 +239,34 @@ public sealed class DurabilityTests
     }
 
     [Test]
-    public void RepairCost_FromBrokenIsTheConfiguredShareOfTheRecipe()
+    public void RepairCost_FromBrokenIsTheConfiguredShare_AndMoreForLettingItBreak()
     {
         (ItemDefinition axe, RecipeDefinition recipe, _, _) = AxeRecipe();
+        DurabilitySettings rules = Create<DurabilitySettings>("rules");
 
-        List<ResourceAmount> cost = Repairs.Cost(new ItemStack(axe, 1, 0f), recipe, Create<DurabilitySettings>("rules")).Resources;
+        // Broken: half the recipe (10 wood, 4 stone) times the broken surcharge (1.25), rounded up: 6.25 -> 7, 2.5 -> 3.
+        List<ResourceAmount> broken = Repairs.Cost(new ItemStack(axe, 1, 0f), recipe, rules).Resources;
+        Assert.AreEqual(Mathf.CeilToInt(10 * 0.5f * rules.BrokenRepairSurcharge), broken[0].Amount);
+        Assert.AreEqual(Mathf.CeilToInt(4 * 0.5f * rules.BrokenRepairSurcharge), broken[1].Amount);
+        Assert.Greater(rules.BrokenRepairSurcharge, 1f);
 
-        Assert.AreEqual(5, cost[0].Amount);
-        Assert.AreEqual(2, cost[1].Amount);
+        // Nearly broken costs less than broken: mending in time pays.
+        List<ResourceAmount> nearly = Repairs.Cost(new ItemStack(axe, 1, 0.01f), recipe, rules).Resources;
+        Assert.Less(nearly[0].Amount, broken[0].Amount);
     }
 
     [Test]
-    public void RepairCost_NeverDropsBelowTheMinimumPerMaterial()
+    public void RepairCost_NeverDropsBelowTheMinimumPerMaterial_AndAScratchIsFree()
     {
         (ItemDefinition axe, RecipeDefinition recipe, _, _) = AxeRecipe();
+        DurabilitySettings rules = Create<DurabilitySettings>("rules");
 
-        List<ResourceAmount> cost = Repairs.Cost(new ItemStack(axe, 1, 0.99f), recipe, Create<DurabilitySettings>("rules")).Resources;
-
+        List<ResourceAmount> cost = Repairs.Cost(new ItemStack(axe, 1, 0.9f), recipe, rules).Resources;
         Assert.AreEqual(1, cost[0].Amount);
         Assert.AreEqual(1, cost[1].Amount);
+
+        Assert.IsTrue(Repairs.Cost(new ItemStack(axe, 1, 1f - rules.FreeRepairBelowMissing * 0.5f), recipe, rules).IsFree,
+            "less missing than Free Repair Below Missing costs nothing");
     }
 
     [Test]

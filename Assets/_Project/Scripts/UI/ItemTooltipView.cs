@@ -606,12 +606,19 @@ public sealed class ItemTooltipView : MonoBehaviour
         }
 
         // A lantern's condition is its light, shown in hours below, not as durability.
+        // In points (GearWear: "212/300"); what doesn't wear in points (a waterskin) as a share, as before.
         if (item.HasDurability && !item.IsLantern && held)
         {
             ItemStack worn = stack.Value;
-            int percent = Mathf.RoundToInt(worn.Durability * 100f);
+            string points = GearWear.Shown(worn);
+            string amount = points.Length > 0 ? points : $"{Mathf.RoundToInt(worn.Durability * 100f)}%";
             string color = worn.IsBroken ? UIStyle.Current.DangerHex : worn.IsDamaged ? UIStyle.Current.WarningHex : UIStyle.Current.GoodHex;
-            builder.Append($"\n<color={color}>Durability {percent}%{(worn.IsBroken ? " – broken, repair it at a Workshop" : "")}</color>");
+            string broken = !worn.IsBroken ? "" : item.IsBackpack ? " – torn: takes nothing new, repair it at a Workshop" : " – broken, repair it at a Workshop";
+            builder.Append($"\n<color={color}>Durability {amount}{broken}</color>");
+        }
+        else if (item.HasDurability && !item.IsLantern && GearWear.MostOf(item) > 0)
+        {
+            builder.Append($"\n<color={UIStyle.Current.MutedHex}>Durability {GearWear.MostOf(item)}</color>");
         }
 
         if (item.IsLantern)

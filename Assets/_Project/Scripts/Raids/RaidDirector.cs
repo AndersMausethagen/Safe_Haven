@@ -703,7 +703,9 @@ public sealed class RaidDirector : MonoBehaviour
         // An extraction reports what wore on the way (glancing blows chip the axe), so worn gear is seen before it breaks.
         var wear = new List<EquipmentWear>();
         // A boss encounter's failure wears the gear by its own share (the user: 10%), an expedition's by the global one.
-        float loss = Session.Definition.IsEncounter ? Session.Definition.Encounter.WearOnFailure : DurabilitySettings.Current.LossOnFailedRaid;
+        // An expedition's by each piece's tier: higher tiers suffer a little less (Docs/DurabilityResearch_2026-11-28.md).
+        float encounterLoss = Session.Definition.IsEncounter ? Session.Definition.Encounter.WearOnFailure : -1f;
+        System.Func<ItemDefinition, float> loss = item => encounterLoss >= 0f ? encounterLoss : DurabilitySettings.Current.FailedRaidShare(item.Tier);
         // Harsh death rules: a fall takes everything, worn gear and the safe pocket too (the user, 2026-11-22).
         PlayerSnapshot keeps = extracted ? final : final?.AfterFailedRaid(Session.Loadout, loss, wear, DeathSettings.Now.raidTakesEverything);
         if (extracted && final != null)

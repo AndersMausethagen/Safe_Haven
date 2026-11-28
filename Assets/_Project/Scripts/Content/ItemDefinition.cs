@@ -47,6 +47,9 @@ public sealed class ItemDefinition : ScriptableObject, IStackDefinition
     [SerializeField, Min(0)] private int value = 1;
     [Tooltip("This piece's gear score, for what the rules get wrong (a torch or a fishing rod is no weapon). 0: worked out from its tier, slot and rarity.")]
     [SerializeField, Min(0)] private int gearScoreOverride;
+    [Tooltip("This piece's most durability in points, for one that should last longer or shorter than its kind and tier. 0: Durability " +
+             "Settings works it out (its kind times its tier's multiplier).")]
+    [SerializeField, Min(0)] private int maxDurability;
     [Tooltip("Only raids give it (GDD §13.5): a creature's own part. A creature killed at home leaves its meat, hide and bone but not this.")]
     [SerializeField] private bool raidOnly;
 
@@ -227,6 +230,8 @@ public sealed class ItemDefinition : ScriptableObject, IStackDefinition
     public int Value => value;
     public bool RaidOnly => raidOnly;
     public int GearScoreOverride => gearScoreOverride;
+    /// <summary>This piece's own most durability in points, 0 when Durability Settings works it out (GearWear.MostOf).</summary>
+    public int MaxDurabilityOverride => maxDurability;
     public Sprite Icon => icon;
     public GameObject Prefab => prefab;
     /// <summary>Model shown in the hand (the held model, else the world prefab); null when the item has none.</summary>

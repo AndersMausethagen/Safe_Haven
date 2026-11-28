@@ -64,6 +64,30 @@ public sealed class SalvageTests
         }
     }
 
+    // The user, 2026-11-28: "broken gear should give very little back, based on durability" (it gave nothing).
+    [Test]
+    public void BrokenGear_GivesLittle_LessThanWhole_ButSomething()
+    {
+        int checkedPieces = 0;
+        foreach (RecipeDefinition recipe in Recipes)
+        {
+            ItemDefinition made = recipe != null ? recipe.Output : null;
+            if (made == null || !made.HasDurability || made.BreaksInto.Count > 0 || recipe.OutputAmount != 1
+                || !recipe.ItemCost.Any(cost => cost.Item != null && cost.Amount >= 2))
+            {
+                continue;
+            }
+
+            int whole = Salvage.YieldOf(new ItemStack(made, 1, 1f), Recipes, DurabilitySettings.Current).Sum(given => given.Amount);
+            int broken = Salvage.YieldOf(new ItemStack(made, 1, 0f), Recipes, DurabilitySettings.Current).Sum(given => given.Amount);
+            Assert.Greater(broken, 0, $"broken {made.name} gives something");
+            Assert.LessOrEqual(broken, whole, $"broken {made.name} gives no more than whole");
+            checkedPieces++;
+        }
+
+        Assert.Greater(checkedPieces, 5, "gear made of two or more of a material ships");
+    }
+
     [Test]
     public void MaterialsAndFood_CantBeBrokenDown()
     {

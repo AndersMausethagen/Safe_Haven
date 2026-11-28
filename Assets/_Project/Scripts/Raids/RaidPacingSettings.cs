@@ -33,10 +33,10 @@ public sealed class RaidPacingSettings : GameSettings<RaidPacingSettings>
     [SerializeField, Range(0f, 2f)] private float portalLift = 0.25f;
 
     [Header("The stage's gather bonus (RaidStage › Gather Bonus)")]
-    [Tooltip("What staying costs the tools: each node gathered while a stage's bonus is up wears the tool by this times the bonus (0.08 " +
-             "at +30% = 2.4% a node). Glancing blows wear it as before. The user, 2026-11-22: \"mining empowered nodes can increase tear " +
-             "on used equipment\".")]
-    [SerializeField, Range(0f, 0.5f)] private float toolWearPerBonus = 0.08f;
+    [Tooltip("What staying costs the tools: each node gathered while a stage's bonus is up wears the tool by this many durability points " +
+             "times the bonus (8 at +30% = 2.4 points a node, GearWear). Glancing blows wear it as before. The user, 2026-11-22: \"mining " +
+             "empowered nodes can increase tear on used equipment\".")]
+    [SerializeField, Range(0f, 50f)] private float toolPointsPerBonus = 8f;
 
     [Header("Veins (a stage's sprouting ore)")]
     [Tooltip("The ore node a stage's veins sprout, by the raid's tier (I first; the last holds beyond).")]
@@ -82,5 +82,6 @@ public sealed class RaidPacingSettings : GameSettings<RaidPacingSettings>
     public int MistStepsAt(float overtime) => overtime <= 0f ? 0 : 1 + Mathf.FloorToInt(overtime / Mathf.Max(5f, mistStepSeconds));
 
     /// <summary>A tool's wear for gathering one node while the stage's bonus is <paramref name="gatherBonus"/> (0.3 = +30%).</summary>
-    public float ToolWearFor(float gatherBonus) => gatherBonus <= 0f ? 0f : toolWearPerBonus * gatherBonus;
+    /// <summary>Durability points a node gathered under a stage's bonus of <paramref name="gatherBonus"/> wears from its tool.</summary>
+    public float ToolWearFor(float gatherBonus) => gatherBonus <= 0f ? 0f : toolPointsPerBonus * gatherBonus;
 }

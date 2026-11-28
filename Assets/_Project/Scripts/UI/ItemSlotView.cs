@@ -103,7 +103,7 @@ public sealed class ItemSlotView : MonoBehaviour,
         countLabel.text = filled && stack.Count > 1 ? stack.Count.ToString()
             : filled && stack.Item.IsLantern ? $"<color={(stack.LightHours < 1f ? UIStyle.Current.DangerHex : UIStyle.Current.GoodHex)}>{Mathf.CeilToInt(stack.LightHours)}h</color>"
             : filled && stack.Item.HoldsWater ? $"<color={(stack.Water < 0.5f ? UIStyle.Current.DangerHex : UIStyle.Current.WaterHex)}>{Mathf.RoundToInt(stack.Water)}</color>"
-            : stack.IsDamaged ? $"<color={(stack.IsBroken ? UIStyle.Current.DangerHex : UIStyle.Current.WarningHex)}>{Mathf.RoundToInt(stack.Durability * 100f)}%</color>"
+            : stack.IsDamaged ? $"<color={(stack.IsBroken ? UIStyle.Current.DangerHex : UIStyle.Current.WarningHex)}>{(GearWear.MostOf(stack.Item) > 0 ? GearWear.PointsLeft(stack).ToString() : $"{Mathf.RoundToInt(stack.Durability * 100f)}%")}</color>"
             : worked.HasValue ? $"<color=#{ColorUtility.ToHtmlStringRGB(worked.Value)}>♦</color>"
             : "";
         if (tierLabel != null)

@@ -535,13 +535,14 @@ public sealed class PlayerGathering : MonoBehaviour
         }
     }
 
-    private void WearTool(ToolType tool) => WearTool(tool, DurabilitySettings.Current.WearPerGlancingBlow);
+    private void WearTool(ToolType tool) => WearTool(tool, DurabilitySettings.Current.ToolPointsPerGlancingBlow);
 
-    private void WearTool(ToolType tool, float baseWear)
+    // Points off the best tool of its kind (GearWear), less by the player's Tool Care.
+    private void WearTool(ToolType tool, float basePoints)
     {
         float care = TryGetComponent(out Combatant self) ? Mathf.Clamp01(self.Stats.Get(StatType.ToolCare)) : 0f;
-        float wear = baseWear * (1f - care);
-        if (equipment == null || wear <= 0f)
+        float points = basePoints * (1f - care);
+        if (equipment == null || points <= 0f)
         {
             return;
         }
@@ -554,13 +555,7 @@ public sealed class PlayerGathering : MonoBehaviour
         }
 
         ItemStack stack = slots.GetSlot(index);
-        if (!stack.Item.HasDurability)
-        {
-            return;
-        }
-
-        slots.SetDurability(index, Mathf.Max(0f, stack.Durability - wear));
-        if (slots.GetSlot(index).IsBroken)
+        if (GearWear.Wear(slots, index, points) >= 0f && slots.GetSlot(index).IsBroken)
         {
             GameMessages.Post($"Your {stack.Item.DisplayName} broke.", MessageKind.Warning);
         }

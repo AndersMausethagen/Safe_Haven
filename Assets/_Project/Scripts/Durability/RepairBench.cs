@@ -113,7 +113,9 @@ public sealed class RepairBench : MonoBehaviour, IStationMenuExtension
             int slot = i;
             RepairCost cost = Repairs.Cost(stack, Repairs.RecipeFor(stack.Item, recipes), DurabilitySettings.Current);
             string problem = Repairs.Check(user, container, slot, recipes);
-            string detail = $"{stack.Durability:P0}  →  100%    {cost.Describe()}"
+            int most = GearWear.MostOf(stack.Item);
+            string paid = cost.Items.Count + cost.Resources.Count == 0 ? "free" : cost.Describe();
+            string detail = (most > 0 ? $"{GearWear.Shown(stack)}  →  {most}/{most}    {paid}" : $"{stack.Durability:P0}  →  100%    {paid}")
                 + (problem != null ? $"   <color={UIStyle.Current.DangerHex}>{problem}</color>" : "");
             page.Add(new MenuAction($"Repair {stack.Item.DisplayName}", detail, problem == null,
                 () => Repairs.TryRepair(user, container, slot, recipes)));

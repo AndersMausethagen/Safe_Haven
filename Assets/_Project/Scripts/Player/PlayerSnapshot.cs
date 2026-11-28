@@ -465,7 +465,12 @@ public sealed class PlayerSnapshot
     /// <param name="wear">Filled with each kept piece of equipment's durability before and after, for the raid report.</param>
     /// <param name="keepNothing">The death rules' Harsh (DeathRuleSet › Raid Takes Everything): nothing is kept, not the gear, not the
     /// safe pocket; knowledge and condition only.</param>
-    public PlayerSnapshot AfterFailedRaid(PlayerSnapshot loadout, float durabilityLoss, List<EquipmentWear> wear = null, bool keepNothing = false)
+    public PlayerSnapshot AfterFailedRaid(PlayerSnapshot loadout, float durabilityLoss, List<EquipmentWear> wear = null, bool keepNothing = false) =>
+        AfterFailedRaid(loadout, _ => durabilityLoss, wear, keepNothing);
+
+    /// <summary>AfterFailedRaid, each piece worn by its own share: an expedition's by its tier (DurabilitySettings.FailedRaidShare: higher
+    /// tiers suffer a little less), a boss encounter's by its one share.</summary>
+    public PlayerSnapshot AfterFailedRaid(PlayerSnapshot loadout, System.Func<ItemDefinition, float> lossOf, List<EquipmentWear> wear = null, bool keepNothing = false)
     {
         PlayerSnapshot kept = WithoutBelongings();
         if (keepNothing)
@@ -540,7 +545,7 @@ public sealed class PlayerSnapshot
                 done[i] = true;
                 deployed.RemoveAt(match);
                 // A lantern keeps its light: that is what it holds, not wear.
-                ItemStack worn = stack.Item.IsLantern ? stack : stack.WithDurability(stack.Durability - durabilityLoss);
+                ItemStack worn = stack.Item.IsLantern ? stack : stack.WithDurability(stack.Durability - lossOf(stack.Item));
                 (i < wornCount ? kept.gear : kept.slots).Add(new SlotRecord(held[i].Index, worn));
                 wear?.Add(new EquipmentWear(stack.Item, stack.Durability, worn.Durability));
                 if (i >= wornCount && held[i].Index == condition.EquippedSlot)

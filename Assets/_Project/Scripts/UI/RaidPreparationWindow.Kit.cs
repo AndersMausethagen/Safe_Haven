@@ -199,7 +199,7 @@ public sealed partial class RaidPreparationWindow
         card.ShowPicture(worn.IsEmpty ? null : worn.Item.Icon, IconOf(slot));
         card.SetName(worn.IsEmpty ? GearSlots.Label(slot) : worn.Item.DisplayName);
         card.SetLook(worn.IsEmpty, worn.IsEmpty ? (Color?)null : worn.Item.Rarity > ItemRarity.Common ? Rarity.ColorOf(worn.Item.Rarity) : (Color?)null);
-        card.SetBadge(worn.IsEmpty ? "" : worn.Item.HasDurability && worn.Durability < 0.995f ? $"{Mathf.RoundToInt(worn.Durability * 100f)}%" : "");
+        card.SetBadge(worn.IsEmpty ? "" : GearWear.MostOf(worn.Item) > 0 && worn.Durability < 0.995f ? GearWear.PointsLeft(worn).ToString() : "");
     }
 
     private static string IconOf(GearSlot slot) => slot switch

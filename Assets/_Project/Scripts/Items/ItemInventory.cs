@@ -95,7 +95,24 @@ public sealed class ItemInventory : MonoBehaviour
     public void SetBonusSlots(int extra)
     {
         bonusSlots = Mathf.Max(0, extra);
-        Container.SetUnlockedSlots(baseUnlockedSlots + bonusSlots);
+        Container.SetUnlockedSlots(IsTorn ? 0 : baseUnlockedSlots + bonusSlots);
+    }
+
+    /// <summary>The worn backpack is broken (BackpackCapacity): the bag keeps what it holds, which can still be used, dropped or put
+    /// away, but takes nothing new until the pack is mended (the user, 2026-11-28: "a backpack broken in a raid shouldn't stop working,
+    /// but new items can't be picked up into the bag until it is repaired"). Its slots are locked, which refuses only what arrives.
+    /// The safe pocket is apart and takes things as ever.</summary>
+    public bool IsTorn { get; private set; }
+
+    public void SetTorn(bool torn)
+    {
+        if (torn == IsTorn)
+        {
+            return;
+        }
+
+        IsTorn = torn;
+        Container.SetUnlockedSlots(torn ? 0 : baseUnlockedSlots + bonusSlots);
     }
 
     /// <summary>How many bag slots are usable with a backpack giving this many extra, for balancing tools.</summary>

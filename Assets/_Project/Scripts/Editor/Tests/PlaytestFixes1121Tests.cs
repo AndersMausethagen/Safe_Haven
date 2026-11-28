@@ -62,20 +62,22 @@ public sealed class PlaytestFixes1121Tests
     {
         DurabilitySettings settings = DurabilitySettings.Current;
         Assert.Greater(ArmourWear.WearFor(settings.ArmourWearReferenceDamage, settings), 0f);
-        Assert.AreEqual(settings.ArmourWearPerHit, ArmourWear.WearFor(settings.ArmourWearReferenceDamage, settings), 1e-5f);
-        Assert.AreEqual(settings.ArmourWearPerHit * 3f, ArmourWear.WearFor(settings.ArmourWearReferenceDamage * 10f, settings), 1e-5f, "a hard blow up to 3x");
+        Assert.AreEqual(settings.ArmourPointsPerBlow, ArmourWear.WearFor(settings.ArmourWearReferenceDamage, settings), 1e-5f);
+        Assert.AreEqual(settings.ArmourPointsPerBlow * 3f, ArmourWear.WearFor(settings.ArmourWearReferenceDamage * 10f, settings), 1e-5f, "a hard blow up to 3x");
         Assert.AreEqual(0f, ArmourWear.WearFor(0f, settings));
 
         ItemDefinition armour = ContentArmour();
         Assert.IsNotNull(armour, "some armour with durability ships");
+        int most = GearWear.MostOf(armour);
+        Assert.Greater(most, 0, "armour wears in points");
         var slots = new ItemContainer(4, 1);
         Assert.AreEqual(-1, ArmourWear.PieceStruck(slots, 0.5f), "no armour worn: no piece is struck");
         slots.SetSlot(0, new ItemStack(armour, 1, 0.5f));
-        Assert.AreEqual(0.4f, ArmourWear.Wear(slots, 0, 0.1f, false), 1e-4f);
-        Assert.AreEqual(-1f, ArmourWear.Wear(slots, 0, 0.1f, true), "armour isn't a shield");
-        Assert.AreEqual(0f, ArmourWear.Wear(slots, 0, 1f, false), 1e-4f, "worn to nothing");
+        Assert.AreEqual(0.4f, ArmourWear.Wear(slots, 0, most * 0.1f, false), 1e-4f, "a tenth of its points is a tenth of it");
+        Assert.AreEqual(-1f, ArmourWear.Wear(slots, 0, most * 0.1f, true), "armour isn't a shield");
+        Assert.AreEqual(0f, ArmourWear.Wear(slots, 0, most, false), 1e-4f, "worn to nothing");
         Assert.IsTrue(slots.GetSlot(0).IsBroken);
-        Assert.AreEqual(-1f, ArmourWear.Wear(slots, 0, 0.1f, false), "broken armour wears no further");
+        Assert.AreEqual(-1f, ArmourWear.Wear(slots, 0, most * 0.1f, false), "broken armour wears no further");
     }
 
     private static ItemDefinition ContentArmour() =>
