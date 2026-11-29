@@ -81,7 +81,7 @@ public static class ModuleJournal
     /// <summary>Who teaches a module, in a sentence: a quest, a building's tier, or a find.</summary>
     public static string Teacher(BuildingModuleDefinition module)
     {
-        ContentDatabase content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
+        ContentDatabase content = ContentDatabase.Current;
         if (content != null)
         {
             foreach (QuestDefinition quest in content.Quests)

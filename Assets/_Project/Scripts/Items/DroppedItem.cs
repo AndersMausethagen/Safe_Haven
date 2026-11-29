@@ -367,7 +367,7 @@ public sealed class DroppedItem : MonoBehaviour, ISaveable, IInteractionName, II
     {
         Saved saved = JsonUtility.FromJson<Saved>(state);
         unclaimed = saved.unclaimed ? (ArrivalCause)saved.cause : (ArrivalCause?)null;
-        var content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
+        var content = ContentDatabase.Current;
         if (saved.slots != null && content != null)
         {
             Held.Clear();

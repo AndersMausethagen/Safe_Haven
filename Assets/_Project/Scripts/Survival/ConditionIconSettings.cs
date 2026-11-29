@@ -34,7 +34,7 @@ public sealed class ConditionIconSettings : GameSettings<ConditionIconSettings>
 
         if (content == null)
         {
-            content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
+            content = ContentDatabase.Current;
         }
 
         ItemDefinition item = content != null ? content.FindItem(id) : null;

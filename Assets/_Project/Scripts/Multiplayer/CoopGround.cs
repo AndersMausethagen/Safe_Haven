@@ -22,7 +22,7 @@ public sealed class CoopGround : ICoopPart
     public void Begin(CoopLink session)
     {
         link = session;
-        content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
+        content = ContentDatabase.Current;
         link.On(GroundLeftMessage, OnGroundLeft);
         PlayerSkills.GroundLeft += OnGroundLeftHere;
     }

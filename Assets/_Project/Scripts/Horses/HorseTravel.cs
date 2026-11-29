@@ -286,7 +286,7 @@ public sealed class HorseTravel : MonoBehaviour
             yield break;
         }
 
-        var content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
+        var content = ContentDatabase.Current;
         SaveableEntity prefab = content != null ? content.FindPrefab(carried.PrefabId) : null;
         if (prefab == null)
         {

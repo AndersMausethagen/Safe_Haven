@@ -47,7 +47,7 @@ public sealed class CreaturePuppets : IRaidCreatureSource
     public void Begin(CoopLink session)
     {
         link = session;
-        content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
+        content = ContentDatabase.Current;
         HandBack(quiet: true);
         MonsterAI.RemoteClock = () => link != null ? link.Now : 0.0;
         link.On(CoopCreatures.SpawnMessage, OnSpawn);

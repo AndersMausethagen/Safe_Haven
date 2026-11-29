@@ -375,7 +375,7 @@ public sealed class Transport : MonoBehaviour, ISaveable, ICargoHold, ISharedSta
         Saved saved = JsonUtility.FromJson<Saved>(state);
         ownerId = saved.owner ?? "";
         arriving = saved.arriving;
-        var content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
+        var content = ContentDatabase.Current;
         if (saved.slots != null && content != null)
         {
             Cargo.Clear();

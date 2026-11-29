@@ -14,6 +14,18 @@ public sealed class ContentDatabase : ScriptableObject, IContentLookup, IContent
     /// <summary>The name systems load it by, from a Resources folder.</summary>
     public const string ResourceName = "ContentDatabase";
 
+    private static ContentDatabase loaded;
+
+    /// <summary>
+    /// The game's database, loaded once and kept. In a built game every Resources.Load of it cost ~38 ms (the Editor: next to
+    /// nothing), and the station windows asked for it several times a refresh: half a second a frame at the Workshop's Upgrade tab
+    /// (the user, 2026-11-29; measured with the profiler on the dev build). Game code asks here, never Resources.Load.
+    /// </summary>
+    public static ContentDatabase Current => loaded != null ? loaded : loaded = Resources.Load<ContentDatabase>(ResourceName);
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ForgetLoaded() => loaded = null;
+
     [Tooltip("Every item in the game. Filled in automatically in the Editor.")]
     [SerializeField] private List<ItemDefinition> items = new List<ItemDefinition>();
     [SerializeField] private ResourceCatalog resourceCatalog;

@@ -343,7 +343,7 @@ public static class HavenVisit
 
             if (ownHaven == null)
             {
-                var content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
+                var content = ContentDatabase.Current;
                 ownHaven = SaveMapper.SettlementFrom(home.settlement ?? new SettlementSaveData(), content);
             }
 

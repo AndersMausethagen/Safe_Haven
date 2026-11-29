@@ -17,7 +17,7 @@ public static class BuildingModules
     /// <summary>The most luck (a chance of one more) a station gets from its modules and extensions together.</summary>
     public const float MostLuck = 0.15f;
 
-    private static ContentDatabase Content => Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
+    private static ContentDatabase Content => ContentDatabase.Current;
 
     /// <summary>Every module in the game.</summary>
     public static IReadOnlyList<BuildingModuleDefinition> All => Content != null ? Content.Modules : (IReadOnlyList<BuildingModuleDefinition>)System.Array.Empty<BuildingModuleDefinition>();

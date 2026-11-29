@@ -110,7 +110,7 @@ public static class RecipeVariants
         }
 
         var map = new Dictionary<RecipeDefinition, List<RecipeDefinition>>();
-        ContentDatabase content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
+        ContentDatabase content = ContentDatabase.Current;
         foreach (RecipeDefinition recipe in content != null ? content.Recipes : (IReadOnlyList<RecipeDefinition>)System.Array.Empty<RecipeDefinition>())
         {
             if (recipe == null || recipe.Replaces == null)

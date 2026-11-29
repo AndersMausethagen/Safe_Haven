@@ -44,7 +44,7 @@ public sealed class HavenShare : ICoopPart, IDisposable
     public void Begin(CoopLink session)
     {
         link = session;
-        content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
+        content = ContentDatabase.Current;
         sync.Reset();
         worldPieces.Reset();
         if (link.IsHost)
@@ -347,7 +347,7 @@ public sealed class HavenShare : ICoopPart, IDisposable
         }
 
         homeAfterRaid = false;
-        HavenVisit.End(content != null ? content : Resources.Load<ContentDatabase>(ContentDatabase.ResourceName), travel);
+        HavenVisit.End(content != null ? content : ContentDatabase.Current, travel);
     }
 
     /// <summary>A scene with a player in it: back from the raid a session ended during, now home. True when it left for home.</summary>
@@ -359,7 +359,7 @@ public sealed class HavenShare : ICoopPart, IDisposable
         }
 
         homeAfterRaid = false;
-        HavenVisit.End(content != null ? content : Resources.Load<ContentDatabase>(ContentDatabase.ResourceName));
+        HavenVisit.End(content != null ? content : ContentDatabase.Current);
         return true;
     }
 

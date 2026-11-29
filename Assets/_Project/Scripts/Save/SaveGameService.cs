@@ -412,7 +412,7 @@ public static class SaveGameService
             return;
         }
 
-        var content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
+        var content = ContentDatabase.Current;
         if (!string.IsNullOrEmpty(arriving.horse))
         {
             HorseTravel.ComeHome(arriving.horse, arriving.horseState, arriving.horseHealth);

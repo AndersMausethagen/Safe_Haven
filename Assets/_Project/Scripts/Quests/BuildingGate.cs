@@ -106,7 +106,7 @@ public static class BuildingGate
         }
 
         var map = new Dictionary<BuildingDefinition, List<QuestDefinition>>();
-        ContentDatabase content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
+        ContentDatabase content = ContentDatabase.Current;
         foreach (QuestDefinition quest in content != null ? content.Quests : (IReadOnlyList<QuestDefinition>)System.Array.Empty<QuestDefinition>())
         {
             if (quest == null)

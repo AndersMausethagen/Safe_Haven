@@ -168,7 +168,7 @@ public sealed partial class CharacterWindow : MonoBehaviour, IItemSlotHandler
         {
             emptyShapes = new Dictionary<GearSlot, Sprite>();
             var lowest = new Dictionary<GearSlot, int>();
-            ContentDatabase content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
+            ContentDatabase content = ContentDatabase.Current;
             foreach (ItemDefinition item in content != null ? content.Items : (IReadOnlyList<ItemDefinition>)System.Array.Empty<ItemDefinition>())
             {
                 if (item == null || item.Icon == null)

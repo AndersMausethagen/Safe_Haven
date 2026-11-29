@@ -114,7 +114,7 @@ public sealed class TradeWindow : MonoBehaviour
     }
 
     private static TradeSettings Settings => TradeSettings.Current;
-    private static ContentDatabase Content => Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
+    private static ContentDatabase Content => ContentDatabase.Current;
     private static TradeState State => GameSession.Home.Trade;
 
     private void Open(TraderDefinition with, GameObject who, Transform at)

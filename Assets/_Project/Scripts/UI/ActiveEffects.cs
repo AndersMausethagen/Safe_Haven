@@ -33,7 +33,7 @@ public static class ActiveEffects
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetForNewPlaySession() => content = null;
 
-    private static IContentLookup Content() => content != null ? content : content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
+    private static IContentLookup Content() => content != null ? content : content = ContentDatabase.Current;
 
     /// <summary>What is at work on <paramref name="player"/> now, harmful things first.</summary>
     public static List<ActiveEffect> On(Player player)

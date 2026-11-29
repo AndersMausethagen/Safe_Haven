@@ -226,7 +226,7 @@ public static class Cheats
 
         Give(horse.Lasso, 1, false);
         Give(horse.Barley, 8, false);
-        var content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
+        var content = ContentDatabase.Current;
         Give(content != null ? content.FindItem("hide_saddle") : null, 1, false);
         return Did("Horse kit", "A lasso, 8 barley and a hide saddle.");
     }
@@ -275,7 +275,7 @@ public static class Cheats
     /// <summary>A stack of every material of a tier, to the stash, for testing what a tier builds and makes.</summary>
     public static string GiveMaterials(int tier, int amount)
     {
-        var content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
+        var content = ContentDatabase.Current;
         int kinds = 0;
         int shortOf = 0;
         foreach (ItemDefinition item in content.Items)
@@ -339,7 +339,7 @@ public static class Cheats
     public static string LearnAllSkills()
     {
         Player player = Player.Current;
-        var content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
+        var content = ContentDatabase.Current;
         if (player == null || player.Skills == null || content == null)
         {
             return NoPlayer;

@@ -196,7 +196,7 @@ public static class Homecoming
         }
 
         // Within reach: a target everything home now covers (WantedAtHome's targets with nothing wanted).
-        List<WantedAtHome.Target> targets = WantedAtHome.Targets(home, GameSession.Progress, Resources.Load<ContentDatabase>(ContentDatabase.ResourceName));
+        List<WantedAtHome.Target> targets = WantedAtHome.Targets(home, GameSession.Progress, ContentDatabase.Current);
         MaterialPool pool = MaterialPool.For(player.gameObject);
         foreach (WantedAtHome.Target target in targets)
         {

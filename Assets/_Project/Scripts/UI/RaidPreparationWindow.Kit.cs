@@ -602,7 +602,7 @@ public sealed partial class RaidPreparationWindow
             return;
         }
 
-        ContentDatabase content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
+        ContentDatabase content = ContentDatabase.Current;
         ItemContainer stash = Place.StashUsable && GameSession.Stash != null ? GameSession.Stash.Items : null;
         List<string> missing = Loadouts.Wear(saved, equipment.Gear, inventory != null ? inventory.Container : null, stash, skills.Loadout,
             skills.KnownSkills, id => content != null ? content.FindItem(id) : null);

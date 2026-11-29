@@ -445,7 +445,7 @@ public static class JournalContent
             return "\n\n<b>Biggest catches</b>\nNone yet. Every fish is measured as it comes out of the water.";
         }
 
-        var content = UnityEngine.Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
+        var content = ContentDatabase.Current;
         var lines = new StringBuilder("\n\n<b>Biggest catches</b>");
         foreach (KeyValuePair<string, float> record in biggest.OrderByDescending(pair => pair.Value))
         {

@@ -154,7 +154,7 @@ public sealed class HomeLifeSettings : GameSettings<HomeLifeSettings>
         get
         {
             var all = new List<Liking>();
-            ContentDatabase content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
+            ContentDatabase content = ContentDatabase.Current;
             if (content != null)
             {
                 foreach (ResidentDefinition resident in content.Residents)

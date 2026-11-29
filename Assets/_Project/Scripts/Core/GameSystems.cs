@@ -52,7 +52,7 @@ public sealed class GameSystems : MonoBehaviour
             Debug.LogWarning($"No '{AudioSettingsDefinition.ResourceName}' asset in a Resources folder, so the game has no music or sound effects.");
         }
 
-        var content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
+        var content = ContentDatabase.Current;
         if (content != null)
         {
             Add<QuestManager>(quests => quests.Initialise(content));

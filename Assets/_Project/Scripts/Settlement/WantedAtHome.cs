@@ -234,7 +234,7 @@ public static class WantedAtHome
             return new List<Want>();
         }
 
-        return Compute(Targets(GameSession.Home, GameSession.Progress, Resources.Load<ContentDatabase>(ContentDatabase.ResourceName)), Home(player));
+        return Compute(Targets(GameSession.Home, GameSession.Progress, ContentDatabase.Current), Home(player));
     }
 
     /// <summary>
@@ -250,7 +250,7 @@ public static class WantedAtHome
         }
 
         MaterialPool home = Home(player);
-        foreach (Target target in Targets(GameSession.Home, GameSession.Progress, Resources.Load<ContentDatabase>(ContentDatabase.ResourceName)))
+        foreach (Target target in Targets(GameSession.Home, GameSession.Progress, ContentDatabase.Current))
         {
             // Whole now and not before this haul: a level already whole isn't said again every raid (review 2026-11-28).
             if (Brought(target, items, resources) && Compute(new[] { target }, home).Count == 0 && ShortWithout(target, home, items, resources))

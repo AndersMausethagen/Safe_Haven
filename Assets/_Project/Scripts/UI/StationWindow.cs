@@ -656,7 +656,7 @@ public sealed class StationWindow : MonoBehaviour
     // Whether any resident in the game has a job here, so the window doesn't suggest a worker where none can come.
     private static bool HasAJob(CraftingStation source)
     {
-        var database = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
+        var database = ContentDatabase.Current;
         if (database == null || !source.TryGetComponent(out BuildingObject building) || building.Definition == null)
         {
             return false;

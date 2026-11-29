@@ -45,7 +45,7 @@ public sealed class RandomResourceNode : MonoBehaviour
 
     private void Start()
     {
-        var content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
+        var content = ContentDatabase.Current;
         IReadOnlyList<GatheringNodeDefinition> pool = only.Count > 0 ? only : content != null ? content.GatheringNodes : null;
         Collect(pool, kind, tiers, candidates, only.Count > 0, Seasons.Today);
         if (candidates.Count == 0)

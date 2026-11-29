@@ -199,6 +199,23 @@ public sealed class ConventionTests
         CollectionAssert.IsEmpty(raw, "these hand out a -1 placeholder as a number: give a nullable (float? Own...) or the resolved value");
     }
 
+    // The 2026-11-29 build: each Resources.Load of the content database cost ~38 ms in the player (not in the Editor), and the station
+    // windows' refreshes asked for it several times: half a second a frame. ContentDatabase.Current loads it once.
+    [Test]
+    public void TheContentDatabase_IsReachedThroughCurrent()
+    {
+        var offenders = new List<string>();
+        foreach ((string path, string source) in RuntimeScripts())
+        {
+            if (!path.EndsWith("/ContentDatabase.cs") && Regex.IsMatch(source, @"Resources\.Load(?:<ContentDatabase>|\s*\(\s*ContentDatabase\.ResourceName)"))
+            {
+                offenders.Add(path);
+            }
+        }
+
+        CollectionAssert.IsEmpty(offenders, "load the content database through ContentDatabase.Current, not Resources.Load (slow in a build)");
+    }
+
     // Guard 7 of Docs/BugPatterns.md: a player's blow from the shadows (a sure critical, Ambush Damage) is worked out in PlayerBlows for
     // every way it lands, so no path forgets one (thrown weapons had neither; the takedown estimate left out Ambush Damage).
     [Test]

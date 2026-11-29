@@ -853,10 +853,10 @@ public sealed class Construction : MonoBehaviour, ISaveable, ISharedState, IStat
         Paid = parts[3] == "1";
         IsPlan = parts[3] == "2";
         fitted.Clear();
-        fitting = parts.Length >= 6 && !string.IsNullOrEmpty(parts[5]) ? Resources.Load<ContentDatabase>(ContentDatabase.ResourceName)?.FindModule(parts[5]) : null;
+        fitting = parts.Length >= 6 && !string.IsNullOrEmpty(parts[5]) && ContentDatabase.Current != null ? ContentDatabase.Current.FindModule(parts[5]) : null;
         if (parts.Length >= 5 && !string.IsNullOrEmpty(parts[4]))
         {
-            ContentDatabase content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
+            ContentDatabase content = ContentDatabase.Current;
             foreach (string id in parts[4].Split('|'))
             {
                 BuildingModuleDefinition module = content != null ? content.FindModule(id) : null;

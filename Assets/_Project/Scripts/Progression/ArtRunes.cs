@@ -26,7 +26,7 @@ public static class ArtRunes
 
         if (content == null)
         {
-            content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
+            content = ContentDatabase.Current;
         }
 
         ItemDefinition rune = content != null ? content.FindItem(id) : null;

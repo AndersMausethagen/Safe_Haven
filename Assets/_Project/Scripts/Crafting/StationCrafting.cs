@@ -265,7 +265,7 @@ public static class StationCrafting
 
     private static ContentDatabase content;
 
-    private static IContentLookup Content() => content != null ? content : content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
+    private static IContentLookup Content() => content != null ? content : content = ContentDatabase.Current;
 
     /// <summary>Whether <paramref name="queue"/>'s last craft can be cancelled by this player: theirs (the Haven's own at home, their own
     /// in a friend's Haven) and not started.</summary>

@@ -227,7 +227,7 @@ public static class HavenDecisions
 
         var resources = new List<ResourceAmount>();
         var items = new List<ItemAmount>();
-        ReadPaid(paid, Resources.Load<ContentDatabase>(ContentDatabase.ResourceName), resources, items);
+        ReadPaid(paid, ContentDatabase.Current, resources, items);
         MaterialPool.For(player.gameObject).GiveBack(resources, items, player.transform);
     }
 }

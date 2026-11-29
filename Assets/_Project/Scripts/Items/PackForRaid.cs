@@ -130,7 +130,7 @@ public static class PackForRaid
         }
 
         var shortfall = new List<string>();
-        int moved = Fill(kit, inventory.Container, GameSession.Stash.Items, Resources.Load<ContentDatabase>(ContentDatabase.ResourceName), inventory.Quick, shortfall);
+        int moved = Fill(kit, inventory.Container, GameSession.Stash.Items, ContentDatabase.Current, inventory.Quick, shortfall);
         string said = moved > 0 ? $"Packed {moved} as last time." : "Your bag already holds last time's kit.";
         if (shortfall.Count > 0)
         {

@@ -318,7 +318,7 @@ public sealed class CoopHorses : ICoopPart
     {
         link = session;
         current = this;
-        content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
+        content = ContentDatabase.Current;
         Clear();
         link.On(StateMessage, OnState);
         link.On(PosesMessage, OnPoses);

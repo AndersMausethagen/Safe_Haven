@@ -46,7 +46,7 @@ public static class ResidentQuests
             return false;
         }
 
-        ContentDatabase content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
+        ContentDatabase content = ContentDatabase.Current;
         foreach (ResidentDefinition person in content != null ? content.Residents : (IReadOnlyList<ResidentDefinition>)System.Array.Empty<ResidentDefinition>())
         {
             if (FirstQuest(person) == quest)
@@ -166,7 +166,7 @@ public static class ResidentQuests
                 return QuestManager.Current.Quests;
             }
 
-            ContentDatabase content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
+            ContentDatabase content = ContentDatabase.Current;
             return content != null ? content.Quests : (IReadOnlyList<QuestDefinition>)System.Array.Empty<QuestDefinition>();
         }
     }
@@ -190,7 +190,7 @@ public static class ResidentQuests
         if (givenByPeople == null || !Application.isPlaying)
         {
             givenByPeople = new HashSet<QuestDefinition>();
-            ContentDatabase content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
+            ContentDatabase content = ContentDatabase.Current;
             foreach (ResidentDefinition person in content != null ? content.Residents : (IReadOnlyList<ResidentDefinition>)System.Array.Empty<ResidentDefinition>())
             {
                 foreach (QuestOffer offer in person != null && person.QuestLine != null ? person.QuestLine : (IReadOnlyList<QuestOffer>)System.Array.Empty<QuestOffer>())

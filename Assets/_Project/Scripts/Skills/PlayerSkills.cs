@@ -245,7 +245,7 @@ public sealed class PlayerSkills : MonoBehaviour, IPlayerActivity
             return equipment.MainHand.Item.Tier;
         }
 
-        var content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
+        var content = ContentDatabase.Current;
         if (content != null)
         {
             foreach (ItemDefinition item in content.Items)

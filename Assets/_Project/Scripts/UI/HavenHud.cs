@@ -187,7 +187,7 @@ public sealed class HavenHud : MonoBehaviour
     // The Small Chest's painting (its build-menu icon); none if it can't be found.
     private static Sprite ChestPicture()
     {
-        ContentDatabase content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
+        ContentDatabase content = ContentDatabase.Current;
         foreach (BuildingDefinition building in content != null ? content.Buildings : (IReadOnlyList<BuildingDefinition>)System.Array.Empty<BuildingDefinition>())
         {
             if (building != null && building.name == "SmallChest")

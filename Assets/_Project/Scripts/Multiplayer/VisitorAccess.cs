@@ -477,5 +477,5 @@ public sealed class VisitorAccess : ICoopPart
 
     private static ContentDatabase content;
 
-    private static IContentLookup Content() => content != null ? content : content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
+    private static IContentLookup Content() => content != null ? content : content = ContentDatabase.Current;
 }

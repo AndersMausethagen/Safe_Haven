@@ -270,7 +270,7 @@ public sealed class HavenWindow : MonoBehaviour
         // Every list is read, not only the one shown: the tabs say which of them wants the player.
         List<HavenShelf> stores = HavenStores.Read();
         List<HavenShelf> buildings = HavenBuildings.Read(user != null ? user.GetComponent<PlayerCrafting>() : null, user != null ? MaterialPool.For(user) : null,
-            Resources.Load<ContentDatabase>(ContentDatabase.ResourceName), user != null ? user.GetComponent<BuildPlacer>() : null);
+            ContentDatabase.Current, user != null ? user.GetComponent<BuildPlacer>() : null);
         List<HavenShelf> residents = HavenPeople.Read();
         List<HavenShelf> lands = HavenLands.Read();
         DrawTabs(buildings, residents, lands);

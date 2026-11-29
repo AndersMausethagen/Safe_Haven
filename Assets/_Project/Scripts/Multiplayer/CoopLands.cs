@@ -90,7 +90,7 @@ public sealed class CoopLands : ICoopPart
     private void OnHelp(ulong sender, FastBufferReader reader)
     {
         ReadHelp(reader, out HavenHelpKind kind, out string id, out float share, out float most, out int run);
-        HavenHelp.FromFriend(kind, id, share, most, run, NetworkPlayerAvatar.NameOf(sender), UnityEngine.Resources.Load<ContentDatabase>(ContentDatabase.ResourceName));
+        HavenHelp.FromFriend(kind, id, share, most, run, NetworkPlayerAvatar.NameOf(sender), ContentDatabase.Current);
     }
 
     /// <summary>The help message: what, who (a resident's id), the share and most a breach loses, and the run.</summary>

@@ -1525,7 +1525,7 @@ public sealed class Horse : MonoBehaviour, ISaveable, ICargoHold, IStatusImmunit
         rodeMetres = saved.rodeMetres;
         hurtRidden = saved.hurtRidden;
         SetStabled(saved.stabledIn);
-        var content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
+        var content = ContentDatabase.Current;
         ItemDefinition Find(string id) => string.IsNullOrEmpty(id) || content == null ? null : content.FindItem(id);
         WearSaddle(Find(saved.saddle));
         WearArmour(Find(saved.armour));

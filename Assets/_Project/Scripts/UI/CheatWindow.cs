@@ -365,7 +365,7 @@ public sealed class CheatWindow : MonoBehaviour
         scroll.content = itemContent;
         scroll.viewport = list;
 
-        var content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
+        var content = ContentDatabase.Current;
         var items = new List<ItemDefinition>(content.Items);
         items.RemoveAll(item => item == null);
         items.Sort((a, b) => a.Tier != b.Tier ? a.Tier.CompareTo(b.Tier) : string.CompareOrdinal(a.DisplayName, b.DisplayName));

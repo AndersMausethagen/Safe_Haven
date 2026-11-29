@@ -123,7 +123,7 @@ public sealed class BuildingModuleDefinition : ScriptableObject
         }
 
         // What it opens at the station: a thriftier way to make something, or something new (RecipeDefinition › Needs Module).
-        ContentDatabase content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
+        ContentDatabase content = ContentDatabase.Current;
         foreach (RecipeDefinition recipe in content != null ? content.Recipes : (IReadOnlyList<RecipeDefinition>)System.Array.Empty<RecipeDefinition>())
         {
             if (recipe == null || recipe.NeedsModule != this)

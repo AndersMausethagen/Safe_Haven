@@ -53,7 +53,7 @@ public sealed class PlayerPersistence : MonoBehaviour
     {
         if (pendingCrafts != null)
         {
-            HandCraftQueue.For(gameObject).Restore(pendingCrafts, Resources.Load<ContentDatabase>(ContentDatabase.ResourceName));
+            HandCraftQueue.For(gameObject).Restore(pendingCrafts, ContentDatabase.Current);
             pendingCrafts = null;
         }
     }

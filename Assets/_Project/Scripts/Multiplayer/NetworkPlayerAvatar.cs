@@ -607,7 +607,7 @@ public sealed class NetworkPlayerAvatar : NetworkBehaviour
 
     private static ContentDatabase content;
 
-    private static IContentLookup Content() => content != null ? content : content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
+    private static IContentLookup Content() => content != null ? content : content = ContentDatabase.Current;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetForNewPlaySession()

@@ -177,7 +177,7 @@ public sealed class RaidsTogether : ICoopPart, IDisposable
     {
         RaidInvite invite = openRaid;
         float elapsed = invite != null ? Time.unscaledTime - openRaidSince : 0f;
-        var content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
+        var content = ContentDatabase.Current;
         if (RaidLauncher.TryFollow(invite, raid, player, content, elapsed, out string problem))
         {
             followed?.Invoke();

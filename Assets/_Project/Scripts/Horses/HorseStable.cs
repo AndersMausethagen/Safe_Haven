@@ -433,7 +433,7 @@ public sealed class HorseStable : MonoBehaviour, ISaveable, ICargoHold
     public void RestoreState(string state)
     {
         Saved saved = JsonUtility.FromJson<Saved>(state);
-        var content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
+        var content = ContentDatabase.Current;
         trough.Clear();
         if (saved != null && saved.trough != null && content != null)
         {

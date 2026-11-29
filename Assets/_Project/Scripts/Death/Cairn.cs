@@ -270,7 +270,7 @@ public sealed class Cairn : MonoBehaviour, ISaveable, IInteractionName, IInterac
     public void RestoreState(string state)
     {
         Saved saved = JsonUtility.FromJson<Saved>(state);
-        var content = UnityEngine.Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
+        var content = ContentDatabase.Current;
         held.Clear();
         if (saved.slots != null && content != null)
         {

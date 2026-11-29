@@ -693,7 +693,7 @@ public sealed class CreatureHost
 
         if (content == null)
         {
-            content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
+            content = ContentDatabase.Current;
         }
 
         SaveableEntity prefab = content != null ? content.FindPrefab(prefabId) : null;

@@ -29,7 +29,7 @@ public static class SkillSources
     public static List<SkillDefinition> All()
     {
         var all = new List<SkillDefinition>();
-        ContentDatabase content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
+        ContentDatabase content = ContentDatabase.Current;
         if (content == null)
         {
             return all;
@@ -49,7 +49,7 @@ public static class SkillSources
     private static Dictionary<SkillDefinition, string> Build(PlayerSkillSettings settings)
     {
         var found = new Dictionary<SkillDefinition, string>();
-        ContentDatabase content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
+        ContentDatabase content = ContentDatabase.Current;
         if (settings != null)
         {
             foreach (SkillDefinition skill in settings.StartingSkills)
