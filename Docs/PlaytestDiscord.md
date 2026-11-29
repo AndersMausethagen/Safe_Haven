@@ -45,7 +45,8 @@ Playtest builds are a few gigabytes, far over Discord's attachment limit. Option
    `butler`, itch's command-line tool: it sends only what changed, and testers using the itch app get updates automatically.
    - **[tool]** A `PublishBuild.ps1` after `BuildWindows.ps1` could:
      1. `butler push` the build to the page's Windows channel;
-     2. post in `#builds` through a webhook: version, commit list since the last build, what to test.
+     2. post in `#builds` through a webhook: version, what to test, and the build's patch notes for testers
+        (`Docs/PatchNotes/<date>.md`: a short summary first, details below; split over several messages when long).
 2. **A shared drive link** (Google Drive or OneDrive): no setup, but manual, slow downloads, and no updates.
 3. **Steam Playtest** (later): needs the game's own Steam app (the Steam Direct fee). The co-op code still uses the test app 480.
    It's the natural step once there is a store page.

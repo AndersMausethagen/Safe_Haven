@@ -4,8 +4,10 @@ Publishes the Windows build to itch.io with butler and announces it in the playt
 .DESCRIPTION
 1. butler push Build/Windows to the itch project's "windows" channel. Only what changed is uploaded, and testers using the itch app
    update by themselves. The "BackUpThisFolder" debug folder stays out.
-2. Posts in #builds through the webhook: the version, the download page, and what changed since the last published build (the commits'
-   first sentences).
+2. Posts in #builds through the webhook: the version, the download page, and the build's patch notes for testers: a short summary
+   at the top, details below (the user, 2026-11-29: the commits' first sentences told a tester nothing). The notes are a Markdown file,
+   by default Docs/PatchNotes/<today>.md; a long one goes out as several messages (Discord holds 2,000 characters each). Without a
+   notes file it refuses, unless -CommitList asks for the old list of commit sentences.
 
 Reads AgentScripts/discord.local.json (kept out of git):
     "builds"    the #builds webhook (made by Tools/Discord/setup_server.py)
@@ -19,6 +21,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File AgentScripts/PublishBuild.ps
 #>
 param(
     [string]$Note = '',
+    [string]$NotesFile = '',
+    [switch]$CommitList,
     [switch]$NoPost,
     [string]$Project = 'D:/Safe Haven/Safe Haven'
 )
@@ -33,6 +37,11 @@ foreach ($key in 'itch', 'itch_page') {
 $butler = (Get-Command butler -ErrorAction SilentlyContinue).Source
 if (-not $butler) { $butler = Join-Path $env:LOCALAPPDATA 'butler/butler.exe' }
 if (-not (Test-Path $butler)) { throw 'butler is not installed (see Docs/PlaytestDiscord.md).' }
+
+if (-not $NotesFile) { $NotesFile = Join-Path $Project "Docs/PatchNotes/$(Get-Date -Format 'yyyy-MM-dd').md" }
+if (-not $NoPost -and -not $CommitList -and -not (Test-Path $NotesFile)) {
+    throw "No patch notes at ${NotesFile}: write them (summary first, details below), or pass -CommitList for the commit sentences."
+}
 
 $build = Join-Path $Project 'Build/Windows'
 if (-not (Test-Path (Join-Path $build 'Safe Haven.exe'))) { throw "No build in ${build}: run BuildWindows.ps1 first." }
@@ -57,22 +66,48 @@ Write-Output "[Publish] butler push $build -> $($config.itch):windows ($version)
 & $butler push $build "$($config.itch):windows" --userversion $version --ignore 'Safe Haven_BackUpThisFolder_ButDontShipItWithYourGame'
 if ($LASTEXITCODE -ne 0) { throw "butler push failed ($LASTEXITCODE)." }
 
-# What changed: each commit's first sentence, newest first, as much as a Discord message holds.
-$lines = foreach ($subject in $subjects) {
-    $first = ($subject -split '(?<=[.:;])\s')[0]
-    if ($first.Length -gt 160) { $first = $first.Substring(0, 157) + '...' }
-    "- $first"
-}
-$changes = ($lines -join "`n")
-if ($changes.Length -gt 1300) { $changes = $changes.Substring(0, 1300) + "`n- ...and more" }
 $message = "**New build: $version**`nDownload: $($config.itch_page) (the itch app updates it by itself)`n"
 if ($Note) { $message += "`n**What to test:** $Note`n" }
-if ($changes) { $message += "`n**What changed**`n$changes" }
+if (Test-Path $NotesFile) {
+    $message += "`n" + (Get-Content $NotesFile -Raw -Encoding UTF8).Trim()
+}
+elseif ($CommitList) {
+    # The old list: each commit's first sentence, newest first.
+    $lines = foreach ($subject in $subjects) {
+        $first = ($subject -split '(?<=[.:;])\s')[0]
+        if ($first.Length -gt 160) { $first = $first.Substring(0, 157) + '...' }
+        "- $first"
+    }
+    if ($lines) { $message += "`n**What changed**`n" + ($lines -join "`n") }
+}
 
-if (-not $NoPost -and $config.builds) {
-    $body = @{ content = $message; allowed_mentions = @{ parse = @() } } | ConvertTo-Json -Depth 4
-    Invoke-RestMethod -Uri $config.builds -Method Post -ContentType 'application/json; charset=utf-8' -Body ([System.Text.Encoding]::UTF8.GetBytes($body)) | Out-Null
-    Write-Output '[Publish] Posted in #builds.'
+# Discord holds 2,000 characters a message: cut at line ends (a blank line first, so a section stays whole where it can).
+function Split-Message([string]$text, [int]$most = 1900) {
+    $parts = @()
+    $rest = $text.Replace("`r`n", "`n")
+    while ($rest.Length -gt $most) {
+        $cut = $rest.LastIndexOf("`n`n", $most)
+        if ($cut -lt $most / 2) { $cut = $rest.LastIndexOf("`n", $most) }
+        if ($cut -le 0) { $cut = $most }
+        $parts += $rest.Substring(0, $cut).TrimEnd()
+        $rest = $rest.Substring($cut).TrimStart("`n")
+    }
+    if ($rest.Trim()) { $parts += $rest.TrimEnd() }
+    return $parts
+}
+
+$parts = Split-Message $message
+if ($NoPost -or -not $config.builds) {
+    Write-Output "[Publish] Not posted. The message would be $($parts.Count) part(s):"
+    $parts | ForEach-Object { Write-Output "----- ($($_.Length) chars)"; Write-Output $_ }
+}
+else {
+    foreach ($part in $parts) {
+        $body = @{ content = $part; allowed_mentions = @{ parse = @() } } | ConvertTo-Json -Depth 4
+        Invoke-RestMethod -Uri $config.builds -Method Post -ContentType 'application/json; charset=utf-8' -Body ([System.Text.Encoding]::UTF8.GetBytes($body)) | Out-Null
+        Start-Sleep -Milliseconds 600 # in order, under the webhook's rate limit
+    }
+    Write-Output "[Publish] Posted in #builds ($($parts.Count) message(s))."
 }
 
 $config | Add-Member -NotePropertyName published -NotePropertyValue $commit -Force
