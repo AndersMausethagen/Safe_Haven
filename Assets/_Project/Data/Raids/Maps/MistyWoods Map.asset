@@ -218,6 +218,7 @@ MonoBehaviour:
   terrainMaterial: {fileID: 2100000, guid: 0bea4c7b69e67d34a9210e151e521e4e, type: 2}
   forestLayer: {fileID: 8574412962073106934, guid: c565454ffa18bd1429caa8979dcc7aec, type: 2}
   pathLayer: {fileID: 8574412962073106934, guid: f7c1b94bbb5ffbe4c8e8d1a7e37be29c, type: 2}
+  pathMistThinning: 0.2
   cliffLayer: {fileID: 8574412962073106934, guid: 8fe3afe6c11a95f4e9db5543ba8b7716, type: 2}
   cliffSlope: {x: 30, y: 42}
   litterLayer: {fileID: 8574412962073106934, guid: ac2687241cb9efd47a58dde51927c4de, type: 2}

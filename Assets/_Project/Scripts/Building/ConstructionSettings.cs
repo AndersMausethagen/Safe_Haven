@@ -17,6 +17,8 @@ public sealed class ConstructionSettings : GameSettings<ConstructionSettings>
     [SerializeField] private Color lanternLight = new Color(1f, 0.72f, 0.4f);
     [Tooltip("A ruin (or a building still being raised) shows this much darker.")]
     [SerializeField, Range(0f, 1f)] private float ruinShade = 0.45f;
+    [Tooltip("How much of a broken building still stands above the ground: it sinks and leans like a ruin, nearly gone, until it is mended.")]
+    [SerializeField, Range(0f, 1f)] private float fallenShare = 0.15f;
 
     [Header("Feel")]
     [SerializeField] private SoundDefinition hammerSound;
@@ -37,6 +39,7 @@ public sealed class ConstructionSettings : GameSettings<ConstructionSettings>
     public Material DustMaterial => dustMaterial;
     public Color LanternLight => lanternLight;
     public float RuinShade => ruinShade;
+    public float FallenShare => fallenShare;
     public SoundDefinition HammerSound => hammerSound;
     public SoundDefinition FinishSound => finishSound;
     public float BlowInterval => blowInterval;

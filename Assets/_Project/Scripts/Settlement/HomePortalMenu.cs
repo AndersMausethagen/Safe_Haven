@@ -114,6 +114,12 @@ public sealed class HomePortalMenu
             page.Add(mend);
         }
 
+        MenuAction oneByOne = BuildingRepairs.OneByOneAction(user);
+        if (oneByOne != null)
+        {
+            page.Add(oneByOne);
+        }
+
         page.Add(new MenuAction("How is Safe Haven doing?", $"Rank, renown and what to do next ({GameInput.KeyLabel(GameInput.Haven)})", true, OpenHaven) { Group = "Haven" });
         return page;
     }

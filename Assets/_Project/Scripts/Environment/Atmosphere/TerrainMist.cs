@@ -163,6 +163,51 @@ public sealed class TerrainMist : MonoBehaviour
         active.Remove(this);
     }
 
+    // Where the mist lies thinner: a map of the paths (RaidMap, from its path layer's paint), and by how much there. Owned here.
+    private Texture2D pathMask;
+    private float pathThinning;
+
+    /// <summary>The map of the paths the mist thins over (white on a path), or null.</summary>
+    public Texture2D PathMask => pathMask;
+
+    /// <summary>How much thinner the mist is where the path map is white (0: as anywhere).</summary>
+    public float PathThinning => pathMask != null ? pathThinning : 0f;
+
+    /// <summary>Thins the mist over <paramref name="mask"/>'s white by <paramref name="thinning"/> (a share); takes the texture over.</summary>
+    public void UsePathMask(Texture2D mask, float thinning)
+    {
+        if (pathMask != null && pathMask != mask)
+        {
+            Release(pathMask);
+        }
+
+        pathMask = mask;
+        pathThinning = Mathf.Clamp01(thinning);
+    }
+
+    private void OnDestroy()
+    {
+        Release(pathMask);
+        pathMask = null;
+    }
+
+    private static void Release(Texture2D texture)
+    {
+        if (texture == null)
+        {
+            return;
+        }
+
+        if (Application.isPlaying)
+        {
+            Destroy(texture);
+        }
+        else
+        {
+            DestroyImmediate(texture);
+        }
+    }
+
     public float DistanceSquared(Vector3 point)
     {
         Terrain terrain = Terrain;

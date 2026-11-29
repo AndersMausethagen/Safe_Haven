@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Experimental.Rendering;
 using UnityEngine.Rendering;
@@ -485,9 +485,18 @@ public sealed class AtmosphereFeature : ScriptableRendererFeature
                 int mists = hasGround ? Mathf.Min(MaxMists, mistOrder.Count) : 0;
                 // One terrain's map of where mist always lies (the nearest that has one).
                 int regionIndex = -1;
+                // And one's map of the paths it lies thinner over (a raid's, RaidMap).
+                int pathIndex = -1;
                 for (int i = 0; i < mists; i++)
                 {
                     TerrainMist mist = mistOrder[i];
+                    if (pathIndex < 0 && mist.PathThinning > 0f)
+                    {
+                        pathIndex = i;
+                        material.SetTexture("_TerrainMistPathTex", mist.PathMask);
+                        material.SetFloat("_TerrainMistPathThin", mist.PathThinning);
+                    }
+
                     if (regionIndex < 0 && mist.RegionDensity > 0f)
                     {
                         regionIndex = i;
@@ -513,6 +522,11 @@ public sealed class AtmosphereFeature : ScriptableRendererFeature
 
                 material.SetInt(MistCount, mists);
                 material.SetInt("_TerrainMistRegionIndex", regionIndex);
+                material.SetInt("_TerrainMistPathIndex", pathIndex);
+                if (pathIndex < 0)
+                {
+                    material.SetTexture("_TerrainMistPathTex", Texture2D.blackTexture);
+                }
                 material.SetVectorArray(MistRects, mistRects);
                 material.SetVectorArray(MistShapes, mistShapes);
                 material.SetVectorArray(MistClouds, mistClouds);

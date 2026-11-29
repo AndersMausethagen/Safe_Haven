@@ -149,4 +149,28 @@ public sealed class WardBreachTests
             Object.DestroyImmediate(wall);
         }
     }
+
+    [Test]
+    public void ABrokenBuilding_IsNoLongerSomethingToStrike()
+    {
+        // Worn to its floor a building is broken (nothing the player built is destroyed): creatures kept hitting it at 0 health (the
+        // user, 2026-11-29). Whole, it is a target as before; broken, none.
+        var wall = new GameObject("Broken Wall");
+        try
+        {
+            Damageable health = wall.AddComponent<Damageable>();
+            // Its health as a building's stands and falls (no stats here, so set as they would leave it).
+            var current = typeof(Damageable).GetField("currentHealth", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            health.HealthFloor = 1f;
+            current.SetValue(health, 40f);
+            Assert.IsFalse(health.IsBroken);
+            current.SetValue(health, 1f);
+            Assert.IsTrue(health.IsBroken, "worn to its floor");
+            Assert.IsFalse(new MonsterTargeting().CanTarget(health), "a broken building is let go");
+        }
+        finally
+        {
+            Object.DestroyImmediate(wall);
+        }
+    }
 }

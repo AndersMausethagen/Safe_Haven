@@ -113,9 +113,139 @@ public sealed class HavenListPage
 
     public void ScrollToTop() => scroll.verticalNormalizedPosition = 1f;
 
+    // ----- Finding (the Stores: the user, 2026-11-29, "sort by type, or filter by type ... search for an item") -----
+
+    private const float FilterHeight = 40f;
+    private const float FilterGap = 10f;
+    private TMP_InputField search;
+    private string emptyText = "";
+    private readonly List<(Button button, TMP_Text label, Image underline, string shelf)> shelfTabs = new List<(Button, TMP_Text, Image, string)>();
+    private string shownShelf;
+    private IReadOnlyList<HavenShelf> lastShelves;
+    private string lastSummary;
+
+    /// <summary>
+    /// A search field and a tab for each shelf over the list (All first): only what matches the words, on the shelf chosen, is drawn.
+    /// The tabs are named after the shelves of the first draw.
+    /// </summary>
+    public void EnableFinding()
+    {
+        if (search != null)
+        {
+            return;
+        }
+
+        UIStyle style = UIStyle.Current;
+        RectTransform field = At("Search", root, Margin, ListTop, 240f, FilterHeight);
+        field.gameObject.AddComponent<Image>();
+        field.gameObject.AddComponent<UIRole>().Set(UIRole.Kind.Slot);
+        RectTransform area = Stretch("Text Area", field);
+        area.offsetMin = new Vector2(12f, 4f);
+        area.offsetMax = new Vector2(-12f, -4f);
+        area.gameObject.AddComponent<RectMask2D>();
+        TMP_Text text = Label("Text", area, 0f, 0f, 216f, 32f, 18f, style.Text);
+        TMP_Text hint = Label("Hint", area, 0f, 0f, 216f, 32f, 18f, style.Muted);
+        foreach (TMP_Text part in new[] { text, hint })
+        {
+            var rect = (RectTransform)part.transform;
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
+            part.alignment = TextAlignmentOptions.MidlineLeft;
+        }
+
+        hint.text = "Find…";
+        search = field.gameObject.AddComponent<TMP_InputField>();
+        search.textViewport = area;
+        search.textComponent = text;
+        search.placeholder = hint;
+        search.lineType = TMP_InputField.LineType.SingleLine;
+        search.onValueChanged.AddListener(_ => Redraw());
+        KitSearchGuard.On(search);
+
+        // The list moves down under the finding row.
+        RectTransform list = (RectTransform)scroll.transform;
+        list.anchoredPosition += Vector2.down * (FilterHeight + FilterGap);
+        list.sizeDelta -= new Vector2(0f, FilterHeight + FilterGap);
+    }
+
+    private void BuildShelfTabs(IReadOnlyList<HavenShelf> shelves)
+    {
+        if (search == null || shelfTabs.Count > 0)
+        {
+            return;
+        }
+
+        UIStyle style = UIStyle.Current;
+        var names = new List<string> { null };
+        foreach (HavenShelf shelf in shelves)
+        {
+            names.Add(shelf.Title);
+        }
+
+        float x = Margin + 240f + 12f;
+        float width = Mathf.Max(64f, (listWidth - 252f - (names.Count - 1) * 6f) / names.Count);
+        foreach (string name in names)
+        {
+            string shelf = name;
+            Button tab = AddTab("Shelf " + (name ?? "All"), root, x, ListTop + 2f, width, FilterHeight - 4f, style, out TMP_Text label, out Image underline);
+            label.text = name ?? "All";
+            label.enableAutoSizing = true;
+            label.fontSizeMin = 11f;
+            label.fontSizeMax = 16f;
+            tab.onClick.AddListener(() =>
+            {
+                shownShelf = shelf;
+                Redraw();
+                ScrollToTop();
+            });
+            shelfTabs.Add((tab, label, underline, shelf));
+            x += width + 6f;
+        }
+    }
+
+    private void Redraw()
+    {
+        if (lastShelves != null)
+        {
+            Draw(lastShelves, lastSummary);
+        }
+    }
+
+    // What the finding row lets through: the shelf chosen, and entries whose name holds every word typed.
+    private bool Shows(HavenShelf shelf) => search == null || shownShelf == null || shelf.Title == shownShelf;
+
+    private bool Shows(HavenEntry entry)
+    {
+        string words = search != null ? search.text.Trim() : "";
+        if (words.Length == 0)
+        {
+            return true;
+        }
+
+        foreach (string word in words.Split(' '))
+        {
+            if (word.Length > 0 && (entry.Name == null || entry.Name.IndexOf(word, StringComparison.OrdinalIgnoreCase) < 0))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     /// <summary>Draws the shelves, keeping the chosen entry when it is still there and otherwise choosing the first.</summary>
     public void Draw(IReadOnlyList<HavenShelf> shelves, string summary)
     {
+        lastShelves = shelves;
+        lastSummary = summary;
+        BuildShelfTabs(shelves);
+        foreach ((Button _, TMP_Text label, Image underline, string shelf) in shelfTabs)
+        {
+            underline.enabled = shelf == shownShelf;
+            label.color = shelf == shownShelf ? UIStyle.Current.Accent : UIStyle.Current.Muted;
+        }
+
         note.text = summary;
         UIStyle style = UIStyle.Current;
         float rowWidth = (listWidth - ColumnGap * (columns - 1)) / columns;
@@ -124,9 +254,22 @@ public sealed class HavenListPage
         int usedHeadings = 0;
         HavenEntry first = null;
         selectedEntry = null;
+        var shown = new List<HavenEntry>();
         foreach (HavenShelf shelf in shelves)
         {
-            if (shelf.Entries.Count == 0)
+            shown.Clear();
+            if (Shows(shelf))
+            {
+                foreach (HavenEntry candidate in shelf.Entries)
+                {
+                    if (Shows(candidate))
+                    {
+                        shown.Add(candidate);
+                    }
+                }
+            }
+
+            if (shown.Count == 0)
             {
                 continue;
             }
@@ -134,12 +277,12 @@ public sealed class HavenListPage
             TMP_Text heading = HeadingAt(usedHeadings++, style);
             heading.gameObject.SetActive(true);
             heading.rectTransform.anchoredPosition = new Vector2(0f, -y);
-            heading.text = $"{shelf.Title.ToUpperInvariant()}  <color={UIStyle.Hex(style.Muted)}>{shelf.Entries.Count}</color>";
+            heading.text = $"{shelf.Title.ToUpperInvariant()}  <color={UIStyle.Hex(style.Muted)}>{shown.Count}</color>";
             y += HeadingHeight;
 
-            for (int i = 0; i < shelf.Entries.Count; i++)
+            for (int i = 0; i < shown.Count; i++)
             {
-                HavenEntry entry = shelf.Entries[i];
+                HavenEntry entry = shown[i];
                 first ??= entry;
                 if (entry.Key != null && Equals(entry.Key, selectedKey))
                 {
@@ -153,7 +296,7 @@ public sealed class HavenListPage
                 DrawRow(row, entry, rowWidth, style);
             }
 
-            y += Mathf.CeilToInt(shelf.Entries.Count / (float)columns) * (RowHeight + RowGap) + ShelfGap;
+            y += Mathf.CeilToInt(shown.Count / (float)columns) * (RowHeight + RowGap) + ShelfGap;
         }
 
         for (int i = usedRows; i < rows.Count; i++)
@@ -169,6 +312,8 @@ public sealed class HavenListPage
 
         content.sizeDelta = new Vector2(listWidth, y);
         emptyNote.gameObject.SetActive(usedRows == 0);
+        bool finding = search != null && (shownShelf != null || search.text.Trim().Length > 0);
+        emptyNote.text = finding ? "Nothing here matches. Clear the words or choose All." : emptyText;
         selectedEntry ??= first;
         selectedKey = selectedEntry?.Key;
         foreach (Row row in rows)
@@ -437,6 +582,7 @@ public sealed class HavenListPage
         scroll.viewport = area;
         emptyNote = Paragraph("Empty", area, 0f, 10f, listWidth, 120f, 19f, style.Muted);
         emptyNote.text = emptyText;
+        this.emptyText = emptyText;
     }
 
     private void BuildDetail(UIStyle style, float x)

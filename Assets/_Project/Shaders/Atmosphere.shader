@@ -56,6 +56,9 @@ Shader "Hidden/Safe Haven/Atmosphere"
         float _TerrainMistRegionDensity;             // its density where the map is white
         float _TerrainMistRegionTinted;              // 1: the map's G, B, A are the mist's colour there (HavenLand)
         TEXTURE2D(_TerrainMistRegionTex);            // white where its mist always lies
+        int _TerrainMistPathIndex;                   // which mist thins over a map of the paths (-1: none)
+        float _TerrainMistPathThin;                  // how much thinner, a share, where that map is white
+        TEXTURE2D(_TerrainMistPathTex);              // white on a path (RaidMap, from the path layer's paint)
         #define MAX_MIST_VOLUMES 4
         int _MistVolumeCount;
         float4x4 _MistVolumeWorldToLocal[MAX_MIST_VOLUMES];
@@ -412,6 +415,9 @@ Shader "Hidden/Safe Haven/Atmosphere"
                         float cloudDensity = MistCloudDensity(p.xz - wake.yz * (_MistWakeParams.y * low), p.y - supportHeight, edge, shape,
                             _TerrainMistClouds[i], _TerrainMistWinds[i], _TerrainMistWaves[i], pooled, _TerrainMistClumps[i], _TerrainMistBillows[i], lit);
                         cloudDensity *= 1.0 - saturate(wake.x * _MistWakeParams.x * low);
+                        // Thinner over the paths, so the way reads through the woods' mist (RaidMapDefinition › Path Mist Thinning).
+                        if (i == _TerrainMistPathIndex)
+                            cloudDensity *= 1.0 - _TerrainMistPathThin * SAMPLE_TEXTURE2D_LOD(_TerrainMistPathTex, sampler_LinearClamp, saturate(local / rect.zw), 0).r;
                         density += cloudDensity;
                         // A billow's foot is in its own shade: less of the sun, and somewhat less of the sky.
                         tintDensity += _TerrainMistTints[i].rgb * regionTint * (cloudDensity * lit);

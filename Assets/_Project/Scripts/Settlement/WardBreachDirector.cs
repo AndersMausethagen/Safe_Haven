@@ -771,6 +771,12 @@ public sealed class WardBreachDirector : MonoBehaviour
             page.Add(mend);
         }
 
+        MenuAction oneByOne = BuildingRepairs.OneByOneAction(player);
+        if (oneByOne != null)
+        {
+            page.Add(oneByOne);
+        }
+
         return page;
     }
 

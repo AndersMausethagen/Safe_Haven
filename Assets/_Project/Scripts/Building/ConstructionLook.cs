@@ -91,6 +91,19 @@ public sealed class ConstructionLook
         }
     }
 
+    /// <summary>The building coming down, broken: a big burst of dust from all of it.</summary>
+    public void Collapse()
+    {
+        if (dust == null)
+        {
+            return;
+        }
+
+        Bounds bounds = building.LocalBounds;
+        dust.transform.position = Root.TransformPoint(bounds.center);
+        dust.Emit(Mathf.Clamp(Mathf.RoundToInt(bounds.size.x * bounds.size.z * 3f), 30, 160));
+    }
+
     /// <summary>Darkens the model (a ruin, a broken wall); 1 is its own colour.</summary>
     public void Shade(float brightness)
     {

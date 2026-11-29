@@ -322,6 +322,13 @@ public sealed class Construction : MonoBehaviour, ISaveable, ISharedState, IStat
     /// <summary>A station's window is where the player sees what a higher tier would make, so the way up starts there too.</summary>
     public void AddActions(MenuPage page, GameObject user)
     {
+        // Hurt: mended here, on its own (BuildingRepairs), as well as with the rest of the clearing at the portal.
+        MenuAction mend = health != null ? BuildingRepairs.MendOneAction(health, user) : null;
+        if (mend != null)
+        {
+            page.Add(mend);
+        }
+
         bool modules = IsStanding && !IsBuilding && BuildingModules.TakesModules(Definition);
         if ((CanUpgrade || modules) && user != null && user.TryGetComponent(out BuildPlacer builder) && builder.AllowsChanges)
         {
@@ -697,6 +704,14 @@ public sealed class Construction : MonoBehaviour, ISaveable, ISharedState, IStat
         if (broken != shownBroken)
         {
             shownBroken = broken;
+            // Broken while playing (not laid down so by a save): it comes down with a crash and a cloud of dust, and lies in ruins until
+            // it is mended (the user, 2026-11-29: "it should break, make a sound and disappear").
+            if (broken && built)
+            {
+                look.Collapse();
+                AudioManager.Play(AudioManager.Sounds != null ? AudioManager.Sounds.DefaultDeathSound(TargetCategory.Structure) : null, transform.position);
+            }
+
             Refresh();
         }
     }
@@ -736,6 +751,7 @@ public sealed class Construction : MonoBehaviour, ISaveable, ISharedState, IStat
 
         ShowRise();
         look.Shade(rising ? Mathf.Lerp(ConstructionSettings.Current.RuinShade, 1f, Share) : shownBroken ? ConstructionSettings.Current.RuinShade : 1f);
+        ShowSolid(!(shownBroken && !IsBuilding));
         // A broken wall stops no one: the way through it opens.
         if (Definition.PlaceInLines && TryGetComponent(out UnityEngine.AI.NavMeshObstacle wall))
         {
@@ -745,7 +761,53 @@ public sealed class Construction : MonoBehaviour, ISaveable, ISharedState, IStat
         look.ShowLevels(Level, Definition.MaxLevel, built);
     }
 
-    private void ShowRise() => look.ShowRise(IsBuilding && Level == 0, Share, startsRuined);
+    // Broken, it lies sunk and leaning like a ruin, nearly gone; mended, it stands again.
+    private void ShowRise()
+    {
+        bool fallen = shownBroken && !IsBuilding;
+        // Sunk deep (a ruin's lean sinks it less), so little of it shows.
+        look.ShowRise(IsBuilding && Level == 0 || fallen, fallen ? ConstructionSettings.Current.FallenShare : Share, startsRuined && !fallen);
+    }
+
+    // The colliders it stood with, switched off while it lies broken: a ruin sunk into the ground no longer blocks as the whole building did
+    // (as a felled tree's or a gathered rock's no longer does). Its scaffold's and triggers are left be.
+    private readonly List<Collider> standingColliders = new List<Collider>();
+    private bool collidersDown;
+
+    private void ShowSolid(bool solid)
+    {
+        if (solid == !collidersDown)
+        {
+            return;
+        }
+
+        if (!solid)
+        {
+            standingColliders.Clear();
+            foreach (Collider part in GetComponentsInChildren<Collider>())
+            {
+                if (part.enabled && !part.isTrigger && (siteInteractable == null || !part.transform.IsChildOf(siteInteractable.transform)))
+                {
+                    standingColliders.Add(part);
+                    part.enabled = false;
+                }
+            }
+        }
+        else
+        {
+            foreach (Collider part in standingColliders)
+            {
+                if (part != null)
+                {
+                    part.enabled = true;
+                }
+            }
+
+            standingColliders.Clear();
+        }
+
+        collidersDown = !solid;
+    }
 
     private void CreateSite()
     {

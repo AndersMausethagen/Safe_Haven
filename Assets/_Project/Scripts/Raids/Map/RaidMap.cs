@@ -473,6 +473,8 @@ public sealed class RaidMap : MonoBehaviour, ISceneSetup
             return;
         }
 
+        ThinMistOnPaths();
+
         var clock = System.Diagnostics.Stopwatch.StartNew();
         System.Func<Vector3, bool> blocked = TerrainGrowth.UnderTrees(terrain);
         System.Func<Vector3, float> wetness = null;
@@ -788,6 +790,44 @@ public sealed class RaidMap : MonoBehaviour, ISceneSetup
                 follow.OnTargetObjectWarped(follow.Follow, moved);
             }
         }
+    }
+
+    // The mist lies thinner over the paths where the map says so (RaidMapDefinition › Path Mist Thinning): a map of the path layer's paint,
+    // as it was laid out, for TerrainMist.
+    private void ThinMistOnPaths()
+    {
+        if (definition.PathMistThinning <= 0f || !terrain.TryGetComponent(out TerrainMist mist) || terrain.terrainData == null)
+        {
+            return;
+        }
+
+        TerrainData data = terrain.terrainData;
+        int layer = System.Array.IndexOf(data.terrainLayers, definition.PathLayer);
+        if (layer < 0)
+        {
+            return;
+        }
+
+        int width = data.alphamapWidth, height = data.alphamapHeight;
+        float[,,] paint = data.GetAlphamaps(0, 0, width, height);
+        var path = new byte[width * height];
+        for (int row = 0; row < height; row++)
+        {
+            for (int column = 0; column < width; column++)
+            {
+                path[row * width + column] = (byte)Mathf.RoundToInt(Mathf.Clamp01(paint[row, column, layer]) * 255f);
+            }
+        }
+
+        var mask = new Texture2D(width, height, TextureFormat.R8, false, true)
+        {
+            name = "Path Mist",
+            wrapMode = TextureWrapMode.Clamp,
+            filterMode = FilterMode.Bilinear,
+        };
+        mask.SetPixelData(path, 0);
+        mask.Apply(false, true);
+        mist.UsePathMask(mask, definition.PathMistThinning);
     }
 
     private void OnDestroy()

@@ -335,7 +335,7 @@ public sealed class CraftingStation : MonoBehaviour
     {
         if (IsBroken)
         {
-            GameMessages.Post("It's broken. Mend the clearing at the portal.", MessageKind.Warning);
+            GameMessages.Post("It's broken. Mend it at the portal (Mend one by one, or the whole clearing).", MessageKind.Warning);
         }
         else if (Usable)
         {

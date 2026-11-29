@@ -154,6 +154,9 @@ public sealed class RaidMapDefinition : ScriptableObject
     [SerializeField] private TerrainLayer forestLayer;
     [Tooltip("Paths and clearings.")]
     [SerializeField] private TerrainLayer pathLayer;
+    [Tooltip("How much thinner the low mist (TerrainMist) lies over the path layer, paths and clearings: 0.2 is a fifth less, so the way reads " +
+             "through it and the woods stay as thick (the user, 2026-11-29: the Misty Woods' road was hard to see).")]
+    [SerializeField, Range(0f, 1f)] private float pathMistThinning;
     [Tooltip("Cliffs: slopes steeper than Cliff Slope.")]
     [SerializeField] private TerrainLayer cliffLayer;
     [Tooltip("Slopes (degrees) where rock starts to show, and where it covers everything.")]
@@ -315,6 +318,7 @@ public sealed class RaidMapDefinition : ScriptableObject
     public Material TerrainMaterial => terrainMaterial;
     public TerrainLayer ForestLayer => forestLayer;
     public TerrainLayer PathLayer => pathLayer;
+    public float PathMistThinning => pathMistThinning;
     public TerrainLayer CliffLayer => cliffLayer;
     public Vector2 CliffSlope => cliffSlope;
     public TerrainLayer LitterLayer => litterLayer;

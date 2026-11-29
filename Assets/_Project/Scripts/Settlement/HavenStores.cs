@@ -152,7 +152,73 @@ public static class HavenStores
         };
         entry.Details.Add(new HavenDetail("Where it is", string.Join("\n", tally.Places.Select(place => $"{place.Place}: {place.Amount}"))));
         AddUses(entry, tally.Definition);
+        AddTaking(entry, tally);
         return entry;
+    }
+
+    // What lies in the stash can be taken into the bag from here (the user, 2026-11-29: "search for an item in the haven from that menu
+    // and add it to its own inventory"). Carts and stations keep theirs: fetched where they stand.
+    private static void AddTaking(HavenEntry entry, Tally tally)
+    {
+        int inStash = tally.Places.Where(place => place.Place == StashName).Sum(place => place.Amount);
+        if (inStash <= 0 || Player.Current == null)
+        {
+            return;
+        }
+
+        Object kind = tally.Definition;
+        entry.Actions.Add(new HavenAction("Take one", () => Take(kind, 1), true, closesWindow: false));
+        if (inStash > 1)
+        {
+            entry.Actions.Add(new HavenAction($"Take all ({inStash})", () => Take(kind, int.MaxValue), true, closesWindow: false, primary: false));
+        }
+    }
+
+    /// <summary>
+    /// Takes up to <paramref name="most"/> of a kind from the stash into what the player carries (items whole, as they lie: worn gear keeps
+    /// its wear), as far as there is room. Says what came, or why nothing did. Returns how many came.
+    /// </summary>
+    public static int Take(Object kind, int most)
+    {
+        Player player = Player.Current;
+        if (player == null || most <= 0 || HavenVisit.StoresNeedAsking())
+        {
+            return 0;
+        }
+
+        int moved = 0;
+        string name = kind is IDisplayName named ? named.DisplayName : kind != null ? kind.name : "";
+        if (kind is ItemDefinition item && player.Bag != null)
+        {
+            ItemContainer stash = GameSession.Stash.Items;
+            for (int i = 0; i < stash.SlotCount && moved < most; i++)
+            {
+                ItemStack stack = stash.GetSlot(i);
+                if (stack.IsEmpty || stack.Item != item)
+                {
+                    continue;
+                }
+
+                int arrived = player.Bag.Container.AddStack(stack.WithCount(Mathf.Min(stack.Count, most - moved)));
+                if (arrived <= 0)
+                {
+                    break;
+                }
+
+                stash.RemoveAt(i, arrived);
+                moved += arrived;
+            }
+        }
+        else if (kind is ResourceDefinition resource && player.Resources != null)
+        {
+            int wanted = Mathf.Min(most, GameSession.Stash.Resources.GetAmount(resource));
+            int arrived = player.Resources.Storage.Add(resource, wanted);
+            GameSession.Stash.Resources.Remove(resource, arrived);
+            moved = arrived;
+        }
+
+        GameMessages.Post(moved > 0 ? $"Took {moved} {name} from the stash." : $"No room for {name}.", moved > 0 ? MessageKind.Info : MessageKind.Warning);
+        return moved;
     }
 
     // What it goes into and where it is made, from the recipes the player knows (the UX pass of 2026-11-28: the pane said only where
