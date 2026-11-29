@@ -581,6 +581,25 @@ public sealed class MonsterAttacks
         return left > 0f && length > 0f;
     }
 
+    /// <summary>
+    /// It was called up itself: its own calls are never used, so a call can't call up callers (the user, 2026-11-29: the Small Moss Troll calls
+    /// its own kind, and each one called called two more, without end, in both co-op games).
+    /// </summary>
+    /// <summary>When action <paramref name="index"/> may be used again (Time.time; infinity: never, a call of one called up).</summary>
+    public float ReadyAt(int index) => index >= 0 && index < readyAt.Length ? readyAt[index] : float.PositiveInfinity;
+
+    public void ForbidSummons()
+    {
+        IReadOnlyList<MonsterAttack> actions = definition.Attacks;
+        for (int i = 0; i < actions.Count && i < readyAt.Length; i++)
+        {
+            if (actions[i] != null && actions[i].kind == MonsterAttackKind.Summon)
+            {
+                readyAt[i] = float.PositiveInfinity;
+            }
+        }
+    }
+
     /// <summary>What it called up runs from the fight for <paramref name="seconds"/> (their summoner fell).</summary>
     public void RoutSummoned(float seconds)
     {
@@ -860,6 +879,11 @@ public sealed class MonsterAttacks
             }
 
             GameObject root = Object.Instantiate(action.summonPrefab, hit.position, self.rotation, self.parent);
+            foreach (MonsterAI kin in root.GetComponentsInChildren<MonsterAI>())
+            {
+                kin.MarkSummoned();
+            }
+
             summoned.Add(root);
             thisCall.Add(root);
             called++;

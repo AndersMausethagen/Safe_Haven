@@ -66,4 +66,29 @@ public sealed class BoundSummonsTests
         Assert.Greater(call.bondWithin, 0f);
         Assert.IsTrue(heartroot.Topples, "it is a creature that topples");
     }
+
+    [Test]
+    public void ACalledUpCreature_NeverCallsUpMore()
+    {
+        // The Small Moss Troll calls its own kind: each one called called two more, without end, in both co-op games (the user, 2026-11-29).
+        var troll = AssetDatabase.FindAssets("t:MonsterDefinition").Select(AssetDatabase.GUIDToAssetPath)
+            .Select(AssetDatabase.LoadAssetAtPath<MonsterDefinition>).First(d => d != null && d.name == "SmallMossTroll");
+        int call = troll.Attacks.ToList().FindIndex(a => a != null && a.kind == MonsterAttackKind.Summon);
+        Assume.That(call >= 0, "it has a call");
+        var body = new UnityEngine.GameObject("Called Troll");
+        try
+        {
+            // Its call comes from tier V: asked at the troll's own tier, in reach, a minute into the fight.
+            MonsterAttack action = troll.Attacks[call];
+            var attacks = new MonsterAttacks(body.transform, troll, null, null, 0);
+            bool Usable() => action.IsAvailable(action.minimumRange, 60f, attacks.ReadyAt(call), true, Tiers.Max, 0, 0.5f);
+            Assert.IsTrue(Usable(), "a troll that wasn't called up may call");
+            attacks.ForbidSummons();
+            Assert.IsFalse(Usable(), "called up, it calls no one");
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(body);
+        }
+    }
 }
