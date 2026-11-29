@@ -95,12 +95,19 @@ Shader "Hidden/Safe Haven/Atmosphere"
         float4 _VeilColor;
         float4 _ExploreRect;                         // x min, z min, 1 / width, 1 / depth
         float _WarGround;                            // height of the ground the player stands on
+        float _WarActionView;                        // 1 over the shoulder: the fog of war is read where the eye meets the land
         TEXTURE2D(_ExploreTex);
         // The Haven's lands (HavenLand): each region's colour filter (RGB, half: 0.5 is as painted) and how forgotten it is (A).
         float4 _LandParams;                          // strength, forgotten desaturation, forgotten darkening, unused
         float4 _LandRect;                            // x min, z min, 1 / width, 1 / depth
         float4 _ForgottenColor;
         TEXTURE2D(_LandTex);
+        // Distance haze (DistanceHaze, the action view's aerial perspective).
+        float4 _HazeParams0;                         // density, start distance, height falloff, max opacity
+        float4 _HazeParams1;                         // base height (world), sun glow exponent, sky distance, detail softening
+        float4 _HazeColor;                           // linear rgb, a: sky blend
+        float4 _HazeSun;                             // direction towards the sun or moon
+        float4 _HazeSunColor;                        // linear rgb × glow
         TEXTURE2D(_AtmosphereFog);
         TEXTURE2D(_AtmosphereShafts);
         float _SafeHavenNight;
@@ -693,7 +700,10 @@ Shader "Hidden/Safe Haven/Atmosphere"
                 float3 direction = view / max(sceneDistance, 1e-4);
                 // Fog of war belongs to the ground: anything standing above it (a tree crown near the camera) takes the
                 // ground behind it along the view ray, so it is never darker than what it stands over.
-                float toGround = direction.y < -0.01 ? (_WarGround - _WorldSpaceCameraPos.y) / direction.y : -1.0;
+                // From eye height (the action view) that plane is met far off by every ray near the horizon: a black band across
+                // the view. There the land itself is looked up where the eye meets it, and the sky is never covered.
+                bool fromEye = _WarActionView > 0.5;
+                float toGround = !fromEye && direction.y < -0.01 ? (_WarGround - _WorldSpaceCameraPos.y) / direction.y : -1.0;
                 if (toGround > 0.0 && (IsFar(rawDepth) || sceneDistance < toGround))
                 {
                     positionWS = _WorldSpaceCameraPos + direction * toGround;
@@ -702,6 +712,7 @@ Shader "Hidden/Safe Haven/Atmosphere"
                 {
                     positionWS = _WorldSpaceCameraPos + direction * 120.0;
                 }
+                float coverable = fromEye && IsFar(rawDepth) ? 0.0 : 1.0;
 
                 // Night: what lies beyond every source of sight and light turns grey and dim.
                 float veil = saturate(_WarParams.y * _SafeHavenNight * (1.0 - Visibility(positionWS.xz)));
@@ -720,7 +731,7 @@ Shader "Hidden/Safe Haven/Atmosphere"
                     float2 exploreUV = (positionWS.xz - _ExploreRect.xy) * _ExploreRect.zw;
                     float inside = step(0.0, exploreUV.x) * step(0.0, exploreUV.y) * step(exploreUV.x, 1.0) * step(exploreUV.y, 1.0);
                     float explored = SAMPLE_TEXTURE2D(_ExploreTex, sampler_LinearClamp, exploreUV).r * inside;
-                    float hide = _WarParams.x * (1.0 - smoothstep(0.1, 0.9, explored));
+                    float hide = _WarParams.x * (1.0 - smoothstep(0.1, 0.9, explored)) * coverable;
                     if (hide > 0.0)
                     {
                         float swirl = FogNoise(float3(positionWS.x * 0.07, _Time.y * 0.06, positionWS.z * 0.07));
@@ -785,6 +796,77 @@ Shader "Hidden/Safe Haven/Atmosphere"
                 output.fog = lerp(fog, oldFog, keep);
                 output.shafts = lerp(shafts, oldShafts, keep);
                 return output;
+            }
+            ENDHLSL
+        }
+
+        // The action view's distance haze (DistanceHaze), drawn after the opaque world and the sky and before anything
+        // transparent: a torch flame, smoke or a spell near the player is not hazed as if it were the hill far behind it.
+        Pass
+        {
+            Name "Haze"
+
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment FragHaze
+
+            // Aerial perspective: exponential height fog integrated along the view ray from Start Distance (Quilez, "better
+            // fog"; Unreal's Exponential Height Fog), capped at Max Opacity. The sky is taken at Sky Distance, so rays climbing
+            // out of the thick low air thin by themselves: the land's far edge runs into the sky at the horizon.
+            float HazeAmount(float3 positionWS, float rawDepth, out float3 direction)
+            {
+                float3 view = positionWS - _WorldSpaceCameraPos;
+                float reach = length(view);
+                direction = view / max(reach, 1e-4);
+                bool sky = IsFar(rawDepth);
+                reach = sky ? _HazeParams1.z : reach;
+                float start = _HazeParams0.y;
+                float travelled = max(0.0, reach - start);
+                if (travelled <= 0.0)
+                {
+                    return 0.0;
+                }
+
+                float falloff = max(_HazeParams0.z, 1e-5);
+                float startHeight = _WorldSpaceCameraPos.y + direction.y * start - _HazeParams1.x;
+                float thickness = min(exp(-falloff * startHeight), 8.0);
+                float climb = falloff * direction.y;
+                // Bounded, so a long ray down into very thick air never makes 0 × inf (a NaN that bloom would spread).
+                float along = abs(climb) > 1e-4 ? (1.0 - exp(min(-climb * travelled, 60.0))) / climb : travelled;
+                float amount = min(_HazeParams0.w, 1.0 - exp(-_HazeParams0.x * thickness * along));
+                return sky ? amount * _HazeColor.a : amount;
+            }
+
+            float4 FragHaze(Varyings input) : SV_Target
+            {
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+                float2 uv = input.texcoord;
+                float3 color = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_LinearClamp, uv).rgb;
+                float rawDepth;
+                float3 positionWS = WorldPositionAt(uv, rawDepth);
+                float3 direction;
+                float haze = HazeAmount(positionWS, rawDepth, direction);
+                if (haze <= 0.0)
+                {
+                    return float4(color, 1.0);
+                }
+
+                // Far detail goes soft in the haze: a small cross of taps, wider the thicker the air.
+                float soften = haze * _HazeParams1.w;
+                if (soften > 0.02 && !IsFar(rawDepth))
+                {
+                    float2 texel = soften * 1.5 / _ScreenParams.xy;
+                    float3 blurred = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_LinearClamp, uv + texel).rgb
+                        + SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_LinearClamp, uv - texel).rgb
+                        + SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_LinearClamp, uv + float2(texel.x, -texel.y)).rgb
+                        + SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_LinearClamp, uv + float2(-texel.x, texel.y)).rgb;
+                    color = lerp(color, (color + blurred) * 0.2, saturate(soften));
+                }
+
+                // Directional inscattering: the air towards the sun or moon glows in its colour.
+                float glow = pow(saturate(dot(direction, _HazeSun.xyz)), _HazeParams1.y);
+                float3 air = _HazeColor.rgb + _HazeSunColor.rgb * glow;
+                return float4(lerp(color, air, haze), 1.0);
             }
             ENDHLSL
         }

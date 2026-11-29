@@ -7,6 +7,36 @@ using UnityEngine.SceneManagement;
 
 public sealed class AtmosphereTests
 {
+    // 2026-11-29: the terrain's hull-stage view cull dropped every patch in the depth prepass, so the camera depth texture had no
+    // ground: SSAO, decals, the fog and the action view's distance haze all took the land for sky. The depth passes keep every patch.
+    [Test]
+    public void TheTerrainsDepthPasses_KeepEveryPatch()
+    {
+        string culling = System.IO.File.ReadAllText("Assets/_Project/Shaders/Terrain/WorldTerrainDisplacement.hlsl");
+        StringAssert.Contains("#if !defined(WORLD_KEEP_OFFSCREEN_PATCHES)", culling, "the view cull no longer gives way to the depth passes");
+
+        int depthPasses = 0;
+        foreach (string path in new[] { "Assets/_Project/Shaders/Terrain/WorldTerrainLit.shader", "Assets/_Project/Shaders/Terrain/WorldTerrainBase.shader" })
+        {
+            string shader = System.IO.File.ReadAllText(path);
+            foreach (System.Text.RegularExpressions.Match pass in System.Text.RegularExpressions.Regex.Matches(shader,
+                         "\"LightMode\"\\s*=\\s*\"(DepthOnly|DepthNormals)\".*?ENDHLSL", System.Text.RegularExpressions.RegexOptions.Singleline))
+            {
+                if (!pass.Value.Contains("#pragma hull"))
+                {
+                    continue;
+                }
+
+                depthPasses++;
+                StringAssert.Contains("#define WORLD_KEEP_OFFSCREEN_PATCHES", pass.Value,
+                    $"{System.IO.Path.GetFileName(path)}'s {pass.Groups[1].Value} pass culls patches: the camera depth texture loses the ground " +
+                    "(regenerate with AgentScripts/GenerateWorldTerrainShader.py)");
+            }
+        }
+
+        Assert.GreaterOrEqual(depthPasses, 4, "the terrain shaders' tessellated depth passes were not found");
+    }
+
     [Test]
     public void SkyController_MistCombinationsPreserveBaseWeatherAndBlendWind()
     {

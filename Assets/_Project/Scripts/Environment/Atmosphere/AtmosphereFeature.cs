@@ -39,8 +39,19 @@ public sealed class AtmosphereFeature : ScriptableRendererFeature
     /// camera is away from the player, where the veil laid on the player's ground would show as black bands.</summary>
     public static float WarScale { get; set; } = 1f;
 
+    /// <summary>How far the player camera is in the action view, 0 top-down .. 1 over the shoulder (PlayerCameraController, eased
+    /// as the style turns). The action view has the distance haze (DistanceHaze) and no fog of war at all, neither the night veil
+    /// nor unexplored ground (the user, 2026-11-29: "remove the FOW rendering completely from the camera during action mode");
+    /// the minimap keeps its own.</summary>
+    public static float ActionView { get; set; }
+
+    // The share of the fog of war drawn: a cinematic's fade (WarScale), and none over the shoulder. Gone by half way through the
+    // turn, where the shader starts reading the land from the eye instead of the plane of the feet (no pop as it switches).
+    private static float WarShown => Mathf.Clamp01(WarScale) * (1f - Mathf.Clamp01(ActionView * 2f));
+
     private Material material;
     private AtmospherePass pass;
+    private HazePass hazePass;
 
     public override void Create()
     {
@@ -63,6 +74,8 @@ public sealed class AtmosphereFeature : ScriptableRendererFeature
 
         pass?.ReleaseHistory(); // the old pass's history targets go with it
         pass = new AtmospherePass(material) { renderPassEvent = RenderPassEvent.BeforeRenderingPostProcessing };
+        // The haze lies over the opaque world and the sky, under anything transparent (flames, smoke, spells near the player).
+        hazePass = new HazePass(material) { renderPassEvent = RenderPassEvent.BeforeRenderingTransparents };
     }
 
     public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
@@ -86,8 +99,21 @@ public sealed class AtmosphereFeature : ScriptableRendererFeature
         // Fog areas show even in a scene without base fog.
         bool fogOn = fog != null && fog.active && (fog.IsActive() || FogArea.Active.Count > 0
             || TerrainMist.Active.Count > 0 || MistVolume.Active.Count > 0);
-        bool warOn = fogOfWar != null && fogOfWar.IsActive() && WarScale > 0.001f;
-        if (!fogOn && !warOn)
+        bool warOn = fogOfWar != null && fogOfWar.IsActive() && WarShown > 0.001f;
+        var haze = stack.GetComponent<DistanceHaze>();
+        // Thinned like every fog drawn (the scene's own share, Options › Fog Amount): at none, no pass at all.
+        bool hazeOn = haze != null && haze.IsActive() && ActionView > 0.001f && AtmosphereConditions.SceneFogScale * GameOptions.FogShown > 0f;
+        if (hazeOn)
+        {
+            hazePass.Setup(haze);
+            hazePass.ConfigureInput(ScriptableRenderPassInput.Depth);
+            renderer.EnqueuePass(hazePass);
+        }
+
+        // The Haven's lands keep their colours in a view without fog or fog of war (the action view drops the fog of war).
+        HavenLand land = HavenLand.Current;
+        bool landOn = land != null && land.LookTexture != null;
+        if (!fogOn && !warOn && !landOn)
         {
             AtmosphereConditions.FogDensity = 0f;
             return;
@@ -104,6 +130,94 @@ public sealed class AtmosphereFeature : ScriptableRendererFeature
         CoreUtils.Destroy(material);
         material = null;
         pass = null;
+        hazePass = null;
+    }
+
+    // The action view's distance haze over the opaque world and the sky (Haze pass of Shaders/Atmosphere.shader), before
+    // anything transparent is drawn.
+    private sealed class HazePass : ScriptableRenderPass
+    {
+        private static readonly int HazeParams0 = Shader.PropertyToID("_HazeParams0");
+        private static readonly int HazeParams1 = Shader.PropertyToID("_HazeParams1");
+        private static readonly int HazeColor = Shader.PropertyToID("_HazeColor");
+        private static readonly int HazeSun = Shader.PropertyToID("_HazeSun");
+        private static readonly int HazeSunColor = Shader.PropertyToID("_HazeSunColor");
+        private const int ShaderPass = 3;
+
+        private readonly Material material;
+        private DistanceHaze haze;
+
+        public HazePass(Material material)
+        {
+            this.material = material;
+            profilingSampler = new ProfilingSampler("Safe Haven Distance Haze");
+        }
+
+        public void Setup(DistanceHaze settings) => haze = settings;
+
+        private class PassData
+        {
+            public Material material;
+            public TextureHandle source;
+        }
+
+        public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)
+        {
+            var resources = frameData.Get<UniversalResourceData>();
+            var camera = frameData.Get<UniversalCameraData>();
+            if (resources.isActiveTargetBackBuffer || haze == null)
+            {
+                return;
+            }
+
+            Upload(camera.camera.transform.position);
+            TextureHandle color = resources.activeColorTexture;
+            TextureDesc targetDesc = renderGraph.GetTextureDesc(color);
+            targetDesc.name = "_CameraColorHaze";
+            targetDesc.clearBuffer = false;
+            TextureHandle target = renderGraph.CreateTexture(targetDesc);
+            using (var builder = renderGraph.AddRasterRenderPass<PassData>("Distance Haze", out var data, profilingSampler))
+            {
+                data.material = material;
+                data.source = color;
+                builder.UseTexture(color);
+                builder.UseTexture(resources.cameraDepthTexture);
+                builder.UseAllGlobalTextures(true);
+                builder.SetRenderAttachment(target, 0, AccessFlags.Write);
+                builder.SetRenderFunc(static (PassData d, RasterGraphContext context) =>
+                    Blitter.BlitTexture(context.cmd, d.source, new Vector4(1f, 1f, 0f, 0f), d.material, ShaderPass));
+            }
+
+            resources.cameraColor = target;
+        }
+
+        // Faded in with the camera (its most cover × ActionView), thinned by the scene's own fog share and Options › Fog Amount
+        // like every fog drawn, in the hour's and weather's fog colour, lit by the sun or moon.
+        private void Upload(Vector3 cameraPosition)
+        {
+            float shown = Mathf.Clamp01(ActionView);
+            float density = haze.density.value * AtmosphereConditions.SceneFogScale * GameOptions.FogShown;
+            float feet = Player.Current != null ? Player.Current.transform.position.y : cameraPosition.y - 2f;
+            material.SetVector(HazeParams0, new Vector4(density, haze.startDistance.value, haze.heightFalloff.value, haze.maxOpacity.value * shown));
+            material.SetVector(HazeParams1, new Vector4(feet + haze.baseOffset.value, haze.sunGlowExponent.value, haze.skyDistance.value,
+                haze.detailSoftening.value));
+            Color color = RenderSettings.fogColor.linear * haze.tint.value;
+            color.a = haze.skyBlend.value;
+            material.SetColor(HazeColor, color);
+
+            Light sun = RenderSettings.sun;
+            if (sun != null && sun.isActiveAndEnabled)
+            {
+                Vector3 towards = -sun.transform.forward;
+                material.SetVector(HazeSun, new Vector4(towards.x, towards.y, towards.z, 0f));
+                // Capped: a bright noon sun would bleach the whole sky side of the haze.
+                material.SetColor(HazeSunColor, sun.color.linear * (Mathf.Min(sun.intensity, 2f) * haze.sunGlow.value));
+            }
+            else
+            {
+                material.SetColor(HazeSunColor, Color.black);
+            }
+        }
     }
 
     private sealed class AtmospherePass : ScriptableRenderPass
@@ -130,6 +244,7 @@ public sealed class AtmosphereFeature : ScriptableRendererFeature
         private static readonly int ExploreTexture = Shader.PropertyToID("_ExploreTex");
         private static readonly int ExploreRect = Shader.PropertyToID("_ExploreRect");
         private static readonly int WarGround = Shader.PropertyToID("_WarGround");
+        private static readonly int WarActionView = Shader.PropertyToID("_WarActionView");
         private static readonly int LandParams = Shader.PropertyToID("_LandParams");
         private static readonly int LandTexture = Shader.PropertyToID("_LandTex");
         private static readonly int LandRect = Shader.PropertyToID("_LandRect");
@@ -630,7 +745,9 @@ public sealed class AtmosphereFeature : ScriptableRendererFeature
 
             // The fog of war is laid on the ground the player stands on (or well below the camera without a player).
             material.SetFloat(WarGround, Player.Current != null ? Player.Current.transform.position.y : cameraPosition.y - 20f);
-            float war = Mathf.Clamp01(WarScale);
+            // Over the shoulder the land is read where the eye meets it, not on the plane of the player's feet (a black band).
+            material.SetFloat(WarActionView, ActionView);
+            float war = WarShown;
             float unexplored = explore ? fogOfWar.unexplored.value * war : 0f;
             float veil = warOn ? fogOfWar.nightVeil.value * war : 0f;
             material.SetVector(WarParams, new Vector4(unexplored, veil,
@@ -696,5 +813,6 @@ public sealed class AtmosphereFeature : ScriptableRendererFeature
     {
         QualityScale = 1f;
         WarScale = 1f;
+        ActionView = 0f;
     }
 }

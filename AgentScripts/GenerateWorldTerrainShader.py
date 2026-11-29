@@ -552,6 +552,11 @@ def tessellate_shader(shader):
         body = body.replace("#pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW",
                             "#pragma multi_compile _ _CASTING_PUNCTUAL_LIGHT_SHADOW")
         body = body.replace(PASS_INCLUDE, "WorldTerrainLitPasses.hlsl").replace(DEPTH_INCLUDE, "WorldTerrainDepthNormals.hlsl")
+        # The depth prepass (SSAO's and the decals' depth and normals, which every depth read uses) lost the whole terrain to
+        # the hull stage's view cull: the camera depth texture had no ground (2026-11-29, found by the action view's haze).
+        # The depth passes keep every patch; the forward and shadow passes still cull.
+        if name in ("DepthOnlyVertex", "DepthNormalOnlyVertex"):
+            body = body.replace("HLSLPROGRAM", "HLSLPROGRAM\n            #define WORLD_KEEP_OFFSCREEN_PATCHES", 1)
         wrapper = (
             f'            #define WORLD_ATTRIBUTES {attributes}\n'
             f'            #define WORLD_VARYINGS {varyings}\n'

@@ -325,6 +325,7 @@ Shader "Safe Haven/Terrain (World)"
             ColorMask R
 
             HLSLPROGRAM
+            #define WORLD_KEEP_OFFSCREEN_PATCHES
             #pragma target 4.6
 
             #pragma vertex WorldTessVertex
@@ -354,6 +355,7 @@ Shader "Safe Haven/Terrain (World)"
             ZWrite On
 
             HLSLPROGRAM
+            #define WORLD_KEEP_OFFSCREEN_PATCHES
             #pragma target 4.6
             #pragma vertex WorldTessVertex
             #pragma hull WorldHull
@@ -384,6 +386,7 @@ Shader "Safe Haven/Terrain (World)"
             Tags { "LightMode" = "SceneSelectionPass" }
 
             HLSLPROGRAM
+            #define WORLD_KEEP_OFFSCREEN_PATCHES
             #pragma target 4.6
 
             #pragma vertex WorldTessVertex

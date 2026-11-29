@@ -304,6 +304,34 @@ meshes or unoccluded light overlays are used.
 | Softness | Share of it over which it fades out at the edge |
 | Follows Weather | Thickens with the weather's fog like the scene's fog |
 
+### Distance haze in the action view (2026-11-29)
+
+Over the shoulder (V) the land fades into the air with distance, as in Unreal's Exponential Height Fog or "aerial
+perspective": clear around the player, then thicker with distance and in the low ground, never fully opaque, so far hills
+stay pale shapes and the land's far edge runs into the sky. It takes the hour's and weather's fog colour, glows towards the
+sun or moon, and softens far detail a little. It is laid over the opaque world and the sky before anything transparent is
+drawn, so a torch flame or smoke near the player is never hazed like the hill behind it. The top-down view and cinematics
+have none. Every scene gets the defaults; a raid can have its
+own air with **Add Override › Safe Haven › Distance Haze** on its volume profile.
+
+| Field | Does |
+|---|---|
+| Density | How thick the air is at the player's height (per metre) |
+| Start Distance | Metres around the camera that stay clear |
+| Height Falloff / Base Offset | How fast it thins above the player's feet (valleys hazier than peaks) |
+| Max Opacity | The most it covers anything (0.82: far hills still show) |
+| Tint | Over the hour's fog colour |
+| Sun Glow / Sun Glow Exponent | The glow towards the sun or moon, and how tight it is |
+| Sky Blend / Sky Distance | How much of the sky near the horizon it covers |
+| Detail Softening | A slight blur of far detail, with the haze |
+
+The action view draws **no fog of war**: neither the night veil nor the cover over unexplored ground (the minimap keeps
+its own). Back in top-down it returns. It fades with the camera (`AtmosphereFeature.ActionView`); while it fades, unexplored
+ground is looked up where the eye meets the land, so the plane of the player's feet never shows as a band at eye height.
+
+The terrain is in the camera depth texture since this change: its depth passes keep every patch (the hull-stage view cull had
+dropped the whole terrain from the depth prepass, so SSAO, decals, the fog and the haze took the ground for sky).
+
 ### Fog changes gameplay
 
 Monsters see less far in fog: at **Senses & Stealth › Fog › Dense Fog** density and above they keep **Sight In Dense

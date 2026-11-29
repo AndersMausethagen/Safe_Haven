@@ -424,6 +424,9 @@ float2 WorldSplatUV(float2 uv)
 
 bool WorldPatchCulled(InputPatch<WorldControlPoint, 3> patch)
 {
+    // The depth passes (WORLD_KEEP_OFFSCREEN_PATCHES, GenerateWorldTerrainShader.py): in the depth prepass this cull dropped the
+    // whole terrain, so the camera depth texture had no ground (SSAO, decals, the fog and the haze all read it).
+#if !defined(WORLD_KEEP_OFFSCREEN_PATCHES)
     float3 a = TransformObjectToWorld(patch[0].positionOS.xyz);
     float3 b = TransformObjectToWorld(patch[1].positionOS.xyz);
     float3 c = TransformObjectToWorld(patch[2].positionOS.xyz);
@@ -440,6 +443,7 @@ bool WorldPatchCulled(InputPatch<WorldControlPoint, 3> patch)
         float dc = (dot(planes[i].xyz, c) + planes[i].w) * scale;
         if (max(da, max(db, dc)) < -margin) return true;
     }
+#endif
 
 #if defined(TERRAIN_SPLAT_ADDPASS)
     if (_WorldAllLayers > 0.5) return true;

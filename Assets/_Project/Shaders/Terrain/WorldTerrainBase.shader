@@ -273,6 +273,7 @@ Shader "Hidden/Safe Haven/Terrain/Base"
             ColorMask R
 
             HLSLPROGRAM
+            #define WORLD_KEEP_OFFSCREEN_PATCHES
             #pragma target 4.6
 
             #pragma vertex WorldTessVertex
@@ -301,6 +302,7 @@ Shader "Hidden/Safe Haven/Terrain/Base"
             ZWrite On
 
             HLSLPROGRAM
+            #define WORLD_KEEP_OFFSCREEN_PATCHES
             #pragma target 4.6
 
             #pragma vertex WorldTessVertex

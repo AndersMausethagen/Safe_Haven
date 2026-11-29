@@ -454,6 +454,7 @@ public sealed class PlayerCameraController : MonoBehaviour
         // Start in the right style without blending in from the other one.
         style = CameraPreferences.Resolve(CurrentSituation(), out _);
         actionWeight = style == CameraStyle.Action ? 1f : 0f;
+        AtmosphereFeature.ActionView = actionWeight;
         CameraPointer.UsesScreenCenter = style == CameraStyle.Action;
         CameraPointer.Reach = settings.ActionPointerReach;
     }
@@ -464,6 +465,7 @@ public sealed class PlayerCameraController : MonoBehaviour
         if (Current == this)
         {
             Current = null;
+            AtmosphereFeature.ActionView = 0f; // the next camera (a cinematic's, the menu's) starts without the action view's air
         }
 
         if (gameState != null)
@@ -565,6 +567,9 @@ public sealed class PlayerCameraController : MonoBehaviour
         bool action = style == CameraStyle.Action;
         CameraPointer.UsesScreenCenter = action;
         actionWeight = Mathf.MoveTowards(actionWeight, action ? 1f : 0f, Time.unscaledDeltaTime / settings.StyleTransitionTime);
+        // Over the shoulder: distance haze in, the fog of war out; both ease with the camera (AtmosphereFeature.ActionView). A
+        // cinematic's shots look the same whichever style the player had: none of the action view's air.
+        AtmosphereFeature.ActionView = InCinematic ? 0f : Mathf.SmoothStep(0f, 1f, actionWeight);
         // The sun's shadow cascades follow where the camera looks: near ones over the shoulder and in cinematics, the top-down set otherwise.
         GraphicsOptions.UseNearShadows(actionWeight > 0.5f || InGameCinematic.IsPlaying || CinematicScreen.IsPlaying);
         UpdateCursor(action);
