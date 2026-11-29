@@ -171,6 +171,8 @@ public sealed class ExtractionPoint : MonoBehaviour, IInteractionCondition, IInt
     private void Awake()
     {
         interactable = GetComponent<Interactable>();
+        // A way out is found from afar through the action view's haze (a designer's own HazeLandmark on it is kept).
+        HazeLandmark.Ensure(gameObject, 12f, 3f);
         if (!TryGetComponent(out ExtractionZoneView _))
         {
             gameObject.AddComponent<ExtractionZoneView>();

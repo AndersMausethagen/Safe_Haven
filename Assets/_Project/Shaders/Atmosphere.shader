@@ -108,6 +108,11 @@ Shader "Hidden/Safe Haven/Atmosphere"
         float4 _HazeColor;                           // linear rgb, a: sky blend
         float4 _HazeSun;                             // direction towards the sun or moon
         float4 _HazeSunColor;                        // linear rgb × glow
+        float4 _HazeFarColor;                        // linear rgb of the farthest air, a: how far toward it the thickest haze goes
+        #define MAX_HAZE_LANDMARKS 8
+        float _HazeLandmarkCount;
+        float4 _HazeLandmarks[MAX_HAZE_LANDMARKS];   // xyz centre, radius
+        float4 _HazeLandmarkClarity[MAX_HAZE_LANDMARKS]; // x: how much of the haze is taken away at the heart
         TEXTURE2D(_AtmosphereFog);
         TEXTURE2D(_AtmosphereShafts);
         float _SafeHavenNight;
@@ -851,6 +856,21 @@ Shader "Hidden/Safe Haven/Atmosphere"
                     return float4(color, 1.0);
                 }
 
+                // Landmarks (HazeLandmark): the haze thins over them, so the portal or a way out is found from afar.
+                if (!IsFar(rawDepth))
+                {
+                    float clear = 0.0;
+                    for (int i = 0; i < (int)_HazeLandmarkCount; i++)
+                    {
+                        float reach = distance(positionWS, _HazeLandmarks[i].xyz) / max(_HazeLandmarks[i].w, 0.01);
+                        clear = max(clear, _HazeLandmarkClarity[i].x * (1.0 - smoothstep(0.5, 1.0, reach)));
+                    }
+
+                    haze *= 1.0 - clear;
+                }
+
+                float thickest = max(_HazeParams0.w, 0.01);
+
                 // Far detail goes soft in the haze: a small cross of taps, wider the thicker the air.
                 float soften = haze * _HazeParams1.w;
                 if (soften > 0.02 && !IsFar(rawDepth))
@@ -865,7 +885,9 @@ Shader "Hidden/Safe Haven/Atmosphere"
 
                 // Directional inscattering: the air towards the sun or moon glows in its colour.
                 float glow = pow(saturate(dot(direction, _HazeSun.xyz)), _HazeParams1.y);
-                float3 air = _HazeColor.rgb + _HazeSunColor.rgb * glow;
+                // Aerial perspective: the thicker the air between, the more it takes the far air's hue (distance turns blue).
+                float3 near = _HazeColor.rgb;
+                float3 air = lerp(near, _HazeFarColor.rgb, saturate(haze / thickest) * _HazeFarColor.a) + _HazeSunColor.rgb * glow;
                 return float4(lerp(color, air, haze), 1.0);
             }
             ENDHLSL

@@ -7,6 +7,55 @@ using UnityEngine.SceneManagement;
 
 public sealed class AtmosphereTests
 {
+    // The action view's haze in weather and at a distance (DistanceHaze, 2026-11-29): clear air leaves it as authored, fog and rain
+    // thicken it and let it cover more; the far air takes Far Color's hue at the hour's brightness, so a night stays dark.
+    [Test]
+    public void DistanceHaze_ThickensInBadWeather_AndKeepsTheHoursBrightnessFarOff()
+    {
+        var haze = ScriptableObject.CreateInstance<DistanceHaze>();
+        try
+        {
+            (float clearDensity, float clearMost) = haze.InWeather(0f, 0f);
+            Assert.AreEqual(haze.density.value, clearDensity, 1e-6f, "clear weather (fog 0) leaves the haze as authored");
+            Assert.AreEqual(haze.maxOpacity.value, clearMost, 1e-6f);
+            Assert.AreEqual(haze.InWeather(1f, 0f), haze.InWeather(0f, 0f), "no weather (neutral 1) is clear air");
+
+            (float fogDensity, float fogMost) = haze.InWeather(2.2f, 0f);
+            Assert.Greater(fogDensity, clearDensity * 2f, "the Fog weather more than doubles it");
+            Assert.Greater(fogMost, clearMost, "and lets it cover more of the farthest land");
+            Assert.LessOrEqual(fogMost, 1f);
+            Assert.Greater(haze.InWeather(0f, 1f).density, clearDensity, "mist thickens it a little");
+
+            var night = new Color(0.02f, 0.025f, 0.03f);
+            Color far = haze.FarAt(night);
+            float Lum(Color c) => 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b;
+            Assert.AreEqual(Lum(night), Lum(far), 1e-4f, "the far air is as bright as the hour's fog, not Far Color's own brightness");
+            Assert.Greater(far.b / Mathf.Max(far.r, 1e-5f), night.b / night.r, "and bluer");
+        }
+        finally
+        {
+            Object.DestroyImmediate(haze);
+        }
+    }
+
+    // A portal or way out is found through the haze; a designer's own landmark on it is kept as set.
+    [Test]
+    public void HazeLandmark_Ensure_KeepsADesignersOwn()
+    {
+        var go = new GameObject("Landmark test");
+        try
+        {
+            HazeLandmark added = HazeLandmark.Ensure(go, 14f, 3f);
+            Assert.AreEqual(14f, added.Radius);
+            Assert.AreSame(added, HazeLandmark.Ensure(go, 99f, 9f), "a second Ensure returns the one there");
+            Assert.AreEqual(14f, added.Radius, "and leaves its values alone");
+        }
+        finally
+        {
+            Object.DestroyImmediate(go);
+        }
+    }
+
     // 2026-11-29: the terrain's hull-stage view cull dropped every patch in the depth prepass, so the camera depth texture had no
     // ground: SSAO, decals, the fog and the action view's distance haze all took the land for sky. The depth passes keep every patch.
     [Test]

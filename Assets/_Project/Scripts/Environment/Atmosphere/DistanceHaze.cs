@@ -40,6 +40,40 @@ public sealed class DistanceHaze : VolumeComponent
     public ClampedFloatParameter skyDistance = new ClampedFloatParameter(1500f, 200f, 5000f);
     [Tooltip("How much the haze softens far detail (a slight blur, × the haze).")]
     public ClampedFloatParameter detailSoftening = new ClampedFloatParameter(0.6f, 0f, 1f);
+    [Tooltip("The hue the farthest air takes (aerial perspective: distance turns blue). Only its hue counts: its brightness is the " +
+             "hour's fog colour's, so the night stays dark.")]
+    public ColorParameter farColor = new ColorParameter(new Color(0.56f, 0.68f, 0.88f), false, false, true);
+    [Tooltip("How far toward Far Color the thickest haze goes (0: the fog colour all the way).")]
+    public ClampedFloatParameter farColorBlend = new ClampedFloatParameter(0.6f, 0f, 1f);
+    [Tooltip("How much bad weather thickens it: × (1 + this × the weather's fog above clear). Fog and storms close the view.")]
+    public ClampedFloatParameter weatherThickening = new ClampedFloatParameter(1.2f, 0f, 4f);
+    [Tooltip("The most it covers in thick weather (Max Opacity in clear air).")]
+    public ClampedFloatParameter weatherMaxOpacity = new ClampedFloatParameter(0.95f, 0f, 1f);
 
     public bool IsActive() => active && density.value > 0f && maxOpacity.value > 0f;
+
+    /// <summary>How much worse than clear the weather is for the haze, 0 in clear air: the weather's fog above neutral (WeatherSystem:
+    /// Fog 2.2, Rain 1.8, Storm 2.2) and half its mist.</summary>
+    public static float WeatherShare(float weatherFog, float weatherMist) => Mathf.Max(0f, weatherFog - 1f) + 0.5f * Mathf.Max(0f, weatherMist);
+
+    /// <summary>Density and most cover in this weather.</summary>
+    public (float density, float maxOpacity) InWeather(float weatherFog, float weatherMist)
+    {
+        float share = WeatherShare(weatherFog, weatherMist);
+        return (density.value * (1f + weatherThickening.value * share),
+            Mathf.Lerp(maxOpacity.value, Mathf.Max(maxOpacity.value, weatherMaxOpacity.value), Mathf.Clamp01(share)));
+    }
+
+    /// <summary>The far air's colour: Far Color's hue at the brightness of <paramref name="fog"/> (linear).</summary>
+    public Color FarAt(Color fog)
+    {
+        Color far = farColor.value.linear;
+        float fogLight = Luminance(fog);
+        float farLight = Mathf.Max(Luminance(far), 1e-4f);
+        Color result = far * (fogLight / farLight);
+        result.a = 1f;
+        return result;
+    }
+
+    private static float Luminance(Color c) => 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b;
 }

@@ -425,12 +425,15 @@ public static class SceneTransition
             }
 
             screen.Progress = LoadShare;
+            float loadedAt = Time.realtimeSinceStartup;
             // The first load of a session also compiles the game's shaders here, not mid-play (ShaderWarmup).
             while (Time.realtimeSinceStartup - shownAt < settings.MinimumLoadingSeconds || !ShaderWarmup.Done)
             {
                 ShaderWarmup.Step();
                 yield return null;
             }
+
+            LogLoad(destination, loadedAt - shownAt, Time.realtimeSinceStartup - loadedAt);
 
             // The setup steps start from sceneLoaded: after the new scene's Awake, before its Start.
             Scene loaded = default;
@@ -471,6 +474,10 @@ public static class SceneTransition
             }
 
             screen.Progress = 1f;
+            // In the playtest log too (a row per load, milliseconds as its amount): the user's own builds then say where loads go.
+            float wholeLoad = Time.realtimeSinceStartup - shownAt;
+            PlaytestLogger.Note("Loaded", destination, Mathf.RoundToInt(wholeLoad * 1000f),
+                $"scene {loadedAt - shownAt:0.0} s; setup {lastSetupSeconds:0.0} s{(lastSetupSlowest.Length > 0 ? ": " + lastSetupSlowest : "")}");
             int mine = generation;
             MarkReady(loaded);
             // A load begun from a ready callback (a co-op visit ending) has the screen now: this one mustn't fade it out or hide it
@@ -502,8 +509,12 @@ public static class SceneTransition
             setupProgress = 0f;
             runningSteps = steps;
             var nested = new Stack<IEnumerator>();
+            // How long each step took, in the log: the loading screens grew slower (the user, 2026-11-29) and nothing said where.
+            var timings = new System.Text.StringBuilder();
+            float setupStarted = Time.realtimeSinceStartup;
             for (int i = 0; i < steps.Count; i++)
             {
+                float stepStarted = Time.realtimeSinceStartup;
                 runningStep = i;
                 IEnumerator routine;
                 try
@@ -555,6 +566,11 @@ public static class SceneTransition
                 }
 
                 setupProgress = (i + 1f) / steps.Count;
+                float took = Time.realtimeSinceStartup - stepStarted;
+                if (took >= 0.05f)
+                {
+                    timings.Append(timings.Length > 0 ? ", " : "").Append(StepName(steps[i])).Append(' ').Append(took.ToString("0.00")).Append(" s");
+                }
             }
 
             if (runningSteps == steps)
@@ -563,6 +579,22 @@ public static class SceneTransition
             }
 
             setupProgress = 1f;
+            lastSetupSeconds = Time.realtimeSinceStartup - setupStarted;
+            lastSetupSlowest = timings.ToString().Replace(',', ';');
+            Debug.Log($"[SceneTransition] setup {Time.realtimeSinceStartup - setupStarted:0.00} s over {steps.Count} steps" +
+                      (timings.Length > 0 ? ": " + timings : ""));
+        }
+
+        // The last setup's length and its slow steps, for the playtest log's Loaded row.
+        private float lastSetupSeconds;
+        private string lastSetupSlowest = "";
+
+        private static string StepName(ISceneSetup step) => step is Object named && named != null ? $"{step.GetType().Name} ({named.name})" : step?.GetType().Name ?? "?";
+
+        private static void LogLoad(string destination, float loadSeconds, float warmupSeconds)
+        {
+            Debug.Log($"[SceneTransition] {destination}: scene loaded in {loadSeconds:0.00} s" +
+                      (warmupSeconds >= 0.05f ? $", shader warm-up and minimum screen time {warmupSeconds:0.00} s" : ""));
         }
 
         // Abandons the routines a failed step was nested in, innermost first: each one's finally blocks run as it is disposed.

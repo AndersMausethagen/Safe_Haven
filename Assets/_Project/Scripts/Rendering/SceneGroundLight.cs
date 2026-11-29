@@ -43,6 +43,8 @@ public sealed class SceneGroundLight : MonoBehaviour, ISceneSetup
 
         // The largest is the field's own terrain (its paint, its heightmap for the rocks' feet until the player stands elsewhere).
         Terrain ground = terrains[0];
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        int frames = 0;
 
         // The water, read on the main thread (transforms and renderers), laid out off it.
         var still = new List<ShoreGrid.Still>();
@@ -84,8 +86,11 @@ public sealed class SceneGroundLight : MonoBehaviour, ISceneSetup
         });
         while (!laying.IsCompleted)
         {
+            frames++;
             yield return null;
         }
+
+        long laidMs = clock.ElapsedMilliseconds;
 
         if (laying.IsFaulted)
         {
@@ -113,8 +118,11 @@ public sealed class SceneGroundLight : MonoBehaviour, ISceneSetup
             };
         }
 
+        long beforeBuildMs = clock.ElapsedMilliseconds;
         yield return map.Build(ground, colours, underWater, shores != null ? shores.At : (System.Func<Vector2, Vector2>)null, scene, true,
             terrains.Count > 1 ? laid : null, terrains, colourSize);
+        Debug.Log($"Scene ground light in {clock.ElapsedMilliseconds} ms: ground and shores laid out {laidMs} ms ({frames} frames), " +
+                  $"colours read {beforeBuildMs - laidMs} ms, the field {clock.ElapsedMilliseconds - beforeBuildMs} ms.", this);
     }
 
     /// <summary>The side the colour map is read back at: finer than the field's bounce needs (it spreads over metres).</summary>

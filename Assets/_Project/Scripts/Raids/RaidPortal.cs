@@ -80,6 +80,8 @@ public sealed class RaidPortal : MonoBehaviour, IStationMenuExtension, IInteract
         interactable = GetComponent<Interactable>();
         station = GetComponent<CraftingStation>();
         hasHomeMenu = TryGetComponent(out HomePortal _);
+        // Seen from afar through the action view's haze (a designer's own HazeLandmark on it is kept).
+        HazeLandmark.Ensure(gameObject, 14f, 3f);
     }
 
     private void OnEnable()

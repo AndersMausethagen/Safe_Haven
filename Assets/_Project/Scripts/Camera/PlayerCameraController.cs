@@ -466,6 +466,7 @@ public sealed class PlayerCameraController : MonoBehaviour
         {
             Current = null;
             AtmosphereFeature.ActionView = 0f; // the next camera (a cinematic's, the menu's) starts without the action view's air
+            GraphicsOptions.UseActionDetail(false);
         }
 
         if (gameState != null)
@@ -570,6 +571,8 @@ public sealed class PlayerCameraController : MonoBehaviour
         // Over the shoulder: distance haze in, the fog of war out; both ease with the camera (AtmosphereFeature.ActionView). A
         // cinematic's shots look the same whichever style the player had: none of the action view's air.
         AtmosphereFeature.ActionView = InCinematic ? 0f : Mathf.SmoothStep(0f, 1f, actionWeight);
+        // Simpler far models where the haze hides them (GraphicsOptions.UseActionDetail).
+        GraphicsOptions.UseActionDetail(!InCinematic && actionWeight > 0.5f);
         // The sun's shadow cascades follow where the camera looks: near ones over the shoulder and in cinematics, the top-down set otherwise.
         GraphicsOptions.UseNearShadows(actionWeight > 0.5f || InGameCinematic.IsPlaying || CinematicScreen.IsPlaying);
         UpdateCursor(action);

@@ -24,6 +24,8 @@ public sealed class AtmosphereFeature : ScriptableRendererFeature
     public const int MaxAreas = 8;
     public const int MaxMists = 4;
     public const int MaxMistVolumes = 4;
+    /// <summary>Haze landmarks per frame, nearest to the camera first.</summary>
+    public const int MaxHazeLandmarks = 8;
 
     [SerializeField] private Shader shader;
     [Tooltip("Gathers the fog at this share of the screen's resolution.")]
@@ -142,9 +144,16 @@ public sealed class AtmosphereFeature : ScriptableRendererFeature
         private static readonly int HazeColor = Shader.PropertyToID("_HazeColor");
         private static readonly int HazeSun = Shader.PropertyToID("_HazeSun");
         private static readonly int HazeSunColor = Shader.PropertyToID("_HazeSunColor");
+        private static readonly int HazeFarColor = Shader.PropertyToID("_HazeFarColor");
+        private static readonly int HazeLandmarkCount = Shader.PropertyToID("_HazeLandmarkCount");
+        private static readonly int HazeLandmarks = Shader.PropertyToID("_HazeLandmarks");
+        private static readonly int HazeLandmarkClarity = Shader.PropertyToID("_HazeLandmarkClarity");
         private const int ShaderPass = 3;
 
         private readonly Material material;
+        private readonly List<HazeLandmark> landmarkOrder = new List<HazeLandmark>();
+        private readonly Vector4[] landmarks = new Vector4[MaxHazeLandmarks];
+        private readonly Vector4[] landmarkClarity = new Vector4[MaxHazeLandmarks];
         private DistanceHaze haze;
 
         public HazePass(Material material)
@@ -196,14 +205,47 @@ public sealed class AtmosphereFeature : ScriptableRendererFeature
         private void Upload(Vector3 cameraPosition)
         {
             float shown = Mathf.Clamp01(ActionView);
-            float density = haze.density.value * AtmosphereConditions.SceneFogScale * GameOptions.FogShown;
+            // Bad weather closes the view: thicker, and covering more of the farthest land (DistanceHaze › Weather).
+            (float weatherDensity, float most) = haze.InWeather(AtmosphereConditions.WeatherFog, AtmosphereConditions.WeatherMist);
+            float density = weatherDensity * AtmosphereConditions.SceneFogScale * GameOptions.FogShown;
             float feet = Player.Current != null ? Player.Current.transform.position.y : cameraPosition.y - 2f;
-            material.SetVector(HazeParams0, new Vector4(density, haze.startDistance.value, haze.heightFalloff.value, haze.maxOpacity.value * shown));
+            material.SetVector(HazeParams0, new Vector4(density, haze.startDistance.value, haze.heightFalloff.value, most * shown));
             material.SetVector(HazeParams1, new Vector4(feet + haze.baseOffset.value, haze.sunGlowExponent.value, haze.skyDistance.value,
                 haze.detailSoftening.value));
             Color color = RenderSettings.fogColor.linear * haze.tint.value;
+            // The farthest air turns toward Far Color's hue at the near air's brightness (aerial perspective).
+            Color far = haze.FarAt(color);
+            far.a = haze.farColorBlend.value;
+            material.SetColor(HazeFarColor, far);
             color.a = haze.skyBlend.value;
             material.SetColor(HazeColor, color);
+
+            // Landmarks the haze thins over, nearest first.
+            landmarkOrder.Clear();
+            foreach (HazeLandmark landmark in HazeLandmark.Active)
+            {
+                if (landmark != null)
+                {
+                    landmarkOrder.Add(landmark);
+                }
+            }
+
+            if (landmarkOrder.Count > MaxHazeLandmarks)
+            {
+                landmarkOrder.Sort((a, b) => (a.Centre - cameraPosition).sqrMagnitude.CompareTo((b.Centre - cameraPosition).sqrMagnitude));
+            }
+
+            int count = Mathf.Min(MaxHazeLandmarks, landmarkOrder.Count);
+            for (int i = 0; i < count; i++)
+            {
+                Vector3 centre = landmarkOrder[i].Centre;
+                landmarks[i] = new Vector4(centre.x, centre.y, centre.z, landmarkOrder[i].Radius);
+                landmarkClarity[i] = new Vector4(landmarkOrder[i].Clarity, 0f, 0f, 0f);
+            }
+
+            material.SetFloat(HazeLandmarkCount, count);
+            material.SetVectorArray(HazeLandmarks, landmarks);
+            material.SetVectorArray(HazeLandmarkClarity, landmarkClarity);
 
             Light sun = RenderSettings.sun;
             if (sun != null && sun.isActiveAndEnabled)

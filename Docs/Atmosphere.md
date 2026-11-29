@@ -324,6 +324,19 @@ own air with **Add Override › Safe Haven › Distance Haze** on its volume pro
 | Sun Glow / Sun Glow Exponent | The glow towards the sun or moon, and how tight it is |
 | Sky Blend / Sky Distance | How much of the sky near the horizon it covers |
 | Detail Softening | A slight blur of far detail, with the haze |
+| Far Color / Far Color Blend | The hue the farthest air turns to (distance turns blue), at the hour's brightness |
+| Weather Thickening / Weather Max Opacity | Fog, rain and storms thicken it and let it cover more (mist a little) |
+
+Each map has its own (2026-11-29): the Haven lightest; Misty Woods thick and grey-green with the sun lost in it; Troll Valley
+clear and blue, the longest view; Moss Marsh thick in the low ground and green; Guardian's Hollow cold and closed. Tune them on
+the map's `*_Raid_Volume` profile (the Haven's on `SafeHaven_Volume`).
+
+**Haze Landmark** (Add Component › Safe Haven › Environment › Haze Landmark): the haze thins over it within Radius, by
+Clarity, so it is found from afar. The portal and every way out of a raid add one themselves; put one on a tall ruin or a
+quest's place. The nearest 8 count.
+
+Over the shoulder the game also draws simpler far models sooner (0.6 of the LOD bias, `GraphicsOptions.UseActionDetail`): the
+haze hides them, and it saved about a tenth of the GPU's frame in the Haven.
 
 The action view draws **no fog of war**: neither the night veil nor the cover over unexplored ground (the minimap keeps
 its own). Back in top-down it returns. It fades with the camera (`AtmosphereFeature.ActionView`); while it fades, unexplored
