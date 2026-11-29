@@ -82,7 +82,7 @@ elseif ($CommitList) {
 }
 
 # Discord holds 2,000 characters a message: cut at line ends (a blank line first, so a section stays whole where it can).
-function Split-Message([string]$text, [int]$most = 1900) {
+function Split-Message([string]$text, [int]$most = 2000) {
     $parts = @()
     $rest = $text.Replace("`r`n", "`n")
     while ($rest.Length -gt $most) {
