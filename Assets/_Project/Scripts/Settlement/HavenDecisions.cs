@@ -58,8 +58,16 @@ public static class HavenDecisions
     /// </summary>
     public static ulong? AskedBy { get; internal set; }
 
+    /// <summary>While a friend's decision is made here, what they paid for it (<see cref="Paid"/>'s form), else empty: a friend's craft keeps
+    /// it, to give back if they cancel.</summary>
+    public static string AskedPaid { get; internal set; } = "";
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetAskedBy() => AskedBy = null;
+    private static void ResetAskedBy()
+    {
+        AskedBy = null;
+        AskedPaid = "";
+    }
 
     public delegate Outcome Decision(string args);
 

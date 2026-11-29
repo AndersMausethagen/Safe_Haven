@@ -89,6 +89,53 @@ public sealed class FelledTree : MonoBehaviour
         return tree;
     }
 
+    /// <summary>
+    /// A tree a friend felled in their game (co-op: only that it is down comes across), brought down here to be seen: it falls as any does,
+    /// away from <paramref name="away"/>, gives nothing and goes once it lies still, so its wood is the feller's alone. Null as Spawn.
+    /// </summary>
+    public static FelledTree SpawnSeen(TreeParts parts, float size, Vector3 away)
+    {
+        FelledTree tree = Spawn(parts, size, null, new List<ItemAmount>(), away);
+        if (tree != null)
+        {
+            tree.seenOnly = true;
+            foreach (Interactable use in tree.GetComponents<Interactable>())
+            {
+                use.enabled = false;
+            }
+        }
+
+        return tree;
+    }
+
+    /// <summary>The way a tree felled by a friend falls here: away from the friend nearest it (who swung the axe), or as it may.</summary>
+    public static Vector3 AwayFromNearestFriend(Vector3 at)
+    {
+        Vector3 away = Vector3.forward;
+        float nearest = float.MaxValue;
+        foreach (NetworkPlayerAvatar friend in NetworkPlayerAvatar.All)
+        {
+            if (friend == null || friend.IsOwner || !friend.IsVisible)
+            {
+                continue;
+            }
+
+            Vector3 from = at - friend.Body.transform.position;
+            from.y = 0f;
+            if (from.sqrMagnitude < nearest && from.sqrMagnitude > 0.01f)
+            {
+                nearest = from.sqrMagnitude;
+                away = from;
+            }
+        }
+
+        return away;
+    }
+
+    // A friend's tree, seen falling here: no log to work once it lies.
+    private bool seenOnly;
+    private const float SeenLingers = 4f;
+
     // How far the tree can lay down this way before something it must not pass through: walls and rocks, or rising ground.
     private static float Clearance(TreeParts parts, Vector3 direction)
     {
@@ -293,6 +340,12 @@ public sealed class FelledTree : MonoBehaviour
             stage = Stage.Lying;
             body.isKinematic = true;
             RemoveGround();
+            if (seenOnly)
+            {
+                Destroy(gameObject, SeenLingers);
+                return;
+            }
+
             log.Ready();
         }
     }

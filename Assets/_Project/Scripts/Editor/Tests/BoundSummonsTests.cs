@@ -68,6 +68,28 @@ public sealed class BoundSummonsTests
     }
 
     [Test]
+    public void EveryCall_BringsACreature_InAFixedNumber()
+    {
+        // A call is bounded by its own limit and by its creatures never calling (ACalledUpCreature_NeverCallsUpMore); one that brings
+        // nothing, or more at once than it may have, is a data slip.
+        var slips = new System.Collections.Generic.List<string>();
+        foreach (MonsterDefinition monster in AssetDatabase.FindAssets("t:MonsterDefinition").Select(AssetDatabase.GUIDToAssetPath)
+                     .Select(AssetDatabase.LoadAssetAtPath<MonsterDefinition>).Where(d => d != null))
+        {
+            foreach (MonsterAttack call in monster.Attacks.Where(a => a != null && a.kind == MonsterAttackKind.Summon))
+            {
+                // A decoy (the Marsh Light's) has no mind of its own and is fine; what matters is that each call brings something, few.
+                if (call.summonPrefab == null || call.summonCount <= 0 || call.summonLimit < call.summonCount)
+                {
+                    slips.Add($"{monster.name}: {call.summonPrefab?.name ?? "nothing"} x{call.summonCount}, at most {call.summonLimit}");
+                }
+            }
+        }
+
+        Assert.IsEmpty(slips, string.Join("\n", slips));
+    }
+
+    [Test]
     public void ACalledUpCreature_NeverCallsUpMore()
     {
         // The Small Moss Troll calls its own kind: each one called called two more, without end, in both co-op games (the user, 2026-11-29).

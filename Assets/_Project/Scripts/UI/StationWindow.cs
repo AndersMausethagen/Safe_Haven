@@ -524,7 +524,7 @@ public sealed class StationWindow : MonoBehaviour
         }
 
         // The host's queue in a friend's Haven: greyed, as StationCrafting refuses it (HavenVisit's one rule), not lit and refused.
-        cancelButton.interactable = queue.CanCancelLast && !HavenVisit.IsHostsToDecide;
+        cancelButton.interactable = StationCrafting.MayCancelLast(queue);
         PlaceOutputUnderQueue();
     }
 

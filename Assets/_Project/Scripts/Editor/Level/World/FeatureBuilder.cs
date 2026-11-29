@@ -130,14 +130,17 @@ public abstract class FeatureBuilder
             float across = offset(segment, f);
             Vector2 xz = SplineLine.Flat(Line.PointAt(segment, f)) + left * across;
             ScatterPalette.Entry entry = palette.Pick(Random);
-            if (entry == null || !context.Spacing.IsFree(xz, palette.spacing * 0.5f) ||
+            // Kept clear by its own size too: a 4-6 m boulder kept only the palette's 1 m and landed in its neighbour, and one mined
+            // left the other's collider standing in it (17 pairs in the Haven's ravines, 2026-11-29).
+            float clear = entry != null ? Mathf.Max(palette.spacing * 0.5f, WorldScatter.Footprint(entry)) : 0f;
+            if (entry == null || !context.Spacing.IsFree(xz, clear) ||
                 !WorldGround.TryGround(xz, out Vector3 ground, out Vector3 normal) || (accept != null && !accept(ground)))
             {
                 continue;
             }
 
             WorldScatter.Place(entry, ground, normal, root, Random, extraSink);
-            context.Spacing.Add(xz, palette.spacing * 0.5f);
+            context.Spacing.Add(xz, clear);
             placed++;
         }
 

@@ -110,8 +110,8 @@ public static class StationCrafting
     private const string CollectDecision = "station.collect";
     private const char Separator = '\n';
 
-    // In the host's game: a friend's craft at one of its stations, paid already in theirs. Its payment here is unknown (null): the host
-    // cancelling it gets the recipe's materials, so they stay in the Haven rather than vanish (the friend's game can't take them back).
+    // In the host's game: a friend's craft at one of its stations, paid already in theirs: theirs (Job.Owner, their journey id), with what they
+    // paid, so they can cancel it and have that back, and what refined materials it makes wait for them in the output.
     [HavenDecision(CraftDecision)]
     private static HavenDecisions.Outcome QueueForFriend(string args)
     {
@@ -127,8 +127,50 @@ public static class StationCrafting
             return HavenDecisions.Outcome.Refused(refused + " What you gave is back.");
         }
 
-        queue.Enqueue(recipe, (MaterialPool.Payment)null);
+        queue.Enqueue(recipe, PaymentOf(HavenDecisions.AskedPaid), AskerId());
         return HavenDecisions.Outcome.Made($"Queued {recipe.DisplayName}.");
+    }
+
+    private const string CancelDecision = "station.cancel";
+
+    // In the host's game: a friend takes their own last craft off a station's queue, and has what they paid for it handed back.
+    [HavenDecision(CancelDecision)]
+    private static HavenDecisions.Outcome CancelForFriend(string stationId)
+    {
+        StationQueue queue = GameSession.Home.Workshops.Find(stationId);
+        string asker = AskerId();
+        if (queue == null || asker.Length == 0 || queue.LastOwner != asker || !queue.CanCancelLast)
+        {
+            return HavenDecisions.Outcome.Refused("That craft can't be taken back now.");
+        }
+
+        RecipeDefinition recipe = queue.CancelLast(out MaterialPool.Payment paid);
+        var resources = new List<ResourceAmount>();
+        var items = new List<ItemAmount>();
+        if (paid != null)
+        {
+            resources.AddRange(paid.Carried);
+            resources.AddRange(paid.Stored);
+            items.AddRange(paid.FromBag);
+            items.AddRange(paid.FromStore);
+        }
+
+        return HavenDecisions.Outcome.Made($"Cancelled {recipe.DisplayName}; its materials are back.", HavenDecisions.Paid(resources, items));
+    }
+
+    // The friend whose decision is being made here, by journey id (CoopSession.PlayerIdOf), or empty.
+    private static string AskerId() => HavenDecisions.AskedBy.HasValue ? CoopSession.PlayerIdOf(HavenDecisions.AskedBy.Value) ?? "" : "";
+
+    // A friend's payment as the host keeps it with their craft: what they gave, to hand back whole (it came from what they carried).
+    private static MaterialPool.Payment PaymentOf(string paid)
+    {
+        var payment = new MaterialPool.Payment();
+        var resources = new List<ResourceAmount>();
+        var items = new List<ItemAmount>();
+        HavenDecisions.ReadPaid(paid, Content(), resources, items);
+        payment.Carried.AddRange(resources);
+        payment.FromBag.AddRange(items);
+        return payment;
     }
 
     // In the host's game: a friend takes up to that many of the first output slot's thing, handed to them (the Haven's output is shared:
@@ -225,13 +267,30 @@ public static class StationCrafting
 
     private static IContentLookup Content() => content != null ? content : content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
 
+    /// <summary>Whether <paramref name="queue"/>'s last craft can be cancelled by this player: theirs (the Haven's own at home, their own
+    /// in a friend's Haven) and not started.</summary>
+    public static bool MayCancelLast(StationQueue queue) =>
+        queue != null && queue.CanCancelLast && (HavenVisit.IsVisiting ? queue.LastOwner.Length > 0 && queue.LastOwner == GameSession.Playtest.Id : queue.LastOwner.Length == 0);
+
     /// <summary>Takes the last unstarted craft off the queue and gives its costs back. Returns false when nothing could be cancelled.</summary>
     public static bool CancelLast(GameObject user, StationQueue queue)
     {
         // A friend's workshop (co-op) is the host's: cancelling here refunded the host's materials to the guest, and the job came
-        // back with the host's next word, to be cancelled again.
-        if (HavenVisit.LeftToHost())
+        // back with the host's next word, to be cancelled again. Their own last craft they take back through the host's game.
+        if (HavenVisit.IsVisiting)
         {
+            if (queue == null || queue.LastOwner != GameSession.Playtest.Id || queue.LastOwner.Length == 0)
+            {
+                return HavenVisit.LeftToHost() && false;
+            }
+
+            return HavenDecisions.Do(CancelDecision, queue.StationId, given: gives => HavenDecisions.GiveBack(gives));
+        }
+
+        // A friend's craft is theirs to take back: cancelled here, what they paid would come to this player.
+        if (queue != null && queue.LastOwner.Length > 0)
+        {
+            GameMessages.Post("That's a friend's craft: theirs to cancel.", MessageKind.Warning);
             return false;
         }
 

@@ -293,6 +293,8 @@ Protect player agency with clearly marked spawn lanes, predictable pathing, visi
 
 **Implemented (October 31, 2026).** Four breaches in order, the last repeating 20% stronger each time; the next is due three successful raids after a win. A warned breach can be put off for two more raids, then the ward gives way at the next nightfall the player is home. Later breaches come in two or three waves down two or three lanes. Half the attackers go for the ward, half for the nearest building, and they turn on anyone close. Buildings are never destroyed: worn down, they are broken and out of use until mended, for 30% of the damage's build cost, all at once at the portal. The player falling doesn't end the defense. If the ward falls, the attackers leave, the ward draws in by 4 m until two more raids have been won, and the breach can be tried again.
 
+**Changed (November 29, 2026).** A building worn to nothing now comes down: a crash, a cloud of dust, and it sinks into ruin (stops blocking and is no longer attacked) until it is mended; still never destroyed. Mending can be done one building at a time, broken ones first, each for its own share (at the portal, or from a station's own menu), as well as all at once: short of what one cost, none could be mended before.
+
 ## 7. Raids: the central system
 
 ### 7.1 Definition
@@ -655,6 +657,8 @@ Every horse rolls its own **health, stamina, gallop speed and carry weight** (an
 - **One hand at a time.** Riding a horse, roping it, opening its menu or whistling it takes it in hand: nobody else can mount, rope or order it until it is let go ("Ingrid has Sleet in hand.").
 - **Taming as a visitor.** The host's Haven has its wild horses for everyone; a visitor who tames one owns it, and it goes home with them when they leave (it is in their own Haven's save from their first save after taming it), grazing near their portal.
 - **Raids.** The host's horse comes along as before and friends on the run see it and may ride it; a visitor's horse (or one they borrow) stays in the host's Haven.
+
+**A friend's Haven (co-op, November 29, 2026).** The host sets out and friends are asked at once to get ready (the planner on the host's run: their kit, food and tonics) or to join now. Creatures are tougher by half again for each player beyond the first who fights them (near them, or who struck them), not for every player on the run. Visitors craft at the host's stations with their own materials, collect what they made and cancel their own crafts; the host can say no, friend by friend, in a Permissions window (building, the stash and crafting). What a friend fells or quarries is felled for everyone, and stays so after a reload; the host's game says when it grows back.
 
 ## 11. Survival, cooking, drinking, and farming
 

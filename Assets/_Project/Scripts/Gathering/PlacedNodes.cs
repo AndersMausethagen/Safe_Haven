@@ -82,7 +82,7 @@ public static class PlacedNodes
     /// takes each found out of it; what is left wasn't found yet (its scene still coming up). Never stands one up: each game grows its
     /// own back on its timers, as the painted woods do.
     /// </summary>
-    public static void Restore(Scene scene, Dictionary<string, string> wanted)
+    public static void Restore(Scene scene, Dictionary<string, string> wanted, bool seen = false)
     {
         if (wanted.Count == 0)
         {
@@ -101,7 +101,7 @@ public static class PlacedNodes
 
         foreach ((ResourceNode node, string key) in found)
         {
-            LayDown(node, wanted[key]);
+            LayDown(node, wanted[key], seen);
             wanted.Remove(key);
         }
 
@@ -110,17 +110,54 @@ public static class PlacedNodes
         {
             foreach ((ResourceNode node, string key) in NodeStreaming.WakeAll(scene, wanted.Keys))
             {
-                LayDown(node, wanted[key]);
+                LayDown(node, wanted[key], seen);
                 wanted.Remove(key);
             }
         }
     }
 
-    private static void LayDown(ResourceNode node, string state)
+    /// <summary>
+    /// In a friend's Haven (co-op): the placed nodes gathered here that the host's game has standing again (not among
+    /// <paramref name="stillGone"/>) grow back, as theirs did. Only those gone longer than <paramref name="settled"/> seconds: one this
+    /// player gathered a moment ago may not have reached the host's list yet.
+    /// </summary>
+    public static void GrowBackAllBut(Scene scene, ICollection<string> stillGone, float settled)
     {
-        if (node != null && !node.IsDepleted)
+        var standing = new List<ResourceNode>();
+        foreach (ResourceNode node in ResourceNode.Active)
         {
-            node.RestoreState(state);
+            if (node != null && node.IsDepleted && Time.time - node.DepletedAt >= settled && node.gameObject.scene == scene)
+            {
+                string key = KeyOf(node);
+                if (key != null && !stillGone.Contains(key))
+                {
+                    standing.Add(node);
+                }
+            }
+        }
+
+        foreach (ResourceNode node in standing)
+        {
+            node.GrowBackNow();
         }
     }
+
+    // seen: a friend took it just now (co-op): a tree near the player comes down to be seen first (ChoppableTree.FallSeen).
+    private static void LayDown(ResourceNode node, string state, bool seen)
+    {
+        if (node == null || node.IsDepleted)
+        {
+            return;
+        }
+
+        if (seen && node.TryGetComponent(out ChoppableTree tree) && tree.IsStanding && Player.Current != null
+            && (node.transform.position - Player.Current.transform.position).sqrMagnitude <= SeenReach * SeenReach)
+        {
+            tree.FallSeen();
+        }
+
+        node.RestoreState(state);
+    }
+
+    private const float SeenReach = 120f;
 }

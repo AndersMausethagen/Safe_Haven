@@ -70,6 +70,9 @@ public sealed class ChoppableTree : MonoBehaviour, IHarvestBody
     /// <summary>False while felled and not yet grown back.</summary>
     public bool IsStanding => node == null || !node.IsDepleted;
 
+    /// <summary>A friend felled it in their game (co-op): it comes down here to be seen, giving nothing (FelledTree.SpawnSeen).</summary>
+    public void FallSeen() => FelledTree.SpawnSeen(Parts, Size, FelledTree.AwayFromNearestFriend(Parts.Base));
+
     /// <summary>Sets the size for a stand-in without a model of its own (a terrain tree's, see TerrainTreeFelling).</summary>
     public void SetSize(float size) => Size = size;
 

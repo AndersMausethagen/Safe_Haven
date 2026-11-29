@@ -311,6 +311,39 @@ public static class WorldScatter
         return instance;
     }
 
+    private static readonly Dictionary<GameObject, float> footprints = new Dictionary<GameObject, float>();
+
+    /// <summary>
+    /// How far a palette object reaches round its foot, at its largest size, flat: most of the half-width of its meshes (a little overlap
+    /// still reads as a cluster). 0 for one with no mesh.
+    /// </summary>
+    public static float Footprint(ScatterPalette.Entry entry)
+    {
+        if (entry == null || entry.prefab == null)
+        {
+            return 0f;
+        }
+
+        if (!footprints.TryGetValue(entry.prefab, out float radius))
+        {
+            radius = 0f;
+            foreach (MeshFilter filter in entry.prefab.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (filter.sharedMesh == null)
+                {
+                    continue;
+                }
+
+                Vector3 extents = Vector3.Scale(filter.sharedMesh.bounds.extents, filter.transform.lossyScale);
+                radius = Mathf.Max(radius, Mathf.Max(extents.x, extents.z));
+            }
+
+            footprints[entry.prefab] = radius;
+        }
+
+        return radius * Mathf.Max(entry.scale.x, entry.scale.y) * 0.8f;
+    }
+
     /// <summary>Points kept apart: a coarse grid of what was placed, for spacing checks.</summary>
     public sealed class Spacing
     {

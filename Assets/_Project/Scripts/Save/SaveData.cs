@@ -235,6 +235,8 @@ public sealed class StationJobSaveData
     /// <summary>What the player paid for the job's last crafts, one each (StationQueue.Job.Paid). Missing in older saves: none known, and
     /// a cancel gives back the recipe's list.</summary>
     public List<PaymentSaveData> paid = new List<PaymentSaveData>();
+    /// <summary>Whose craft it is: a visiting friend's journey id (StationQueue.Job.Owner), empty for the Haven's own.</summary>
+    public string owner = "";
 }
 
 /// <summary>A person's talents (TalentSheet): experience and passions by skill id ("id|amount"), and passion picks owed.</summary>

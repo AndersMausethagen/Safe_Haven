@@ -58,6 +58,11 @@ public sealed class TerrainTreeMemory : MonoBehaviour, ISaveable, ISharedState
     // Placed nodes saved gathered and not found as the save was put back: looked for once a second while the place comes up.
     private float nextLook;
 
+    // Up and running: a felled tree restored now is a friend's felling just made (co-op), not a save laid down, and comes down to be seen.
+    private bool live;
+
+    private void Start() => live = true;
+
     private void Update()
     {
         // Looked for a while; one still not found stays saved as it was (CaptureState), so a later load lays it down.
@@ -83,7 +88,9 @@ public sealed class TerrainTreeMemory : MonoBehaviour, ISaveable, ISharedState
             placedStates.Add(waiting.Value);
         }
 
-        if (!trees && !rocks && placedKeys.Count == 0)
+        // Nothing gone is said too in co-op (an empty list): left unsaid, a friend never heard the last rock grow back (each grows back
+        // only as the host's game says, GrowBackAllBut).
+        if (!trees && !rocks && placedKeys.Count == 0 && (CoopSession.Current == null || !CoopSession.Current.IsActive))
         {
             return null;
         }
@@ -141,7 +148,7 @@ public sealed class TerrainTreeMemory : MonoBehaviour, ISaveable, ISharedState
             }
 
             // All at once (a friend's change brings the whole list again), and what isn't found yet looked for as the place comes up.
-            PlacedNodes.Restore(gameObject.scene, pending);
+            PlacedNodes.Restore(gameObject.scene, pending, live && !SceneTransition.IsBusy);
             lookUntil = Time.time + 30f;
         }
 
@@ -156,7 +163,7 @@ public sealed class TerrainTreeMemory : MonoBehaviour, ISaveable, ISharedState
         // friend's list without a tree felled here a moment ago never stands that tree back up.
         for (int i = 0; i < state.indices.Count && i < state.secondsLeft.Count; i++)
         {
-            felling.RestoreFelled(state.indices[i], state.secondsLeft[i] < 0f ? float.PositiveInfinity : state.secondsLeft[i]);
+            felling.RestoreFelled(state.indices[i], state.secondsLeft[i] < 0f ? float.PositiveInfinity : state.secondsLeft[i], live && !SceneTransition.IsBusy);
         }
 
         if (state.rocks != null && state.rocks.Count > 0)
@@ -169,5 +176,15 @@ public sealed class TerrainTreeMemory : MonoBehaviour, ISaveable, ISharedState
                     state.rockRaids != null && i < state.rockRaids.Count ? state.rockRaids[i] : 0);
             }
         }
+
+        // A guest's copy of the host's Haven: what the host's game has standing again stands again here, as only it counts the time.
+        if (live && HavenVisit.InHostsHaven)
+        {
+            TerrainNodeHarvesting.On(terrain).GrowBackAllBut(new HashSet<int>(state.rocks ?? new List<int>()), SettledSeconds);
+            PlacedNodes.GrowBackAllBut(gameObject.scene, new HashSet<string>(state.placed ?? new List<string>()), SettledSeconds);
+        }
     }
+
+    // Gone at least this long before the host's word can stand it again: one just gathered here may not be on the host's list yet.
+    private const float SettledSeconds = 5f;
 }

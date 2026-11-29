@@ -124,6 +124,13 @@ public sealed class RaidMap : MonoBehaviour, ISceneSetup
         {
             settingUp.Remove(this);
         }
+
+        // Its trees' and rocks' own colliders made now, while the raid still loads (they waited for it: 168 ms on a large map, once the
+        // player could already move, 2026-11-29).
+        if (terrain != null)
+        {
+            PaintedColliders.Ensure(terrain);
+        }
     }
 
     private IEnumerator SetUp()

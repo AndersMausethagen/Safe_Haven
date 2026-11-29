@@ -248,7 +248,9 @@ public sealed class ResourceNode : MonoBehaviour, IInteractionCondition, ISaveab
                 SetRenderers(false);
             }
 
-            if (IsDepleted && node != null && ((node.RegrowsAfter > 0f && Time.time >= respawnAt) || DayHasCome))
+            // In a friend's Haven (co-op) the host's game says when it grows back (TerrainTreeMemory, HavenSync): each counting on its own,
+            // a guest saw rocks and plants stand that were still gone in the host's.
+            if (IsDepleted && node != null && !HavenVisit.InHostsHaven && ((node.RegrowsAfter > 0f && Time.time >= respawnAt) || DayHasCome))
             {
                 regrowOnDay = 0;
                 regrowOnRaid = 0;
@@ -431,8 +433,30 @@ public sealed class ResourceNode : MonoBehaviour, IInteractionCondition, ISaveab
 
     // The node stays active while depleted so it can count down to growing back. Its model may stay visible a moment
     // longer than its colliders so the break can play.
+    /// <summary>When it was last gathered (Time.time), or negative infinity.</summary>
+    public float DepletedAt { get; private set; } = float.NegativeInfinity;
+
+    /// <summary>Grows back now, whatever its own count says: the host's Haven has it standing again (co-op, a guest's copy).</summary>
+    public void GrowBackNow()
+    {
+        if (!IsDepleted)
+        {
+            return;
+        }
+
+        regrowOnDay = 0;
+        regrowOnRaid = 0;
+        SetPresent(true);
+        Regrown?.Invoke();
+    }
+
     private void SetPresent(bool present, float hideDelay = 0f)
     {
+        if (present == IsDepleted && !present)
+        {
+            DepletedAt = Time.time;
+        }
+
         IsDepleted = !present;
         foreach (Collider part in colliders)
         {

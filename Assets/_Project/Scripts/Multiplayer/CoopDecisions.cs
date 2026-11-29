@@ -90,6 +90,7 @@ public sealed class CoopDecisions : ICoopPart
         reader.ReadNetworkSerializable(out DecisionAskMessage ask);
         HavenDecisions.Outcome outcome;
         HavenDecisions.AskedBy = sender;
+        HavenDecisions.AskedPaid = ask.Paid ?? "";
         try
         {
             outcome = HavenDecisions.Make(ask.Name, ask.Args);
@@ -97,6 +98,7 @@ public sealed class CoopDecisions : ICoopPart
         finally
         {
             HavenDecisions.AskedBy = null;
+            HavenDecisions.AskedPaid = "";
         }
 
         if (outcome.Done && !string.IsNullOrEmpty(outcome.Text))

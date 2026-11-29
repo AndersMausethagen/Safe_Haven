@@ -488,7 +488,7 @@ public static class SaveMapper
 
             foreach (StationQueue.Job job in queue.Jobs)
             {
-                var saved = new StationJobSaveData { recipe = job.Recipe.Id, count = job.Count };
+                var saved = new StationJobSaveData { recipe = job.Recipe.Id, count = job.Count, owner = job.Owner ?? "" };
                 foreach (MaterialPool.Payment paid in job.Paid)
                 {
                     saved.paid.Add(WritePayment(paid, new PaymentSaveData()));
@@ -746,7 +746,7 @@ public static class SaveMapper
                 RecipeDefinition recipe = Resolve(content.FindRecipe(job?.recipe), "recipe", job?.recipe, missing);
                 if (recipe != null)
                 {
-                    var read = new StationQueue.Job(recipe, job.count);
+                    var read = new StationQueue.Job(recipe, job.count) { Owner = job.owner ?? "" };
                     foreach (PaymentSaveData paid in job.paid ?? new List<PaymentSaveData>())
                     {
                         read.Paid.Add(ReadPayment(paid, content));

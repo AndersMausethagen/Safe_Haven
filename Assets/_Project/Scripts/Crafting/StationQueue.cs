@@ -29,6 +29,10 @@ public sealed class StationQueue
         public RecipeDefinition Recipe { get; }
         public int Count { get; internal set; }
 
+        /// <summary>Whose craft it is: a visiting friend's journey id (co-op: they queued it with their own materials), empty for the Haven's
+        /// own. A friend's is theirs to cancel, and the refined materials it makes wait in the output for them rather than go to storage.</summary>
+        public string Owner { get; internal set; } = "";
+
         /// <summary>
         /// What the player paid for the job's last crafts, one per craft, oldest first (MaterialPool.Payment: what came from where), so a
         /// cancelled craft gives back exactly what it took: nothing under Free Costs, stash materials to the stash. Shorter than Count
@@ -184,7 +188,13 @@ public sealed class StationQueue
     /// payment, Free Costs, gives nothing back; null is unknown, and a cancel gives back the recipe's list). Returns whether it fit.</summary>
     public bool Enqueue(RecipeDefinition recipe, MaterialPool.Payment paid) => Add(recipe, 1, paid) == 1;
 
-    private int Add(RecipeDefinition recipe, int count, MaterialPool.Payment paid)
+    /// <summary>One craft a visiting friend paid for (<paramref name="owner"/>: their journey id), with what they paid.</summary>
+    public bool Enqueue(RecipeDefinition recipe, MaterialPool.Payment paid, string owner) => Add(recipe, 1, paid, owner ?? "") == 1;
+
+    /// <summary>Whose the last craft in the queue is (Job.Owner), empty for the Haven's own or when there is none.</summary>
+    public string LastOwner => jobs.Count > 0 ? jobs[jobs.Count - 1].Owner : "";
+
+    private int Add(RecipeDefinition recipe, int count, MaterialPool.Payment paid, string owner = "")
     {
         int added = Mathf.Min(count, FreeQueueSlots);
         if (recipe == null || !recipe.HasOutput || added <= 0)
@@ -194,9 +204,9 @@ public sealed class StationQueue
 
         // Paid covers a job's LAST crafts, so an unpaid craft never goes in after a paid one: it starts a line of its own.
         Job last = jobs.Count > 0 ? jobs[jobs.Count - 1] : null;
-        if (last == null || last.Recipe != recipe || (paid == null && last.Paid.Count > 0))
+        if (last == null || last.Recipe != recipe || (paid == null && last.Paid.Count > 0) || last.Owner != owner)
         {
-            last = new Job(recipe, 0);
+            last = new Job(recipe, 0) { Owner = owner };
             jobs.Add(last);
         }
 
@@ -393,7 +403,8 @@ public sealed class StationQueue
         while (jobs.Count > 0 && Progress >= jobs[0].Recipe.CraftSeconds)
         {
             RecipeDefinition recipe = jobs[0].Recipe;
-            if (!TryDeliver(recipe, storage))
+            // A friend's refined materials wait in the output for them to collect, not in the Haven's storage.
+            if (!TryDeliver(recipe, jobs[0].Owner.Length > 0 ? null : storage))
             {
                 Blocked = true;
                 Progress = recipe.CraftSeconds;
@@ -555,7 +566,7 @@ public sealed class StationQueue
         {
             if (job.Recipe != null && job.Count > 0)
             {
-                var restored = new Job(job.Recipe, job.Count);
+                var restored = new Job(job.Recipe, job.Count) { Owner = job.Owner ?? "" };
                 // Never more payments than crafts: the extra ones would be given back for crafts that aren't there.
                 for (int i = Mathf.Max(0, job.Paid.Count - job.Count); i < job.Paid.Count; i++)
                 {

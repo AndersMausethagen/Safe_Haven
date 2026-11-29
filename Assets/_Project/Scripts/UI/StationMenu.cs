@@ -43,10 +43,11 @@ public static class StationMenu
             page.Add(new MenuAction($"Craft {Makes(recipe)}", detail, problem == null, () => StationCrafting.TryQueue(user, queue, chosen)));
         }
 
-        if (queue.CanCancelLast)
+        // Only one's own: the Haven's at home, one's own craft in a friend's Haven (StationCrafting.MayCancelLast).
+        if (StationCrafting.MayCancelLast(queue))
         {
             RecipeDefinition last = queue.Jobs[queue.Jobs.Count - 1].Recipe;
-            page.Add(new MenuAction($"Cancel one {last.DisplayName}", "Materials are given back", true, () => StationCrafting.CancelLast(user, queue)) { HostOnly = true });
+            page.Add(new MenuAction($"Cancel one {last.DisplayName}", "Materials are given back", true, () => StationCrafting.CancelLast(user, queue)));
         }
 
         if (recipes.Count == 0)

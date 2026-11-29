@@ -108,8 +108,9 @@ public sealed class TerrainTreeFelling : MonoBehaviour
         }
     }
 
-    /// <summary>Lays a tree down again as it was saved (no falling copy): it stays down for the seconds left.</summary>
-    public void RestoreFelled(int index, float secondsLeft)
+    /// <summary>Lays a tree down again as it was saved (no falling copy): it stays down for the seconds left. <paramref name="seen"/>: a friend
+    /// felled it just now (co-op), and it comes down here to be seen.</summary>
+    public void RestoreFelled(int index, float secondsLeft, bool seen = false)
     {
         OwnTheData();
         TerrainData data = terrain.terrainData;
@@ -119,11 +120,30 @@ public sealed class TerrainTreeFelling : MonoBehaviour
         }
 
         TreeInstance tree = data.GetTreeInstance(index);
+        if (seen && tree.heightScale > 0f && SeenFrom(index))
+        {
+            GameObject prefab = PaintedColliders.Source(data.treePrototypes[tree.prototypeIndex].prefab);
+            TreeParts parts = TreeParts.Of(prefab, positions[index], Quaternion.Euler(0f, tree.rotation * Mathf.Rad2Deg, 0f),
+                new Vector3(tree.widthScale, tree.heightScale, tree.widthScale));
+            FelledTree.SpawnSeen(parts, TreeChoppingSettings.Current.SizeOf(parts.Height), FelledTree.AwayFromNearestFriend(positions[index]));
+            Release(index);
+        }
+
         felled[index] = (tree, KeepsFelled ? float.PositiveInfinity : Time.time + secondsLeft);
         nextRegrowAt = Mathf.Min(nextRegrowAt, felled[index].regrowAt);
         Hide(index, tree);
         Solid(index, false);
     }
+
+    // Near enough the player to be seen coming down (a friend's felling far off just goes).
+    private bool SeenFrom(int index)
+    {
+        Cache();
+        Player player = Player.Current;
+        return player != null && index < positions.Count && (positions[index] - player.transform.position).sqrMagnitude <= SeenReach * SeenReach;
+    }
+
+    private const float SeenReach = 120f;
 
     /// <summary>Fells a standing tree without a stand-in (a resident's felling ring, RingWork): it goes down as the player's would, and stays
     /// down where the woods are remembered.</summary>

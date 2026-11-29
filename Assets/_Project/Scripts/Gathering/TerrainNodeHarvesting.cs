@@ -285,6 +285,7 @@ public sealed class TerrainNodeHarvesting : MonoBehaviour
         OwnTheData();
         TreeInstance original = terrain.terrainData.GetTreeInstance(index);
         gone[index] = (original, regrowAt);
+        goneAt[index] = Time.time;
         nextRegrowAt = Mathf.Min(nextRegrowAt, regrowAt);
         TreeInstance hidden = original;
         hidden.heightScale = 0f;
@@ -295,8 +296,54 @@ public sealed class TerrainNodeHarvesting : MonoBehaviour
     }
 
     // Painted rocks gone with no stand-in whose time is up stand again; at home, those whose day or raid has come (looked at now and then).
+    // When each rock gone with no stand-in went (Time.time), for a friend's Haven's growing back (GrowBackAllBut).
+    private readonly Dictionary<int, float> goneAt = new Dictionary<int, float>();
+
+    /// <summary>
+    /// In a friend's Haven (co-op): the painted rocks gone here that the host's game has standing again (not among <paramref name="stillGone"/>)
+    /// grow back, as theirs did; only those gone longer than <paramref name="settled"/> seconds (one just gathered here may not have reached
+    /// the host's list yet).
+    /// </summary>
+    public void GrowBackAllBut(ICollection<int> stillGone, float settled)
+    {
+        regrown.Clear();
+        foreach (var pair in gone)
+        {
+            if (!stillGone.Contains(pair.Key) && Time.time - (goneAt.TryGetValue(pair.Key, out float at) ? at : float.NegativeInfinity) >= settled)
+            {
+                regrown.Add(pair.Key);
+            }
+        }
+
+        foreach (int index in regrown)
+        {
+            OwnTheData();
+            terrain.terrainData.SetTreeInstance(index, gone[index].original);
+            gone.Remove(index);
+            goneAt.Remove(index);
+            homeDue.Remove(index);
+            Solid(index, true);
+            NodeChanged?.Invoke(positions[index]);
+        }
+
+        foreach (var pair in stands)
+        {
+            ResourceNode node = pair.Value.Node;
+            if (node != null && node.IsDepleted && !stillGone.Contains(pair.Key) && Time.time - node.DepletedAt >= settled)
+            {
+                node.GrowBackNow();
+            }
+        }
+    }
+
     private void GrowBack()
     {
+        // In a friend's Haven the host's game says when they grow back (GrowBackAllBut).
+        if (HavenVisit.InHostsHaven)
+        {
+            return;
+        }
+
         if (homeDue.Count > 0 && Time.time >= nextHomeLook)
         {
             nextHomeLook = Time.time + HomeLookSeconds;
@@ -446,6 +493,7 @@ public sealed class TerrainNodeHarvesting : MonoBehaviour
                 // Gathered and walked away from: kept as gone (hidden, counting down) and its stand-in let go.
                 bool regrows = stand.Node.Definition != null && stand.Node.Definition.RegrowsAfter > 0f;
                 gone[pair.Key] = (stand.Original, regrows ? Time.time + stand.Node.RespawnRemaining : float.PositiveInfinity);
+                goneAt[pair.Key] = stand.Node.DepletedAt;
                 nextRegrowAt = Mathf.Min(nextRegrowAt, gone[pair.Key].regrowAt);
                 // Its wait at home goes on without it.
                 WaitAtHome(pair.Key, stand.Node.RegrowOnDay, stand.Node.RegrowOnRaid);
