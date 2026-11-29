@@ -177,7 +177,7 @@ public sealed class TreeBender : MonoBehaviour
         var height = new float[prototypes.Length];
         for (int i = 0; i < prototypes.Length; i++)
         {
-            Renderer drawn = prototypes[i].prefab != null ? prototypes[i].prefab.GetComponentInChildren<Renderer>() : null;
+            Renderer drawn = prototypes[i].prefab != null ? PaintedColliders.Source(prototypes[i].prefab).GetComponentInChildren<Renderer>() : null;
             bool tree = drawn != null && drawn.sharedMaterial != null && drawn.sharedMaterial.shader != null
                 && drawn.sharedMaterial.shader.name == "Safe Haven/Tree Wind";
             height[i] = tree ? drawn.bounds.size.y : 0f;

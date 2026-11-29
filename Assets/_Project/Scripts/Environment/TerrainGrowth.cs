@@ -492,7 +492,7 @@ public static class TerrainGrowth
         var radii = new float[prototypes.Length];
         for (int i = 0; i < prototypes.Length; i++)
         {
-            CapsuleCollider shape = prototypes[i].prefab != null ? prototypes[i].prefab.GetComponent<CapsuleCollider>() : null;
+            CapsuleCollider shape = prototypes[i].prefab != null ? PaintedColliders.Source(prototypes[i].prefab).GetComponent<CapsuleCollider>() : null;
             radii[i] = shape == null ? 0.5f : shape.direction == 1 ? shape.radius : shape.height * 0.5f;
         }
 

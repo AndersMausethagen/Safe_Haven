@@ -32,22 +32,34 @@ public sealed class HavenDecisionAttribute : Attribute
 /// </summary>
 public static class HavenDecisions
 {
-    /// <summary>How a decision went: made (with what to tell the player) or refused (with why).</summary>
+    /// <summary>How a decision went: made (with what to tell the player, and what it hands them) or refused (with why).</summary>
     public readonly struct Outcome
     {
         public readonly bool Done;
         public readonly string Text;
+        /// <summary>What the decision hands the player who asked, in <see cref="Paid"/>'s form (a station's output taken), or empty.</summary>
+        public readonly string Gives;
 
-        private Outcome(bool done, string text)
+        private Outcome(bool done, string text, string gives)
         {
             Done = done;
             Text = text;
+            Gives = gives ?? "";
         }
 
-        public static Outcome Made(string text = null) => new Outcome(true, text);
+        public static Outcome Made(string text = null, string gives = null) => new Outcome(true, text, gives);
 
-        public static Outcome Refused(string text) => new Outcome(false, text);
+        public static Outcome Refused(string text) => new Outcome(false, text, null);
     }
+
+    /// <summary>
+    /// While a friend's decision is made in this game (the host's: CoopDecisions), their client id; null for this player's own. For a
+    /// decision that hangs on what the host lets that friend do (VisitorAccess: crafting at the stations).
+    /// </summary>
+    public static ulong? AskedBy { get; internal set; }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetAskedBy() => AskedBy = null;
 
     public delegate Outcome Decision(string args);
 
@@ -59,8 +71,10 @@ public static class HavenDecisions
     /// <summary>
     /// Makes a decision for the Haven this player stands in, after they paid <paramref name="resources"/> and
     /// <paramref name="items"/> for it (given back if it is refused). True when it was made, or (visiting) asked of the host.
+    /// <paramref name="given"/> is handed what a made decision gives (<see cref="Outcome.Gives"/>), here or when the host answers.
     /// </summary>
-    public static bool Do(string name, string args, IEnumerable<ResourceAmount> resources = null, IEnumerable<ItemAmount> items = null)
+    public static bool Do(string name, string args, IEnumerable<ResourceAmount> resources = null, IEnumerable<ItemAmount> items = null,
+        Action<string> given = null)
     {
         if (!All.TryGetValue(name, out Decision decision))
         {
@@ -77,11 +91,15 @@ public static class HavenDecisions
             {
                 GiveBack(paid);
             }
+            else if (outcome.Gives.Length > 0)
+            {
+                given?.Invoke(outcome.Gives);
+            }
 
             return outcome.Done;
         }
 
-        if (CoopDecisions.Current == null || !CoopDecisions.Current.Ask(name, args, paid))
+        if (CoopDecisions.Current == null || !CoopDecisions.Current.Ask(name, args, paid, given))
         {
             HavenVisit.LeftToHost();
             GiveBack(paid);

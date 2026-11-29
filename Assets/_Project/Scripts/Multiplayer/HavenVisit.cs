@@ -38,6 +38,9 @@ public static class HavenVisit
     /// <summary>True while visiting with the host's yes to building.</summary>
     public static bool MayBuild { get; private set; }
 
+    /// <summary>True while visiting and the host lets this friend craft at their stations (so until they say no).</summary>
+    public static bool MayCraft { get; private set; }
+
     /// <summary>True while visiting with the host's yes to the stash (it may still be on its way: <see cref="MayUseStash"/>).</summary>
     public static bool StashAllowed { get; private set; }
 
@@ -206,6 +209,7 @@ public static class HavenVisit
 
         home = ownGame;
         IsVisiting = true;
+        MayCraft = true;
         return true;
     }
 
@@ -384,6 +388,27 @@ public static class HavenVisit
             StashAllowed = yes;
             stashHere &= yes;
         }
+        else if (right == VisitorRight.Craft)
+        {
+            MayCraft = yes;
+        }
+    }
+
+    /// <summary>True while visiting after the host said no to crafting at their stations: they are asked again, and the caller does
+    /// nothing. False at home, or while crafting is allowed.</summary>
+    public static bool CraftingNeedsAsking()
+    {
+        if (!IsVisiting || MayCraft)
+        {
+            return false;
+        }
+
+        if (CoopSession.Current != null)
+        {
+            CoopSession.Current.Access.Ask(VisitorRight.Craft);
+        }
+
+        return true;
     }
 
     /// <summary>The host's stash has arrived: it can be opened.</summary>
@@ -397,6 +422,7 @@ public static class HavenVisit
         home = null;
         ownHaven = null;
         MayBuild = false;
+        MayCraft = false;
         StashAllowed = false;
         stashHere = false;
     }

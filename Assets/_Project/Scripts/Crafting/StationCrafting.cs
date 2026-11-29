@@ -25,12 +25,6 @@ public static class StationCrafting
             return $"Made at {recipe.Station.WithArticle()}.";
         }
 
-        // Said here, without a message, so the browser greys the button instead of playing its punch for a refusal.
-        if (HavenVisit.IsVisiting)
-        {
-            return "Their workshop: your friend's to run.";
-        }
-
         if (crafting == null || !crafting.IsKnown(recipe))
         {
             return "Not learned yet.";
@@ -74,7 +68,8 @@ public static class StationCrafting
     /// <summary>Pays for one craft and puts it at the end of the queue. Tells the player why not when it can't.</summary>
     public static bool TryQueue(GameObject user, StationQueue queue, RecipeDefinition recipe)
     {
-        if (HavenVisit.LeftToHost())
+        // A friend's workshop (co-op): crafting with their own materials until the host says no (VisitorRight.Craft; asked again then).
+        if (HavenVisit.CraftingNeedsAsking())
         {
             return false;
         }
@@ -92,9 +87,143 @@ public static class StationCrafting
             return false;
         }
 
+        if (HavenVisit.IsVisiting)
+        {
+            // The queue is the host's (this one only mirrors it): queued in their game, and what was paid comes back if it can't be.
+            var resources = new List<ResourceAmount>(paid.Carried);
+            resources.AddRange(paid.Stored);
+            var items = new List<ItemAmount>(paid.FromBag);
+            items.AddRange(paid.FromStore);
+            return HavenDecisions.Do(CraftDecision, queue.StationId + Separator + recipe.Id, resources, items);
+        }
+
         queue.Enqueue(recipe, paid);
         return true;
     }
+
+    private const string CraftDecision = "station.craft";
+    private const float CollectAskSeconds = 2f;
+    private static readonly Dictionary<string, float> collectAskedAt = new Dictionary<string, float>();
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetForNewPlaySession() => collectAskedAt.Clear();
+    private const string CollectDecision = "station.collect";
+    private const char Separator = '\n';
+
+    // In the host's game: a friend's craft at one of its stations, paid already in theirs. Its payment here is unknown (null): the host
+    // cancelling it gets the recipe's materials, so they stay in the Haven rather than vanish (the friend's game can't take them back).
+    [HavenDecision(CraftDecision)]
+    private static HavenDecisions.Outcome QueueForFriend(string args)
+    {
+        string[] parts = args.Split(Separator);
+        StationQueue queue = parts.Length == 2 ? GameSession.Home.Workshops.Find(parts[0]) : null;
+        RecipeDefinition recipe = parts.Length == 2 ? Content().FindRecipe(parts[1]) : null;
+        string refused = FriendMayNotCraft() ?? (queue == null || recipe == null || recipe.Station != queue.Type ? "That station can't make it now." : null)
+            ?? (recipe.RequiredStationTier > queue.Tier && !Cheats.NoRequirements ? $"Needs {queue.Type.DisplayName()} Tier {Tiers.ToRoman(recipe.RequiredStationTier)}." : null)
+            ?? (!queue.HasModule(recipe.NeedsModule) && !Cheats.NoRequirements ? $"Needs the {recipe.NeedsModule.DisplayName} fitted here." : null)
+            ?? (queue.FreeQueueSlots <= 0 ? "The queue is full." : null);
+        if (refused != null)
+        {
+            return HavenDecisions.Outcome.Refused(refused + " What you gave is back.");
+        }
+
+        queue.Enqueue(recipe, (MaterialPool.Payment)null);
+        return HavenDecisions.Outcome.Made($"Queued {recipe.DisplayName}.");
+    }
+
+    // In the host's game: a friend takes up to that many of the first output slot's thing, handed to them (the Haven's output is shared:
+    // whoever collects it has it).
+    [HavenDecision(CollectDecision)]
+    private static HavenDecisions.Outcome CollectForFriend(string args)
+    {
+        string[] parts = args.Split(Separator);
+        StationQueue queue = parts.Length == 3 ? GameSession.Home.Workshops.Find(parts[0]) : null;
+        string refused = FriendMayNotCraft();
+        if (refused != null)
+        {
+            return HavenDecisions.Outcome.Refused(refused);
+        }
+
+        if (queue == null || queue.Output == null || IdOf(queue.Output) != parts[1]
+            || !int.TryParse(parts[2], System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int wanted) || wanted <= 0)
+        {
+            return HavenDecisions.Outcome.Refused("Someone took it first.");
+        }
+
+        Object output = queue.Output;
+        int taken = queue.TakeOutput(Mathf.Min(wanted, queue.OutputAmount));
+        string gives = output is ItemDefinition item ? HavenDecisions.Paid(null, new[] { new ItemAmount(item, taken) })
+            : output is ResourceDefinition resource ? HavenDecisions.Paid(new[] { new ResourceAmount(resource, taken) }, null) : "";
+        return taken > 0 ? HavenDecisions.Outcome.Made(null, gives) : HavenDecisions.Outcome.Refused("Someone took it first.");
+    }
+
+    // The host said no to this friend crafting here (the Permissions window): why, or null.
+    private static string FriendMayNotCraft()
+    {
+        ulong? friend = HavenDecisions.AskedBy;
+        VisitorAccess access = CoopSession.Current != null ? CoopSession.Current.Access : null;
+        return friend.HasValue && access != null && !access.IsAllowed(friend.Value, VisitorRight.Craft) ? "Crafting here isn't allowed for you now." : null;
+    }
+
+    private static string IdOf(Object thing) => thing is ItemDefinition item ? item.Id : thing is ResourceDefinition resource ? resource.Id : "";
+
+    // In a guest's game: what the host's station handed them, as their own collecting gives it (gear's quality from their skill and the
+    // station's fine work, as the host's copy of it shows).
+    private static void Receive(GameObject user, string stationId, string gives)
+    {
+        if (user == null)
+        {
+            if (Player.Current == null)
+            {
+                HavenDecisions.GiveBack(gives);
+                return;
+            }
+
+            user = Player.Current.gameObject;
+        }
+
+        collectAskedAt.Remove(stationId);
+        var resources = new List<ResourceAmount>();
+        var items = new List<ItemAmount>();
+        HavenDecisions.ReadPaid(gives, Content(), resources, items);
+        StationQueue queue = GameSession.Here.Workshops.Find(stationId);
+        foreach (ResourceAmount resource in resources)
+        {
+            int added = MaterialPool.For(user).Add(resource.Resource, resource.Amount);
+            if (added > 0)
+            {
+                GameMessages.Post($"+{added} {resource.Resource.DisplayName}", MessageKind.Gain);
+            }
+
+            if (added < resource.Amount)
+            {
+                GameMessages.Post($"No room for {resource.Amount - added} {resource.Resource.DisplayName}.", MessageKind.Warning);
+            }
+        }
+
+        ItemInventory bag = user.GetComponent<ItemInventory>();
+        foreach (ItemAmount item in items)
+        {
+            if (item.Item.HasDurability && bag != null)
+            {
+                StatSheet maker = user.TryGetComponent(out Combatant combatant) ? combatant.Stats : null;
+                int given = CraftedWork.GiveTo(bag, item.Item, item.Amount, maker, queue != null ? queue.FineChance : 0f, null,
+                    piece => queue != null ? ResidentTalents.Lift(queue, piece) : piece);
+                if (given < item.Amount)
+                {
+                    ItemDelivery.Give(bag, new ItemStack(item.Item, item.Amount - given), ArrivalCause.Crafted, toStash: false, user.transform);
+                }
+            }
+            else
+            {
+                ItemDelivery.Give(bag, new ItemStack(item.Item, item.Amount), ArrivalCause.Crafted, toStash: false, user.transform);
+            }
+        }
+    }
+
+    private static ContentDatabase content;
+
+    private static IContentLookup Content() => content != null ? content : content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
 
     /// <summary>Takes the last unstarted craft off the queue and gives its costs back. Returns false when nothing could be cancelled.</summary>
     public static bool CancelLast(GameObject user, StationQueue queue)
@@ -175,8 +304,7 @@ public static class StationCrafting
     // The first output slot.
     private static int CollectFirst(GameObject user, StationQueue queue)
     {
-        // The host's output, in a friend's Haven (co-op): taken here it was given to the guest while the host kept it too.
-        if (queue == null || queue.Output == null || user == null || HavenVisit.LeftToHost())
+        if (queue == null || queue.Output == null || user == null || HavenVisit.CraftingNeedsAsking())
         {
             return 0;
         }
@@ -184,6 +312,31 @@ public static class StationCrafting
         Object output = queue.Output;
         int wanted = queue.OutputAmount;
         int taken;
+        // The host's output, in a friend's Haven (co-op): taken here it was given to the guest while the host kept it too. Asked of the
+        // host's game, which takes it from its station and hands it over (Receive); 0 here, the answer tells.
+        if (HavenVisit.IsVisiting)
+        {
+            ItemInventory guestBag = user.GetComponent<ItemInventory>();
+            int room = output is ItemDefinition made ? (guestBag != null ? Mathf.Min(wanted, guestBag.Container.SpaceFor(made)) : 0) : wanted;
+            if (room <= 0)
+            {
+                GameMessages.Post("No room to take any of it.", MessageKind.Warning);
+                return 0;
+            }
+
+            string stationId = queue.StationId;
+            // One ask a station at a time: a second click before the answer asked for the same output again, sized to the same room.
+            if (collectAskedAt.TryGetValue(stationId, out float asked) && Time.unscaledTime - asked < CollectAskSeconds)
+            {
+                return 0;
+            }
+
+            collectAskedAt[stationId] = Time.unscaledTime;
+            HavenDecisions.Do(CollectDecision, stationId + Separator + IdOf(output) + Separator + room.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                given: gives => Receive(user, stationId, gives));
+            return 0;
+        }
+
         if (output is ItemDefinition item)
         {
             ItemInventory bag = user.GetComponent<ItemInventory>();

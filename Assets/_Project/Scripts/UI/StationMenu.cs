@@ -28,9 +28,10 @@ public static class StationMenu
         page.Body = Describe(queue);
         if (queue.Output != null)
         {
-            // The host's workshop in a friend's Haven: its output, its queue and its jobs are theirs (HostOnly).
+            // The host's workshop in a friend's Haven: a friend crafts and collects there through the host (StationCrafting), while
+            // cancelling stays the host's (HostOnly).
             page.Add(new MenuAction($"Collect {queue.OutputAmount} {NameOf(queue.Output)}", null, true,
-                () => StationCrafting.Collect(user, queue)) { HostOnly = true });
+                () => StationCrafting.Collect(user, queue)));
         }
 
         List<RecipeDefinition> recipes = StationCrafting.KnownRecipesFor(user, station.Type, queue);
@@ -39,7 +40,7 @@ public static class StationMenu
             string problem = StationCrafting.Check(user, queue, recipe);
             string detail = $"{Costs(recipe)}   {recipe.CraftSeconds:0.#}s" + (problem != null ? $"   <color={ProblemColor}>{problem}</color>" : "");
             RecipeDefinition chosen = recipe;
-            page.Add(new MenuAction($"Craft {Makes(recipe)}", detail, problem == null, () => StationCrafting.TryQueue(user, queue, chosen)) { HostOnly = true });
+            page.Add(new MenuAction($"Craft {Makes(recipe)}", detail, problem == null, () => StationCrafting.TryQueue(user, queue, chosen)));
         }
 
         if (queue.CanCancelLast)

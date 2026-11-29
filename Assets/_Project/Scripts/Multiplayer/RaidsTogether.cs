@@ -169,8 +169,11 @@ public sealed class RaidsTogether : ICoopPart, IDisposable
         return secondsLeft >= FollowUntilSecondsLeft ? openRaid.FindRaid(destinations) : null;
     }
 
-    /// <summary>Follows the host into their raid (see <see cref="RaidLauncher.TryFollow"/>).</summary>
-    public void FollowIntoRaid(RaidDefinition raid, GameObject player)
+    /// <summary>The host's run a visiting guest can follow now (null when none): what the planner shows when they get ready to follow.</summary>
+    public RaidInvite OpenRaid => link != null && !link.IsHost ? openRaid : null;
+
+    /// <summary>Follows the host into their raid (see <see cref="RaidLauncher.TryFollow"/>). False, and says why, when it can't.</summary>
+    public bool FollowIntoRaid(RaidDefinition raid, GameObject player)
     {
         RaidInvite invite = openRaid;
         float elapsed = invite != null ? Time.unscaledTime - openRaidSince : 0f;
@@ -178,11 +181,40 @@ public sealed class RaidsTogether : ICoopPart, IDisposable
         if (RaidLauncher.TryFollow(invite, raid, player, content, elapsed, out string problem))
         {
             followed?.Invoke();
+            return true;
         }
-        else
+
+        GameMessages.Post(problem, MessageKind.Warning);
+        return false;
+    }
+
+    // The host went through: a choice put before the friend at once (the user, 2026-11-29: a line in the messages was easy to miss, and
+    // following meant walking to the portal), to get ready in the planner first (kit, food, tonics) or to go now. "Not now" leaves the
+    // portal's own "Follow" for later.
+    private void OfferToFollow()
+    {
+        Player player = Player.Current;
+        RaidPortal portal = RaidPortal.InScene();
+        RaidDefinition raid = portal != null ? RaidToFollow(portal.Destinations, out _) : null;
+        if (player == null || raid == null || ActionMenuWindow.Current == null)
         {
-            GameMessages.Post(problem, MessageKind.Warning);
+            return;
         }
+
+        GameObject user = player.gameObject;
+        ActionMenuWindow.Current.Open(() =>
+        {
+            var page = new MenuPage { Title = $"{HavenVisit.HostName} set out for {raid.DisplayName}" };
+            RaidDefinition still = RaidToFollow(portal.Destinations, out float left);
+            page.Body = still != null
+                ? $"Join them? {Mathf.FloorToInt(left / 60f)}:{Mathf.FloorToInt(left % 60f):00} left of their raid. You bring only what you carry."
+                : "The way after them has closed.";
+            page.Add(new MenuAction("Get ready, then join", "The raid planner: your kit, food and tonics, then Join", still != null,
+                () => portal.OpenFollowPlanner(user), closesMenu: true) { Icon = "Bags" });
+            page.Add(new MenuAction("Join now", "Through the portal as you are", still != null, () => FollowIntoRaid(raid, user), closesMenu: true) { Icon = "Lead" });
+            page.Add(new MenuAction("Not now", "Follow later from the portal", true, null, closesMenu: true) { Icon = "Cross" });
+            return page;
+        }, user, user.transform, 9999f);
     }
 
     private void OnRaidLaunched(RaidInvite invite)
@@ -231,6 +263,15 @@ public sealed class RaidsTogether : ICoopPart, IDisposable
         openRaid = WorldTransfer.Unpack<RaidInvite>(open.Packet);
         openRaidSince = Time.unscaledTime - Mathf.Max(0f, openRaid.elapsed);
         GameMessages.Post($"{HavenVisit.HostName} went through the portal. Use the portal to follow them.");
+        // A friend joining while the host is out hears of it as the Haven loads: asked once it stands.
+        if (SceneTransition.IsBusy)
+        {
+            SceneTransition.WhenReady(OfferToFollow);
+        }
+        else
+        {
+            OfferToFollow();
+        }
     }
 
     /// <summary>

@@ -585,10 +585,12 @@ public sealed class StationWindow : MonoBehaviour
         outputLabel.text = thing != null
             ? $"Output  <color=#{Muted}>{queue.OutputAmount}/{queue.Capacity} {name}</color>"
             : $"Output  <color=#{Muted}>empty (holds {queue.Capacity})</color>";
-        collectButton.interactable = thing != null && !HavenVisit.IsHostsToDecide && !fromAfar;
+        // A friend's station (co-op): collected through the host while they let this player craft there (StationCrafting).
+        bool theirsToCollect = HavenVisit.IsVisiting && !HavenVisit.MayCraft;
+        collectButton.interactable = thing != null && !theirsToCollect && !fromAfar;
         collectLabel.text = thing == null ? "Nothing to collect"
             : fromAfar ? $"{queue.OutputAmount} {name} waiting here"
-            : HavenVisit.IsHostsToDecide ? $"{(string.IsNullOrEmpty(HavenVisit.HostName) ? "Your friend" : HavenVisit.HostName)}'s to collect" : $"Collect {queue.OutputAmount} {name}";
+            : theirsToCollect ? $"{(string.IsNullOrEmpty(HavenVisit.HostName) ? "Your friend" : HavenVisit.HostName)}'s to collect" : $"Collect {queue.OutputAmount} {name}";
         // While it holds the queue up, collecting is the one thing to do.
         UIRole.Kind role = queue.Blocked ? UIRole.Kind.PrimaryButton : UIRole.Kind.Button;
         if (collectRole != null && collectRole.Role != role)
@@ -681,12 +683,6 @@ public sealed class StationWindow : MonoBehaviour
 
     private void Collect()
     {
-        // The output slot clicked in a friend's Haven: said whose it is, not shaken as if the bag were full.
-        if (station != null && HavenVisit.LeftToHost())
-        {
-            return;
-        }
-
         if (fromAfar)
         {
             GameMessages.Post("Collect it at the station: from the Keeper's view you can queue and watch.", MessageKind.Warning);
@@ -696,8 +692,9 @@ public sealed class StationWindow : MonoBehaviour
         if (station != null)
         {
             int taken = StationCrafting.Collect(user, station.Queue);
-            if (taken > 0)
+            if (taken > 0 || HavenVisit.IsVisiting)
             {
+                // A friend's station (co-op): asked of the host, who hands it over; it shows here with the next mirror.
                 UIMotion.Punch(outputGrid, 0.1f, 0.3f);
             }
             else if (station.Queue.Output != null)

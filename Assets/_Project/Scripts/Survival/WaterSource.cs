@@ -55,6 +55,9 @@ public sealed class WaterSource : MonoBehaviour, IInteractionName
 
     private static readonly List<WaterSource> active = new List<WaterSource>();
 
+    /// <summary>Every place to drink in the loaded scenes (each tells of itself as it wakes, so none is searched for).</summary>
+    public static IReadOnlyList<WaterSource> Active => active;
+
     // Entering Play doesn't reload scripts in this project, so statics are cleared when it starts.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetForNewPlaySession() => active.Clear();

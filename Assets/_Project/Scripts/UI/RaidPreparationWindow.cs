@@ -244,7 +244,8 @@ public sealed partial class RaidPreparationWindow : MonoBehaviour
             return;
         }
 
-        if (plan.Portal == null || plan.Player == null || !plan.Portal.IsInReach(plan.Player.transform.position))
+        // Getting ready to follow a friend is opened wherever the player stood when the host set out.
+        if (plan.Portal == null || plan.Player == null || (!plan.Following && !plan.Portal.IsInReach(plan.Player.transform.position)))
         {
             Close();
             return;
@@ -264,6 +265,17 @@ public sealed partial class RaidPreparationWindow : MonoBehaviour
         plan.Begin(source, user);
         Watch(user != null ? user.GetComponentInParent<ItemInventory>() : null);
         // The text is measured to lay the columns out, and text can only be measured once its objects are awake.
+        window.Open();
+        Rebuild();
+    }
+
+    /// <summary>A visiting friend gets ready to follow the host into <paramref name="raid"/> (RaidPlan.BeginFollowing).</summary>
+    public void OpenFollowing(RaidPortal source, GameObject user, RaidInvite invite, RaidDefinition raid)
+    {
+        plan.BeginFollowing(source, user, invite, raid);
+        Watch(user != null ? user.GetComponentInParent<ItemInventory>() : null);
+        // Their own kit first: the place is the host's choice.
+        leftPage = LeftPage.Ready;
         window.Open();
         Rebuild();
     }
@@ -380,7 +392,7 @@ public sealed partial class RaidPreparationWindow : MonoBehaviour
         plan.Settle();
         string problem = plan.Problem();
         enterButton.interactable = problem == null;
-        enterLabel.text = closed ? "Locked" : raid != null && raid.IsEncounter ? "Into the Mist" : "Enter Raid";
+        enterLabel.text = plan.Following ? $"Join {HavenVisit.HostName}" : closed ? "Locked" : raid != null && raid.IsEncounter ? "Into the Mist" : "Enter Raid";
 
         titleLabel.text = raid != null ? raid.DisplayName : "The portal is dormant";
         ShowPlace(raid != null ? raid.PlaceArtwork : null);

@@ -122,6 +122,7 @@ public sealed class TerrainTreeFelling : MonoBehaviour
         felled[index] = (tree, KeepsFelled ? float.PositiveInfinity : Time.time + secondsLeft);
         nextRegrowAt = Mathf.Min(nextRegrowAt, felled[index].regrowAt);
         Hide(index, tree);
+        Solid(index, false);
     }
 
     /// <summary>Fells a standing tree without a stand-in (a resident's felling ring, RingWork): it goes down as the player's would, and stays
@@ -237,7 +238,7 @@ public sealed class TerrainTreeFelling : MonoBehaviour
 
         TerrainData data = terrain.terrainData;
         TreeInstance tree = data.GetTreeInstance(index);
-        GameObject prefab = data.treePrototypes[tree.prototypeIndex].prefab;
+        GameObject prefab = PaintedColliders.Source(data.treePrototypes[tree.prototypeIndex].prefab);
         TreeParts parts = TreeParts.Of(prefab, positions[index], Quaternion.Euler(0f, tree.rotation * Mathf.Rad2Deg, 0f), new Vector3(tree.widthScale, tree.heightScale, tree.widthScale));
         var copy = new GameObject("Swaying Tree");
         copy.transform.position = positions[index];
@@ -258,6 +259,9 @@ public sealed class TerrainTreeFelling : MonoBehaviour
             terrain.terrainData.SetTreeInstance(index, stood.tree);
         }
     }
+
+    // A felled tree's own colliders go with it, and come back when it grows (PaintedColliders); one knocked and swaying keeps them.
+    private void Solid(int index, bool solid) => PaintedColliders.Ensure(terrain)?.SetSolid(index, solid);
 
     private void Hide(int index, TreeInstance tree)
     {
@@ -292,6 +296,12 @@ public sealed class TerrainTreeFelling : MonoBehaviour
             if (terrain != null && terrain.terrainData != null && !terrain.TryGetComponent(out TerrainTreeFelling _) && HasChoppable(terrain.terrainData))
             {
                 terrain.gameObject.AddComponent<TerrainTreeFelling>();
+                // Its collider tiles made while the place loads (about a second on the Haven), not as the player first moves. A raid lays its
+                // generated woods in after this (a few thousand trees, quick), so it makes them when they are first looked at.
+                if (GameSession.ActiveRaid == null)
+                {
+                    PaintedColliders.Ensure(terrain);
+                }
             }
         }
     }
@@ -300,7 +310,7 @@ public sealed class TerrainTreeFelling : MonoBehaviour
     {
         foreach (TreePrototype prototype in data.treePrototypes)
         {
-            if (prototype.prefab != null && prototype.prefab.GetComponent<ChoppableTree>() != null)
+            if (prototype.prefab != null && PaintedColliders.Source(prototype.prefab).GetComponent<ChoppableTree>() != null)
             {
                 return true;
             }
@@ -325,6 +335,8 @@ public sealed class TerrainTreeFelling : MonoBehaviour
         }
 
         nextRefresh = Time.time + RefreshSeconds;
+        // Made once a raid map has laid itself out (it waits while one does), and kept in step with the data (cheap when it is).
+        PaintedColliders.Ensure(terrain);
         Cache();
         Vector3 player = Player.Current.transform.position;
 
@@ -377,6 +389,11 @@ public sealed class TerrainTreeFelling : MonoBehaviour
             return;
         }
 
+        // Felled trees collide through colliders of their own, switched as they fall and grow back (a terrain's own never let go of a
+        // felled one). It may put the terrain on its runtime copy first.
+        PaintedColliders.Ensure(terrain);
+        data = terrain.terrainData;
+
         // Only trees added since (a sapling planted, PlantedTrees): they join, and the stand-ins stay, so the tree the player is
         // chopping keeps its work (a rebuild released every stand-in and copied all 130 000 trees for each sapling).
         if (data == cachedFor && cachedCount >= 0 && data.treeInstanceCount > cachedCount && prototypeChoppable.Length == data.treePrototypes.Length)
@@ -408,7 +425,8 @@ public sealed class TerrainTreeFelling : MonoBehaviour
         bool[] canFell = new bool[prototypes.Length];
         for (int p = 0; p < prototypes.Length; p++)
         {
-            GameObject prefab = prototypes[p].prefab;
+            // The prefab itself: the terrain may draw a copy without its colliders (PaintedColliders), and its trunk is measured.
+            GameObject prefab = PaintedColliders.Source(prototypes[p].prefab);
             canFell[p] = prefab != null && prefab.GetComponent<ChoppableTree>() != null;
             if (canFell[p])
             {
@@ -500,7 +518,7 @@ public sealed class TerrainTreeFelling : MonoBehaviour
         var choppableTree = proxy.GetComponent<ChoppableTree>();
         choppableTree.SetSize(TreeChoppingSettings.Current.SizeOf(prototypeHeight[tree.prototypeIndex] * scale));
         Vector3 at = positions[index];
-        GameObject prefab = terrain.terrainData.treePrototypes[tree.prototypeIndex].prefab;
+        GameObject prefab = PaintedColliders.Source(terrain.terrainData.treePrototypes[tree.prototypeIndex].prefab);
         Quaternion turned = Quaternion.Euler(0f, tree.rotation * Mathf.Rad2Deg, 0f);
         var sized = new Vector3(tree.widthScale, tree.heightScale, tree.widthScale);
         // Its stump lasts as long as it takes to grow back: for good where the woods are remembered.
@@ -538,7 +556,7 @@ public sealed class TerrainTreeFelling : MonoBehaviour
         OwnTheData();
         TreeInstance tree = terrain.terrainData.GetTreeInstance(index);
         // The tree's own leaves (a young spruce sheds needles, not broad leaves), in its colour, from its crown.
-        GameObject prefab = terrain.terrainData.treePrototypes[tree.prototypeIndex].prefab;
+        GameObject prefab = PaintedColliders.Source(terrain.terrainData.treePrototypes[tree.prototypeIndex].prefab);
         TreeParts parts = TreeParts.Of(prefab, positions[index], Quaternion.Euler(0f, tree.rotation * Mathf.Rad2Deg, 0f),
             new Vector3(tree.widthScale, tree.heightScale, tree.widthScale));
         GameObject burst = parts.LeafFall != null ? parts.LeafFall : TreeChoppingSettings.Current.SmallTreeBreak;
@@ -562,6 +580,7 @@ public sealed class TerrainTreeFelling : MonoBehaviour
         felled[index] = (tree, KeepsFelled || respawn <= 0f ? float.PositiveInfinity : Time.time + respawn);
         nextRegrowAt = Mathf.Min(nextRegrowAt, felled[index].regrowAt);
         Hide(index, tree);
+        Solid(index, false);
         Release(index);
         TreeDown?.Invoke(index);
     }
@@ -618,6 +637,7 @@ public sealed class TerrainTreeFelling : MonoBehaviour
         {
             terrain.terrainData.SetTreeInstance(index, felled[index].tree);
             felled.Remove(index);
+            Solid(index, true);
             TreeBack?.Invoke(index);
         }
     }

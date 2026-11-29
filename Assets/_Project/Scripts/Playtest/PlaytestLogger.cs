@@ -266,7 +266,10 @@ public sealed class PlaytestLogger : MonoBehaviour, IGameSystem
             framesAt = at;
         }
 
-        frames.Add(Time.unscaledDeltaTime * 1000f);
+        // What was in front, named only for a hitch (no string a frame).
+        float frameMs = Time.unscaledDeltaTime * 1000f;
+        UIWindow front = frameMs >= FrameTally.HitchMs && UIStateManager.Current != null && UIStateManager.Current.IsAnyWindowOpen ? UIStateManager.Current.Front : null;
+        frames.Add(frameMs, front != null ? front.Id.ToString() : null);
         FrameTimingManager.CaptureFrameTimings();
         if (FrameTimingManager.GetLatestTimings(1, timings) > 0)
         {

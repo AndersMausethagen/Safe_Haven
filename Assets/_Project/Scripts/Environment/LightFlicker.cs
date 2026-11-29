@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -83,8 +84,16 @@ public sealed class LightFlicker : MonoBehaviour
         }
     }
 
+    private static readonly List<LightFlicker> lit = new List<LightFlicker>();
+
+    /// <summary>Every flickering fire awake in the loaded scenes (PlayerWarmth warms by them without searching the scene).</summary>
+    public static IReadOnlyList<LightFlicker> Lit => lit;
+
+    private void OnEnable() => lit.Add(this);
+
     private void OnDisable()
     {
+        lit.Remove(this);
         Settle();
         far = false;
     }
@@ -243,6 +252,7 @@ public sealed class LightFlicker : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetForNewPlaySession()
     {
+        lit.Clear();
         hazeLooked = false;
         sparkLooked = false;
     }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 
 /// <summary>
@@ -19,13 +20,19 @@ public sealed class FrameTally
     private double cpuSum;
     private double gpuSum;
     private int timed;
+    // Hitches by what was in front when they came (a window's id), so a stutter in one menu shows as that menu's (the user, 2026-11-29:
+    // the station windows lagged in the build and the Perf row couldn't say where).
+    private readonly Dictionary<string, int> hitchesDuring = new Dictionary<string, int>();
 
     public int Frames { get; private set; }
     public int Hitches { get; private set; }
     public float WorstMs { get; private set; }
 
     /// <summary>One frame's length in milliseconds. Negative or not-a-number frames are ignored.</summary>
-    public void Add(float ms)
+    public void Add(float ms) => Add(ms, null);
+
+    /// <summary>One frame's length, and what was in front during it (a window's id; null or empty for the game itself).</summary>
+    public void Add(float ms, string during)
     {
         if (!(ms >= 0f))
         {
@@ -38,6 +45,10 @@ public sealed class FrameTally
         if (ms >= HitchMs)
         {
             Hitches++;
+            if (!string.IsNullOrEmpty(during))
+            {
+                hitchesDuring[during] = hitchesDuring.TryGetValue(during, out int seen) ? seen + 1 : 1;
+            }
         }
 
         if (ms > WorstMs)
@@ -89,7 +100,24 @@ public sealed class FrameTally
         CultureInfo c = CultureInfo.InvariantCulture;
         string row = string.Format(c, "p50 {0:0.00} p95 {1:0.00} p99 {2:0.00} worst {3:0.0} hitches {4} frames {5}",
             Percentile(0.5f), Percentile(0.95f), Percentile(0.99f), WorstMs, Hitches, Frames);
-        return timed > 0 ? row + string.Format(c, " cpu {0:0.0} gpu {1:0.0}", cpuSum / timed, gpuSum / timed) : row;
+        if (timed > 0)
+        {
+            row += string.Format(c, " cpu {0:0.0} gpu {1:0.0}", cpuSum / timed, gpuSum / timed);
+        }
+
+        // " during Station 30 Items 4": the hitches that came with a window in front, by window, most first.
+        if (hitchesDuring.Count > 0)
+        {
+            var by = new List<KeyValuePair<string, int>>(hitchesDuring);
+            by.Sort((a, b) => b.Value.CompareTo(a.Value));
+            row += " during";
+            foreach (KeyValuePair<string, int> pair in by)
+            {
+                row += " " + pair.Key + " " + pair.Value.ToString(c);
+            }
+        }
+
+        return row;
     }
 
     public void Clear()
@@ -101,5 +129,6 @@ public sealed class FrameTally
         cpuSum = 0d;
         gpuSum = 0d;
         timed = 0;
+        hitchesDuring.Clear();
     }
 }

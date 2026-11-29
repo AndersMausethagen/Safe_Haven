@@ -21,13 +21,26 @@ public struct PoseSnapshot : INetworkSerializable
 /// <summary>
 /// The last poses received from one friend, and where they are at a given moment: between the two poses around it,
 /// held at the newest when nothing newer has come, moved at once across a gap (a portal). Friends are drawn a little in
-/// the past (MultiplayerSettings.InterpolationDelay) so a next pose is usually there. Unreliable messages can arrive late
-/// or out of order: older-than-newest ones are slotted in, duplicates dropped. Plain C#.
+/// the past so a next pose is usually there: at least MultiplayerSettings.InterpolationDelay, more when this sender's poses
+/// arrive late (<see cref="DrawTime"/>). Unreliable messages can arrive late or out of order: older-than-newest ones are
+/// slotted in, duplicates dropped. Plain C#.
 /// </summary>
 public sealed class PoseBuffer
 {
+    // How late the poses arrive rises at once with a late one and falls slowly, so it follows the slow end of the connection;
+    // how far behind they are drawn moves towards it gently (time runs a little slower or faster), never jumping.
+    private const double LateRise = 0.3;
+    private const double LateFall = 0.02;
+    private const double DrawnRisePerSecond = 0.3;
+    private const double DrawnFallPerSecond = 0.05;
+    private const double DrawnSnap = 0.5;
+    private const double Margin = 0.03;
+    private const double MostBehind = 0.75;
+
     private readonly PoseSnapshot[] poses;
     private int count;
+    private double lateness = double.NaN;
+    private double drawnBehind = double.NaN;
 
     public PoseBuffer(int capacity = 32)
     {
@@ -53,6 +66,51 @@ public sealed class PoseBuffer
         pose = count > 0 ? poses[count - 1] : default;
         return count > 0;
     }
+
+    /// <summary>
+    /// A pose received at <paramref name="receivedAt"/> on this game's server clock: kept, and how late it came counted.
+    /// The sender stamps it with their own server clock, which on a guest runs behind the host's (Netcode's estimate), so a
+    /// guest's poses reach the host older than the host's reach the guest: a fixed delay was too short one way (the friend
+    /// stood on their newest pose, then jumped: walking looked jagged).
+    /// </summary>
+    public void Add(PoseSnapshot pose, double receivedAt)
+    {
+        double late = receivedAt - pose.Time;
+        if (double.IsNaN(lateness))
+        {
+            lateness = late;
+        }
+        else
+        {
+            lateness += (late - lateness) * (late > lateness ? LateRise : LateFall);
+        }
+
+        Add(pose);
+    }
+
+    /// <summary>
+    /// The moment to draw this sender at, now being <paramref name="now"/>: <paramref name="least"/> behind, or how late their poses
+    /// arrive plus one pose's gap when that is more (at most <see cref="MostBehind"/>). Called once a frame with the frame's time.
+    /// </summary>
+    public double DrawTime(double now, float least, float interval, float deltaTime)
+    {
+        double wanted = double.IsNaN(lateness) ? least : System.Math.Min(MostBehind, System.Math.Max(least, lateness + interval + Margin));
+        if (double.IsNaN(drawnBehind) || System.Math.Abs(wanted - drawnBehind) > DrawnSnap)
+        {
+            drawnBehind = wanted;
+        }
+        else
+        {
+            double rise = DrawnRisePerSecond * deltaTime;
+            double fall = DrawnFallPerSecond * deltaTime;
+            drawnBehind += System.Math.Max(-fall, System.Math.Min(rise, wanted - drawnBehind));
+        }
+
+        return now - drawnBehind;
+    }
+
+    /// <summary>How far behind the moment this sender is drawn (NaN before the first <see cref="DrawTime"/>).</summary>
+    public double DrawnBehind => drawnBehind;
 
     public void Add(PoseSnapshot pose)
     {

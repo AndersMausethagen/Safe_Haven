@@ -27,6 +27,12 @@ public sealed class RaidPlan
 
     public GameObject Player { get; private set; }
 
+    /// <summary>
+    /// True while a visiting friend (co-op) gets ready to follow the host (<see cref="BeginFollowing"/>): the host's run, seed, tier and
+    /// size are fixed, nothing is paid and no one comes along; the kit and Ready pages are theirs, and entering follows the host.
+    /// </summary>
+    public bool Following { get; private set; }
+
     /// <summary>The run's seed, rolled when planning starts, so the briefing shows the hour and layout the raid will really have.</summary>
     public int Seed { get; private set; }
 
@@ -88,6 +94,7 @@ public sealed class RaidPlan
     {
         Portal = portal;
         Player = player;
+        Following = false;
         destinations = Shown(portal != null ? portal.Destinations : System.Array.Empty<RaidDefinition>());
         picked.Clear();
         destinationIndex = 0;
@@ -101,16 +108,46 @@ public sealed class RaidPlan
         layOutAhead(Destination, Seed, Large);
     }
 
+    /// <summary>
+    /// Gets ready to follow the host into <paramref name="raid"/> (their run: <paramref name="invite"/>), at <paramref name="portal"/>.
+    /// The run's choices are the host's and can't be changed here.
+    /// </summary>
+    public void BeginFollowing(RaidPortal portal, GameObject player, RaidInvite invite, RaidDefinition raid)
+    {
+        Portal = portal;
+        Player = player;
+        Following = invite != null && raid != null;
+        destinations = raid != null ? new[] { raid } : System.Array.Empty<RaidDefinition>();
+        picked.Clear();
+        destinationIndex = 0;
+        Companion = null;
+        Sparks = invite != null ? invite.sparks : 0;
+        Seed = invite != null ? invite.seed : 0;
+        Difficulty = invite != null && raid != null ? invite.DifficultyIn(raid) : null;
+        Large = invite != null && invite.large && raid != null && raid.CanBeLarge;
+        companions.Clear();
+        if (raid != null)
+        {
+            layOutAhead(raid, Seed, Large);
+        }
+    }
+
     public void End()
     {
         Portal = null;
         Player = null;
+        Following = false;
         destinations = System.Array.Empty<RaidDefinition>();
     }
 
     /// <summary>Another destination: its own default tier and size.</summary>
     public void PickDestination(int index)
     {
+        if (Following)
+        {
+            return;
+        }
+
         destinationIndex = index;
         Difficulty = null;
         // Its own seed: every other destination planned, briefed and launched on the first one's.
@@ -119,19 +156,41 @@ public sealed class RaidPlan
         layOutAhead(Destination, Seed, Large);
     }
 
-    public void PickTier(RaidDifficulty tier) => Difficulty = tier;
+    public void PickTier(RaidDifficulty tier)
+    {
+        if (!Following)
+        {
+            Difficulty = tier;
+        }
+    }
 
     public void ToggleSize()
     {
+        if (Following)
+        {
+            return;
+        }
+
         Large = !Large;
         layOutAhead(Destination, Seed, Large);
     }
 
-    public void StepSparks(int step) => Sparks = Mathf.Clamp(Sparks + step, 0, SettlementSettings.Current.MaxSparksPerRaid);
+    public void StepSparks(int step)
+    {
+        if (!Following)
+        {
+            Sparks = Mathf.Clamp(Sparks + step, 0, SettlementSettings.Current.MaxSparksPerRaid);
+        }
+    }
 
     /// <summary>The next or previous companion; going alone is one of the places in the list.</summary>
     public void StepCompanion(int step)
     {
+        if (Following || companions.Count == 0)
+        {
+            return;
+        }
+
         int at = companions.IndexOf(Companion);
         int count = companions.Count + 1;
         at = (at + 1 + step + count) % count;
@@ -141,6 +200,11 @@ public sealed class RaidPlan
     /// <summary>Uses a rune kind, or stops using it. Each kind at most once.</summary>
     public void Toggle(ItemDefinition item)
     {
+        if (Following)
+        {
+            return;
+        }
+
         if (!picked.Remove(item))
         {
             picked.Add(item);
@@ -159,6 +223,12 @@ public sealed class RaidPlan
     /// </summary>
     public void Settle()
     {
+        // The host's run as they set it out; and the Haven's residents are the host's, not this friend's to take along.
+        if (Following)
+        {
+            return;
+        }
+
         RaidDefinition raid = Destination;
         if (raid != null && Difficulty == null)
         {
@@ -199,6 +269,14 @@ public sealed class RaidPlan
     /// <summary>What stops the launch, or null: the place, the ward, the gear, the Sparks.</summary>
     public string Problem()
     {
+        if (Following)
+        {
+            // The host paid the way and set the run; what can still stop a friend is the way closing and their gear.
+            return (CoopSession.Current != null && CoopSession.Current.Raids.RaidToFollow(destinations, out _) != null ? null
+                    : $"The way after {HavenVisit.HostName} has closed.")
+                ?? RaidLauncher.CheckGear(Difficulty, Player);
+        }
+
         return RaidLauncher.CheckLaunch(Destination)
             ?? RaidLauncher.CheckWard(Difficulty)
             ?? RaidLauncher.CheckGear(Difficulty, Player)
@@ -225,6 +303,18 @@ public sealed class RaidPlan
     /// <summary>Launches the planned run, or says why it can't go.</summary>
     public bool TryLaunch(out string problem)
     {
+        if (Following)
+        {
+            problem = Problem();
+            if (problem != null)
+            {
+                return false;
+            }
+
+            // Says itself why, if the way shut meanwhile.
+            return CoopSession.Current.Raids.FollowIntoRaid(Destination, Player);
+        }
+
         if (Portal == null)
         {
             problem = null;

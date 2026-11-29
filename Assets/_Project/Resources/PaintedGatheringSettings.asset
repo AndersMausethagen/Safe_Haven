@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 087be383a32186141ba59a940c830b37, type: 3}
+  m_Name: PaintedGatheringSettings
+  m_EditorClassIdentifier: SafeHaven::PaintedGatheringSettings
+  inRememberedPlaces:
+  - painted: {fileID: 215287014038029075, guid: c67c3f6cb76afa7468e2085a2c922228, type: 3}
+    gatherable: {fileID: 155119613595199456, guid: b14845f9f4ee5d14ebe36302154e9e3d, type: 3}
+  - painted: {fileID: 6413797731762803993, guid: cc15417ff40356a4d9383d3f1367deac, type: 3}
+    gatherable: {fileID: 179905400452551041, guid: b93feae5a6e8fe240a4aff3fac0f5bbc, type: 3}

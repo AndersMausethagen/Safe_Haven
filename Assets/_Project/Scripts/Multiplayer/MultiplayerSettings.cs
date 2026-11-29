@@ -57,8 +57,13 @@ public sealed class MultiplayerSettings : GameSettings<MultiplayerSettings>
     [SerializeField, Range(0.05f, 1f)] private float helpedUpHealth = 0.35f;
 
     [Header("Raids together")]
-    [Tooltip("Share of a creature's health added for each friend on the run with the host: more players, tougher creatures.")]
-    [SerializeField, Range(0f, 2f)] private float creatureHealthPerFriend = 0.6f;
+    [Tooltip("Share of a creature's health added for each player beyond the first who fights it (2 players x1.5, 4 x2.5 at 0.5; " +
+             "Monster Hunter Rise and Wilds: about x1.6 for two, x2.0-2.4 for three or four).")]
+    [SerializeField, Range(0f, 2f)] private float creatureHealthPerFriend = 0.5f;
+    [Tooltip("Metres from a creature within which a player counts as fighting it (Valheim counts players within 100 m).")]
+    [SerializeField, Min(5f)] private float partyReach = 40f;
+    [Tooltip("Seconds a player still counts after leaving that reach or last striking the creature, so its health doesn't flap.")]
+    [SerializeField, Min(0f)] private float partyLinger = 10f;
     [Tooltip("Each fall in the same raid leaves this share of the last one's bleed-out time.")]
     [SerializeField, Range(0.3f, 1f)] private float bleedOutPerFall = 0.7f;
     [Tooltip("The shortest bleed-out, however often a player has fallen.")]
@@ -66,6 +71,8 @@ public sealed class MultiplayerSettings : GameSettings<MultiplayerSettings>
 
     public int MaxPlayers => maxPlayers;
     public float CreatureHealthPerFriend => creatureHealthPerFriend;
+    public float PartyReach => partyReach;
+    public float PartyLinger => partyLinger;
     public float BleedOutPerFall => bleedOutPerFall;
     public float ShortestBleedOut => shortestBleedOut;
     public float BleedOutSeconds => bleedOutSeconds;
@@ -82,7 +89,7 @@ public sealed class MultiplayerSettings : GameSettings<MultiplayerSettings>
     public string ProtocolVersion => $"{protocolVersion}.{WireFormat}";
 
     /// <summary>Raise whenever any co-op message or synced value changes shape.</summary>
-    public const int WireFormat = 36;
+    public const int WireFormat = 37;
     public bool SteamInEditor => steamInEditor;
     public NetworkObject PlayerPrefab => playerPrefab;
     public float PoseInterval => 1f / Mathf.Max(1, posesPerSecond);

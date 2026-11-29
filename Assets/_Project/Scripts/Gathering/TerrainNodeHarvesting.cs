@@ -225,9 +225,12 @@ public sealed class TerrainNodeHarvesting : MonoBehaviour
         }
 
         TerrainData data = terrain.terrainData;
-        GameObject prefab = data.treePrototypes[data.GetTreeInstance(index).prototypeIndex].prefab;
+        GameObject prefab = PaintedColliders.Source(data.treePrototypes[data.GetTreeInstance(index).prototypeIndex].prefab);
         return prefab != null ? prefab.GetComponent<ResourceNode>() : null;
     }
+
+    // The painted rock's own colliders follow whether it is drawn (PaintedColliders).
+    private void Solid(int index, bool solid) => PaintedColliders.Ensure(terrain)?.SetSolid(index, solid);
 
     /// <summary>The painted rocks standing within <paramref name="radius"/> of <paramref name="centre"/> (flat), by index.</summary>
     public void PresentNear(Vector3 centre, float radius, List<int> into)
@@ -287,6 +290,7 @@ public sealed class TerrainNodeHarvesting : MonoBehaviour
         hidden.heightScale = 0f;
         hidden.widthScale = 0f;
         terrain.terrainData.SetTreeInstance(index, hidden);
+        Solid(index, false);
         NodeChanged?.Invoke(positions[index]);
     }
 
@@ -323,6 +327,7 @@ public sealed class TerrainNodeHarvesting : MonoBehaviour
             OwnTheData();
             terrain.terrainData.SetTreeInstance(index, gone[index].original);
             gone.Remove(index);
+            Solid(index, true);
             NodeChanged?.Invoke(positions[index]);
         }
     }
@@ -351,6 +356,7 @@ public sealed class TerrainNodeHarvesting : MonoBehaviour
             OwnTheData();
             terrain.terrainData.SetTreeInstance(index, was.original);
             gone.Remove(index);
+            Solid(index, true);
             NodeChanged?.Invoke(positions[index]);
         }
     }
@@ -403,6 +409,8 @@ public sealed class TerrainNodeHarvesting : MonoBehaviour
         }
 
         nextRefresh = Time.time + RefreshSeconds;
+        // Made once a raid map has laid itself out (it waits while one does), and kept in step with the data (cheap when it is).
+        PaintedColliders.Ensure(terrain);
         Cache();
         if (!any)
         {
@@ -474,7 +482,8 @@ public sealed class TerrainNodeHarvesting : MonoBehaviour
             return;
         }
 
-        GameObject prefab = data.treePrototypes[painted.prototypeIndex].prefab;
+        // The prefab itself, with its colliders: the terrain draws a copy without them (PaintedColliders).
+        GameObject prefab = PaintedColliders.Source(data.treePrototypes[painted.prototypeIndex].prefab);
         GameObject copy = Instantiate(prefab, positions[index], Quaternion.Euler(0f, painted.rotation * Mathf.Rad2Deg, 0f), transform);
         copy.name = prefab.name + " " + index;
         copy.transform.localScale = new Vector3(painted.widthScale, painted.heightScale, painted.widthScale);
@@ -514,6 +523,8 @@ public sealed class TerrainNodeHarvesting : MonoBehaviour
         }
 
         terrain.terrainData.SetTreeInstance(index, shown);
+        // The copy drawn has its own colliders (off once it is gathered); the painted one's go with it.
+        Solid(index, !copy);
         SetDrawn(stand, copy);
     }
 
@@ -555,6 +566,11 @@ public sealed class TerrainNodeHarvesting : MonoBehaviour
             return;
         }
 
+        // The rocks collide through colliders of their own, switched as they go and come back (a terrain's own never let go of a
+        // gathered one). It may put the terrain on its runtime copy first.
+        PaintedColliders.Ensure(terrain);
+        data = terrain.terrainData;
+
         // Trees are only ever added to the same data (a sapling planted): the instances already counted are the same ones, and a
         // gathered rock waiting to grow back stays so. Treated as a new map, it was put back hidden for the rest of the visit.
         bool sameInstances = data == cachedFor ? data.treeInstanceCount >= cachedCount : data.treeInstanceCount == cachedCount;
@@ -578,7 +594,7 @@ public sealed class TerrainNodeHarvesting : MonoBehaviour
         any = false;
         for (int p = 0; p < prototypes.Length; p++)
         {
-            kinds[p] = IsGatherable(prototypes[p].prefab);
+            kinds[p] = IsGatherable(PaintedColliders.Source(prototypes[p].prefab));
             any |= kinds[p];
         }
 

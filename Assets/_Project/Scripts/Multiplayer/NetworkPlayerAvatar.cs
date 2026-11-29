@@ -226,7 +226,12 @@ public sealed class NetworkPlayerAvatar : NetworkBehaviour
             return;
         }
 
-        nextPose = Time.unscaledTime + settings.PoseInterval;
+        // On the beat, not a beat after the frame that sent: waiting a whole interval from a late frame sent 15 a second, not 20.
+        nextPose += settings.PoseInterval;
+        if (nextPose <= Time.unscaledTime)
+        {
+            nextPose = Time.unscaledTime + settings.PoseInterval; // after a hitch: from now, not a burst to catch up
+        }
         // Nobody shares this place (friends elsewhere, or none drawn here yet): nobody draws these poses, so one a second keeps the
         // others' buffers fresh for an arrival, not twenty (tenth round: about 245 bytes a pose, to every player, all the time).
         if (Friends(FriendState.Here) == 0)
@@ -493,7 +498,7 @@ public sealed class NetworkPlayerAvatar : NetworkBehaviour
     [Rpc(SendTo.NotOwner, Delivery = RpcDelivery.Unreliable)]
     private void PoseRpc(PoseSnapshot pose)
     {
-        poses.Add(pose);
+        poses.Add(pose, NetworkManager.ServerTime.Time);
     }
 
     // ---- On everyone else's machine: draw them.
@@ -548,7 +553,8 @@ public sealed class NetworkPlayerAvatar : NetworkBehaviour
             hitbox.IsDrawing = look.Value.Drawing;
         }
 
-        double renderTime = NetworkManager.ServerTime.Time - settings.InterpolationDelay;
+        // Their companion's poses go with theirs, stamped alike: drawn at the same moment.
+        double renderTime = poses.DrawTime(NetworkManager.ServerTime.Time, settings.InterpolationDelay, settings.PoseInterval, Time.unscaledDeltaTime);
         if (poses.Sample(renderTime, settings.TeleportDistance, out Vector3 position, out float yaw, out AnimatorFrame animation))
         {
             body.Place(position, yaw);

@@ -147,6 +147,12 @@ public sealed class AudioSpace
 
         if (hit.collider is TerrainCollider ground)
         {
+            // A painted tree's or rock's own tile (PaintedColliders): a trunk, not the ground, which never muffled as part of the terrain.
+            if (PaintedColliders.IsTile(ground))
+            {
+                return false;
+            }
+
             Terrain terrain = ground.GetComponent<Terrain>();
             return terrain == null || CountsAsGround(hit.point.y, terrain.SampleHeight(hit.point) + terrain.transform.position.y);
         }

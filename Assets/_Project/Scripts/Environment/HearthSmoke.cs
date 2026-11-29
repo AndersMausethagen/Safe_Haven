@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -70,6 +71,18 @@ public sealed class HearthSmoke : MonoBehaviour
         float longer = rise / 9f;
         drift = 0.5f / (longer * longer);
     }
+
+    private static readonly List<HearthSmoke> hearths = new List<HearthSmoke>();
+
+    /// <summary>Every hearth awake in the loaded scenes (PlayerWarmth warms by those burning without searching the scene).</summary>
+    public static IReadOnlyList<HearthSmoke> All => hearths;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetHearths() => hearths.Clear();
+
+    private void OnEnable() => hearths.Add(this);
+
+    private void OnDisable() => hearths.Remove(this);
 
     private void Awake()
     {

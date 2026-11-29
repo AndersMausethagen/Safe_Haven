@@ -155,7 +155,9 @@ public sealed class PlayerWarmth : MonoBehaviour
     {
         heat.Clear();
         heatReach.Clear();
-        foreach (LightFlicker fire in FindObjectsByType<LightFlicker>())
+        // From the fires' and hearths' own lists: two searches of the whole scene every ten seconds were a 10 ms hitch in the Haven
+        // (27,000 scripts), more as it grows (2026-11-29).
+        foreach (LightFlicker fire in LightFlicker.Lit)
         {
             // A torch or lantern someone carries isn't a fire to warm by.
             if (fire.GetComponentInParent<Player>() != null || fire.GetComponentInParent<UnityEngine.AI.NavMeshAgent>() != null)
@@ -168,7 +170,7 @@ public sealed class PlayerWarmth : MonoBehaviour
             heatReach.Add(Mathf.Clamp(light != null ? light.range * 0.5f : 3f, 2.5f, 6f));
         }
 
-        foreach (HearthSmoke hearth in FindObjectsByType<HearthSmoke>())
+        foreach (HearthSmoke hearth in HearthSmoke.All)
         {
             if (!hearth.Burning)
             {

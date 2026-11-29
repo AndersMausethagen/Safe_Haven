@@ -299,8 +299,9 @@ public sealed class PauseMenu : MonoBehaviour
 
         coopButton = MenuButton("Coop Button", OnCoop, out coopLabel);
         askButton = MenuButton("Coop Ask Button", ShowAsk, out askLabel);
-        revokeButton = MenuButton("Coop Revoke Button", AskRevoke, out TMP_Text revokeLabel);
-        revokeLabel.text = "Take Back Permissions";
+        // What each friend may do, set one by one (FriendPermissionsPage), taking back every yes among them.
+        revokeButton = MenuButton("Coop Permissions Button", ShowPermissions, out TMP_Text revokeLabel);
+        revokeLabel.text = "Permissions";
         coopLeaveButton = MenuButton("Coop Leave Button", LeaveCoop, out coopLeaveLabel);
         // Friends in the game: invite one straight from here, or walk to one whose Haven is open (FriendsPage).
         friendsButton = MenuButton("Coop Friends Button", ShowFriends, out TMP_Text friendsLabel);
@@ -348,21 +349,21 @@ public sealed class PauseMenu : MonoBehaviour
         FriendAsk ask = access.Asks[0];
         string detail = ask.Right == VisitorRight.Build
             ? "They build with their own materials, and can also move, upgrade or take down what stands here."
+            : ask.Right == VisitorRight.Craft ? "They queue crafts at your stations with their own materials, and collect from them."
             : "They can put things in and take things out.";
         Confirm($"{ask.Question}\n{detail} The answer holds while they stay.", "Allow", () => AnswerAsk(ask, true), "Refuse", () => AnswerAsk(ask, false));
     }
 
-    private void AskRevoke()
+    private void ShowPermissions()
     {
-        Confirm("Take back what friends were allowed?\nThey can no longer build or use your stash, unless they ask again.", "Take Back", () =>
+        GameObject player = Player.Current != null ? Player.Current.gameObject : null;
+        if (player == null)
         {
-            if (CoopSession.Current != null)
-            {
-                CoopSession.Current.Access.RevokeAll();
-            }
+            return;
+        }
 
-            ShowMain();
-        });
+        Close();
+        FriendPermissionsPage.Show(player);
     }
 
     private void AnswerAsk(FriendAsk ask, bool yes)
@@ -443,7 +444,8 @@ public sealed class PauseMenu : MonoBehaviour
         int asks = coop.IsHost ? coop.Access.Asks.Count : 0;
         askButton.gameObject.SetActive(asks > 0);
         askButton.interactable = !leaving;
-        revokeButton.gameObject.SetActive(coop.IsHost && coop.Access.AnyAllowed);
+        revokeButton.gameObject.SetActive(coop.IsHost && (NetworkPlayerAvatar.All.Count > 1 || coop.Access.AnyAllowed));
+        revokeButton.interactable = !leaving;
         askLabel.text = asks == 1 ? "A Friend Asks" : $"Friends Ask ({asks})";
         coopLeaveButton.gameObject.SetActive(coop.IsActive);
         friendsButton.gameObject.SetActive(coop.SteamReady);

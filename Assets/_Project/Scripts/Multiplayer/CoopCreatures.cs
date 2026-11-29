@@ -56,7 +56,7 @@ public sealed class CoopCreatures : ICoopPart
 
     public CoopCreatures(MultiplayerSettings settings)
     {
-        host = new CreatureHost(settings != null ? settings.CreatureHealthPerFriend : 0.6f);
+        host = settings != null ? new CreatureHost(settings.CreatureHealthPerFriend, settings.PartyReach, settings.PartyLinger) : new CreatureHost(0.5f);
     }
 
     /// <summary>True in a friend's game on the host's run: the host's game sends the creatures, none are made here.</summary>

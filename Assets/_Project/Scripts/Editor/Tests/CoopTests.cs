@@ -85,6 +85,89 @@ public sealed class CoopTests
     }
 
     [Test]
+    public void Poses_FromALateSender_AreDrawnFurtherBehind_WithoutJumping()
+    {
+        // A guest's poses reach the host about a fifth of a second old (their server clock runs behind): drawn the least behind (0.12),
+        // the newest pose was already past and the friend stood still, then jumped (walking looked jagged, the user 2026-11-29).
+        var poses = new PoseBuffer();
+        double now = 10.0;
+        for (int i = 0; i < 40; i++, now += 0.05)
+        {
+            poses.Add(At(now - 0.2, i), now);
+        }
+
+        double first = poses.DrawTime(now, 0.12f, 0.05f, 0.016f);
+        Assert.AreEqual(now - 0.28, first, 0.02, "late by 0.2, plus a pose's gap and a margin");
+        Assert.Less(first, poses.NewestTime, "a next pose is there to move towards");
+
+        // The connection settles (poses come fresh): drawn less far behind, gently, never back in time.
+        double previous = first;
+        for (int frame = 0; frame < 120; frame++, now += 0.016)
+        {
+            poses.Add(At(now - 0.02, 0f), now);
+            double drawn = poses.DrawTime(now, 0.12f, 0.05f, 0.016f);
+            Assert.Greater(drawn, previous, "time drawn only goes forward");
+            Assert.Less(drawn - previous, 0.016 * 1.06, "at most a little faster than the clock");
+            previous = drawn;
+        }
+    }
+
+    [Test]
+    public void Poses_FromAQuickSender_AreDrawnTheLeastBehind()
+    {
+        var poses = new PoseBuffer();
+        double now = 5.0;
+        for (int i = 0; i < 20; i++, now += 0.05)
+        {
+            poses.Add(At(now - 0.01, i), now);
+        }
+
+        Assert.AreEqual(now - 0.12, poses.DrawTime(now, 0.12f, 0.05f, 0.016f), 0.001, "never less than the settings' delay");
+    }
+
+    [Test]
+    public void AFriend_MayCraftUntilTheHostSaysNo_AndBuildOnlyOnceTheySayYes()
+    {
+        var access = new VisitorAccess();
+        Assert.IsTrue(access.IsAllowed(7, VisitorRight.Craft), "crafting with their own materials is allowed from the start");
+        Assert.IsFalse(access.IsAllowed(7, VisitorRight.Build));
+        Assert.IsFalse(access.IsAllowed(7, VisitorRight.Stash));
+
+        access.Set(7, VisitorRight.Craft, false);
+        access.Set(7, VisitorRight.Build, true);
+        Assert.IsFalse(access.IsAllowed(7, VisitorRight.Craft));
+        Assert.IsTrue(access.IsAllowed(7, VisitorRight.Build));
+        Assert.IsTrue(access.IsAllowed(8, VisitorRight.Craft), "set for one friend, not the others");
+        Assert.IsTrue(access.AnyAllowed);
+
+        access.Forget(7);
+        Assert.IsTrue(access.IsAllowed(7, VisitorRight.Craft), "a friend who comes back starts afresh");
+        Assert.IsFalse(access.IsAllowed(7, VisitorRight.Build));
+    }
+
+    [Test]
+    public void APlacedNode_IsKnownByItsKindAndPlace_ToATenthOfAMetre()
+    {
+        var boulder = ScriptableObject.CreateInstance<GatheringNodeDefinition>();
+        boulder.name = "Boulder";
+        var tree = ScriptableObject.CreateInstance<GatheringNodeDefinition>();
+        tree.name = "Tree";
+        try
+        {
+            string key = PlacedNodes.KeyOf(boulder, new Vector3(12.31f, 4.02f, -7.66f));
+            // Both games place it from the same scene, so it stands at the same floats; a copy made live (NodeStreaming) a hair off still matches.
+            Assert.AreEqual(key, PlacedNodes.KeyOf(boulder, new Vector3(12.3105f, 4.0195f, -7.6605f)), "the same rock, a hair apart");
+            Assert.AreNotEqual(key, PlacedNodes.KeyOf(boulder, new Vector3(12.6f, 4.02f, -7.66f)), "the rock beside it");
+            Assert.AreNotEqual(key, PlacedNodes.KeyOf(tree, new Vector3(12.31f, 4.02f, -7.66f)), "a tree on the same spot");
+        }
+        finally
+        {
+            Object.DestroyImmediate(boulder);
+            Object.DestroyImmediate(tree);
+        }
+    }
+
+    [Test]
     public void Poses_KeepOnlyTheNewest_WhenFull()
     {
         var poses = new PoseBuffer(4);

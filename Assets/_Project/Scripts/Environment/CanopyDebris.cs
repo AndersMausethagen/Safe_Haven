@@ -210,7 +210,7 @@ public sealed class CanopyDebris : MonoBehaviour
         var heights = new float[prototypes.Length];
         for (int p = 0; p < prototypes.Length; p++)
         {
-            heights[p] = HeightOf(prototypes[p].prefab);
+            heights[p] = HeightOf(PaintedColliders.Source(prototypes[p].prefab));
         }
 
         Vector3 origin = terrain.GetPosition();

@@ -14,7 +14,8 @@ public sealed class CoopDecisions : ICoopPart
     private CoopLink link;
     // What this guest paid for asks the host hasn't answered yet, oldest first (answers come back in order, on one channel). Given
     // back if the session ends first (tenth round: the host quitting after a guest paid kept the payment for nobody).
-    private readonly System.Collections.Generic.Queue<string> open = new System.Collections.Generic.Queue<string>();
+    // With each, who takes what a made decision gives (a station's output taken: a guest's craft).
+    private readonly System.Collections.Generic.Queue<(string paid, System.Action<string> given)> open = new System.Collections.Generic.Queue<(string, System.Action<string>)>();
 
     /// <summary>The session's, while one runs.</summary>
     public static CoopDecisions Current { get; private set; }
@@ -52,7 +53,7 @@ public sealed class CoopDecisions : ICoopPart
         bool any = false;
         while (open.Count > 0)
         {
-            string paid = open.Dequeue();
+            string paid = open.Dequeue().paid;
             any |= !string.IsNullOrEmpty(paid);
             HavenDecisions.GiveBack(paid);
         }
@@ -70,7 +71,7 @@ public sealed class CoopDecisions : ICoopPart
     }
 
     /// <summary>A guest's game asks the host's to make a decision. False when it can't be sent (not a guest now).</summary>
-    public bool Ask(string name, string args, string paid)
+    public bool Ask(string name, string args, string paid, System.Action<string> given = null)
     {
         if (link == null || link.IsHost)
         {
@@ -80,36 +81,60 @@ public sealed class CoopDecisions : ICoopPart
         using FastBufferWriter writer = CoopLink.Writer(256, 16 * 1024);
         writer.WriteNetworkSerializable(new DecisionAskMessage { Name = name ?? "", Args = args ?? "", Paid = paid ?? "" });
         link.ToHost(AskMessage, writer);
-        open.Enqueue(paid ?? "");
+        open.Enqueue((paid ?? "", given));
         return true;
     }
 
     private void OnAsk(ulong sender, FastBufferReader reader)
     {
         reader.ReadNetworkSerializable(out DecisionAskMessage ask);
-        HavenDecisions.Outcome outcome = HavenDecisions.Make(ask.Name, ask.Args);
+        HavenDecisions.Outcome outcome;
+        HavenDecisions.AskedBy = sender;
+        try
+        {
+            outcome = HavenDecisions.Make(ask.Name, ask.Args);
+        }
+        finally
+        {
+            HavenDecisions.AskedBy = null;
+        }
+
         if (outcome.Done && !string.IsNullOrEmpty(outcome.Text))
         {
             GameMessages.Post($"{NetworkPlayerAvatar.NameOf(sender)}, for your Haven: {outcome.Text}", MessageKind.Info);
         }
 
         using FastBufferWriter writer = CoopLink.Writer(256, 16 * 1024);
-        writer.WriteNetworkSerializable(new DecisionAnswerMessage { Done = outcome.Done, Text = outcome.Text ?? "", Paid = outcome.Done ? "" : ask.Paid ?? "" });
+        writer.WriteNetworkSerializable(new DecisionAnswerMessage
+        {
+            Done = outcome.Done,
+            Text = outcome.Text ?? "",
+            Paid = outcome.Done ? "" : ask.Paid ?? "",
+            Gives = outcome.Done ? outcome.Gives : "",
+        });
         link.Send(AnswerMessage, sender, writer);
     }
 
     private void OnAnswer(ulong sender, FastBufferReader reader)
     {
         reader.ReadNetworkSerializable(out DecisionAnswerMessage answer);
-        if (open.Count > 0)
-        {
-            open.Dequeue();
-        }
-
+        System.Action<string> given = open.Count > 0 ? open.Dequeue().given : null;
         HavenDecisions.Say(answer.Done ? HavenDecisions.Outcome.Made(answer.Text) : HavenDecisions.Outcome.Refused(answer.Text));
         if (!answer.Done)
         {
             HavenDecisions.GiveBack(answer.Paid);
+        }
+        else if (!string.IsNullOrEmpty(answer.Gives))
+        {
+            if (given != null)
+            {
+                given(answer.Gives);
+            }
+            else
+            {
+                // Nobody waits for it any more: still theirs, into what they carry.
+                HavenDecisions.GiveBack(answer.Gives);
+            }
         }
     }
 
@@ -128,18 +153,20 @@ public sealed class CoopDecisions : ICoopPart
         }
     }
 
-    // The host's answer: made or not, what to say, and the payment to give back when not.
+    // The host's answer: made or not, what to say, the payment to give back when not, and what a made one hands the guest.
     private struct DecisionAnswerMessage : INetworkSerializable
     {
         public bool Done;
         public string Text;
         public string Paid;
+        public string Gives;
 
         public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
         {
             serializer.SerializeValue(ref Done);
             serializer.SerializeValue(ref Text);
             serializer.SerializeValue(ref Paid);
+            serializer.SerializeValue(ref Gives);
         }
     }
 }

@@ -44,6 +44,8 @@ public sealed class NodeStreaming : MonoBehaviour
         public Vector3 Foot;
         public float Height;
         public float WantedUntil;
+        /// <summary>Its PlacedNodes key, made the first time it is asked for ("" when it has none).</summary>
+        public string Key;
     }
 
     private readonly List<Entry> entries = new List<Entry>();
@@ -70,6 +72,43 @@ public sealed class NodeStreaming : MonoBehaviour
         if (collider == null || !byCollider.TryGetValue(collider, out Entry entry)) return null;
         GameObject copy = entry.Owner.MakeLive(entry, Time.time + WantedSeconds);
         return copy != null ? copy.GetComponent<Interactable>() : null;
+    }
+
+    /// <summary>
+    /// The live nodes of the streamed trees in <paramref name="scene"/> whose PlacedNodes keys are among <paramref name="wanted"/>, made
+    /// live now (a felled one is laid down on it, and keeps it while it is down), each with its key.
+    /// </summary>
+    public static List<(ResourceNode node, string key)> WakeAll(Scene scene, ICollection<string> wanted)
+    {
+        var woken = new List<(ResourceNode, string)>();
+        foreach (NodeStreaming streaming in active)
+        {
+            if (streaming.scene != scene)
+            {
+                continue;
+            }
+
+            foreach (Entry entry in streaming.entries)
+            {
+                if (entry.Key == null)
+                {
+                    ResourceNode kind = entry.Template != null ? entry.Template.GetComponent<ResourceNode>() : null;
+                    entry.Key = kind != null && kind.Definition != null ? PlacedNodes.KeyOf(kind.Definition, entry.Foot) : "";
+                }
+
+                if (entry.Key.Length > 0 && wanted.Contains(entry.Key))
+                {
+                    GameObject copy = streaming.MakeLive(entry, Time.time + WantedSeconds);
+                    ResourceNode node = copy != null ? copy.GetComponent<ResourceNode>() : null;
+                    if (node != null)
+                    {
+                        woken.Add((node, entry.Key));
+                    }
+                }
+            }
+        }
+
+        return woken;
     }
 
     /// <summary>Keeps a streamed tree's live copy a few seconds more (it is being looked at). Anything else is ignored.</summary>

@@ -103,7 +103,30 @@ public sealed class RaidMap : MonoBehaviour, ISceneSetup
         }
     }
 
+    /// <summary>True while a map lays itself out (Setup): its terrain's trees and prototypes change under it, so PaintedColliders waits.</summary>
+    public static bool IsSettingUp => settingUp.Count > 0;
+
+    // The maps laying themselves out now; one destroyed mid-way (a raid left as it loads) is let go in OnDestroy, as its coroutine's
+    // finally never runs then.
+    private static readonly HashSet<RaidMap> settingUp = new HashSet<RaidMap>();
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetSettingUp() => settingUp.Clear();
+
     public IEnumerator Setup()
+    {
+        settingUp.Add(this);
+        try
+        {
+            yield return SetUp();
+        }
+        finally
+        {
+            settingUp.Remove(this);
+        }
+    }
+
+    private IEnumerator SetUp()
     {
         int seed = RaidDirector.Current != null ? RaidDirector.Current.Session.Seed
             : GameSession.ActiveRaid != null ? GameSession.ActiveRaid.Seed
@@ -571,7 +594,7 @@ public sealed class RaidMap : MonoBehaviour, ISceneSetup
         for (int i = 0; i < prototypes.Length; i++)
         {
             bool rock = i < groups.Length && groups[i] != RaidMapSurface.Group.Tree && groups[i] != RaidMapSurface.Group.Undergrowth;
-            CapsuleCollider shape = rock && prototypes[i].prefab != null ? prototypes[i].prefab.GetComponent<CapsuleCollider>() : null;
+            CapsuleCollider shape = rock && prototypes[i].prefab != null ? PaintedColliders.Source(prototypes[i].prefab).GetComponent<CapsuleCollider>() : null;
             radii[i] = !rock ? -1f : shape == null ? 0.4f : shape.direction == 1 ? shape.radius : shape.height * 0.5f;
         }
 
@@ -769,6 +792,7 @@ public sealed class RaidMap : MonoBehaviour, ISceneSetup
 
     private void OnDestroy()
     {
+        settingUp.Remove(this);
         if (turnedData != null)
         {
             Destroy(turnedData);

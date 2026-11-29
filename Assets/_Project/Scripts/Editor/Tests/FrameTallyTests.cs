@@ -61,4 +61,21 @@ public sealed class FrameTallyTests
         Assert.AreEqual(0f, tally.WorstMs);
         StringAssert.DoesNotContain("gpu", tally.Detail());
     }
+
+    [Test]
+    public void Hitches_AreCountedByTheWindowInFront_MostFirst()
+    {
+        var tally = new FrameTally();
+        tally.Add(80f, "Station");
+        tally.Add(90f, "Station");
+        tally.Add(70f, "Items");
+        tally.Add(60f, null); // the game itself: counted, named by nothing
+        tally.Add(20f, "Station"); // not a hitch
+        Assert.AreEqual(4, tally.Hitches);
+        StringAssert.EndsWith(" during Station 2 Items 1", tally.Detail());
+
+        tally.Clear();
+        tally.Add(80f);
+        StringAssert.DoesNotContain("during", tally.Detail(), "a new minute starts with none");
+    }
 }

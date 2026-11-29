@@ -210,6 +210,8 @@ public sealed class PlantedTrees : MonoBehaviour, ISaveable
             instance.heightScale = scale;
             instance.widthScale = scale;
             data.SetTreeInstance(tree.index, instance);
+            // Its trunk grows with it (PaintedColliders).
+            PaintedColliders.Ensure(terrain)?.Refit(tree.index);
         }
     }
 
@@ -249,7 +251,7 @@ public sealed class PlantedTrees : MonoBehaviour, ISaveable
         {
             foreach (GameObject tree in sapling.GrowsInto)
             {
-                if (tree != null && prototypes[i].prefab == tree)
+                if (tree != null && PaintedColliders.Source(prototypes[i].prefab) == tree)
                 {
                     candidates.Add(i);
                 }
@@ -346,6 +348,7 @@ public sealed class PlantedTrees : MonoBehaviour, ISaveable
                 instance.heightScale = 0f;
                 instance.widthScale = 0f;
                 data.SetTreeInstance(mine.index, instance);
+                PaintedColliders.Ensure(terrain)?.SetSolid(mine.index, false);
             }
 
             planted.RemoveAt(i);

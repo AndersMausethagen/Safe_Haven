@@ -39,7 +39,10 @@ public sealed class CreatureHost
         public Combatant Combatant;
         public string PrefabId;
         public bool HitByHost;
-        public bool Scaled;
+        /// <summary>The players its health was last scaled for (-1: not yet).</summary>
+        public int Party = -1;
+        /// <summary>When each player (by client id) was last near it or struck it.</summary>
+        public readonly Dictionary<ulong, float> With = new Dictionary<ulong, float>();
         public System.Action OnStrike;
     }
 
@@ -99,17 +102,25 @@ public sealed class CreatureHost
     private readonly List<CreatureSpawn> spawning = new List<CreatureSpawn>();
     private readonly List<CreaturePose> posing = new List<CreaturePose>();
     private readonly List<int> vanished = new List<int>();
+    private readonly List<(ulong id, Vector3 at)> fighters = new List<(ulong, Vector3)>();
+    private readonly List<NetworkPlayerAvatar> friendsUp = new List<NetworkPlayerAvatar>();
     private readonly float healthPerFriend;
+    private readonly float partyReach;
+    private readonly float partyLinger;
     private CoopLink link;
     private Scene scene;
     private int nextId;
     private int ticks;
-    private int friendsOnRun;
     private ContentDatabase content;
 
-    public CreatureHost(float healthPerFriend)
+    /// <param name="healthPerFriend">The share of health each player beyond the first adds.</param>
+    /// <param name="partyReach">Metres from a creature within which a player counts.</param>
+    /// <param name="partyLinger">Seconds a player still counts after leaving that reach or last striking it.</param>
+    public CreatureHost(float healthPerFriend, float partyReach = 40f, float partyLinger = 10f)
     {
         this.healthPerFriend = healthPerFriend;
+        this.partyReach = partyReach;
+        this.partyLinger = partyLinger;
     }
 
     public void Begin(CoopLink session)
@@ -171,7 +182,6 @@ public sealed class CreatureHost
         told.Clear();
         sent.Clear();
         friendPlace.Clear();
-        friendsOnRun = 0;
     }
 
     /// <summary>Ten times a second.</summary>
@@ -244,32 +254,86 @@ public sealed class CreatureHost
         }
     }
 
-    // Each friend on the run adds a share of every creature's health (health keeps its share of the maximum as it grows).
+    // Each player beyond the first who fights a creature adds a share of its health (health keeps its share of the maximum as it
+    // changes). Fighting it: within partyReach of it, or having struck it, in the last partyLinger seconds; so a friend gathering
+    // across the map no longer makes the host's wolf tougher (the user, 2026-11-29; Valheim counts players within 100 m, Monster
+    // Hunter Rise scales live as hunters join and leave). Standing, or down and waiting to be helped up, so the count doesn't flap:
+    // one fallen for good and watching the others (CoopSpectate) left the survivors fighting tougher creatures for the rest of the run.
     private void ScaleForParty()
     {
-        // Standing, or down and waiting to be helped up (so the count doesn't flap): one fallen for good and watching the others
-        // (CoopSpectate) left the survivors fighting at +60% for each of them for the rest of the run. The host is the one asking.
-        int friends = NetworkPlayerAvatar.Friends(FriendState.UpOrWaiting);
+        fighters.Clear();
+        Player player = Player.Current;
+        if (player != null && player.Health != null && (player.Health.IsAlive || CoopDowned.IsDown))
+        {
+            fighters.Add((NetworkManager.ServerClientId, player.transform.position));
+        }
 
-        bool changed = friends != friendsOnRun;
-        friendsOnRun = friends;
+        NetworkPlayerAvatar.Friends(FriendState.UpOrWaiting, friendsUp);
+        foreach (NetworkPlayerAvatar friend in friendsUp)
+        {
+            fighters.Add((friend.OwnerClientId, friend.Body.transform.position));
+        }
+
+        float now = Time.unscaledTime;
+        float reach = partyReach * partyReach;
         foreach (Hosted hosted in byId.Values)
         {
-            if (hosted.Ai == null || hosted.Combatant == null || (!changed && hosted.Scaled))
+            if (hosted.Ai == null || hosted.Combatant == null)
             {
                 continue;
             }
 
-            hosted.Combatant.Stats.RemoveModifiersFrom(this);
-            if (friends > 0)
+            Vector3 at = hosted.Ai.transform.position;
+            int party = 0;
+            foreach ((ulong id, Vector3 position) in fighters)
             {
-                // Times the raid's own health scale: added to the tier's percent, four players at tier IV faced x1.56 a solo creature,
-                // against x2.8 at tier I (Docs/PowerCurveResearch_2026-11-22.md #4). Now the party's share is the same at every tier.
-                float tierHealth = RaidDirector.Current != null ? RaidDirector.Current.Parameters.EnemyHealthMultiplier : 1f;
-                hosted.Combatant.Stats.AddModifier(new StatModifier(StatType.MaxHealth, StatModifierOp.Percent, PartyHealth(healthPerFriend, friends, tierHealth), this));
+                if ((position - at).sqrMagnitude <= reach)
+                {
+                    hosted.With[id] = now;
+                }
+
+                if (hosted.With.TryGetValue(id, out float with) && now - with <= partyLinger)
+                {
+                    party++;
+                }
             }
 
-            hosted.Scaled = true;
+            Scale(hosted, party);
+        }
+    }
+
+    // A player struck it: they fight it now, wherever they stand (an arrow from afar), and it is as tough as that makes it before the blow.
+    private void Fights(Hosted hosted, ulong clientId)
+    {
+        hosted.With[clientId] = Time.unscaledTime;
+        int party = 0;
+        foreach ((ulong id, Vector3 _) in fighters)
+        {
+            if (hosted.With.TryGetValue(id, out float with) && Time.unscaledTime - with <= partyLinger)
+            {
+                party++;
+            }
+        }
+
+        Scale(hosted, Mathf.Max(party, 1));
+    }
+
+    private void Scale(Hosted hosted, int party)
+    {
+        int friends = Mathf.Max(0, party - 1);
+        if (hosted.Combatant == null || friends == hosted.Party)
+        {
+            return;
+        }
+
+        hosted.Party = friends;
+        hosted.Combatant.Stats.RemoveModifiersFrom(this);
+        if (friends > 0)
+        {
+            // Times the raid's own health scale: added to the tier's percent, four players at tier IV faced x1.56 a solo creature,
+            // against x2.8 at tier I (Docs/PowerCurveResearch_2026-11-22.md #4). Now the party's share is the same at every tier.
+            float tierHealth = RaidDirector.Current != null ? RaidDirector.Current.Parameters.EnemyHealthMultiplier : 1f;
+            hosted.Combatant.Stats.AddModifier(new StatModifier(StatType.MaxHealth, StatModifierOp.Percent, PartyHealth(healthPerFriend, friends, tierHealth), this));
         }
     }
 
@@ -575,6 +639,7 @@ public sealed class CreatureHost
             && byCreature.TryGetValue(creature, out Hosted hosted))
         {
             hosted.HitByHost = true;
+            Fights(hosted, NetworkManager.ServerClientId);
         }
     }
 
@@ -864,6 +929,7 @@ public sealed class CreatureHost
         // Struck by the host before: should this blow kill it, the kill and its loot count for the host too. Only that blow
         // carries the host's name. Every other is the friend's alone: named as the host's, each showed in the host's game as
         // a blow of their own (its hit feedback, their stealth and their relics all listen for those).
+        Fights(hosted, sender);
         DamageInfo blow = hit.Blow(null);
         Combatant host = hosted.HitByHost && Player.Current != null && WouldKill(hosted, blow.Amount, blow.Type, blow.Strike) ? Player.Current.Combatant : null;
         // Judged already: the friend's game put the blow to its copy's guard (a shield, as it faced there) before sending it. Whether it

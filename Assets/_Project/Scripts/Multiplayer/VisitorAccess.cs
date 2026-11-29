@@ -9,6 +9,8 @@ public enum VisitorRight : byte
 {
     Build = 1,
     Stash = 2,
+    /// <summary>Crafting at the host's stations with their own materials (allowed until the host says no: the user, 2026-11-29).</summary>
+    Craft = 3,
 }
 
 /// <summary>A friend's question waiting for the host's answer.</summary>
@@ -25,7 +27,8 @@ public readonly struct FriendAsk
     public string Name { get; }
     public VisitorRight Right { get; }
 
-    public string Question => Right == VisitorRight.Build ? $"{Name} asks to build in your Haven." : $"{Name} asks to use your stash.";
+    public string Question => Right == VisitorRight.Build ? $"{Name} asks to build in your Haven."
+        : Right == VisitorRight.Craft ? $"{Name} asks to craft at your stations." : $"{Name} asks to use your stash.";
 }
 
 /// <summary>
@@ -46,6 +49,8 @@ public sealed class VisitorAccess : ICoopPart
     private readonly Dictionary<ulong, HashSet<VisitorRight>> allowed = new Dictionary<ulong, HashSet<VisitorRight>>();
     private readonly Dictionary<ulong, int> stashApplied = new Dictionary<ulong, int>();
     private readonly HashSet<VisitorRight> waiting = new HashSet<VisitorRight>();
+    // Friends the host said no to crafting for: it is allowed until then.
+    private readonly HashSet<ulong> craftRefused = new HashSet<ulong>();
     private readonly StashShare stash = new StashShare();
     private readonly List<ulong> stashUsers = new List<ulong>();
     private readonly HashSet<ulong> closingStash = new HashSet<ulong>();
@@ -106,6 +111,7 @@ public sealed class VisitorAccess : ICoopPart
         allowed.Clear();
         stashApplied.Clear();
         closingStash.Clear();
+        craftRefused.Clear();
         waiting.Clear();
         stash.Reset();
         if (hadAsks)
@@ -120,6 +126,7 @@ public sealed class VisitorAccess : ICoopPart
         allowed.Remove(clientId);
         stashApplied.Remove(clientId);
         closingStash.Remove(clientId);
+        craftRefused.Remove(clientId);
         if (asks.RemoveAll(ask => ask.ClientId == clientId) > 0)
         {
             AsksChanged?.Invoke();
@@ -185,6 +192,7 @@ public sealed class VisitorAccess : ICoopPart
         }
 
         GameMessages.Post(right == VisitorRight.Build ? $"You asked {HavenVisit.HostName} to let you build here."
+            : right == VisitorRight.Craft ? $"You asked {HavenVisit.HostName} to let you craft at their stations."
             : $"You asked {HavenVisit.HostName} to let you use the stash.");
     }
 
@@ -216,7 +224,7 @@ public sealed class VisitorAccess : ICoopPart
         }
 
         HavenVisit.Allow(right, yes);
-        string what = right == VisitorRight.Build ? "build here" : "use the stash";
+        string what = right == VisitorRight.Build ? "build here" : right == VisitorRight.Craft ? "craft at their stations" : "use the stash";
         GameMessages.Post(yes ? $"{HavenVisit.HostName} lets you {what}." : $"{HavenVisit.HostName} would rather you didn't {what}.",
             yes ? MessageKind.Gain : MessageKind.Warning);
     }
@@ -290,39 +298,63 @@ public sealed class VisitorAccess : ICoopPart
     }
 
     /// <summary>The host's answer: a yes lasts while the friend stays.</summary>
-    public void Answer(FriendAsk ask, bool yes)
-    {
-        asks.RemoveAll(waitingAsk => waitingAsk.ClientId == ask.ClientId && waitingAsk.Right == ask.Right);
-        AsksChanged?.Invoke();
-        if (network == null || !link.IsConnected(ask.ClientId))
-        {
-            return;
-        }
+    public void Answer(FriendAsk ask, bool yes) => Set(ask.ClientId, ask.Right, yes);
 
-        if (yes)
+    /// <summary>Whether a friend may do this now: crafting until the host says no; building and the stash once they said yes.</summary>
+    public bool IsAllowed(ulong clientId, VisitorRight right) =>
+        right == VisitorRight.Craft ? !craftRefused.Contains(clientId) : allowed.TryGetValue(clientId, out HashSet<VisitorRight> rights) && rights.Contains(right);
+
+    /// <summary>
+    /// The host sets what one friend may do, asked or not (the Permissions window, the Escape menu's question): told to them at once, a
+    /// question about it answered with it. Lasts while the friend stays.
+    /// </summary>
+    public void Set(ulong clientId, VisitorRight right, bool yes)
+    {
+        asks.RemoveAll(waitingAsk => waitingAsk.ClientId == clientId && waitingAsk.Right == right);
+        if (right == VisitorRight.Craft)
         {
-            if (!allowed.TryGetValue(ask.ClientId, out HashSet<VisitorRight> rights))
+            if (yes)
             {
-                allowed[ask.ClientId] = rights = new HashSet<VisitorRight>();
+                craftRefused.Remove(clientId);
+            }
+            else
+            {
+                craftRefused.Add(clientId);
+            }
+        }
+        else if (yes)
+        {
+            if (!allowed.TryGetValue(clientId, out HashSet<VisitorRight> rights))
+            {
+                allowed[clientId] = rights = new HashSet<VisitorRight>();
             }
 
-            rights.Add(ask.Right);
+            rights.Add(right);
+        }
+        else if (allowed.TryGetValue(clientId, out HashSet<VisitorRight> rights) && rights.Remove(right) && right == VisitorRight.Stash)
+        {
+            // What they just put in or took still lands (OnStashChange), then their stash closes.
+            closingStash.Add(clientId);
         }
 
-        SendAnswer(ask.ClientId, ask.Right, yes);
+        AsksChanged?.Invoke();
+        if (network != null && link.IsConnected(clientId))
+        {
+            SendAnswer(clientId, right, yes);
+        }
     }
 
     private void OnAsk(ulong sender, FastBufferReader reader)
     {
         reader.ReadNetworkSerializable(out RightAskMessage ask);
         var right = (VisitorRight)ask.Right;
-        if (right != VisitorRight.Build && right != VisitorRight.Stash)
+        if (right != VisitorRight.Build && right != VisitorRight.Stash && right != VisitorRight.Craft)
         {
             return;
         }
 
         // Asked again after a yes (a dropped answer): the same yes.
-        if (allowed.TryGetValue(sender, out HashSet<VisitorRight> rights) && rights.Contains(right))
+        if (IsAllowed(sender, right))
         {
             SendAnswer(sender, right, true);
             return;

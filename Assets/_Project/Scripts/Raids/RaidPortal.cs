@@ -153,6 +153,7 @@ public sealed class RaidPortal : MonoBehaviour, IStationMenuExtension, IInteract
         {
             page.Add(new MenuAction($"Follow {HavenVisit.HostName} to {following.DisplayName}", $"{Mathf.FloorToInt(secondsLeft / 60f)}:{Mathf.FloorToInt(secondsLeft % 60f):00} left of their raid. You bring only what you carry.",
                 true, () => CoopSession.Current.Raids.FollowIntoRaid(following, user), closesMenu: true));
+            page.Add(new MenuAction("Get ready to follow", "The raid planner: your kit, food and tonics, then Join", true, () => OpenFollowPlanner(user), closesMenu: true) { Icon = "Bags" });
         }
 
         if (IsRepaired)
@@ -230,6 +231,49 @@ public sealed class RaidPortal : MonoBehaviour, IStationMenuExtension, IInteract
             return;
         }
 
+        if (FindPlanner())
+        {
+            preparationWindow.Open(this, user);
+        }
+    }
+
+    /// <summary>
+    /// A visiting friend (co-op) gets ready to follow the host: the planner with the host's run, its kit and Ready pages theirs, and Join
+    /// at its foot. Opened from wherever they stand (RaidsTogether's offer), so it doesn't close for being away from the portal.
+    /// </summary>
+    public void OpenFollowPlanner(GameObject user)
+    {
+        RaidsTogether raids = CoopSession.Current != null ? CoopSession.Current.Raids : null;
+        RaidInvite invite = raids != null ? raids.OpenRaid : null;
+        RaidDefinition raid = raids != null ? raids.RaidToFollow(Destinations, out _) : null;
+        if (invite == null || raid == null)
+        {
+            GameMessages.Post($"The way after {HavenVisit.HostName} has closed.", MessageKind.Warning);
+            return;
+        }
+
+        if (FindPlanner())
+        {
+            preparationWindow.OpenFollowing(this, user, invite, raid);
+        }
+    }
+
+    /// <summary>The working portal in the active scene (the Haven's), or null.</summary>
+    public static RaidPortal InScene()
+    {
+        foreach (RaidPortal portal in FindObjectsByType<RaidPortal>())
+        {
+            if (portal.isActiveAndEnabled && portal.gameObject.scene == UnityEngine.SceneManagement.SceneManager.GetActiveScene())
+            {
+                return portal;
+            }
+        }
+
+        return null;
+    }
+
+    private bool FindPlanner()
+    {
         if (preparationWindow == null && UIStateManager.Current != null)
         {
             preparationWindow = UIStateManager.Current.Find<RaidPreparationWindow>(UIWindowId.RaidPreparation);
@@ -238,10 +282,10 @@ public sealed class RaidPortal : MonoBehaviour, IStationMenuExtension, IInteract
         if (preparationWindow == null)
         {
             Debug.LogError("RaidPortal found no RaidPreparationWindow in the scene.", this);
-            return;
+            return false;
         }
 
-        preparationWindow.Open(this, user);
+        return true;
     }
 
     private MenuPage RuinPage(GameObject user)

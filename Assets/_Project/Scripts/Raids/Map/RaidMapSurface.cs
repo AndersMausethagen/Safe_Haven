@@ -1855,7 +1855,7 @@ public static class RaidMapSurface
         for (int i = 0; i < prototypes.Length; i++)
         {
             bool prism = prisms == null || i >= prisms.Length || prisms[i];
-            shapes[i] = prism && prototypes[i].prefab != null ? prototypes[i].prefab.GetComponent<CapsuleCollider>() : null;
+            shapes[i] = prism && prototypes[i].prefab != null ? PaintedColliders.Source(prototypes[i].prefab).GetComponent<CapsuleCollider>() : null;
         }
 
         var vertices = new List<Vector3>();

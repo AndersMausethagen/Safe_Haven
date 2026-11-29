@@ -823,7 +823,7 @@ public sealed class CoopHorses : ICoopPart
     private void Draw(Entry entry)
     {
         Horse horse = entry.Horse;
-        double renderTime = link.Network.ServerTime.Time - settings.InterpolationDelay;
+        double renderTime = entry.Poses.DrawTime(link.Now, settings.InterpolationDelay, settings.PoseInterval, Time.unscaledDeltaTime);
         if (entry.Poses.Sample(renderTime, settings.TeleportDistance, out Vector3 position, out float yaw, out AnimatorFrame animation))
         {
             horse.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
@@ -1286,7 +1286,7 @@ public sealed class CoopHorses : ICoopPart
             entry.Flags = pose.Flags;
             entry.Strain = pose.Strain / 255f;
             entry.AnimatorSpeed = Mathf.HalfToFloat(pose.Speed);
-            entry.Poses.Add(pose.Pose);
+            entry.Poses.Add(pose.Pose, link.Now);
         }
 
         received.Clear();

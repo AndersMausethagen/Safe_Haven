@@ -25,7 +25,16 @@ public sealed class TerrainTreeMemory : MonoBehaviour, ISaveable, ISharedState
         /// <summary>The home day and raid count each waits for (Regrowth.HomeDue), 0 when none; saves from before have neither.</summary>
         public List<int> rockDays = new List<int>();
         public List<int> rockRaids = new List<int>();
+        /// <summary>Placed trees and rocks gathered that keep no save of their own (PlacedNodes), by key, each with its node's own state.</summary>
+        public List<string> placed = new List<string>();
+        public List<string> placedStates = new List<string>();
     }
+
+    // Placed nodes saved gathered that weren't found yet (their scene still coming up), and until when they are looked for.
+    private readonly Dictionary<string, string> pending = new Dictionary<string, string>();
+    private float lookUntil;
+    private readonly List<string> placedKeys = new List<string>();
+    private readonly List<string> placedStates = new List<string>();
 
     private const float Forever = -1f;
 
@@ -43,19 +52,45 @@ public sealed class TerrainTreeMemory : MonoBehaviour, ISaveable, ISharedState
     bool ISharedState.IsShared => true;
 
     int ISharedState.SharedMark =>
-        (TryGetComponent(out TerrainTreeFelling felling) ? felling.FelledMark : 0) + (TryGetComponent(out TerrainNodeHarvesting rocks) ? rocks.GoneMark : 0);
+        (TryGetComponent(out TerrainTreeFelling felling) ? felling.FelledMark : 0) + (TryGetComponent(out TerrainNodeHarvesting rocks) ? rocks.GoneMark : 0)
+        + PlacedNodes.Mark(gameObject.scene);
+
+    // Placed nodes saved gathered and not found as the save was put back: looked for once a second while the place comes up.
+    private float nextLook;
+
+    private void Update()
+    {
+        // Looked for a while; one still not found stays saved as it was (CaptureState), so a later load lays it down.
+        if (pending.Count == 0 || Time.time < nextLook || Time.time > lookUntil)
+        {
+            return;
+        }
+
+        nextLook = Time.time + 1f;
+        PlacedNodes.Restore(gameObject.scene, pending);
+    }
 
     public string CaptureState()
     {
         Terrain terrain = GetComponent<Terrain>();
         bool trees = terrain.TryGetComponent(out TerrainTreeFelling felling) && felling.FelledCount > 0;
         bool rocks = terrain.TryGetComponent(out TerrainNodeHarvesting harvesting) && harvesting.TakenCount > 0;
-        if (!trees && !rocks)
+        PlacedNodes.Gathered(gameObject.scene, placedKeys, placedStates);
+        // Still looked for (their scene not up yet when this is saved again): kept as they were.
+        foreach (KeyValuePair<string, string> waiting in pending)
+        {
+            placedKeys.Add(waiting.Key);
+            placedStates.Add(waiting.Value);
+        }
+
+        if (!trees && !rocks && placedKeys.Count == 0)
         {
             return null;
         }
 
         var state = new State { treeCount = MadeWith(terrain) };
+        state.placed.AddRange(placedKeys);
+        state.placedStates.AddRange(placedStates);
         if (trees)
         {
             foreach ((int index, float secondsLeft) in felling.FelledNow())
@@ -97,6 +132,19 @@ public sealed class TerrainTreeMemory : MonoBehaviour, ISaveable, ISharedState
 
         State state = JsonUtility.FromJson<State>(json);
         Terrain terrain = GetComponent<Terrain>();
+        // The placed trees and rocks are kept by where they stand, not by the woods' count: theirs apply whatever the terrain holds.
+        if (state != null && state.placed != null)
+        {
+            for (int i = 0; i < state.placed.Count && i < state.placedStates.Count; i++)
+            {
+                pending[state.placed[i]] = state.placedStates[i];
+            }
+
+            // All at once (a friend's change brings the whole list again), and what isn't found yet looked for as the place comes up.
+            PlacedNodes.Restore(gameObject.scene, pending);
+            lookUntil = Time.time + 30f;
+        }
+
         // Saved against other woods (the world was generated again): nothing of it applies.
         if (state == null || state.treeCount != MadeWith(terrain))
         {

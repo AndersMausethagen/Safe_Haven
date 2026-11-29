@@ -35,7 +35,8 @@ public sealed class NearestWaterMark : MonoBehaviour
         {
             nextWells = Time.time + WellsEvery;
             wells.Clear();
-            wells.AddRange(FindObjectsByType<WaterSource>());
+            // From the sources' own list: a search of the whole scene was a hitch every half minute in a built-up Haven.
+            wells.AddRange(WaterSource.Active);
         }
 
         if (TryNearest(Player.Current.transform.position, reach, wells, out Vector3 at))
