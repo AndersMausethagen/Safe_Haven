@@ -96,6 +96,8 @@ function Split-Message([string]$text, [int]$most = 1900) {
     return $parts
 }
 
+# The notes should fit one message (the user, 2026-11-29: under 2,000, the small changes left out); a longer one still goes, split.
+if ($message.Length -gt 2000) { Write-Warning "[Publish] The patch notes run to $($message.Length) characters: shorten them to one message (2,000)." }
 $parts = Split-Message $message
 if ($NoPost -or -not $config.builds) {
     Write-Output "[Publish] Not posted. The message would be $($parts.Count) part(s):"
