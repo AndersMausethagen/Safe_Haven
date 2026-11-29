@@ -671,6 +671,13 @@ def main():
                             "                #undef _REFLECTION_PROBE_BLENDING\n"
                             "                #define _REFLECTION_PROBE_BLENDING 0\n"
                             "            #endif\n")
+    # Screen-space shadows (2026-11-29): no renderer of the game makes them, yet their variant was kept and warmed, and at 65 textures
+    # it was the build's "uses 65 texture parameters, more than the 64 supported" on every start (TerrainTextureBudgetTests counts it).
+    # The World terrain leaves the keyword out; the cascades it uses are as they were.
+    screen = " _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN"
+    if screen not in shader:
+        raise SystemExit("the main light shadow keywords line changed: update the generator")
+    shader = shader.replace(screen, " _MAIN_LIGHT_SHADOWS_CASCADE")
     with open(os.path.join(TARGET, "WorldTerrainLit.shader"), "w", encoding="utf-8", newline="\n") as f:
         f.write(HEADER.format(name="TerrainLit.shader") + shader)
 

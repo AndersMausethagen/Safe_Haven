@@ -47,6 +47,13 @@ public sealed class TerrainTextureBudgetTests
         Assert.LessOrEqual(live, Limit, $"the Haven's terrain binds {live} textures with the game's lighting on; past {Limit} D3D11 " +
             "leaves the rest unbound. Free some in GenerateWorldTerrainShader.py (leave a feature out of _WORLD_ALL_LAYERS, as the " +
             "probe volumes and probe blending are) before adding one.");
+
+        // A variant the build keeps and warms though the game never draws it warns as well (2026-11-29: screen-space shadows, 65):
+        // every shadow variant the pass declares stays inside the limit.
+        string[] screenShadows = System.Array.ConvertAll(Live, keyword => keyword == "_MAIN_LIGHT_SHADOWS_CASCADE" ? "_MAIN_LIGHT_SHADOWS_SCREEN" : keyword);
+        int screen = Textures(forward, screenShadows);
+        Assert.LessOrEqual(screen, Limit, $"with screen-space shadows the Haven's terrain binds {screen} textures: leave the keyword out " +
+            "in GenerateWorldTerrainShader.py, as no renderer of the game makes them.");
     }
 
     private static int Textures(ShaderData.Pass pass, string[] keywords)
