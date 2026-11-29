@@ -102,7 +102,9 @@ public static class Inscriptions
             return ItemStack.Empty;
         }
 
-        if (ItemDelivery.Give(bag, found, newFind: false, toStash: false).Fell)
+        // A find (a carved stone, a creature's): counted as one, as every other find is.
+        ItemDelivery.Delivery delivered = ItemDelivery.Give(bag, found, ArrivalCause.Found, toStash: false);
+        if (delivered.Fell)
         {
             GameMessages.Post("Bag full: it falls at your feet.", MessageKind.Warning);
         }
@@ -110,7 +112,11 @@ public static class Inscriptions
         bool known = GameSession.Progress.Knows(enchantment);
         GameMessages.Post(known ? $"An inscription: {enchantment.DisplayName}, one you know. Liv would want it."
                                 : $"An inscription: {enchantment.DisplayName}! Read it at home to learn it.", MessageKind.Gain);
-        AudioManager.Play(Rarity.StyleOf(known ? ItemRarity.Rare : ItemRarity.Legendary).PickupSound, bag.transform.position);
+        // In the bag, the find's own ItemObtained plays its sound (AudioManager); one that fell is still heard as found.
+        if (delivered.Bag + delivered.Stash == 0)
+        {
+            AudioManager.Play(Rarity.StyleOf(known ? ItemRarity.Rare : ItemRarity.Legendary).PickupSound, bag.transform.position);
+        }
         RaidDirector raid = RaidDirector.Current;
         raid?.Session.RecordEvent($"Found the {enchantment.DisplayName} inscription");
         GameEvents.Raise(new GameEvent(GameEventKind.InscriptionFound, enchantment, enchantment.Tier, player));

@@ -194,55 +194,10 @@ public sealed class HandCraftQueue : MonoBehaviour, IPlayerActivity
         }
     }
 
-    private static HandCraftEntrySaveData ToSaved(Craft craft)
-    {
-        var entry = new HandCraftEntrySaveData { recipe = craft.Recipe != null ? craft.Recipe.Id : "" };
-        MaterialPool.Payment paid = craft.Paid;
-        if (paid == null)
-        {
-            return entry;
-        }
+    private static HandCraftEntrySaveData ToSaved(Craft craft) =>
+        SaveMapper.WritePayment(craft.Paid, new HandCraftEntrySaveData { recipe = craft.Recipe != null ? craft.Recipe.Id : "" });
 
-        foreach (ResourceAmount amount in paid.Carried) entry.carried.Add(new AmountSaveData { id = amount.Resource.Id, amount = amount.Amount });
-        foreach (ResourceAmount amount in paid.Stored) entry.stored.Add(new AmountSaveData { id = amount.Resource.Id, amount = amount.Amount });
-        foreach (ItemAmount amount in paid.FromBag) entry.fromBag.Add(new AmountSaveData { id = amount.Item.Id, amount = amount.Amount });
-        foreach (ItemAmount amount in paid.FromStore) entry.fromStore.Add(new AmountSaveData { id = amount.Item.Id, amount = amount.Amount });
-        return entry;
-    }
-
-    private static MaterialPool.Payment FromSaved(HandCraftEntrySaveData entry, IContentLookup content)
-    {
-        var paid = new MaterialPool.Payment();
-        ReadResources(entry.carried, paid.Carried, content);
-        ReadResources(entry.stored, paid.Stored, content);
-        ReadItems(entry.fromBag, paid.FromBag, content);
-        ReadItems(entry.fromStore, paid.FromStore, content);
-        return paid;
-    }
-
-    private static void ReadResources(List<AmountSaveData> saved, List<ResourceAmount> into, IContentLookup content)
-    {
-        foreach (AmountSaveData amount in saved ?? new List<AmountSaveData>())
-        {
-            ResourceDefinition resource = content.FindResource(amount.id);
-            if (resource != null && amount.amount > 0)
-            {
-                into.Add(new ResourceAmount(resource, amount.amount));
-            }
-        }
-    }
-
-    private static void ReadItems(List<AmountSaveData> saved, List<ItemAmount> into, IContentLookup content)
-    {
-        foreach (AmountSaveData amount in saved ?? new List<AmountSaveData>())
-        {
-            ItemDefinition item = content.FindItem(amount.id);
-            if (item != null && amount.amount > 0)
-            {
-                into.Add(new ItemAmount(item, amount.amount));
-            }
-        }
-    }
+    private static MaterialPool.Payment FromSaved(HandCraftEntrySaveData entry, IContentLookup content) => SaveMapper.ReadPayment(entry, content);
 
     // ----- Making -----
 

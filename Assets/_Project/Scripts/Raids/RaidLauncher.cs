@@ -219,8 +219,10 @@ public static class RaidLauncher
             }
         }
 
-        // Paid once, here, before anything else changes (GDD §23.4: an extension costs exactly once).
-        if (sparks > 0 && !MaterialPool.For(player).TrySpend(null, SparkCost(sparks)))
+        // Paid once, here, before anything else changes (GDD §23.4: an extension costs exactly once), and given back once if the way
+        // doesn't open after all (Go's ifItFails, or a throw on the way there): before, the sparks and the modifiers were simply gone.
+        MaterialPool.Payment sparksPaid = null;
+        if (sparks > 0 && !MaterialPool.For(player).TrySpend(null, SparkCost(sparks), out sparksPaid))
         {
             problem = "Not enough Portal Sparks.";
             return false;
@@ -229,10 +231,31 @@ public static class RaidLauncher
         HavenReadiness.GiveRest(player);
 
         var modifiers = new List<RaidModifierDefinition>();
+        var modifierStacks = new List<ItemStack>();
         foreach (ItemDefinition item in chosen)
         {
-            inventory.Container.Remove(item, 1);
+            if (inventory.Container.Remove(item, 1) > 0)
+            {
+                modifierStacks.Add(new ItemStack(item, 1));
+            }
+
             modifiers.Add(item.RaidModifier);
+        }
+
+        bool givenBack = false;
+        void GiveBackWhatWasPaid()
+        {
+            if (givenBack || player == null)
+            {
+                return;
+            }
+
+            givenBack = true;
+            MaterialPool.For(player).GiveBack(sparksPaid, player.transform);
+            foreach (ItemStack stack in modifierStacks)
+            {
+                ItemDelivery.Give(inventory, stack, ArrivalCause.Refunded, toStash: true, player.transform);
+            }
         }
 
         // The seed is usually rolled when the briefing opens, so the hour it shows is the hour the raid gets.
@@ -242,8 +265,18 @@ public static class RaidLauncher
         float cut = ExtractionCut;
         int foretold = HavenReadiness.ForetoldEvents;
         // The quests under way now decide the rumours that wait on one, here and, through the invite, in every friend's game.
-        RaidSession session = Go(raid, modifiers, player, runSeed, difficulty, sparks, isLarge, extra, cut, foretold, CanGoAlong(companion) ? companion : null, 0f,
-            RaidRumours.QuestsUnderWay(GameSession.Quests));
+        RaidSession session;
+        try
+        {
+            session = Go(raid, modifiers, player, runSeed, difficulty, sparks, isLarge, extra, cut, foretold, CanGoAlong(companion) ? companion : null, 0f,
+                RaidRumours.QuestsUnderWay(GameSession.Quests), GiveBackWhatWasPaid);
+        }
+        catch
+        {
+            GiveBackWhatWasPaid();
+            throw;
+        }
+
         if (session == null)
         {
             return false;
@@ -344,7 +377,7 @@ public static class RaidLauncher
     // Saves, builds the run and loads its scene: the part a launch and a follow share.
     private static RaidSession Go(RaidDefinition raid, List<RaidModifierDefinition> modifiers, GameObject player, int runSeed, RaidDifficulty difficulty,
         int sparks, bool large, float extraSeconds, float extractionCut, int foretoldEvents, ResidentDefinition companion, float elapsed,
-        IReadOnlyList<string> questsUnderWay)
+        IReadOnlyList<string> questsUnderWay, Action giveBackIfItFails = null)
     {
         // Crafts under way and loot still in a window settle before the save and the kit copied for the raid (not when the scene unloads).
         PlayerHandover.Settle(player);
@@ -404,6 +437,8 @@ public static class RaidLauncher
             GameSession.TakePlayerState();
             HavenReadiness.EndRest(player);
             PlayerControl.Release(player, Launching);
+            // What the launch paid (Portal Sparks, raid modifiers) comes back: the raid it paid for never began.
+            giveBackIfItFails?.Invoke();
             GameMessages.Post("The way didn't open. Try the portal again.", MessageKind.Warning);
         });
 

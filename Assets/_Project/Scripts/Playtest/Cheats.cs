@@ -315,7 +315,7 @@ public static class Cheats
         {
             if (item != null && player.TryGetComponent(out ItemInventory bag))
             {
-                ItemDelivery.Give(bag, new ItemStack(item, amount), newFind: false, toStash: true, player.transform);
+                ItemDelivery.Give(bag, new ItemStack(item, amount), ArrivalCause.Moved, toStash: true, player.transform); // a cheat's gift counts for no quest
             }
         }
 

@@ -87,7 +87,7 @@ public readonly struct FightCard
             return GameSession.ActiveRaid.Difficulty;
         }
 
-        RaidPortal portal = Object.FindFirstObjectByType<RaidPortal>();
+        RaidPortal portal = Object.FindAnyObjectByType<RaidPortal>();
         if (portal == null || portal.Destinations == null || portal.Destinations.Count == 0 || portal.Destinations[0] == null)
         {
             return null;

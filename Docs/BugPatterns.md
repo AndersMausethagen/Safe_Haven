@@ -515,3 +515,49 @@ that went wrong couldn't be read back. Then by pattern, as before.
   counted as "not for the raid".
 
 **Open:** the stash race (round 10), "Always allow", a join code, `CoopLink.Relay`: unchanged.
+
+## Twelfth round (2026-11-29): is each pattern fixed at its root?
+
+The user: "go through BugPatterns.md, check whether every pattern noted there is really fixed at the root. Are the built solutions good
+enough? Does the code follow SOLID and Unity best practice? Analyse, and fix what doesn't hold." Every round's **Open** list was read
+against today's code, and each guard's choke point was checked for a way around it. The guards of rounds 1-11 still stand; the
+gaps were in what they don't reach.
+
+**Fixed at the root now:**
+
+| Open since | What was wrong | The one fix |
+|---|---|---|
+| Round 8 | **One rule in two places: what a refund gives back.** A station craft's cancel gave back the recipe's list: free materials under Free Costs, and stash materials into the bag. Crafting by hand already kept what was paid (`MaterialPool.Payment`) | Each craft the player queues keeps its payment (`StationQueue.Job.Paid`, one per craft, the job's last ones; a worker's or an old save's crafts have none and are never the player's to cancel). Saved (`StationJobSaveData.paid`). The payment's save form is one class (`PaymentSaveData`, `SaveMapper.WritePayment/ReadPayment`), used by hand crafts too, which had their own copy. `StationQueueTests.ACancelledCraft_GivesBackWhatItWasPaid_...` |
+| Round 8 | **Paid, then not given back.** Portal Sparks and raid modifiers were paid before the launch, and a way that didn't open (`ifItFails`) or a throw on the way kept them | `RaidLauncher.TryLaunch` gives back what it paid once, from `Go`'s `ifItFails` or a throw |
+| Round 5, 8 | **Two parameters for one fact.** `ItemDelivery.Give` took `newFind` and a `cause` (default Found): the same fact said twice, with a default that lies. Round 5's "no default cause" was applied to `ItemInventory.Give` only; `GiveMade` kept one. And a reward that fell to the ground (no room in the bag or the stash) was never counted when picked up | `Give(bag, stack, cause, toStash, dropAt)`: no default, and the cause's declared rule (`ArrivalCauses.IsNewlyHad`) decides whether it is a find; `GiveMade` has no default. A find that falls carries its cause (`DroppedItem.Unclaimed`, saved) and is counted once when picked up; a player's own drop carries none. `DroppedItemTests.ARewardThatFalls_IsCountedOnceWhenPickedUp_...`. The compiler found the rest: inscriptions and relics found on a raid were given as no find (never counted, never put on an empty slot); `ArrivalCause.Bought` was declared newly had though no purchase ever raised it, and is now declared as the game behaves (selling and buying back would fill a collect quest); salvage has its own cause (`Salvaged`, no find: craft and salvage would farm) |
+| Rounds 7, 8 | **Listeners in an order nobody chose.** The return home (`SettlementState.CameHome`: an extraction for the breaches, the held quests' share) was a RaidFinished listener, so it ran after the steps `RaidDirector.Finish` takes itself; the Lost Ones' gate added this raid's extraction by hand to make up for it | `CameHome` is a step of `RaidDirector.Finish`, before the settles that read it; the compensation is gone. A step that must come before or after another belongs in `Finish`, in its place, not in a listener |
+| Round 9 | **Guard 6 out of reach.** A raid event's burden polled the holder's health each frame (and three `TryGetComponent`s), and wasn't a player activity, so `PlayerInterruptsTests` couldn't see it | `CarriedBurden` is an `IPlayerActivity` (death and going down set it down), its holder's parts found once when it is taken |
+
+**Already fixed, the doc behind:** the horse and the cart in the save written on coming home (round 8: `SaveGameService.Arriving`, `ArrivingSaveData`); a downed player's swing (round 8: round 10's `PlayerInterrupt.Downed`).
+
+**Decided, no longer open:** `CreatureLook`'s material copies (rounds 3 and 6). The plan was property blocks; in Unity 6 a renderer with a
+property block leaves the SRP Batcher and the GPU Resident Drawer, and the hit flash already lays one over them. Per-body copies are
+the right tool here; they outlive the body for its corpse and ragdoll pieces (as `CharacterWetness`'s) and go with the scene's unused
+assets. The reason is beside the rule in `EngineHazardTests`.
+
+**Unity practice:** the deprecated `FindObjectsSortMode` overloads and `FindFirstObjectByType` (obsolete in 6000.6) are gone from runtime code.
+`UpscalingFilterSelection` (obsolete since 6.3) stays: it is the path beside `ENABLE_UPSCALER_FRAMEWORK`, and changing it wants a look
+in the game. SOLID: the fixes above remove copies of a rule rather than add checks; the large partial classes and the `Current`
+singletons stay as round 9 decided.
+
+**The review of my own fixes** (one agent, read-only) found none wrong at its core, and these, all fixed: the co-op extraction test
+changed Home itself, so it would pass with `Finish` counting the host's copy (now both call `RaidDirector.CountReturn`); a fallen find
+picked up played its sound twice, and inscriptions and relics did too (`ItemObtained` plays it; their own sound now only when nothing
+reached the bag); a guest picking up the host's fallen reward in the host's Haven would have counted it (not in a friend's Haven); the
+new test cleared every drop in the scene, not its own; `Enqueue(recipe, null)` made an empty payment where null means unknown. Left:
+a throw inside `Go` after the raid has begun refunds while the stash is out of reach (to the bag or the ground: nothing is lost), and
+no behaviour test sets a carried burden down on death (only `PlayerInterruptsTests`' scan sees it).
+
+**Still open** (not fixed at the root, and why):
+- Round 2: `Territory`, `Workshops` and resident records handed out through `IHavenView` can still be changed. Records and the territory
+  cry out at run time (`RecordChanging`, `TerritoryState.Borrowed`); station queues don't. A read-only view of each is a wide change.
+- Round 7: a Farmer away waters every plot; stations away keep the worker speed set at home; "no valid NavMesh" at three scene loads.
+- Round 9: the thief and a Watchful elite read the host alone (need the co-op wire); stone travel in a friend's Haven.
+- Rounds 10-11: `CoopLink.Relay`, the stash race, "Always allow", a join code.
+- The tests' own: `CoopWireTests` fingerprints field names (a reordered `NetworkSerialize` passes); the made-in-code rule's file-wide
+  `Destroy(`; `CliCommandTests.HealthRunsEveryPage`; a friend's copy not ticking its status is untested.

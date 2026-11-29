@@ -27,7 +27,40 @@ public sealed class StationQueue
         }
 
         public RecipeDefinition Recipe { get; }
-        public int Count { get; set; }
+        public int Count { get; internal set; }
+
+        /// <summary>
+        /// What the player paid for the job's last crafts, one per craft, oldest first (MaterialPool.Payment: what came from where), so a
+        /// cancelled craft gives back exactly what it took: nothing under Free Costs, stash materials to the stash. Shorter than Count
+        /// when the first crafts were a worker's (paid from the station's supplies, never cancelled) or come from a save older than
+        /// this. Saved with the station.
+        /// </summary>
+        public List<MaterialPool.Payment> Paid { get; } = new List<MaterialPool.Payment>();
+
+        // The first craft is about to be made: its payment, if it was the player's, is spent for good.
+        internal void FirstMade()
+        {
+            if (Paid.Count >= Count && Paid.Count > 0)
+            {
+                Paid.RemoveAt(0);
+            }
+
+            Count--;
+        }
+
+        // The last craft is taken off: what it was paid with, or null when nobody's payment is known (a worker's, an old save's).
+        internal MaterialPool.Payment LastTakenOff()
+        {
+            MaterialPool.Payment paid = null;
+            if (Paid.Count > 0)
+            {
+                paid = Paid[Paid.Count - 1];
+                Paid.RemoveAt(Paid.Count - 1);
+            }
+
+            Count--;
+            return paid;
+        }
     }
 
     private readonly List<Job> jobs = new List<Job>();
@@ -145,7 +178,13 @@ public sealed class StationQueue
     }
 
     /// <summary>Adds crafts of the recipe (already paid for) to the end of the queue. Returns how many fit.</summary>
-    public int Enqueue(RecipeDefinition recipe, int count = 1)
+    public int Enqueue(RecipeDefinition recipe, int count = 1) => Add(recipe, count, null);
+
+    /// <summary>Adds one craft the player paid for, with what it was paid from where, so cancelling it gives exactly that back (an empty
+    /// payment, Free Costs, gives nothing back; null is unknown, and a cancel gives back the recipe's list). Returns whether it fit.</summary>
+    public bool Enqueue(RecipeDefinition recipe, MaterialPool.Payment paid) => Add(recipe, 1, paid) == 1;
+
+    private int Add(RecipeDefinition recipe, int count, MaterialPool.Payment paid)
     {
         int added = Mathf.Min(count, FreeQueueSlots);
         if (recipe == null || !recipe.HasOutput || added <= 0)
@@ -153,14 +192,18 @@ public sealed class StationQueue
             return 0;
         }
 
+        // Paid covers a job's LAST crafts, so an unpaid craft never goes in after a paid one: it starts a line of its own.
         Job last = jobs.Count > 0 ? jobs[jobs.Count - 1] : null;
-        if (last != null && last.Recipe == recipe)
+        if (last == null || last.Recipe != recipe || (paid == null && last.Paid.Count > 0))
         {
-            last.Count += added;
+            last = new Job(recipe, 0);
+            jobs.Add(last);
         }
-        else
+
+        last.Count += added;
+        if (paid != null)
         {
-            jobs.Add(new Job(recipe, added));
+            last.Paid.Add(paid);
         }
 
         return added;
@@ -173,15 +216,20 @@ public sealed class StationQueue
         && (jobs.Count > 1 || (jobs.Count == 1 && (jobs[0].Count > 1 || (Progress <= 0f && !Blocked))));
 
     /// <summary>Removes the last unstarted craft and returns its recipe so the caller can refund it; null when none.</summary>
-    public RecipeDefinition CancelLast()
+    public RecipeDefinition CancelLast() => CancelLast(out _);
+
+    /// <summary>Removes the last unstarted craft and returns its recipe, with what it was paid with (null when that isn't known: an old
+    /// save's craft); null when none can be cancelled.</summary>
+    public RecipeDefinition CancelLast(out MaterialPool.Payment paid)
     {
+        paid = null;
         if (!CanCancelLast)
         {
             return null;
         }
 
         Job last = jobs[jobs.Count - 1];
-        last.Count--;
+        paid = last.LastTakenOff();
         if (last.Count <= 0)
         {
             jobs.RemoveAt(jobs.Count - 1);
@@ -354,7 +402,7 @@ public sealed class StationQueue
 
             Blocked = false;
             Progress -= recipe.CraftSeconds;
-            jobs[0].Count--;
+            jobs[0].FirstMade();
             if (jobs[0].Count <= 0)
             {
                 jobs.RemoveAt(0);
@@ -507,7 +555,14 @@ public sealed class StationQueue
         {
             if (job.Recipe != null && job.Count > 0)
             {
-                jobs.Add(new Job(job.Recipe, job.Count));
+                var restored = new Job(job.Recipe, job.Count);
+                // Never more payments than crafts: the extra ones would be given back for crafts that aren't there.
+                for (int i = Mathf.Max(0, job.Paid.Count - job.Count); i < job.Paid.Count; i++)
+                {
+                    restored.Paid.Add(job.Paid[i] ?? new MaterialPool.Payment());
+                }
+
+                jobs.Add(restored);
             }
         }
 

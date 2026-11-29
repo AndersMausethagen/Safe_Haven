@@ -191,6 +191,54 @@ public static class SaveMapper
     /// <summary>A stack as save data, in no slot (-1): everything about the piece, as a save keeps it.</summary>
     public static SlotSaveData SlotOf(ItemStack stack) => ToSlot(-1, stack);
 
+    /// <summary>Writes what a payment took from where into <paramref name="into"/> (a hand craft's entry, a station craft's), so a refund
+    /// after a load puts each thing back where it came from.</summary>
+    public static T WritePayment<T>(MaterialPool.Payment paid, T into) where T : PaymentSaveData
+    {
+        if (paid == null || into == null)
+        {
+            return into;
+        }
+
+        foreach (ResourceAmount amount in paid.Carried) into.carried.Add(new AmountSaveData { id = amount.Resource.Id, amount = amount.Amount });
+        foreach (ResourceAmount amount in paid.Stored) into.stored.Add(new AmountSaveData { id = amount.Resource.Id, amount = amount.Amount });
+        foreach (ItemAmount amount in paid.FromBag) into.fromBag.Add(new AmountSaveData { id = amount.Item.Id, amount = amount.Amount });
+        foreach (ItemAmount amount in paid.FromStore) into.fromStore.Add(new AmountSaveData { id = amount.Item.Id, amount = amount.Amount });
+        return into;
+    }
+
+    /// <summary>Reads a payment written by <see cref="WritePayment"/>; what is no longer in the game is left out.</summary>
+    public static MaterialPool.Payment ReadPayment(PaymentSaveData saved, IContentLookup content)
+    {
+        var paid = new MaterialPool.Payment();
+        if (saved == null || content == null)
+        {
+            return paid;
+        }
+
+        foreach (AmountSaveData amount in saved.carried ?? new List<AmountSaveData>())
+        {
+            if (content.FindResource(amount.id) is ResourceDefinition resource && amount.amount > 0) paid.Carried.Add(new ResourceAmount(resource, amount.amount));
+        }
+
+        foreach (AmountSaveData amount in saved.stored ?? new List<AmountSaveData>())
+        {
+            if (content.FindResource(amount.id) is ResourceDefinition resource && amount.amount > 0) paid.Stored.Add(new ResourceAmount(resource, amount.amount));
+        }
+
+        foreach (AmountSaveData amount in saved.fromBag ?? new List<AmountSaveData>())
+        {
+            if (content.FindItem(amount.id) is ItemDefinition item && amount.amount > 0) paid.FromBag.Add(new ItemAmount(item, amount.amount));
+        }
+
+        foreach (AmountSaveData amount in saved.fromStore ?? new List<AmountSaveData>())
+        {
+            if (content.FindItem(amount.id) is ItemDefinition item && amount.amount > 0) paid.FromStore.Add(new ItemAmount(item, amount.amount));
+        }
+
+        return paid;
+    }
+
     private static List<string> Pairs(IReadOnlyDictionary<string, int> values)
     {
         var saved = new List<string>();
@@ -440,7 +488,13 @@ public static class SaveMapper
 
             foreach (StationQueue.Job job in queue.Jobs)
             {
-                station.jobs.Add(new StationJobSaveData { recipe = job.Recipe.Id, count = job.Count });
+                var saved = new StationJobSaveData { recipe = job.Recipe.Id, count = job.Count };
+                foreach (MaterialPool.Payment paid in job.Paid)
+                {
+                    saved.paid.Add(WritePayment(paid, new PaymentSaveData()));
+                }
+
+                station.jobs.Add(saved);
             }
 
             foreach (var supply in queue.Supplies)
@@ -692,7 +746,13 @@ public static class SaveMapper
                 RecipeDefinition recipe = Resolve(content.FindRecipe(job?.recipe), "recipe", job?.recipe, missing);
                 if (recipe != null)
                 {
-                    jobs.Add(new StationQueue.Job(recipe, job.count));
+                    var read = new StationQueue.Job(recipe, job.count);
+                    foreach (PaymentSaveData paid in job.paid ?? new List<PaymentSaveData>())
+                    {
+                        read.Paid.Add(ReadPayment(paid, content));
+                    }
+
+                    jobs.Add(read);
                 }
             }
 

@@ -367,7 +367,7 @@ public sealed class TradeDeal
             var stack = new ItemStack(item, Mathf.Min(each, count - given));
             if (bag != null)
             {
-                ItemDelivery.Give(bag, stack, newFind, toStash: true, cause: ArrivalCause.Rewarded);
+                ItemDelivery.Give(bag, stack, newFind ? ArrivalCause.Rewarded : ArrivalCause.Bought, toStash: true);
             }
             else
             {

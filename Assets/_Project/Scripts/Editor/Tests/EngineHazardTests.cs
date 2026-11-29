@@ -522,7 +522,9 @@ public sealed class Example
         ["CharacterWetness.cs"] = "a death ragdoll's pieces take the wet copies (DeathRagdoll) and may outlive the character: the scene's unload frees them",
         // Open (Docs/BugPatterns.md, sixth round): property blocks can't switch Glow's emission keyword or keep Tint's multiplying, so the
         // change needs its own look in the game.
-        ["CreatureLook.cs"] = "a creature's renderer.materials copies, freed only when its scene goes: OPEN, to be replaced with a look in the game",
+        ["CreatureLook.cs"] = "a creature's own material copies on purpose: property blocks would take its renderers out of the SRP Batcher and the GPU " +
+            "Resident Drawer (Unity 6), and the hit flash already lays one over them; the copies outlive the body for its corpse and ragdoll pieces " +
+            "(as CharacterWetness's) and go with the scene's unused assets",
     };
 
     [Test]

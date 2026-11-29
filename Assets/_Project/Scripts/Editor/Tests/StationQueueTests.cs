@@ -187,6 +187,9 @@ public sealed class StationQueueTests
         var settlement = new SettlementState();
         StationQueue forge = settlement.Workshops.GetOrCreate("forge-1", CraftingStationType.Anvil, 10, 5);
         forge.Enqueue(axes, 3);
+        var paid = new MaterialPool.Payment();
+        paid.Stored.Add(new ResourceAmount(ingot, 3));
+        forge.Enqueue(axes, paid);
         forge.Tick(14f, null);
         settlement.Workshops.GetOrCreate("idle", CraftingStationType.Loom, 10, 5);
 
@@ -202,11 +205,53 @@ public sealed class StationQueueTests
         StationQueue restored = loaded.Settlement.Workshops.Find("forge-1");
         Assert.IsNotNull(restored);
         Assert.AreEqual(CraftingStationType.Anvil, restored.Type);
-        Assert.AreEqual(2, restored.QueuedCount);
+        Assert.AreEqual(3, restored.QueuedCount);
         Assert.AreEqual(4f, restored.Progress, 0.001f);
         Assert.AreEqual(axe, restored.Output);
         Assert.AreEqual(1, restored.OutputAmount);
         Assert.IsNull(loaded.Settlement.Workshops.Find("idle"), "empty stations aren't saved");
+        Assert.AreEqual(axes, restored.CancelLast(out MaterialPool.Payment back));
+        Assert.IsNotNull(back, "the player's craft keeps what it was paid with through a save");
+        Assert.AreEqual(1, back.Stored.Count);
+        Assert.AreEqual(ingot, back.Stored[0].Resource);
+        Assert.AreEqual(3, back.Stored[0].Amount, "paid from the stash, given back to the stash");
+        Assert.AreEqual(axes, restored.CancelLast(out MaterialPool.Payment unknown));
+        Assert.IsNull(unknown, "the crafts before it had no payment of the player's");
+    }
+
+    [Test]
+    public void ACancelledCraft_GivesBackWhatItWasPaid_AndAMadeOneTakesItsOwnPaymentAlong()
+    {
+        ItemDefinition axe = Create<ItemDefinition>("axe");
+        ResourceDefinition ingot = Create<ResourceDefinition>("ingot");
+        RecipeDefinition axes = Recipe("axe_recipe", axe, null, 1, 10f);
+        var fromStash = new MaterialPool.Payment();
+        fromStash.Stored.Add(new ResourceAmount(ingot, 3));
+        var free = new MaterialPool.Payment(); // Free Costs: nothing was taken, so nothing comes back
+
+        var queue = new StationQueue("forge", CraftingStationType.Anvil, 10, 5);
+        Assert.AreEqual(1, queue.Enqueue(axes), "a worker's, paid from the station's supplies");
+        Assert.IsTrue(queue.Enqueue(axes, fromStash));
+        Assert.IsTrue(queue.Enqueue(axes, free));
+        Assert.AreEqual(1, queue.Jobs.Count, "one line of axes");
+        Assert.AreEqual(1, queue.Tick(10f, null), "the worker's axe is made first");
+        Assert.AreEqual(axes, queue.CancelLast(out MaterialPool.Payment last));
+        Assert.AreSame(free, last, "the last queued comes off with its own payment, not the recipe's list");
+        Assert.AreEqual(axes, queue.CancelLast(out MaterialPool.Payment next));
+        Assert.AreSame(fromStash, next, "making the worker's axe used up none of the player's payments");
+
+        var mine = new StationQueue("forge-2", CraftingStationType.Anvil, 10, 5);
+        mine.Enqueue(axes, fromStash);
+        mine.Enqueue(axes, free);
+        Assert.AreEqual(1, mine.Tick(10f, null));
+        Assert.AreEqual(axes, mine.CancelLast(out MaterialPool.Payment left));
+        Assert.AreSame(free, left, "the made craft took its own payment along");
+        Assert.IsNull(mine.CancelLast(out _), "nothing left to cancel");
+
+        var afterPaid = new StationQueue("forge-3", CraftingStationType.Anvil, 10, 5);
+        afterPaid.Enqueue(axes, fromStash);
+        afterPaid.Enqueue(axes);
+        Assert.AreEqual(2, afterPaid.Jobs.Count, "an unpaid craft never joins a line after a paid one");
     }
 
     [Test]

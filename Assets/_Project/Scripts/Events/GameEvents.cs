@@ -109,6 +109,8 @@ public enum ArrivalCause : byte
     Refunded = 6,
     /// <summary>Only moved (gear out of a retired slot, a stash to a bag): never a find.</summary>
     Moved = 7,
+    /// <summary>Parts taken out of a piece of gear (Salvage): never a find.</summary>
+    Salvaged = 8,
 }
 
 /// <summary>Which causes make a thing newly had, for what counts arrivals (collect and gather objectives). Every cause says.</summary>
@@ -120,10 +122,13 @@ public static class ArrivalCauses
         [ArrivalCause.Crafted] = true,
         [ArrivalCause.Caught] = true,
         [ArrivalCause.Rewarded] = true,
-        [ArrivalCause.Bought] = true,
+        // Selling and buying back the same goods would fill a collect quest (and trades never counted: TradeDeal gave them as no find).
+        [ArrivalCause.Bought] = false,
         [ArrivalCause.Filled] = true,
         [ArrivalCause.Refunded] = false,
         [ArrivalCause.Moved] = false,
+        // A piece crafted and salvaged gives back part of its materials: counted, crafting and salvaging would farm a gather quest.
+        [ArrivalCause.Salvaged] = false,
     };
 
     /// <summary>The causes classified (a test checks every one is).</summary>

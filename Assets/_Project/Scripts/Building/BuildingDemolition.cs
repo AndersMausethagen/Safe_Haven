@@ -244,7 +244,7 @@ public static class BuildingDemolition
             foreach (ItemAmount left in fetchedTo.TakeAllSupplies())
             {
                 ItemDelivery.Give(user.TryGetComponent(out ItemInventory bag) ? bag : null, new ItemStack(left.Item, left.Amount),
-                    newFind: false, toStash: true, user.transform);
+                    ArrivalCause.Moved, toStash: true, user.transform);
             }
 
             // Idle and empty (WhyNot): nothing is lost with it, and no worker goes on working a station that is gone.

@@ -551,7 +551,7 @@ public sealed class WardBreachDirector : MonoBehaviour
         {
             if (reward.Item != null && reward.Amount > 0 && player != null && player.TryGetComponent(out ItemInventory bag))
             {
-                ItemDelivery.Give(bag, new ItemStack(reward.Item, reward.Amount), newFind: true, toStash: Place.AtHome, player.transform, ArrivalCause.Rewarded);
+                ItemDelivery.Give(bag, new ItemStack(reward.Item, reward.Amount), ArrivalCause.Rewarded, toStash: Place.AtHome, player.transform);
             }
         }
 

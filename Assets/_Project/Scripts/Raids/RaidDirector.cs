@@ -689,6 +689,10 @@ public sealed class RaidDirector : MonoBehaviour
         return true;
     }
 
+    /// <summary>The raid's return counted (a step of Finish): co-op, a raid followed with the host counts for this player's own Haven,
+    /// never the copy of the host's they stand in, which the host's next word would undo. Public for tests.</summary>
+    public static void CountReturn(RaidOutcome outcome) => GameSession.Home.CameHome(outcome);
+
     private void Finish()
     {
         // The mist lets go first, and the rest that was for this raid ends, so the bag and the body copied for home are the player's own.
@@ -731,6 +735,10 @@ public sealed class RaidDirector : MonoBehaviour
         HorseTravel.LeaveRaid(Report, extracted);
 
         Companions.Settle(Report, extracted);
+        // The raid's end, settled in an order chosen here rather than by who happened to listen first (Docs/BugPatterns.md, eighth
+        // round): one's own Haven counts the return (an extraction for the breaches, the held quests' share) before anything below
+        // reads it. As a RaidFinished listener it ran after the Lost Ones' gate, which had to add this raid's extraction by hand.
+        CountReturn(Session.Outcome);
         // A Lost One that brought the player down takes the most valuable of what the death took; new ones rise at the homecoming.
         LostOnes.Settle(final, keeps);
         ExperienceTracker.SettleRaid(Report, extracted);

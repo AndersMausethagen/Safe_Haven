@@ -307,7 +307,7 @@ public sealed class HavenRequestBoard : MonoBehaviour
         }
 
         // Bag, then stash, then the player's feet: a reward is never lost for want of room.
-        int placed = ItemDelivery.Give(bag, new ItemStack(item, count), newFind: true, toStash: true, cause: ArrivalCause.Rewarded).Total;
+        int placed = ItemDelivery.Give(bag, new ItemStack(item, count), ArrivalCause.Rewarded, toStash: true).Total;
         if (placed > 0)
         {
             given.Add($"{placed} {item.DisplayName}");

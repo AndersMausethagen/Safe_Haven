@@ -317,7 +317,7 @@ public sealed class ResidentNpc : MonoBehaviour, IConversationTopics, IQuestPers
                 record.WorkGear = gear;
                 if (had != null && player.Bag.Give(had, 1, ArrivalCause.Moved) <= 0 && GameSession.Stash.Items.Add(had, 1) <= 0)
                 {
-                    ItemDelivery.Give(player.Bag, new ItemStack(had, 1), newFind: false, toStash: true, player.transform);
+                    ItemDelivery.Give(player.Bag, new ItemStack(had, 1), ArrivalCause.Moved, toStash: true, player.transform);
                 }
 
                 DialogueBox.Current.Say(speaker, $"The {gear.DisplayName}? That will lighten the work. Thank you.", afterAnswer);

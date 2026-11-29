@@ -11,7 +11,7 @@ using UnityEngine;
 [RequireComponent(typeof(Interactable))]
 [OnAFriendsCopy(CopyRule.Same, "each player carries their own game's burden")]
 [InAFriendsHaven(HavenUse.NotInAHaven, "a raid event's burden")]
-public sealed class CarriedBurden : RaidEventTask, IInteractionName, IInteractionVerb
+public sealed class CarriedBurden : RaidEventTask, IInteractionName, IInteractionVerb, IPlayerActivity
 {
     [Tooltip("What it is called: \"the stone head\".")]
     [SerializeField] private string called = "the burden";
@@ -29,6 +29,10 @@ public sealed class CarriedBurden : RaidEventTask, IInteractionName, IInteractio
     private List<RaidEventOutcome> onDelivered = new List<RaidEventOutcome>();
     private PlayerStateMachine holder;
     private PlayerMovement movement;
+    // The holder's parts that take the hands too, found once when it is taken (they were looked up every frame).
+    private PlayerRiding rider;
+    private PlayerTransport hauler;
+    private PlayerInterrupts interrupts;
     private float nextNoise;
     private Vector3 lastFooting;
 
@@ -104,6 +108,11 @@ public sealed class CarriedBurden : RaidEventTask, IInteractionName, IInteractio
 
         holder = machine;
         movement = player.GetComponent<PlayerMovement>();
+        rider = player.GetComponent<PlayerRiding>();
+        hauler = player.GetComponent<PlayerTransport>();
+        // Death and going down set it down through the player's one interrupt (guard 6), not by asking each frame whether they live.
+        interrupts = PlayerInterrupts.For(player);
+        interrupts.Add(this);
         holder.AttackRequested += SetDown;
         holder.DodgeRequested += SetDown;
         holder.ShieldBashRequested += SetDown;
@@ -151,9 +160,23 @@ public sealed class CarriedBurden : RaidEventTask, IInteractionName, IInteractio
             movement.SetSpeedScale(this, 1f);
         }
 
+        if (interrupts != null)
+        {
+            interrupts.Remove(this);
+        }
+
         holder = null;
         movement = null;
+        rider = null;
+        hauler = null;
+        interrupts = null;
     }
+
+    /// <summary>A blow that floors the player is death's or going down's: both end every activity, so nothing more is asked.</summary>
+    public PlayerInterrupt EndsOn => PlayerInterrupt.None;
+
+    /// <summary>Dead or down: it falls from their hands where they stood.</summary>
+    public void Interrupt(PlayerInterrupt reason) => SetDown();
 
     // How far ahead of the player's middle it is set down: clear of their body, and how high above a spot the ground is looked for
     // (under a canopy or a roof the first thing straight down from high up is not the ground).
@@ -207,9 +230,9 @@ public sealed class CarriedBurden : RaidEventTask, IInteractionName, IInteractio
         }
 
         // A horse or a cart takes the hands too (and would carry it past its slowing).
-        bool riding = holder.TryGetComponent(out PlayerRiding rider) && rider.IsRiding;
-        bool hauling = holder.TryGetComponent(out PlayerTransport transport) && transport.Using != null;
-        if (holder.IsSwimming || riding || hauling || (holder.TryGetComponent(out Damageable health) && !health.IsAlive))
+        bool riding = rider != null && rider.IsRiding;
+        bool hauling = hauler != null && hauler.Using != null;
+        if (holder.IsSwimming || riding || hauling)
         {
             SetDown();
             return;

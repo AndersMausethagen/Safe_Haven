@@ -153,7 +153,7 @@ public sealed class ItemInventory : MonoBehaviour
 
     /// <summary>Gives a stack as it is (a piece just made with its quality and condition, CraftedWork.Make; a find; a reward), as
     /// Give gives a new item: ItemObtained is raised and gear is put on. Returns how many arrived.</summary>
-    public int GiveMade(ItemStack made, ArrivalCause cause = ArrivalCause.Found)
+    public int GiveMade(ItemStack made, ArrivalCause cause)
     {
         if (made.IsEmpty)
         {

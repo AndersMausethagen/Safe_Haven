@@ -618,7 +618,7 @@ public sealed class PlayerEquipment : MonoBehaviour, LeaseWatch.ILastingHold
             }
 
             gear.Slots.SetSlot(i, ItemStack.Empty);
-            ItemDelivery.Give(Inventory, stack, newFind: false, toStash: true, transform);
+            ItemDelivery.Give(Inventory, stack, ArrivalCause.Moved, toStash: true, transform);
 
             GameMessages.Post($"{stack.Item.DisplayName} has no gear slot any more: put in your bag.", MessageKind.Info);
         }

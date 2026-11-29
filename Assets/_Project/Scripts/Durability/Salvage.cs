@@ -117,7 +117,7 @@ public static class Salvage
         bool fell = false;
         foreach (ItemAmount part in yield)
         {
-            fell |= ItemDelivery.Give(bag, new ItemStack(part.Item, part.Amount, 1f), newFind: false, toStash: atHome).Fell;
+            fell |= ItemDelivery.Give(bag, new ItemStack(part.Item, part.Amount, 1f), ArrivalCause.Salvaged, toStash: atHome).Fell;
             got.Add(part);
         }
 

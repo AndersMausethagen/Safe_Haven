@@ -82,7 +82,7 @@ public static class SkillLore
             return false;
         }
 
-        if (ItemDelivery.Give(bag, new ItemStack(lore, 1), newFind: true, toStash: false).Fell)
+        if (ItemDelivery.Give(bag, new ItemStack(lore, 1), ArrivalCause.Rewarded, toStash: false).Fell)
         {
             GameMessages.Post("Bag full: it falls at your feet.", MessageKind.Warning);
             // On the ground it isn't in the bag yet: said now, and again (by the bag) when it is picked up.

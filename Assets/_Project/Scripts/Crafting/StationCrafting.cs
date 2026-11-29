@@ -86,12 +86,13 @@ public static class StationCrafting
             return false;
         }
 
-        if (!MaterialPool.For(user).TrySpend(recipe.ResourceCost, recipe.ItemCost))
+        // What was paid from where goes with the craft, so a cancel gives exactly that back (as HandCraftQueue does).
+        if (!MaterialPool.For(user).TrySpend(recipe.ResourceCost, recipe.ItemCost, out MaterialPool.Payment paid))
         {
             return false;
         }
 
-        queue.Enqueue(recipe);
+        queue.Enqueue(recipe, paid);
         return true;
     }
 
@@ -105,18 +106,29 @@ public static class StationCrafting
             return false;
         }
 
-        RecipeDefinition recipe = queue != null ? queue.CancelLast() : null;
+        MaterialPool.Payment paid = null;
+        RecipeDefinition recipe = queue != null ? queue.CancelLast(out paid) : null;
         if (recipe == null)
         {
             return false;
         }
 
-        Refund(user, recipe);
+        if (paid != null)
+        {
+            // Each back where it came from; nothing when nothing was paid (Free Costs).
+            MaterialPool.For(user).GiveBack(paid, user != null ? user.transform : null);
+        }
+        else
+        {
+            RefundRecipe(user, recipe);
+        }
+
         GameMessages.Post($"Cancelled {recipe.DisplayName}; its materials are back.");
         return true;
     }
 
-    private static void Refund(GameObject user, RecipeDefinition recipe)
+    // A craft queued before payments were kept (an old save): its recipe's list, carried first.
+    private static void RefundRecipe(GameObject user, RecipeDefinition recipe)
     {
         MaterialPool pool = MaterialPool.For(user);
         foreach (ResourceAmount cost in recipe.ResourceCost)
@@ -138,7 +150,7 @@ public static class StationCrafting
 
             // No find (ItemObtained would count it again for collect quests: cancel, queue, cancel...). What neither bag nor
             // stash takes falls at the player's feet.
-            ItemDelivery.Give(bag, new ItemStack(cost.Item, cost.Amount), newFind: false, toStash: true, user != null ? user.transform : null);
+            ItemDelivery.Give(bag, new ItemStack(cost.Item, cost.Amount), ArrivalCause.Refunded, toStash: true, user != null ? user.transform : null);
         }
     }
 

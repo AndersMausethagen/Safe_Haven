@@ -28,6 +28,10 @@ public sealed class DroppedItem : MonoBehaviour, ISaveable, IInteractionName, II
     private struct Saved
     {
         public List<SlotSaveData> slots;
+        /// <summary>Newly had and not yet counted (a reward or a find the full bag and stash let fall). Missing in older saves: false.</summary>
+        public bool unclaimed;
+        /// <summary>Its ArrivalCause, when unclaimed.</summary>
+        public int cause;
     }
 
     private static readonly List<DroppedItem> all = new List<DroppedItem>();
@@ -42,6 +46,12 @@ public sealed class DroppedItem : MonoBehaviour, ISaveable, IInteractionName, II
     private Transform model;
     private Vector3 thrownFrom;
     private float thrown;
+    // Why it came, while it is newly had and not yet counted (ItemDelivery: a reward or a find that fell for want of room). Picked up,
+    // it is counted then, once; a drop put down by a player has none, so dropping and picking up again counts for nothing.
+    private ArrivalCause? unclaimed;
+
+    /// <summary>Newly had and not yet counted: picking it up raises ItemObtained with this cause.</summary>
+    public ArrivalCause? Unclaimed => unclaimed;
 
     private ItemContainer Held => held ??= new ItemContainer(1, 1);
 
@@ -92,9 +102,15 @@ public sealed class DroppedItem : MonoBehaviour, ISaveable, IInteractionName, II
         return dropped;
     }
 
-    /// <summary>Puts a stack on the ground in front of someone. Null when it can't be, and then the stack is still theirs.</summary>
-    public static DroppedItem Drop(Transform user, ItemStack stack)
+    /// <summary>Puts a stack on the ground in front of someone. Null when it can't be, and then the stack is still theirs.
+    /// <paramref name="newlyHad"/>: why it came, when it is a find or a reward not yet counted (ItemDelivery); counted when picked up.</summary>
+    public static DroppedItem Drop(Transform user, ItemStack stack, ArrivalCause? newlyHad = null)
     {
+        if (newlyHad.HasValue && !ArrivalCauses.IsNewlyHad(newlyHad.Value))
+        {
+            newlyHad = null;
+        }
+
         DroppedItemSettings settings = DroppedItemSettings.Current;
         if (settings.Prefab == null)
         {
@@ -107,19 +123,21 @@ public sealed class DroppedItem : MonoBehaviour, ISaveable, IInteractionName, II
         int most = stack.IsEmpty ? 0 : Mathf.Max(1, stack.Item.MaximumStack);
         while (most > 0 && stack.Count > most)
         {
-            Drop(user, stack.WithCount(most));
+            Drop(user, stack.WithCount(most), newlyHad);
             stack = stack.WithCount(stack.Count - most);
         }
 
         Quaternion facing = Quaternion.Euler(0f, UnityEngine.Random.Range(0f, 360f), 0f);
         var dropped = SaveableEntity.Spawn(settings.Prefab, FindSpot(user, settings), facing).GetComponent<DroppedItem>();
         dropped.Hold(stack);
+        dropped.unclaimed = newlyHad;
         dropped.ThrowFrom(user.position + Vector3.up * HandHeight);
         AudioManager.Play(AudioManager.Sounds?.ItemDropped, dropped.transform.position);
         return dropped;
     }
 
-    /// <summary>Moves what fits into a bag, and returns how many went. Not a new find, so it raises no ItemObtained: dropping an item and picking it up again must not count towards a quest.</summary>
+    /// <summary>Moves what fits into a bag, and returns how many went. Raises nothing: dropping an item and picking it up again must not
+    /// count towards a quest. A find that fell unclaimed is counted by <see cref="PickUp"/>.</summary>
     public int TakeInto(ItemContainer bag) => Held.TransferTo(0, bag);
 
     /// <summary>Gives this drop its stack and shows it.</summary>
@@ -194,7 +212,17 @@ public sealed class DroppedItem : MonoBehaviour, ISaveable, IInteractionName, II
             return;
         }
 
-        AudioManager.Play(Rarity.StyleOf(stack.Item.Rarity).PickupSound, transform.position);
+        // A reward or a find that fell for want of room is had now: counted once, for what was taken (the rest stays unclaimed). Only
+        // its owner's: in a friend's Haven (co-op) a drop lying there is the host's reward, never the guest's find.
+        if (unclaimed.HasValue && !Place.InFriendsHaven)
+        {
+            // ItemObtained plays the pickup sound itself (AudioManager).
+            GameEvents.Raise(new GameEvent(GameEventKind.ItemObtained, stack.Item, moved, bag.gameObject, cause: unclaimed.Value));
+        }
+        else
+        {
+            AudioManager.Play(Rarity.StyleOf(stack.Item.Rarity).PickupSound, transform.position);
+        }
         if (Stack.IsEmpty)
         {
             GameMessages.Post($"Picked up {moved} {stack.DisplayName}.", MessageKind.Gain);
@@ -328,11 +356,17 @@ public sealed class DroppedItem : MonoBehaviour, ISaveable, IInteractionName, II
         return bounds;
     }
 
-    public string CaptureState() => JsonUtility.ToJson(new Saved { slots = SaveMapper.ToSlots(Held) });
+    public string CaptureState() => JsonUtility.ToJson(new Saved
+    {
+        slots = SaveMapper.ToSlots(Held),
+        unclaimed = unclaimed.HasValue,
+        cause = unclaimed.HasValue ? (int)unclaimed.Value : 0,
+    });
 
     public void RestoreState(string state)
     {
         Saved saved = JsonUtility.FromJson<Saved>(state);
+        unclaimed = saved.unclaimed ? (ArrivalCause)saved.cause : (ArrivalCause?)null;
         var content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
         if (saved.slots != null && content != null)
         {

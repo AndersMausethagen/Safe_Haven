@@ -3,8 +3,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// Keeps Safe Haven running wherever the player is: it counts successful extractions (the first ward breach waits for
-/// one, GDD §6.6), works every crafting station's queue (results to storage or the station's output slot, see
+/// Keeps Safe Haven running wherever the player is: it works every crafting station's queue (results to storage or the station's output slot, see
 /// StationQueue) and works through the Purification Altar's queue while a resident holds the purifier job (GDD §13.5),
 /// putting the Purified Essence straight into storage. A persistent system created by GameSystems, so all of this keeps
 /// going during raids.
@@ -19,31 +18,15 @@ public sealed class SettlementSystem : MonoBehaviour, IGameSystem
     private float workerSeconds;
     private SettlementSettings settings;
 
+    // What a return home does is SettlementState.CameHome's to say, called by RaidDirector.Finish as one step of the raid's end in a
+    // chosen order (it was a RaidFinished listener here, and ran after the steps that read it).
     public void Initialise(SettlementSettings settlementSettings)
     {
         settings = settlementSettings;
-        GameEvents.Raised += OnGameEvent;
-    }
-
-    private void OnDestroy()
-    {
-        GameEvents.Raised -= OnGameEvent;
     }
 
     public void OnSceneEntered(Scene scene)
     {
-    }
-
-    private static void OnGameEvent(GameEvent gameEvent)
-    {
-        // What a return home does is SettlementState.CameHome's to say. Co-op: a raid followed with the host counts for this
-        // player's own Haven (its breaches, the ward's strain), not the copy of the host's they stand in, which the host's next
-        // word would undo.
-        if (gameEvent.Kind == GameEventKind.RaidFinished)
-        {
-            RaidOutcome outcome = gameEvent.Outcome;
-            GameSession.Home.CameHome(outcome);
-        }
     }
 
     private float nextRainLook;

@@ -166,7 +166,7 @@ public sealed class LootPile : ILootSource
             ItemStack stack = Items.GetSlot(i);
             if (!stack.IsEmpty)
             {
-                fell |= ItemDelivery.Give(bag, stack, newFind: true, toStash: Place.StashUsable, looter != null ? looter.transform : null).Fell;
+                fell |= ItemDelivery.Give(bag, stack, ArrivalCause.Found, toStash: Place.StashUsable, looter != null ? looter.transform : null).Fell;
                 Items.RemoveAt(i, stack.Count);
             }
         }

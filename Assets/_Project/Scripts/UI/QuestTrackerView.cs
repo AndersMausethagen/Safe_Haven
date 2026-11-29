@@ -320,22 +320,22 @@ public sealed class QuestTrackerView : MonoBehaviour
     private static HashSet<Object> DeedTargetsHere()
     {
         var found = new HashSet<Object>();
-        foreach (Talkable talkable in Object.FindObjectsByType<Talkable>(FindObjectsSortMode.None))
+        foreach (Talkable talkable in Object.FindObjectsByType<Talkable>())
         {
             if (talkable.QuestIdentity != null) found.Add(talkable.QuestIdentity);
         }
 
-        foreach (HomePortal portal in Object.FindObjectsByType<HomePortal>(FindObjectsSortMode.None))
+        foreach (HomePortal portal in Object.FindObjectsByType<HomePortal>())
         {
             if (portal.QuestTarget != null) found.Add(portal.QuestTarget);
         }
 
-        foreach (CarvedStone stone in Object.FindObjectsByType<CarvedStone>(FindObjectsSortMode.None))
+        foreach (CarvedStone stone in Object.FindObjectsByType<CarvedStone>())
         {
             if (stone.QuestTarget != null) found.Add(stone.QuestTarget);
         }
 
-        foreach (GameEventTrigger trigger in Object.FindObjectsByType<GameEventTrigger>(FindObjectsSortMode.None))
+        foreach (GameEventTrigger trigger in Object.FindObjectsByType<GameEventTrigger>())
         {
             if (trigger.Target != null) found.Add(trigger.Target);
         }

@@ -204,7 +204,7 @@ public sealed class StashShare
             {
                 var back = new ItemContainer(1, 1);
                 SaveMapper.ReadSlots(new List<SlotSaveData> { kind.With(0, kind.count) }, back, content, new List<string>());
-                ItemDelivery.Give(bag, back.GetSlot(0), newFind: false, toStash: false, bag != null ? bag.transform : null);
+                ItemDelivery.Give(bag, back.GetSlot(0), ArrivalCause.Moved, toStash: false, bag != null ? bag.transform : null);
             }
         }
 

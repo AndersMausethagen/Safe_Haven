@@ -77,13 +77,18 @@ public sealed class RelicSettings : GameSettings<RelicSettings>
             return ItemStack.Empty;
         }
 
-        if (ItemDelivery.Give(bag, relic, newFind: false, toStash: false).Fell)
+        ItemDelivery.Delivery delivered = ItemDelivery.Give(bag, relic, ArrivalCause.Found, toStash: false);
+        if (delivered.Fell)
         {
             GameMessages.Post("Bag full: it falls at your feet.", MessageKind.Warning);
         }
 
         GameMessages.Post($"A relic: {relic.DisplayName}!", MessageKind.Gain);
-        AudioManager.Play(Rarity.StyleOf(ItemRarity.Legendary).PickupSound, bag.transform.position);
+        // In the bag, the find's own ItemObtained plays its sound (AudioManager); one that fell is still heard as found.
+        if (delivered.Bag + delivered.Stash == 0)
+        {
+            AudioManager.Play(Rarity.StyleOf(ItemRarity.Legendary).PickupSound, bag.transform.position);
+        }
         return relic;
     }
 

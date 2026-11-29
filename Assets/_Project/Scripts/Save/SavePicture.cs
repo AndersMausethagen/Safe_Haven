@@ -39,7 +39,7 @@ public sealed class SavePicture : MonoBehaviour
         // The menus and the HUD off for the one frame the picture is taken from: the pause menu or the Saved Games screen isn't the
         // game (review 2026-11-28).
         var hidden = new System.Collections.Generic.List<Canvas>();
-        foreach (Canvas canvas in FindObjectsByType<Canvas>(FindObjectsSortMode.None))
+        foreach (Canvas canvas in FindObjectsByType<Canvas>())
         {
             if (canvas.enabled && canvas.isRootCanvas && canvas.renderMode != RenderMode.WorldSpace)
             {

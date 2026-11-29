@@ -232,6 +232,9 @@ public sealed class StationJobSaveData
     /// <summary>The recipe's id.</summary>
     public string recipe;
     public int count;
+    /// <summary>What the player paid for the job's last crafts, one each (StationQueue.Job.Paid). Missing in older saves: none known, and
+    /// a cancel gives back the recipe's list.</summary>
+    public List<PaymentSaveData> paid = new List<PaymentSaveData>();
 }
 
 /// <summary>A person's talents (TalentSheet): experience and passions by skill id ("id|amount"), and passion picks owed.</summary>
@@ -533,15 +536,21 @@ public sealed class HandCraftSaveData
     public float elapsed;
 }
 
-/// <summary>One paid craft, with what was paid from where, so it can be given back there (MaterialPool.Payment).</summary>
+/// <summary>What a payment took from where (MaterialPool.Payment), so it can be given back there. Written and read by SaveMapper.Payment.</summary>
 [Serializable]
-public sealed class HandCraftEntrySaveData
+public class PaymentSaveData
 {
-    public string recipe;
     public List<AmountSaveData> carried = new List<AmountSaveData>();
     public List<AmountSaveData> stored = new List<AmountSaveData>();
     public List<AmountSaveData> fromBag = new List<AmountSaveData>();
     public List<AmountSaveData> fromStore = new List<AmountSaveData>();
+}
+
+/// <summary>One paid craft by hand, with what was paid from where (the same keys as before PaymentSaveData was shared).</summary>
+[Serializable]
+public sealed class HandCraftEntrySaveData : PaymentSaveData
+{
+    public string recipe;
 }
 
 [Serializable]

@@ -151,6 +151,78 @@ public sealed class DroppedItemTests
         }
     }
 
+    // Guard 8 (Docs/BugPatterns.md): a reward with no room in the bag or the stash fell to the ground and was never counted by a collect
+    // quest, as a drop picked up is no find. Now the drop carries the reward's cause and is counted once, when picked up; a refund that
+    // falls carries none.
+    [Test]
+    public void ARewardThatFalls_IsCountedOnceWhenPickedUp_AndARefundThatFallsIsNot()
+    {
+        var player = new GameObject("Rewarded");
+        ItemDefinition material = Material;
+        var counted = new System.Collections.Generic.List<GameEvent>();
+        void Count(GameEvent happened)
+        {
+            if (happened.Kind == GameEventKind.ItemObtained)
+            {
+                counted.Add(happened);
+            }
+        }
+
+        var before = new System.Collections.Generic.HashSet<DroppedItem>(Object.FindObjectsByType<DroppedItem>());
+        var made = new System.Collections.Generic.List<DroppedItem>();
+        GameEvents.Raised += Count;
+        try
+        {
+            var bag = player.AddComponent<ItemInventory>();
+            bag.SetTorn(true); // takes nothing new: everything falls
+            ItemDelivery.Give(bag, new ItemStack(material, 4), ArrivalCause.Rewarded, toStash: false, player.transform);
+            DroppedItem reward = Object.FindObjectsByType<DroppedItem>().Single(d => !before.Contains(d));
+            made.Add(reward);
+            ItemDelivery.Give(bag, new ItemStack(material, 2), ArrivalCause.Refunded, toStash: false, player.transform);
+            DroppedItem refund = Object.FindObjectsByType<DroppedItem>().Single(d => !before.Contains(d) && d != reward);
+            made.Add(refund);
+            Assert.AreEqual(4, reward.Stack.Count);
+            Assert.AreEqual(2, refund.Stack.Count);
+            Assert.AreEqual(ArrivalCause.Rewarded, reward.Unclaimed);
+            Assert.IsNull(refund.Unclaimed, "given back, never a find");
+            Assert.IsEmpty(counted, "nothing reached the player yet");
+
+            DroppedItem loaded = Object.Instantiate(DroppedItemSettings.Current.Prefab).GetComponent<DroppedItem>();
+            try
+            {
+                loaded.RestoreState(reward.CaptureState());
+                Assert.AreEqual(ArrivalCause.Rewarded, loaded.Unclaimed, "still unclaimed after a save");
+            }
+            finally
+            {
+                Object.DestroyImmediate(loaded.gameObject);
+            }
+
+            bag.SetTorn(false);
+            // Picked up whole, the drop removes itself (Destroy, which edit mode refuses with an error: the drop is cleared below).
+            UnityEngine.TestTools.LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("Destroy may not be called from edit mode"));
+            reward.PickUp(player);
+            UnityEngine.TestTools.LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("Destroy may not be called from edit mode"));
+            refund.PickUp(player);
+            Assert.AreEqual(1, counted.Count, "the reward is counted, the refund is not");
+            Assert.AreEqual(4, counted[0].Amount);
+            Assert.AreEqual(ArrivalCause.Rewarded, counted[0].Cause);
+            Assert.AreEqual(6, bag.Container.Count(material));
+        }
+        finally
+        {
+            GameEvents.Raised -= Count;
+            Object.DestroyImmediate(player);
+            foreach (DroppedItem left in made)
+            {
+                if (left != null)
+                {
+                    Object.DestroyImmediate(left.gameObject);
+                }
+            }
+        }
+    }
+
     [Test]
     public void AnItemWithoutAModel_ShowsTheSack_AndOneWithAModelLiesOnTheGround()
     {

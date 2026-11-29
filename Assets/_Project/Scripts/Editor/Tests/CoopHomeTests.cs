@@ -63,8 +63,8 @@ public sealed class CoopHomeTests
         {
             Visit(new SettlementState());
             int hostsBefore = GameSession.Here.SuccessfulExtractions;
-            typeof(SettlementSystem).GetMethod("OnGameEvent", BindingFlags.NonPublic | BindingFlags.Static)
-                .Invoke(null, new object[] { new GameEvent(GameEventKind.RaidFinished, null, outcome: RaidOutcome.Extracted) });
+            // The step RaidDirector.Finish counts the return with.
+            RaidDirector.CountReturn(RaidOutcome.Extracted);
             Assert.AreEqual(1, OwnHaven().SuccessfulExtractions, "their own Haven counts it (its breaches come by extractions)");
             Assert.AreEqual(hostsBefore, GameSession.Here.SuccessfulExtractions, "the copy of the host's is left to the host");
         }

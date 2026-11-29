@@ -43,7 +43,7 @@ public static class FriendBelongings
 
         int gone = 0;
         bool havenLoaded = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == HavenVisit.HavenScene;
-        foreach (SaveableEntity saved in havenLoaded ? Object.FindObjectsByType<SaveableEntity>(FindObjectsSortMode.None) : new SaveableEntity[0])
+        foreach (SaveableEntity saved in havenLoaded ? Object.FindObjectsByType<SaveableEntity>() : new SaveableEntity[0])
         {
             if (saved == null || !saved.IsPersistent || OwnerOfLive(saved) != owner)
             {
