@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: SafeHaven::LootTable
   displayName: The Heartroot
   kind: 0
-  notes: 'The boss: its own heartwood (once a win) on top of a guardian''s drop, and a boss''s essence.'
+  notes: 'The boss: its own heartwood (once a win) on top of a guardian''s drop, a Pact Rune for a boundary stone (the user, 2026-11-29), and a boss''s essence.'
   drops:
     entries:
     - item: {fileID: 11400000, guid: 5321f43bf9cf2d34e8b68919356fb88a, type: 2}
@@ -25,6 +25,16 @@ MonoBehaviour:
       fromTier: 0
       toTier: 0
       fixedAmount: 1
+      onlyInRaid: {fileID: 0}
+    - item: {fileID: 11400000, guid: c9c58cc9c8a25eb4787a64e96598e266, type: 2}
+      resource: {fileID: 0}
+      minQuantity: 1
+      maxQuantity: 1
+      probability: 1
+      fromTier: 0
+      toTier: 0
+      fixedAmount: 1
+      onlyInRaid: {fileID: 0}
     - item: {fileID: 11400000, guid: 4af99768b5986d94e8882065ffe24693, type: 2}
       resource: {fileID: 0}
       minQuantity: 1
@@ -33,6 +43,7 @@ MonoBehaviour:
       fromTier: 0
       toTier: 0
       fixedAmount: 1
+      onlyInRaid: {fileID: 0}
     - item: {fileID: 11400000, guid: 183fddc5567e8b8479fcb1618e73496c, type: 2}
       resource: {fileID: 0}
       minQuantity: 3
@@ -41,6 +52,7 @@ MonoBehaviour:
       fromTier: 0
       toTier: 0
       fixedAmount: 0
+      onlyInRaid: {fileID: 0}
     - item: {fileID: 11400000, guid: 8f121a970bae6f54dbcc8ff5e2c2a48e, type: 2}
       resource: {fileID: 0}
       minQuantity: 1
@@ -49,6 +61,7 @@ MonoBehaviour:
       fromTier: 0
       toTier: 0
       fixedAmount: 0
+      onlyInRaid: {fileID: 0}
     - item: {fileID: 0}
       resource: {fileID: 11400000, guid: c0e409a7cd38400498ff1c7037737b96, type: 2}
       minQuantity: 8
@@ -57,3 +70,4 @@ MonoBehaviour:
       fromTier: 0
       toTier: 0
       fixedAmount: 0
+      onlyInRaid: {fileID: 0}

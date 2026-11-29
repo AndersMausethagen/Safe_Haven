@@ -12,8 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8bc49664ac533524f8d9a2bfd443f4fa, type: 3}
   m_Name: CopperBoundShield
   m_EditorClassIdentifier: Assembly-CSharp::WeaponDefinition
-  displayName: Copper-Bound Shield
+  displayName: Bronze-Bound Shield
   stance: 1
+  readyPose: 0
   kind: 4
   strikeOverride: 0
   damage: 5
@@ -34,7 +35,6 @@ MonoBehaviour:
   signature: 0
   signaturePower: 1
   weaponArt: {fileID: 0}
-  weaponArtFocus: 30
   guardLetThrough: 0.15
   blockPoise: 16
   drawSeconds: 1
@@ -45,6 +45,8 @@ MonoBehaviour:
   drawMoveSpeed: 0.55
   perfectReleaseSeconds: 0.2
   perfectReleaseDamage: 1.25
+  drawWeight: 1
+  escapeShot: 0
   aimSpread: 0.5
   counterShotDamage: 0.6
   shotAttack: {fileID: 0}

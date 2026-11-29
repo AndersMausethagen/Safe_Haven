@@ -12,8 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8bc49664ac533524f8d9a2bfd443f4fa, type: 3}
   m_Name: CopperSpear
   m_EditorClassIdentifier: Assembly-CSharp::WeaponDefinition
-  displayName: Copper Spear
+  displayName: Bronze Spear
   stance: 3
+  readyPose: 0
   kind: 0
   strikeOverride: 0
   damage: 14
@@ -34,7 +35,6 @@ MonoBehaviour:
   signature: 7
   signaturePower: 2
   weaponArt: {fileID: 11400000, guid: 1f3c95b1382243441a87d964b6a28d43, type: 2}
-  weaponArtFocus: 30
   guardLetThrough: 0.4
   blockPoise: 0
   drawSeconds: 1
@@ -46,7 +46,7 @@ MonoBehaviour:
   perfectReleaseSeconds: 0.2
   perfectReleaseDamage: 1.25
   drawWeight: 1
-  escapeShotFocus: 0
+  escapeShot: 0
   aimSpread: 0.5
   counterShotDamage: 0.6
   shotAttack: {fileID: 0}

@@ -36,7 +36,9 @@ public sealed class HavenProgressionTests
                 bool opensRecipe = building.Station != CraftingStationType.None && recipes.Any(recipe => recipe.Station == building.Station && recipe.RequiredStationTier == tier);
                 bool opensBuilding = Menu.Any(other => other.Requires.Any(need => need.building == building && need.tier == tier));
                 bool brings = level.extraStorage > 0 || level.raidSeconds > 0f || level.extraRumours > 0 || level.comfort > 0 || level.extraLogs > 0 || level.teachesRecipes.Count > 0
-                    || level.beds > 0 || level.purifyYield > 0f || level.extraMealSlots > 0 || level.extraGame > 0 || level.extraLight > 0f;
+                    || level.beds > 0 || level.purifyYield > 0f || level.extraMealSlots > 0 || level.extraGame > 0 || level.extraLight > 0f
+                    // Better gear, not faster: the Smithy's last fire since its gear moved a tier earlier (2026-11-29).
+                    || level.fineChance > 0f;
                 Assert.IsTrue(opensRecipe || opensBuilding || brings, $"{building.DisplayName} tier {tier} ({level.title}) only makes it faster");
             }
         }

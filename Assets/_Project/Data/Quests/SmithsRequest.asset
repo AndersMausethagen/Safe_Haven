@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: SmithsRequest
   m_EditorClassIdentifier: Assembly-CSharp::QuestDefinition
   id: smiths_request
-  displayName: Copper Fire
-  description: 'Bjarne''s hearth wants to burn hotter: raise the Smithy to Tier II ({key:Haven}), fit it a Storage Loft from its Upgrade tab so the bench doesn''t stop when the work changes, and make a Copper Pickaxe, the first tool that takes the deep ore.'
+  displayName: A Hotter Fire
+  description: 'Bjarne''s hearth wants to burn hotter for iron: raise the Smithy to Tier II ({key:Haven}), fit it a Storage Loft from its Upgrade tab so the bench doesn''t stop when the work changes, and make a Bronze Pickaxe, the first tool that takes the deep ore.'
   chain: Bjarne
-  journalNotes: The copper pick opens the ore that stone tools only scratch.
+  journalNotes: The bronze pick opens the ore that stone tools only scratch, and a hotter fire opens iron.
   rank: 4
   availableObjective: 
   announceStart: 1
@@ -52,12 +52,15 @@ MonoBehaviour:
     greatOnly: 0
     onlySource: 0
     source: 2
+    otherPerson: {fileID: 0}
+    mark: {fileID: 0}
   closedBy: {fileID: 0}
   startDelay: 0
   startsInAFight: 0
   startsWithoutWaiting: 1
   onStarted: []
   objectivesInOrder: 0
+  formerStepCount: 0
   objectives:
   - type: 18
     description: Raise the Smithy to Tier II ({key:Haven})
@@ -83,6 +86,8 @@ MonoBehaviour:
     greatOnly: 0
     onlySource: 0
     source: 2
+    otherPerson: {fileID: 0}
+    mark: {fileID: 0}
   - type: 23
     description: Fit a Storage Loft to the Smithy (its Upgrade tab)
     amount: 1
@@ -107,8 +112,10 @@ MonoBehaviour:
     greatOnly: 0
     onlySource: 0
     source: 2
+    otherPerson: {fileID: 0}
+    mark: {fileID: 0}
   - type: 4
-    description: Make a Copper Pickaxe at the Smithy
+    description: Make a Bronze Pickaxe at the Smithy
     amount: 1
     item: {fileID: 11400000, guid: 174bdf8b6dd19c743a0a229e1ad4c35f, type: 2}
     resource: {fileID: 0}
@@ -131,6 +138,8 @@ MonoBehaviour:
     greatOnly: 0
     onlySource: 0
     source: 2
+    otherPerson: {fileID: 0}
+    mark: {fileID: 0}
   unlocksBuildings: []
   unlocksModules:
   - {fileID: 11400000, guid: 5111cc8395c2c7e4ea2a8d992d3f7c39, type: 2}
@@ -142,9 +151,13 @@ MonoBehaviour:
     amount: 2
   rewardResources: []
   rewardRecipes: []
+  rewardSkills: []
+  teachesAtStart: []
   rewardEnchantments: []
   rewardWorkFor: {fileID: 0}
   rewardWork: 0
+  rewardPassion: 0
+  rewardMark: {fileID: 0}
   experience: 0
   completionEvent: {fileID: 0}
   onCompleted: []

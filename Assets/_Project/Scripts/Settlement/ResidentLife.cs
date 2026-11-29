@@ -1801,7 +1801,7 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
         }
         else
         {
-            if (!target.Felling.FellByHand(target.Index))
+            if (!target.Fell(false))
             {
                 return GoToNextTree();
             }
@@ -1896,7 +1896,7 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
     private void ReleaseTree()
     {
         // By reference: a rock destroyed meanwhile still lets go of its claim.
-        if (ringAt.Felling != null || (object)ringAt.Rock != null || (object)ringAt.Painted != null)
+        if (ringAt.Felling != null || ringAt.Grove != null || (object)ringAt.Rock != null || (object)ringAt.Painted != null)
         {
             RingWork.Release(ringAt);
         }

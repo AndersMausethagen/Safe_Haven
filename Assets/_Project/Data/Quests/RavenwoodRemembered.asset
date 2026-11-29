@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Ravenwood Remembered
   description: The half-cut stone was meant for Ravenwood's own boundary, and they stopped in the middle of a word. Light Ravenwood's stone, and tell Bjarne.
   chain: Bjarne
-  journalNotes: Ravenwood's stone stands beside a path, about 290 m north of the portal. A stone your errand asks for lights without a Pact Rune.
+  journalNotes: Ravenwood's stone stands beside a path, about 290 m north of the portal. It wants a Pact Rune, as every stone does after the first.
   rank: 1
   availableObjective: 
   announceStart: 1
@@ -60,6 +60,7 @@ MonoBehaviour:
   startsWithoutWaiting: 1
   onStarted: []
   objectivesInOrder: 1
+  formerStepCount: 0
   objectives:
   - type: 11
     description: Light Ravenwood's boundary stone

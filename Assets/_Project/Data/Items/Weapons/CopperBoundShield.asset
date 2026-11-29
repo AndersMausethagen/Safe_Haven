@@ -13,13 +13,15 @@ MonoBehaviour:
   m_Name: CopperBoundShield
   m_EditorClassIdentifier: Assembly-CSharp::ItemDefinition
   id: copperboundshield
-  displayName: Copper-Bound Shield
-  description: A round shield with a copper rim and boss. It takes the shine off a troll's stone.
+  displayName: Bronze-Bound Shield
+  description: A round shield with a bronze rim and boss. It takes the shine off a troll's stone.
   category: 0
   tier: 2
   rarity: 0
   value: 34
   gearScoreOverride: 0
+  maxDurability: 0
+  raidOnly: 0
   icon: {fileID: 21300000, guid: dca01c8b4110a6f4680c71bb32f586bc, type: 3}
   prefab: {fileID: 0}
   heldModel: {fileID: 2303267275556148562, guid: 4cb587361dd16e74ab0f5d1020c1effc, type: 3}
@@ -34,6 +36,9 @@ MonoBehaviour:
   weapon: {fileID: 11400000, guid: 492851c04f64f154c8946853e6b602a4, type: 2}
   arrow: {fileID: 0}
   healAmount: 0
+  healAtOnce: 0
+  healSeconds: 0
+  healAsShare: 0
   hungerRestore: 0
   thirstRestore: 0
   waterCapacity: 0
@@ -41,6 +46,7 @@ MonoBehaviour:
   boonBonuses: []
   boonSeconds: 300
   tonic: 0
+  coating: 0
   cures: []
   gearRepair: 0
   placesInRaid: {fileID: 0}
@@ -55,10 +61,13 @@ MonoBehaviour:
   - stat: 7
     op: 0
     value: 5
+  breaksInto: []
   teachesBuildings: []
   teachesRecipes: []
   experience: 0
   learnedAtHome: 0
+  inscription: 0
+  teachesSkill: {fileID: 0}
   transport: {fileID: 0}
   sapling: {fileID: 0}
   lantern: {fileID: 0}
@@ -68,6 +77,8 @@ MonoBehaviour:
   bardingLook: 0
   horseTreat: 0
   runeArt: {fileID: 0}
-  runeFocus: 30
   runeFor: 0
   raidModifier: {fileID: 0}
+  workerCarryWeight: 0
+  workerCarrySlots: 0
+  workerSpeed: 0

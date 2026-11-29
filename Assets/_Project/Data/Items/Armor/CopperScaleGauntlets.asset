@@ -13,12 +13,15 @@ MonoBehaviour:
   m_Name: CopperScaleGauntlets
   m_EditorClassIdentifier: SafeHaven::ItemDefinition
   id: copperscalegauntlets
-  displayName: Copper Gauntlets
+  displayName: Bronze Gauntlets
   description: Heavy on the knuckles. Your swings land harder.
   category: 0
   tier: 2
   rarity: 0
   value: 20
+  gearScoreOverride: 0
+  maxDurability: 0
+  raidOnly: 0
   icon: {fileID: 21300000, guid: 4c4519ff51b017e49bb5353ac26768c1, type: 3}
   prefab: {fileID: 0}
   heldModel: {fileID: 0}
@@ -33,14 +36,25 @@ MonoBehaviour:
   weapon: {fileID: 0}
   arrow: {fileID: 0}
   healAmount: 0
+  healAtOnce: 0
+  healSeconds: 0
+  healAsShare: 0
   hungerRestore: 0
   thirstRestore: 0
+  waterCapacity: 0
+  waterMeasure: 0
   boonBonuses: []
   boonSeconds: 300
   tonic: 0
+  coating: 0
   cures: []
+  gearRepair: 0
+  placesInRaid: {fileID: 0}
   carryCapacityBonus: 0
   bagSlotBonus: 0
+  carryNoise: 0
+  carrySpeedScale: 1
+  carrySound: {fileID: 0}
   armorSlot: 7
   wornLook: {fileID: 11400000, guid: ead04facf24649940ab8a59e76cf17a9, type: 2}
   statBonuses:
@@ -50,9 +64,24 @@ MonoBehaviour:
   - stat: 13
     op: 0
     value: 2
+  breaksInto: []
   teachesBuildings: []
   teachesRecipes: []
   experience: 0
   learnedAtHome: 0
+  inscription: 0
+  teachesSkill: {fileID: 0}
   transport: {fileID: 0}
+  sapling: {fileID: 0}
+  lantern: {fileID: 0}
+  lasso: 0
+  saddleSlots: 0
+  horseArmour: 0
+  bardingLook: 0
+  horseTreat: 0
+  runeArt: {fileID: 0}
+  runeFor: 0
   raidModifier: {fileID: 0}
+  workerCarryWeight: 0
+  workerCarrySlots: 0
+  workerSpeed: 0

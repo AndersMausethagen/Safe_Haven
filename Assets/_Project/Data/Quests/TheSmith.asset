@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: A Smith's Hearth
   description: Bjarne mends what the woods break, at half the cost. Speak to him, give him the Smith's work and raise the Smithy he showed you ({key:Build}). It wants rough stone blocks and rough planks, both from the Workshop. Then let him show you what a repair costs with him at work.
   chain: Bjarne
-  journalNotes: With Bjarne at the Smithy, repairs cost half as much and copper ore becomes ingots while you are away. At Tier II the Smithy makes copper tools.
+  journalNotes: With Bjarne at the Smithy, repairs cost half as much and copper and tin ore become bronze bars while you are away. The Smithy makes bronze tools from the start, and iron at Tier II.
   rank: 4
   availableObjective: 
   announceStart: 1
@@ -60,6 +60,7 @@ MonoBehaviour:
   startsWithoutWaiting: 1
   onStarted: []
   objectivesInOrder: 1
+  formerStepCount: 0
   objectives:
   - type: 9
     description: Speak to Bjarne

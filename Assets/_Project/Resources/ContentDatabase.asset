@@ -309,6 +309,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 38ebe9a2675b32049b357a511a4a677f, type: 2}
   - {fileID: 11400000, guid: 73f96929e53680e4da0fddb189d025cb, type: 2}
   - {fileID: 11400000, guid: 31d40041f554b21429e42c3cc18a5962, type: 2}
+  - {fileID: 11400000, guid: 51adf9f7cd7fde54db19d09bb7fff4f5, type: 2}
+  - {fileID: 11400000, guid: 81d36920ad8dc9f41a715a2ee729bf28, type: 2}
   resourceCatalog: {fileID: 11400000, guid: 82528be8462042341acfc62489e5c91f, type: 2}
   recipeBook: {fileID: 11400000, guid: cd7724124d8b393439143345d7f2b45f, type: 2}
   saveablePrefabs:
@@ -386,6 +388,7 @@ MonoBehaviour:
   - {fileID: 8407726397120441101, guid: 0fe564bf746ab6a4981ab527c459bf3a, type: 3}
   - {fileID: 6719027148405250563, guid: 4cff8733c679b964f97f5aa116eda933, type: 3}
   - {fileID: 2111271593981369704, guid: e8f5ac7427646e942aaf261bf18f6768, type: 3}
+  - {fileID: 7277722667243312615, guid: 588a47e85e4ca274d808ea0438b18b79, type: 3}
   - {fileID: 2015788424741158479, guid: f6d8bfacb080b84408ebd7afcb7fa627, type: 3}
   - {fileID: 4367450812971392921, guid: 94dc1085a97345342b8f74fa9c096025, type: 3}
   - {fileID: 4559713165246672178, guid: b1823e5786385694093e03cda8c3e38c, type: 3}
@@ -637,6 +640,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 5182aff1ad3931d4997a7a780b6ec0e8, type: 2}
   - {fileID: 11400000, guid: 6cd4516a036ee9d4bbc3c2703f702a65, type: 2}
   - {fileID: 11400000, guid: 67001cdb00fa76a4ca674fbd8fe7b0b8, type: 2}
+  - {fileID: 11400000, guid: f88ab3e386675c94290bf541b2284284, type: 2}
   - {fileID: 11400000, guid: 0a3ad1d1b8eb1d74aa08464c83d48fef, type: 2}
   - {fileID: 11400000, guid: c8f3702ae985a5140a5aae806df63482, type: 2}
   - {fileID: 11400000, guid: 91b1b87ed4304794c9ed595b1d18bb7f, type: 2}

@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Wolfwood Remembered
   description: The Old Grey is dead, and the Wolfwood's oldest story has an end. Light its stone, and tell Eirik.
   chain: Eirik
-  journalNotes: The Wolfwood's stone stands beside a path, about 450 m south-west of the portal. A stone your errand asks for lights without a Pact Rune.
+  journalNotes: The Wolfwood's stone stands beside a path, about 450 m south-west of the portal. It wants a Pact Rune, as every stone does after the first.
   rank: 1
   availableObjective: 
   announceStart: 1
@@ -60,6 +60,7 @@ MonoBehaviour:
   startsWithoutWaiting: 1
   onStarted: []
   objectivesInOrder: 1
+  formerStepCount: 0
   objectives:
   - type: 11
     description: Light the Wolfwood's boundary stone

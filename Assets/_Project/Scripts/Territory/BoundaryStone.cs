@@ -159,11 +159,9 @@ public sealed class BoundaryStone : MonoBehaviour, IInteractionName
         if (!state.IsClaimed(region))
         {
             bool first = !state.ClaimNeedsRune(settings);
-            bool asked = !first && Territory.AnArcAsks(region);
             bool can = Territory.CanClaim(region, user, out string why);
             page.Add(new MenuAction("Light the stone: remember the land", !can ? why
-                    : first ? "The first stone answers to the hearth: no rune needed."
-                    : asked ? "What you came out here for is enough: no rune needed." : $"A Pact Rune (you have {runes}).",
+                    : first ? "The first stone answers to the hearth: no rune needed." : $"A Pact Rune (you have {runes}).",
                 can, () => Territory.Claim(region, user)));
         }
         else

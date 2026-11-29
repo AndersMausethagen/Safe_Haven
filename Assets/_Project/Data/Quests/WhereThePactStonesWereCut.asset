@@ -14,9 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: SafeHaven::QuestDefinition
   id: wherethepactstoneswerecut
   displayName: Where the Pact Stones Were Cut
-  description: Bjarne's grandfather cut stone before he ever worked iron, and spoke of a quarry in Ravenwood where the pact's boundary stones were cut, more than names in them. Bjarne will lend his wedges if you take the copper for them.
+  description: Bjarne's grandfather cut stone before he ever worked iron, and spoke of a quarry in Ravenwood where the pact's boundary stones were cut, more than names in them. Bjarne will lend his wedges if you take the bronze for them.
   chain: Bjarne
-  journalNotes: The Old Quarry lies about 290 m north of the portal, in Ravenwood. Bring 2 Copper Ingots for the wedges.
+  journalNotes: The Old Quarry lies about 290 m north of the portal, in Ravenwood. Bring 2 Bronze Bars for the wedges.
   rank: 1
   availableObjective: 
   announceStart: 1
@@ -62,6 +62,7 @@ MonoBehaviour:
   startsWithoutWaiting: 0
   onStarted: []
   objectivesInOrder: 1
+  formerStepCount: 0
   objectives:
   - type: 10
     description: Walk out to the Old Quarry in Ravenwood
@@ -90,7 +91,7 @@ MonoBehaviour:
     otherPerson: {fileID: 0}
     mark: {fileID: 0}
   - type: 11
-    description: Drive Bjarne's wedges into the half-cut stone (2 Copper Ingots)
+    description: Drive Bjarne's wedges into the half-cut stone (2 Bronze Bars)
     amount: 1
     item: {fileID: 0}
     resource: {fileID: 0}

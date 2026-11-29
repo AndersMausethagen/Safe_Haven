@@ -67,15 +67,15 @@ MonoBehaviour:
     askText: 
     thanksText: 
   - quest: {fileID: 11400000, guid: dc7284442b3534a4bb1979c2330f6a5a, type: 2}
-    text: There's copper in these woods, and charcoal in any oak you leave smouldering by the fire. Bring me ore and coal, and we'll smelt three ingots.
-    acceptText: Three ingots.
-    waitingText: Copper ore and charcoal. Three ingots at the Smithy. Leave oak in the campfire for the coal.
+    text: 'There''s copper and tin in the Misty Woods, and charcoal in any oak you leave smouldering by the fire. Copper alone is too soft for a blade: melt it with tin and you have bronze. Bring me ore and coal, and we''ll smelt three bars.'
+    acceptText: Three bars.
+    waitingText: Copper ore, tin ore and charcoal. Three bronze bars at the Smithy. Leave oak in the campfire for the coal.
     askText: 
     thanksText: 
   - quest: {fileID: 11400000, guid: b056baccfd41442478d4f5da5ea2d76a, type: 2}
-    text: 'Copper wants a hotter fire than this hearth gives. Raise the Smithy a tier. The fire''s bigger then, and so''s the bench: put a loft over it for what''s done, and the queue won''t stop when the work changes. Then make yourself a copper pick.'
+    text: 'Bronze this hearth can manage. Iron wants a hotter fire. Raise the Smithy a tier. The fire''s bigger then, and so''s the bench: put a loft over it for what''s done, and the queue won''t stop when the work changes. Then make yourself a bronze pick.'
     acceptText: A hotter fire.
-    waitingText: The Smithy at Tier II, a Storage Loft from its Upgrade tab, then a Copper Pickaxe.
+    waitingText: The Smithy at Tier II, a Storage Loft from its Upgrade tab, then a Bronze Pickaxe.
     askText: 
     thanksText: 
   - quest: {fileID: 11400000, guid: 42496a0c19665b841b0072abd2d4c390, type: 2}
@@ -87,9 +87,9 @@ MonoBehaviour:
   questLineDone: 
   sideQuests:
   - quest: {fileID: 11400000, guid: ddec661597421b24185a35a14896a28c, type: 2}
-    text: My grandfather cut stone before he ever worked iron. The boundary stones came out of a quarry in Ravenwood, he said, north of here, and the masons cut more than names into them. They left one half done. Take two ingots of copper for wedges, and finish it.
+    text: My grandfather cut stone before he ever worked iron. The boundary stones came out of a quarry in Ravenwood, he said, north of here, and the masons cut more than names into them. They left one half done. Take two bronze bars for wedges, and finish it.
     acceptText: I'll take the wedges.
-    waitingText: The Old Quarry, north. Two copper ingots for the wedges, and the stone they never finished.
+    waitingText: The Old Quarry, north. Two bronze bars for the wedges, and the stone they never finished.
     askText: Where were the pact stones cut?
     thanksText: 
   - quest: {fileID: 11400000, guid: e4198f41e072322478873d87c9852ccc, type: 2}

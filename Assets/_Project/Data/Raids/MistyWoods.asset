@@ -432,14 +432,14 @@ MonoBehaviour:
       toTier: 0
       alone: 0
     - prefab: {fileID: 1158895183621609222, guid: e010c7c1cd96e8a4cb11aa834ca0a563, type: 3}
-      weight: 10
+      weight: 6
       maxPerGroup: 0
       minPerGroup: 0
       fromTier: 0
       toTier: 0
       alone: 0
     - prefab: {fileID: 3616788768692720460, guid: 7bbc1b4511da00c4e81fb9d948fe6784, type: 3}
-      weight: 12.8
+      weight: 6
       maxPerGroup: 0
       minPerGroup: 0
       fromTier: 0
@@ -487,7 +487,14 @@ MonoBehaviour:
     walksTheTrails: 0
     entries:
     - prefab: {fileID: 8046387889879202812, guid: 262f869a4b8db6440b65cd5554060fce, type: 3}
-      weight: 8.5
+      weight: 9
+      maxPerGroup: 0
+      minPerGroup: 0
+      fromTier: 0
+      toTier: 3
+      alone: 0
+    - prefab: {fileID: 8046387889879202812, guid: 588a47e85e4ca274d808ea0438b18b79, type: 3}
+      weight: 8
       maxPerGroup: 0
       minPerGroup: 0
       fromTier: 0
@@ -522,7 +529,7 @@ MonoBehaviour:
       toTier: 0
       alone: 0
     - prefab: {fileID: 9111748613750876259, guid: 4cff8733c679b964f97f5aa116eda933, type: 3}
-      weight: 12
+      weight: 6
       maxPerGroup: 0
       minPerGroup: 0
       fromTier: 0

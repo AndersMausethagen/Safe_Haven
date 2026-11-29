@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: FirstCopper
   m_EditorClassIdentifier: SafeHaven::QuestDefinition
   id: firstcopper
-  displayName: First Copper
-  description: 'Bjarne smelts copper at the Smithy: copper ore from the woods and charcoal, which oak gives up smouldering at the campfire. Make three Copper Ingots.'
+  displayName: First Bronze
+  description: 'Bjarne smelts bronze at the Smithy: copper ore and tin ore from the Misty Woods, melted together with charcoal, which oak gives up smouldering at the campfire. Make three Bronze Bars.'
   chain: Bjarne
   journalNotes: 'Charcoal: leave oak in the campfire. Copper ore: the green-streaked rock in the Misty Woods.'
   rank: 4
@@ -52,15 +52,18 @@ MonoBehaviour:
     greatOnly: 0
     onlySource: 0
     source: 2
+    otherPerson: {fileID: 0}
+    mark: {fileID: 0}
   closedBy: {fileID: 0}
   startDelay: 0
   startsInAFight: 0
   startsWithoutWaiting: 1
   onStarted: []
   objectivesInOrder: 1
+  formerStepCount: 0
   objectives:
   - type: 4
-    description: Smelt 3 Copper Ingots at the Smithy
+    description: Smelt 3 Bronze Bars at the Smithy
     amount: 3
     item: {fileID: 11400000, guid: 8cf878eb4a61eb943917a1f9421bb40a, type: 2}
     resource: {fileID: 0}
@@ -83,15 +86,22 @@ MonoBehaviour:
     greatOnly: 0
     onlySource: 0
     source: 2
+    otherPerson: {fileID: 0}
+    mark: {fileID: 0}
   unlocksBuildings: []
+  unlocksModules: []
   turnInToGiver: 0
   turnInTo: 
   rewardItems: []
   rewardResources: []
   rewardRecipes: []
+  rewardSkills: []
+  teachesAtStart: []
   rewardEnchantments: []
   rewardWorkFor: {fileID: 0}
   rewardWork: 0
+  rewardPassion: 0
+  rewardMark: {fileID: 0}
   experience: 0
   completionEvent: {fileID: 0}
   onCompleted: []

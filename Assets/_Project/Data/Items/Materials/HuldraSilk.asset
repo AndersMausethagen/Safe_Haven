@@ -14,12 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ItemDefinition
   id: silkweed
   displayName: Huldra Silk
-  description: Shimmering threads said to be woven by the huldra. Needs a copper sickle.
+  description: Shimmering threads said to be woven by the huldra. Needs a bronze sickle.
   category: 2
   tier: 3
   rarity: 0
   value: 8
   gearScoreOverride: 0
+  maxDurability: 0
   raidOnly: 0
   icon: {fileID: 21300000, guid: e0b42636016dfd44a8bf4d6f9e55cf85, type: 3}
   prefab: {fileID: 0}
@@ -35,6 +36,9 @@ MonoBehaviour:
   weapon: {fileID: 0}
   arrow: {fileID: 0}
   healAmount: 0
+  healAtOnce: 0
+  healSeconds: 0
+  healAsShare: 0
   hungerRestore: 0
   thirstRestore: 0
   waterCapacity: 0
@@ -42,6 +46,7 @@ MonoBehaviour:
   boonBonuses: []
   boonSeconds: 300
   tonic: 0
+  coating: 0
   cures: []
   gearRepair: 0
   placesInRaid: {fileID: 0}
@@ -59,6 +64,7 @@ MonoBehaviour:
   experience: 0
   learnedAtHome: 0
   inscription: 0
+  teachesSkill: {fileID: 0}
   transport: {fileID: 0}
   sapling: {fileID: 0}
   lantern: {fileID: 0}
@@ -68,6 +74,8 @@ MonoBehaviour:
   bardingLook: 0
   horseTreat: 0
   runeArt: {fileID: 0}
-  runeFocus: 30
   runeFor: 0
   raidModifier: {fileID: 0}
+  workerCarryWeight: 0
+  workerCarrySlots: 0
+  workerSpeed: 0

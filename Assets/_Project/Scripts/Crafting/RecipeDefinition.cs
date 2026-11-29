@@ -186,14 +186,19 @@ public sealed class RecipeDefinition : ScriptableObject
     /// <summary>
     /// The tier its station must have. Gear and tools are made at their own tier. What is used up (materials, food, potions)
     /// comes one tier earlier, so a station can refine what its own next upgrade costs: a Tier I Smithy smelts the copper that
-    /// raises it to Tier II, where copper gear is made.
+    /// raises it to Tier II.
+    /// <para>
+    /// The Smithy's gear is made a tier earlier too, with its metal: bronze gear at a Tier I Smithy, iron at Tier II (the user,
+    /// 2026-11-29: building a Smithy and then having to upgrade it to make anything useful made no sense).
+    /// </para>
     /// </summary>
     public int RequiredStationTier
     {
         get
         {
             bool isGear = output != null && (output.Category == ItemCategory.Equipment || output.Category == ItemCategory.Tool);
-            return Mathf.Clamp(Mathf.Max(isGear ? Tier : Tier - 1, minimumStationTier), 1, Tiers.Max);
+            bool atOwnTier = isGear && station != CraftingStationType.Anvil;
+            return Mathf.Clamp(Mathf.Max(atOwnTier ? Tier : Tier - 1, minimumStationTier), 1, Tiers.Max);
         }
     }
 }

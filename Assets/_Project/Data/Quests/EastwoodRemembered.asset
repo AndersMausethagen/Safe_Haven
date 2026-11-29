@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Eastwood Remembered
   description: Keep the fire, and the wood keeps faith. Let it go cold, and it takes back what it gave. That was all the pact ever was. Light Eastwood's stone, and tell Liv.
   chain: Liv
-  journalNotes: Eastwood's stone stands beside a path, about 380 m north-east of the portal. A stone your errand asks for lights without a Pact Rune.
+  journalNotes: Eastwood's stone stands beside a path, about 380 m north-east of the portal. It wants a Pact Rune, as every stone does after the first.
   rank: 1
   availableObjective: 
   announceStart: 1

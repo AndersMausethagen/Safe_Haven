@@ -1,0 +1,68 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a2bdc7bfe8797f544855a0ab7846c453, type: 3}
+  m_Name: TinOre
+  m_EditorClassIdentifier: Assembly-CSharp::GatheringNodeDefinition
+  id: tinore
+  displayName: Tin Ore
+  tier: 2
+  spawnWeight: 1
+  yields:
+    entries:
+    - item: {fileID: 11400000, guid: 81d36920ad8dc9f41a715a2ee729bf28, type: 2}
+      resource: {fileID: 0}
+      minQuantity: 3
+      maxQuantity: 5
+      probability: 1
+      fromTier: 0
+      toTier: 0
+      fixedAmount: 0
+      onlyInRaid: {fileID: 0}
+  gatherTool: 2
+  requiredToolTier: 1
+  gatherAnimation: 5
+  gatherSeconds: 2
+  swings: 2
+  swingSpeed: 1
+  gatherRange: 1.6
+  depleteOnGather: 1
+  respawnSeconds: 180
+  regrowsAtHomeAfterDays: 0
+  inSeasons: []
+  burstPieces: 6
+  fracture: {fileID: 11400000, guid: 6b2cea6008f5c1141a696712c41a56dd, type: 2}
+  burstYields:
+    entries:
+    - item: {fileID: 11400000, guid: 81d36920ad8dc9f41a715a2ee729bf28, type: 2}
+      resource: {fileID: 0}
+      minQuantity: 1
+      maxQuantity: 2
+      probability: 1
+      fromTier: 0
+      toTier: 0
+      fixedAmount: 0
+      onlyInRaid: {fileID: 0}
+    - item: {fileID: 11400000, guid: 9f085f39a2da68c45b58d2db986835f4, type: 2}
+      resource: {fileID: 0}
+      minQuantity: 2
+      maxQuantity: 4
+      probability: 1
+      fromTier: 0
+      toTier: 0
+      fixedAmount: 0
+      onlyInRaid: {fileID: 0}
+  feedback: {fileID: 11400000, guid: b1c449ba20565574596c83020c468036, type: 2}
+  worldModelPrefab: {fileID: 3559989584582170439, guid: f3a04d0cfe7633e429e06d615e2c1e03, type: 3}
+  worldPrefab: {fileID: 8046387889879202812, guid: 588a47e85e4ca274d808ea0438b18b79, type: 3}
+  modelVariants:
+  - {fileID: 6220637090372953085, guid: 72ebfc964870b6e42ba8012817d0c837, type: 3}
+  variantScale: {x: 0.9, y: 1.1}

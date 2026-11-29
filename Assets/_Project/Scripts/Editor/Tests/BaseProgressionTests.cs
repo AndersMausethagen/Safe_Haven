@@ -50,10 +50,17 @@ public sealed class BaseProgressionTests
     [Test]
     public void GearIsMadeAtItsOwnTier_AndMaterialsOneEarlier()
     {
+        // The Smithy's gear a tier earlier, with its metal (the user, 2026-11-29: "Copper should require T1, Iron T2 and so on").
         RecipeDefinition sword = All<RecipeDefinition>().First(recipe => recipe.Output == Item("CopperSword"));
         RecipeDefinition ingot = All<RecipeDefinition>().First(recipe => recipe.Output == Item("CopperIngot"));
-        Assert.AreEqual(2, sword.RequiredStationTier);
+        Assert.AreEqual(2, sword.Tier, "the bronze sword is tier II gear");
+        Assert.AreEqual(1, sword.RequiredStationTier, "made at a Tier I Smithy");
         Assert.AreEqual(1, ingot.RequiredStationTier);
+
+        // Gear anywhere else still at its own tier.
+        RecipeDefinition elsewhere = All<RecipeDefinition>().First(recipe => recipe.Station != CraftingStationType.Anvil && !recipe.IsHandcrafted
+            && recipe.Output != null && recipe.Output.Category == ItemCategory.Equipment && recipe.Tier >= 2);
+        Assert.GreaterOrEqual(elsewhere.RequiredStationTier, elsewhere.Tier, elsewhere.name);
     }
 
     [TestCase("ConstructionTable")]
@@ -135,8 +142,9 @@ public sealed class BaseProgressionTests
     [Test]
     public void AQueue_RefusesARecipeAboveItsStationsTier()
     {
+        // Bronze is made at a Tier I Smithy since 2026-11-29; iron wants Tier II.
         var queue = new StationQueue("smithy", CraftingStationType.Anvil, 10, 5) { Tier = 1 };
-        RecipeDefinition sword = All<RecipeDefinition>().First(recipe => recipe.Output == Item("CopperSword"));
+        RecipeDefinition sword = All<RecipeDefinition>().First(recipe => recipe.Output == Item("IronSword"));
         var player = new GameObject("Player");
         try
         {

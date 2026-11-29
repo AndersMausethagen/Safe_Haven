@@ -55,8 +55,8 @@ public sealed class RingOrder
     }
 }
 
-/// <summary>What a ring worker is at: a painted tree (its terrain and index), a rock placed in the scene (a node), or a painted rock
-/// (its terrain and index).</summary>
+/// <summary>What a ring worker is at: a painted tree (its terrain and index), a placed tree (a grove's, drawn by NodeStreaming), a rock
+/// placed in the scene (a node), or a painted rock (its terrain and index).</summary>
 public readonly struct RingTarget
 {
     public RingTarget(TerrainTreeFelling felling, TerrainTreeFelling.Standing tree)
@@ -65,8 +65,20 @@ public readonly struct RingTarget
         Index = tree.Index;
         Rock = null;
         Painted = null;
+        Grove = null;
         Foot = tree.Foot;
         Height = tree.Height;
+    }
+
+    public RingTarget(NodeStreaming.Entry grove)
+    {
+        Felling = null;
+        Index = -1;
+        Rock = null;
+        Painted = null;
+        Grove = grove;
+        Foot = grove != null ? grove.Foot : default;
+        Height = grove != null ? grove.Height : 0f;
     }
 
     public RingTarget(ResourceNode rock)
@@ -75,6 +87,7 @@ public readonly struct RingTarget
         Index = -1;
         Rock = rock;
         Painted = null;
+        Grove = null;
         Foot = rock != null ? rock.transform.position : default;
         Height = 0f;
     }
@@ -85,6 +98,7 @@ public readonly struct RingTarget
         Index = index;
         Rock = null;
         Painted = painted;
+        Grove = null;
         Foot = painted != null ? painted.PositionOf(index) : default;
         Height = 0f;
     }
@@ -93,10 +107,12 @@ public readonly struct RingTarget
     public int Index { get; }
     public ResourceNode Rock { get; }
     public TerrainNodeHarvesting Painted { get; }
+    /// <summary>A placed tree (a grove's round the Haven), or null.</summary>
+    public NodeStreaming.Entry Grove { get; }
     public Vector3 Foot { get; }
     public float Height { get; }
 
-    public bool IsSet => Felling != null || Rock != null || Painted != null;
+    public bool IsSet => Felling != null || Grove != null || Rock != null || Painted != null;
 
     /// <summary>True for a rock, placed or painted (a quarry ring's).</summary>
     public bool IsRock => Rock != null || Painted != null;
@@ -106,10 +122,15 @@ public readonly struct RingTarget
 
     /// <summary>Whether it is still there to work (nobody felled or broke it meanwhile).</summary>
     public bool Stands => Rock != null ? !Rock.IsDepleted && Rock.isActiveAndEnabled
-        : Painted != null ? Painted.IsPresent(Index) : Felling != null && Felling.IsStanding(Index);
+        : Painted != null ? Painted.IsPresent(Index)
+        : Grove != null ? NodeStreaming.Stands(Grove)
+        : Felling != null && Felling.IsStanding(Index);
 
     /// <summary>Breaks the rock (placed or painted); <paramref name="quietly"/>, with no sound or burst. False when it was already down.</summary>
     public bool Break(bool quietly) => Rock != null ? Rock.BreakDown(quietly) : Painted != null && Painted.BreakByHand(Index, quietly);
+
+    /// <summary>Fells the tree (painted or placed); <paramref name="quietly"/>, with no fall to be seen. False when it was already down.</summary>
+    public bool Fell(bool quietly) => Grove != null ? NodeStreaming.FellByHand(Grove, quietly) : Felling != null && Felling.FellByHand(Index);
 }
 
 /// <summary>
@@ -127,8 +148,10 @@ public static class RingWork
     private static readonly HashSet<(TerrainTreeFelling, int)> Claimed = new HashSet<(TerrainTreeFelling, int)>();
     private static readonly HashSet<ResourceNode> ClaimedRocks = new HashSet<ResourceNode>();
     private static readonly HashSet<(TerrainNodeHarvesting, int)> ClaimedPainted = new HashSet<(TerrainNodeHarvesting, int)>();
-    // Painted rocks near a ring, gathered for each look (not kept).
+    private static readonly HashSet<NodeStreaming.Entry> ClaimedGroves = new HashSet<NodeStreaming.Entry>();
+    // Painted rocks and placed trees near a ring, gathered for each look (not kept).
     private static readonly List<int> Near = new List<int>();
+    private static readonly List<NodeStreaming.Entry> NearGroves = new List<NodeStreaming.Entry>();
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetForNewPlaySession() => ForgetGame();
@@ -140,7 +163,9 @@ public static class RingWork
         Claimed.Clear();
         ClaimedRocks.Clear();
         ClaimedPainted.Clear();
+        ClaimedGroves.Clear();
         Near.Clear();
+        NearGroves.Clear();
         awayWorkers = null;
     }
 
@@ -169,6 +194,10 @@ public static class RingWork
         {
             ClaimedPainted.Add((target.Painted, target.Index));
         }
+        else if (target.Grove != null)
+        {
+            ClaimedGroves.Add(target.Grove);
+        }
         else if (target.Rock != null)
         {
             ClaimedRocks.Add(target.Rock);
@@ -185,6 +214,10 @@ public static class RingWork
         if ((object)target.Painted != null)
         {
             ClaimedPainted.Remove((target.Painted, target.Index));
+        }
+        else if (target.Grove != null)
+        {
+            ClaimedGroves.Remove(target.Grove);
         }
         else if ((object)target.Rock != null)
         {
@@ -316,13 +349,39 @@ public static class RingWork
             return NextRock(ring, WorkerSettings.Current, out target);
         }
 
+        float best = float.MaxValue;
         if (NextTree(ring, out TerrainTreeFelling felling, out TerrainTreeFelling.Standing tree))
         {
             target = new RingTarget(felling, tree);
-            return true;
+            best = Flat(tree.Foot - ring.Centre);
         }
 
-        return false;
+        // The placed trees too (the groves round the Haven), whichever is nearer the centre.
+        NodeStreaming.StandingNear(ring.Centre, ring.Radius, NearGroves);
+        foreach (NodeStreaming.Entry grove in NearGroves)
+        {
+            float apart = Flat(grove.Foot - ring.Centre);
+            if (apart < best && !ClaimedGroves.Contains(grove) && Fells(grove))
+            {
+                best = apart;
+                target = new RingTarget(grove);
+            }
+        }
+
+        return target.IsSet;
+    }
+
+    // A placed tree an axe fells (as the painted woods, any of the Haven's: the logs follow the ring's axe tier, RingWork.Logs).
+    private static bool Fells(NodeStreaming.Entry grove)
+    {
+        GatheringNodeDefinition kind = NodeStreaming.KindOf(grove);
+        return kind != null && kind.GatherTool == ToolType.Axe;
+    }
+
+    private static float Flat(Vector3 apart)
+    {
+        apart.y = 0f;
+        return apart.sqrMagnitude;
     }
 
     /// <summary>The grown tree nearest the ring's centre that nobody else is at, on any terrain under it, or false.</summary>
@@ -450,6 +509,12 @@ public static class RingWork
             {
                 count += Growing(candidate, standing.Index) ? 0 : 1;
             }
+        }
+
+        NodeStreaming.StandingNear(ring.Centre, ring.Radius, NearGroves);
+        foreach (NodeStreaming.Entry grove in NearGroves)
+        {
+            count += Fells(grove) ? 1 : 0;
         }
 
         return count;
@@ -618,7 +683,7 @@ public static class RingWork
                     // Its stone went to the chests while away; quietly, as it fell long ago.
                     target.Break(true);
                 }
-                else if (target.Felling.FellByHand(target.Index) && !Replant(target.Foot, settings))
+                else if (target.Fell(true) && !Replant(target.Foot, settings))
                 {
                     ring.Unplanted.Add(target.Foot);
                 }

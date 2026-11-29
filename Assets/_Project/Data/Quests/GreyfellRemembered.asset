@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Greyfell Remembered
   description: A whole village's names, and one cut shallow, last, in a hurry. Light Greyfell's stone, and tell Sigrid the road north begins at home again.
   chain: Sigrid
-  journalNotes: Greyfell's stone stands beside a path, about 430 m north-west of the portal. A stone your errand asks for lights without a Pact Rune.
+  journalNotes: Greyfell's stone stands beside a path, about 430 m north-west of the portal. It wants a Pact Rune, as every stone does after the first.
   rank: 1
   availableObjective: 
   announceStart: 1
@@ -60,6 +60,7 @@ MonoBehaviour:
   startsWithoutWaiting: 1
   onStarted: []
   objectivesInOrder: 1
+  formerStepCount: 0
   objectives:
   - type: 11
     description: Light Greyfell's boundary stone

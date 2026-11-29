@@ -12,8 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8bc49664ac533524f8d9a2bfd443f4fa, type: 3}
   m_Name: CopperSword
   m_EditorClassIdentifier: Assembly-CSharp::WeaponDefinition
-  displayName: Copper Sword
+  displayName: Bronze Sword
   stance: 1
+  readyPose: 0
   kind: 0
   strikeOverride: 0
   damage: 15
@@ -35,7 +36,6 @@ MonoBehaviour:
   signature: 1
   signaturePower: 2
   weaponArt: {fileID: 11400000, guid: 4398173f027e9ad46aadd2cfb8461b4c, type: 2}
-  weaponArtFocus: 30
   guardLetThrough: 0.35
   blockPoise: 0
   drawSeconds: 1
@@ -46,6 +46,8 @@ MonoBehaviour:
   drawMoveSpeed: 0.55
   perfectReleaseSeconds: 0.2
   perfectReleaseDamage: 1.25
+  drawWeight: 1
+  escapeShot: 0
   aimSpread: 0.5
   counterShotDamage: 0.6
   shotAttack: {fileID: 0}

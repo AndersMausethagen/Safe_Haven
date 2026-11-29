@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: The Hollow Pines Remembered
   description: 'They buried one of their own in the pines and went on. Light the Hollow Pines'' stone, and tell Asa: she can sow the old seed where they meant to.'
   chain: Asa
-  journalNotes: The Hollow Pines's stone stands beside a path, about 370 m south-east of the portal. A stone your errand asks for lights without a Pact Rune.
+  journalNotes: The Hollow Pines's stone stands beside a path, about 370 m south-east of the portal. It wants a Pact Rune, as every stone does after the first.
   rank: 1
   availableObjective: 
   announceStart: 1
@@ -60,6 +60,7 @@ MonoBehaviour:
   startsWithoutWaiting: 1
   onStarted: []
   objectivesInOrder: 1
+  formerStepCount: 0
   objectives:
   - type: 11
     description: Light the Hollow Pines' boundary stone

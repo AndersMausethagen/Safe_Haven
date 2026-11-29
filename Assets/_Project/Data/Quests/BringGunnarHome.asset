@@ -14,9 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: SafeHaven::QuestDefinition
   id: rescue.gunnar
   displayName: The Hunter's Pit
-  description: Hides pile up in the stash and rot there, and copper is the last armour you can make without leather to line it. A hunter has been setting snares in the deep woods, alone by choice. Find him, and bring him home.
+  description: Hides pile up in the stash and rot there, and bronze is the last armour you can make without leather to line it. A hunter has been setting snares in the deep woods, alone by choice. Find him, and bring him home.
   chain: The Lost Expedition
-  journalNotes: 'Gunnar isn''t one of the expedition. He has lived in the woods by choice for longer than he will say, and he may not think he needs rescuing. Leather comes home with him: copper armour wants it for lining, and the Dock is his too.'
+  journalNotes: 'Gunnar isn''t one of the expedition. He has lived in the woods by choice for longer than he will say, and he may not think he needs rescuing. Leather comes home with him: bronze armour wants it for lining, and the Dock is his too.'
   rank: 3
   availableObjective: 
   announceStart: 1
@@ -53,12 +53,15 @@ MonoBehaviour:
     greatOnly: 0
     onlySource: 0
     source: 2
+    otherPerson: {fileID: 0}
+    mark: {fileID: 0}
   closedBy: {fileID: 0}
   startDelay: 0
   startsInAFight: 0
   startsWithoutWaiting: 0
   onStarted: []
   objectivesInOrder: 1
+  formerStepCount: 0
   objectives:
   - type: 12
     description: Find Gunnar in the Misty Woods
@@ -84,6 +87,8 @@ MonoBehaviour:
     greatOnly: 0
     onlySource: 0
     source: 2
+    otherPerson: {fileID: 0}
+    mark: {fileID: 0}
   - type: 12
     description: Bring Gunnar home safely
     amount: 1
@@ -108,15 +113,22 @@ MonoBehaviour:
     greatOnly: 0
     onlySource: 0
     source: 2
+    otherPerson: {fileID: 0}
+    mark: {fileID: 0}
   unlocksBuildings: []
+  unlocksModules: []
   turnInToGiver: 0
   turnInTo: 
   rewardItems: []
   rewardResources: []
   rewardRecipes: []
+  rewardSkills: []
+  teachesAtStart: []
   rewardEnchantments: []
   rewardWorkFor: {fileID: 0}
   rewardWork: 0
+  rewardPassion: 0
+  rewardMark: {fileID: 0}
   experience: 0
   completionEvent: {fileID: 0}
   onCompleted: []

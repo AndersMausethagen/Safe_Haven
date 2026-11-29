@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Stillwater Remembered
   description: The lantern burns again on the shore. Light Stillwater's stone, and tell Yrsa the rest is ours to fish from.
   chain: Yrsa
-  journalNotes: Stillwater's stone stands beside a path, about 210 m east of the portal. A stone your errand asks for lights without a Pact Rune.
+  journalNotes: Stillwater's stone stands beside a path, about 210 m east of the portal. It wants a Pact Rune, as every stone does after the first.
   rank: 1
   availableObjective: 
   announceStart: 1

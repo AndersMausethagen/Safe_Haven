@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Westwood Remembered
   description: 'The cairn line stands again. Light Westwood''s stone, and tell Runa: the cairn-builders'' ways will run between every lit stone of the Haven.'
   chain: Runa
-  journalNotes: Westwood's stone stands beside a path, about 450 m south-west of the portal. A stone your errand asks for lights without a Pact Rune.
+  journalNotes: Westwood's stone stands beside a path, about 450 m south-west of the portal. It wants a Pact Rune, as every stone does after the first.
   rank: 1
   availableObjective: 
   announceStart: 1
@@ -60,6 +60,7 @@ MonoBehaviour:
   startsWithoutWaiting: 1
   onStarted: []
   objectivesInOrder: 1
+  formerStepCount: 0
   objectives:
   - type: 11
     description: Light Westwood's boundary stone

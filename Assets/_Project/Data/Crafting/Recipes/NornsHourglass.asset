@@ -19,7 +19,7 @@ MonoBehaviour:
   outputAmount: 1
   resourceCost: []
   itemCost:
-  - item: {fileID: 11400000, guid: 8cf878eb4a61eb943917a1f9421bb40a, type: 2}
+  - item: {fileID: 11400000, guid: 51adf9f7cd7fde54db19d09bb7fff4f5, type: 2}
     amount: 1
   - item: {fileID: 11400000, guid: 8ae2883815327b74fa7975309c803f92, type: 2}
     amount: 2

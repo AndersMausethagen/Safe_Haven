@@ -88,8 +88,8 @@ MonoBehaviour:
     turnBackShare: 0
     mendCostShare: 0
     fineChance: 0
-    title: Copper Fire
-    description: 'A hotter fire and a first real anvil: copper tools and gear.'
+    title: Iron Fire
+    description: 'Bellows that breathe on their own: iron tools and gear.'
     cost:
     - item: {fileID: 11400000, guid: 8cf878eb4a61eb943917a1f9421bb40a, type: 2}
       amount: 12
@@ -127,8 +127,8 @@ MonoBehaviour:
     turnBackShare: 0
     mendCostShare: 0
     fineChance: 0
-    title: Iron Fire
-    description: 'Bellows that breathe on their own: iron tools and gear.'
+    title: Moon Fire
+    description: 'A fire that burns white: moonsilver gear.'
     cost:
     - item: {fileID: 11400000, guid: f243c15300698e044a98d785099354c6, type: 2}
       amount: 16
@@ -175,8 +175,8 @@ MonoBehaviour:
     turnBackShare: 0
     mendCostShare: 0
     fineChance: 0
-    title: Moon Fire
-    description: 'A fire that burns white: moonsilver gear.'
+    title: Trollfire
+    description: 'An anvil of trollstone: trollstone gear.'
     cost:
     - item: {fileID: 11400000, guid: 32fed522ebae2fc4d85b1847b30aa530, type: 2}
       amount: 11
@@ -225,9 +225,9 @@ MonoBehaviour:
     fightShare: 0
     turnBackShare: 0
     mendCostShare: 0
-    fineChance: 0
-    title: Trollfire
-    description: An anvil of trollstone, and nothing out there it can't work.
+    fineChance: 0.1
+    title: Master's Fire
+    description: Nothing out there it can't work, and gear comes out Fine more often.
     cost:
     - item: {fileID: 11400000, guid: 32fed522ebae2fc4d85b1847b30aa530, type: 2}
       amount: 11

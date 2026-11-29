@@ -13,13 +13,15 @@ MonoBehaviour:
   m_Name: CopperHandAxe
   m_EditorClassIdentifier: Assembly-CSharp::ItemDefinition
   id: copperhandaxe
-  displayName: Copper Hand Axe
+  displayName: Bronze Hand Axe
   description: A hand axe that grew up. It bites deeper than the sword and reaches less.
   category: 0
   tier: 2
   rarity: 0
   value: 26
   gearScoreOverride: 0
+  maxDurability: 0
+  raidOnly: 0
   icon: {fileID: 21300000, guid: e0118325b4bfd384393b45d6acd9965a, type: 3}
   prefab: {fileID: 9051892270028649301, guid: 17c10cfba70153f4d8191da9475940d3, type: 3}
   heldModel: {fileID: 545387659491642180, guid: 5d2272118913a8645abff37ca706485d, type: 3}
@@ -34,12 +36,17 @@ MonoBehaviour:
   weapon: {fileID: 11400000, guid: cdfd2fcdf58fc6e4f8acd8671a168f06, type: 2}
   arrow: {fileID: 0}
   healAmount: 0
+  healAtOnce: 0
+  healSeconds: 0
+  healAsShare: 0
   hungerRestore: 0
   thirstRestore: 0
   waterCapacity: 0
+  waterMeasure: 0
   boonBonuses: []
   boonSeconds: 300
   tonic: 0
+  coating: 0
   cures: []
   gearRepair: 0
   placesInRaid: {fileID: 0}
@@ -51,10 +58,13 @@ MonoBehaviour:
   armorSlot: 0
   wornLook: {fileID: 0}
   statBonuses: []
+  breaksInto: []
   teachesBuildings: []
   teachesRecipes: []
   experience: 0
   learnedAtHome: 0
+  inscription: 0
+  teachesSkill: {fileID: 0}
   transport: {fileID: 0}
   sapling: {fileID: 0}
   lantern: {fileID: 0}
@@ -63,4 +73,9 @@ MonoBehaviour:
   horseArmour: 0
   bardingLook: 0
   horseTreat: 0
+  runeArt: {fileID: 0}
+  runeFor: 0
   raidModifier: {fileID: 0}
+  workerCarryWeight: 0
+  workerCarrySlots: 0
+  workerSpeed: 0

@@ -132,17 +132,30 @@ public sealed class HavenLifeTests
     }
 
     [Test]
-    public void AStoneAnArcAsksFor_LightsWithoutARune_AndOneAlreadyLitCounts()
+    public void AStoneAnArcAsksFor_StillWantsARune_AndOneAlreadyLitCounts()
     {
         GameSession.StartNewGame();
+        var user = new GameObject("Player at the stone");
         try
         {
-            var end = AssetDatabase.LoadAssetAtPath<QuestDefinition>("Assets/_Project/Data/Quests/RavenwoodRemembered.asset");
-            Assert.IsFalse(Territory.AnArcAsks("Ravenwood"), "before the errand, the stone wants its rune as ever");
-            GameSession.Quests.TryStart(end, true);
-            Assert.IsTrue(Territory.AnArcAsks("Ravenwood"), "the errand asks for it");
-            Assert.IsFalse(Territory.AnArcAsks("Stillwater"), "and for no other region's");
+            // The user, 2026-11-29: "The boundary stone of Stillwater should need a rune to unlock it like every other stone".
+            TerritorySettings settings = TerritorySettings.Current;
+            GameSession.Quests.TryStart(settings.UnlockedBy);
+            GameSession.Quests.RestoreHappened(settings.UnlockedWhen.Id);
+            foreach (WorldAtlas.Place place in Territory.PlacesIn("Stillwater"))
+            {
+                GameSession.Progress.Journal.NoteDiscovered(place.id);
+            }
 
+            GameSession.Here.Territory.Claim("Eastwood", settings); // the hearth's free first stone, lit elsewhere
+            GameSession.Quests.TryStart(AssetDatabase.LoadAssetAtPath<QuestDefinition>("Assets/_Project/Data/Quests/StillwaterRemembered.asset"), true);
+            Assert.IsFalse(Territory.CanClaim("Stillwater", user, out string why), "the errand's stone wants its rune like any other");
+            StringAssert.Contains("Pact Rune", why);
+            user.AddComponent<ItemInventory>().Container.SetSlot(0, new ItemStack(settings.PactRune, 1));
+            Assert.IsTrue(Territory.CanClaim("Stillwater", user, out why), why);
+
+            var end = AssetDatabase.LoadAssetAtPath<QuestDefinition>("Assets/_Project/Data/Quests/RavenwoodRemembered.asset");
+            GameSession.Quests.TryStart(end, true);
             QuestObjective light = end.Objectives.Last();
             Assert.AreEqual(0, light.Owned(null, GameSession.Quests), "not lit yet");
             GameSession.Here.Territory.Claim("Ravenwood", TerritorySettings.Current);
@@ -150,6 +163,7 @@ public sealed class HavenLifeTests
         }
         finally
         {
+            Object.DestroyImmediate(user);
             GameSession.StartNewGame();
         }
     }

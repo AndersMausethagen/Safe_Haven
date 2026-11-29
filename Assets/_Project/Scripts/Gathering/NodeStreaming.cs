@@ -111,6 +111,71 @@ public sealed class NodeStreaming : MonoBehaviour
         return woken;
     }
 
+    /// <summary>
+    /// The streamed trees standing within <paramref name="radius"/> of a point, in every scene, into <paramref name="into"/> (cleared
+    /// first): a felling ring's placed trees (the groves round the Haven are these, not painted ones: the user, 2026-11-29, rings marked
+    /// nothing nearest the Haven). A bare mesh stands; a live copy stands while not felled.
+    /// </summary>
+    public static void StandingNear(Vector3 point, float radius, List<Entry> into)
+    {
+        into.Clear();
+        foreach (NodeStreaming streaming in active)
+        {
+            streaming.Near(point, radius, into);
+        }
+
+        into.RemoveAll(entry => !Stands(entry));
+    }
+
+    /// <summary>Whether a streamed tree stands: not felled, and still in its scene.</summary>
+    public static bool Stands(Entry entry)
+    {
+        if (entry == null || entry.Placed == null)
+        {
+            return false;
+        }
+
+        if (entry.Live == null)
+        {
+            return true;
+        }
+
+        return entry.Live.TryGetComponent(out ResourceNode node) && !node.IsDepleted;
+    }
+
+    /// <summary>What gathers a streamed tree (its kind's node, read from the template; nothing is woken).</summary>
+    public static GatheringNodeDefinition KindOf(Entry entry)
+    {
+        ResourceNode kind = entry != null && entry.Template != null ? entry.Template.GetComponent<ResourceNode>() : null;
+        return kind != null ? kind.Definition : null;
+    }
+
+    /// <summary>
+    /// A ring's woodcutter fells a streamed tree: it gets its live copy (kept while it is down, and saved like one the player felled:
+    /// PlacedNodes) and comes down; <paramref name="quietly"/>, with no fall to be seen (coming home, felled long ago). False when it
+    /// was already down.
+    /// </summary>
+    public static bool FellByHand(Entry entry, bool quietly)
+    {
+        if (!Stands(entry))
+        {
+            return false;
+        }
+
+        GameObject copy = entry.Owner.MakeLive(entry, Time.time + WantedSeconds);
+        if (copy == null || !copy.TryGetComponent(out ResourceNode node))
+        {
+            return false;
+        }
+
+        if (!quietly && copy.TryGetComponent(out ChoppableTree tree) && tree.IsStanding)
+        {
+            tree.FallSeen();
+        }
+
+        return node.BreakDown(true);
+    }
+
     /// <summary>Keeps a streamed tree's live copy a few seconds more (it is being looked at). Anything else is ignored.</summary>
     public static void KeepAwake(Interactable target)
     {
