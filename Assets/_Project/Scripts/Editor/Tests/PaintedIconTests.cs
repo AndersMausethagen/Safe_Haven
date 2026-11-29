@@ -65,19 +65,25 @@ public class PaintedIconTests
         }
     }
 
-    // Only the essences and portal lights were placeholders; the other resources were painted before.
+    // Only the essences and portal lights were placeholders; the other resources were painted before. Life Motes, Life Orbs and Portal
+    // Sparks became items on 2026-11-28 with the resources' ids and pictures, so a listed id is either.
     [Test]
     public void EveryListedEssence_ShowsItsPainting()
     {
         HashSet<string> ids = Ids("Tools/LocalSpawn/resource_icons.json");
         Assert.IsNotEmpty(ids, "the essences listed to paint");
-        var resources = AssetDatabase.FindAssets("t:ResourceDefinition").Select(AssetDatabase.GUIDToAssetPath)
-            .Select(AssetDatabase.LoadAssetAtPath<ResourceDefinition>).Where(r => r != null && ids.Contains(r.Id)).ToList();
-        Assert.AreEqual(ids.Count, resources.Count, "Every listed id is a resource.");
-        foreach (ResourceDefinition resource in resources)
+        var listed = AssetDatabase.FindAssets("t:ResourceDefinition").Select(AssetDatabase.GUIDToAssetPath)
+            .Select(AssetDatabase.LoadAssetAtPath<ResourceDefinition>).Where(r => r != null && ids.Contains(r.Id))
+            .Select(r => (r.Id, r.DisplayName, r.Icon))
+            .Concat(AssetDatabase.FindAssets("t:ItemDefinition").Select(AssetDatabase.GUIDToAssetPath)
+                .Select(AssetDatabase.LoadAssetAtPath<ItemDefinition>).Where(i => i != null && ids.Contains(i.Id))
+                .Select(i => (i.Id, i.DisplayName, i.Icon)))
+            .ToList();
+        CollectionAssert.AreEquivalent(ids, listed.Select(one => one.Id), "Every listed id is one resource or item.");
+        foreach ((string id, string name, Sprite icon) in listed)
         {
-            string source = "Tools/LocalSpawn/ResourceIcons/" + resource.Id + ".png";
-            Assert.IsTrue(IsPaintingOf(AssetDatabase.GetAssetPath(resource.Icon), source), resource.DisplayName + Fix);
+            string source = "Tools/LocalSpawn/ResourceIcons/" + id + ".png";
+            Assert.IsTrue(IsPaintingOf(AssetDatabase.GetAssetPath(icon), source), name + Fix);
         }
     }
 
