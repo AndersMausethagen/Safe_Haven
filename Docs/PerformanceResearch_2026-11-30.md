@@ -98,6 +98,26 @@ phase, and keeps profiler captures of hitchy stretches. Actions were driven thro
   | The results screen | 0 |
   | Home again (first 20 s) | 0 |
 
+### Items 4-8 (2026-11-30): looked at, nothing invisible left to take
+
+The user: "sola flytter seg hele tiden, så det er ingen vits. hopp over skyggepass og gå videre".
+- **4. Shadow caching: dropped.** The sun moves all the time, so cached cascades would be redrawn anyway.
+- **5. The second camera: withdrawn earlier.** There is none.
+- **6. Post passes.** Measured in the far woods with priming on (GPU about 10.1 ms): SSAO 1.6 ms, Atmosphere 1.2 ms, the rest about 0.
+  - SSAO runs at full quality (12 samples, full resolution, bilateral blur, depth-normals source) by choice. Any cut is a
+    quality cut, which belongs to the existing AO option. Its depth-normals prepass now also serves depth priming.
+  - The atmosphere already marches at half resolution and accumulates over frames.
+- **7. The terrain ground.** Its shadows cost about 0. Its 3.4 ms in the woods is the tessellated ground in the depth and colour
+  passes, already tuned twice (11-06, 11-11).
+- **8. Small CPU wins at home.** The biggest is `NavMeshObstacle.Transform`, 0.4 ms:
+  - 926 active obstacles, 871 of them non-carving avoidance obstacles on fellable trees and minable rocks, with only 5 agents in the
+    Haven.
+  - Sleeping the obstacles no agent is near would save that, with the same steering. It isn't done: gameplay switches those obstacles
+    itself (felling, mining), there is no agent registry, and an agent that appears near a sleeping obstacle would walk into the
+    trunk until the next check.
+  - The rest (`MistWakes` 0.25, `WaterInteractor` 0.15, `WorldInteractionIndicator` 0.16 ms) is small.
+- **Left:** IL2CPP (item 8's larger half, and the first-call JIT on windows) waits on the user. DX12 (item 9) waits until after it.
+
 ### Item 3, co-op (2026-11-30): measured, nothing to fix today
 
 The user: "fortsett". The Editor was closed for the RAM (the user's go-ahead), and two development copies ran on this machine:
