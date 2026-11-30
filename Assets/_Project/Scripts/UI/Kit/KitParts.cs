@@ -637,12 +637,20 @@ public sealed class KitFactRow
     private readonly TMP_Text value;
     private readonly GameObject rule;
 
-    public KitFactRow(Transform parent, float x, float y, float width, float labelWidth = 300f)
+    /// <param name="fit">The value sized down to fit its room rather than cut short (a long reason in a narrow row).</param>
+    public KitFactRow(Transform parent, float x, float y, float width, float labelWidth = 300f, bool fit = false)
     {
         UIStyle style = UIStyle.Current;
         label = CodeUI.Label("Label", parent, x + 4f, y, labelWidth, 30f, 19f, style.Accent);
         value = CodeUI.Label("Value", parent, x + labelWidth, y, width - labelWidth - 10f, 30f, 20f, style.Text);
-        rule = CodeUI.Hairline(parent, x, y + 42f, width, 1f, style);
+        if (fit)
+        {
+            value.enableAutoSizing = true;
+            value.fontSizeMin = 13f;
+            value.fontSizeMax = 20f;
+        }
+
+        rule = CodeUI.Hairline(parent, x, fit ? y + 34f : y + 42f, width, 1f, style);
     }
 
     /// <summary>Fills the row; an empty one (both blank) draws no rule, so a short list doesn't end in empty ruled lines.</summary>

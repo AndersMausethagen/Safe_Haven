@@ -42,8 +42,8 @@ public static class StoreFlows
     /// </summary>
     public static int HourNow => HourOf(GameSession.Home.DaysPassed, AtmosphereConditions.Hour, DawnHour);
 
-    /// <summary>The hour of day the day count turns (the dawn of HavenDawn).</summary>
-    public const float DawnHour = 6f;
+    /// <summary>The hour of day the day count turns (HavenDawn.Hour, which Seasons and DayNightCycle pass dawns at).</summary>
+    public const float DawnHour = HavenDawn.Hour;
 
     /// <summary>An hour stamp that only grows across midnight: days since the start, and hours since that day's dawn. Pure, for tests.</summary>
     public static int HourOf(int days, float hour, float dawn) => days * HoursKept + Mathf.FloorToInt(Mathf.Repeat(hour - dawn, HoursKept));

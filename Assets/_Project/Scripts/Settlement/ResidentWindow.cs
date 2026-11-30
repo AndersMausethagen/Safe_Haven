@@ -72,6 +72,7 @@ public sealed class ResidentWindow : MonoBehaviour
     // The keeper's rules at each order row's end (target −/+, keep −/+, pause), and the order each row shows (null: none).
     private readonly KitMiniButton[][] ruleButtons = new KitMiniButton[5][];
     private readonly WorkOrder[] rowOrders = new WorkOrder[5];
+    private TMP_Text rulesHeading;
     private TMP_Text ordersTitle;
     private KitActionList workActions;
 
@@ -443,11 +444,16 @@ public sealed class ResidentWindow : MonoBehaviour
         const float mini = 30f;
         float rulesWidth = mini * 5f + 4f * 2f + 12f * 2f;
         float rulesX = width - 22f - rulesWidth;
-        CodeUI.Label("Rules Heading", card, rulesX, 184f, rulesWidth, 22f, 13f, style.Muted, TMPro.TextAlignmentOptions.Center).text = "MAKE UP TO  ·  KEEP  ·  PAUSE";
+        rulesHeading = CodeUI.Label("Rules Heading", card, rulesX - 20f, 184f, rulesWidth + 20f, 22f, 13f, style.Muted, TMPro.TextAlignmentOptions.Right);
+        rulesHeading.enableAutoSizing = true;
+        rulesHeading.fontSizeMin = 10f;
+        rulesHeading.fontSizeMax = 13f;
+        rulesHeading.text = "MAKE UP TO  ·  KEEP  ·  PAUSE";
+        // 37 apart from 212, so a fifth row and its buttons end above the actions at the card's foot.
         for (int i = 0; i < orderRows.Length; i++)
         {
-            float y = 218f + i * 40f;
-            orderRows[i] = new KitFactRow(card, 22f, y, width - 44f - rulesWidth - 10f, 300f);
+            float y = 212f + i * 37f;
+            orderRows[i] = new KitFactRow(card, 22f, y, width - 44f - rulesWidth - 10f, 300f, fit: true);
             int row = i;
             ruleButtons[i] = new[]
             {
@@ -724,9 +730,8 @@ public sealed class ResidentWindow : MonoBehaviour
                     // What it stands at, with the keeper's numbers (WorkRules) and how far the stash is from them.
                     string why = WorkerProduction.WhyNot(order, queue, GameSession.Stash);
                     int target = rules.TargetOf(order), keep = rules.KeepOf(order);
-                    string flow = StoreFlows.Day(order.recipe.Output, out int made, out int used) ? $" · {StoreFlows.Words(made, used)}" : "";
                     orderRows[row].Set(order.recipe.DisplayName, rules.IsPaused(order) ? "Paused by you"
-                        : $"Up to {target} · keep {keep}{flow} · {(why == null ? "ready" : why)}");
+                        : $"Up to {target} · keep {keep} · {(why == null ? "ready" : why)}");
                     rowOrders[row] = order;
                     KitMiniButton[] buttons = ruleButtons[row];
                     buttons[0].Set(true, target > 0);
@@ -752,6 +757,11 @@ public sealed class ResidentWindow : MonoBehaviour
         if (ordersTitle != null)
         {
             ordersTitle.text = makes || job == null ? "What they keep making" : "What their work does";
+        }
+
+        if (rulesHeading != null)
+        {
+            rulesHeading.gameObject.SetActive(makes && queue != null);
         }
 
         if (!makes && job != null)

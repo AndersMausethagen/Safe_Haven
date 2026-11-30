@@ -92,7 +92,7 @@ public sealed class Seasons : MonoBehaviour
         float hour = AtmosphereConditions.Hour;
         // Dawn coming round: the hour passing 6 going forward (not a jump back from a loaded or skipped time).
         // In a friend's Haven the day is theirs: it comes with their settlement (co-op).
-        if (lastHour >= 0f && lastHour < 6f && hour >= 6f && hour - lastHour < 2f && !HavenVisit.IsVisiting)
+        if (lastHour >= 0f && lastHour < HavenDawn.Hour && hour >= HavenDawn.Hour && hour - lastHour < 2f && !HavenVisit.IsVisiting)
         {
             // The day counts, the people eat, the lands turn (HavenDawn).
             HavenDawn.Pass();

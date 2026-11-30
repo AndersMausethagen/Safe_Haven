@@ -108,6 +108,18 @@ public sealed class WorkRules
         }
     }
 
+    // ----- How ResidentLife weighs them (pure, for tests): ties keep the order the Haven had before priorities -----
+
+    /// <summary>A woodcutter's or mason's bench with work comes before a ring unless the ring is higher (ties: the bench, as before).</summary>
+    public static bool BenchBeforeRing(WorkPriority bench, WorkPriority ring) => bench >= ring;
+
+    /// <summary>A helper with work of their own (<paramref name="busy"/>: its priority; null for none) lends a hand at a scaffold only
+    /// above it (ties: their own work, as before); with none, at any.</summary>
+    public static bool HelperBuilds(WorkPriority? busy, WorkPriority scaffold) => busy == null || scaffold > busy.Value;
+
+    /// <summary>A builder leaves the scaffolds for their bench only when the bench is above them (ties: the scaffold, as before).</summary>
+    public static bool BuilderBenchFirst(WorkPriority bench, WorkPriority scaffold) => bench > scaffold;
+
     /// <summary>The next level up the cycle Normal, High, Low (one key or click walks it).</summary>
     public static WorkPriority Next(WorkPriority priority) =>
         priority == WorkPriority.Normal ? WorkPriority.High : priority == WorkPriority.High ? WorkPriority.Low : WorkPriority.Normal;

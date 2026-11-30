@@ -2507,6 +2507,48 @@ the view's marks are placed every frame and never make a queue by looking.
   `TerritorySettings` › Held Work, Secure Work), at home and away. Every stone after the first wants a Pact Rune (the arc exemption
   went: the user, 2026-11-29); the Heartroot drops one.
 
+### Readouts, rules, readiness and flows (2026-11-30, Docs/KeepersViewResearch_2026-11-30.md Steps 1-4)
+
+The view was a set of commands, not a management loop: the player couldn't see why work stood still, set a standing rule, or see what
+the Haven gives the next raid. Steps 1-4 of the research, built as recommended (the user: "implement as recommended"):
+- **"Why?" (`KeeperReadouts`).** Read from what the work already decides, never worked out a second way:
+  `WorkerProduction.BenchWhy` (output full; else the first order short of an input, "waiting: ..."; else every target met or paused,
+  "idle: ..."), with the kind as a `BenchStall`; `PersonWhy` adds no job, nowhere to work and paused, in working hours. The people
+  column's icon (Hourglass idle, Cross stalled) and tip (spirits with their top reason, an inspiration), the tag's fact, and a
+  Stalled/Full chip over the station. `KeeperAlerts` adds, most urgent first after the threats and the horn: food for N days
+  (breakfasts against the chests, `FoodDays`), charcoal for N nights (`TorchFuel.NightsLeft`), torches dark tonight
+  (`TorchFuel.DarkTonight`), broken or badly hurt buildings, stalled and idle people (merged by kind, the reasons on hover), dry
+  fields, chests nearly full, then plans and work ready, someone inspired, someone in low spirits and why.
+- **Rules the keeper owns (`WorkRules`, on `StationQueue.Rules`).** A stock target, a keep-back and a pause per product, standing over
+  the job's `WorkOrder` numbers only where set (moved back to the data's number, it is the data's again); set on a worker's Work page
+  (mini buttons per row, `KitMiniButton`, through the `work.rule` decision). Three priorities only (Low, Normal, High; ONI's
+  "priority creep" is the genre's failure): a workplace's (the Work page's Priority, `work.priority`), a ring's (`RingOrder.Priority`)
+  and a scaffold's (`SettlementState.ScaffoldPriorities`, by building id), set in the view with Priority (click to walk Normal, High,
+  Low; chips and ring lines show them). `ResidentLife` weighs them before its fixed order: a helper leaves their bench or ring only for
+  a scaffold above it, a builder leaves a scaffold only for a bench above it, a woodcutter's bench beats a ring unless the ring is
+  higher (marks still come first); among scaffolds and rings the highest, then the nearest or oldest. Away, the builders take the
+  highest scaffolds first (`ResidentBuilders`). All Normal, everything works as before. Saved: `StationSaveData.priority/.rules` (an
+  idle queue with rules is kept), `RingSaveData.priority`, `SettlementSaveData.scaffoldPriorities`.
+- **Ready for the next raid (`KeeperReadiness`, Ready on the bar).** Time out there, Well Rested, rumours and events foretold, who is
+  spoiling for a fight, food and charcoal while away, and what the first plan still lacks (a raid's shopping list).
+- **Flows (`StoreFlows`).** Made (a worker's finished work into the chests, logs and stone from rings and marks) and used (a craft's
+  inputs, breakfasts, torches) over a rolling day of hourly buckets, counted only in one's own Haven while it is the scene (away results
+  come at once and would read as one hour); not saved. The stores strip shows "+N/day" under each count, the tip how long it lasts.
+- Tests: `KeeperRulesTests` (rules over the data, pause and keep-back, a still bench's reason, the save, the rolling day, the hour stamp
+  across midnight, the clocks). Probed in Play on the user's save copy: the card, the alerts (charcoal, broken, Bjarne stalled on Tin
+  Ore, Tor idle with nowhere to work), the people's icons and the Work page's rows. The bar was narrowed (72 wide) to fit 15 orders.
+- **The review's fixes.** A scaffold's priority is cleared when it is finished (`Construction.Finish`: an upgrade starts Normal), and
+  helpers read the highest priority from the scaffolds standing, once a second (`HighestScaffoldPriority`), not the saved list. Marks
+  have no priority (always first; Priority on one says so; `RingAt` prefers the ring round it); `BestRing` skips marks, so one kept for
+  someone's order isn't taken. The ring under way counts at its own priority; a tree under way or its logs on the way are finished
+  before helping build. The bench check runs before any tree is looked for, and a builder on a scaffold nothing outranks doesn't look
+  round (both every think). "Full" only for output the worker can't carry (gear); the chip shows it before "N ready". Who works where
+  is found once a frame (`KeeperReadouts.WorkerAt`). The orders' weighing is pure (`WorkRules.BenchBeforeRing`, `HelperBuilds`,
+  `BuilderBenchFirst`) and tested: all Normal keeps the old order. The dawn hour is one constant (`HavenDawn.Hour`). Not done: rules on
+  the station window (the worker's page has them), a key and portal alert for the Ready card, companion and kit on it.
+- **Light, not RimWorld (the user, 2026-11-30).** Everything here is optional: untouched, the Haven works as before. Keep later steps
+  light (picks per rank or homecoming, readouts), never per-person grids.
+
 ### Fields (phase 5, 2026-11-22)
 
 Palworld's plots (sow, water, grow, harvest, haul) on the Farm Plot's queue, so the fields keep growing during raids:

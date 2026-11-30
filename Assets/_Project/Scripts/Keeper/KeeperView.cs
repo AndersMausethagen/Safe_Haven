@@ -764,7 +764,13 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
     // ----- Priorities (WorkRules; Docs/KeepersViewResearch_2026-11-30.md Step 2) -----
 
     /// <summary>Shows or hides the "Ready for the next raid" card (KeeperReadiness).</summary>
-    public void ToggleReadiness() => hud?.ToggleReadiness();
+    public void ToggleReadiness()
+    {
+        if (hud != null)
+        {
+            hud.ToggleReadiness();
+        }
+    }
 
     /// <summary>True while the "Ready for the next raid" card is shown.</summary>
     public bool ReadinessShown => open && hud != null && hud.ReadinessShown;
@@ -832,9 +838,16 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         }
         else if (RingSpot(out Vector3 at) && RingAt(at) is RingOrder ring)
         {
+            // A mark is the keeper's own pick and always comes first (ResidentLife.MarkWaiting): it has no priority to set.
+            if (ring.IsMark)
+            {
+                GameMessages.Post($"A marked {(ring.Kind == RingKind.Quarry ? "rock" : "tree")} is always taken first. Clear it if it can wait.", MessageKind.Info);
+                return;
+            }
+
             now = WorkRules.Next(ring.Priority);
             ring.Priority = now;
-            what = ring.IsMark ? $"The marked {(ring.Kind == RingKind.Quarry ? "rock" : "tree")}" : ring.Kind == RingKind.Quarry ? "The quarry ring" : "The felling ring";
+            what = ring.Kind == RingKind.Quarry ? "The quarry ring" : "The felling ring";
         }
         else
         {
@@ -846,13 +859,13 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
             : now == WorkPriority.Low ? "It waits until the usual work is done." : "Back in the usual order."), MessageKind.Info);
     }
 
-    // The ring drawn round at (the smallest, so a mark inside a ring is found first), or null.
+    // The ring drawn round at: a ring before a mark inside it, and the smallest of the rings; a mark only when no ring is there.
     private static RingOrder RingAt(Vector3 at)
     {
         RingOrder found = null;
         foreach (RingOrder ring in GameSession.Home.Rings)
         {
-            if (ring.Contains(at) && (found == null || ring.Radius < found.Radius))
+            if (ring.Contains(at) && (found == null || (found.IsMark && !ring.IsMark) || (found.IsMark == ring.IsMark && ring.Radius < found.Radius)))
             {
                 found = ring;
             }

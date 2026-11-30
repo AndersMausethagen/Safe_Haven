@@ -263,10 +263,12 @@ public static class WorkerProduction
 
         if (!queue.IsIdle)
         {
-            if (queue.Blocked)
+            // Full of what its worker can't carry off (gear is made by whoever collects it): only the player clears it. Anything else
+            // full is on its way to the chests with the worker's next trip.
+            if (queue.Blocked && !HasWorkToTakeBack(queue))
             {
                 stall = BenchStall.Full;
-                return "output full: nobody has taken it to the chests";
+                return "output full: collect it at the station";
             }
 
             return null;

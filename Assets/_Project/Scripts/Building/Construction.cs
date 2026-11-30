@@ -607,6 +607,12 @@ public sealed class Construction : MonoBehaviour, ISaveable, ISharedState, IStat
             return;
         }
 
+        // The keeper's priority was for this scaffold (WorkRules): a later upgrade starts Normal, not silently High.
+        if (!HavenVisit.IsVisiting && building != null && GameSession.Home.ScaffoldPriority(building.Id) != WorkPriority.Normal)
+        {
+            GameSession.Home.SetScaffoldPriority(building.Id, WorkPriority.Normal);
+        }
+
         look.Celebrate();
         GameMessages.Post(first ? $"The {Definition.DisplayName} stands!" : $"The {Title} is finished!", MessageKind.Gain);
         Teach(by, first ? Definition.TeachesRecipes : Definition.UpgradeTo(Level)?.teachesRecipes);

@@ -227,13 +227,14 @@ public static class HavenPeople
         }
 
         queue.Rules.Priority = WorkRules.Next(queue.Rules.Priority);
-        return HavenDecisions.Outcome.Made(PriorityWords(queue.Rules.Priority));
+        return HavenDecisions.Outcome.Made($"{record.Resident.DisplayName}'s work: {WorkRules.NameOf(queue.Rules.Priority)} priority, " +
+                                           $"{char.ToLowerInvariant(PriorityWords(queue.Rules.Priority)[0])}{PriorityWords(queue.Rules.Priority).Substring(1)}.");
     }
 
     /// <summary>What a workplace's priority means, in a line.</summary>
     public static string PriorityWords(WorkPriority priority) => priority == WorkPriority.High
-        ? "High: its work comes before scaffolds and rings."
-        : priority == WorkPriority.Low ? "Low: scaffolds and rings come first; its work after." : "Normal: its work in the usual order.";
+        ? "Before scaffolds and rings"
+        : priority == WorkPriority.Low ? "After scaffolds and rings" : "In the usual order";
 
     /// <summary>A resident of this Haven by their id, or null (what a friend's decision names them by).</summary>
     public static ResidentRecord RecordOf(string residentId)

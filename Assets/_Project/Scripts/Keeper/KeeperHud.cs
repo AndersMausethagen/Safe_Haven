@@ -434,6 +434,17 @@ public sealed class KeeperHud : MonoBehaviour
 
         // Found, never made by looking (StationQueue's getter creates one).
         StationQueue queue = !construction.IsBuilding && building.TryGetComponent(out CraftingStation station) ? GameSession.Here.Workshops.Find(station.Id) : null;
+        // Stopped full of what only the player can collect (KeeperReadouts): before "N ready", which it also is.
+        BenchStall stall = BenchStall.None;
+        string why = queue != null ? KeeperReadouts.StationWhy(building, out stall) : null;
+        if (why != null && stall == BenchStall.Full)
+        {
+            icon = "Cross";
+            words = "Full";
+            warn = true;
+            return true;
+        }
+
         if (queue != null && queue.OutputAmount > 0)
         {
             icon = "Star";
@@ -450,11 +461,11 @@ public sealed class KeeperHud : MonoBehaviour
             return true;
         }
 
-        // Its worker is there and it can't go on (KeeperReadouts): short of an input, or its output full.
-        if (queue != null && KeeperReadouts.StationWhy(building, out BenchStall stall) != null && KeeperReadouts.IsStalled(stall))
+        // Its worker is there and it can't go on: short of an input.
+        if (why != null && stall == BenchStall.Short)
         {
             icon = "Cross";
-            words = stall == BenchStall.Full ? "Full" : "Stalled";
+            words = "Stalled";
             warn = true;
             return true;
         }

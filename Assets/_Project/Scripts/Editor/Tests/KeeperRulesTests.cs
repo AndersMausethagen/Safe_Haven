@@ -50,6 +50,7 @@ public sealed class KeeperRulesTests
     {
         (WorkOrder order, StationQueue queue, StashStorage stash, ItemDefinition input) = Bench(order0Cost() + 5);
         Assert.IsNull(WorkerProduction.WhyNot(order, queue, stash));
+        Assert.IsTrue(queue.Rules.IsPlain);
 
         queue.Rules.SetPaused(order, true);
         Assert.AreEqual("paused by you", WorkerProduction.WhyNot(order, queue, stash, out BenchStall stall));
@@ -60,10 +61,43 @@ public sealed class KeeperRulesTests
         queue.Rules.MoveKeep(order, 10);
         StringAssert.Contains(input.DisplayName, WorkerProduction.WhyNot(order, queue, stash, out stall));
         Assert.AreEqual(BenchStall.Short, stall);
-        Assert.IsEmpty(WorkerProduction.PlanFetch(JobWith(order), queue, stash, new CarryLimits(1000f, 10)), "nothing fetched past the keep-back");
 
         queue.Rules.Reset(order);
         Assert.IsTrue(queue.Rules.IsPlain);
+    }
+
+    [Test]
+    public void AWorkerFetches_NoMoreThanTheKeepBackLeaves()
+    {
+        int cost = order0Cost();
+        (WorkOrder order, StationQueue queue, StashStorage stash, ItemDefinition input) = Bench(cost * 10, target: 500);
+        JobDefinition job = JobWith(order);
+        // Keep five crafts' worth back: the order can still be worked, but a trip takes at most what lies above the keep-back.
+        queue.Rules.MoveKeep(order, cost * 5);
+        Assert.IsNull(WorkerProduction.WhyNot(order, queue, stash), "ten crafts' worth there, five kept: it works");
+        int fetched = WorkerProduction.PlanFetch(job, queue, stash, new CarryLimits(100000f, 10)).Where(a => a.Item == input).Sum(a => a.Amount);
+        Assert.Greater(fetched, 0);
+        Assert.LessOrEqual(fetched, cost * 5, "the keeper's keep-back stays in the chests");
+        Object.DestroyImmediate(job);
+    }
+
+    [Test]
+    public void AllNormal_KeepsTheOldOrder_AndAPriorityAboveWins()
+    {
+        // Before priorities: a woodcutter's bench came before rings, a helper's own work before scaffolds, a builder's scaffold before
+        // their bench. With everything Normal that holds.
+        Assert.IsTrue(WorkRules.BenchBeforeRing(WorkPriority.Normal, WorkPriority.Normal));
+        Assert.IsFalse(WorkRules.HelperBuilds(WorkPriority.Normal, WorkPriority.Normal));
+        Assert.IsTrue(WorkRules.HelperBuilds(null, WorkPriority.Normal), "nothing of their own: they help");
+        Assert.IsFalse(WorkRules.BuilderBenchFirst(WorkPriority.Normal, WorkPriority.Normal));
+
+        // One step above wins.
+        Assert.IsFalse(WorkRules.BenchBeforeRing(WorkPriority.Normal, WorkPriority.High), "a High ring before the bench");
+        Assert.IsFalse(WorkRules.BenchBeforeRing(WorkPriority.Low, WorkPriority.Normal), "a Low bench after the rings");
+        Assert.IsTrue(WorkRules.HelperBuilds(WorkPriority.Normal, WorkPriority.High), "a High scaffold draws helpers");
+        Assert.IsTrue(WorkRules.HelperBuilds(WorkPriority.Low, WorkPriority.Normal), "a Low bench lends its worker");
+        Assert.IsFalse(WorkRules.HelperBuilds(WorkPriority.Normal, WorkPriority.Low), "a Low scaffold waits for idle hands");
+        Assert.IsTrue(WorkRules.BuilderBenchFirst(WorkPriority.High, WorkPriority.Normal), "a High bench keeps its builder");
     }
 
     private static int order0Cost() => PlainRecipe().ItemCost[0].Amount;

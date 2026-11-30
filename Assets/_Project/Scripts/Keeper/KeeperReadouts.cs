@@ -69,6 +69,17 @@ public static class KeeperReadouts
     /// <summary>Stalled: their bench wants to work and can't (short of an input, its output full).</summary>
     public static bool IsStalled(BenchStall stall) => stall == BenchStall.Short || stall == BenchStall.Full;
 
+    // Who works at each queue, found once a frame however many chips and alerts ask (the review of 2026-11-30).
+    private static readonly Dictionary<StationQueue, ResidentRecord> Workers = new Dictionary<StationQueue, ResidentRecord>();
+    private static int workersFrame = -1;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetForNewPlaySession()
+    {
+        Workers.Clear();
+        workersFrame = -1;
+    }
+
     /// <summary>The worker at a station's queue, or null when nobody works there.</summary>
     public static ResidentRecord WorkerAt(StationQueue queue)
     {
@@ -77,15 +88,21 @@ public static class KeeperReadouts
             return null;
         }
 
-        foreach (ResidentRecord record in GameSession.Here.Residents)
+        if (workersFrame != Time.frameCount || !Application.isPlaying)
         {
-            if (record != null && record.Job != null && record.Job.WorkOrders.Count > 0 && WorkerProduction.QueueOf(GameSession.Here, record) == queue)
+            workersFrame = Time.frameCount;
+            Workers.Clear();
+            foreach (ResidentRecord record in GameSession.Here.Residents)
             {
-                return record;
+                StationQueue at = record != null && record.Job != null && record.Job.WorkOrders.Count > 0 ? WorkerProduction.QueueOf(GameSession.Here, record) : null;
+                if (at != null && !Workers.ContainsKey(at))
+                {
+                    Workers[at] = record;
+                }
             }
         }
 
-        return null;
+        return Workers.TryGetValue(queue, out ResidentRecord worker) ? worker : null;
     }
 
     /// <summary>Why the station on <paramref name="building"/> stands still while its worker is at it, or null.</summary>

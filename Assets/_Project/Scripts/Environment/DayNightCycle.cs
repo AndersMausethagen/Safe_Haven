@@ -173,7 +173,7 @@ public sealed class DayNightCycle : MonoBehaviour, ISaveable, ISharedState
     // passed here instead, where Seasons keeps the days (in a friend's Haven the days are theirs).
     private static void PassDawnsAway(float from, float to)
     {
-        int dawns = Mathf.FloorToInt((to - 6f) / 24f) - Mathf.FloorToInt((from - 6f) / 24f);
+        int dawns = Mathf.FloorToInt((to - HavenDawn.Hour) / 24f) - Mathf.FloorToInt((from - HavenDawn.Hour) / 24f);
         if (dawns <= 0 || HavenVisit.IsVisiting || GameSession.Here == null || FindAnyObjectByType<Seasons>() == null)
         {
             return;

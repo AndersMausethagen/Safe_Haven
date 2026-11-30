@@ -441,7 +441,11 @@ public sealed class KeeperAlerts
 
         if (low != null)
         {
-            Add("Drop", $"{low.Resident.DisplayName} in low spirits", Tone.Plain, ResidentLife.Of(low.Resident).transform.position,
+            // The reason in the row itself ("Hild low: a rival next door"), not only on hover.
+            string spirits = KeeperReadouts.SpiritsWhy(low);
+            int colon = spirits.IndexOf(": ", StringComparison.Ordinal);
+            string reason = colon > 0 ? spirits.Substring(colon + 2) : "";
+            Add("Drop", reason.Length > 0 ? $"{low.Resident.DisplayName} low: {reason}" : $"{low.Resident.DisplayName} in low spirits", Tone.Plain, ResidentLife.Of(low.Resident).transform.position,
                 $"{low.Resident.DisplayName}'s spirits", $"{KeeperReadouts.SpiritsWhy(low)}. Low spirits cost a little work and no inspired days; " +
                 "a good meal, a better home, a met wish or a friend's company lifts them.");
         }

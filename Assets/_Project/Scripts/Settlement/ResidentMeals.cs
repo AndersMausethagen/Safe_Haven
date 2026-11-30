@@ -308,6 +308,9 @@ public static class ResidentMeals
 /// <summary>A dawn in one's own Haven, at home or passed while away: the day counts, the people eat (ResidentMeals), the lands turn.</summary>
 public static class HavenDawn
 {
+    /// <summary>The hour of day a dawn passes (Seasons at home, DayNightCycle while away): the day count turns then.</summary>
+    public const float Hour = 6f;
+
     public static void Pass()
     {
         SettlementState home = GameSession.Home;
