@@ -13,8 +13,9 @@ using UnityEngine.UI;
 /// </summary>
 public sealed class KeeperCommandBar
 {
-    // Seventeen orders across a 1280-wide canvas (16:9 at its reference): 78 wide with 22 between groups ran off both edges at fifteen.
-    private const float ButtonWidth = 64f;
+    // Eighteen orders across a 1280-wide canvas (16:9 at its reference): 78 wide with 22 between groups ran off both edges at fifteen, 64
+    // wide just did at eighteen (Repair, 2026-11-30).
+    private const float ButtonWidth = 60f;
     private const float ButtonHeight = 78f;
     private const float Gap = 6f;
     private const float GroupGap = 16f;

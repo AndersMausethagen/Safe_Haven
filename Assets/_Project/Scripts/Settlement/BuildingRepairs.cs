@@ -73,146 +73,72 @@ public static class BuildingRepairs
         }
     }
 
-    /// <summary>The choice to mend everything, for a menu; null when nothing is hurt.</summary>
-    public static MenuAction MendAction(GameObject user)
+    // Nothing is mended at once any more (the user, 2026-11-30): a repair is ordered and paid (Construction.TryOrderRepair), then hammered
+    // whole over time by the player or the builders, from the building itself, the Haven window, or the Keeper's view.
+
+    /// <summary>The damaged buildings no repair is ordered for yet: the broken first, then the most hurt.</summary>
+    public static List<Construction> NeedingRepair()
     {
-        List<Damageable> damaged = Damaged();
-        if (damaged.Count == 0)
+        var waiting = new List<Construction>();
+        foreach (Damageable health in Damaged())
         {
-            return null;
-        }
-
-        Cost(damaged, MendShare, out List<ResourceAmount> resources, out List<ItemAmount> items);
-        MaterialPool pool = MaterialPool.For(user);
-        bool affordable = pool.CanAfford(resources, items, out string missing);
-        string costs = resources.Count > 0 ? AmountText.Describe(resources) + (items.Count > 0 ? ", " : "") : "";
-        string detail = $"{damaged.Count} damaged: {costs}{(items.Count > 0 ? AmountText.Describe(items) : "")}";
-        string lacking = affordable ? "" : $"   <color={UIStyle.Hex(UIStyle.Current.Danger)}>{missing}</color>";
-        // Not in the middle of a fight for the Haven (the user, 2026-11-16): every wall made whole at once mid-breach.
-        if (UnderAttack)
-        {
-            return new MenuAction("Mend the clearing", "Not while the Haven is under attack", false, () => { });
-        }
-
-        return new MenuAction("Mend the clearing", detail + lacking, affordable, () => Mend(user));
-    }
-
-    /// <summary>
-    /// Mending one building at a time, for a menu: the broken first, then the most hurt, each with what it costs and whether it can be paid.
-    /// Opened from <see cref="OneByOneAction"/>.
-    /// </summary>
-    public static MenuPage OneByOnePage(GameObject user)
-    {
-        List<Damageable> damaged = Damaged();
-        damaged.Sort((a, b) => a.IsBroken != b.IsBroken ? (a.IsBroken ? -1 : 1) : a.HealthFraction.CompareTo(b.HealthFraction));
-        var page = new MenuPage { Title = "Mend one by one", Body = damaged.Count == 0 ? "Nothing is damaged." : "Broken buildings first: they are out of use until mended." };
-        MaterialPool pool = MaterialPool.For(user);
-        foreach (Damageable health in damaged)
-        {
-            MenuAction action = MendOneAction(health, user, pool);
-            if (action != null)
+            if (health.TryGetComponent(out Construction construction) && construction.CanOrderRepair)
             {
-                page.Add(action);
+                waiting.Add(construction);
             }
         }
 
-        return page;
+        waiting.Sort((a, b) =>
+        {
+            Damageable x = a.GetComponent<Damageable>(), y = b.GetComponent<Damageable>();
+            return x.IsBroken != y.IsBroken ? (x.IsBroken ? -1 : 1) : x.HealthFraction.CompareTo(y.HealthFraction);
+        });
+        return waiting;
     }
 
-    /// <summary>The choice to mend buildings one at a time (a page of them), for a menu; null when fewer than two are hurt.</summary>
-    public static MenuAction OneByOneAction(GameObject user)
+    /// <summary>
+    /// The choice to order every repair at once (after a breach), for a menu: each paid in turn, broken first, as far as the materials go;
+    /// the builders then mend them. Null when nothing waits for one.
+    /// </summary>
+    public static MenuAction OrderAllAction(GameObject user)
     {
-        int hurt = Damaged().Count;
-        if (hurt < 2 || ActionMenuWindow.Current == null)
+        List<Construction> waiting = NeedingRepair();
+        if (waiting.Count == 0 || user == null || HavenVisit.IsVisiting)
         {
             return null;
         }
 
-        return new MenuAction("Mend one by one…", $"{hurt} damaged: choose which, as far as the materials go", !UnderAttack,
-            () => ActionMenuWindow.Current.Open(() => OneByOnePage(user), user, user.transform, 9999f)) { Icon = "Hammer" };
-    }
-
-    /// <summary>The choice to mend one building, for a menu (its own, the portal's list); null when it is whole.</summary>
-    public static MenuAction MendOneAction(Damageable health, GameObject user, MaterialPool pool = null)
-    {
-        if (health == null || !health.IsAlive || health.HealthFraction >= 0.999f || !health.TryGetComponent(out BuildingObject building)
-            || building.Definition == null || Construction.IsPlanned(building))
+        var hurt = new List<Damageable>(waiting.Count);
+        foreach (Construction construction in waiting)
         {
-            return null;
+            hurt.Add(construction.GetComponent<Damageable>());
         }
 
-        var one = new List<Damageable> { health };
-        Cost(one, MendShare, out List<ResourceAmount> resources, out List<ItemAmount> items);
-        pool ??= MaterialPool.For(user);
-        bool affordable = pool.CanAfford(resources, items, out string missing);
+        Cost(hurt, MendShare, out List<ResourceAmount> resources, out List<ItemAmount> items);
         string costs = AmountText.Describe(resources) + (resources.Count > 0 && items.Count > 0 ? ", " : "") + AmountText.Describe(items);
-        string state = health.IsBroken ? "Broken" : $"{Mathf.RoundToInt(health.HealthFraction * 100f)}%";
-        if (UnderAttack)
-        {
-            return new MenuAction($"Mend the {building.Definition.DisplayName}", "Not while the Haven is under attack", false, () => { }) { Icon = "Hammer", Status = state };
-        }
-
-        string lacking = affordable ? "" : $"   <color={UIStyle.Hex(UIStyle.Current.Danger)}>{missing}</color>";
-        return new MenuAction($"Mend the {building.Definition.DisplayName}", costs + lacking, affordable, () => MendOne(user, health))
-        {
-            Icon = "Hammer",
-            Status = state,
-        };
+        return new MenuAction($"Order {waiting.Count} repair{(waiting.Count == 1 ? "" : "s")}", $"Builders mend them over time: {costs}", true,
+            () => OrderAll(user)) { Icon = "Hammer" };
     }
 
-    private static void MendOne(GameObject user, Damageable health)
+    /// <summary>Orders every repair waiting, broken first, each paid in turn as far as the materials go.</summary>
+    public static void OrderAll(GameObject user)
     {
-        if (UnderAttack || health == null || !health.IsAlive || health.HealthFraction >= 0.999f)
+        int ordered = 0;
+        int left = 0;
+        foreach (Construction construction in NeedingRepair())
         {
-            return;
+            if (construction.TryOrderRepair(user, quiet: true))
+            {
+                ordered++;
+            }
+            else
+            {
+                left++;
+            }
         }
 
-        var one = new List<Damageable> { health };
-        Cost(one, MendShare, out List<ResourceAmount> resources, out List<ItemAmount> items);
-        if (!MaterialPool.For(user).TrySpend(resources, items))
-        {
-            return;
-        }
-
-        health.Heal(health.MaxHealth);
-        string name = health.TryGetComponent(out BuildingObject building) && building.Definition != null ? building.Definition.DisplayName : "building";
-        GameMessages.Post($"Mended the {name}.", MessageKind.Gain);
-        if (Techniques.Has(PerkTechnique.PatchUp))
-        {
-            Techniques.Used(PerkTechnique.PatchUp);
-        }
-
-        AudioManager.Play(AudioManager.Sounds?.Repaired, health.transform.position);
-    }
-
-    private static bool UnderAttack => (WardBreachDirector.Current != null && WardBreachDirector.Current.IsUnderWay)
-                                       || (CorruptionNights.Current != null && CorruptionNights.Current.IsActive);
-
-    private static void Mend(GameObject user)
-    {
-        if (UnderAttack)
-        {
-            GameMessages.Post("Not while the Haven is under attack.", MessageKind.Warning);
-            return;
-        }
-
-        List<Damageable> damaged = Damaged();
-        Cost(damaged, MendShare, out List<ResourceAmount> resources, out List<ItemAmount> items);
-        if (!MaterialPool.For(user).TrySpend(resources, items))
-        {
-            return;
-        }
-
-        foreach (Damageable health in damaged)
-        {
-            health.Heal(health.MaxHealth);
-        }
-
-        GameMessages.Post($"Mended {damaged.Count} building{(damaged.Count == 1 ? "" : "s")}.", MessageKind.Gain);
-        if (Techniques.Has(PerkTechnique.PatchUp))
-        {
-            Techniques.Used(PerkTechnique.PatchUp);
-        }
-        AudioManager.Play(AudioManager.Sounds?.Repaired, user.transform.position);
+        GameMessages.Post(ordered == 0 ? "Not enough materials for any repair."
+            : $"{ordered} repair{(ordered == 1 ? "" : "s")} ordered{(left > 0 ? $"; {left} more when there is enough" : "")}. Builders will mend them, or hold {{key:Hammer}} at one yourself.",
+            ordered == 0 ? MessageKind.Warning : MessageKind.Gain);
     }
 }

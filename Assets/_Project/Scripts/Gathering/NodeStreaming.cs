@@ -176,6 +176,30 @@ public sealed class NodeStreaming : MonoBehaviour
         return node.BreakDown(true);
     }
 
+    /// <summary>Fells a streamed tree for a resident to cut up (RingTarget.FellToWork): it comes down as a felled tree that stays, not one
+    /// only seen. False when it was down already; <paramref name="fallen"/> null when nothing could be shown falling.</summary>
+    public static bool FellToWork(Entry entry, GameObject feller, out FelledTree fallen)
+    {
+        fallen = null;
+        if (!Stands(entry))
+        {
+            return false;
+        }
+
+        GameObject copy = entry.Owner.MakeLive(entry, Time.time + WantedSeconds);
+        if (copy == null || !copy.TryGetComponent(out ResourceNode node))
+        {
+            return false;
+        }
+
+        if (copy.TryGetComponent(out ChoppableTree tree) && tree.IsStanding)
+        {
+            fallen = tree.FallToWork(feller);
+        }
+
+        return node.BreakDown(true);
+    }
+
     /// <summary>Keeps a streamed tree's live copy a few seconds more (it is being looked at). Anything else is ignored.</summary>
     public static void KeepAwake(Interactable target)
     {

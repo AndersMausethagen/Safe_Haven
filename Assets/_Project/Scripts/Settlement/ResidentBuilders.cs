@@ -161,9 +161,9 @@ public sealed class ResidentBuilders : MonoBehaviour
         float left = 0f;
         foreach (BuildingObject building in BuildingObject.Active)
         {
-            if (building.TryGetComponent(out Construction construction) && construction.IsBuilding && construction.Paid)
+            if (building.TryGetComponent(out Construction construction) && ((construction.IsBuilding && construction.Paid) || construction.IsRepairing))
             {
-                left += Mathf.Max(0f, construction.WorkNeeded - construction.Work);
+                left += construction.WorkLeft;
             }
         }
 
@@ -174,7 +174,7 @@ public sealed class ResidentBuilders : MonoBehaviour
     {
         foreach (BuildingObject building in BuildingObject.Active)
         {
-            if (building.TryGetComponent(out Construction construction) && construction.IsBuilding && construction.Paid)
+            if (building.TryGetComponent(out Construction construction) && ((construction.IsBuilding && construction.Paid) || construction.IsRepairing))
             {
                 return true;
             }
@@ -232,7 +232,7 @@ public sealed class ResidentBuilders : MonoBehaviour
         var sites = new List<Construction>();
         foreach (BuildingObject building in BuildingObject.Active)
         {
-            if (building.TryGetComponent(out Construction construction) && construction.IsBuilding && construction.Paid)
+            if (building.TryGetComponent(out Construction construction) && ((construction.IsBuilding && construction.Paid) || construction.IsRepairing))
             {
                 sites.Add(construction);
             }
@@ -249,7 +249,8 @@ public sealed class ResidentBuilders : MonoBehaviour
         var remaining = new List<float>();
         foreach (Construction site in sites)
         {
-            remaining.Add(site.WorkNeeded - site.Work);
+            // A scaffold's hammering left, or a repair's (Construction.WorkLeft).
+            remaining.Add(site.WorkLeft);
         }
 
         float[] given = Spread(seconds * HomeLifeSettings.Current.BuilderWorkPerSecond, remaining);
@@ -264,7 +265,7 @@ public sealed class ResidentBuilders : MonoBehaviour
 
             string name = sites[i].Definition.DisplayName;
             sites[i].AddWork(given[i]);
-            (sites[i].IsBuilding ? raised : finished).Add(name);
+            (sites[i].IsBuilding || sites[i].IsRepairing ? raised : finished).Add(name);
         }
 
         if (finished.Count == 0 && raised.Count == 0)

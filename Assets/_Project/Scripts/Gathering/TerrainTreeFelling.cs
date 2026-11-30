@@ -158,6 +158,39 @@ public sealed class TerrainTreeFelling : MonoBehaviour
         return true;
     }
 
+    /// <summary>
+    /// Fells a standing tree for a resident to cut up (RingTarget.FellToWork): it comes down as the player's does and lies there to be cut,
+    /// then stays down as FellByHand leaves it. False when it was down already; <paramref name="fallen"/> null when nothing could be shown.
+    /// </summary>
+    public bool FellToWork(int index, GameObject feller, out FelledTree fallen)
+    {
+        fallen = null;
+        if (!IsStanding(index))
+        {
+            return false;
+        }
+
+        Cache();
+        TreeInstance tree = terrain.terrainData.GetTreeInstance(index);
+        TreeParts parts = default;
+        bool shown = tree.heightScale > 0f && index < positions.Count;
+        if (shown)
+        {
+            GameObject prefab = PaintedColliders.Source(terrain.terrainData.treePrototypes[tree.prototypeIndex].prefab);
+            parts = TreeParts.Of(prefab, positions[index], Quaternion.Euler(0f, tree.rotation * Mathf.Rad2Deg, 0f),
+                new Vector3(tree.widthScale, tree.heightScale, tree.widthScale));
+            parts.RegrowSeconds = KeepsFelled ? -1f : 0f;
+        }
+
+        Fell(index);
+        if (shown)
+        {
+            fallen = FelledTree.Spawn(parts, TreeChoppingSettings.Current.SizeOf(parts.Height), feller, new List<ItemAmount>());
+        }
+
+        return true;
+    }
+
     /// <summary>This terrain's felling, added if it isn't there yet.</summary>
     public static TerrainTreeFelling On(Terrain terrain)
     {

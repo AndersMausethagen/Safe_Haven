@@ -143,6 +143,17 @@ public readonly struct RingTarget
 
     /// <summary>Fells the tree (painted or placed); <paramref name="quietly"/>, with no fall to be seen. False when it was already down.</summary>
     public bool Fell(bool quietly) => Grove != null ? NodeStreaming.FellByHand(Grove, quietly) : Felling != null && Felling.FellByHand(Index);
+
+    /// <summary>
+    /// Fells the tree for <paramref name="feller"/> to cut up, as the player's falls (the user, 2026-11-30: "after the tree fell down, it
+    /// just disappeared ... The NPC and the player should then need to chop up the tree"): <paramref name="fallen"/> is the tree lying there,
+    /// or null when none can be shown (it is down all the same). False when it was already down.
+    /// </summary>
+    public bool FellToWork(GameObject feller, out FelledTree fallen)
+    {
+        fallen = null;
+        return Grove != null ? NodeStreaming.FellToWork(Grove, feller, out fallen) : Felling != null && Felling.FellToWork(Index, feller, out fallen);
+    }
 }
 
 /// <summary>
@@ -300,6 +311,38 @@ public static class RingWork
         // The Haven's trees: never a raid wood, though the player is on a raid while the ring is felled.
         ChoppableTree.Roll(rules.AllLogs(settings.FellerAxeTier, size), settings.FellerAxeTier, size, random, logs, rules.HomeMaxWoodTier);
         return logs;
+    }
+
+    /// <summary>
+    /// What one step of cutting up a felled tree hands the resident at it (its limbing, a section: FelledLog.WorkStep): an even share of
+    /// the logs still owed over the <paramref name="stepsLeft"/> steps left, the last step all the rest, taken out of <paramref name="left"/>.
+    /// The tree gives what Logs said, spread over the work, however many steps the player took meanwhile. Pure.
+    /// </summary>
+    public static List<ItemAmount> ShareOf(List<ItemAmount> left, int stepsLeft)
+    {
+        var share = new List<ItemAmount>();
+        int total = 0;
+        foreach (ItemAmount one in left)
+        {
+            total += Mathf.Max(0, one.Amount);
+        }
+
+        int take = stepsLeft <= 1 ? total : Mathf.CeilToInt(total / (float)stepsLeft);
+        for (int i = 0; i < left.Count && take > 0; i++)
+        {
+            int given = Mathf.Min(take, left[i].Amount);
+            if (given <= 0)
+            {
+                continue;
+            }
+
+            share.Add(new ItemAmount(left[i].Item, given));
+            left[i] = new ItemAmount(left[i].Item, left[i].Amount - given);
+            take -= given;
+        }
+
+        left.RemoveAll(one => one.Amount <= 0);
+        return share;
     }
 
     /// <summary>

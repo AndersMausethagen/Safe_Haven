@@ -655,6 +655,10 @@ public sealed class HorseMotion : MonoBehaviour
         {
             UpdateJump();
         }
+        else if (crossing)
+        {
+            UpdateCrossing();
+        }
         else if (swimming)
         {
             UpdateSwimming();
@@ -774,7 +778,146 @@ public sealed class HorseMotion : MonoBehaviour
             return;
         }
 
-        agent.Move(Velocity * Time.deltaTime);
+        // The NavMesh ends here but nothing stands in the way (a felled tree's hole in the Haven's baked NavMesh, a gap between trunks
+        // the bake closed): it goes on by its own body, as its rider would on foot (the user, 2026-11-30: "This only applies to the
+        // horse. If i get off the horse, the player can walk there just fine").
+        Vector3 step = Velocity * Time.deltaTime;
+        if (NavMesh.Raycast(agent.nextPosition, agent.nextPosition + step + forward * CrossLook, out NavMeshHit _, agent.areaMask)
+            && CanCrossTo(transform.position, forward, step.magnitude + CrossLook))
+        {
+            agent.enabled = false;
+            crossing = true;
+            crossedMetres = 0f;
+            Cross(step);
+            return;
+        }
+
+        agent.Move(step);
+    }
+
+    // ----- Crossing off the NavMesh where the way is clear -----
+
+    private const float CrossLook = 0.35f;
+    private const float CrossRadius = 0.45f;
+    private const float CrossStepUp = 0.55f;
+    private const float CrossSlope = 0.7f;
+    private static readonly RaycastHit[] CrossHits = new RaycastHit[16];
+    private bool crossing;
+    private float crossedMetres;
+
+    // A frame off the NavMesh, ridden: moved by hand and set on the ground, until it stands over the NavMesh again ahead of where it left.
+    private void UpdateCrossing()
+    {
+        if (mode != Idle.Ridden)
+        {
+            EndCrossing();
+            return;
+        }
+
+        HorseDefinition kind = horse.Definition;
+        Vector3 wish = rideDirection;
+        float wanted = wish.magnitude;
+        Vector3 forward = Steer(wish, kind.TurnSpeed);
+        float speed = (rideGait < 0 ? kind.WalkSpeed * 1.4f : rideGait == 2 ? kind.CanterSpeed : kind.TrotSpeed) * horse.SpeedScale;
+        float alignment = wanted > 0.1f ? Mathf.Clamp01(Vector3.Dot(forward, wish.normalized) * 1.3f) : 0f;
+        pace = Mathf.MoveTowards(pace, speed * wanted * alignment, 10f * Time.deltaTime);
+        Velocity = forward * pace;
+        if (Velocity.sqrMagnitude < 0.0001f)
+        {
+            return;
+        }
+
+        Cross(Velocity * Time.deltaTime);
+    }
+
+    private void Cross(Vector3 step)
+    {
+        Vector3 at = transform.position;
+        float length = step.magnitude;
+        Vector3 forward = length > 0.0001f ? step / length : transform.forward;
+        if (!CanCrossTo(at, forward, length) || !GroundAt(at + step, at.y, out float ground))
+        {
+            Velocity = Vector3.zero;
+            pace = 0f;
+            return;
+        }
+
+        Vector3 next = at + step;
+        next.y = ground;
+        transform.position = next;
+        crossedMetres += length;
+        // Back over the NavMesh, on the far side: it walks on it again.
+        if (crossedMetres > 0.4f && NavMesh.SamplePosition(next, out NavMeshHit hit, 0.3f, NavMesh.AllAreas)
+            && Vector3.Dot(hit.position - at, forward) > -0.05f)
+        {
+            crossing = false;
+            agent.enabled = true;
+            agent.Warp(hit.position);
+        }
+    }
+
+    // Off the NavMesh another way (dismounted, the scene closing, a jump): back on it at the nearest point.
+    private void EndCrossing()
+    {
+        if (!crossing)
+        {
+            return;
+        }
+
+        crossing = false;
+        agent.enabled = true;
+        if (NavMesh.SamplePosition(transform.position, out NavMeshHit hit, 6f, NavMesh.AllAreas))
+        {
+            agent.Warp(hit.position);
+        }
+    }
+
+    // Nothing solid in the horse's way for <paramref name="distance"/> along <paramref name="forward"/> (its body from knee to withers, its
+    // rider and itself left out), and ground under where it would stand that it can walk on.
+    private bool CanCrossTo(Vector3 at, Vector3 forward, float distance)
+    {
+        Vector3 chest = at + forward * 0.8f;
+        Vector3 low = chest + Vector3.up * (CrossStepUp + CrossRadius);
+        Vector3 high = chest + Vector3.up * 1.5f;
+        int count = Physics.CapsuleCastNonAlloc(low, high, CrossRadius, forward, CrossHits, distance, ~0, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < count; i++)
+        {
+            Collider hit = CrossHits[i].collider;
+            if (hit == null || hit.transform.IsChildOf(transform) || (horse.Rider != null && hit.transform.IsChildOf(horse.Rider.transform)))
+            {
+                continue;
+            }
+
+            return false;
+        }
+
+        return GroundAt(chest + forward * distance, at.y, out _);
+    }
+
+    // The ground at <paramref name="point"/>: no higher than a step above <paramref name="fromY"/>, no steeper than a horse climbs.
+    private bool GroundAt(Vector3 point, float fromY, out float ground)
+    {
+        ground = fromY;
+        int count = Physics.RaycastNonAlloc(new Vector3(point.x, fromY + 2f, point.z), Vector3.down, CrossHits, 4f, ~0, QueryTriggerInteraction.Ignore);
+        float best = float.MaxValue;
+        Vector3 normal = Vector3.up;
+        for (int i = 0; i < count; i++)
+        {
+            RaycastHit hit = CrossHits[i];
+            if (hit.collider == null || hit.transform.IsChildOf(transform) || (horse.Rider != null && hit.transform.IsChildOf(horse.Rider.transform)))
+            {
+                continue;
+            }
+
+            if (hit.distance < best)
+            {
+                best = hit.distance;
+                ground = hit.point.y;
+                normal = hit.normal;
+            }
+        }
+
+        return best < float.MaxValue && ground - fromY <= CrossStepUp && fromY - ground <= 1.2f && normal.y >= CrossSlope;
     }
 
     // ----- What frightens it, and a kick on command -----

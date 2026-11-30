@@ -108,18 +108,7 @@ public sealed class HomePortalMenu
             page.Add(new MenuAction("Begin the defense", why, !HavenVisit.IsVisiting && !corrupted, breach.Begin, closesMenu: true) { Icon = "Sword", Status = "Now" });
         }
 
-        MenuAction mend = BuildingRepairs.MendAction(user);
-        if (mend != null)
-        {
-            page.Add(mend);
-        }
-
-        MenuAction oneByOne = BuildingRepairs.OneByOneAction(user);
-        if (oneByOne != null)
-        {
-            page.Add(oneByOne);
-        }
-
+        // Repairs aren't ordered here (the user, 2026-11-30): at each building, in the Haven window or from the Keeper's view.
         MenuAction brace = WallBracing.BraceAction(user);
         if (brace != null)
         {

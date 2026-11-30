@@ -145,8 +145,8 @@ public sealed class Construction : MonoBehaviour, ISaveable, ISharedState, IStat
 
     bool ISharedState.IsShared => true;
 
-    int ISharedState.SharedMark => unchecked(((((Level * 31 + Target) * 31 + Mathf.FloorToInt(Work)) * 2 + (Paid ? 1 : 0)) * 37 + ModuleMark()) * 41
-        + (fitting != null ? fitting.Id.GetHashCode() : 0));
+    int ISharedState.SharedMark => unchecked((((((Level * 31 + Target) * 31 + Mathf.FloorToInt(Work)) * 2 + (Paid ? 1 : 0)) * 37 + ModuleMark()) * 41
+        + (fitting != null ? fitting.Id.GetHashCode() : 0)) * 2 + (RepairOrdered ? 1 : 0));
 
     private int ModuleMark()
     {
@@ -303,6 +303,144 @@ public sealed class Construction : MonoBehaviour, ISaveable, ISharedState, IStat
         }
     }
 
+    // ----- Repair (the user, 2026-11-30: "walking up to it, interacting with it and choose Repair ... not an instant action, but takes
+    // time based on how damaged it is"; ordered from its menu, the Haven window or the Keeper's view, worked by the player or builders) -----
+
+    /// <summary>A repair paid for and waiting for hands (saved): its scaffold stands, builders and the player hammer it whole.</summary>
+    public bool RepairOrdered { get; private set; }
+
+    private bool Hurt => health != null && health.IsAlive && health.HealthFraction < 0.999f;
+
+    /// <summary>True while an ordered repair still has work: hammering it mends it.</summary>
+    public bool IsRepairing => RepairOrdered && IsStanding && !IsBuilding && !IsFitting && !IsPlan && Hurt;
+
+    /// <summary>True when it could be repaired: standing, damaged, nothing else under way and no repair ordered yet.</summary>
+    public bool CanOrderRepair => !RepairOrdered && IsStanding && !IsBuilding && !IsFitting && !IsPlan && Hurt;
+
+    // Broken with nothing ordered: its colliders are down, so its scaffold's box is what the player reaches to repair it (paid as the
+    // hammering starts, as a ruin is).
+    private bool OffersRepair => CanOrderRepair && health.IsBroken;
+
+    private float FullRepairWork => ConstructionSettings.Current.FullRepairWork(Definition);
+
+    /// <summary>What repairing it costs now (BuildingRepairs: a share of its building cost, by how much is missing).</summary>
+    public void RepairCost(out List<ResourceAmount> resources, out List<ItemAmount> items) =>
+        BuildingRepairs.Cost(new[] { health }, BuildingRepairs.CurrentShare, out resources, out items);
+
+    /// <summary>
+    /// Pays for the repair from <paramref name="payer"/>'s materials and puts its scaffold up for the player and the builders. False (with a
+    /// message) when it can't. Nothing is mended at once: the hammering mends it.
+    /// </summary>
+    public bool TryOrderRepair(GameObject payer, bool quiet = false)
+    {
+        if (HavenVisit.BuildingNeedsAsking())
+        {
+            return false;
+        }
+
+        if (!CanOrderRepair)
+        {
+            if (!quiet)
+            {
+                GameMessages.Post(RepairOrdered ? $"The {Definition.DisplayName}'s repair is already ordered." : $"The {Definition.DisplayName} needs no repair now.", MessageKind.Warning);
+            }
+
+            return false;
+        }
+
+        RepairCost(out List<ResourceAmount> resources, out List<ItemAmount> items);
+        MaterialPool pool = MaterialPool.For(payer);
+        if (!pool.TrySpend(resources, items))
+        {
+            if (!quiet)
+            {
+                pool.CanAfford(resources, items, out string missing);
+                GameMessages.Post($"Not enough to repair the {Definition.DisplayName}: {missing}", MessageKind.Warning);
+            }
+
+            return false;
+        }
+
+        RepairOrdered = true;
+        // Patch Up made it cheaper (BuildingRepairs.CurrentShare): counted as used.
+        if (Techniques.Has(PerkTechnique.PatchUp))
+        {
+            Techniques.Used(PerkTechnique.PatchUp);
+        }
+
+        Refresh();
+        if (!quiet)
+        {
+            GameMessages.Post($"Repair ordered: builders will mend the {Definition.DisplayName}, or hold {{key:Hammer}} at it yourself.");
+        }
+
+        return true;
+    }
+
+    /// <summary>The choice to repair it, for a menu (its own, the Haven window's, the Keeper's view); null when it needs none.</summary>
+    public MenuAction RepairAction(GameObject user)
+    {
+        if (!CanOrderRepair || user == null)
+        {
+            return null;
+        }
+
+        RepairCost(out List<ResourceAmount> resources, out List<ItemAmount> items);
+        bool affordable = MaterialPool.For(user).CanAfford(resources, items, out string missing);
+        string costs = AmountText.Describe(resources) + (resources.Count > 0 && items.Count > 0 ? ", " : "") + AmountText.Describe(items);
+        string state = health.IsBroken ? "Broken" : $"{Mathf.RoundToInt(health.HealthFraction * 100f)}%";
+        string lacking = affordable ? "" : $"   <color={UIStyle.Hex(UIStyle.Current.Danger)}>{missing}</color>";
+        return new MenuAction($"Repair the {Definition.DisplayName}", (costs.Length > 0 ? costs : "Free") + lacking, affordable && !HavenVisit.IsVisiting,
+            () => TryOrderRepair(user))
+        {
+            Icon = "Hammer",
+            Status = state,
+        };
+    }
+
+    // Hammering that mends: <paramref name="seconds"/> of work heal its share of the whole repair; whole again, the repair is done, unless
+    // the player is hammering it (their bar runs out the next frame and finishes it: OnSiteCompleted, as a scaffold's last blow is theirs).
+    private float Mend(float seconds)
+    {
+        float left = (1f - health.HealthFraction) * FullRepairWork;
+        float used = Mathf.Min(seconds, left);
+        if (used > 0f)
+        {
+            health.Heal(used / FullRepairWork * health.MaxHealth);
+        }
+
+        bool playerHammers = siteInteractable != null && siteInteractable.IsInUse && Player.IsPlayer(siteInteractable.Interactor);
+        if (left - used <= 0.01f && !playerHammers)
+        {
+            FinishRepair();
+        }
+
+        return used;
+    }
+
+    private void FinishRepair()
+    {
+        if (health != null && health.IsAlive && health.HealthFraction < 1f)
+        {
+            health.SetHealthFraction(1f);
+        }
+
+        RepairOrdered = false;
+        Refresh();
+        if (!Application.isPlaying)
+        {
+            return;
+        }
+
+        look.Celebrate();
+        GameMessages.Post($"The {Definition.DisplayName} is mended.", MessageKind.Gain);
+        AudioSettingsDefinition sounds = AudioManager.Sounds;
+        if (sounds != null)
+        {
+            AudioManager.Play(sounds.Repaired, transform.position);
+        }
+    }
+
     /// <summary>The cost of the work waiting to be paid: the next level's, or the building's own for a ruin.</summary>
     public void Cost(out IReadOnlyList<ResourceAmount> resources, out IReadOnlyList<ItemAmount> items)
     {
@@ -322,11 +460,11 @@ public sealed class Construction : MonoBehaviour, ISaveable, ISharedState, IStat
     /// <summary>A station's window is where the player sees what a higher tier would make, so the way up starts there too.</summary>
     public void AddActions(MenuPage page, GameObject user)
     {
-        // Hurt: mended here, on its own (BuildingRepairs), as well as with the rest of the clearing at the portal.
-        MenuAction mend = health != null ? BuildingRepairs.MendOneAction(health, user) : null;
-        if (mend != null)
+        // Hurt: a repair ordered here, then hammered whole by the player or the builders.
+        MenuAction repair = RepairAction(user);
+        if (repair != null)
         {
-            page.Add(mend);
+            page.Add(repair);
         }
 
         bool modules = IsStanding && !IsBuilding && BuildingModules.TakesModules(Definition);
@@ -382,7 +520,7 @@ public sealed class Construction : MonoBehaviour, ISaveable, ISharedState, IStat
     public bool CanWork(GameObject user, out string reason)
     {
         reason = null;
-        if (!IsBuilding && !IsFitting)
+        if (!IsBuilding && !IsFitting && !IsRepairing && !OffersRepair)
         {
             reason = "Nothing to build here.";
             return false;
@@ -394,6 +532,19 @@ public sealed class Construction : MonoBehaviour, ISaveable, ISharedState, IStat
         {
             reason = HavenVisit.Refusal;
             return false;
+        }
+
+        // Broken with nothing ordered: the repair is paid as the hammering starts (OnSiteStarted).
+        if (OffersRepair)
+        {
+            RepairCost(out List<ResourceAmount> owedResources, out List<ItemAmount> owedItems);
+            if (!MaterialPool.For(user).CanAfford(owedResources, owedItems, out string lacking))
+            {
+                reason = $"Repairing it takes {AmountText.Describe(owedItems)}{(owedResources.Count > 0 ? ", " + AmountText.Describe(owedResources) : "")}. Missing {lacking}";
+                return false;
+            }
+
+            return true;
         }
 
         if (Paid)
@@ -469,6 +620,29 @@ public sealed class Construction : MonoBehaviour, ISaveable, ISharedState, IStat
             return;
         }
 
+        // Mending: the hammering heals it (Mend), and its bar is how whole it is.
+        if (IsRepairing)
+        {
+            if (!HavenVisit.IsVisiting)
+            {
+                Mend(Time.deltaTime * workSpeed);
+            }
+
+            siteInteractable.Duration = siteInteractable.Elapsed + Mathf.Max(0f, WorkLeft) / workSpeed;
+            if (Time.time >= nextBlow)
+            {
+                nextBlow = Time.time + ConstructionSettings.Current.BlowInterval;
+                look.HammerBlow();
+            }
+
+            return;
+        }
+
+        if (!IsBuilding && !IsFitting)
+        {
+            return;
+        }
+
         Work = Mathf.Min(WorkNeeded, Work + Time.deltaTime * workSpeed);
         // Builders hammering beside the player (ResidentLife: the Carpenter and Mason at home) add their own work (AddWork): the
         // player's bar is what is left at their own pace, so it shortens as the others help, as work adds up in Palworld.
@@ -485,6 +659,24 @@ public sealed class Construction : MonoBehaviour, ISaveable, ISharedState, IStat
 
     private void OnSiteStarted()
     {
+        // Broken with nothing ordered: walking up and holding the key orders the repair, paid now.
+        if (OffersRepair && !TryOrderRepair(siteInteractable.Interactor, quiet: true))
+        {
+            siteInteractable.Complete();
+            return;
+        }
+
+        if (IsRepairing)
+        {
+            workSpeed = siteInteractable.Interactor != null && siteInteractable.Interactor.TryGetComponent(out Combatant mender)
+                ? Mathf.Max(0.25f, 1f + mender.Stats.Get(StatType.BuildSpeed))
+                : 1f;
+            siteInteractable.Duration = Mathf.Max(0.1f, WorkLeft / workSpeed);
+            siteInteractable.ShownProgress = () => health != null ? health.HealthFraction : 1f;
+            nextBlow = Time.time + 0.15f;
+            return;
+        }
+
         if (!Paid)
         {
             Cost(out IReadOnlyList<ResourceAmount> resources, out IReadOnlyList<ItemAmount> items);
@@ -526,7 +718,18 @@ public sealed class Construction : MonoBehaviour, ISaveable, ISharedState, IStat
     // frame end the hammering with nothing standing.
     private void OnSiteCompleted()
     {
-        if (!Paid)
+        // A repair ends when it is whole (Mend); a bar run out a frame early finishes what little is left.
+        if (RepairOrdered && !IsBuilding && !IsFitting)
+        {
+            if (!HavenVisit.IsVisiting)
+            {
+                FinishRepair();
+            }
+
+            return;
+        }
+
+        if (!Paid || (!IsBuilding && !IsFitting))
         {
             return;
         }
@@ -540,6 +743,19 @@ public sealed class Construction : MonoBehaviour, ISaveable, ISharedState, IStat
     /// </summary>
     public float AddWork(float seconds)
     {
+        // An ordered repair: their hammering mends it.
+        if (IsRepairing && seconds > 0f)
+        {
+            float mended = Mend(seconds);
+            if (Application.isPlaying && Time.time >= nextBlow)
+            {
+                nextBlow = Time.time + ConstructionSettings.Current.BlowInterval;
+                look.HammerBlow();
+            }
+
+            return mended;
+        }
+
         if ((!IsBuilding && !IsFitting) || !Paid || seconds <= 0f)
         {
             return 0f;
@@ -578,7 +794,8 @@ public sealed class Construction : MonoBehaviour, ISaveable, ISharedState, IStat
     }
 
     /// <summary>Seconds of hammering still needed to finish what is under way (0 when nothing is).</summary>
-    public float WorkLeft => IsBuilding || IsFitting ? Mathf.Max(0f, WorkNeeded - Work) : 0f;
+    public float WorkLeft => IsBuilding || IsFitting ? Mathf.Max(0f, WorkNeeded - Work)
+        : IsRepairing ? Mathf.Max(0f, (1f - health.HealthFraction) * FullRepairWork) : 0f;
 
     /// <summary>True while Finished is raised for work others did (ResidentBuilders): it trains nobody's Construction, as
     /// workers' orders train nobody's crafts. The player got full Construction practice for buildings finished while away.</summary>
@@ -728,6 +945,19 @@ public sealed class Construction : MonoBehaviour, ISaveable, ISharedState, IStat
 
             Refresh();
         }
+
+        // Made whole some other way (a plan paid, a cheat): the order is spent, or a later hurt would be mended unpaid. The player's own
+        // hammering ends it with their last blow (OnSiteCompleted).
+        if (RepairOrdered && health.HealthFraction >= 0.999f && (siteInteractable == null || !siteInteractable.IsInUse))
+        {
+            RepairOrdered = false;
+            Refresh();
+        }
+        // Its scaffold's box comes and goes with the work there is (a repair's health put back by a load after its order, a break).
+        else if (siteInteractable != null && siteInteractable.gameObject.activeSelf != (IsBuilding || IsFitting || IsRepairing || OffersRepair))
+        {
+            Refresh();
+        }
     }
 
     private void Refresh()
@@ -738,11 +968,12 @@ public sealed class Construction : MonoBehaviour, ISaveable, ISharedState, IStat
         }
 
         bool rising = IsBuilding && Level == 0;
-        look.ShowScaffold(IsBuilding || IsFitting);
+        // An ordered repair stands in scaffolding too, so it is seen from afar as work waiting.
+        look.ShowScaffold(IsBuilding || IsFitting || IsRepairing);
 
         if (siteInteractable != null)
         {
-            siteInteractable.gameObject.SetActive(IsBuilding || IsFitting);
+            siteInteractable.gameObject.SetActive(IsBuilding || IsFitting || IsRepairing || OffersRepair);
         }
 
         foreach (Interactable own in GetComponents<Interactable>())
@@ -844,12 +1075,18 @@ public sealed class Construction : MonoBehaviour, ISaveable, ISharedState, IStat
     // ----- Saving -----
 
     // "Level,Target,Work,Paid" and, with modules fitted, ",<their ids joined by |>", and with one being fitted, ",<its id>" after that (the
-    // fitted part may be empty): a building without modules saves as it always did.
+    // fitted part may be empty), and with a repair ordered, ",r" after that (both parts before it may be empty): a building without modules
+    // or a repair saves as it always did.
     public string CaptureState()
     {
         // Paid: 1, a plan waiting for its materials: 2 (older saves read either as before).
         string state = string.Join(",", Level, Target, Work.ToString(System.Globalization.CultureInfo.InvariantCulture), Paid ? 1 : IsPlan ? 2 : 0);
         string ids = string.Join("|", fitted.ConvertAll(module => module != null ? module.Id : ""));
+        if (RepairOrdered)
+        {
+            return state + "," + ids + "," + (fitting != null ? fitting.Id : "") + ",r";
+        }
+
         return fitting != null ? state + "," + ids + "," + fitting.Id : fitted.Count == 0 ? state : state + "," + ids;
     }
 
@@ -866,6 +1103,7 @@ public sealed class Construction : MonoBehaviour, ISaveable, ISharedState, IStat
         Work = float.Parse(parts[2], System.Globalization.CultureInfo.InvariantCulture);
         Paid = parts[3] == "1";
         IsPlan = parts[3] == "2";
+        RepairOrdered = parts.Length >= 7 && parts[6] == "r";
         fitted.Clear();
         fitting = parts.Length >= 6 && !string.IsNullOrEmpty(parts[5]) && ContentDatabase.Current != null ? ContentDatabase.Current.FindModule(parts[5]) : null;
         if (parts.Length >= 5 && !string.IsNullOrEmpty(parts[4]))

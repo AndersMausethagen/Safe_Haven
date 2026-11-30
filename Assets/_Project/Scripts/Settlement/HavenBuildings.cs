@@ -92,12 +92,16 @@ public static class HavenBuildings
         }
 
         int hurt = BuildingRepairs.Damaged().Count(health => health.TryGetComponent(out BuildingObject one) && one.Definition == building);
+        // Repairs: ordered here, mended over time (Construction's repair).
+        List<Construction> toRepair = placed.Select(one => one.TryGetComponent(out Construction c) ? c : null).Where(c => c != null && c.CanOrderRepair).ToList();
+        int mending = placed.Count(one => one.TryGetComponent(out Construction c) && c.IsRepairing);
         string doing = WhatItIsDoing(placed);
         var notes = new List<string>();
         if (ruins > 0) notes.Add(ruins == 1 && placed.Count == 1 ? "In ruins" : $"{ruins} in ruins");
         if (scaffolds > 0) notes.Add(scaffolds == 1 && placed.Count == 1 ? "Being built" : $"{scaffolds} being built");
         if (plans > 0) notes.Add(plans == 1 && placed.Count == 1 ? "Planned" : $"{plans} planned");
-        if (hurt > 0) notes.Add(hurt == 1 && placed.Count == 1 ? "Damaged" : $"{hurt} damaged");
+        if (mending > 0) notes.Add(mending == 1 && placed.Count == 1 ? "Being repaired" : $"{mending} being repaired");
+        if (hurt - mending > 0) notes.Add(hurt - mending == 1 && placed.Count == 1 ? "Damaged" : $"{hurt - mending} damaged");
         if (doing != null) notes.Add(doing);
         string level = building.MaxLevel > 1 && up > 0 ? $"Level {highest} of {building.MaxLevel}" : up > 0 ? "Built" : "";
         string line = string.Join(", ", new[] { level }.Concat(notes).Where(part => part.Length > 0));
@@ -131,6 +135,18 @@ public static class HavenBuildings
         }
 
         GameObject player = crafting != null ? crafting.gameObject : null;
+        if (toRepair.Count > 0 && player != null)
+        {
+            var hurtOnes = toRepair.Select(c => c.GetComponent<Damageable>()).ToList();
+            BuildingRepairs.Cost(hurtOnes, BuildingRepairs.CurrentShare, out List<ResourceAmount> owedResources, out List<ItemAmount> owedItems);
+            bool affordable = pool == null || pool.CanAfford(owedResources, owedItems);
+            entry.Details.Insert(0, new HavenDetail(toRepair.Count == 1 ? "Repair" : $"Repair {toRepair.Count}",
+                "Builders mend it over time once it is ordered, or hold the hammer key at it yourself.", Costs(owedResources, owedItems, pool)));
+            List<Construction> chosen = toRepair;
+            entry.Actions.Add(new HavenAction(!affordable ? "Not enough to repair" : toRepair.Count == 1 ? "Repair" : $"Repair {toRepair.Count}",
+                () => OrderRepairs(chosen, player), affordable && !HavenVisit.IsVisiting, closesWindow: false));
+        }
+
         if (next != null && player != null)
         {
             Construction chosen = next;
@@ -148,10 +164,25 @@ public static class HavenBuildings
             AddBuildAction(entry, building, pool, builder, "Build another");
         }
 
-        // A scaffold or ruin first: that is where the player is wanted.
-        BuildingObject target = placed.FirstOrDefault(one => one.TryGetComponent(out Construction construction) && construction.IsBuilding) ?? placed[0];
+        // A scaffold, a ruin or a repair first: that is where the player is wanted.
+        BuildingObject target = placed.FirstOrDefault(one => one.TryGetComponent(out Construction construction) && (construction.IsBuilding || construction.IsRepairing || construction.CanOrderRepair)) ?? placed[0];
         HavenTravel.AddGoTo(entry, target.transform);
         return entry;
+    }
+
+    // Orders the repairs of several of a kind, each paid in turn as far as the materials go.
+    private static void OrderRepairs(List<Construction> buildings, GameObject player)
+    {
+        if (buildings.Count == 1)
+        {
+            buildings[0].TryOrderRepair(player);
+            return;
+        }
+
+        int ordered = buildings.Count(construction => construction != null && construction.TryOrderRepair(player, quiet: true));
+        GameMessages.Post(ordered == 0 ? "Not enough materials for any of the repairs."
+            : $"{ordered} repair{(ordered == 1 ? "" : "s")} ordered. Builders will mend them, or hold {{key:Hammer}} at one yourself.",
+            ordered == 0 ? MessageKind.Warning : MessageKind.Gain);
     }
 
     private static HavenEntry ReadyEntry(BuildingDefinition building, MaterialPool pool, BuildPlacer builder)

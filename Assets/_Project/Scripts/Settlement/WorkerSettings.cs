@@ -82,6 +82,31 @@ public sealed class WorkerSettings : GameSettings<WorkerSettings>
     [SerializeField, Range(0f, 1f)] private float awayFellingShare = 0.4f;
     [Tooltip("What a woodcutter holds while felling (shown in hand; any axe).")]
     [SerializeField] private ItemDefinition fellingTool;
+    [Tooltip("What anyone at a tree does (felling it, then cutting it up), whatever their job: an axe's swing at the trunk. The user, " +
+             "2026-11-30: a resident sent to fell played their own job's hammering. Empty: their job's gesture.")]
+    [SerializeField] private EmoteDefinition fellingGesture;
+    [Tooltip("What anyone breaking a rock does, whatever their job: a pick's swing at the ground. Empty: their job's gesture.")]
+    [SerializeField] private EmoteDefinition quarryGesture;
+    [Tooltip("The axe biting, heard in time with Felling Gesture's swing instead of the job's own work sound. Empty: the job's sound.")]
+    [SerializeField] private SoundDefinition fellingSound;
+    [Tooltip("The pick striking, heard in time with Quarry Gesture's swing. Empty: the job's sound.")]
+    [SerializeField] private SoundDefinition quarrySound;
+    [Tooltip("Seconds between one blow's sound and the next at a tree or rock (one swing of the gesture).")]
+    [SerializeField, Min(0.2f)] private float blowSeconds = 1f;
+
+    public SoundDefinition FellingSound => fellingSound;
+    public SoundDefinition QuarrySound => quarrySound;
+    public float BlowSeconds => blowSeconds;
+
+    [Tooltip("Seconds of chopping for each step of cutting up a felled tree (its limbs, then each section), as the player works it.")]
+    [SerializeField, Min(0.5f)] private float sectionSeconds = 5f;
+
+    /// <summary>What anyone at a tree does, or null for their job's own gesture.</summary>
+    public EmoteDefinition FellingGesture => fellingGesture;
+    /// <summary>What anyone breaking a rock does, or null for their job's own gesture.</summary>
+    public EmoteDefinition QuarryGesture => quarryGesture;
+    /// <summary>Seconds of chopping for each step of cutting up a felled tree.</summary>
+    public float SectionSeconds => sectionSeconds;
 
     [Header("Quarry rings")]
     [Tooltip("Jobs whose holders break the stone in the quarry rings drawn in the Keeper's view (the Mason's).")]

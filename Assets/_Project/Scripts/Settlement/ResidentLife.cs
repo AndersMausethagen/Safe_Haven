@@ -90,6 +90,8 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
         /// <summary>In free time, to a station nobody works whose finished work waits (Haul), then on to the chests with it.</summary>
         ToOutput,
         OutputToChest,
+        /// <summary>Logs or stone they still carry from a ring when their plan changed, to the nearest chest before anything else.</summary>
+        LoadToChest,
     }
 
     // The station whose output is being carried to the chests in free time (Trip.ToOutput, OutputToChest), and when to look again.
@@ -126,6 +128,13 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
     private float hammeredSince;
     private bool logsToChest;
     private float carriedWeight;
+    // A tree they felled, lying there to be cut up as the player cuts one (FelledLog: its limbs, then each section), and the logs it still
+    // owes them, a share with each step (RingWork.ShareOf). Not saved: what is still owed goes to the chests if the work is given up.
+    private bool isBucking;
+    private FelledLog buckingLog;
+    private Vector3 buckWalkedTo = new Vector3(float.NaN, 0f, 0f);
+    private readonly List<ItemAmount> buckOwed = new List<ItemAmount>();
+    private float buckLeft;
     // When a guard with no post free may look again (KeepsGuard).
     private float nextGuardLook;
     // A Farmer on the way back from the water (Fields), and when they may look for water again after finding none in reach.
@@ -1100,6 +1109,35 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
         }
     }
 
+    // At a tree or rock (a ring, a mark, an order) anyone swings an axe or a pick, whatever their job (the user, 2026-11-30: "Sending an
+    // NPC to cut down a tree, makes the npc just do the hammer animation"): the felling job is the Carpenter's, whose own is the hammer.
+    private EmoteDefinition WorkGestureNow(JobDefinition job)
+    {
+        if (building == null && fellingRing != null && (ringAt.IsSet || isBucking))
+        {
+            WorkerSettings settings = WorkerSettings.Current;
+            EmoteDefinition swing = fellingRing.Kind == RingKind.Quarry ? settings.QuarryGesture : settings.FellingGesture;
+            if (swing != null)
+            {
+                return swing;
+            }
+        }
+
+        return job != null ? job.WorkGesture : null;
+    }
+
+    // The axe's or pick's sound while at a tree or rock, or null (their job's own then).
+    private SoundDefinition RingSound()
+    {
+        if (building != null || fellingRing == null || (!ringAt.IsSet && !isBucking))
+        {
+            return null;
+        }
+
+        WorkerSettings settings = WorkerSettings.Current;
+        return fellingRing.Kind == RingKind.Quarry ? settings.QuarrySound : settings.FellingSound;
+    }
+
     private void MakeWorkSound(JobDefinition job)
     {
         if (Time.time < workSoundAt)
@@ -1115,6 +1153,13 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
     private void GetOnWithIt()
     {
         transform.rotation = Quaternion.RotateTowards(transform.rotation, facing, TalkTurnSpeed * Time.deltaTime);
+        // Still carrying logs or stone from a ring their plan took them off: to a chest with it first (in the morning, if it was bedtime).
+        if (load.Count > 0 && fellingRing == null && trip == Trip.None && activity != ResidentActivity.Sleep && activity != ResidentActivity.Shelter
+            && StartLoadTrip())
+        {
+            return;
+        }
+
         if (IsBuilding && !Hammer())
         {
             return;
@@ -1137,7 +1182,17 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
         }
 
         JobDefinition job = WorkJob;
-        if (job != null && job.WorkSound != null)
+        SoundDefinition blow = RingSound();
+        if (blow != null)
+        {
+            // The axe or pick in time with its swing, not the job's own sound (a carpenter's hammering).
+            if (Time.time >= workSoundAt || float.IsPositiveInfinity(workSoundAt))
+            {
+                workSoundAt = Time.time + WorkerSettings.Current.BlowSeconds;
+                AudioManager.Play(blow, transform.position + Vector3.up);
+            }
+        }
+        else if (job != null && job.WorkSound != null)
         {
             MakeWorkSound(job);
         }
@@ -1150,7 +1205,7 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
         SettlementSettings settings = SettlementSettings.Current;
         EmoteDefinition gesture = activity switch
         {
-            ResidentActivity.Work => job != null ? job.WorkGesture : null,
+            ResidentActivity.Work => WorkGestureNow(job),
             ResidentActivity.Meal => settings.ResidentMealGesture,
             ResidentActivity.Sleep => settings.ResidentSleepGesture,
             ResidentActivity.Fire => Pick(settings.ResidentFireGestures),
@@ -1348,6 +1403,21 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
     // station, so nothing is lost to a save or a change of plan on the way). At the station: what was picked out is put by it.
     private void ArrivedOnTrip()
     {
+        if (trip == Trip.LoadToChest)
+        {
+            // At the chest with what they carried from the ring: in it goes now (PutLoadAway), then on with their plan.
+            PutLoadAway();
+            if (npc.Record != null && carriedWeight > 0f)
+            {
+                npc.Record.HaulDone += carriedWeight;
+            }
+
+            carriedWeight = 0f;
+            EndTrip();
+            Rethink();
+            return;
+        }
+
         if (trip == Trip.ToOutput || trip == Trip.OutputToChest)
         {
             ArrivedOnHaul();
@@ -2151,8 +2221,9 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
     {
         if (logsToChest)
         {
-            // At the chests: the logs or stone went in as the tree fell or the rock broke (a save or a full chest on the way loses none);
-            // their weight counts to the worker's Strength.
+            // At the chests: what they carried goes in now, not before (the user, 2026-11-30: "No items should teleport"); what won't
+            // fit is left at their feet. Its weight counts to the worker's Strength.
+            PutLoadAway();
             if (npc.Record != null && carriedWeight > 0f)
             {
                 npc.Record.HaulDone += carriedWeight;
@@ -2162,6 +2233,12 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
             logsToChest = false;
             ShowTool(null, 1f);
             return GoToNextTree();
+        }
+
+        // A tree of theirs lying there: cut up before the next.
+        if (isBucking)
+        {
+            return BuckStep();
         }
 
         // Gone meanwhile (the player felled or broke it, or coming home laid it down): on to the next.
@@ -2206,7 +2283,8 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
         }
         else
         {
-            if (!target.Fell(false))
+            // It comes down as the player's does and lies there to be cut up (the user, 2026-11-30): their logs come with that work.
+            if (!target.FellToWork(gameObject, out FelledTree fallen))
             {
                 return GoToNextTree();
             }
@@ -2217,23 +2295,30 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
             {
                 fellingRing.Unplanted.Add(target.Foot);
             }
-        }
 
-        carriedWeight = 0f;
-        ItemDefinition shown = null;
-        foreach (ItemAmount given in gives)
-        {
-            ItemDelivery.Give((ItemContainer)null, new ItemStack(given.Item, given.Amount), GameSession.Stash.Items, transform);
-            StoreFlows.Made(given.Item, given.Amount);
-            carriedWeight += given.Amount * Mathf.Max(0f, given.Item.Weight);
-            if (shown == null)
+            if (fallen != null && fallen.TryGetComponent(out FelledLog log))
             {
-                shown = given.Item;
+                BeginBucking(log, gives);
+                return false;
             }
         }
 
-        // To the nearest chest with them: the walk paces the work.
-        StashChest chest = StashChest.Nearest(target.Foot, settings.ChestReach);
+        carriedWeight = 0f;
+        ItemDefinition shown = HandOver(gives);
+        return CarryToChest(shown);
+    }
+
+    // To the nearest chest with what they carry (the walk paces the work); it goes in when they get there (PutLoadAway). With no chest
+    // anywhere, it is put away where they stand.
+    private bool CarryToChest(ItemDefinition shown)
+    {
+        WorkerSettings settings = WorkerSettings.Current;
+        StashChest chest = StashChest.Nearest(transform.position, settings.ChestReach);
+        if (chest == null)
+        {
+            chest = StashChest.Nearest(transform.position, 10000f);
+        }
+
         if (chest != null && shown != null)
         {
             logsToChest = true;
@@ -2242,8 +2327,42 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
             return false;
         }
 
+        PutLoadAway();
         carriedWeight = 0f;
         return GoToNextTree();
+    }
+
+    // What they carry from a tree or rock (HandOver), put in the chests when they reach them.
+    private readonly List<ItemAmount> load = new List<ItemAmount>();
+
+    // To the nearest chest with the load left over from a ring (Trip.LoadToChest). False with no chest anywhere: it is put away where they
+    // stand, as nothing else could take it.
+    private bool StartLoadTrip()
+    {
+        StashChest chest = StashChest.Nearest(transform.position, 10000f);
+        if (chest == null || HavenVisit.IsVisiting || agent == null)
+        {
+            PutLoadAway();
+            carriedWeight = 0f;
+            return false;
+        }
+
+        trip = Trip.LoadToChest;
+        tripChest = chest;
+        ShowTool(load[0].Item, CarriedScale);
+        GoTo(SpotBeside(chest.transform, out facing));
+        return true;
+    }
+
+    private void PutLoadAway()
+    {
+        foreach (ItemAmount one in load)
+        {
+            ItemDelivery.Give((ItemContainer)null, new ItemStack(one.Item, one.Amount), GameSession.Stash.Items, transform);
+            StoreFlows.Made(one.Item, one.Amount);
+        }
+
+        load.Clear();
     }
 
     // The next tree or rock in the ring; or back to the bench when it has work; or the ring is done.
@@ -2296,6 +2415,128 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
     }
 
     // Beside the tree or rock, facing it: a rock's own size away from its middle.
+    // ----- Cutting up a felled tree (the user, 2026-11-30: "The NPC and the player should then need to chop up the tree. just the same
+    // way the player does") -----
+
+    private const float BuckReach = 2.2f;
+
+    private void BeginBucking(FelledLog log, List<ItemAmount> owed)
+    {
+        isBucking = true;
+        buckingLog = log;
+        buckOwed.Clear();
+        buckOwed.AddRange(owed);
+        buckLeft = WorkerSettings.Current.SectionSeconds;
+        buckWalkedTo = new Vector3(float.NaN, 0f, 0f);
+    }
+
+    // One frame at the felled tree: watching it come down, walking to its next cut (false), or chopping (true: the axe swings).
+    private bool BuckStep()
+    {
+        // Gone: the player cut the last of it, or it cleared itself away.
+        if (buckingLog == null || (buckingLog.IsLimbed && buckingLog.SectionsLeft == 0))
+        {
+            return EndBucking();
+        }
+
+        // Still coming down or settling: they stand and watch.
+        if (!buckingLog.IsReady)
+        {
+            return false;
+        }
+
+        Vector3 cut = buckingLog.HitPoint(transform.position);
+        Vector3 toCut = cut - transform.position;
+        toCut.y = 0f;
+        // To the next cut, once for each cut (where the ground lets them no nearer, they work from there).
+        bool walkedHere = !float.IsNaN(buckWalkedTo.x) && (buckWalkedTo - cut).sqrMagnitude < 0.25f;
+        if (toCut.sqrMagnitude > BuckReach * BuckReach && !walkedHere)
+        {
+            buckWalkedTo = cut;
+            GoTo(CutSpot(cut, out facing));
+            return false;
+        }
+
+        if (toCut.sqrMagnitude > 0.01f)
+        {
+            facing = Quaternion.LookRotation(toCut.normalized);
+        }
+
+        buckLeft -= Time.deltaTime * WorkRate(npc.Record, PeopleSettings.Current.FellingSkill) * 2f * Territory.WorkPaceAt(cut);
+        if (buckLeft > 0f)
+        {
+            return true;
+        }
+
+        buckLeft = WorkerSettings.Current.SectionSeconds;
+        int steps = buckingLog.StepsLeft;
+        if (buckingLog.WorkStep())
+        {
+            HandOver(RingWork.ShareOf(buckOwed, steps));
+        }
+
+        return buckingLog.IsLimbed && buckingLog.SectionsLeft == 0 ? EndBucking() : true;
+    }
+
+    // Beside the log at its next cut, on the side they are on, facing it.
+    private Vector3 CutSpot(Vector3 cut, out Quaternion facingIt)
+    {
+        Vector3 along = buckingLog != null ? buckingLog.transform.up : Vector3.forward;
+        Vector3 side = Vector3.Cross(along, Vector3.up);
+        side.y = 0f;
+        side = side.sqrMagnitude > 0.0001f ? side.normalized : Vector3.right;
+        if (Vector3.Dot(transform.position - cut, side) < 0f)
+        {
+            side = -side;
+        }
+
+        facingIt = Quaternion.LookRotation(-side);
+        return cut + side * 1.1f;
+    }
+
+    // Done with it (cut up, or gone): what it still owes them into the chests, and to the nearest chest with the load, as after a felling.
+    private bool EndBucking()
+    {
+        ItemDefinition shown = HandOver(RingWork.ShareOf(buckOwed, 1));
+        shown = shown != null ? shown : lastHandedOver;
+        ForgetBucking();
+        return CarryToChest(shown);
+    }
+
+    private void ForgetBucking()
+    {
+        isBucking = false;
+        buckingLog = null;
+        buckOwed.Clear();
+        lastHandedOver = null;
+    }
+
+    private ItemDefinition lastHandedOver;
+
+    // Logs cut or stone broken: into their load (carried to the chests: PutLoadAway), its weight with it.
+    private ItemDefinition HandOver(List<ItemAmount> given)
+    {
+        ItemDefinition first = null;
+        foreach (ItemAmount one in given)
+        {
+            if (one.Item == null || one.Amount <= 0)
+            {
+                continue;
+            }
+
+            load.Add(one);
+            carriedWeight += one.Amount * Mathf.Max(0f, one.Item.Weight);
+            first = first != null ? first : one.Item;
+        }
+
+        if (first != null)
+        {
+            lastHandedOver = first;
+        }
+
+        return first;
+    }
+
     private Vector3 TreeSpot(out Quaternion facingIt)
     {
         Vector3 foot = ringAt.Foot;
@@ -2330,10 +2571,23 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
     // closes.
     private void StopFelling(bool quietly)
     {
-        bool held = ringAt.IsSet || logsToChest;
+        bool held = ringAt.IsSet || logsToChest || isBucking;
         ReleaseTree();
+        // A tree of theirs left half cut up: what it still owed them joins their load. Off to other work, they carry the load to a chest
+        // before it (GetOnWithIt: Trip.LoadToChest); only as the scene closes does it go in where they stand, as nobody is there to see.
+        if (isBucking)
+        {
+            HandOver(RingWork.ShareOf(buckOwed, 1));
+            ForgetBucking();
+        }
+
+        if (quietly || load.Count == 0)
+        {
+            PutLoadAway();
+            carriedWeight = 0f;
+        }
+
         logsToChest = false;
-        carriedWeight = 0f;
         // A tree order done on a ring now given up mustn't end the next ring's first tree (the review of 2026-11-30).
         orderTreeTaken = false;
         if (held && !quietly)

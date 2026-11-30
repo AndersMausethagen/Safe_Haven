@@ -860,11 +860,11 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         if (target is BuildingObject building && building.Definition != null && building.TryGetComponent(out Construction site))
         {
             StationQueue queue = KeeperReadouts.QueueOf(building);
-            if (site.IsPlan || site.IsBuilding || !site.IsStanding)
+            if (site.IsPlan || site.IsBuilding || !site.IsStanding || site.IsRepairing)
             {
                 now = WorkRules.Next(GameSession.Home.ScaffoldPriority(building.Id));
                 GameSession.Home.SetScaffoldPriority(building.Id, now);
-                what = $"Raising the {building.Definition.DisplayName}";
+                what = site.IsRepairing ? $"Repairing the {building.Definition.DisplayName}" : $"Raising the {building.Definition.DisplayName}";
             }
             else if (queue != null && KeeperReadouts.WorkerAt(queue) != null)
             {
@@ -1075,7 +1075,7 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         if (target is BuildingObject building && building.Definition != null)
         {
             string place = building.Definition.DisplayName;
-            if (building.TryGetComponent(out Construction site) && (site.IsPlan || site.IsBuilding))
+            if (building.TryGetComponent(out Construction site) && (site.IsPlan || site.IsBuilding || site.IsRepairing))
             {
                 if (!site.Paid)
                 {
@@ -1083,9 +1083,11 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
                     return;
                 }
 
+                // An ordered repair is hammered as a scaffold is (Construction.AddWork mends it).
+                string verb = site.IsRepairing ? "repair" : "raise";
                 life.OrderToBuild(site, queued);
                 Raise(Settings.OrderedEvent);
-                GameMessages.Post(waits ? $"{name} raises the {place} after that ({life.OrdersWaiting} waiting)." : $"{name} goes to raise the {place}.",
+                GameMessages.Post(waits ? $"{name} {verb}s the {place} after that ({life.OrdersWaiting} waiting)." : $"{name} goes to {verb} the {place}.",
                     MessageKind.Info);
                 return;
             }

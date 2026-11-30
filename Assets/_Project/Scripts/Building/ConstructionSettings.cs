@@ -31,6 +31,15 @@ public sealed class ConstructionSettings : GameSettings<ConstructionSettings>
     [SerializeField, Range(1f, 1.5f)] private float finishPop = 1.12f;
     [Tooltip("Work for repairing a ruin when its kind stands at once.")]
     [SerializeField, Min(0.5f)] private float repairWork = 8f;
+    [Tooltip("Mending a broken building takes this share of its Build Work in hammering (the player or builders); a damaged one its " +
+             "missing share of that (the user, 2026-11-30: a repair takes time by how damaged it is, not an instant action).")]
+    [SerializeField, Range(0.05f, 2f)] private float repairWorkShare = 0.5f;
+    [Tooltip("The least hammering a full repair takes, for kinds built at once (a fence piece).")]
+    [SerializeField, Min(0.5f)] private float leastRepairWork = 4f;
+
+    /// <summary>Seconds of hammering mending <paramref name="building"/> from broken to whole takes.</summary>
+    public float FullRepairWork(BuildingDefinition building) =>
+        Mathf.Max(leastRepairWork, (building != null && building.BuildWork > 0f ? building.BuildWork : repairWork) * repairWorkShare);
 
     public Material ScaffoldMaterial => scaffoldMaterial;
     public Material StoneMaterial => stoneMaterial;

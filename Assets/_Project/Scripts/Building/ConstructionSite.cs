@@ -14,7 +14,8 @@ public sealed class ConstructionSite : MonoBehaviour, IInteractionCondition, IIn
 
     public Construction Owner { get; set; }
 
-    public string Verb => Owner == null ? "Build" : Owner.Level == 0 && Owner.StartsRuined ? "Repair" : Owner.Level == 0 ? "Build" : "Upgrade";
+    public string Verb => Owner == null ? "Build" : Owner.Level == 0 && Owner.StartsRuined ? "Repair"
+        : Owner.Level == 0 ? "Build" : !Owner.IsBuilding && !Owner.IsFitting ? "Repair" : "Upgrade";
 
     public bool CanInteract(GameObject user, out string reason) => Owner.CanWork(user, out reason);
 

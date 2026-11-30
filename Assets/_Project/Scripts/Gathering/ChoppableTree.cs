@@ -73,6 +73,10 @@ public sealed class ChoppableTree : MonoBehaviour, IHarvestBody
     /// <summary>A friend felled it in their game (co-op): it comes down here to be seen, giving nothing (FelledTree.SpawnSeen).</summary>
     public void FallSeen() => FelledTree.SpawnSeen(Parts, Size, FelledTree.AwayFromNearestFriend(Parts.Base));
 
+    /// <summary>Brought down by a resident (a felling ring: RingWork), to lie and be cut up as the player's does: the fall gives nothing
+    /// itself, the resident's logs come with their cutting (ResidentLife). Null when no fallen tree is set up.</summary>
+    public FelledTree FallToWork(GameObject feller) => FelledTree.Spawn(Parts, Size, feller, new List<ItemAmount>());
+
     /// <summary>Sets the size for a stand-in without a model of its own (a terrain tree's, see TerrainTreeFelling).</summary>
     public void SetSize(float size) => Size = size;
 

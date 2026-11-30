@@ -91,6 +91,37 @@ public sealed class FelledLog : MonoBehaviour, IHarvestBody
         goneAt = Time.time + TreeChoppingSettings.Current.FallenTreeSeconds;
     }
 
+    /// <summary>True once it lies still and can be worked.</summary>
+    public bool IsReady => interactable != null && interactable.enabled;
+
+    /// <summary>The work left on it in steps: its limbing, then each section.</summary>
+    public int StepsLeft => IsLimbed ? sections.Count : 1 + TreeChoppingSettings.Current.Sections(size);
+
+    /// <summary>
+    /// One step of cutting it up done by a resident (a felling ring: ResidentLife), as a blow-run of the player's would: its limbs, then the
+    /// next section, which rolls free as timber. Gives nothing itself: the resident's share of the tree's logs comes with each step
+    /// (RingWork.ShareOf). False when it can't be worked (still falling, nothing left). The player can work it alongside them.
+    /// </summary>
+    public bool WorkStep()
+    {
+        if (!IsReady || (IsLimbed && sections.Count == 0))
+        {
+            return false;
+        }
+
+        goneAt = Time.time + TreeChoppingSettings.Current.FallenTreeSeconds;
+        if (IsLimbed)
+        {
+            CutSection(null);
+        }
+        else
+        {
+            Limb(null);
+        }
+
+        return true;
+    }
+
     private void Update()
     {
         if (Time.time >= goneAt && !interactable.IsInUse)
@@ -126,7 +157,7 @@ public sealed class FelledLog : MonoBehaviour, IHarvestBody
     {
         IsLimbed = true;
         TreeChoppingSettings rules = TreeChoppingSettings.Current;
-        int sticks = rules.LimbingItems(size);
+        int sticks = user != null ? rules.LimbingItems(size) : 0;
         if (sticks > 0)
         {
             yield.Clear();
@@ -193,9 +224,13 @@ public sealed class FelledLog : MonoBehaviour, IHarvestBody
         Section section = sections[0];
         sections.RemoveAt(0);
         TreeChoppingSettings rules = TreeChoppingSettings.Current;
-        int axe = Mathf.Max(1, ItemInventory.GatheringTier(user, ToolType.Axe));
-        ChoppableTree.Roll(rules.SectionLogs(axe) + HavenReadiness.ExtraLogs, axe, size, () => Random.value, yield, parts?.Wood);
-        source.GrantItems(user, yield);
+        // A resident's cut (user null: WorkStep) gives nothing here; their share comes with their work.
+        if (user != null)
+        {
+            int axe = Mathf.Max(1, ItemInventory.GatheringTier(user, ToolType.Axe));
+            ChoppableTree.Roll(rules.SectionLogs(axe) + HavenReadiness.ExtraLogs, axe, size, () => Random.value, yield, parts?.Wood);
+            source.GrantItems(user, yield);
+        }
 
         Vector3 roll = Vector3.Cross(transform.up, Vector3.up);
         roll = roll.sqrMagnitude > 0.0001f ? roll.normalized : transform.right;

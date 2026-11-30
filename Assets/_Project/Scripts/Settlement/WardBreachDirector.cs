@@ -765,16 +765,11 @@ public sealed class WardBreachDirector : MonoBehaviour
         string state = damaged.Count == 0 ? "No building was harmed."
             : $"{damaged.Count} building{(damaged.Count == 1 ? " was" : "s were")} damaged{(broken > 0 ? $", {broken} of them broken and out of use until mended" : "")}.";
         var page = new MenuPage { Title = title, Body = $"{outcome}\n\n{state}" };
-        MenuAction mend = BuildingRepairs.MendAction(player);
-        if (mend != null)
+        // Ordered, then mended over time by the builders (Construction's repair), never all at once.
+        MenuAction order = BuildingRepairs.OrderAllAction(player);
+        if (order != null)
         {
-            page.Add(mend);
-        }
-
-        MenuAction oneByOne = BuildingRepairs.OneByOneAction(player);
-        if (oneByOne != null)
-        {
-            page.Add(oneByOne);
+            page.Add(order);
         }
 
         return page;

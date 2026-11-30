@@ -792,6 +792,13 @@ public sealed class KeeperHud : MonoBehaviour
         reticle.gameObject.SetActive(false);
     }
 
+    // The picked building, when it could be repaired (Construction.CanOrderRepair); else null.
+    private static Construction RepairPick()
+    {
+        BuildingObject picked = KeeperView.Current != null ? KeeperView.Current.PickedBuilding : null;
+        return picked != null && picked.TryGetComponent(out Construction construction) && construction.CanOrderRepair ? construction : null;
+    }
+
     // The orders, in their groups: the Haven's work, its defence, and the Haven itself.
     private static List<(string, KeeperCommandBar.Command[])> Commands()
     {
@@ -932,6 +939,28 @@ public sealed class KeeperHud : MonoBehaviour
                     Words = () => "The build menu: place a building here, or lay out a plan the builders raise once the chests hold its materials.",
                     Run = () => View()?.OpenBuildMenu(),
                     Key = () => GameInput.Build,
+                },
+                new KeeperCommandBar.Command
+                {
+                    Icon = "Heart", Caption = "Repair",
+                    Title = () => RepairPick() != null ? $"Repair the {RepairPick().Definition.DisplayName}" : "Repair the damaged",
+                    Why = () => Visiting("Repairs are") ?? (RepairPick() == null && BuildingRepairs.NeedingRepair().Count == 0 ? "Nothing needs repair." : null),
+                    Count = () => BuildingRepairs.NeedingRepair().Count,
+                    Words = () => "Order a repair, paid now from the chests: the builders mend it over time, longer the more it is hurt. With " +
+                                  "a damaged building picked, that one; with none, every one, broken first, as far as the materials go.",
+                    Run = () =>
+                    {
+                        GameObject player = Player.Current != null ? Player.Current.gameObject : null;
+                        Construction picked = RepairPick();
+                        if (picked != null)
+                        {
+                            picked.TryOrderRepair(player);
+                        }
+                        else
+                        {
+                            BuildingRepairs.OrderAll(player);
+                        }
+                    },
                 },
                 new KeeperCommandBar.Command
                 {
