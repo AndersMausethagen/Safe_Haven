@@ -209,7 +209,36 @@ public sealed class KeeperAlerts
             Add("Horn", "The horn holds", Tone.Warning, portal, "The horn", "The guards are at their posts, everyone else at the portal. Sound it again to stand them down.");
         }
 
+        // The Haven's clocks (Docs/KeepersViewResearch_2026-11-30.md Step 1): food for breakfasts, charcoal for the torches, the torches dark.
+        int foodDays = KeeperReadouts.FoodDays();
+        if (foodDays >= 0 && foodDays <= 2)
+        {
+            Add("Pot", foodDays == 0 ? "No food for tomorrow" : $"Food for {foodDays} day{(foodDays == 1 ? "" : "s")}", foodDays == 0 ? Tone.Danger : Tone.Warning,
+                Kitchen(portal), "Food for the Haven's breakfasts",
+                "Everyone at home eats from the chests at dawn; short of it they go hungry and work slower. Cooked food goes furthest: bread from " +
+                "the Kitchen, a stew, grilled fish. Raise the Cook's stock targets, or bring food home from a raid.");
+        }
+
+        int charcoal = TorchFuel.NightsLeft(out int burning, out ItemDefinition fuel);
+        if (fuel != null && burning > 0 && charcoal <= 2)
+        {
+            Add("Flame", charcoal == 0 ? $"No {fuel.DisplayName} for tonight" : $"{fuel.DisplayName} for {charcoal} night{(charcoal == 1 ? "" : "s")}", Tone.Warning, portal,
+                $"{fuel.DisplayName} for the torches", $"The torches take {burning} a night at dusk. A dark torch lets the night closer. Leave oak in the campfire, or " +
+                $"raise the stock target where {fuel.DisplayName} is made.");
+        }
+
+        int dark = TorchFuel.DarkTonight;
+        if (dark > 0 && NightSettings.Darkness > 0.3f)
+        {
+            Add("Lantern", $"{dark} torch{(dark == 1 ? "" : "es")} dark", Tone.Warning, portal, "Dark torches",
+                "They found nothing to burn at dusk. Night creatures keep out of lit ground only.");
+        }
+
+        AddBuildingsHurt();
+        AddPeopleAtWork();
+
         int dry = 0, ready = 0, plans = 0;
+        var later = new List<Alert>();
         foreach (BuildingObject building in BuildingObject.Active)
         {
             if (alerts.Count >= MostShown || building == null || !building.TryGetComponent(out Construction construction))
@@ -222,8 +251,8 @@ public sealed class KeeperAlerts
             {
                 if (plans++ < 1)
                 {
-                    Add("Hammer", $"Plan: {name}", Tone.Plain, building.transform.position, $"The planned {name}",
-                        "The builders start once the chests hold its materials; a raid's finds count toward it.");
+                    later.Add(new Alert { Icon = "Hammer", Words = $"Plan: {name}", Tone = Tone.Plain, At = building.transform.position, TipTitle = $"The planned {name}",
+                        TipWords = "The builders start once the chests hold its materials; a raid's finds count toward it." });
                 }
 
                 continue;
@@ -242,10 +271,24 @@ public sealed class KeeperAlerts
             }
             else if (queue.OutputAmount > 0 && ready++ < 2)
             {
-                Add("Star", $"{queue.OutputAmount} ready: {name}", Tone.Plain, building.transform.position, $"Ready at the {name}",
-                    "Its worker takes it to the chests on their next trip, or collect it there yourself.");
+                later.Add(new Alert { Icon = "Star", Words = $"{queue.OutputAmount} ready: {name}", Tone = Tone.Plain, At = building.transform.position,
+                    TipTitle = $"Ready at the {name}", TipWords = "Its worker takes it to the chests on their next trip, or collect it there yourself." });
             }
         }
+
+        if (KeeperReadouts.ChestsFull() >= 0.9f)
+        {
+            StashChest chest = StashChest.Nearest(portal, 1000f);
+            Add("Bags", "Chests nearly full", Tone.Warning, chest != null ? chest.transform.position : portal, "The chests are nearly full",
+                "Finished work stays at the stations and rings stop when nothing more fits. Build another chest, or sell or use what piles up.");
+        }
+
+        foreach (Alert alert in later)
+        {
+            Add(alert.Icon, alert.Words, alert.Tone, alert.At, alert.TipTitle, alert.TipWords);
+        }
+
+        AddPeopleMoods();
 
         if (SmallScenes.Running(out Vector3 at, out string doing))
         {
@@ -270,6 +313,153 @@ public sealed class KeeperAlerts
                 break;
             }
         }
+    }
+
+    // Buildings broken by a breach or a night (a floor of health left), else badly hurt: one named, more counted.
+    private void AddBuildingsHurt()
+    {
+        if (alerts.Count >= MostShown)
+        {
+            return;
+        }
+
+        int broken = 0, hurt = 0;
+        BuildingObject first = null;
+        bool firstBroken = false;
+        foreach (BuildingObject building in BuildingObject.Active)
+        {
+            if (building == null || !building.TryGetComponent(out Damageable health) || Construction.IsPlanned(building)
+                || building.Definition == null || building.Definition.Faction != Faction.Player)
+            {
+                continue;
+            }
+
+            bool isBroken = health.IsBroken;
+            if (!isBroken && (!health.IsAlive || health.HealthFraction >= 0.75f))
+            {
+                continue;
+            }
+
+            broken += isBroken ? 1 : 0;
+            hurt += isBroken ? 0 : 1;
+            if (first == null || (isBroken && !firstBroken))
+            {
+                first = building;
+                firstBroken = isBroken;
+            }
+        }
+
+        if (first == null)
+        {
+            return;
+        }
+
+        string words = broken == 1 && hurt == 0 ? $"{KeeperHud.NameOf(first)} broken" : broken > 0 ? $"{broken} broken, {hurt} hurt" : hurt == 1
+            ? $"{KeeperHud.NameOf(first)} hurt" : $"{hurt} buildings hurt";
+        Add("Hammer", words, broken > 0 ? Tone.Danger : Tone.Warning, first.transform.position, "Buildings to mend",
+            "A broken building does nothing until it is mended. Mend them all at the portal, or one at a time at each (the Carpenter makes it cheaper).");
+    }
+
+    // Who stands still at their work (KeeperReadouts): stalled benches first (short of an input, output full), then the idle.
+    private void AddPeopleAtWork()
+    {
+        if (alerts.Count >= MostShown)
+        {
+            return;
+        }
+
+        var stalled = new List<string>();
+        var stalledWhy = new List<string>();
+        var idle = new List<string>();
+        var idleWhy = new List<string>();
+        Vector3 stalledAt = Vector3.zero, idleAt = Vector3.zero;
+        foreach (ResidentRecord record in GameSession.Here.Residents)
+        {
+            ResidentLife life = record != null && record.Resident != null ? ResidentLife.Of(record.Resident) : null;
+            string why = KeeperReadouts.PersonWhy(record, life, out BenchStall stall);
+            if (why == null)
+            {
+                continue;
+            }
+
+            string name = record.Resident.DisplayName;
+            if (KeeperReadouts.IsStalled(stall))
+            {
+                ResidentNpc npc = life.GetComponent<ResidentNpc>();
+                stalledAt = stalled.Count > 0 ? stalledAt : npc != null && npc.Workplace != null ? npc.Workplace.transform.position : life.transform.position;
+                stalled.Add(name);
+                stalledWhy.Add($"{name}: {why}");
+            }
+            else if (KeeperReadouts.IsIdle(stall))
+            {
+                idleAt = idle.Count == 0 ? life.transform.position : idleAt;
+                idle.Add(name);
+                idleWhy.Add($"{name}: {why}");
+            }
+        }
+
+        if (stalled.Count > 0)
+        {
+            Add("Cross", stalled.Count == 1 ? $"{stalled[0]} stalled" : $"{stalled.Count} stalled", Tone.Warning, stalledAt, "Work that can't go on",
+                string.Join("\n", stalledWhy) + "\nBring what they lack, lower what they keep back on their page, or put the work that makes it first.");
+        }
+
+        if (idle.Count > 0)
+        {
+            Add("Hourglass", idle.Count == 1 ? $"{idle[0]} idle" : $"{idle.Count} idle", Tone.Plain, idleAt, "Nothing to do",
+                string.Join("\n", idleWhy) + "\nRaise a stock target on their page, give them other work, or send them to a mark or a scaffold.");
+        }
+    }
+
+    // Someone inspired today, then someone in low spirits and why (ResidentSpirits): the people's state, quietest last.
+    private void AddPeopleMoods()
+    {
+        ResidentRecord inspired = null, low = null;
+        foreach (ResidentRecord record in GameSession.Here.Residents)
+        {
+            if (record == null || record.Resident == null || ResidentLife.Of(record.Resident) == null)
+            {
+                continue;
+            }
+
+            if (inspired == null && record.Inspiration != Inspiration.None)
+            {
+                inspired = record;
+            }
+
+            if (low == null && ResidentSpirits.Cached(record) == Spirits.Low)
+            {
+                low = record;
+            }
+        }
+
+        if (inspired != null)
+        {
+            Add("Spark", $"{inspired.Resident.DisplayName} inspired", Tone.Plain, ResidentLife.Of(inspired.Resident).transform.position,
+                Inspirations.NameOf(inspired.Inspiration), Inspirations.News(inspired) ?? "");
+        }
+
+        if (low != null)
+        {
+            Add("Drop", $"{low.Resident.DisplayName} in low spirits", Tone.Plain, ResidentLife.Of(low.Resident).transform.position,
+                $"{low.Resident.DisplayName}'s spirits", $"{KeeperReadouts.SpiritsWhy(low)}. Low spirits cost a little work and no inspired days; " +
+                "a good meal, a better home, a met wish or a friend's company lifts them.");
+        }
+    }
+
+    // The Kitchen (where meals come from), else the portal.
+    private static Vector3 Kitchen(Vector3 portal)
+    {
+        BuildingDefinition kitchen = HomeLifeSettings.Current.MealsFrom;
+        foreach (BuildingObject building in BuildingObject.Active)
+        {
+            if (building != null && kitchen != null && building.Definition == kitchen)
+            {
+                return building.transform.position;
+            }
+        }
+
+        return portal;
     }
 
     private void Add(string icon, string words, Tone tone, Vector3 at, string tipTitle, string tipWords, Action then = null)

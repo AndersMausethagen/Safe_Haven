@@ -45,6 +45,9 @@ public sealed class RingOrder
     /// <summary>Grown trees (or rocks to break) in it when last seen at home (caps the work while away); -1 before it has been looked at.</summary>
     public int StandingSeen { get; set; } = -1;
 
+    /// <summary>The keeper's priority for it (WorkRules): a High ring is worked before a woodcutter's bench, a Low one after scaffolds. Saved.</summary>
+    public WorkPriority Priority { get; set; }
+
     /// <summary>Where a sapling didn't take (a tree still too near it): tried again when the ring is done. Not saved.</summary>
     public List<Vector3> Unplanted { get; } = new List<Vector3>();
 

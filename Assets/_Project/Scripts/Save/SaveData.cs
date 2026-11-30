@@ -158,6 +158,8 @@ public sealed class SettlementSaveData
     public List<string> vacantJobs = new List<string>();
     /// <summary>Rings drawn for the woodcutters to clear (RingOrder). Missing in older saves: none.</summary>
     public List<RingSaveData> rings = new List<RingSaveData>();
+    /// <summary>The keeper's priorities for scaffolds ("building id|level", SettlementState.ScaffoldPriorities). Missing in older saves: none.</summary>
+    public List<string> scaffoldPriorities = new List<string>();
     /// <summary>Guard posts set in the Keeper's view (GuardPosts). Missing in older saves: none.</summary>
     public List<PostSaveData> posts = new List<PostSaveData>();
     /// <summary>The wishes already met are marked (HomeWishes). Missing in older saves: not yet, so they are marked quietly.</summary>
@@ -216,6 +218,10 @@ public sealed class StationSaveData
     public List<StationOutputSaveData> supplies = new List<StationOutputSaveData>();
     /// <summary>A field's water, seconds of growing left (StationQueue.Water, Fields). Missing in older saves (-1): a full watering.</summary>
     public float water = -1f;
+    /// <summary>The keeper's priority for the workplace (a WorkPriority: -1 low, 0 normal, 1 high). Missing in older saves: normal.</summary>
+    public int priority;
+    /// <summary>The keeper's rules for what its worker makes (WorkRules.Pack: "recipe id|target|keep|paused"). Missing in older saves: none.</summary>
+    public List<string> rules = new List<string>();
 }
 
 [System.Serializable]
@@ -696,6 +702,8 @@ public sealed class RingSaveData
     public int standingSeen = -1;
     /// <summary>What the ring is for (RingKind: 0 felling, 1 quarry); saves from before quarry rings read 0.</summary>
     public int kind;
+    /// <summary>The keeper's priority for it (a WorkPriority). Missing in older saves: normal.</summary>
+    public int priority;
 }
 
 /// <summary>One altar choice for an ability: where ("skill id#rank") and which option.</summary>

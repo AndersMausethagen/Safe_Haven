@@ -62,6 +62,35 @@ public sealed class TorchFuel : MonoBehaviour, ISaveable
     /// <summary>True while it burns.</summary>
     public bool IsLit => lit;
 
+    /// <summary>How many torches found nothing to burn this night (0 for a night none went dark).</summary>
+    public static int DarkTonight => darkCountNight == Night ? darkCount : 0;
+
+    /// <summary>
+    /// How many nights the fuel at hand (the bag and the chests at home) lasts every standing torch (the Keeper's view's forecast);
+    /// int.MaxValue with no torch to feed. <paramref name="burning"/> is what they take a night, <paramref name="burnt"/> what they burn.
+    /// </summary>
+    public static int NightsLeft(out int burning, out ItemDefinition burnt)
+    {
+        burning = 0;
+        burnt = null;
+        foreach (TorchFuel torch in torches)
+        {
+            if (torch != null && torch.fuel != null && (torch.building == null || torch.building.IsStanding))
+            {
+                burnt ??= torch.fuel;
+                burning += torch.fuel == burnt ? torch.perNight : 0;
+            }
+        }
+
+        Player player = Player.Current;
+        int have = burnt == null ? 0 : player != null ? MaterialPool.For(player.gameObject).Have(burnt)
+            : GameSession.Stash != null ? GameSession.Stash.Items.Count(burnt) : 0;
+        return NightsOf(have, burning);
+    }
+
+    /// <summary>Nights <paramref name="have"/> lasts at <paramref name="perNight"/> a night; int.MaxValue for none a night. Pure, for tests.</summary>
+    public static int NightsOf(int have, int perNight) => perNight > 0 ? Mathf.Max(0, have) / perNight : int.MaxValue;
+
     /// <summary>True when tonight's fuel has been taken.</summary>
     public bool IsFed => fedNight == Night;
 
@@ -143,6 +172,7 @@ public sealed class TorchFuel : MonoBehaviour, ISaveable
         if (player != null && MaterialPool.For(player.gameObject).TrySpend(null, new[] { new ItemAmount(fuel, perNight) }))
         {
             fedNight = Night;
+            StoreFlows.Used(fuel, perNight);
             ForecastOnce(player);
             return true;
         }

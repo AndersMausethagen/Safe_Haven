@@ -51,6 +51,12 @@ public interface IHavenView
     /// <summary>Rings drawn in the Keeper's view for the woodcutters to clear (RingWork).</summary>
     IReadOnlyList<RingOrder> Rings { get; }
 
+    /// <summary>The keeper's priorities for scaffolds, by building save id (WorkRules); Normal ones aren't kept.</summary>
+    IReadOnlyDictionary<string, WorkPriority> ScaffoldPriorities { get; }
+
+    /// <summary>The keeper's priority for the scaffold with save id <paramref name="building"/>: Normal unless set.</summary>
+    WorkPriority ScaffoldPriority(string building);
+
     /// <summary>Guard posts set in the Keeper's view (GuardPosts), in order.</summary>
     IReadOnlyList<UnityEngine.Vector3> Posts { get; }
 

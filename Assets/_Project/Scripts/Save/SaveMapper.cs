@@ -456,13 +456,19 @@ public static class SaveMapper
         foreach (RingOrder ring in settlement.Rings)
         {
             into.rings.Add(new RingSaveData { x = ring.Centre.x, y = ring.Centre.y, z = ring.Centre.z, radius = ring.Radius,
-                pendingFells = ring.PendingFells, standingSeen = ring.StandingSeen, kind = (int)ring.Kind });
+                pendingFells = ring.PendingFells, standingSeen = ring.StandingSeen, kind = (int)ring.Kind, priority = (int)ring.Priority });
+        }
+
+        foreach (KeyValuePair<string, WorkPriority> scaffold in settlement.ScaffoldPriorities)
+        {
+            into.scaffoldPriorities.Add(scaffold.Key + "|" + (int)scaffold.Value);
         }
 
         foreach (StationQueue queue in settlement.Workshops.Queues)
         {
-            // One with nothing in it is left out; one whose worker has fetched for an order isn't (that would be lost).
-            if (queue.IsIdle && queue.Output == null && queue.Supplies.Count == 0 && queue.Water <= 0f)
+            // One with nothing in it is left out; one whose worker has fetched for an order isn't (that would be lost), nor one the keeper
+            // has set rules for.
+            if (queue.IsIdle && queue.Output == null && queue.Supplies.Count == 0 && queue.Water <= 0f && queue.Rules.IsPlain)
             {
                 continue;
             }
@@ -480,6 +486,8 @@ public static class SaveMapper
                 workerCrafts = queue.WorkerCrafts,
                 water = queue.Water,
                 lifts = new List<string>(queue.Lifts),
+                priority = (int)queue.Rules.Priority,
+                rules = queue.Rules.Pack(),
             };
             foreach ((UnityEngine.Object waiting, int amount) in queue.MoreOutput)
             {
@@ -719,7 +727,16 @@ public static class SaveMapper
             if (ring != null)
             {
                 settlement.AddRing(new RingOrder(new UnityEngine.Vector3(ring.x, ring.y, ring.z), ring.radius, ring.kind == (int)RingKind.Quarry ? RingKind.Quarry : RingKind.Fell)
-                    { PendingFells = ring.pendingFells, StandingSeen = ring.standingSeen });
+                    { PendingFells = ring.pendingFells, StandingSeen = ring.standingSeen, Priority = WorkRules.Read(ring.priority) });
+            }
+        }
+
+        foreach (string entry in saved.scaffoldPriorities ?? new List<string>())
+        {
+            int bar = entry != null ? entry.LastIndexOf('|') : -1;
+            if (bar > 0 && int.TryParse(entry.Substring(bar + 1), out int level))
+            {
+                settlement.SetScaffoldPriority(entry.Substring(0, bar), WorkRules.Read(level));
             }
         }
 
@@ -784,6 +801,7 @@ public static class SaveMapper
             queue.Restore(jobs, entry.progress, output, entry.outputAmount, more);
             queue.WorkerCrafts = Math.Max(0, entry.workerCrafts);
             queue.Lifts.AddRange(entry.lifts ?? new List<string>());
+            queue.Rules.Unpack(entry.priority, entry.rules);
             // Saved before fields needed water: they start watered, so nothing grows slower for the update.
             queue.Water = entry.water < 0f ? (queue.Type == CraftingStationType.Farm ? FarmSettings.Current.WateredSeconds : 0f) : entry.water;
             foreach (StationOutputSaveData supply in entry.supplies ?? new List<StationOutputSaveData>())

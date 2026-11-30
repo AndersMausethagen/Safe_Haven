@@ -238,8 +238,14 @@ public sealed class ResidentBuilders : MonoBehaviour
             }
         }
 
-        // Oldest first (save ids are stable), so the same work goes to the same place on every machine.
-        sites.Sort((a, b) => string.CompareOrdinal(a.GetComponent<BuildingObject>().Id ?? a.name, b.GetComponent<BuildingObject>().Id ?? b.name));
+        // The keeper's highest first (WorkRules), then oldest first (save ids are stable), so the same work goes to the same place on every
+        // machine.
+        sites.Sort((a, b) =>
+        {
+            string idA = a.GetComponent<BuildingObject>().Id, idB = b.GetComponent<BuildingObject>().Id;
+            int first = settlement.ScaffoldPriority(idB).CompareTo(settlement.ScaffoldPriority(idA));
+            return first != 0 ? first : string.CompareOrdinal(idA ?? a.name, idB ?? b.name);
+        });
         var remaining = new List<float>();
         foreach (Construction site in sites)
         {

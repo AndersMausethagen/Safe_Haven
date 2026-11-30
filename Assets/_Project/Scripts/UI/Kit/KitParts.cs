@@ -589,6 +589,47 @@ public sealed class KitSlotGrid
     }
 }
 
+/// <summary>A small square button with a glyph (a +, a −, a pause mark) for a number or a switch set in a row; lit while its switch is on,
+/// dim when it can't be pressed.</summary>
+public sealed class KitMiniButton
+{
+    private readonly Button button;
+    private readonly Image fill;
+    private readonly Image rim;
+    private readonly TMP_Text glyph;
+
+    public KitMiniButton(Transform parent, float x, float y, float size, string glyphText, Action clicked)
+    {
+        UIStyle style = UIStyle.Current;
+        RectTransform rect = CodeUI.At("Mini " + glyphText, parent, x, y, size, size);
+        fill = HearthKit.Sliced(rect.gameObject.AddComponent<Image>(), style.Card, 1.8f);
+        rim = HearthKit.Rim(rect, 0.5f, 1.8f);
+        button = rect.gameObject.AddComponent<Button>();
+        button.targetGraphic = fill;
+        HearthKit.Tint(button);
+        UIHighlight.On(rect.gameObject);
+        button.onClick.AddListener(() => clicked?.Invoke());
+        glyph = CodeUI.Label("Glyph", rect, 0f, 0f, size, size, size * 0.6f, style.Text, TextAlignmentOptions.Center);
+        glyph.fontStyle = FontStyles.Bold;
+        glyph.text = glyphText;
+        glyph.raycastTarget = false;
+    }
+
+    /// <summary>Shows it (or not), pressable or dim, lit while what it switches is on.</summary>
+    public void Set(bool shown, bool enabled = true, bool lit = false)
+    {
+        UIStyle style = UIStyle.Current;
+        button.gameObject.SetActive(shown);
+        button.interactable = enabled;
+        fill.color = !enabled ? style.Disabled : lit ? style.ControlOn : style.Control;
+        rim.color = HearthKit.Faded(lit ? style.AccentBright : enabled ? style.Accent : style.Inactive, lit ? 0.95f : 0.5f);
+        glyph.color = !enabled ? style.Inactive : lit ? style.AccentBright : style.Text;
+        ColorBlock colors = button.colors;
+        colors.disabledColor = Color.white;
+        button.colors = colors;
+    }
+}
+
 /// <summary>One labelled line in a list of facts: a gold label, its value, a hairline under it.</summary>
 public sealed class KitFactRow
 {

@@ -19,7 +19,9 @@ public sealed class KeeperStores
         public ItemDefinition Item;
         public RectTransform Rect;
         public TMP_Text Count;
+        public TMP_Text Flow;
         public int Shown = -1;
+        public int ShownFlow = int.MinValue;
     }
 
     private readonly RectTransform root;
@@ -86,13 +88,37 @@ public sealed class KeeperStores
         picture.sprite = item.Icon;
         picture.preserveAspect = true;
         picture.raycastTarget = false;
-        chip.Count = CodeUI.Label("Count", chip.Rect, IconSize + 10f, 0f, 60f, Height, 17f, style.AccentBright, TextAlignmentOptions.MidlineLeft);
+        chip.Count = CodeUI.Label("Count", chip.Rect, IconSize + 10f, 4f, 60f, Height - 20f, 17f, style.AccentBright, TextAlignmentOptions.MidlineLeft);
         chip.Count.fontStyle = FontStyles.Bold;
         chip.Count.overflowMode = TextOverflowModes.Overflow;
+        // What a day adds or takes, small under the count (StoreFlows): green up, the warning colour down.
+        chip.Flow = CodeUI.Label("Flow", chip.Rect, IconSize + 10f, Height - 22f, 60f, 18f, 12f, style.Muted, TextAlignmentOptions.MidlineLeft);
+        chip.Flow.overflowMode = TextOverflowModes.Overflow;
         var hover = chip.Rect.gameObject.AddComponent<UIHover>();
-        hover.Entered = () => tip.Show(item.DisplayName, $"{GameSession.Stash.Items.Count(item)} in the chests.", chip.Rect, below: true);
+        hover.Entered = () => tip.Show(item.DisplayName, Describe(item), chip.Rect, below: true);
         hover.Exited = tip.Hide;
         return chip;
+    }
+
+    // How many the chests hold, what the last day added and took, and how long it lasts at that pace.
+    private static string Describe(ItemDefinition item)
+    {
+        int count = GameSession.Stash.Items.Count(item);
+        string words = $"{count} in the chests.";
+        if (!StoreFlows.Day(item, out int made, out int used))
+        {
+            return words + " Nothing made or used at home in the last day.";
+        }
+
+        words += $" The last day: {StoreFlows.Words(made, used).Replace(" a day", "")} (made by the Haven's work; used by its work, breakfasts and torches).";
+        int net = made - used;
+        if (net < 0)
+        {
+            int days = count / -net;
+            words += days < 1 ? " At this pace it runs out today." : $" At this pace it lasts {days} more day{(days == 1 ? "" : "s")}.";
+        }
+
+        return words;
     }
 
     /// <summary>The counts and the hour; the chips laid out again when a count's width changes.</summary>
@@ -122,6 +148,7 @@ public sealed class KeeperStores
         }
 
         bool moved = false;
+        UIStyle style = UIStyle.Current;
         foreach (Chip chip in chips)
         {
             int count = GameSession.Stash.Items.Count(chip.Item);
@@ -130,6 +157,16 @@ public sealed class KeeperStores
                 moved |= chip.Shown < 0 || count.ToString().Length != chip.Shown.ToString().Length;
                 chip.Shown = count;
                 chip.Count.text = count.ToString();
+            }
+
+            // The day's net, signed (blank when nothing moved).
+            int net = StoreFlows.Day(chip.Item, out int made, out int used) ? made - used : 0;
+            if (net != chip.ShownFlow)
+            {
+                chip.ShownFlow = net;
+                moved = true;
+                chip.Flow.text = net > 0 ? $"+{net}/day" : net < 0 ? $"−{-net}/day" : "";
+                chip.Flow.color = net > 0 ? style.Good : style.Warning;
             }
         }
 
@@ -145,10 +182,13 @@ public sealed class KeeperStores
         float x = headWidth + 140f + 6f;
         foreach (Chip chip in chips)
         {
-            float width = IconSize + 10f + Mathf.Ceil(chip.Count.GetPreferredValues(chip.Count.text).x) + 14f;
+            float words = Mathf.Max(chip.Count.GetPreferredValues(chip.Count.text).x,
+                string.IsNullOrEmpty(chip.Flow.text) ? 0f : chip.Flow.GetPreferredValues(chip.Flow.text).x);
+            float width = IconSize + 10f + Mathf.Ceil(words) + 14f;
             chip.Rect.anchoredPosition = new Vector2(x, 0f);
             chip.Rect.sizeDelta = new Vector2(width, Height);
-            chip.Count.rectTransform.sizeDelta = new Vector2(width - IconSize - 10f, Height);
+            chip.Count.rectTransform.sizeDelta = new Vector2(width - IconSize - 10f, Height - 20f);
+            chip.Flow.rectTransform.sizeDelta = new Vector2(width - IconSize - 10f, 18f);
             x += width;
         }
 

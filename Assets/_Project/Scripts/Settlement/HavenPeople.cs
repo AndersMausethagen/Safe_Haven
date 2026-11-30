@@ -174,6 +174,67 @@ public static class HavenPeople
         return HavenDecisions.Outcome.Made(record.PausedByPlayer ? $"{record.Resident.DisplayName} rests from their work." : $"{record.Resident.DisplayName} goes back to work.");
     }
 
+    /// <summary>
+    /// The keeper's rule for one thing a worker makes (WorkRules, Docs/KeepersViewResearch_2026-11-30.md Step 2), changed at their station:
+    /// "resident id|recipe id|what", what being T+ / T- (the stock target up or down a step), K+ / K- (what is kept back of each input), P
+    /// (pause or go on), R (back to the data's numbers).
+    /// </summary>
+    public static string RuleArgs(ResidentDefinition who, WorkOrder order, string what) => $"{who.Id}|{order.recipe.Id}|{what}";
+
+    [HavenDecision("work.rule")]
+    private static HavenDecisions.Outcome ChangeRule(string args)
+    {
+        string[] parts = (args ?? "").Split('|');
+        ResidentRecord record = parts.Length == 3 ? RecordOf(parts[0]) : null;
+        StationQueue queue = record != null ? WorkerProduction.QueueOf(GameSession.Home, record) : null;
+        WorkOrder order = null;
+        foreach (WorkOrder one in record?.Job != null ? record.Job.WorkOrders : (IReadOnlyList<WorkOrder>)System.Array.Empty<WorkOrder>())
+        {
+            order = order == null && one?.recipe != null && one.recipe.Id == parts[1] ? one : order;
+        }
+
+        if (queue == null || order == null)
+        {
+            return HavenDecisions.Outcome.Refused("That work isn't theirs now.");
+        }
+
+        WorkRules rules = queue.Rules;
+        switch (parts[2])
+        {
+            case "T+": rules.MoveTarget(order, WorkRules.Step); break;
+            case "T-": rules.MoveTarget(order, -WorkRules.Step); break;
+            case "K+": rules.MoveKeep(order, WorkRules.Step); break;
+            case "K-": rules.MoveKeep(order, -WorkRules.Step); break;
+            case "P": rules.SetPaused(order, !rules.IsPaused(order)); break;
+            case "R": rules.Reset(order); break;
+            default: return HavenDecisions.Outcome.Refused("No such rule.");
+        }
+
+        string name = order.recipe.DisplayName;
+        return HavenDecisions.Outcome.Made(rules.IsPaused(order) ? $"{name}: paused."
+            : $"{name}: made up to {rules.TargetOf(order)}, keeping {rules.KeepOf(order)} of each input in the chests.");
+    }
+
+    /// <summary>The keeper's priority for <paramref name="residentId"/>'s workplace, one step round Normal, High, Low (WorkRules).</summary>
+    [HavenDecision("work.priority")]
+    private static HavenDecisions.Outcome CyclePriority(string residentId)
+    {
+        ResidentRecord record = RecordOf(residentId);
+        StationQueue queue = record != null ? WorkerProduction.QueueOf(GameSession.Home, record) : null;
+        if (queue == null)
+        {
+            return HavenDecisions.Outcome.Refused("They have no workplace to put first.");
+        }
+
+        queue.Rules.Priority = WorkRules.Next(queue.Rules.Priority);
+        return HavenDecisions.Outcome.Made(PriorityWords(queue.Rules.Priority));
+    }
+
+    /// <summary>What a workplace's priority means, in a line.</summary>
+    public static string PriorityWords(WorkPriority priority) => priority == WorkPriority.High
+        ? "High: its work comes before scaffolds and rings."
+        : priority == WorkPriority.Low ? "Low: scaffolds and rings come first; its work after." : "Normal: its work in the usual order.";
+
     /// <summary>A resident of this Haven by their id, or null (what a friend's decision names them by).</summary>
     public static ResidentRecord RecordOf(string residentId)
     {

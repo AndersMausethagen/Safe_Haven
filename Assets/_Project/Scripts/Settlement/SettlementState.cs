@@ -803,6 +803,35 @@ public sealed class SettlementState : IHavenView
         }
     }
 
+    private readonly Dictionary<string, WorkPriority> scaffoldPriorities = new Dictionary<string, WorkPriority>();
+
+    /// <summary>The keeper's priorities for scaffolds, by building save id (WorkRules); Normal ones aren't kept.</summary>
+    public IReadOnlyDictionary<string, WorkPriority> ScaffoldPriorities => scaffoldPriorities;
+
+    /// <summary>The keeper's priority for the scaffold with save id <paramref name="building"/>: Normal unless set.</summary>
+    public WorkPriority ScaffoldPriority(string building) =>
+        building != null && scaffoldPriorities.TryGetValue(building, out WorkPriority priority) ? priority : WorkPriority.Normal;
+
+    public void SetScaffoldPriority(string building, WorkPriority priority)
+    {
+        Borrowed();
+        if (string.IsNullOrEmpty(building))
+        {
+            return;
+        }
+
+        if (priority == WorkPriority.Normal)
+        {
+            scaffoldPriorities.Remove(building);
+        }
+        else
+        {
+            scaffoldPriorities[building] = priority;
+        }
+
+        Changed?.Invoke();
+    }
+
     /// <summary>The wishes met before wishes were thanked for are marked, quietly, once (HomeWishes): an older save's content people
     /// don't all thank at once.</summary>
     public bool WishesSeeded { get; private set; }

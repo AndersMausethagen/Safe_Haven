@@ -1743,26 +1743,43 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
             return mark;
         }
 
-        if (BenchHasWork())
+        // The keeper's priorities (WorkRules): their bench first unless a ring stands higher than it; among rings the highest, oldest first.
+        RingOrder best = BestRing(rings, kind);
+        WorkPriority ringPriority = best != null ? best.Priority : midTree ? fellingRing.Priority : WorkPriority.Low;
+        if ((best != null || midTree) && BenchPriority() >= ringPriority && BenchHasWork())
         {
             return null;
         }
 
-        if (midTree)
-        {
-            return fellingRing;
-        }
+        return midTree && (best == null || fellingRing.Priority >= best.Priority) ? fellingRing : best;
+    }
 
+    // The ring of their kind with a tree or rock to take, the keeper's highest first and the oldest among equals.
+    private static RingOrder BestRing(IReadOnlyList<RingOrder> rings, RingKind kind)
+    {
+        RingOrder best = null;
         foreach (RingOrder ring in rings)
         {
-            if (ring.Kind == kind && RingWork.NextTarget(ring, out _))
+            if (ring.Kind == kind && (best == null || ring.Priority > best.Priority) && RingWork.NextTarget(ring, out _))
             {
-                return ring;
+                best = ring;
             }
         }
 
-        return null;
+        return best;
     }
+
+    // The keeper's priority for their own bench (StationQueue.Rules), Normal without one.
+    private WorkPriority BenchPriority()
+    {
+        ResidentRecord record = npc.Record;
+        StationQueue queue = record != null && npc.Workplace != null ? WorkerProduction.QueueOf(GameSession.Here, record) : null;
+        return queue != null ? queue.Rules.Priority : WorkPriority.Normal;
+    }
+
+    // The keeper's priority for a scaffold (SettlementState.ScaffoldPriorities).
+    private static WorkPriority PriorityOf(Construction site) =>
+        site != null && site.TryGetComponent(out BuildingObject building) ? GameSession.Here.ScaffoldPriority(building.Id) : WorkPriority.Normal;
 
     // ----- Orders from the Keeper's view (the user, 2026-11-29: "give orders to NPC's directly from Keepers view") -----
 
@@ -2192,6 +2209,7 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
         foreach (ItemAmount given in gives)
         {
             ItemDelivery.Give((ItemContainer)null, new ItemStack(given.Item, given.Amount), GameSession.Stash.Items, transform);
+            StoreFlows.Made(given.Item, given.Amount);
             carriedWeight += given.Amount * Mathf.Max(0f, given.Item.Weight);
             if (shown == null)
             {
@@ -2341,21 +2359,39 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
         }
 
         ResidentRecord record = npc.Record;
-        if (!ResidentBuilders.Builds(record) && (!ResidentBuilders.Helps(record) || BenchHasWork() || RingToWork() != null))
+        bool builder = ResidentBuilders.Builds(record);
+        if (!builder && !ResidentBuilders.Helps(record))
         {
             return null;
         }
 
-        if (building != null && NeedsHands(building))
+        // A helper's own work comes first (a craft at their bench, a ring of theirs), unless the keeper put a scaffold higher than it
+        // (WorkRules): `busy` is the priority of what they have, and only a scaffold above it is worth leaving it for.
+        int busy = int.MinValue;
+        if (!builder)
         {
-            return building;
+            if (BenchHasWork())
+            {
+                busy = (int)BenchPriority();
+            }
+
+            RingOrder ring = RingToWork();
+            if (ring != null)
+            {
+                busy = Mathf.Max(busy, (int)ring.Priority);
+            }
+
+            if (busy >= (int)HighestScaffoldPriority())
+            {
+                return null;
+            }
         }
 
         Construction best = null;
+        WorkPriority bestPriority = WorkPriority.Low;
         float bestDistance = float.MaxValue;
         // A builder counts only builders against a scaffold's places, so a helper there first never keeps the Carpenter away (the review
-        // of 2026-11-22); a helper counts everyone.
-        bool builder = ResidentBuilders.Builds(record);
+        // of 2026-11-22); a helper counts everyone. The keeper's highest first, then the nearest.
         foreach (BuildingObject standing in BuildingObject.Active)
         {
             if (standing == null || !standing.TryGetComponent(out Construction site) || !NeedsHands(site)
@@ -2364,15 +2400,49 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
                 continue;
             }
 
+            WorkPriority priority = GameSession.Here.ScaffoldPriority(standing.Id);
+            if ((int)priority <= busy)
+            {
+                continue;
+            }
+
             float distance = (standing.transform.position - transform.position).sqrMagnitude;
-            if (distance < bestDistance)
+            if (best == null || priority > bestPriority || (priority == bestPriority && distance < bestDistance))
             {
                 bestDistance = distance;
+                bestPriority = priority;
                 best = site;
             }
         }
 
+        // The one they are on, while it needs work, unless the keeper put another above it.
+        if (building != null && NeedsHands(building) && (int)PriorityOf(building) > busy && (best == null || PriorityOf(building) >= bestPriority))
+        {
+            best = building;
+            bestPriority = PriorityOf(building);
+        }
+
+        // A builder's own bench comes first only when the keeper put it above the scaffold.
+        if (builder && best != null && BenchPriority() > bestPriority && BenchHasWork())
+        {
+            return null;
+        }
+
         return best;
+    }
+
+    // The highest priority any scaffold has (Normal unless one was put High): a busy helper looks no further when nothing is above them.
+    private static WorkPriority HighestScaffoldPriority()
+    {
+        foreach (KeyValuePair<string, WorkPriority> set in GameSession.Here.ScaffoldPriorities)
+        {
+            if (set.Value == WorkPriority.High)
+            {
+                return WorkPriority.High;
+            }
+        }
+
+        return WorkPriority.Normal;
     }
 
     private static bool NeedsHands(Construction site) => site != null && site.Paid && site.WorkLeft > 0f;

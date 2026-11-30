@@ -78,6 +78,8 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
     public const int MostMarks = 12;
     private bool markPlacing;
     private bool orderPlacing;
+    // Setting priorities (Priority): each click walks a workplace, scaffold or ring Normal, High, Low.
+    private bool priorityPlacing;
     private ResidentNpc orderFor;
     private float marksLookedAt;
     private System.Func<bool> back;
@@ -196,6 +198,7 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         postPlacing = false;
         markPlacing = false;
         orderPlacing = false;
+        priorityPlacing = false;
         orderFor = null;
         if (ringLines != null)
         {
@@ -312,7 +315,7 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
             return false;
         }
 
-        if (ringPlacing || postPlacing || markPlacing || orderPlacing)
+        if (ringPlacing || postPlacing || markPlacing || orderPlacing || priorityPlacing)
         {
             StopPlacing();
             return true;
@@ -509,13 +512,17 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
             StopPlacing();
         }
 
-        if ((markPlacing || orderPlacing) && !overUI)
+        if ((markPlacing || orderPlacing || priorityPlacing) && !overUI)
         {
             if (GameInput.KeeperSelect != null && GameInput.KeeperSelect.WasPressedThisFrame())
             {
                 if (markPlacing)
                 {
                     LayMark();
+                }
+                else if (priorityPlacing)
+                {
+                    SetPriority(picker.Hovered);
                 }
                 else
                 {
@@ -627,6 +634,7 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         postPlacing = false;
         markPlacing = false;
         orderPlacing = false;
+        priorityPlacing = false;
         orderFor = null;
         orderKeptByQueue = false;
     }
@@ -752,6 +760,106 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
 
     /// <summary>Why no tree or rock can be marked now, or null.</summary>
     public static string WhyNoMark() => HavenVisit.IsVisiting ? "Marks are made in your own Haven." : null;
+
+    // ----- Priorities (WorkRules; Docs/KeepersViewResearch_2026-11-30.md Step 2) -----
+
+    /// <summary>Shows or hides the "Ready for the next raid" card (KeeperReadiness).</summary>
+    public void ToggleReadiness() => hud?.ToggleReadiness();
+
+    /// <summary>True while the "Ready for the next raid" card is shown.</summary>
+    public bool ReadinessShown => open && hud != null && hud.ReadinessShown;
+
+    /// <summary>True while clicks set priorities on workplaces, scaffolds and rings.</summary>
+    public bool IsSettingPriority => open && priorityPlacing;
+
+    /// <summary>Why no priority can be set now, or null.</summary>
+    public static string WhyNoPriority() => HavenVisit.IsVisiting ? "Priorities are set in your own Haven." : null;
+
+    /// <summary>Starts setting priorities (each click on a workplace, scaffold or ring walks it Normal, High, Low), or stops.</summary>
+    public void TogglePriority()
+    {
+        if (!open)
+        {
+            return;
+        }
+
+        if (priorityPlacing)
+        {
+            StopPlacing();
+            return;
+        }
+
+        string why = WhyNoPriority();
+        if (why != null)
+        {
+            GameMessages.Post(why, MessageKind.Warning);
+            return;
+        }
+
+        StopPlacing();
+        priorityPlacing = true;
+        GameMessages.Post(InputDevices.UsingGamepad
+            ? $"{GameInput.KeyLabel(GameInput.KeeperSelect)} on a workplace, a scaffold or a ring: each press walks it Normal, High, Low. {GameInput.KeyLabel(GameInput.Back)} stops."
+            : "Click a workplace, a scaffold or a ring: each click walks it Normal, High, Low. High work is done first, Low last. Right-click stops.");
+    }
+
+    // One click while setting priorities: a scaffold or plan, a workplace, else the ring under the pointer.
+    private void SetPriority(Component target)
+    {
+        string what;
+        WorkPriority now;
+        if (target is BuildingObject building && building.Definition != null && building.TryGetComponent(out Construction site))
+        {
+            StationQueue queue = KeeperReadouts.QueueOf(building);
+            if (site.IsPlan || site.IsBuilding || !site.IsStanding)
+            {
+                now = WorkRules.Next(GameSession.Home.ScaffoldPriority(building.Id));
+                GameSession.Home.SetScaffoldPriority(building.Id, now);
+                what = $"Raising the {building.Definition.DisplayName}";
+            }
+            else if (queue != null && KeeperReadouts.WorkerAt(queue) != null)
+            {
+                now = WorkRules.Next(queue.Rules.Priority);
+                queue.Rules.Priority = now;
+                what = $"The {building.Definition.DisplayName}'s work";
+            }
+            else
+            {
+                GameMessages.Post(queue != null ? $"Nobody works at the {building.Definition.DisplayName} on their own." : "Only workplaces, scaffolds and rings have a priority.",
+                    MessageKind.Warning);
+                return;
+            }
+        }
+        else if (RingSpot(out Vector3 at) && RingAt(at) is RingOrder ring)
+        {
+            now = WorkRules.Next(ring.Priority);
+            ring.Priority = now;
+            what = ring.IsMark ? $"The marked {(ring.Kind == RingKind.Quarry ? "rock" : "tree")}" : ring.Kind == RingKind.Quarry ? "The quarry ring" : "The felling ring";
+        }
+        else
+        {
+            GameMessages.Post("Click a workplace, a scaffold or a ring.", MessageKind.Warning);
+            return;
+        }
+
+        GameMessages.Post($"{what}: {WorkRules.NameOf(now)} priority. " + (now == WorkPriority.High ? "It comes before the usual work."
+            : now == WorkPriority.Low ? "It waits until the usual work is done." : "Back in the usual order."), MessageKind.Info);
+    }
+
+    // The ring drawn round at (the smallest, so a mark inside a ring is found first), or null.
+    private static RingOrder RingAt(Vector3 at)
+    {
+        RingOrder found = null;
+        foreach (RingOrder ring in GameSession.Home.Rings)
+        {
+            if (ring.Contains(at) && (found == null || ring.Radius < found.Radius))
+            {
+                found = ring;
+            }
+        }
+
+        return found;
+    }
 
     /// <summary>How many single trees or rocks of <paramref name="kind"/> are marked in the Haven one is in.</summary>
     public static int MarksOf(RingKind kind)

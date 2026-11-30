@@ -157,7 +157,7 @@ public sealed class KeeperPeople
         card.Record = record;
         ResidentDefinition who = record.Resident;
         ResidentLife life = ResidentLife.Of(who);
-        string doing = DoingIcon(life, out string doingWords);
+        string doing = DoingIcon(record, life, out string doingWords);
         bool wish = HomeWishes.WishOf(record) != null;
         bool followed = KeeperView.Current != null && life != null && KeeperView.Current.Following == life.transform;
         bool hungry = record.Meal == ResidentMeal.Hungry && ResidentMeals.Expected(GameSession.Here, HomeLifeSettings.Current);
@@ -190,8 +190,8 @@ public sealed class KeeperPeople
         card.Rim.color = HearthKit.Faded(followed ? style.AccentBright : style.Accent, followed ? 0.95f : 0.35f);
     }
 
-    // What they are about, as an icon and in words.
-    private static string DoingIcon(ResidentLife life, out string words)
+    // What they are about, as an icon and in words; idle or stalled at their work, why (KeeperReadouts).
+    private static string DoingIcon(ResidentRecord record, ResidentLife life, out string words)
     {
         words = "away";
         if (life == null)
@@ -203,6 +203,13 @@ public sealed class KeeperPeople
         {
             words = "on guard";
             return "Sword";
+        }
+
+        string why = KeeperReadouts.PersonWhy(record, life, out BenchStall stall);
+        if (why != null)
+        {
+            words = why;
+            return KeeperReadouts.IsStalled(stall) ? "Cross" : "Hourglass";
         }
 
         switch (life.Activity)
@@ -249,10 +256,14 @@ public sealed class KeeperPeople
         }
 
         ResidentLife life = ResidentLife.Of(card.Record.Resident);
-        DoingIcon(life, out string doing);
+        DoingIcon(card.Record, life, out string doing);
         string wish = HomeWishes.WishOf(card.Record);
         string meal = ResidentMeals.Describe(card.Record);
+        string spirits = KeeperReadouts.SpiritsWhy(card.Record);
+        string inspired = Inspirations.NameOf(card.Record.Inspiration);
         string words = char.ToUpperInvariant(doing[0]) + doing.Substring(1) + "." + (wish != null ? $" Wishes for a home with: {wish}." : "")
+            + (spirits.Length > 0 ? $" Spirits {spirits}." : "")
+            + (inspired.Length > 0 ? $" Inspired: {char.ToLowerInvariant(inspired[0])}{inspired.Substring(1)}." : "")
             + (meal.Length > 0 ? " " + meal : "")
             + (life != null ? " Click to follow; click them in the Haven for their page." : "");
         tip.Show(card.Record.Resident.DisplayName, words, card.Rect, beside: -1);

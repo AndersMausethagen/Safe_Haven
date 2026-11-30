@@ -265,6 +265,7 @@ public static class GameSession
         ResidentBuilders.ForgetGame();
         Homecoming.ForgetGame();
         WorkerProduction.ForgetGame();
+        StoreFlows.ForgetGame();
         RingWork.ForgetGame();
         HavenHorn.ForgetGame();
         SmallScenes.ForgetGame();

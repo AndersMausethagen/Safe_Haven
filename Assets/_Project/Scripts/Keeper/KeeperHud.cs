@@ -31,6 +31,7 @@ public sealed class KeeperHud : MonoBehaviour
     private KeeperPeople people;
     private KeeperStores stores;
     private KeeperAlerts alerts;
+    private KeeperReadiness readiness;
     private TMP_Text title;
     private float openedAt = -100f;
     private RectTransform tagBox;
@@ -59,8 +60,15 @@ public sealed class KeeperHud : MonoBehaviour
             yield return people.Root;
             yield return stores.Root;
             yield return alerts.Root;
+            yield return readiness.Root;
         }
     }
+
+    /// <summary>The "Ready for the next raid" card shown or hidden (KeeperReadiness).</summary>
+    public void ToggleReadiness() => readiness.Toggle();
+
+    /// <summary>True while the "Ready for the next raid" card is shown.</summary>
+    public bool ReadinessShown => readiness != null && readiness.IsShown;
 
     public static KeeperHud Create(Transform owner)
     {
@@ -442,8 +450,30 @@ public sealed class KeeperHud : MonoBehaviour
             return true;
         }
 
+        // Its worker is there and it can't go on (KeeperReadouts): short of an input, or its output full.
+        if (queue != null && KeeperReadouts.StationWhy(building, out BenchStall stall) != null && KeeperReadouts.IsStalled(stall))
+        {
+            icon = "Cross";
+            words = stall == BenchStall.Full ? "Full" : "Stalled";
+            warn = true;
+            return true;
+        }
+
+        // The keeper's priority (WorkRules), when it isn't Normal.
+        WorkPriority priority = queue != null ? queue.Rules.Priority
+            : construction.IsBuilding || !construction.IsStanding ? GameSession.Here.ScaffoldPriority(building.Id) : WorkPriority.Normal;
+        if (priority != WorkPriority.Normal)
+        {
+            icon = PriorityIcon(priority);
+            words = WorkRules.NameOf(priority);
+            return true;
+        }
+
         return false;
     }
+
+    /// <summary>The picture for a priority: a bolt for High, an hourglass (later) for Low.</summary>
+    public static string PriorityIcon(WorkPriority priority) => priority == WorkPriority.High ? "Bolt" : priority == WorkPriority.Low ? "Hourglass" : "Gear";
 
     /// <summary>The chip's words over <paramref name="building"/> ("3 ready", "Dry", "Plan"), or null.</summary>
     public static string MarkFor(BuildingObject building) => MarkFor(building, out _, out string words, out _) ? words : null;
@@ -516,7 +546,7 @@ public sealed class KeeperHud : MonoBehaviour
             ResidentRecord record = person.Resident != null ? GameSession.Here.Find(person.Resident) : null;
             string rank = record != null && person.Job != null ? ResidentTalents.RankName(record) : "";
             string job = person.Job != null ? (string.IsNullOrEmpty(rank) ? person.Job.DisplayName : $"{rank} {person.Job.DisplayName}") : "No work yet";
-            return person.TryGetComponent(out ResidentLife life) ? $"{job} · {Doing(life)}" : job;
+            return person.TryGetComponent(out ResidentLife life) ? $"{job} · {KeeperReadouts.PersonWhy(record, life, out _) ?? Doing(life)}" : job;
         }
 
         if (thing is BuildingObject building)
@@ -530,7 +560,9 @@ public sealed class KeeperHud : MonoBehaviour
 
                 if (construction.IsBuilding)
                 {
-                    return $"Scaffold · {Mathf.RoundToInt(construction.Share * 100f)}% built";
+                    WorkPriority priority = GameSession.Here.ScaffoldPriority(building.Id);
+                    return $"Scaffold · {Mathf.RoundToInt(construction.Share * 100f)}% built"
+                           + (priority != WorkPriority.Normal ? $" · {WorkRules.NameOf(priority)} priority" : "");
                 }
 
                 // A house: who lives there.
@@ -556,8 +588,12 @@ public sealed class KeeperHud : MonoBehaviour
                 if (building.TryGetComponent(out CraftingStation station) && station.Queue != null)
                 {
                     StationQueue queue = station.Queue;
-                    string making = queue.OutputAmount > 0 ? $"{queue.OutputAmount} ready" : queue.QueuedCount > 0 ? $"{queue.QueuedCount} queued" : "Idle";
-                    return $"Tier {Tiers.ToRoman(construction.Level)} · {making}";
+                    // Why it stands still while its worker is at it (KeeperReadouts), before what it holds.
+                    string why = KeeperReadouts.StationWhy(building, out _);
+                    string making = why ?? (queue.OutputAmount > 0 ? $"{queue.OutputAmount} ready" : queue.QueuedCount > 0 ? $"{queue.QueuedCount} queued"
+                        : KeeperReadouts.WorkerAt(queue) == null && WorksHere(station) ? "nobody works here" : "Idle");
+                    WorkPriority priority = queue.Rules.Priority;
+                    return $"Tier {Tiers.ToRoman(construction.Level)} · {making}" + (priority != WorkPriority.Normal ? $" · {WorkRules.NameOf(priority)} priority" : "");
                 }
 
                 return $"Tier {Tiers.ToRoman(construction.Level)}";
@@ -572,6 +608,20 @@ public sealed class KeeperHud : MonoBehaviour
         }
 
         return "";
+    }
+
+    // A station some known trade keeps working on its own (its job has work orders): one with nobody at it is worth saying.
+    private static bool WorksHere(CraftingStation station)
+    {
+        foreach (JobDefinition job in GameSession.Here.KnownJobs())
+        {
+            if (job != null && job.Workplace != null && job.Workplace.Station == station.Type && job.WorkOrders.Count > 0)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static string Doing(ResidentLife life) => life.Activity switch
@@ -611,6 +661,7 @@ public sealed class KeeperHud : MonoBehaviour
 
         stores = new KeeperStores(canvasRect, tip);
         alerts = new KeeperAlerts(canvasRect, tip);
+        readiness = new KeeperReadiness(canvasRect, tip);
         people = new KeeperPeople(canvasRect, tip);
         bar = new KeeperCommandBar(canvasRect, tip, Commands());
 
@@ -735,6 +786,15 @@ public sealed class KeeperHud : MonoBehaviour
                     Run = () => View()?.BeginOrder(),
                     Key = () => GameInput.KeeperOrder,
                 },
+                new KeeperCommandBar.Command
+                {
+                    Icon = "Bolt", Caption = "Priority", Title = () => "Put work first, or last",
+                    Why = KeeperView.WhyNoPriority, Lit = () => View() != null && View().IsSettingPriority,
+                    Words = () => "Click a workplace, a scaffold or a ring: each click walks it Normal, High, Low. High work is done before the " +
+                                  "usual order (a bench before helping build, a ring before the bench), Low after it. Stock targets are set on a " +
+                                  "worker's page.",
+                    Run = () => View()?.TogglePriority(),
+                },
             }),
             ("Defence", new[]
             {
@@ -796,6 +856,14 @@ public sealed class KeeperHud : MonoBehaviour
                 },
                 new KeeperCommandBar.Command
                 {
+                    Icon = "Return", Caption = "Ready", Title = () => "Ready for the next raid",
+                    Lit = () => View() != null && View().ReadinessShown,
+                    Words = () => "What the Haven gives your next raid: time out there, Well Rested, rumours, who is spoiling for a fight, food " +
+                                  "and charcoal while you are away, and what the next plan still lacks.",
+                    Run = () => View()?.ToggleReadiness(),
+                },
+                new KeeperCommandBar.Command
+                {
                     Icon = "House", Caption = "Haven", Title = () => "The Haven",
                     Words = () => $"Its people, buildings, lands and stores ({GameInput.KeyLabel(GameInput.Haven)}).",
                     Run = () =>
@@ -846,6 +914,7 @@ public sealed class KeeperHud : MonoBehaviour
             stores.Refresh();
             alerts.Refresh();
             people.Refresh();
+            readiness.Refresh();
         }
 
         // Key names follow a rebind and the device in hand.

@@ -69,6 +69,9 @@ public sealed class ResidentWindow : MonoBehaviour
     private KitSlotCard workCard;
     private TMP_Text workLine;
     private readonly KitFactRow[] orderRows = new KitFactRow[5];
+    // The keeper's rules at each order row's end (target −/+, keep −/+, pause), and the order each row shows (null: none).
+    private readonly KitMiniButton[][] ruleButtons = new KitMiniButton[5][];
+    private readonly WorkOrder[] rowOrders = new WorkOrder[5];
     private TMP_Text ordersTitle;
     private KitActionList workActions;
 
@@ -435,12 +438,29 @@ public sealed class ResidentWindow : MonoBehaviour
         workLine.fontSizeMax = 17f;
         CodeUI.Hairline(card, 22f, 166f, width - 44f, 1f, style);
         ordersTitle = HearthKit.Section(card, "What they keep making", "Gear", 22f, 178f);
+        // Each thing made has the keeper's rules at the row's end (WorkRules): the stock target down and up, what is kept back of its
+        // inputs down and up, and a pause. Words on hover are the row's own value line.
+        const float mini = 30f;
+        float rulesWidth = mini * 5f + 4f * 2f + 12f * 2f;
+        float rulesX = width - 22f - rulesWidth;
+        CodeUI.Label("Rules Heading", card, rulesX, 184f, rulesWidth, 22f, 13f, style.Muted, TMPro.TextAlignmentOptions.Center).text = "MAKE UP TO  ·  KEEP  ·  PAUSE";
         for (int i = 0; i < orderRows.Length; i++)
         {
-            orderRows[i] = new KitFactRow(card, 22f, 218f + i * 40f, width - 44f, 470f);
+            float y = 218f + i * 40f;
+            orderRows[i] = new KitFactRow(card, 22f, y, width - 44f - rulesWidth - 10f, 300f);
+            int row = i;
+            ruleButtons[i] = new[]
+            {
+                new KitMiniButton(card, rulesX, y, mini, "−", () => ChangeRule(row, "T-")),
+                new KitMiniButton(card, rulesX + mini + 4f, y, mini, "+", () => ChangeRule(row, "T+")),
+                new KitMiniButton(card, rulesX + mini * 2f + 4f + 12f, y, mini, "−", () => ChangeRule(row, "K-")),
+                new KitMiniButton(card, rulesX + mini * 3f + 8f + 12f, y, mini, "+", () => ChangeRule(row, "K+")),
+                new KitMiniButton(card, rulesX + mini * 4f + 8f + 24f, y, mini, "II", () => ChangeRule(row, "P")),
+            };
         }
 
-        workActions = new KitActionList(card, 22f, BodyHeight - 84f, 520f, Choose, columns: 2, rowHeight: 62f, nothing: "");
+        // Three across (pause, the workplace's priority, go there), so none wraps below the card.
+        workActions = new KitActionList(card, 22f, BodyHeight - 84f, width - 44f, Choose, columns: 3, rowHeight: 62f, nothing: "");
     }
 
     private void BuildStory(RectTransform page)
@@ -693,15 +713,37 @@ public sealed class ResidentWindow : MonoBehaviour
 
         int row = 0;
         StationQueue queue = WorkerProduction.QueueOf(GameSession.Here, record);
+        System.Array.Clear(rowOrders, 0, rowOrders.Length);
         if (job != null && queue != null)
         {
+            WorkRules rules = queue.Rules;
             foreach (WorkOrder order in job.WorkOrders)
             {
                 if (order.recipe != null && row < orderRows.Length)
                 {
+                    // What it stands at, with the keeper's numbers (WorkRules) and how far the stash is from them.
                     string why = WorkerProduction.WhyNot(order, queue, GameSession.Stash);
-                    orderRows[row++].Set(order.recipe.DisplayName, why == null ? "Ready" : why);
+                    int target = rules.TargetOf(order), keep = rules.KeepOf(order);
+                    string flow = StoreFlows.Day(order.recipe.Output, out int made, out int used) ? $" · {StoreFlows.Words(made, used)}" : "";
+                    orderRows[row].Set(order.recipe.DisplayName, rules.IsPaused(order) ? "Paused by you"
+                        : $"Up to {target} · keep {keep}{flow} · {(why == null ? "ready" : why)}");
+                    rowOrders[row] = order;
+                    KitMiniButton[] buttons = ruleButtons[row];
+                    buttons[0].Set(true, target > 0);
+                    buttons[1].Set(true, target < WorkRules.MostTarget);
+                    buttons[2].Set(true, keep > 0);
+                    buttons[3].Set(true, keep < WorkRules.MostTarget);
+                    buttons[4].Set(true, true, rules.IsPaused(order));
+                    row++;
                 }
+            }
+        }
+
+        for (int i = row; i < ruleButtons.Length; i++)
+        {
+            foreach (KitMiniButton button in ruleButtons[i])
+            {
+                button.Set(false);
             }
         }
 
@@ -733,6 +775,13 @@ public sealed class ResidentWindow : MonoBehaviour
         {
             actions.Add(new MenuAction(record.PausedByPlayer ? "Back to work" : "Pause their work", record.PausedByPlayer ? "They are resting" : "Leaves the stash be",
                 true, () => HavenDecisions.Do("resident.pause", who.Id)) { Icon = "Hourglass" });
+            if (queue != null)
+            {
+                // The keeper's priority for their workplace (WorkRules): one press walks Normal, High, Low.
+                WorkPriority priority = queue.Rules.Priority;
+                actions.Add(new MenuAction($"Priority: {WorkRules.NameOf(priority)}", HavenPeople.PriorityWords(priority), true,
+                    () => HavenDecisions.Do("work.priority", who.Id)) { Icon = KeeperHud.PriorityIcon(priority), Current = priority != WorkPriority.Normal });
+            }
         }
 
         ResidentNpc npc = ResidentNpc.Of(who);
@@ -894,6 +943,19 @@ public sealed class ResidentWindow : MonoBehaviour
         }
 
         return actions;
+    }
+
+    // A rule button on an order row (WorkRules): made where the Haven is kept (HavenDecisions), then shown again.
+    private void ChangeRule(int row, string what)
+    {
+        WorkOrder order = row >= 0 && row < rowOrders.Length ? rowOrders[row] : null;
+        if (order == null || who == null)
+        {
+            return;
+        }
+
+        HavenDecisions.Do("work.rule", HavenPeople.RuleArgs(who, order, what));
+        Refresh();
     }
 
     private void Choose(MenuAction action)

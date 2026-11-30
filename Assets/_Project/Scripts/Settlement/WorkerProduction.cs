@@ -1,6 +1,23 @@
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>What stops a work order or a bench (WorkerProduction.WhyNot, BenchWhy), for the Keeper's view's readouts.</summary>
+public enum BenchStall
+{
+    /// <summary>Nothing: it can be worked.</summary>
+    None,
+    /// <summary>Short of an input in the chests.</summary>
+    Short,
+    /// <summary>At its stock target.</summary>
+    Plenty,
+    /// <summary>Paused by the keeper.</summary>
+    Paused,
+    /// <summary>The station can't make it (its tier, a module).</summary>
+    CantMake,
+    /// <summary>The output slot is full and the station has stopped.</summary>
+    Full,
+}
+
 /// <summary>
 /// What residents do on their own: someone whose job has work orders keeps their workplace's queue going from what lies in the
 /// stash, and carries what is finished back to it. They never touch the player's bag, stop short of emptying the stash
@@ -168,11 +185,16 @@ public static class WorkerProduction
         return null;
     }
 
-    /// <summary>Why this order isn't being worked on now, for the player; null when it could be. What was fetched counts with the stash.</summary>
-    public static string WhyNot(WorkOrder order, StationQueue queue, StashStorage stash)
+    /// <summary>Why this order isn't being worked on now, for the player; null when it could be. What was fetched counts with the stash.
+    /// The keeper's rules at the station (StationQueue.Rules) stand over the order's own numbers.</summary>
+    public static string WhyNot(WorkOrder order, StationQueue queue, StashStorage stash) => WhyNot(order, queue, stash, out _);
+
+    /// <summary>The same, with what stops it as a kind (BenchStall), for the Keeper's view's readouts.</summary>
+    public static string WhyNot(WorkOrder order, StationQueue queue, StashStorage stash, out BenchStall stall)
     {
         // The thriftier variant where its module is fitted (RecipeVariants): a worker at a Frame Saw cuts planks as the player would.
         RecipeDefinition recipe = RecipeVariants.OpenAt(order.recipe, queue);
+        stall = BenchStall.CantMake;
         if (recipe == null || !recipe.HasOutput)
         {
             return "nothing to make";
@@ -188,16 +210,27 @@ public static class WorkerProduction
             return $"needs the {recipe.NeedsModule.DisplayName}";
         }
 
-        if (StockOf(recipe, queue, stash) >= order.stockTarget)
+        WorkRules rules = queue.Rules;
+        if (rules.IsPaused(order))
         {
-            return "plenty in the stash";
+            stall = BenchStall.Paused;
+            return "paused by you";
+        }
+
+        int target = rules.TargetOf(order);
+        if (StockOf(recipe, queue, stash) >= target)
+        {
+            stall = BenchStall.Plenty;
+            return target == order.stockTarget ? "plenty in the stash" : $"{target} in the stash, as you asked";
         }
 
         // What was fetched counts first; Keep Input is left in the stash only for what still comes from it.
+        int keep = rules.KeepOf(order);
+        stall = BenchStall.Short;
         foreach (ItemAmount cost in recipe.ItemCost)
         {
             int fromStash = cost.Item != null ? cost.Amount - queue.Supplied(cost.Item) : 0;
-            if (cost.Item != null && fromStash > 0 && stash.Items.Count(cost.Item) < fromStash + order.keepInput)
+            if (cost.Item != null && fromStash > 0 && stash.Items.Count(cost.Item) < fromStash + keep)
             {
                 return $"not enough {cost.Item.DisplayName} in the stash";
             }
@@ -205,13 +238,89 @@ public static class WorkerProduction
 
         foreach (ResourceAmount cost in recipe.ResourceCost)
         {
-            if (cost.Resource != null && stash.Resources.GetAmount(cost.Resource) < cost.Amount + order.keepInput)
+            if (cost.Resource != null && stash.Resources.GetAmount(cost.Resource) < cost.Amount + keep)
             {
                 return $"not enough {cost.Resource.DisplayName} in the stash";
             }
         }
 
+        stall = BenchStall.None;
         return null;
+    }
+
+    /// <summary>
+    /// Why a worker's bench stands still, in a few words, or null while it is working or has something to start (the Keeper's view's
+    /// readouts, Docs/KeepersViewResearch_2026-11-30.md Step 1): output full, else the first order short of its inputs ("waiting for
+    /// Logs"), else all paused, else every order at its stock target (idle). <paramref name="stall"/> says which.
+    /// </summary>
+    public static string BenchWhy(JobDefinition job, StationQueue queue, StashStorage stash, out BenchStall stall)
+    {
+        stall = BenchStall.None;
+        if (job == null || queue == null || job.WorkOrders.Count == 0)
+        {
+            return null;
+        }
+
+        if (!queue.IsIdle)
+        {
+            if (queue.Blocked)
+            {
+                stall = BenchStall.Full;
+                return "output full: nobody has taken it to the chests";
+            }
+
+            return null;
+        }
+
+        string shortOf = null, paused = null, plenty = null, cant = null;
+        foreach (WorkOrder order in job.WorkOrders)
+        {
+            if (order?.recipe == null)
+            {
+                continue;
+            }
+
+            string why = WhyNot(order, queue, stash, out BenchStall kind);
+            switch (kind)
+            {
+                case BenchStall.None:
+                    // Something can start: it starts at the next look.
+                    return null;
+                case BenchStall.Short:
+                    shortOf ??= why;
+                    break;
+                case BenchStall.Paused:
+                    paused ??= why;
+                    break;
+                case BenchStall.Plenty:
+                    plenty ??= why;
+                    break;
+                default:
+                    cant ??= why;
+                    break;
+            }
+        }
+
+        if (shortOf != null)
+        {
+            stall = BenchStall.Short;
+            return "waiting: " + shortOf;
+        }
+
+        if (plenty != null)
+        {
+            stall = BenchStall.Plenty;
+            return "idle: every stock target is met";
+        }
+
+        if (paused != null)
+        {
+            stall = BenchStall.Paused;
+            return "idle: you paused their work here";
+        }
+
+        stall = BenchStall.CantMake;
+        return cant != null ? "idle: " + cant : null;
     }
 
     /// <summary>
@@ -241,8 +350,8 @@ public static class WorkerProduction
             }
 
             int each = Mathf.Max(1, recipe.OutputAmount);
-            int crafts = Mathf.Clamp(Mathf.CeilToInt((order.stockTarget - StockOf(recipe, queue, stash)) / (float)each), 1, MostCraftsPerTrip);
-            int keep = order.keepInput;
+            int crafts = Mathf.Clamp(Mathf.CeilToInt((queue.Rules.TargetOf(order) - StockOf(recipe, queue, stash)) / (float)each), 1, MostCraftsPerTrip);
+            int keep = queue.Rules.KeepOf(order);
             List<ItemAmount> load = WorkerCarry.PlanFetch(recipe.ItemCost, crafts, queue.Supplied,
                 item => Mathf.Max(0, stash.Items.Count(item) - keep), limits);
             if (load.Count > 0)
@@ -293,6 +402,7 @@ public static class WorkerProduction
         int fits = WorkerCarry.CanTake(item, queue.OutputAmount, limits);
         int moved = fits > 0 ? queue.TakeOutput(stash.Items.Add(item, fits)) : 0;
         NoteGrown(queue, item, moved);
+        StoreFlows.Made(item, moved);
         float weight = moved * Mathf.Max(0f, item.Weight);
         if (record != null && weight > 0f)
         {
@@ -417,6 +527,8 @@ public static class WorkerProduction
                 {
                     stash.Items.Remove(cost.Item, cost.Amount - fromSupplies);
                 }
+
+                StoreFlows.Used(cost.Item, cost.Amount);
             }
 
             foreach (ResourceAmount cost in recipe.ResourceCost)
@@ -462,7 +574,9 @@ public static class WorkerProduction
     {
         if (queue.Output is ItemDefinition item && queue.OutputAmount > 0 && !item.KeepsCondition && !item.HasDurability)
         {
-            NoteGrown(queue, item, queue.TakeOutput(stash.Items.Add(item, queue.OutputAmount)));
+            int moved = queue.TakeOutput(stash.Items.Add(item, queue.OutputAmount));
+            NoteGrown(queue, item, moved);
+            StoreFlows.Made(item, moved);
         }
     }
 

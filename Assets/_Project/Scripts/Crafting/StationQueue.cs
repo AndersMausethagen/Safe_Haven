@@ -377,6 +377,9 @@ public sealed class StationQueue
     /// player's practice (SettlementSystem). Saved with the station.</summary>
     public int WorkerCrafts { get; set; }
 
+    /// <summary>The keeper's rules for this workplace (its priority; stock targets, pauses and keep-backs: WorkRules). Saved with the station.</summary>
+    public WorkRules Rules { get; } = new WorkRules();
+
     /// <summary>Finer pieces its worker made, waiting for whoever collects the gear ("quality|maker": ResidentTalents.WorkerPiece):
     /// each lifts one piece collected to that quality and signs it with their name. Saved with the station.</summary>
     public List<string> Lifts { get; } = new List<string>();

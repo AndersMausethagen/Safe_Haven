@@ -34,7 +34,10 @@ public sealed class KeeperRings
         int used = 0;
         for (int i = 0; rings != null && i < rings.Count; i++)
         {
-            Draw(Line(used++), rings[i].Centre, rings[i].Radius, ColourOf(rings[i].Kind));
+            // The keeper's priority (WorkRules) in the line: High bright, Low faded.
+            Color colour = rings[i].Priority == WorkPriority.High ? UIStyle.Current.AccentBright : ColourOf(rings[i].Kind);
+            Draw(Line(used++), rings[i].Centre, rings[i].Radius,
+                rings[i].Priority == WorkPriority.Low ? new Color(colour.r, colour.g, colour.b, colour.a * 0.4f) : colour);
         }
 
         if (ghostRadius > 0f)
