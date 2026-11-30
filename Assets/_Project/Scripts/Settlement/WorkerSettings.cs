@@ -24,6 +24,18 @@ public sealed class WorkerSettings : GameSettings<WorkerSettings>
         CraftingStationType.Workbench, CraftingStationType.Anvil, CraftingStationType.AlchemyTable, CraftingStationType.Loom,
         CraftingStationType.Sawbench, CraftingStationType.Kitchen, CraftingStationType.Tannery, CraftingStationType.Wainwright,
     };
+    [Tooltip("Stations that wait for hands when they have a worker (Worked Stations and these): with a worker of their own they make " +
+             "nothing while nobody stands at them (the user, 2026-11-30: residents work as the player does, no shortcut on work). A " +
+             "farm or a hive grows by itself and isn't here.")]
+    [SerializeField] private CraftingStationType[] alsoNeedHands = { CraftingStationType.Dock };
+    [Tooltip("How much faster a staffed station works while its worker stands at it, so that a working day makes about what the " +
+             "station's own pace through the night and its worker's day did before (0.6 x 24 h + 1 x 8 h against 1.6 x 8 h x 1.8).")]
+    [SerializeField, Min(1f)] private float attendedScale = 1.8f;
+
+    /// <summary>Whether a staffed station of <paramref name="type"/> makes nothing with nobody at it.</summary>
+    public bool NeedsHands(CraftingStationType type) => IsWorked(type) || (alsoNeedHands != null && System.Array.IndexOf(alsoNeedHands, type) >= 0);
+    public float AttendedScale => attendedScale;
+
     [Tooltip("What the player adds standing at a station (within Player Reach): their own hands at the bench.")]
     [SerializeField, Min(0f)] private float playerSpeed = 1f;
     [Tooltip("Metres from a station within which the player counts as working at it.")]

@@ -92,7 +92,15 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
         OutputToChest,
         /// <summary>Logs or stone they still carry from a ring when their plan changed, to the nearest chest before anything else.</summary>
         LoadToChest,
+        /// <summary>Up for the day, to the nearest chest for their breakfast (ResidentMeals.EatOne).</summary>
+        ToBreakfast,
+        /// <summary>Eating it there, the food in hand, until Eating Until.</summary>
+        Eating,
     }
+
+    private float eatingUntil;
+    private float nextBreakfastLook;
+    private const float EatingSeconds = 8f;
 
     // The station whose output is being carried to the chests in free time (Trip.ToOutput, OutputToChest), and when to look again.
     private StationQueue hauling;
@@ -570,6 +578,12 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
         {
             case ResidentActivity.Work when building != null:
                 place = BuildSpot(building, out facing);
+                break;
+            // On the way to a chest with a ring's logs or stone: still there, load in hand (thought again on the same ring, they once
+            // walked to its middle and put the load away there: the review of 2026-11-30).
+            case ResidentActivity.Work when fellingRing != null && logsToChest && logsChest != null:
+                place = SpotBeside(logsChest.transform, out facing);
+                ShowTool(load.Count > 0 ? load[0].Item : null, CarriedScale);
                 break;
             case ResidentActivity.Work when fellingRing != null:
                 place = ringAt.IsSet ? TreeSpot(out facing) : fellingRing.Centre;
@@ -1153,6 +1167,29 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
     private void GetOnWithIt()
     {
         transform.rotation = Quaternion.RotateTowards(transform.rotation, facing, TalkTurnSpeed * Time.deltaTime);
+        // Breakfast in hand at the chest: eaten, then on with the day.
+        if (trip == Trip.Eating)
+        {
+            if (Time.time >= eatingUntil)
+            {
+                EndTrip();
+                Rethink();
+            }
+
+            return;
+        }
+
+        // Up and about with no breakfast yet today: to a chest for it first (ResidentMeals; the user, 2026-11-30: "no items should teleport").
+        if (trip == Trip.None && Time.time >= nextBreakfastLook && activity != ResidentActivity.Sleep && activity != ResidentActivity.Shelter
+            && !HavenVisit.IsVisiting && npc != null && npc.Record != null)
+        {
+            nextBreakfastLook = Time.time + 2f;
+            if (ResidentMeals.BreakfastDue(GameSession.Home, npc.Record, HomeLifeSettings.Current) && StartBreakfast())
+            {
+                return;
+            }
+        }
+
         // Still carrying logs or stone from a ring their plan took them off: to a chest with it first (in the morning, if it was bedtime).
         if (load.Count > 0 && fellingRing == null && trip == Trip.None && activity != ResidentActivity.Sleep && activity != ResidentActivity.Shelter
             && StartLoadTrip())
@@ -1403,6 +1440,29 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
     // station, so nothing is lost to a save or a change of plan on the way). At the station: what was picked out is put by it.
     private void ArrivedOnTrip()
     {
+        if (trip == Trip.ToBreakfast)
+        {
+            // At the chest: their breakfast taken out now, eaten there with it in hand (the meal gesture), then on with the day.
+            ItemDefinition food = npc != null && npc.Record != null && ResidentMeals.BreakfastDue(GameSession.Home, npc.Record, HomeLifeSettings.Current)
+                ? EatBreakfast() : null;
+            if (food == null)
+            {
+                EndTrip();
+                Rethink();
+                return;
+            }
+
+            trip = Trip.Eating;
+            eatingUntil = Time.time + EatingSeconds;
+            ShowTool(food, CarriedScale);
+            if (emotes != null && SettlementSettings.Current.ResidentMealGesture != null)
+            {
+                emotes.Play(SettlementSettings.Current.ResidentMealGesture);
+            }
+
+            return;
+        }
+
         if (trip == Trip.LoadToChest)
         {
             // At the chest with what they carried from the ring: in it goes now (PutLoadAway), then on with their plan.
@@ -2303,7 +2363,12 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
             }
         }
 
-        carriedWeight = 0f;
+        // A load still in hand (a plan's change left it) keeps its weight: what this adds goes on top.
+        if (load.Count == 0)
+        {
+            carriedWeight = 0f;
+        }
+
         ItemDefinition shown = HandOver(gives);
         return CarryToChest(shown);
     }
@@ -2322,6 +2387,7 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
         if (chest != null && shown != null)
         {
             logsToChest = true;
+            logsChest = chest;
             ShowTool(shown, CarriedScale);
             GoTo(SpotBeside(chest.transform, out facing));
             return false;
@@ -2332,8 +2398,42 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
         return GoToNextTree();
     }
 
-    // What they carry from a tree or rock (HandOver), put in the chests when they reach them.
+    // What they carry from a tree or rock (HandOver), put in the chests when they reach them, and the chest they are taking it to.
     private readonly List<ItemAmount> load = new List<ItemAmount>();
+    private StashChest logsChest;
+
+    // To the nearest chest for breakfast (Trip.ToBreakfast); with no chest anywhere they eat from the stores where they stand. False then.
+    private bool StartBreakfast()
+    {
+        StashChest chest = StashChest.Nearest(transform.position, 10000f);
+        if (chest == null || agent == null)
+        {
+            EatBreakfast();
+            return false;
+        }
+
+        trip = Trip.ToBreakfast;
+        tripChest = chest;
+        GoTo(SpotBeside(chest.transform, out facing));
+        return true;
+    }
+
+    // Breakfast taken from the chests now (ResidentMeals.EatOne): what they ate is the first thing in hand; hungry is told.
+    private ItemDefinition EatBreakfast()
+    {
+        List<ItemAmount> ate = ResidentMeals.EatOne(GameSession.Home, npc.Record, GameSession.Stash != null ? GameSession.Stash.Items : null,
+            HomeLifeSettings.Current, out bool treated);
+        if (npc.Record.Meal == ResidentMeal.Hungry)
+        {
+            GameMessages.Post($"{npc.Resident.DisplayName} found too little to eat in the chests: hungry today. Cooked food goes furthest.", MessageKind.Warning);
+        }
+        else if (treated)
+        {
+            GameMessages.Post($"{npc.Resident.DisplayName} had their favourite for breakfast.", MessageKind.Info);
+        }
+
+        return ate.Count > 0 ? ate[0].Item : null;
+    }
 
     // To the nearest chest with the load left over from a ring (Trip.LoadToChest). False with no chest anywhere: it is put away where they
     // stand, as nothing else could take it.
@@ -2352,6 +2452,35 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
         ShowTool(load[0].Item, CarriedScale);
         GoTo(SpotBeside(chest.transform, out facing));
         return true;
+    }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    private static void HookLeavingHome()
+    {
+        SaveGameService.LeavingHome -= PutEveryLoadAway;
+        SaveGameService.LeavingHome += PutEveryLoadAway;
+    }
+
+    // Setting out for a raid: the save is made now, the scene closes after it; loads carried (and logs a half-cut tree still owes) go into the
+    // stores first, unseen as the Haven closes, so the save holds them (the review of 2026-11-30).
+    private static void PutEveryLoadAway()
+    {
+        foreach (ResidentLife life in Living)
+        {
+            if (life == null)
+            {
+                continue;
+            }
+
+            if (life.isBucking)
+            {
+                life.HandOver(RingWork.ShareOf(life.buckOwed, 1));
+                life.ForgetBucking();
+            }
+
+            life.PutLoadAway();
+            life.carriedWeight = 0f;
+        }
     }
 
     private void PutLoadAway()

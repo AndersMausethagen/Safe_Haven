@@ -60,8 +60,11 @@ public sealed class EconomyRulesTests
             Check($"a homecoming gift ({(gift.job != null ? gift.job.name : "anyone")})", gift.item);
         }
 
-        // What grows or is caught at home: a farm, dock or hive recipe that gives more than it takes of its own kind.
-        foreach (RecipeDefinition recipe in Content.Recipes.Where(r => r != null && r.Output != null
+        // What grows or is caught at home: a farm, dock or hive recipe that gives more than it takes of its own kind. The one the user
+        // chose to let through: the Elder Sapling grows 2 Elderwood for the 1 it takes, slowly (2026-11-30, Docs/WoodEconomy_2026-11-30.md:
+        // "gjør det" to Elderwood growing), taught by a sapling found on raids, never known from the start.
+        var allowed = new HashSet<string> { "FarmElderwood" };
+        foreach (RecipeDefinition recipe in Content.Recipes.Where(r => r != null && r.Output != null && !allowed.Contains(r.name)
                      && (r.Station == CraftingStationType.Farm || r.Station == CraftingStationType.Dock || r.Station == CraftingStationType.Beehive)))
         {
             int sown = recipe.ItemCost.Where(c => c.Item == recipe.Output).Sum(c => c.Amount);
@@ -163,6 +166,42 @@ public sealed class EconomyRulesTests
         SettlementState back = SaveMapper.SettlementFrom(JsonUtility.FromJson<SettlementSaveData>(JsonUtility.ToJson(SaveMapper.ToData(settlement))), Content);
         Assert.AreEqual(ResidentMeal.WellFed, back.Find(people[0]).Meal);
         Assert.AreEqual(ResidentMeal.Hungry, back.Find(people[2]).Meal);
+    }
+
+    // The user, 2026-11-30: "no items should teleport": at home each resident fetches their own breakfast from a chest (ResidentLife); the
+    // dawn feeds only the rest, and nobody eats twice.
+    [Test]
+    public void AtHome_EachFetchesTheirOwnBreakfast_OnceADay_AndTheDawnFeedsTheRest()
+    {
+        HomeLifeSettings settings = HomeLifeSettings.Current;
+        ItemDefinition bread = Content.Items.First(i => i != null && i.name == "BarleyBread");
+        ResidentDefinition[] people = AssetDatabase.FindAssets("t:ResidentDefinition")
+            .Select(guid => AssetDatabase.LoadAssetAtPath<ResidentDefinition>(AssetDatabase.GUIDToAssetPath(guid))).Where(one => one != null).Take(2).ToArray();
+        var settlement = new SettlementState();
+        foreach (ResidentDefinition one in people)
+        {
+            settlement.AddResident(one);
+        }
+
+        settlement.NoteBuilt(settings.MealsFrom, 1);
+        var chests = new ItemContainer(10, 6);
+        chests.Add(bread, 4);
+        ResidentRecord walker = settlement.Find(people[0]), other = settlement.Find(people[1]);
+        Assert.IsTrue(ResidentMeals.BreakfastDue(settlement, walker, settings));
+
+        ResidentMeals.Eat(settlement, chests, settings, record => record == walker);
+        Assert.IsFalse(ResidentMeals.BreakfastDue(settlement, other, settings), "the dawn fed the one not here");
+        Assert.IsTrue(ResidentMeals.BreakfastDue(settlement, walker, settings), "the one here fetches their own");
+        Assert.AreEqual(3, chests.Count(bread), "one loaf eaten at dawn");
+
+        List<ItemAmount> ate = ResidentMeals.EatOne(settlement, walker, chests, settings, out _);
+        Assert.AreEqual(bread, ate[0].Item, "what they eat is what they take, to hold");
+        Assert.AreEqual(2, chests.Count(bread));
+        Assert.IsFalse(ResidentMeals.BreakfastDue(settlement, walker, settings), "once a day");
+        Assert.AreEqual(ResidentMeal.WellFed, walker.Meal);
+
+        settlement.PassDay();
+        Assert.IsTrue(ResidentMeals.BreakfastDue(settlement, walker, settings), "a new day, a new breakfast");
     }
 
     [Test]

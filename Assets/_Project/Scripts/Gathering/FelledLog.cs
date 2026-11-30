@@ -104,7 +104,8 @@ public sealed class FelledLog : MonoBehaviour, IHarvestBody
     /// </summary>
     public bool WorkStep()
     {
-        if (!IsReady || (IsLimbed && sections.Count == 0))
+        // Not while the player is at it: their blow lands on it this frame (two cuts of one last section threw).
+        if (!IsReady || interactable.IsInUse || (IsLimbed && sections.Count == 0))
         {
             return false;
         }
@@ -221,6 +222,11 @@ public sealed class FelledLog : MonoBehaviour, IHarvestBody
 
     private void CutSection(GameObject user)
     {
+        if (sections.Count == 0)
+        {
+            return;
+        }
+
         Section section = sections[0];
         sections.RemoveAt(0);
         TreeChoppingSettings rules = TreeChoppingSettings.Current;

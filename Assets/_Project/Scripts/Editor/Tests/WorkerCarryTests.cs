@@ -139,12 +139,26 @@ public sealed class WorkerCarryTests
     // ----- The station -----
 
     [Test]
-    public void AStation_RunsOnItsOwn_AndFasterWithItsWorkerAtIt()
+    public void AStaffedStation_WorksOnlyWithHandsAtIt_AndADayMakesWhatItDid()
     {
+        // The user, 2026-11-30: residents work as the player does, no shortcut on work; output kept by Attended Scale.
+        WorkerSettings settings = WorkerSettings.Current;
+        var unstaffed = new StationQueue("bench", CraftingStationType.Anvil, 10, 5) { SpeedMultiplier = 0.6f };
+        Assert.AreEqual(0.6f, unstaffed.Speed, 1e-4f, "with no worker of its own it runs on its own (the player's orders)");
+
         var queue = new StationQueue("bench", CraftingStationType.Anvil, 10, 5) { SpeedMultiplier = 0.6f, WorkerSpeed = 1f };
-        Assert.AreEqual(0.6f, queue.Speed, 1e-4f, "nobody there");
+        Assert.AreEqual(0f, queue.Speed, 1e-4f, "its worker away from it: nothing is made");
+        queue.PlayerHere = true;
+        queue.PlayerSpeed = 1f;
+        Assert.AreEqual(1.6f, queue.Speed, 1e-4f, "the player at it works it");
+        queue.PlayerHere = false;
         queue.WorkerHere = true;
-        Assert.AreEqual(1.6f, queue.Speed, 1e-4f, "work adds up");
+        Assert.AreEqual(1.6f * settings.AttendedScale, queue.Speed, 1e-4f, "its worker at it, faster for it");
+        float day = 1.6f * settings.AttendedScale * 8f;
+        Assert.AreEqual(0.6f * 24f + 1f * 8f, day, 3f, "eight hours at it make about what the old day did");
+
+        var hive = new StationQueue("hive", CraftingStationType.Beehive, 10, 5) { SpeedMultiplier = 1f, WorkerSpeed = 1f };
+        Assert.AreEqual(1f, hive.Speed, 1e-4f, "a hive makes honey with nobody at it");
 
         var away = new WorkshopState();
         away.Add(queue);
@@ -152,6 +166,7 @@ public sealed class WorkerCarryTests
         away.AwayFromHome = true;
         away.Tick(0.01f, null);
         Assert.IsTrue(queue.WorkerHere, "away, a worker counts as at their station");
+        Assert.AreEqual(1.6f, queue.Speed, 1e-4f, "away, it works as it always did");
     }
 
     [Test]

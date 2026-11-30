@@ -39,9 +39,12 @@ public sealed class ResidentWorkLikePlayerTests
         Assert.IsFalse(construction.RepairOrdered);
         Assert.AreEqual("1,1,0,1", construction.CaptureState(), "no repair: saved as it always was");
 
-        construction.RestoreState("1,1,0,1,,,r");
+        construction.RestoreState("1,1,0,1,,,r0.4");
         Assert.IsTrue(construction.RepairOrdered, "an ordered repair comes back from a save");
-        Assert.AreEqual("1,1,0,1,,,r", construction.CaptureState());
+        Assert.AreEqual("1,1,0,1,,,r0.4", construction.CaptureState(), "with the share it paid for, so later harm isn't mended free");
+
+        construction.RestoreState("1,1,0,1,,,r");
+        Assert.AreEqual("1,1,0,1,,,r1", construction.CaptureState(), "a bare order: all of it");
 
         construction.RestoreState("1,1,0,1");
         Assert.IsFalse(construction.RepairOrdered, "and goes with a save without one");

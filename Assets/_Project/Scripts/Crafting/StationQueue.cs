@@ -278,8 +278,34 @@ public sealed class StationQueue
     /// <summary>Whether the player stands at its station now (set at home; never while away).</summary>
     public bool PlayerHere { get; set; }
 
-    /// <summary>How fast it works now: on its own, plus its worker and the player while they are at it.</summary>
-    public float Speed => (SpeedMultiplier + (WorkerHere ? WorkerSpeed + WorkerCheer : 0f) + (PlayerHere ? PlayerSpeed : 0f)) * Fields.GrowthFactor(this);
+    /// <summary>True while the player is away (WorkshopState.Tick): nobody's hours are walked, so a station works as it always did. Not saved.</summary>
+    public bool Away { get; set; }
+
+    /// <summary>
+    /// How fast it works now. A station with a worker of its own that waits for hands (WorkerSettings.NeedsHands: the benches, the dock)
+    /// works only while its worker or the player stands at it, faster for it (Attended Scale), so a day makes about what it did when it
+    /// ran through the night (the user, 2026-11-30: "no shortcut on work"); away, as before. Any other station: on its own, plus
+    /// its worker and the player while they are at it.
+    /// </summary>
+    public float Speed => SpeedNow * Fields.GrowthFactor(this);
+
+    private float SpeedNow
+    {
+        get
+        {
+            WorkerSettings settings = WorkerSettings.Current;
+            // Away nobody's hours are walked: the work goes on as it always did there (raids are most of the time; slower there would
+            // starve the Haven).
+            if (Away || WorkerSpeed <= 0f || settings == null || !settings.NeedsHands(Type))
+            {
+                return SpeedMultiplier + (WorkerHere ? WorkerSpeed + WorkerCheer : 0f) + (PlayerHere ? PlayerSpeed : 0f);
+            }
+
+            float worked = WorkerHere ? (SpeedMultiplier + WorkerSpeed + WorkerCheer) * settings.AttendedScale : 0f;
+            float player = PlayerHere ? PlayerSpeed + (WorkerHere ? 0f : SpeedMultiplier) : 0f;
+            return worked + player;
+        }
+    }
 
     /// <summary>A field's water (Fields): seconds of growing left before its soil is dry; drains only while something grows. Saved.</summary>
     public float Water { get; set; }
@@ -766,6 +792,7 @@ public sealed class WorkshopState
         int delivered = 0;
         foreach (StationQueue queue in queues.Values)
         {
+            queue.Away = AwayFromHome;
             if (AwayFromHome)
             {
                 queue.WorkerHere = queue.WorkerSpeed > 0f && queue.StationId != WorkerAbsentAt && !PartyAbsentAt.Contains(queue.StationId);

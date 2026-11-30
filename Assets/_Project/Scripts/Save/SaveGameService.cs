@@ -158,8 +158,13 @@ public static class SaveGameService
     /// in the bag and the player is at the portal. Nothing is saved during the raid, so a raid that never comes home simply didn't
     /// happen: its haul is gone and nothing can be doubled. That is the policy, and the player is told when they next load.
     /// </summary>
+    /// <summary>Raised just before the save made on setting out for a raid: what the Haven's people still hold of the home's goods goes into
+    /// the stores first (ResidentLife: logs carried to a chest), so the save and the home left behind agree.</summary>
+    public static event Action LeavingHome;
+
     public static void SaveBeforeRaid(RaidDefinition raid)
     {
+        LeavingHome?.Invoke();
         if (!ShouldAutosave)
         {
             return;

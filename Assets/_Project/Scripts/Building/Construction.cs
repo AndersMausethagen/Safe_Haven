@@ -309,10 +309,14 @@ public sealed class Construction : MonoBehaviour, ISaveable, ISharedState, IStat
     /// <summary>A repair paid for and waiting for hands (saved): its scaffold stands, builders and the player hammer it whole.</summary>
     public bool RepairOrdered { get; private set; }
 
+    // The share of its health the order paid for and not yet mended (saved with the order): harm taken after the order isn't mended for
+    // free (the review of 2026-11-30: ordered at 99% before a breach, builders rebuilt it broken for a handful of wood).
+    private float repairLeft;
+
     private bool Hurt => health != null && health.IsAlive && health.HealthFraction < 0.999f;
 
     /// <summary>True while an ordered repair still has work: hammering it mends it.</summary>
-    public bool IsRepairing => RepairOrdered && IsStanding && !IsBuilding && !IsFitting && !IsPlan && Hurt;
+    public bool IsRepairing => RepairOrdered && IsStanding && !IsBuilding && !IsFitting && !IsPlan && Hurt && repairLeft > 0.0005f;
 
     /// <summary>True when it could be repaired: standing, damaged, nothing else under way and no repair ordered yet.</summary>
     public bool CanOrderRepair => !RepairOrdered && IsStanding && !IsBuilding && !IsFitting && !IsPlan && Hurt;
@@ -362,6 +366,7 @@ public sealed class Construction : MonoBehaviour, ISaveable, ISharedState, IStat
         }
 
         RepairOrdered = true;
+        repairLeft = 1f - health.HealthFraction;
         // Patch Up made it cheaper (BuildingRepairs.CurrentShare): counted as used.
         if (Techniques.Has(PerkTechnique.PatchUp))
         {
@@ -402,30 +407,45 @@ public sealed class Construction : MonoBehaviour, ISaveable, ISharedState, IStat
     // the player is hammering it (their bar runs out the next frame and finishes it: OnSiteCompleted, as a scaffold's last blow is theirs).
     private float Mend(float seconds)
     {
-        float left = (1f - health.HealthFraction) * FullRepairWork;
+        float left = RepairShareLeft * FullRepairWork;
         float used = Mathf.Min(seconds, left);
         if (used > 0f)
         {
-            health.Heal(used / FullRepairWork * health.MaxHealth);
+            float share = used / FullRepairWork;
+            repairLeft = Mathf.Max(0f, repairLeft - share);
+            health.Heal(share * health.MaxHealth);
         }
 
-        bool playerHammers = siteInteractable != null && siteInteractable.IsInUse && Player.IsPlayer(siteInteractable.Interactor);
-        if (left - used <= 0.01f && !playerHammers)
+        if (left - used <= 0.01f)
         {
-            FinishRepair();
+            // The player hammering it ends it with their own last blow (OnSiteCompleted), at once.
+            bool playerHammers = siteInteractable != null && siteInteractable.IsInUse && Player.IsPlayer(siteInteractable.Interactor);
+            if (playerHammers)
+            {
+                siteInteractable.Complete();
+            }
+            else
+            {
+                FinishRepair();
+            }
         }
 
         return used;
     }
 
+    // What is still to mend of what was paid for: the order's share left, no more than is missing.
+    private float RepairShareLeft => health != null ? Mathf.Min(repairLeft, 1f - health.HealthFraction) : 0f;
+
     private void FinishRepair()
     {
-        if (health != null && health.IsAlive && health.HealthFraction < 1f)
+        // What was paid for, mended to the last: what it took after the order stays to be ordered again.
+        if (health != null && health.IsAlive && repairLeft > 0f)
         {
-            health.SetHealthFraction(1f);
+            health.Heal(RepairShareLeft * health.MaxHealth);
         }
 
         RepairOrdered = false;
+        repairLeft = 0f;
         Refresh();
         if (!Application.isPlaying)
         {
@@ -531,6 +551,13 @@ public sealed class Construction : MonoBehaviour, ISaveable, ISharedState, IStat
         if (Player.IsPlayer(user) && HavenVisit.IsVisiting && !HavenVisit.MayBuild)
         {
             reason = HavenVisit.Refusal;
+            return false;
+        }
+
+        // A friend's repairs are theirs to order and mend, in their game: hammered here, nothing came of it.
+        if ((IsRepairing || OffersRepair) && HavenVisit.IsVisiting)
+        {
+            reason = "Repairs in a friend's Haven are theirs to see to.";
             return false;
         }
 
@@ -795,7 +822,7 @@ public sealed class Construction : MonoBehaviour, ISaveable, ISharedState, IStat
 
     /// <summary>Seconds of hammering still needed to finish what is under way (0 when nothing is).</summary>
     public float WorkLeft => IsBuilding || IsFitting ? Mathf.Max(0f, WorkNeeded - Work)
-        : IsRepairing ? Mathf.Max(0f, (1f - health.HealthFraction) * FullRepairWork) : 0f;
+        : IsRepairing ? Mathf.Max(0f, RepairShareLeft * FullRepairWork) : 0f;
 
     /// <summary>True while Finished is raised for work others did (ResidentBuilders): it trains nobody's Construction, as
     /// workers' orders train nobody's crafts. The player got full Construction practice for buildings finished while away.</summary>
@@ -948,13 +975,17 @@ public sealed class Construction : MonoBehaviour, ISaveable, ISharedState, IStat
 
         // Made whole some other way (a plan paid, a cheat): the order is spent, or a later hurt would be mended unpaid. The player's own
         // hammering ends it with their last blow (OnSiteCompleted).
-        if (RepairOrdered && health.HealthFraction >= 0.999f && (siteInteractable == null || !siteInteractable.IsInUse))
+        // Never while it is being hammered: switched off under the player's hammer, the hammering was cancelled and the order never ended
+        // (the review of 2026-11-30); their last blow ends it (Mend, OnSiteCompleted).
+        bool inUse = siteInteractable != null && siteInteractable.IsInUse;
+        if (RepairOrdered && health.HealthFraction >= 0.999f && !inUse)
         {
             RepairOrdered = false;
+            repairLeft = 0f;
             Refresh();
         }
         // Its scaffold's box comes and goes with the work there is (a repair's health put back by a load after its order, a break).
-        else if (siteInteractable != null && siteInteractable.gameObject.activeSelf != (IsBuilding || IsFitting || IsRepairing || OffersRepair))
+        else if (!inUse && siteInteractable != null && siteInteractable.gameObject.activeSelf != (IsBuilding || IsFitting || IsRepairing || OffersRepair))
         {
             Refresh();
         }
@@ -1084,7 +1115,7 @@ public sealed class Construction : MonoBehaviour, ISaveable, ISharedState, IStat
         string ids = string.Join("|", fitted.ConvertAll(module => module != null ? module.Id : ""));
         if (RepairOrdered)
         {
-            return state + "," + ids + "," + (fitting != null ? fitting.Id : "") + ",r";
+            return state + "," + ids + "," + (fitting != null ? fitting.Id : "") + ",r" + repairLeft.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture);
         }
 
         return fitting != null ? state + "," + ids + "," + fitting.Id : fitted.Count == 0 ? state : state + "," + ids;
@@ -1103,7 +1134,11 @@ public sealed class Construction : MonoBehaviour, ISaveable, ISharedState, IStat
         Work = float.Parse(parts[2], System.Globalization.CultureInfo.InvariantCulture);
         Paid = parts[3] == "1";
         IsPlan = parts[3] == "2";
-        RepairOrdered = parts.Length >= 7 && parts[6] == "r";
+        // ",r<share paid and not yet mended>" (a bare ",r": all of it).
+        RepairOrdered = parts.Length >= 7 && parts[6].StartsWith("r");
+        repairLeft = !RepairOrdered ? 0f
+            : parts[6].Length > 1 && float.TryParse(parts[6].Substring(1), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float left)
+                ? Mathf.Clamp01(left) : 1f;
         fitted.Clear();
         fitting = parts.Length >= 6 && !string.IsNullOrEmpty(parts[5]) && ContentDatabase.Current != null ? ContentDatabase.Current.FindModule(parts[5]) : null;
         if (parts.Length >= 5 && !string.IsNullOrEmpty(parts[4]))

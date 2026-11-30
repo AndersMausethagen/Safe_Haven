@@ -305,6 +305,7 @@ public sealed class HorseMotion : MonoBehaviour
     /// to <paramref name="at"/> (the door) and grazes there.</summary>
     public void Stall(bool kept, Vector3 at, Quaternion facing)
     {
+        DropCrossing();
         if (mode == Idle.Dead)
         {
             return;
@@ -467,6 +468,7 @@ public sealed class HorseMotion : MonoBehaviour
     /// </summary>
     public void SetPuppet(bool on)
     {
+        DropCrossing();
         puppet = on;
         lastPlace = transform.position;
         if (on)
@@ -559,6 +561,13 @@ public sealed class HorseMotion : MonoBehaviour
             return false;
         }
 
+        // Put somewhere else mid-crossing: on its feet there, the crossing over.
+        if (crossing)
+        {
+            DropCrossing();
+            agent.enabled = true;
+        }
+
         jumping = false;
         swimming = false;
         galloping = false;
@@ -596,6 +605,7 @@ public sealed class HorseMotion : MonoBehaviour
 
     public void Die()
     {
+        DropCrossing();
         // Killed in the air: it comes down where it was going, not hanging there through its death (Update stops for the dead).
         if (jumping)
         {
@@ -782,12 +792,16 @@ public sealed class HorseMotion : MonoBehaviour
         // the bake closed): it goes on by its own body, as its rider would on foot (the user, 2026-11-30: "This only applies to the
         // horse. If i get off the horse, the player can walk there just fine").
         Vector3 step = Velocity * Time.deltaTime;
+        // Only over a gap: NavMesh again within a few metres ahead (never off into ground the NavMesh never had).
         if (NavMesh.Raycast(agent.nextPosition, agent.nextPosition + step + forward * CrossLook, out NavMeshHit _, agent.areaMask)
+            && NavMesh.SamplePosition(transform.position + forward * CrossGapLook, out NavMeshHit beyond, CrossGapLook * 0.6f, agent.areaMask)
+            && Vector3.Dot(beyond.position - transform.position, forward) > 0.5f
             && CanCrossTo(transform.position, forward, step.magnitude + CrossLook))
         {
             agent.enabled = false;
             crossing = true;
             crossedMetres = 0f;
+            galloping = false;
             Cross(step);
             return;
         }
@@ -798,6 +812,9 @@ public sealed class HorseMotion : MonoBehaviour
     // ----- Crossing off the NavMesh where the way is clear -----
 
     private const float CrossLook = 0.35f;
+    // How far ahead the NavMesh must go on for a crossing to begin, and the most a crossing goes off it.
+    private const float CrossGapLook = 3f;
+    private const float MostCrossed = 10f;
     private const float CrossRadius = 0.45f;
     private const float CrossStepUp = 0.55f;
     private const float CrossSlope = 0.7f;
@@ -814,9 +831,25 @@ public sealed class HorseMotion : MonoBehaviour
             return;
         }
 
+        // Up on its hind legs or balking under a rider it doesn't know, it goes nowhere here either.
+        if (Rooted() || (horse.Taming != null && horse.Taming.IsBreaking && (horse.Taming.IsBalking || horse.Taming.IsRearing)))
+        {
+            pace = 0f;
+            Velocity = Vector3.zero;
+            return;
+        }
+
         HorseDefinition kind = horse.Definition;
         Vector3 wish = rideDirection;
         float wanted = wish.magnitude;
+        // Deep water in the gap: it swims, not walking the bed with its rider under.
+        if (wanted > 0.1f && WaterAhead(out float surface))
+        {
+            crossing = false;
+            BeginSwimming(surface);
+            return;
+        }
+
         Vector3 forward = Steer(wish, kind.TurnSpeed);
         float speed = (rideGait < 0 ? kind.WalkSpeed * 1.4f : rideGait == 2 ? kind.CanterSpeed : kind.TrotSpeed) * horse.SpeedScale;
         float alignment = wanted > 0.1f ? Mathf.Clamp01(Vector3.Dot(forward, wish.normalized) * 1.3f) : 0f;
@@ -835,7 +868,9 @@ public sealed class HorseMotion : MonoBehaviour
         Vector3 at = transform.position;
         float length = step.magnitude;
         Vector3 forward = length > 0.0001f ? step / length : transform.forward;
-        if (!CanCrossTo(at, forward, length) || !GroundAt(at + step, at.y, out float ground))
+        // Never far off it: past the most a gap is, it goes no further that way (it can turn back).
+        bool tooFar = crossedMetres >= MostCrossed && !NavMesh.SamplePosition(at + step, out NavMeshHit _, 2f, agent.areaMask);
+        if (tooFar || !CanCrossTo(at, forward, length) || !GroundAt(at + step, at.y, out float ground))
         {
             Velocity = Vector3.zero;
             pace = 0f;
@@ -847,7 +882,7 @@ public sealed class HorseMotion : MonoBehaviour
         transform.position = next;
         crossedMetres += length;
         // Back over the NavMesh, on the far side: it walks on it again.
-        if (crossedMetres > 0.4f && NavMesh.SamplePosition(next, out NavMeshHit hit, 0.3f, NavMesh.AllAreas)
+        if (crossedMetres > 0.4f && NavMesh.SamplePosition(next, out NavMeshHit hit, 0.3f, agent.areaMask)
             && Vector3.Dot(hit.position - at, forward) > -0.05f)
         {
             crossing = false;
@@ -866,11 +901,16 @@ public sealed class HorseMotion : MonoBehaviour
 
         crossing = false;
         agent.enabled = true;
-        if (NavMesh.SamplePosition(transform.position, out NavMeshHit hit, 6f, NavMesh.AllAreas))
+        // The nearest NavMesh it can stand on (a crossing is never far off it: MostCrossed); a wider look before giving up.
+        if (NavMesh.SamplePosition(transform.position, out NavMeshHit hit, 6f, agent.areaMask)
+            || NavMesh.SamplePosition(transform.position, out hit, 30f, agent.areaMask))
         {
             agent.Warp(hit.position);
         }
     }
+
+    // A crossing given up without a walk back (put somewhere, stalled, a puppet, dead): the flag only, the caller sees to the agent.
+    private void DropCrossing() => crossing = false;
 
     // Nothing solid in the horse's way for <paramref name="distance"/> along <paramref name="forward"/> (its body from knee to withers, its
     // rider and itself left out), and ground under where it would stand that it can walk on.

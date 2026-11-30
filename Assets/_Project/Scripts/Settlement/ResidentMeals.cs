@@ -84,15 +84,19 @@ public static class ResidentMeals
     /// Breakfast at dawn: each resident eats from <paramref name="chests"/> and is marked well fed, fed or hungry. Returns the line told
     /// (what was eaten, who went short), or null when meals aren't expected yet or there is nobody.
     /// </summary>
-    public static string Eat(SettlementState settlement, ItemContainer chests, HomeLifeSettings settings)
+    public static string Eat(SettlementState settlement, ItemContainer chests, HomeLifeSettings settings) => Eat(settlement, chests, settings, null);
+
+    /// <summary>
+    /// The same, leaving out those <paramref name="fetchOwn"/> says fetch their own (at home, a resident whose body is here walks to a
+    /// chest for it after waking: <see cref="EatOne"/>, the user, 2026-11-30: "no items should teleport").
+    /// </summary>
+    public static string Eat(SettlementState settlement, ItemContainer chests, HomeLifeSettings settings, System.Func<ResidentRecord, bool> fetchOwn)
     {
         if (!Expected(settlement, settings) || chests == null || settlement.Residents.Count == 0)
         {
             return null;
         }
 
-        List<ItemDefinition> foods = FoodsIn(chests, settings);
-        float daily = DailyHunger(settlement, settings);
         var eaten = new Dictionary<ItemDefinition, int>();
         var order = new List<ItemDefinition>();
         var hungry = new List<string>();
@@ -101,72 +105,120 @@ public static class ResidentMeals
         foreach (ResidentRecord record in settlement.Residents)
         {
             // Away on a foray, they eat what they took for the road; their meal stands as it was.
-            if (record == null || record.Resident == null || record.IsAway)
+            if (record == null || record.Resident == null || record.IsAway || (fetchOwn != null && fetchOwn(record)))
             {
                 continue;
             }
 
-            float had = 0f;
-            bool raw = false;
-            // Their favourite dish first, when the chests hold it and it is food they may eat (Docs/PeopleSystemReview_2026-11-23.md §2.6).
-            // A treat: once in Favourite Every Days, and never the last Favourite Keeps of it, which stay the player's.
-            ItemDefinition favourite = record.Resident.FavouriteDish;
-            int lastHad = record.DeedOf(FavouriteDeed) - 1;
-            bool due = lastHad < 0 || settlement.DaysPassed - lastHad >= settings.FavouriteEveryDays;
-            if (favourite != null && due && foods.Contains(favourite) && chests.Count(favourite) > settings.FavouriteKeeps && chests.Remove(favourite, 1) > 0)
+            List<ItemAmount> ate = EatOne(settlement, record, chests, settings, out bool treat);
+            foreach (ItemAmount one in ate)
             {
-                record.ForgetDeed(FavouriteDeed);
-                record.AddDeed(FavouriteDeed, settlement.DaysPassed + 1);
+                if (!eaten.ContainsKey(one.Item))
+                {
+                    order.Add(one.Item);
+                }
+
+                eaten.TryGetValue(one.Item, out int n);
+                eaten[one.Item] = n + one.Amount;
+            }
+
+            if (treat)
+            {
                 treated.Add(record.Resident.DisplayName);
-                had += favourite.HungerRestore;
-                raw |= !IsPrepared(favourite);
-                if (!eaten.ContainsKey(favourite))
-                {
-                    order.Add(favourite);
-                }
-
-                eaten.TryGetValue(favourite, out int ate);
-                eaten[favourite] = ate + 1;
-                record.Feel(FavouriteFeeling, settlement.DaysPassed);
             }
 
-            while (had < daily)
+            if (record.Meal == ResidentMeal.Hungry)
             {
-                ItemDefinition food = TakeFirst(chests, foods);
-                if (food == null)
-                {
-                    break;
-                }
-
-                had += food.HungerRestore;
-                raw |= !IsPrepared(food);
-                if (!eaten.ContainsKey(food))
-                {
-                    order.Add(food);
-                }
-
-                eaten.TryGetValue(food, out int n);
-                eaten[food] = n + 1;
-            }
-
-            if (had < daily)
-            {
-                record.Meal = ResidentMeal.Hungry;
                 hungry.Add(record.Resident.DisplayName);
             }
-            else
-            {
-                record.Meal = raw ? ResidentMeal.Fed : ResidentMeal.WellFed;
-                wellFed += raw ? 0 : 1;
-            }
+
+            wellFed += record.Meal == ResidentMeal.WellFed ? 1 : 0;
         }
 
+        if (order.Count == 0 && hungry.Count == 0 && treated.Count == 0)
+        {
+            return null;
+        }
+
+        return Words(order, eaten, wellFed, treated, hungry, settings);
+    }
+
+    /// <summary>Whether <paramref name="record"/> has yet to have today's breakfast (meals expected, at home, not eaten since dawn).</summary>
+    public static bool BreakfastDue(IHavenView settlement, ResidentRecord record, HomeLifeSettings settings) =>
+        record != null && !record.IsAway && Expected(settlement, settings) && record.DeedOf(BreakfastDeed) - 1 < settlement.DaysPassed;
+
+    /// <summary>
+    /// One resident's breakfast from <paramref name="chests"/>: their favourite when it is due, then food until Daily Hunger, cooked first;
+    /// marked well fed, fed or hungry, and today's breakfast noted as had. Returns what they ate, in order.
+    /// </summary>
+    public static List<ItemAmount> EatOne(SettlementState settlement, ResidentRecord record, ItemContainer chests, HomeLifeSettings settings, out bool treated)
+    {
+        treated = false;
+        var ate = new List<ItemAmount>();
+        if (record == null || record.Resident == null || chests == null)
+        {
+            return ate;
+        }
+
+        record.ForgetDeed(BreakfastDeed);
+        record.AddDeed(BreakfastDeed, settlement.DaysPassed + 1);
+        List<ItemDefinition> foods = FoodsIn(chests, settings);
+        float daily = DailyHunger(settlement, settings);
+        var eaten = new Dictionary<ItemDefinition, int>();
+        var order = new List<ItemDefinition>();
+        float had = 0f;
+        bool raw = false;
+        // Their favourite dish first, when the chests hold it and it is food they may eat (Docs/PeopleSystemReview_2026-11-23.md §2.6).
+        // A treat: once in Favourite Every Days, and never the last Favourite Keeps of it, which stay the player's.
+        ItemDefinition favourite = record.Resident.FavouriteDish;
+        int lastHad = record.DeedOf(FavouriteDeed) - 1;
+        bool due = lastHad < 0 || settlement.DaysPassed - lastHad >= settings.FavouriteEveryDays;
+        if (favourite != null && due && foods.Contains(favourite) && chests.Count(favourite) > settings.FavouriteKeeps && chests.Remove(favourite, 1) > 0)
+        {
+            record.ForgetDeed(FavouriteDeed);
+            record.AddDeed(FavouriteDeed, settlement.DaysPassed + 1);
+            treated = true;
+            had += favourite.HungerRestore;
+            raw |= !IsPrepared(favourite);
+            order.Add(favourite);
+            eaten[favourite] = 1;
+            record.Feel(FavouriteFeeling, settlement.DaysPassed);
+        }
+
+        while (had < daily)
+        {
+            ItemDefinition food = TakeFirst(chests, foods);
+            if (food == null)
+            {
+                break;
+            }
+
+            had += food.HungerRestore;
+            raw |= !IsPrepared(food);
+            if (!eaten.ContainsKey(food))
+            {
+                order.Add(food);
+            }
+
+            eaten.TryGetValue(food, out int n);
+            eaten[food] = n + 1;
+        }
+
+        record.Meal = had < daily ? ResidentMeal.Hungry : raw ? ResidentMeal.Fed : ResidentMeal.WellFed;
         foreach (ItemDefinition food in order)
         {
-            PlaytestLogger.Note(PlaytestLog.Eaten, food.Id, eaten[food], $"hungry {hungry.Count}");
+            PlaytestLogger.Note(PlaytestLog.Eaten, food.Id, eaten[food], record.Meal == ResidentMeal.Hungry ? "hungry 1" : "hungry 0");
             StoreFlows.Used(food, eaten[food]);
+            ate.Add(new ItemAmount(food, eaten[food]));
         }
 
+        return ate;
+    }
+
+    // The morning's line: what was eaten, who was well fed, treated or hungry.
+    private static string Words(List<ItemDefinition> order, Dictionary<ItemDefinition, int> eaten, int wellFed, List<string> treated,
+        List<string> hungry, HomeLifeSettings settings)
+    {
         var said = new StringBuilder();
         if (order.Count > 0)
         {
@@ -204,6 +256,10 @@ public static class ResidentMeals
 
     // The day they last had their favourite, plus one (a deed, saved): favourites are a treat every few days.
     private const string FavouriteDeed = "favourite-day";
+
+    // The day they last had breakfast, plus one (a deed, saved): at home each fetches their own (ResidentLife), so a save mid-morning
+    // neither skips it nor gives it twice.
+    private const string BreakfastDeed = "breakfast-day";
 
     /// <summary>How much faster (or slower) this resident works for what they ate this morning; 0 before meals are expected.</summary>
     public static float WorkBonus(ResidentRecord record) => WorkBonus(record, GameSession.Here);
@@ -327,7 +383,11 @@ public static class HavenDawn
             record.Bruised = false;
         }
 
-        string breakfast = ResidentMeals.Eat(home, GameSession.Stash != null ? GameSession.Stash.Items : null, HomeLifeSettings.Current);
+        // At home, whoever is here fetches their own from a chest after waking (ResidentLife: the user, 2026-11-30, "no items should
+        // teleport"); the rest (away, a dawn passed on a raid) eat now.
+        bool atHome = Place.AtHome && !HavenVisit.IsVisiting;
+        string breakfast = ResidentMeals.Eat(home, GameSession.Stash != null ? GameSession.Stash.Items : null, HomeLifeSettings.Current,
+            record => atHome && ResidentLife.Of(record.Resident) != null);
         if (!string.IsNullOrEmpty(breakfast))
         {
             GameMessages.Post(breakfast, breakfast.Contains("Not enough to eat") ? MessageKind.Warning : MessageKind.Info);
