@@ -58,6 +58,8 @@ public sealed class KeeperStores
         renown = CodeUI.Label("Renown", root, headX, 32f, 170f, 18f, 13f, style.Muted);
         renown.overflowMode = TextOverflowModes.Overflow;
         headWidth = headX + 170f;
+        // Every part of the view says what it is on hover (the user, 2026-11-30).
+        Hover(CodeUI.At("Head", root, 0f, 0f, headWidth, Height), () => (rank.text, $"The Haven's rank. {renown.text}: the renown it has toward the next rank."));
 
         // The day and the hour, on a card of their own at the top right (the picture: the time apart from the stores).
         clock = HearthKit.Card(canvas, "Keeper Clock", 0f, 0f, 210f, Height, 0.5f, KeeperHud.Ground);
@@ -71,6 +73,8 @@ public sealed class KeeperStores
         {
             clockLabel.font = style.TitleFont;
         }
+
+        Hover(clock, () => ("The day", $"{clockLabel.text}: the Haven's day and hour."));
 
         foreach (ItemDefinition item in KeeperViewSettings.Current.Stores)
         {
@@ -92,6 +96,25 @@ public sealed class KeeperStores
         peopleHover.Exited = tip.Hide;
 
         Refresh();
+    }
+
+    // A tip on hover over <paramref name="area"/>, its words read when shown.
+    private void Hover(RectTransform area, System.Func<(string heading, string words)> say)
+    {
+        if (!area.TryGetComponent(out Image hit))
+        {
+            hit = area.gameObject.AddComponent<Image>();
+            hit.color = Color.clear;
+        }
+
+        hit.raycastTarget = true;
+        var hover = area.gameObject.AddComponent<UIHover>();
+        hover.Entered = () =>
+        {
+            (string heading, string words) = say();
+            tip.Show(heading, words, area, below: true);
+        };
+        hover.Exited = tip.Hide;
     }
 
     private readonly RectTransform people;

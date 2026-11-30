@@ -232,7 +232,8 @@ public sealed class KeeperHud : MonoBehaviour
         tagHint.text = HintFor(target);
         float words = Mathf.Max(tagName.GetPreferredValues(tagName.text).x, Mathf.Max(tagFact.GetPreferredValues(tagFact.text).x,
             tagHint.GetPreferredValues(tagHint.text).x));
-        float width = Mathf.Clamp(76f + Mathf.Ceil(words) + 16f, 220f, 560f);
+        // Wide enough for a repair's materials (RepairNeeds) on one line.
+        float width = Mathf.Clamp(76f + Mathf.Ceil(words) + 16f, 220f, 720f);
         float height = tagHint.text.Length > 0 ? TagHeight + 22f : TagHeight;
         tagBox.sizeDelta = new Vector2(width, height);
         tagName.rectTransform.sizeDelta = new Vector2(width - 88f, 26f);
@@ -703,6 +704,27 @@ public sealed class KeeperHud : MonoBehaviour
     };
 
     /// <summary>One thing worth knowing at a glance: what a person is about, how far a scaffold has come, what a station is making.</summary>
+    /// <summary>What repairing <paramref name="construction"/> costs, each material as held/needed, green when there is enough and red
+    /// when short (held in the chests and the player's bag: MaterialPool); "free" when it costs nothing.</summary>
+    public static string RepairNeeds(Construction construction)
+    {
+        construction.RepairCost(out List<ResourceAmount> resources, out List<ItemAmount> items);
+        if (resources.Count == 0 && items.Count == 0)
+        {
+            return "free";
+        }
+
+        Player player = KeeperView.Current != null ? KeeperView.Current.Player : null;
+        if (player == null)
+        {
+            return AmountText.Describe(resources) + (resources.Count > 0 && items.Count > 0 ? ", " : "") + AmountText.Describe(items);
+        }
+
+        MaterialPool pool = MaterialPool.For(player.gameObject);
+        UIStyle style = UIStyle.Current;
+        return AmountText.HaveOfNeed(resources, items, pool.Have, pool.Have, style.Good, style.Danger);
+    }
+
     public static string FactOf(Component thing)
     {
         if (thing is ResidentNpc person)
@@ -728,6 +750,17 @@ public sealed class KeeperHud : MonoBehaviour
                     WorkPriority priority = GameSession.Here.ScaffoldPriority(building.Id);
                     return $"Scaffold · {Mathf.RoundToInt(construction.Share * 100f)}% built"
                            + (priority != WorkPriority.Normal ? $" · {WorkRules.NameOf(priority)} priority" : "");
+                }
+
+                // Hurt: what mending it takes against what the chests hold (the user, 2026-11-30); being mended, that.
+                if (construction.CanOrderRepair)
+                {
+                    return $"Damaged · repair: {RepairNeeds(construction)}";
+                }
+
+                if (construction.IsRepairing)
+                {
+                    return "Being mended by the builders";
                 }
 
                 // A house: who lives there.

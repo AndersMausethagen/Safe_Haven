@@ -115,10 +115,10 @@ public static class KeeperActions
             if (construction != null && construction.CanOrderRepair)
             {
                 construction.RepairCost(out List<ResourceAmount> resources, out List<ItemAmount> items);
-                string costs = AmountText.Describe(resources) + (resources.Count > 0 && items.Count > 0 ? ", " : "") + AmountText.Describe(items);
                 bool affordable = view.Player == null || MaterialPool.For(view.Player.gameObject).CanAfford(resources, items, out _);
-                Add(actions, "Heart", "Repair", $"Repair it ({(costs.Length > 0 ? costs : "free")}): the builders mend it over time",
-                    visiting ?? (affordable ? null : "Not enough in the chests to pay for the repair"), () => view.RepairTarget(target), first: true);
+                // Each material as held/needed, green or red (KeeperHud.RepairNeeds); the reason under it kept short (it is drawn red).
+                Add(actions, "Heart", "Repair", $"Needs {KeeperHud.RepairNeeds(construction)}. The builders mend it over time",
+                    visiting ?? (affordable ? null : "Not enough in the chests"), () => view.RepairTarget(target), first: true);
             }
 
             if (construction != null && construction.CanUpgrade)

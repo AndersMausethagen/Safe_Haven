@@ -17,6 +17,7 @@ public sealed class KeeperSelectionCard
     private const float Gap = 6f;
     private const float Pad = 12f;
     private const float HeadHeight = 62f;
+    private const float MostWidth = 720f;
 
     private sealed class Button
     {
@@ -60,6 +61,10 @@ public sealed class KeeperSelectionCard
         name.overflowMode = TextOverflowModes.Overflow;
         fact = CodeUI.Label("Fact", root, Pad + 62f, Pad + 30f, width - Pad * 2f - 62f, 22f, 15f, style.Muted);
         fact.overflowMode = TextOverflowModes.Overflow;
+        // Past the card's widest, set smaller rather than run off it.
+        fact.enableAutoSizing = true;
+        fact.fontSizeMin = 11f;
+        fact.fontSizeMax = 15f;
         for (int i = 0; i < MostButtons; i++)
         {
             buttons.Add(MakeButton(Pad + i * (ButtonWidth + Gap), Pad + HeadHeight));
@@ -108,6 +113,17 @@ public sealed class KeeperSelectionCard
         initial.text = shown == null && title.Length > 0 ? title.Substring(0, 1) : "";
         name.text = title;
         fact.text = line;
+        // As wide as its buttons, or wider for a long line (a repair's materials), so the words stay on the card.
+        float buttonsWidth = Pad * 2f + MostButtons * ButtonWidth + (MostButtons - 1) * Gap;
+        float words = Mathf.Max(name.GetPreferredValues(title).x, fact.GetPreferredValues(line).x);
+        float width = Mathf.Clamp(Pad * 2f + 62f + Mathf.Ceil(words) + 12f, buttonsWidth, MostWidth);
+        if (!Mathf.Approximately(width, root.sizeDelta.x))
+        {
+            root.sizeDelta = new Vector2(width, root.sizeDelta.y);
+            name.rectTransform.sizeDelta = new Vector2(width - Pad * 2f - 62f, name.rectTransform.sizeDelta.y);
+            fact.rectTransform.sizeDelta = new Vector2(width - Pad * 2f - 62f, fact.rectTransform.sizeDelta.y);
+        }
+
         for (int i = 0; i < buttons.Count; i++)
         {
             Button button = buttons[i];

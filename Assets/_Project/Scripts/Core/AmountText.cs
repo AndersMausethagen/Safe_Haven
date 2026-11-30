@@ -36,6 +36,50 @@ public static class AmountText
         return builder.ToString();
     }
 
+    /// <summary>
+    /// What a cost needs against what is held, each as "held/needed Name" with the numbers in <paramref name="enough"/> or
+    /// <paramref name="shortOf"/> (the user, 2026-11-30: "7/7 logs ... in green, versus 5/6 stones with the numbers in red"). Held is
+    /// shown no higher than needed. Rich text, parts joined by " · ".
+    /// </summary>
+    public static string HaveOfNeed(IReadOnlyList<ResourceAmount> resources, IReadOnlyList<ItemAmount> items,
+        System.Func<ResourceDefinition, int> haveResource, System.Func<ItemDefinition, int> haveItem,
+        UnityEngine.Color enough, UnityEngine.Color shortOf)
+    {
+        var builder = new StringBuilder();
+        string good = UnityEngine.ColorUtility.ToHtmlStringRGB(enough);
+        string bad = UnityEngine.ColorUtility.ToHtmlStringRGB(shortOf);
+        if (resources != null)
+        {
+            foreach (ResourceAmount amount in resources)
+            {
+                if (amount.Resource != null && amount.Amount > 0)
+                {
+                    AppendHeld(builder, haveResource(amount.Resource), amount.Amount, amount.Resource.DisplayName, good, bad);
+                }
+            }
+        }
+
+        if (items != null)
+        {
+            foreach (ItemAmount amount in items)
+            {
+                if (amount.Item != null && amount.Amount > 0)
+                {
+                    AppendHeld(builder, haveItem(amount.Item), amount.Amount, amount.Item.DisplayName, good, bad);
+                }
+            }
+        }
+
+        return builder.ToString();
+    }
+
+    private static void AppendHeld(StringBuilder builder, int held, int needed, string name, string good, string bad)
+    {
+        builder.Append(builder.Length > 0 ? " · " : "")
+            .Append("<color=#").Append(held >= needed ? good : bad).Append('>')
+            .Append(System.Math.Min(held, needed)).Append('/').Append(needed).Append("</color> ").Append(name);
+    }
+
     private static void Append(StringBuilder builder, int amount, string name)
     {
         builder.Append(builder.Length > 0 ? ", " : "").Append(amount).Append(' ').Append(name);

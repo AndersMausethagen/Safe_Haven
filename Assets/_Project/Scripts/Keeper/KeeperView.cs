@@ -408,7 +408,7 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
 
         DrawRings(windowUp || placing || overUI);
         // Giving an order, what is under the pointer is what it is for: a building is outlined as anything picked.
-        Point(windowUp || placing || overUI || ringPlacing || postPlacing || markPlacing);
+        Point(windowUp || placing || ringPlacing || postPlacing || markPlacing, overUI);
     }
 
     // The fog of war is a flat plane at the player's height: from above it lay in bands over the hills. It fades as the camera rises,
@@ -1848,11 +1848,14 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
 
     // ----- Picking -----
 
-    private void Point(bool blocked)
+    // Blocked (a window, a placement): nothing is pointed at and the selection card is put away. Over the view's own panels only the
+    // world under them isn't pointed at: the selection card stays (hiding it there made it blink, the pointer then off the panel).
+    private void Point(bool blocked, bool overPanel)
     {
         Camera camera = Camera.main;
         bool pad = InputDevices.UsingGamepad;
-        if (blocked || camera == null)
+        bool noHover = blocked || overPanel;
+        if (noHover || camera == null)
         {
             picker.ClearHover();
         }
@@ -1868,7 +1871,7 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
 
         picker.ShowOutlines(outlineMaterial, maskMaterial);
         // What it is on: the thing hit, else a tree, rock, ring or mark at the ground point (looked up ten times a second).
-        if (blocked)
+        if (noHover)
         {
             hoveredTarget = KeeperTarget.None;
         }
@@ -1892,7 +1895,7 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         Vector2 screen = pad && camera != null ? (Vector2)camera.ViewportToScreenPoint(new Vector3(0.5f, 0.5f, 0f)) : GameInput.PointerPosition;
         if (hud != null)
         {
-            hud.Point(hoveredTarget, screen, pad && !blocked);
+            hud.Point(hoveredTarget, screen, pad && !noHover);
             hud.ShowSelection(selected, camera, !blocked);
             hud.ShowMarks(camera, !blocked);
         }

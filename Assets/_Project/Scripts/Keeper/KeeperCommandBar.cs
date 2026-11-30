@@ -187,6 +187,21 @@ public sealed class KeeperCommandBar
         _ => "Star",
     };
 
+    // "Its orders: Fell, Quarry, Mark, Clear." (those shown now).
+    private string ToolsIn(int group)
+    {
+        var names = new List<string>();
+        foreach (Slot slot in slots)
+        {
+            if (slot.Group == group && slot.Command.Shown())
+            {
+                names.Add(slot.Command.Caption);
+            }
+        }
+
+        return names.Count > 0 ? $"Its orders: {string.Join(", ", names)}." : "Nothing to order here yet.";
+    }
+
     private Tab MakeTab(string title, int group, float x, float y)
     {
         UIStyle style = UIStyle.Current;
@@ -199,6 +214,10 @@ public sealed class KeeperCommandBar
         HearthKit.Tint(button);
         UIHighlight.On(tab.Rect.gameObject);
         button.onClick.AddListener(() => ShowGroup(group));
+        // What the tab holds, on hover (every part of the view says what it is: the user, 2026-11-30).
+        var hover = tab.Rect.gameObject.AddComponent<UIHover>();
+        hover.Entered = () => tip.Show(title, ToolsIn(group), tab.Rect);
+        hover.Exited = tip.Hide;
         tab.Icon = HearthKit.Icon(tab.Rect, TabIcon(title), 12f, (TabHeight - 16f) * 0.5f, 16f);
         tab.Word = CodeUI.Label("Word", tab.Rect, 34f, 0f, TabWidth - 38f, TabHeight, 13f, style.Text, TextAlignmentOptions.MidlineLeft);
         tab.Word.text = title;
