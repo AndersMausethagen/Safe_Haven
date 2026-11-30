@@ -170,9 +170,14 @@ public sealed class KeeperRulesTests
     public void Priorities_WalkNormalHighLow_AndReadAnyNumber()
     {
         Assert.AreEqual(WorkPriority.High, WorkRules.Next(WorkPriority.Normal));
-        Assert.AreEqual(WorkPriority.Low, WorkRules.Next(WorkPriority.High));
+        Assert.AreEqual(WorkPriority.Now, WorkRules.Next(WorkPriority.High));
+        Assert.AreEqual(WorkPriority.Low, WorkRules.Next(WorkPriority.Now));
         Assert.AreEqual(WorkPriority.Normal, WorkRules.Next(WorkPriority.Low));
-        Assert.AreEqual(WorkPriority.High, WorkRules.Read(7), "out of range reads as the nearest level");
+        Assert.AreEqual(WorkPriority.Now, WorkRules.Read(7), "out of range reads as the nearest level");
+        Assert.AreEqual(WorkPriority.High, WorkRules.Read(1));
+        // Now pulls a trade holder off their own bench, even a High one; a builder's bench never beats it.
+        Assert.IsTrue(WorkRules.HelperBuilds(WorkPriority.High, WorkPriority.Now));
+        Assert.IsFalse(WorkRules.BuilderBenchFirst(WorkPriority.High, WorkPriority.Now));
         Assert.AreEqual(WorkPriority.Normal, WorkRules.Read(0), "older saves: normal");
     }
 

@@ -3,14 +3,17 @@ using System.Globalization;
 using UnityEngine;
 
 /// <summary>
-/// How much the keeper wants a piece of work done before the rest (Docs/KeepersViewResearch_2026-11-30.md, Step 2): three levels only,
-/// because the genre's own failure is ONI's "priority creep to 9". Normal is 0, so older saves and new things read Normal.
+/// How much the keeper wants a piece of work done before the rest (Docs/KeepersViewResearch_2026-11-30.md, Step 2): four levels only (Now,
+/// for the urgent, added 2026-12-01), because the genre's own failure is ONI's "priority creep to 9". Normal is 0, so older saves and new things read Normal.
 /// </summary>
 public enum WorkPriority
 {
     Low = -1,
     Normal = 0,
     High = 1,
+    /// <summary>Before everything, even a trade holder's own bench (the user's list of 2026-11-30; ONI's urgent errands): for a breach's
+    /// walls, a storm's roof. A tree under way is still finished.</summary>
+    Now = 2,
 }
 
 /// <summary>
@@ -129,13 +132,14 @@ public sealed class WorkRules
 
     /// <summary>The next level up the cycle Normal, High, Low (one key or click walks it).</summary>
     public static WorkPriority Next(WorkPriority priority) =>
-        priority == WorkPriority.Normal ? WorkPriority.High : priority == WorkPriority.High ? WorkPriority.Low : WorkPriority.Normal;
+        priority == WorkPriority.Normal ? WorkPriority.High : priority == WorkPriority.High ? WorkPriority.Now
+        : priority == WorkPriority.Now ? WorkPriority.Low : WorkPriority.Normal;
 
     public static string NameOf(WorkPriority priority) =>
-        priority == WorkPriority.High ? "High" : priority == WorkPriority.Low ? "Low" : "Normal";
+        priority == WorkPriority.Now ? "Now" : priority == WorkPriority.High ? "High" : priority == WorkPriority.Low ? "Low" : "Normal";
 
     /// <summary>A saved level, any number out of range read as Normal.</summary>
-    public static WorkPriority Read(int saved) => saved > 0 ? WorkPriority.High : saved < 0 ? WorkPriority.Low : WorkPriority.Normal;
+    public static WorkPriority Read(int saved) => saved >= 2 ? WorkPriority.Now : saved > 0 ? WorkPriority.High : saved < 0 ? WorkPriority.Low : WorkPriority.Normal;
 
     // ----- Saving: "recipe id|target|keep|paused" -----
 

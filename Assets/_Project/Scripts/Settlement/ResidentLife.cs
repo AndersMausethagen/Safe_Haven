@@ -3221,11 +3221,11 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
                 // A tree or rock under way, or its logs on the way to the chests, is finished whatever the scaffold.
                 if (ring == fellingRing && (logsToChest || ringAt.IsSet))
                 {
-                    busy = Mathf.Max(busy, (int)WorkPriority.High);
+                    busy = Mathf.Max(busy, (int)WorkPriority.Now);
                 }
             }
 
-            WorkPriority? own = busy == int.MinValue ? (WorkPriority?)null : (WorkPriority)Mathf.Clamp(busy, -1, 1);
+            WorkPriority? own = busy == int.MinValue ? (WorkPriority?)null : (WorkPriority)Mathf.Clamp(busy, (int)WorkPriority.Low, (int)WorkPriority.Now);
             if (!WorkRules.HelperBuilds(own, HighestScaffoldPriority()))
             {
                 return null;
@@ -3301,11 +3301,14 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
         highestScaffold = WorkPriority.Normal;
         foreach (BuildingObject standing in BuildingObject.Active)
         {
-            if (standing != null && standing.Id != null && set.TryGetValue(standing.Id, out WorkPriority priority) && priority == WorkPriority.High
+            if (standing != null && standing.Id != null && set.TryGetValue(standing.Id, out WorkPriority priority) && priority > highestScaffold
                 && standing.TryGetComponent(out Construction site) && NeedsHands(site))
             {
-                highestScaffold = WorkPriority.High;
-                break;
+                highestScaffold = priority;
+                if (priority == WorkPriority.Now)
+                {
+                    break;
+                }
             }
         }
 

@@ -261,8 +261,8 @@ public static class HavenPeople
     }
 
     /// <summary>What a workplace's priority means, in a line.</summary>
-    public static string PriorityWords(WorkPriority priority) => priority == WorkPriority.High
-        ? "Before scaffolds and rings"
+    public static string PriorityWords(WorkPriority priority) => priority == WorkPriority.Now ? "Before everything else"
+        : priority == WorkPriority.High ? "Before scaffolds and rings"
         : priority == WorkPriority.Low ? "After scaffolds and rings" : "In the usual order";
 
     /// <summary>A resident of this Haven by their id, or null (what a friend's decision names them by).</summary>

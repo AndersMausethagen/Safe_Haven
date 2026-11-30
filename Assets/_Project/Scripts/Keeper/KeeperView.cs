@@ -1010,7 +1010,8 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
             return;
         }
 
-        GameMessages.Post($"{what}: {WorkRules.NameOf(now)} priority. " + (now == WorkPriority.High ? "It comes before the usual work."
+        GameMessages.Post($"{what}: {WorkRules.NameOf(now)} priority. " + (now == WorkPriority.Now ? "Everyone free comes to it first, even from their own trade (a tree under way is finished)."
+            : now == WorkPriority.High ? "It comes before the usual work."
             : now == WorkPriority.Low ? "It waits until the usual work is done." : "Back in the usual order."), MessageKind.Info);
     }
 

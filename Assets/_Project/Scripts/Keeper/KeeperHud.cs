@@ -639,7 +639,7 @@ public sealed class KeeperHud : MonoBehaviour
     }
 
     /// <summary>The picture for a priority: a bolt for High, an hourglass (later) for Low.</summary>
-    public static string PriorityIcon(WorkPriority priority) => priority == WorkPriority.High ? "Bolt" : priority == WorkPriority.Low ? "Hourglass" : "Gear";
+    public static string PriorityIcon(WorkPriority priority) => priority == WorkPriority.Now ? "Horn" : priority == WorkPriority.High ? "Bolt" : priority == WorkPriority.Low ? "Hourglass" : "Gear";
 
     /// <summary>The chip's words over <paramref name="building"/> ("3 ready", "Dry", "Plan"), or null.</summary>
     public static string MarkFor(BuildingObject building) => MarkFor(building, out _, out string words, out _) ? words : null;

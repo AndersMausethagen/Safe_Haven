@@ -65,7 +65,7 @@ public static class KeeperActions
                 visiting, () => view.RemoveRing(ring));
             if (!ring.IsMark)
             {
-                Add(actions, KeeperHud.PriorityIcon(WorkRules.Next(ring.Priority)), "Priority", $"Now {WorkRules.NameOf(ring.Priority)}: walks Normal, High, Low",
+                Add(actions, KeeperHud.PriorityIcon(WorkRules.Next(ring.Priority)), "Priority", $"Now {WorkRules.NameOf(ring.Priority)}: walks Normal, High, Now, Low",
                     visiting, () => view.CyclePriority(target));
             }
 
@@ -103,7 +103,7 @@ public static class KeeperActions
             if (site)
             {
                 WorkPriority now = GameSession.Here.ScaffoldPriority(building.Id);
-                Add(actions, KeeperHud.PriorityIcon(WorkRules.Next(now)), "Priority", $"Now {WorkRules.NameOf(now)}: walks Normal, High, Low",
+                Add(actions, KeeperHud.PriorityIcon(WorkRules.Next(now)), "Priority", $"Now {WorkRules.NameOf(now)}: walks Normal, High, Now, Low",
                     visiting, () => view.CyclePriority(target));
             }
             else
@@ -180,7 +180,7 @@ public static class KeeperActions
             if (!site && queue != null && KeeperReadouts.WorkerAt(queue) != null)
             {
                 Add(actions, KeeperHud.PriorityIcon(WorkRules.Next(queue.Rules.Priority)), "Priority",
-                    $"Its work now {WorkRules.NameOf(queue.Rules.Priority)}: walks Normal, High, Low", visiting, () => view.CyclePriority(target));
+                    $"Its work now {WorkRules.NameOf(queue.Rules.Priority)}: walks Normal, High, Now, Low", visiting, () => view.CyclePriority(target));
             }
 
             if (person != null && person.Resident != null)
