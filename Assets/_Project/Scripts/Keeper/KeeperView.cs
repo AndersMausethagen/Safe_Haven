@@ -220,6 +220,8 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         orderLines?.Hide();
         overlay?.Hide();
         picker.Clear();
+        selected = KeeperTarget.None;
+        hoveredTarget = KeeperTarget.None;
         following = null;
         dragging = false;
         if (hud != null)
@@ -327,6 +329,13 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         // An order lit on the bar with the d-pad: Back lets go of it first.
         if (hud != null && hud.ClearFocus())
         {
+            return true;
+        }
+
+        // A selection: Back lets go of it before it closes the view.
+        if (selected.IsSet)
+        {
+            Deselect();
             return true;
         }
 
@@ -562,9 +571,16 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
             return;
         }
 
+        // A quick right-click on a thing: its default command, or an order for the one selected (a hold turns the view, as before).
+        if (!placing)
+        {
+            ReadContextTap(overUI);
+        }
+
+        // A click selects (its card and commands); the same one again quickly opens it, as a click did before.
         if (!placing && !overUI && GameInput.KeeperSelect != null && GameInput.KeeperSelect.WasPressedThisFrame())
         {
-            Pick(picker.Hovered);
+            ClickSelect(hoveredTarget);
         }
     }
 
@@ -595,8 +611,8 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         rig.Target = who.position;
         if (who.TryGetComponent(out ResidentNpc person))
         {
-            picker.Picked = person;
-            Raise(Settings.PickedEvent);
+            // Selected too (their card and commands), so an order can be given them.
+            Select(KeeperTarget.OfThing(person));
         }
     }
 
@@ -853,7 +869,10 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
     }
 
     // One click while setting priorities: a scaffold or plan, a workplace, else the ring under the pointer.
-    private void SetPriority(Component target)
+    private void SetPriority(Component target) => SetPriority(target, null);
+
+    // The same, for a ring already known (a selected one's card); else the one under the pointer.
+    private void SetPriority(Component target, RingOrder knownRing)
     {
         string what;
         WorkPriority now;
@@ -879,7 +898,7 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
                 return;
             }
         }
-        else if (RingSpot(out Vector3 at) && RingAt(at) is RingOrder ring)
+        else if ((knownRing ?? (RingSpot(out Vector3 at) ? RingAt(at) : null)) is RingOrder ring)
         {
             // A mark is the keeper's own pick and always comes first (ResidentLife.MarkWaiting): it has no priority to set.
             if (ring.IsMark)
@@ -931,11 +950,15 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
 
     private void LayMark()
     {
-        if (!RingSpot(out Vector3 at))
+        if (RingSpot(out Vector3 at))
         {
-            return;
+            LayMarkAt(at);
         }
+    }
 
+    // The tree or rock nearest at marked, as a click of the Mark tool does.
+    private void LayMarkAt(Vector3 at)
+    {
         string why = MarkAt(at, out RingOrder mark, out _);
         if (why != null)
         {
@@ -1062,7 +1085,10 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         }
     }
 
-    private void GiveOrder(Component target, ResidentNpc person, ResidentLife life, bool queued)
+    private void GiveOrder(Component target, ResidentNpc person, ResidentLife life, bool queued) => GiveOrder(target, person, life, queued, null);
+
+    // The same, at a known ground point (a tree or rock selected or right-clicked) instead of the pointer's.
+    private void GiveOrder(Component target, ResidentNpc person, ResidentLife life, bool queued, Vector3? ground)
     {
         string name = person.Resident.DisplayName;
         bool waits = queued && life.HasOrder;
@@ -1123,7 +1149,12 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
             return;
         }
 
-        if (!RingSpot(out Vector3 at))
+        Vector3 at;
+        if (ground.HasValue)
+        {
+            at = ground.Value;
+        }
+        else if (!RingSpot(out at))
         {
             return;
         }
@@ -1171,7 +1202,7 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         {
             if (placer.BeginMove(building))
             {
-                picker.Picked = null;
+                Deselect();
             }
         }
         else
@@ -1550,6 +1581,241 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
 
     private static string Ordinal(int n) => n switch { 1 => "first", 2 => "second", 3 => "third", 4 => "fourth", 5 => "fifth", _ => $"{n}th" };
 
+    // ----- Targets, selection and context commands (Docs/KeepersViewUX_2026-11-30.md, steps 1-4: the user, 2026-11-30, "Hovering over
+    // an object should display a small window that says what it is. Clicking a command button ... will prompt a harvest command on a
+    // resource node or other relatable command to that object") -----
+
+    private KeeperTarget hoveredTarget;
+    private KeeperTarget selected;
+    private float nextTargetLook;
+    private float lastClickAt = -1f;
+    private float rightDownAt = -1f;
+    private Vector2 rightDownAtScreen;
+    private const float DoubleClickSeconds = 0.4f;
+    private const float ContextTapSeconds = 0.25f;
+    private const float ContextTapPixels = 8f;
+
+    /// <summary>What the pointer is on: a thing, a tree or rock, a ring or mark.</summary>
+    public KeeperTarget HoveredTarget => open ? hoveredTarget : KeeperTarget.None;
+
+    /// <summary>What is selected (its card shown with its commands), or none.</summary>
+    public KeeperTarget Selected => open ? selected : KeeperTarget.None;
+
+    /// <summary>The player whose view this is (their materials pay for orders), or null.</summary>
+    public Player Player => player;
+
+    // A tree or rock near the ground point (as a mark takes it), else the ring or mark the point lies in.
+    private static KeeperTarget TargetAt(Vector3 at)
+    {
+        RingOrder ring = RingAt(at);
+        if (RingWork.NearestTarget(at, MarkReach, out RingTarget node, out RingKind kind))
+        {
+            RingOrder holds = null;
+            foreach (RingOrder one in GameSession.Here.Rings)
+            {
+                if (one.Kind == kind && one.Contains(node.Foot) && (holds == null || one.IsMark))
+                {
+                    holds = one;
+                }
+            }
+
+            return KeeperTarget.OfNode(node, kind, holds);
+        }
+
+        // A marked tree or rock already claimed (NearestTarget leaves those out): the mark itself.
+        return ring != null ? KeeperTarget.OfRing(ring) : KeeperTarget.None;
+    }
+
+    /// <summary>Selects <paramref name="target"/>: outlined, its card with its commands shown (none: deselects).</summary>
+    public void Select(KeeperTarget target)
+    {
+        selected = target;
+        picker.Picked = target.Thing;
+        if (target.Thing is ResidentNpc)
+        {
+            Raise(Settings.PickedEvent);
+        }
+    }
+
+    /// <summary>Opens what <paramref name="target"/> is about: a person's page, a station's window, the portal's, a building's upgrades.</summary>
+    public void OpenTarget(KeeperTarget target)
+    {
+        if (target.IsThing)
+        {
+            Pick(target.Thing);
+        }
+    }
+
+    /// <summary>Marks a tree or rock for the woodcutters or masons (as the Mark tool does).</summary>
+    public void MarkNode(KeeperTarget target)
+    {
+        if (target.IsNode)
+        {
+            LayMarkAt(target.At);
+        }
+    }
+
+    /// <summary>Takes a ring or mark away; its workers go back to their own work.</summary>
+    public void RemoveRing(RingOrder ring)
+    {
+        if (ring == null || HavenVisit.IsVisiting)
+        {
+            return;
+        }
+
+        GameSession.Home.RemoveRing(ring);
+        if (selected.Ring == ring)
+        {
+            Deselect();
+        }
+
+        GameMessages.Post(ring.IsMark ? "The mark is off." : (ring.Kind == RingKind.Quarry ? "The quarry ring is gone." : "The felling ring is gone."));
+    }
+
+    /// <summary>Lays a ring of <paramref name="kind"/> round <paramref name="at"/>, of the usual size.</summary>
+    public void RingHere(RingKind kind, Vector3 at)
+    {
+        if (WhyNoRing(kind) is string why)
+        {
+            GameMessages.Post(why, MessageKind.Warning);
+            return;
+        }
+
+        StopPlacing();
+        ringKind = kind;
+        ringRadius = WorkerSettings.Current.RingRadius;
+        LayRing(at);
+    }
+
+    /// <summary>Walks a workplace's, scaffold's or ring's priority on: Normal, High, Low.</summary>
+    public void CyclePriority(KeeperTarget target) => SetPriority(target.Thing, target.IsRing ? target.Ring : null);
+
+    /// <summary>Sends the picked person to <paramref name="target"/>: a tree or rock to take, a scaffold or repair, a workplace's work.</summary>
+    public void SendPickedTo(KeeperTarget target)
+    {
+        ResidentNpc person = PickedPerson;
+        if (person == null || !person.TryGetComponent(out ResidentLife life) || WhyNoOrder() != null)
+        {
+            return;
+        }
+
+        bool queued = GameInput.KeeperQueue != null && GameInput.KeeperQueue.IsPressed();
+        GiveOrder(target.Thing, person, life, queued, target.IsThing ? (Vector3?)null : target.At);
+    }
+
+    /// <summary>Orders a repair of a hurt building, paid from the chests (Construction.TryOrderRepair).</summary>
+    public void RepairTarget(KeeperTarget target)
+    {
+        if (player != null && target.Thing != null && target.Thing.TryGetComponent(out Construction construction))
+        {
+            construction.TryOrderRepair(player.gameObject);
+        }
+    }
+
+    /// <summary>Every repair waiting, ordered (BuildingRepairs.OrderAll).</summary>
+    public void RepairAll()
+    {
+        if (player != null)
+        {
+            BuildingRepairs.OrderAll(player.gameObject);
+        }
+    }
+
+    /// <summary>What the next tier of a building costs and brings, offered (ConstructionUpgradeOffer).</summary>
+    public void UpgradeTarget(KeeperTarget target)
+    {
+        if (player != null && target.Thing is BuildingObject building)
+        {
+            ConstructionUpgradeOffer.Show(building, player.gameObject);
+        }
+    }
+
+    /// <summary>Lets go of the selection (Esc, a click on empty ground).</summary>
+    public void Deselect()
+    {
+        selected = KeeperTarget.None;
+        picker.Picked = null;
+    }
+
+    // A left click (no tool): the thing under it selected, its card up; the same one again quickly opens it, as a click did before.
+    private void ClickSelect(KeeperTarget target)
+    {
+        bool again = target.IsSet && selected.Same(target) && Time.unscaledTime - lastClickAt <= DoubleClickSeconds;
+        lastClickAt = Time.unscaledTime;
+        if (again)
+        {
+            OpenTarget(target);
+            return;
+        }
+
+        if (!target.IsSet)
+        {
+            Deselect();
+            return;
+        }
+
+        Select(target);
+    }
+
+    // A tap of the right button on a target (a hold still turns the view): with a person selected, an order for them; else the target's
+    // default command (KeeperActions.Default).
+    private void ContextTap(KeeperTarget target)
+    {
+        if (!target.IsSet)
+        {
+            return;
+        }
+
+        ResidentNpc person = PickedPerson;
+        if (person != null && !(target.Thing is ResidentNpc) && WhyNoOrder() == null)
+        {
+            SendPickedTo(target);
+            return;
+        }
+
+        KeeperAction action = KeeperActions.Default(target, this);
+        if (action == null)
+        {
+            return;
+        }
+
+        if (action.Why != null)
+        {
+            GameMessages.Post(action.Why, MessageKind.Warning);
+            return;
+        }
+
+        action.Run?.Invoke();
+        if (hud != null)
+        {
+            hud.RefreshCommands();
+        }
+    }
+
+    // The right button: when it went down (and where), so a quick tap that hardly moved is a command, a hold a turn of the view.
+    private void ReadContextTap(bool overUI)
+    {
+        if (GameInput.CameraOrbit == null)
+        {
+            return;
+        }
+
+        if (GameInput.CameraOrbit.WasPressedThisFrame() && !overUI)
+        {
+            rightDownAt = Time.unscaledTime;
+            rightDownAtScreen = GameInput.PointerPosition;
+        }
+        else if (GameInput.CameraOrbit.WasReleasedThisFrame() && rightDownAt >= 0f)
+        {
+            bool tap = Time.unscaledTime - rightDownAt <= ContextTapSeconds && (GameInput.PointerPosition - rightDownAtScreen).magnitude <= ContextTapPixels;
+            rightDownAt = -1f;
+            if (tap && !overUI)
+            {
+                ContextTap(hoveredTarget);
+            }
+        }
+    }
+
     // ----- Picking -----
 
     private void Point(bool blocked)
@@ -1571,12 +1837,48 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         }
 
         picker.ShowOutlines(outlineMaterial, maskMaterial);
+        // What it is on: the thing hit, else a tree, rock, ring or mark at the ground point (looked up ten times a second).
+        if (blocked)
+        {
+            hoveredTarget = KeeperTarget.None;
+        }
+        else if (picker.Hovered != null)
+        {
+            hoveredTarget = KeeperTarget.OfThing(picker.Hovered);
+        }
+        else if (Time.unscaledTime >= nextTargetLook)
+        {
+            nextTargetLook = Time.unscaledTime + 0.1f;
+            hoveredTarget = RingSpot(out Vector3 ground) ? TargetAt(ground) : KeeperTarget.None;
+        }
+
+        // A selection whose thing went (felled, taken down, gone home): let go.
+        if (selected.IsThing ? selected.Thing == null : selected.IsNode ? !selected.Node.Stands && selected.Ring == null
+            : selected.IsRing && !Contains(GameSession.Here.Rings, selected.Ring))
+        {
+            Deselect();
+        }
+
         Vector2 screen = pad && camera != null ? (Vector2)camera.ViewportToScreenPoint(new Vector3(0.5f, 0.5f, 0f)) : GameInput.PointerPosition;
         if (hud != null)
         {
-            hud.Point(picker.Hovered, screen, pad && !blocked);
+            hud.Point(hoveredTarget, screen, pad && !blocked);
+            hud.ShowSelection(selected, camera, !blocked);
             hud.ShowMarks(camera, !blocked);
         }
+    }
+
+    private static bool Contains(System.Collections.Generic.IReadOnlyList<RingOrder> rings, RingOrder ring)
+    {
+        foreach (RingOrder one in rings)
+        {
+            if (one == ring)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     // A person: their page. A station: its window, to queue and watch. A scaffold: how far it has come. Any other building: its

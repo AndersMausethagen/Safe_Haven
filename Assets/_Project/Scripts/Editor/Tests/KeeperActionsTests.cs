@@ -1,0 +1,77 @@
+using NUnit.Framework;
+using UnityEngine;
+
+/// <summary>
+/// The Keeper's view's context commands (Docs/KeepersViewUX_2026-11-30.md, steps 1-4; the user, 2026-11-30: "Clicking a command button
+/// ... will prompt a harvest command on a resource node or other relatable command to that object"): every target has its commands, the
+/// first its default (a right-click); a mark offers its removal, a ring its removal and its priority; targets compare as the same thing.
+/// </summary>
+public sealed class KeeperActionsTests
+{
+    private GameObject holder;
+
+    [TearDown]
+    public void TearDown()
+    {
+        if (holder != null)
+        {
+            Object.DestroyImmediate(holder);
+        }
+
+        GameSession.StartNewGame();
+    }
+
+    private KeeperView View()
+    {
+        holder = new GameObject("KeeperActionsTests view");
+        return holder.AddComponent<KeeperView>();
+    }
+
+    [Test]
+    public void ARing_IsRemovedByDefault_AndItsPriorityWalks()
+    {
+        KeeperView view = View();
+        var ring = new RingOrder(new Vector3(10f, 0f, 10f), 8f, RingKind.Fell);
+        GameSession.Home.AddRing(ring);
+        var actions = KeeperActions.For(KeeperTarget.OfRing(ring), view);
+        Assert.AreEqual("Remove", actions[0].Word);
+        Assert.IsTrue(actions[0].IsDefault, "the first is the right-click");
+        Assert.IsTrue(actions.Exists(a => a.Word == "Priority"), "a ring has a priority");
+        Assert.AreEqual(1, actions.FindAll(a => a.IsDefault).Count, "one default");
+
+        WorkPriority before = ring.Priority;
+        actions.Find(a => a.Word == "Priority").Run();
+        Assert.AreNotEqual(before, ring.Priority, "the button walks it on");
+
+        KeeperActions.Default(KeeperTarget.OfRing(ring), view).Run();
+        CollectionAssert.DoesNotContain(GameSession.Home.Rings, ring, "a right-click took it away");
+    }
+
+    [Test]
+    public void AMark_OffersOnlyItsRemoval()
+    {
+        KeeperView view = View();
+        var mark = new RingOrder(new Vector3(3f, 0f, 3f), RingOrder.MarkRadius, RingKind.Quarry);
+        Assert.IsTrue(mark.IsMark, "the canary: it is a mark");
+        var actions = KeeperActions.For(KeeperTarget.OfRing(mark), view);
+        Assert.AreEqual(1, actions.Count, "a mark has no priority: it is taken first");
+        Assert.AreEqual("Unmark", actions[0].Word);
+        Assert.AreEqual("Marked rock", KeeperTarget.OfRing(mark).Name);
+        Assert.AreEqual("Pickaxe", KeeperTarget.OfRing(mark).Icon);
+    }
+
+    [Test]
+    public void NothingSelected_HasNoCommands_AndTargetsCompareByWhatTheyAre()
+    {
+        KeeperView view = View();
+        Assert.IsEmpty(KeeperActions.For(KeeperTarget.None, view));
+        Assert.IsNull(KeeperActions.Default(KeeperTarget.None, view));
+
+        var ring = new RingOrder(Vector3.zero, 6f);
+        var other = new RingOrder(Vector3.one * 50f, 6f);
+        Assert.IsTrue(KeeperTarget.OfRing(ring).Same(KeeperTarget.OfRing(ring)));
+        Assert.IsFalse(KeeperTarget.OfRing(ring).Same(KeeperTarget.OfRing(other)));
+        Assert.IsFalse(KeeperTarget.OfRing(ring).Same(KeeperTarget.OfThing(holder.transform)), "a ring is not a thing");
+        Assert.IsFalse(KeeperTarget.None.IsSet);
+    }
+}

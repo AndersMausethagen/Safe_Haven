@@ -41,6 +41,8 @@ public sealed class KeeperHud : MonoBehaviour
     private TMP_Text tagInitial;
     private TMP_Text tagName;
     private TMP_Text tagFact;
+    private TMP_Text tagHint;
+    private KeeperSelectionCard selection;
     private TMP_Text keys;
     private RectTransform reticle;
     private RectTransform sceneChip;
@@ -175,22 +177,29 @@ public sealed class KeeperHud : MonoBehaviour
     }
 
     /// <summary>The tag at the pointer: <paramref name="thing"/>'s picture, name and one fact, at <paramref name="screen"/>; none for null.</summary>
-    public void Point(Component thing, Vector2 screen, bool reticleShown)
+    public void Point(Component thing, Vector2 screen, bool reticleShown) => Point(KeeperTarget.OfThing(thing), screen, reticleShown);
+
+    /// <summary>The tag at the pointer for any target (a thing, a tree or rock, a ring or mark): its picture, name, one fact and what a
+    /// right-click does (Docs/KeepersViewUX_2026-11-30.md, step 1: "Hovering over an object should display a small window that says what
+    /// it is").</summary>
+    public void Point(KeeperTarget target, Vector2 screen, bool reticleShown)
     {
         reticle.gameObject.SetActive(reticleShown);
-        if (thing == null)
+        if (!target.IsSet)
         {
             tagBox.gameObject.SetActive(false);
+            tagTarget = KeeperTarget.None;
             return;
         }
 
         tagBox.gameObject.SetActive(true);
         // Its words a few times a second, not every frame.
-        if (thing != tagged || Time.unscaledTime >= nextTagRead)
+        if (!target.Same(tagTarget) || Time.unscaledTime >= nextTagRead)
         {
-            tagged = thing;
+            tagTarget = target;
+            tagged = target.Thing;
             nextTagRead = Time.unscaledTime + 0.25f;
-            FillTag(thing);
+            FillTag(target);
         }
 
         if (RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, screen, null, out Vector2 local))
@@ -204,22 +213,115 @@ public sealed class KeeperHud : MonoBehaviour
         }
     }
 
-    // The tag's picture (a portrait, a building's icon, else an initial), name and fact; as wide as its words.
-    private void FillTag(Component thing)
+    private KeeperTarget tagTarget;
+
+    // The tag's picture (a portrait, a building's icon, else the target's icon or an initial), name, fact and what a right-click does;
+    // as wide as its words.
+    private void FillTag(KeeperTarget target)
     {
-        Sprite picture = thing is ResidentNpc person && person.Resident != null ? person.Resident.Portrait
-            : thing is BuildingObject building && building.Definition != null ? building.Definition.Icon : null;
-        tagPicture.sprite = picture;
-        tagPicture.enabled = picture != null;
-        string name = TitleOf(thing);
-        tagInitial.text = picture == null && name.Length > 0 ? name.Substring(0, 1) : "";
+        Sprite picture = PictureOf(target, out string icon);
+        UIStyle style = UIStyle.Current;
+        Sprite shown = picture != null ? picture : style.Icon(icon);
+        tagPicture.sprite = shown;
+        tagPicture.enabled = shown != null;
+        tagPicture.color = picture != null || shown == null ? Color.white : HearthKit.IconColour(icon);
+        string name = NameOf(target);
+        tagInitial.text = shown == null && name.Length > 0 ? name.Substring(0, 1) : "";
         tagName.text = name;
-        tagFact.text = FactOf(thing);
-        float words = Mathf.Max(tagName.GetPreferredValues(tagName.text).x, tagFact.GetPreferredValues(tagFact.text).x);
+        tagFact.text = FactOf(target);
+        tagHint.text = HintFor(target);
+        float words = Mathf.Max(tagName.GetPreferredValues(tagName.text).x, Mathf.Max(tagFact.GetPreferredValues(tagFact.text).x,
+            tagHint.GetPreferredValues(tagHint.text).x));
         float width = Mathf.Clamp(76f + Mathf.Ceil(words) + 16f, 220f, 560f);
-        tagBox.sizeDelta = new Vector2(width, TagHeight);
+        float height = tagHint.text.Length > 0 ? TagHeight + 22f : TagHeight;
+        tagBox.sizeDelta = new Vector2(width, height);
         tagName.rectTransform.sizeDelta = new Vector2(width - 88f, 26f);
         tagFact.rectTransform.sizeDelta = new Vector2(width - 88f, 22f);
+        tagHint.rectTransform.sizeDelta = new Vector2(width - 88f, 20f);
+    }
+
+    // A portrait or a building's icon; else the icon's name for a target with none (a tree, a rock, a ring).
+    private static Sprite PictureOf(KeeperTarget target, out string icon)
+    {
+        icon = target.IsThing ? (target.Thing is HomePortal ? "Spark" : "Info") : target.Icon;
+        return target.Thing is ResidentNpc person && person.Resident != null ? person.Resident.Portrait
+            : target.Thing is BuildingObject building && building.Definition != null ? building.Definition.Icon : null;
+    }
+
+    /// <summary>Any target's name: a thing's (with a wish), a tree's or rock's, a ring's.</summary>
+    public static string NameOf(KeeperTarget target) => target.IsThing ? TitleOf(target.Thing) : target.Name;
+
+    /// <summary>One thing worth knowing at a glance about any target.</summary>
+    public static string FactOf(KeeperTarget target)
+    {
+        if (target.IsThing)
+        {
+            return FactOf(target.Thing);
+        }
+
+        if (target.IsNode)
+        {
+            string size = target.NodeKind == RingKind.Quarry ? "Stone for the masons" : $"About {Mathf.Max(1f, target.Node.Height):0} m tall: logs for the woodcutters";
+            return target.Ring == null ? size : target.Ring.IsMark ? $"{size} · marked, taken first" : $"{size} · in a ring, {WorkRules.NameOf(target.Ring.Priority)} priority";
+        }
+
+        if (target.IsRing)
+        {
+            RingOrder ring = target.Ring;
+            if (ring.IsMark)
+            {
+                return ring.Kind == RingKind.Quarry ? "A mason takes it when their bench has nothing to do" : "A woodcutter takes it when their bench has nothing to do";
+            }
+
+            int left = RingWork.Standing(ring);
+            return $"{left} {(ring.Kind == RingKind.Quarry ? (left == 1 ? "rock" : "rocks") : (left == 1 ? "tree" : "trees"))} left · {WorkRules.NameOf(ring.Priority)} priority";
+        }
+
+        return "";
+    }
+
+    // What a right-click does here, and that a click shows the rest; with someone selected, the order it gives them.
+    private static string HintFor(KeeperTarget target)
+    {
+        KeeperView view = KeeperView.Current;
+        if (view == null)
+        {
+            return "";
+        }
+
+        string click = InputDevices.UsingGamepad ? $"{GameInput.KeyLabel(GameInput.KeeperSelect)}: commands" : "Click: commands";
+        ResidentNpc person = view.PickedPerson;
+        if (person != null && person.Resident != null && !(target.Thing is ResidentNpc) && view.WhyNoOrder() == null && !InputDevices.UsingGamepad)
+        {
+            return $"Right-click: send {person.Resident.DisplayName} · {click}";
+        }
+
+        KeeperAction action = KeeperActions.Default(target, view);
+        return action != null && !InputDevices.UsingGamepad ? $"Right-click: {action.Word} · {click}" : click;
+    }
+
+    private KeeperTarget shownSelection;
+    private float nextSelectionRead;
+
+    /// <summary>The selection card: what is selected and its commands (KeeperActions), refreshed a few times a second; hidden with none.</summary>
+    public void ShowSelection(KeeperTarget target, Camera camera, bool show)
+    {
+        if (!show || !target.IsSet || KeeperView.Current == null)
+        {
+            selection.Hide();
+            shownSelection = KeeperTarget.None;
+            return;
+        }
+
+        if (target.Same(shownSelection) && selection.IsShown && Time.unscaledTime < nextSelectionRead)
+        {
+            return;
+        }
+
+        shownSelection = target;
+        nextSelectionRead = Time.unscaledTime + 0.25f;
+        Sprite picture = PictureOf(target, out string icon);
+        selection.Show(picture, icon, NameOf(target), FactOf(target), KeeperActions.For(target, KeeperView.Current));
     }
 
     // ----- Chips over the buildings: work ready at a station, a field gone dry, a plan waiting for its materials (§4.4) -----
@@ -757,7 +859,14 @@ public sealed class KeeperHud : MonoBehaviour
         tagName.overflowMode = TextOverflowModes.Overflow;
         tagFact = Label("Fact", tagBox, 70f, 36f, TagWidth - 88f, 22f, 15f, style.Muted);
         tagFact.overflowMode = TextOverflowModes.Overflow;
+        // What a right-click does, and that a click shows the commands (step 1's hint line).
+        tagHint = Label("Hint", tagBox, 70f, 60f, TagWidth - 88f, 20f, 14f, style.Accent);
+        tagHint.overflowMode = TextOverflowModes.Overflow;
         tagBox.gameObject.SetActive(false);
+
+        // The selection card: what is picked and its commands, over the bar's left end.
+        selection = new KeeperSelectionCard(canvasRect, tip);
+        selection.DockAbove(bar.Root);
 
         // A small scene's chip over the two, clicked to hear them (SmallScenes).
         sceneChip = HearthKit.Card(worldLayer, "Scene Mark", 0f, 0f, 160f, 34f, 0.8f, style.ControlOn, 2f);
