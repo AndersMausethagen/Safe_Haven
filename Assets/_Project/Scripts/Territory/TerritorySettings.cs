@@ -64,6 +64,11 @@ public sealed class TerritorySettings : GameSettings<TerritorySettings>
     [SerializeField, Range(1f, 100f)] private float claimHold = 40f;
     [Tooltip("Hold a Pact Rune adds.")]
     [SerializeField, Range(0f, 100f)] private float runeHold = 25f;
+    [Tooltip("How much faster the Haven's woodcutters and masons work a ring or a marked tree or rock on a remembered land (0.25: a " +
+             "quarter faster). Land held is land worked (the user, 2026-11-29: why claim at all?).")]
+    [SerializeField, Range(0f, 2f)] private float heldWork = 0.25f;
+    [Tooltip("The same on a Secure land.")]
+    [SerializeField, Range(0f, 2f)] private float secureWork = 0.5f;
     [Tooltip("Hold finding one of its places adds, while it is claimed.")]
     [SerializeField, Range(0f, 50f)] private float findHold = 5f;
     [Tooltip("Below this a held region is Slipping.")]
@@ -229,6 +234,8 @@ public sealed class TerritorySettings : GameSettings<TerritorySettings>
     public int PlacesToClaim => placesToClaim;
     public float ClaimHold => claimHold;
     public float RuneHold => runeHold;
+    public float HeldWork => heldWork;
+    public float SecureWork => secureWork;
     public float FindHold => findHold;
     public float SlippingBelow => slippingBelow;
     public float SecureFrom => secureFrom;

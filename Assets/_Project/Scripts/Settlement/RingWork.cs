@@ -679,7 +679,8 @@ public static class RingWork
             }
 
             AwayClock.TryGetValue(ring, out float clock);
-            clock += seconds * speed;
+            // Faster on the Haven's remembered lands, as at home (Territory.WorkPaceAt).
+            clock += seconds * speed * Territory.WorkPaceAt(ring.Centre);
             float each = kind == RingKind.Quarry ? SecondsPerRock(1f, settings) : SecondsPerTree(1f, settings);
             while (clock >= each && ring.StandingSeen - ring.PendingFells > 0)
             {

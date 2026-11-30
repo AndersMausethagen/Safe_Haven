@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4867d13e46b72734fa713fecf6e9c7ed, type: 3}
   m_Name: KeeperViewSettings
   m_EditorClassIdentifier: SafeHaven::KeeperViewSettings
-  unlockedBy: {fileID: 11400000, guid: bd7dd70969be8174c8acfefd449bf963, type: 2}
+  unlockedBy: {fileID: 11400000, guid: 544226e80b648dd4db5445ec6cd11254, type: 2}
   glideSeconds: 0.6
   hurtGraceSeconds: 4
   minDistance: 18
@@ -38,3 +38,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: d4d2a84b7c6083a4dba750243db7aae9, type: 2}
   - {fileID: 11400000, guid: 05a3b8e12c05cb548b40065962d3b860, type: 2}
   - {fileID: 11400000, guid: 8ae780c7423381b4bae5edf4e4beabc9, type: 2}
+  openedEvent: {fileID: 11400000, guid: 81c350cdc5be2144483e8495fa12bfd9, type: 2}
+  pickedEvent: {fileID: 11400000, guid: e4c9c7597b0a81d4c94938893cadcb59, type: 2}
+  markedEvent: {fileID: 11400000, guid: e1222847e45b99543af42243bc0d5c21, type: 2}
+  orderedEvent: {fileID: 11400000, guid: f5d5361d48dcf2940bcb7e865bc93862, type: 2}

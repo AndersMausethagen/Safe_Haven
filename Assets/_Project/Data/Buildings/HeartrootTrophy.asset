@@ -1,0 +1,66 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 55433f6de2238c643b7ddfb32e5977d0, type: 3}
+  m_Name: HeartrootTrophy
+  m_EditorClassIdentifier: SafeHaven::BuildingDefinition
+  id: heartroot_trophy
+  displayName: The Heartroot's Rest
+  description: The first guardian's heartwood, laid by the fire where it can feel the warmth. The Haven remembers what it was owed.
+  icon: {fileID: 21300000, guid: 7da6b4b1243a8d44b95bbaced49de8e8, type: 3}
+  faction: 0
+  combatStats: {fileID: 11400000, guid: 01155c9e2dd7c27468c1a359f747e1a1, type: 2}
+  prefab: {fileID: 2452693855221471035, guid: b2c9ed12f5a37fb4c95084d97a4a694e, type: 3}
+  constructionCost: []
+  constructionItems:
+  - item: {fileID: 11400000, guid: b5567f7d75200bd46befbd1dab298f36, type: 2}
+    amount: 10
+  - item: {fileID: 11400000, guid: 5321f43bf9cf2d34e8b68919356fb88a, type: 2}
+    amount: 1
+  showInBuildMenu: 1
+  knownFromStart: 0
+  sortOrder: 919
+  requires: []
+  requiredRank: 0
+  limitByRank: 
+  modelScale: 1
+  modelHeight: 1
+  yardDepth: 0
+  yardSide: 0
+  placeInLines: 0
+  decoration: 1
+  pathSpeed: 1
+  paved: 0
+  pathDecal: {fileID: 0}
+  encloses: 0
+  isGate: 0
+  gateVersion: {fileID: 0}
+  wallTorch: {fileID: 0}
+  wallTorchCost: []
+  extensionSlots: 0
+  extends: {fileID: 0}
+  extensionReach: 6
+  extensionBonus:
+    craftSpeed: 0
+    extraQueue: 0
+    extraOutput: 0
+    extraChance: 0
+  extensionGroup: 
+  station: 0
+  outputCapacity: 10
+  queueLength: 5
+  buildWork: 15
+  renown: 15
+  upgrades: []
+  comfort: 2
+  beds: 0
+  teachesRecipes: []
+  deathSound: {fileID: 0}

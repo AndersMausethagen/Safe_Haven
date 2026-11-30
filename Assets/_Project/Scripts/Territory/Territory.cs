@@ -286,8 +286,11 @@ public static class Territory
             return;
         }
 
+        bool firstTime = !State.Of(region).EverClaimed;
         State.Claim(region, Settings);
-        GameMessages.Post($"The boundary stone of {region} burns again. Hold the land in mind, and it will give back.", MessageKind.Gain);
+        string gift = firstTime ? FirstGift(region) : null;
+        GameMessages.Post($"The boundary stone of {region} burns again. Hold the land in mind, and it will give back." +
+            (gift != null ? $" Its first gift is in the stash: {gift}." : ""), MessageKind.Gain);
         Tell(Settings.StoneLit);
         // This region's own stone, for a quest that ends with remembering it (a region's arc: HavenRegionSettings › Stone Target).
         QuestTargetDefinition stone = HavenRegionSettings.Current.LookOf(region)?.stoneTarget;
@@ -709,6 +712,54 @@ public static class Territory
         }
 
         waiting.Clear();
+    }
+
+    /// <summary>
+    /// A land remembered for the first time sends its dawn's gift at once, into the stash (the user, 2026-11-29, "why would the player
+    /// want to do it?": something to show for the rune at the stone, before it is Secure). What fitted, in words; null for nothing.
+    /// </summary>
+    public static string FirstGift(string region)
+    {
+        TerritorySettings.RegionInfo info = Settings.Info(region);
+        if (info == null || GameSession.Stash == null)
+        {
+            return null;
+        }
+
+        var sent = new List<string>();
+        foreach (ItemAmount gift in info.tithe)
+        {
+            if (gift.Item == null || gift.Amount <= 0)
+            {
+                continue;
+            }
+
+            int added = GameSession.Stash.Items.Add(gift.Item, gift.Amount);
+            PlaytestLogger.Note(PlaytestLog.CameHome, "FirstGift", added, gift.Item.Id);
+            if (added > 0)
+            {
+                sent.Add($"{added} {gift.Item.DisplayName}");
+            }
+        }
+
+        return sent.Count > 0 ? string.Join(", ", sent) : null;
+    }
+
+    /// <summary>
+    /// How much faster the Haven's people work a ring or a mark at <paramref name="at"/>: on a remembered land more, on a Secure one
+    /// more again (TerritorySettings › Held Work, Secure Work); 1 at home and in the wild. Land held is land worked.
+    /// </summary>
+    public static float WorkPaceAt(Vector3 at)
+    {
+        WorldAtlas.Region region = RegionAt(at);
+        if (region == null || region.name == HomeRegion || HavenVisit.IsVisiting)
+        {
+            return 1f;
+        }
+
+        RegionStanding standing = StandingOf(region.name);
+        return standing == RegionStanding.Secure ? 1f + Settings.SecureWork
+            : standing == RegionStanding.Wild ? 1f : 1f + Settings.HeldWork;
     }
 
     // What the Secure regions send home at dawn, into the stash.

@@ -1,0 +1,187 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 702d2e93d0a019a40b6339daf41e2c2f, type: 3}
+  m_Name: TheKeepersEye
+  m_EditorClassIdentifier: SafeHaven::QuestDefinition
+  id: the_keepers_eye
+  displayName: The Keeper's Eye
+  description: 'The portal can lift your eyes over the clearing: the Keeper''s view ({key:System/KeeperView}) shows the whole Haven from above. Pick your people there, mark the trees and rocks you want taken, and send someone to see to it at once.'
+  chain: Hands at Home
+  journalNotes: From above, everyone at home is a click away. Marked trees and rocks are taken by the woodcutters and masons when their bench has nothing to do; an order sends anyone at once, whatever their trade. The bar along the bottom shows each order's key.
+  rank: 4
+  availableObjective: 
+  announceStart: 1
+  announceCompletion: 1
+  showTimerInHud: 0
+  prerequisites:
+  - {fileID: 11400000, guid: c52d9c22e1f9f5d4099a9125d93cca82, type: 2}
+  startedFirst: []
+  start: 0
+  startEvent: {fileID: 0}
+  startWhen:
+    type: 0
+    description: 
+    amount: 1
+    item: {fileID: 0}
+    resource: {fileID: 0}
+    monster: {fileID: 0}
+    faction: 1
+    building: {fileID: 0}
+    raid: {fileID: 0}
+    mustExtract: 1
+    withinMinutes: 0
+    questEvent: {fileID: 0}
+    person: {fileID: 0}
+    target: {fileID: 0}
+    job: {fileID: 0}
+    breach: {fileID: 0}
+    rank: 1
+    tier: 2
+    bringHome: 0
+    countAlreadyOwned: 0
+    enchantment: {fileID: 0}
+    greatOnly: 0
+    onlySource: 0
+    source: 2
+    otherPerson: {fileID: 0}
+    mark: {fileID: 0}
+  closedBy: {fileID: 0}
+  startDelay: 6
+  startsInAFight: 0
+  startsWithoutWaiting: 0
+  onStarted: []
+  objectivesInOrder: 1
+  formerStepCount: 0
+  objectives:
+  - type: 6
+    description: Open the Keeper's view ({key:System/KeeperView})
+    amount: 1
+    item: {fileID: 0}
+    resource: {fileID: 0}
+    monster: {fileID: 0}
+    faction: 1
+    building: {fileID: 0}
+    raid: {fileID: 0}
+    mustExtract: 1
+    withinMinutes: 0
+    questEvent: {fileID: 11400000, guid: 81c350cdc5be2144483e8495fa12bfd9, type: 2}
+    person: {fileID: 0}
+    target: {fileID: 0}
+    job: {fileID: 0}
+    breach: {fileID: 0}
+    rank: 2
+    tier: 2
+    bringHome: 0
+    countAlreadyOwned: 1
+    enchantment: {fileID: 0}
+    greatOnly: 0
+    onlySource: 0
+    source: 2
+    otherPerson: {fileID: 0}
+    mark: {fileID: 0}
+  - type: 6
+    description: 'Pick someone: click them, or choose them in the people column'
+    amount: 1
+    item: {fileID: 0}
+    resource: {fileID: 0}
+    monster: {fileID: 0}
+    faction: 1
+    building: {fileID: 0}
+    raid: {fileID: 0}
+    mustExtract: 1
+    withinMinutes: 0
+    questEvent: {fileID: 11400000, guid: e4c9c7597b0a81d4c94938893cadcb59, type: 2}
+    person: {fileID: 0}
+    target: {fileID: 0}
+    job: {fileID: 0}
+    breach: {fileID: 0}
+    rank: 2
+    tier: 2
+    bringHome: 0
+    countAlreadyOwned: 1
+    enchantment: {fileID: 0}
+    greatOnly: 0
+    onlySource: 0
+    source: 2
+    otherPerson: {fileID: 0}
+    mark: {fileID: 0}
+  - type: 6
+    description: Mark a tree or rock to be taken ({key:Keeper/Mark}), or draw a ring
+    amount: 1
+    item: {fileID: 0}
+    resource: {fileID: 0}
+    monster: {fileID: 0}
+    faction: 1
+    building: {fileID: 0}
+    raid: {fileID: 0}
+    mustExtract: 1
+    withinMinutes: 0
+    questEvent: {fileID: 11400000, guid: e1222847e45b99543af42243bc0d5c21, type: 2}
+    person: {fileID: 0}
+    target: {fileID: 0}
+    job: {fileID: 0}
+    breach: {fileID: 0}
+    rank: 2
+    tier: 2
+    bringHome: 0
+    countAlreadyOwned: 1
+    enchantment: {fileID: 0}
+    greatOnly: 0
+    onlySource: 0
+    source: 2
+    otherPerson: {fileID: 0}
+    mark: {fileID: 0}
+  - type: 6
+    description: Send someone with an order ({key:Keeper/Order}), then click what they should do
+    amount: 1
+    item: {fileID: 0}
+    resource: {fileID: 0}
+    monster: {fileID: 0}
+    faction: 1
+    building: {fileID: 0}
+    raid: {fileID: 0}
+    mustExtract: 1
+    withinMinutes: 0
+    questEvent: {fileID: 11400000, guid: f5d5361d48dcf2940bcb7e865bc93862, type: 2}
+    person: {fileID: 0}
+    target: {fileID: 0}
+    job: {fileID: 0}
+    breach: {fileID: 0}
+    rank: 2
+    tier: 2
+    bringHome: 0
+    countAlreadyOwned: 1
+    enchantment: {fileID: 0}
+    greatOnly: 0
+    onlySource: 0
+    source: 2
+    otherPerson: {fileID: 0}
+    mark: {fileID: 0}
+  unlocksBuildings: []
+  unlocksModules: []
+  turnInToGiver: 0
+  turnInTo: 
+  rewardItems:
+  - item: {fileID: 11400000, guid: fafdd4b691e7ccb44a5c8296b12cb7df, type: 2}
+    amount: 2
+  rewardResources: []
+  rewardRecipes: []
+  rewardSkills: []
+  teachesAtStart: []
+  rewardEnchantments: []
+  rewardWorkFor: {fileID: 0}
+  rewardWork: 0
+  rewardPassion: 0
+  rewardMark: {fileID: 0}
+  experience: 0
+  completionEvent: {fileID: 0}
+  onCompleted: []

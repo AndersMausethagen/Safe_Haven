@@ -153,6 +153,7 @@ public sealed class LootOnDeath : MonoBehaviour
                 items.RemoveAll(drop => drop.Item.RaidOnly);
             }
 
+            LeaveOutKnownPlans(items);
             ItemGrantResult result = inventory.Give(items, ArrivalCause.Found);
             if (result.HasOverflow)
             {
@@ -204,6 +205,19 @@ public sealed class LootOnDeath : MonoBehaviour
         LearnRecipes(taker);
     }
 
+    /// <summary>
+    /// Plans the player already knows all of don't drop: a known plan teaches nothing (the user, 2026-11-29: the Heartroot "should drop
+    /// the blueprint for it, if we dont already know it"). The local player's knowledge, as the body is looted by them.
+    /// </summary>
+    public static void LeaveOutKnownPlans(List<ItemAmount> items)
+    {
+        PlayerCrafting knows = Player.Current != null ? Player.Current.GetComponent<PlayerCrafting>() : null;
+        if (knows != null)
+        {
+            items.RemoveAll(drop => drop.Item != null && drop.Item.IsBlueprint && knows.KnowsAll(drop.Item));
+        }
+    }
+
     private void LearnRecipes(Combatant taker)
     {
         var crafting = taker.GetComponentInParent<PlayerCrafting>();
@@ -233,6 +247,7 @@ public sealed class LootOnDeath : MonoBehaviour
             items.RemoveAll(drop => drop.Item.RaidOnly);
         }
 
+        LeaveOutKnownPlans(items);
         List<ResourceAmount> rolled = Drops.RollResources(tier, multiplier);
         if (WithholdsEssence || atHome)
         {

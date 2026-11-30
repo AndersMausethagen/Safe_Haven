@@ -14,10 +14,19 @@ MonoBehaviour:
   m_EditorClassIdentifier: SafeHaven::LootTable
   displayName: The Heartroot
   kind: 0
-  notes: 'The boss: its own heartwood (once a win) on top of a guardian''s drop, a Pact Rune for a boundary stone (the user, 2026-11-29), and a boss''s essence.'
+  notes: 'The boss: its own heartwood (once a win) on top of a guardian''s drop, the plans for its Rest while unknown, a Pact Rune for a boundary stone (the user, 2026-11-29), and a boss''s essence.'
   drops:
     entries:
     - item: {fileID: 11400000, guid: 5321f43bf9cf2d34e8b68919356fb88a, type: 2}
+      resource: {fileID: 0}
+      minQuantity: 1
+      maxQuantity: 1
+      probability: 1
+      fromTier: 0
+      toTier: 0
+      fixedAmount: 1
+      onlyInRaid: {fileID: 0}
+    - item: {fileID: 11400000, guid: 5570a5dde3e80f6458893858105b6eed, type: 2}
       resource: {fileID: 0}
       minQuantity: 1
       maxQuantity: 1

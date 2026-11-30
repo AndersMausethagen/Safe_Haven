@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -193,6 +194,7 @@ public sealed class KeeperHud : MonoBehaviour
     public void ShowMarks(Camera camera, bool show)
     {
         ShowScene(camera, show);
+        ShowLands(camera, show);
         if (!show || camera == null)
         {
             foreach (Mark mark in marks)
@@ -241,6 +243,133 @@ public sealed class KeeperHud : MonoBehaviour
 
             marks[i].Rect.gameObject.SetActive(shownHere);
         }
+    }
+
+    // ----- The lands (Territory): a chip over each boundary stone, its name and standing; hovered, what it gives and asks -----
+    // (the user, 2026-11-29: claiming land was vague, "the keepers view should come in handy").
+
+    private const float LandLift = 5f;
+    private readonly List<Mark> landMarks = new List<Mark>();
+    private readonly List<string> landNames = new List<string>();
+    private readonly List<Vector3> landAt = new List<Vector3>();
+    private float nextLands;
+
+    private void ShowLands(Camera camera, bool show)
+    {
+        if (!show || camera == null || !Territory.Unlocked)
+        {
+            foreach (Mark mark in landMarks)
+            {
+                mark.Rect.gameObject.SetActive(false);
+            }
+
+            return;
+        }
+
+        if (Time.unscaledTime >= nextLands)
+        {
+            nextLands = Time.unscaledTime + 1f;
+            landNames.Clear();
+            landAt.Clear();
+            TerritoryState.Push push = GameSession.Here.Territory.Incursion;
+            foreach (WorldAtlas.Region region in Territory.Claimable)
+            {
+                RegionStanding standing = Territory.StandingOf(region.name);
+                bool warn = (push != null && push.Region == region.name) || standing == RegionStanding.Slipping;
+                SetMark(LandMarkAt(landNames.Count), standing == RegionStanding.Wild ? "Lock" : "Flag", $"{region.name} · {Territory.Describe(region.name)}", warn);
+                landNames.Add(region.name);
+                landAt.Add(KeeperView.Ground(new Vector3(region.stoneAt.x, 0f, region.stoneAt.y)) + Vector3.up * LandLift);
+            }
+
+            for (int i = landNames.Count; i < landMarks.Count; i++)
+            {
+                landMarks[i].Rect.gameObject.SetActive(false);
+            }
+        }
+
+        for (int i = 0; i < landNames.Count && i < landMarks.Count; i++)
+        {
+            Vector3 viewport = camera.WorldToViewportPoint(landAt[i]);
+            bool shownHere = false;
+            if (viewport.z > 0f && viewport.x >= 0f && viewport.x <= 1f && viewport.y >= 0f && viewport.y <= 1f
+                && RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, camera.ViewportToScreenPoint(viewport), null, out Vector2 local))
+            {
+                landMarks[i].Rect.anchoredPosition = local;
+                shownHere = true;
+            }
+
+            if (landMarks[i].Rect.gameObject.activeSelf != shownHere)
+            {
+                landMarks[i].Rect.gameObject.SetActive(shownHere);
+            }
+        }
+    }
+
+    private Mark LandMarkAt(int index)
+    {
+        while (landMarks.Count <= index)
+        {
+            UIStyle style = UIStyle.Current;
+            int mine = landMarks.Count;
+            var mark = new Mark();
+            mark.Rect = HearthKit.Card(worldLayer, "Land", 0f, 0f, 160f, 30f, 0.6f, style.Panel, 2f);
+            mark.Rect.anchorMin = mark.Rect.anchorMax = new Vector2(0.5f, 0.5f);
+            mark.Rect.pivot = new Vector2(0.5f, 0f);
+            mark.Rim = mark.Rect.Find("Rim").GetComponent<Image>();
+            mark.Icon = HearthKit.Icon(mark.Rect, "Flag", 8f, 5f, 20f);
+            mark.Words = Label("Words", mark.Rect, 32f, 0f, 120f, 30f, 15f, style.Text, TextAlignmentOptions.MidlineLeft);
+            mark.Words.overflowMode = TextOverflowModes.Overflow;
+            // Hovered: what the land gives and what it asks (words on hover, the chip itself kept short).
+            Image face = mark.Rect.GetComponent<Image>();
+            face.raycastTarget = true;
+            var hover = mark.Rect.gameObject.AddComponent<UIHover>();
+            RectTransform rect = mark.Rect;
+            hover.Entered = () =>
+            {
+                if (mine < landNames.Count)
+                {
+                    tip.Show(landNames[mine], LandWords(landNames[mine]), rect);
+                }
+            };
+            hover.Exited = tip.Hide;
+            landMarks.Add(mark);
+        }
+
+        landMarks[index].Rect.gameObject.SetActive(true);
+        return landMarks[index];
+    }
+
+    /// <summary>What a land's chip says when hovered: what it gives, how it works for the Haven, and how to remember it.</summary>
+    public static string LandWords(string region)
+    {
+        TerritorySettings settings = TerritorySettings.Current;
+        TerritorySettings.RegionInfo info = settings.Info(region);
+        RegionStanding standing = Territory.StandingOf(region);
+        var lines = new List<string>();
+        if (info != null && !string.IsNullOrEmpty(info.gives))
+        {
+            lines.Add($"Gives: {info.gives}.");
+        }
+
+        if (info != null && info.tithe.Count > 0)
+        {
+            string tithe = string.Join(", ", info.tithe.Where(t => t.Item != null).GroupBy(t => t.Item).Select(kind => $"{kind.Sum(t => t.Amount)} {kind.Key.DisplayName}"));
+            lines.Add(standing == RegionStanding.Secure ? $"Each dawn it sends {tithe}."
+                : standing == RegionStanding.Wild && !GameSession.Here.Territory.Of(region).EverClaimed ? $"Remembered, it sends {tithe} at once, and each dawn once secure."
+                : $"Each dawn, once secure: {tithe}.");
+        }
+
+        lines.Add($"Rings and marks on it are worked {Mathf.RoundToInt(settings.HeldWork * 100f)}% faster once remembered, " +
+                  $"{Mathf.RoundToInt(settings.SecureWork * 100f)}% once secure.");
+        if (standing == RegionStanding.Wild)
+        {
+            int needed = Mathf.Min(settings.PlacesToClaim, Territory.PlacesIn(region).Count);
+            lines.Add(!HavenRings.CanRemember(region) ? HavenRegionSettings.Current.NotYet(HavenRegionSettings.Current.RingOf(region))
+                : $"To remember it: find {needed} of its places ({Territory.PlacesFound(region)} found), then light its boundary stone" +
+                  (GameSession.Here.Territory.ClaimNeedsRune(settings) ? " with a Pact Rune." : " (the first is free)."));
+        }
+
+        return string.Join("\n", lines);
     }
 
     // The small scene's chip (SmallScenes) over the two friends, every frame so it keeps over them as the view moves; clicked, it is heard.

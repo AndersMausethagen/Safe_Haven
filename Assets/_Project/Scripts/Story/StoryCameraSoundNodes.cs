@@ -6,6 +6,59 @@ using UnityEngine;
 // lightning, a sound and music. Each is small: settings, a Title and Category for the graph's Add menu, and Run (or
 // Listen for a trigger). See StoryNode.
 
+/// <summary>
+/// A painted cinematic (CinematicDefinition, played by CinematicScreen as the opening and The Catch are) in the middle of a story:
+/// the story goes on when it ends or is skipped. The Heartroot's tale (Docs/HeartrootCinematic.md; the user, 2026-11-29: "When I talk
+/// to the portal and she teaches me about the lore and the hearthroot, that should be a cinematic in the same style as the others").
+/// In co-op only the host's story runs it, as any story.
+/// </summary>
+[Serializable]
+public sealed class PlayPaintedCinematicNode : StoryNode, IStoryWait
+{
+    [Tooltip("The cinematic to play. It is remembered as seen (the main menu's Cinematics, the journal's shelf).")]
+    public CinematicDefinition cinematic;
+
+    // Skipped or ended, it is over; a screen that never closes can't hold the story for good.
+    public float MostSeconds
+    {
+        get
+        {
+            float seconds = 10f;
+            if (cinematic != null)
+            {
+                foreach (CinematicShot shot in cinematic.Shots)
+                {
+                    seconds += shot != null ? shot.Seconds + shot.arriveSeconds : 0f;
+                }
+            }
+
+            return seconds;
+        }
+    }
+
+    public override string Title => "Play Painted Cinematic";
+    public override string Category => "Camera & Sound";
+
+    public override IEnumerator Run(StoryContext context)
+    {
+        // Never inside a fight: a story with one speaks in asides and keeps the player's hands.
+        if (cinematic == null || context.InFight)
+        {
+            yield break;
+        }
+
+        bool done = false;
+        CinematicScreen.Play(cinematic, () => done = true);
+        float giveUpAt = Time.unscaledTime + MostSeconds;
+        while (!done && Time.unscaledTime < giveUpAt)
+        {
+            yield return null;
+        }
+    }
+
+    public override string FindProblem() => cinematic == null ? "No cinematic chosen." : null;
+}
+
 [Serializable]
 public sealed class ShakeCameraNode : StoryNode
 {

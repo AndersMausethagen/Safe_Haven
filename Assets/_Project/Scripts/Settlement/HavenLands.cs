@@ -227,8 +227,14 @@ public static class HavenLands
             // The same thing listed twice reads as one, added up ("1 Rough Hide, 2 Rough Hide").
             string tithe = string.Join(", ", info.tithe.Where(t => t.Item != null).GroupBy(t => t.Item)
                 .Select(kind => $"{kind.Sum(t => t.Amount)} {kind.Key.DisplayName}"));
-            entry.Details.Add(new HavenDetail(standing == RegionStanding.Secure ? "Each dawn it sends" : "Each dawn, once secure", tithe));
+            entry.Details.Add(new HavenDetail(standing == RegionStanding.Secure ? "Each dawn it sends"
+                : standing == RegionStanding.Wild && !state.Of(region).EverClaimed ? "Remembered, at once (and each dawn once secure)" : "Each dawn, once secure", tithe));
         }
+
+        // Land held is land worked (Territory.WorkPaceAt).
+        entry.Details.Add(new HavenDetail("Its rings and marks", standing == RegionStanding.Secure ? $"Worked {Mathf.RoundToInt(settings.SecureWork * 100f)}% faster"
+            : standing == RegionStanding.Wild ? $"Worked {Mathf.RoundToInt(settings.HeldWork * 100f)}% faster once remembered, {Mathf.RoundToInt(settings.SecureWork * 100f)}% once secure"
+            : $"Worked {Mathf.RoundToInt(settings.HeldWork * 100f)}% faster ({Mathf.RoundToInt(settings.SecureWork * 100f)}% once secure)"));
 
         if (standing == RegionStanding.Wild)
         {

@@ -1818,7 +1818,8 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
 
         PeopleSettings people = PeopleSettings.Current;
         ProficiencyDefinition ringSkill = ringAt.IsRock ? people.QuarrySkill : people.FellingSkill;
-        chopLeft -= Time.deltaTime * WorkRate(npc.Record, ringSkill) * 2f;
+        // Faster on the Haven's remembered lands (Territory.WorkPaceAt).
+        chopLeft -= Time.deltaTime * WorkRate(npc.Record, ringSkill) * 2f * Territory.WorkPaceAt(ringAt.Foot);
         if (chopLeft > 0f)
         {
             return true;

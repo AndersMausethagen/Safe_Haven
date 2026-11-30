@@ -59,6 +59,21 @@ public sealed class KeeperViewSettings : GameSettings<KeeperViewSettings>
     [SerializeField] private System.Collections.Generic.List<ItemDefinition> stores = new System.Collections.Generic.List<ItemDefinition>();
 
     public QuestDefinition UnlockedBy => unlockedBy;
+
+    [Header("The Keeper's Eye (its quest's steps)")]
+    [Tooltip("Raised when the view opens.")]
+    [SerializeField] private GameEventDefinition openedEvent;
+    [Tooltip("Raised when someone is picked: clicked, or chosen in the people column.")]
+    [SerializeField] private GameEventDefinition pickedEvent;
+    [Tooltip("Raised when a tree or rock is marked, or a ring drawn.")]
+    [SerializeField] private GameEventDefinition markedEvent;
+    [Tooltip("Raised when someone is given an order.")]
+    [SerializeField] private GameEventDefinition orderedEvent;
+
+    public GameEventDefinition OpenedEvent => openedEvent;
+    public GameEventDefinition PickedEvent => pickedEvent;
+    public GameEventDefinition MarkedEvent => markedEvent;
+    public GameEventDefinition OrderedEvent => orderedEvent;
     public float GlideSeconds => glideSeconds;
     public float HurtGraceSeconds => hurtGraceSeconds;
     public float MinDistance => minDistance;

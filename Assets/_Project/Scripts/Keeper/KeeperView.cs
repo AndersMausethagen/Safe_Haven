@@ -150,6 +150,7 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
 
         hud.Show(true);
         warHeld = true;
+        Raise(Settings.OpenedEvent);
     }
 
     /// <summary>Brings the camera back down to the player, saying <paramref name="why"/> if there is something to say.</summary>
@@ -556,7 +557,8 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         rig.Target = at;
     }
 
-    /// <summary>Flies the view to <paramref name="who"/> and keeps them in the middle until the view is moved (a person's card).</summary>
+    /// <summary>Flies the view to <paramref name="who"/> and keeps them in the middle until the view is moved (a person's card); they
+    /// are picked too, so an order can be given them.</summary>
     public void FollowPerson(Transform who)
     {
         if (!open || rig == null || who == null)
@@ -566,6 +568,20 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
 
         following = who;
         rig.Target = who.position;
+        if (who.TryGetComponent(out ResidentNpc person))
+        {
+            picker.Picked = person;
+            Raise(Settings.PickedEvent);
+        }
+    }
+
+    // A moment of the Keeper's Eye (its quest's steps: KeeperViewSettings' events).
+    private void Raise(GameEventDefinition moment)
+    {
+        if (moment != null && player != null && !HavenVisit.IsVisiting)
+        {
+            GameEvents.Raise(moment, player.gameObject);
+        }
     }
 
     /// <summary>Who the view is following now, or null.</summary>
@@ -753,6 +769,7 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
             worker |= RingWork.Works(record, mark.Kind, WorkerSettings.Current);
         }
 
+        Raise(Settings.MarkedEvent);
         string what = mark.Kind == RingKind.Quarry ? "rock" : "tree";
         GameMessages.Post(worker
             ? $"Marked the {what}: a {(mark.Kind == RingKind.Quarry ? "mason" : "woodcutter")} takes it when their bench has nothing to do."
@@ -867,6 +884,7 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
                 }
 
                 life.OrderToBuild(site);
+                Raise(Settings.OrderedEvent);
                 GameMessages.Post($"{name} goes to raise the {place}.", MessageKind.Info);
                 return;
             }
@@ -891,6 +909,7 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
 
             ResidentNpc.GiveJob(person.Resident, job, player.gameObject);
             life.Refresh();
+            Raise(Settings.OrderedEvent);
             GameMessages.Post($"{name} is the {job.DisplayName} now, at the {place}.", MessageKind.Info);
             return;
         }
@@ -915,6 +934,7 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         }
 
         life.OrderToTake(mark);
+        Raise(Settings.OrderedEvent);
         string what = mark.Kind == RingKind.Quarry ? "rock" : "tree";
         GameMessages.Post(mark.IsMark ? $"{name} goes to take the {what}." : $"{name} goes to work the ring the {what} stands in.", MessageKind.Info);
     }
@@ -1153,6 +1173,7 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
 
         ring.StandingSeen = found;
         GameSession.Home.AddRing(ring);
+        Raise(Settings.MarkedEvent);
         GameMessages.Post(ring.Kind == RingKind.Quarry
             ? $"A quarry ring of {found} rock{(found == 1 ? "" : "s")} for the masons: in working hours, when their bench has nothing to work on, " +
               (RingWork.Regrows(ring) ? "they break it and take the stone to the chests, and come back as the stone grows back." : "they break it and take the stone to the chests.")
@@ -1310,6 +1331,7 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
 
         if (thing is ResidentNpc person)
         {
+            Raise(Settings.PickedEvent);
             if (person.Resident != null)
             {
                 ResidentWindow.Show(person.Resident);
