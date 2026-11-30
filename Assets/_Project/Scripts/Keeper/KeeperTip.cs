@@ -21,8 +21,7 @@ public sealed class KeeperTip
     {
         UIStyle style = UIStyle.Current;
         this.canvas = canvas;
-        root = HearthKit.Card(canvas, "Keeper Tip", 0f, 0f, Width, 80f, 0.6f, style.Panel);
-        KeeperArt.Dress(root, KeeperArt.Piece.Row);
+        root = HearthKit.Card(canvas, "Keeper Tip", 0f, 0f, Width, 80f, 0.6f, KeeperHud.Ground);
         root.anchorMin = root.anchorMax = new Vector2(0.5f, 0.5f);
         title = CodeUI.Label("Title", root, Pad, 10f, Width - Pad * 2f, 26f, 19f, style.AccentBright);
         title.overflowMode = TextOverflowModes.Overflow;

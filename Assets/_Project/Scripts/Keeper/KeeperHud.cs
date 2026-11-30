@@ -842,8 +842,7 @@ public sealed class KeeperHud : MonoBehaviour
         style.OnWorld(keys);
 
         // The card beside the pointer: a picture, the name and one fact.
-        tagBox = HearthKit.Card(root, "Tag", 0f, 0f, TagWidth, TagHeight, 0.55f, style.Panel);
-        KeeperArt.Dress(tagBox, KeeperArt.Piece.Row);
+        tagBox = HearthKit.Card(root, "Tag", 0f, 0f, TagWidth, TagHeight, 0.55f, Ground);
         tagBox.anchorMin = tagBox.anchorMax = new Vector2(0.5f, 0.5f);
         RectTransform frame = HearthKit.Card(tagBox, "Frame", 8f, 8f, 50f, 50f, 0.6f, style.Inset);
         tagPicture = At("Picture", frame, 2f, 2f, 46f, 46f).gameObject.AddComponent<Image>();
@@ -1170,6 +1169,9 @@ public sealed class KeeperHud : MonoBehaviour
     }
 
     private const float KeysSeconds = 10f;
+
+    /// <summary>The ground of the view's panels: the kit's walnut, the Haven showing through (KeeperViewSettings.PanelAlpha).</summary>
+    public static Color Ground => HearthKit.Faded(UIStyle.Current.Panel, KeeperViewSettings.Current.PanelAlpha);
     private float keysShownAt = -100f;
 
     // Both ends of a pad axis (the d-pad's left and right, the bumpers), as their glyphs.

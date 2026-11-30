@@ -11,12 +11,13 @@ using UnityEngine.UI;
 /// </summary>
 public sealed class KeeperPeople
 {
-    private const float Width = 280f;
-    private const float Gap = 6f;
+    // One card with a row for each person, thin lines between (the user's picture, 2026-11-30), not a box apiece.
+    private const float Width = 270f;
+    private const float Pad = 8f;
     // Below the clock's card at the top right (KeeperStores.Clock).
-    private const float Top = 92f;
+    private const float Top = 84f;
     private const float Bottom = 150f;
-    private const float Tallest = 62f;
+    private const float Tallest = 60f;
     private const float Shortest = 40f;
     private static readonly Color BarAmber = new Color(0.85f, 0.57f, 0.18f, 1f);
     private static readonly Color BarBack = new Color(0.1f, 0.07f, 0.05f, 0.85f);
@@ -24,7 +25,8 @@ public sealed class KeeperPeople
     private sealed class Card
     {
         public RectTransform Rect;
-        public Image Rim;
+        public Image Ground;
+        public Image Line;
         public Image Portrait;
         public TMP_Text Initial;
         public TMP_Text Name;
@@ -50,7 +52,11 @@ public sealed class KeeperPeople
         this.tip = tip;
         root = CodeUI.Box("Keeper People", canvas, new Vector2(1f, 1f), new Vector2(Width, 10f), new Vector2(-20f, -Top));
         root.pivot = new Vector2(1f, 1f);
+        panel = HearthKit.Card(root, "Folk", 0f, 0f, Width, Pad * 2f, 0.4f, KeeperHud.Ground);
+        panel.gameObject.SetActive(false);
     }
+
+    private readonly RectTransform panel;
 
     /// <summary>The column itself (for the overlap audit).</summary>
     public RectTransform Root => root;
@@ -59,8 +65,8 @@ public sealed class KeeperPeople
     public void Refresh()
     {
         IReadOnlyList<ResidentRecord> residents = GameSession.Here.Residents;
-        float room = canvas.rect.height - Top - Bottom;
-        float height = Mathf.Clamp((room + Gap) / Mathf.Max(1, residents.Count) - Gap, Shortest, Tallest);
+        float room = canvas.rect.height - Top - Bottom - Pad * 2f;
+        float height = Mathf.Clamp(room / Mathf.Max(1, residents.Count), Shortest, Tallest);
         if (!Mathf.Approximately(height, cardHeight))
         {
             cardHeight = height;
@@ -92,7 +98,17 @@ public sealed class KeeperPeople
             }
         }
 
-        root.sizeDelta = new Vector2(Width, residents.Count * (cardHeight + Gap));
+        root.sizeDelta = new Vector2(Width, residents.Count * cardHeight + Pad * 2f);
+        panel.sizeDelta = root.sizeDelta;
+        if (panel.gameObject.activeSelf != residents.Count > 0)
+        {
+            panel.gameObject.SetActive(residents.Count > 0);
+        }
+
+        for (int i = 0; i < cards.Count; i++)
+        {
+            cards[i].Line.enabled = i < residents.Count - 1;
+        }
         if (pointed != null && pointed.Rect.gameObject.activeSelf)
         {
             ShowTip(pointed);
@@ -106,12 +122,16 @@ public sealed class KeeperPeople
         bool tall = cardHeight >= 60f;
         float portrait = cardHeight - 10f;
         var card = new Card();
-        card.Rect = HearthKit.Card(root, "Person", 0f, index * (cardHeight + Gap), Width, cardHeight, 0.35f, style.Panel);
-        card.Rim = card.Rect.Find("Rim").GetComponent<Image>();
-        KeeperArt.Dress(card.Rect, KeeperArt.Piece.Row);
-        // The card catches the pointer: clicked, the view follows them.
-        Image hit = card.Rect.GetComponent<Image>();
+        float rowWidth = Width - Pad * 2f;
+        card.Rect = CodeUI.At("Person", panel, Pad, Pad + index * cardHeight, rowWidth, cardHeight);
+        // The row catches the pointer: clicked, the view follows them. Clear unless they are followed (warmed then).
+        Image hit = card.Rect.gameObject.AddComponent<Image>();
+        hit.color = Color.clear;
         hit.raycastTarget = true;
+        card.Ground = hit;
+        card.Line = CodeUI.At("Line", card.Rect, 0f, cardHeight - 1f, rowWidth, 1f).gameObject.AddComponent<Image>();
+        card.Line.color = HearthKit.Faded(style.Accent, 0.18f);
+        card.Line.raycastTarget = false;
         var button = card.Rect.gameObject.AddComponent<Button>();
         button.targetGraphic = hit;
         HearthKit.Tint(button);
@@ -145,15 +165,15 @@ public sealed class KeeperPeople
         }
 
         float textX = portrait + 14f;
-        float textWidth = Width - textX - 40f;
-        card.Name = CodeUI.Label("Name", card.Rect, textX, tall ? 7f : (cardHeight - 24f) * 0.5f, textWidth, 24f, tall ? 18f : 16f, style.Text);
+        float textWidth = rowWidth - textX - 36f;
+        card.Name = CodeUI.Label("Name", card.Rect, textX, tall ? 7f : (cardHeight - 24f) * 0.5f, textWidth, 24f, 16f, style.Text);
         card.Name.overflowMode = TextOverflowModes.Overflow;
         card.Work = CodeUI.Label("Work", card.Rect, textX, 32f, textWidth, 20f, 14f, style.Muted);
         card.Work.overflowMode = TextOverflowModes.Overflow;
         // Kept clear of the icon at the right: a long rank and job set smaller, never cut.
         card.Work.enableAutoSizing = true;
         card.Work.fontSizeMin = 10f;
-        card.Work.fontSizeMax = 14f;
+        card.Work.fontSizeMax = 13f;
         card.Work.gameObject.SetActive(tall);
         // How far they are toward their next rank at their work (the UI review of 2026-11-30: a work bar, amber on dark).
         card.Bar = CodeUI.At("Rank Bar", card.Rect, textX, cardHeight - 8f, textWidth, 4f);
@@ -164,7 +184,7 @@ public sealed class KeeperPeople
         card.BarFill.GetComponent<Image>().raycastTarget = false;
         card.Bar.gameObject.SetActive(tall);
         float iconSize = Mathf.Min(28f, cardHeight - 16f);
-        card.Doing = HearthKit.Icon(card.Rect, "Doing", Width - iconSize - 10f, (cardHeight - iconSize) * 0.5f, iconSize);
+        card.Doing = HearthKit.Icon(card.Rect, "Doing", rowWidth - iconSize - 4f, (cardHeight - iconSize) * 0.5f, iconSize);
         card.Wish = HearthKit.Icon(frame, "Heart", portrait - 18f, -4f, 18f);
         card.Wish.enabled = false;
         return card;
@@ -210,12 +230,8 @@ public sealed class KeeperPeople
         card.Wish.enabled = wish;
         card.Bar.gameObject.SetActive(card.Work.gameObject.activeSelf && jobSkill != null);
         card.BarFill.sizeDelta = new Vector2(card.Bar.sizeDelta.x * toNext, card.BarFill.sizeDelta.y);
-        card.Rim.color = HearthKit.Faded(followed ? style.AccentBright : style.Accent, followed ? 0.95f : 0.35f);
-        // Painted (KeeperArt, no kit rim): the one followed warmed instead.
-        if (KeeperArt.Of(KeeperArt.Piece.Row) != null)
-        {
-            card.Rect.GetComponent<Image>().color = followed ? new Color(1f, 0.85f, 0.6f, 1f) : Color.white;
-        }
+        // The one followed: their row warmed.
+        card.Ground.color = followed ? HearthKit.Faded(style.AccentBright, 0.14f) : Color.clear;
     }
 
     // What they are about, as an icon and in words; idle or stalled at their work, why (KeeperReadouts).

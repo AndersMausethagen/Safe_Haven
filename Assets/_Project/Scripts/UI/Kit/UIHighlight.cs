@@ -18,39 +18,6 @@ public sealed class UIHighlight : MonoBehaviour, IPointerEnterHandler, IPointerE
     private bool over;
     private float lit;
     private Vector3 rest = Vector3.one;
-    // Lit in the shape of a painted piece (FollowShape), not a square sliding in.
-    private bool shaped;
-
-    // Painted pieces a control may wear (KeeperArt): a control wearing one is lit in its shape however the two were put on.
-    private static readonly System.Collections.Generic.HashSet<Sprite> Shapes = new System.Collections.Generic.HashSet<Sprite>();
-
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetForNewPlaySession() => Shapes.Clear();
-
-    /// <summary>Marks <paramref name="painting"/> as a painted piece: a control wearing it is lit in its shape (the user, 2026-11-30:
-    /// "the yellow highlight is just a big square. The highlight should follow the frame more").</summary>
-    public static void RegisterShape(Sprite painting)
-    {
-        if (painting != null)
-        {
-            Shapes.Add(painting);
-        }
-    }
-
-    /// <summary>Lights it in <paramref name="painting"/>'s shape, its border drawn as the control's is.</summary>
-    public void FollowShape(Sprite painting, float borderScale)
-    {
-        if (sheen == null || painting == null)
-        {
-            return;
-        }
-
-        shaped = true;
-        sheen.sprite = painting;
-        sheen.type = Image.Type.Sliced;
-        sheen.pixelsPerUnitMultiplier = borderScale;
-        sheen.rectTransform.anchorMax = Vector2.one;
-    }
 
     /// <summary>Gives a control its highlight (once).</summary>
     public static UIHighlight On(GameObject control)
@@ -78,18 +45,12 @@ public sealed class UIHighlight : MonoBehaviour, IPointerEnterHandler, IPointerE
         sheen.type = Image.Type.Sliced;
         sheen.raycastTarget = false;
         sheen.color = Tint(0f);
-        // Already wearing a painted piece: lit in its shape.
-        if (TryGetComponent(out Image own) && own.sprite != null && Shapes.Contains(own.sprite))
-        {
-            FollowShape(own.sprite, own.pixelsPerUnitMultiplier);
-        }
     }
 
-    private Color Tint(float alpha)
+    private static Color Tint(float alpha)
     {
         Color warm = UIStyle.Current.AccentBright;
-        // A painting lit over itself: a softer warmth, so its wood and iron still show through.
-        warm.a = alpha * (shaped ? 0.32f : 0.55f);
+        warm.a = alpha * 0.55f;
         return warm;
     }
 
@@ -128,8 +89,8 @@ public sealed class UIHighlight : MonoBehaviour, IPointerEnterHandler, IPointerE
         lit = Mathf.MoveTowards(lit, wanted ? 1f : 0f, Time.unscaledDeltaTime * Speed);
         float eased = lit * lit * (3f - 2f * lit);
         sheen.color = Tint(eased);
-        // It slides in from the left as it lights (a painted piece's shape is lit whole).
-        sheen.rectTransform.anchorMax = shaped ? Vector2.one : new Vector2(Mathf.Lerp(0.35f, 1f, eased), 1f);
+        // It slides in from the left as it lights.
+        sheen.rectTransform.anchorMax = new Vector2(Mathf.Lerp(0.35f, 1f, eased), 1f);
         transform.localScale = rest * Mathf.Lerp(1f, Lift, eased);
     }
 }

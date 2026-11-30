@@ -12,16 +12,15 @@ using UnityEngine.UI;
 /// </summary>
 public sealed class KeeperAlerts
 {
-    // One column of one width (the UI review of 2026-11-30: rows that grow with their words read as clutter), its words wrapping to two
-    // lines, a chevron saying the row goes somewhere.
+    // One quiet card with the notes as rows in it, thin lines between them (the user, 2026-11-30: separate boxes "scream way too much";
+    // wanted "a coherent, background tab with some discreet information"). A small icon, a line of words, a faint chevron.
     private const int MostShown = 5;
-    private const float RowHeight = 46f;
-    private const float Gap = 5f;
-    private const float Top = 88f;
-    private const float Width = 340f;
-    private const float WordsLeft = 46f;
-    private const float ChevronWidth = 22f;
-    private static readonly Color Chevron = new Color(0.79f, 0.64f, 0.35f, 1f);
+    private const float RowHeight = 34f;
+    private const float Pad = 8f;
+    private const float Top = 84f;
+    private const float Width = 300f;
+    private const float WordsLeft = 30f;
+    private const float ChevronWidth = 14f;
 
     private enum Tone
     {
@@ -46,7 +45,7 @@ public sealed class KeeperAlerts
     private sealed class Row
     {
         public RectTransform Rect;
-        public Image Rim;
+        public Image Line;
         public Image Icon;
         public TMP_Text Words;
         public Alert Alert;
@@ -54,6 +53,8 @@ public sealed class KeeperAlerts
     }
 
     private readonly RectTransform root;
+    private readonly RectTransform panel;
+    private int shownCount = -1;
     private readonly KeeperTip tip;
     private readonly List<Row> rows = new List<Row>();
     private readonly List<Alert> alerts = new List<Alert>();
@@ -64,6 +65,8 @@ public sealed class KeeperAlerts
         this.tip = tip;
         root = CodeUI.Box("Keeper Alerts", canvas, new Vector2(0f, 1f), new Vector2(Width, 10f), new Vector2(20f, -Top));
         root.pivot = new Vector2(0f, 1f);
+        panel = HearthKit.Card(root, "Notes", 0f, 0f, Width, Pad * 2f + RowHeight, 0.4f, KeeperHud.Ground);
+        panel.gameObject.SetActive(false);
         for (int i = 0; i < MostShown; i++)
         {
             rows.Add(MakeRow(i));
@@ -77,10 +80,11 @@ public sealed class KeeperAlerts
     {
         UIStyle style = UIStyle.Current;
         var row = new Row();
-        row.Rect = HearthKit.Card(root, "Alert", 0f, index * (RowHeight + Gap), Width, RowHeight, 0.4f, style.Panel);
-        KeeperArt.Dress(row.Rect, KeeperArt.Piece.Row);
-        row.Rim = row.Rect.Find("Rim").GetComponent<Image>();
-        Image hit = row.Rect.GetComponent<Image>();
+        float rowWidth = Width - Pad * 2f;
+        row.Rect = CodeUI.At("Alert", panel, Pad, Pad + index * RowHeight, rowWidth, RowHeight);
+        // Clear: the card behind is its ground; the hover light shows it is a button.
+        Image hit = row.Rect.gameObject.AddComponent<Image>();
+        hit.color = Color.clear;
         hit.raycastTarget = true;
         var button = row.Rect.gameObject.AddComponent<Button>();
         button.targetGraphic = hit;
@@ -109,20 +113,23 @@ public sealed class KeeperAlerts
             }
         };
 
-        row.Icon = HearthKit.Icon(row.Rect, "Alert", 12f, (RowHeight - 26f) * 0.5f, 26f);
-        float wordsWidth = Width - WordsLeft - ChevronWidth - 8f;
-        row.Words = CodeUI.Label("Words", row.Rect, WordsLeft, 2f, wordsWidth, RowHeight - 4f, 15f, style.Text, TextAlignmentOptions.MidlineLeft);
+        row.Icon = HearthKit.Icon(row.Rect, "Alert", 4f, (RowHeight - 20f) * 0.5f, 20f);
+        float wordsWidth = rowWidth - WordsLeft - ChevronWidth - 6f;
+        row.Words = CodeUI.Label("Words", row.Rect, WordsLeft, 1f, wordsWidth, RowHeight - 2f, 14f, style.Text, TextAlignmentOptions.MidlineLeft);
         row.Words.textWrappingMode = TextWrappingModes.Normal;
         row.Words.enableAutoSizing = true;
-        row.Words.fontSizeMin = 12f;
-        row.Words.fontSizeMax = 15f;
-        row.Words.lineSpacing = -8f;
+        row.Words.fontSizeMin = 11f;
+        row.Words.fontSizeMax = 14f;
+        row.Words.lineSpacing = -10f;
         row.Words.overflowMode = TextOverflowModes.Overflow;
-        TMP_Text chevron = CodeUI.Label("Chevron", row.Rect, Width - ChevronWidth - 10f, 0f, ChevronWidth, RowHeight, 20f, Chevron,
-            TextAlignmentOptions.Center);
+        TMP_Text chevron = CodeUI.Label("Chevron", row.Rect, rowWidth - ChevronWidth, 0f, ChevronWidth, RowHeight, 14f,
+            HearthKit.Faded(style.Accent, 0.6f), TextAlignmentOptions.Center);
         chevron.text = ">";
-        chevron.fontStyle = FontStyles.Bold;
         chevron.raycastTarget = false;
+        // A thin line under it, the last row shown has none.
+        row.Line = CodeUI.At("Line", row.Rect, 0f, RowHeight - 1f, rowWidth, 1f).gameObject.AddComponent<Image>();
+        row.Line.color = HearthKit.Faded(style.Accent, 0.18f);
+        row.Line.raycastTarget = false;
         row.Rect.gameObject.SetActive(false);
         return row;
     }
@@ -132,6 +139,18 @@ public sealed class KeeperAlerts
     {
         Gather();
         UIStyle style = UIStyle.Current;
+        int count = Mathf.Min(alerts.Count, rows.Count);
+        if (count != shownCount)
+        {
+            shownCount = count;
+            panel.gameObject.SetActive(count > 0);
+            panel.sizeDelta = new Vector2(Width, Pad * 2f + count * RowHeight);
+            for (int i = 0; i < rows.Count; i++)
+            {
+                rows[i].Line.enabled = i < count - 1;
+            }
+        }
+
         for (int i = 0; i < rows.Count; i++)
         {
             Row row = rows[i];
@@ -154,15 +173,8 @@ public sealed class KeeperAlerts
             row.Icon.enabled = row.Icon.sprite != null;
             row.Icon.color = alert.Tone == Tone.Plain ? HearthKit.IconColour(alert.Icon) : Color.Lerp(tone, style.Accent, 0.25f);
             row.Words.text = alert.Words;
-            // Danger words stay red even on the warm wood (the review: the tone read too faintly).
-            row.Words.color = alert.Tone == Tone.Plain ? style.Text : Color.Lerp(tone, style.Text, alert.Tone == Tone.Danger ? 0.15f : 0.3f);
-            row.Rim.color = HearthKit.Faded(tone, alert.Tone == Tone.Plain ? 0.35f : 0.8f);
-            // Painted (KeeperArt, no kit rim): the row itself tinted by its tone, a danger red, a warning amber.
-            if (KeeperArt.Of(KeeperArt.Piece.Row) != null)
-            {
-                row.Rect.GetComponent<Image>().color = alert.Tone == Tone.Danger ? new Color(1f, 0.5f, 0.42f, 1f)
-                    : alert.Tone == Tone.Warning ? new Color(1f, 0.86f, 0.62f, 1f) : Color.white;
-            }
+            // The icon carries the tone; the words stay quiet, a danger only warmed toward red.
+            row.Words.color = alert.Tone == Tone.Danger ? Color.Lerp(tone, style.Text, 0.4f) : style.Text;
         }
 
         if (pointed != null && pointed.Alert != null)

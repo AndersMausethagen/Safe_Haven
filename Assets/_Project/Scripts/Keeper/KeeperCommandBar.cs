@@ -16,14 +16,14 @@ public sealed class KeeperCommandBar
     // A command centre (the user, 2026-11-30, with a picture: category tabs above, the chosen category's tools below, "much more flexible
     // than one long toolbar"): the tabs along the top, one group's square buttons under them, so eighteen orders no longer crowd one row.
     // Slim (the user, 2026-11-30: "The bottom menu does take up way too much space"): the world is the main thing.
-    private const float ButtonWidth = 46f;
-    private const float ButtonHeight = 46f;
+    private const float ButtonWidth = 52f;
+    private const float ButtonHeight = 52f;
     private const float Gap = 6f;
     private const float Pad = 8f;
-    private const float TabWidth = 82f;
-    private const float TabHeight = 26f;
-    private const float TabGap = 3f;
-    private const float IconSize = 24f;
+    private const float TabWidth = 100f;
+    private const float TabHeight = 30f;
+    private const float TabGap = 4f;
+    private const float IconSize = 26f;
     // How far the tabs reach down over the tools' panel.
     private const float Overlap = 4f;
 
@@ -105,8 +105,7 @@ public sealed class KeeperCommandBar
         Root = CodeUI.Box("Keeper Commands", canvas, new Vector2(0.5f, 0f), new Vector2(width, TabHeight + panelHeight - Overlap), new Vector2(0f, 18f));
         Root.pivot = new Vector2(0.5f, 0f);
         Root.anchoredPosition = new Vector2(0f, 14f);
-        panel = HearthKit.Card(Root, "Tools", 0f, TabHeight - Overlap, width, panelHeight, 0.55f, style.Panel);
-        KeeperArt.Dress(panel, KeeperArt.Piece.Row);
+        panel = HearthKit.Card(Root, "Tools", 0f, TabHeight - Overlap, width, panelHeight, 0.55f, KeeperHud.Ground);
 
         // The tabs, centred along the top, over the panel's edge.
         float tabX = (width - tabsWidth) * 0.5f;
@@ -159,12 +158,12 @@ public sealed class KeeperCommandBar
         {
             bool on = i == shownGroup;
             Tab tab = tabs[i];
-            tab.Fill.color = KeeperArt.Of(KeeperArt.Piece.Tab) != null ? Color.white : on ? style.ControlOn : style.Control;
-            tab.Rim.color = on ? style.AccentBright : HearthKit.Faded(style.Accent, 0.4f);
-            // The chosen tab warm and bright, the others muted parchment (the review of 2026-11-30).
-            tab.Word.color = on ? new Color(1f, 0.85f, 0.63f, 1f) : new Color(0.66f, 0.59f, 0.48f, 1f);
-            tab.Icon.color = on ? new Color(1f, 0.85f, 0.63f, 1f) : new Color(0.66f, 0.59f, 0.48f, 0.9f);
-            KeeperArt.Dress(tab.Rect, on ? KeeperArt.Piece.TabOn : KeeperArt.Piece.Tab);
+            // The chosen tab picked out by a bright gold rim and words on the same dark ground (a light fill washed its word out).
+            tab.Fill.color = on ? HearthKit.Faded(style.Control, KeeperViewSettings.Current.PanelAlpha) : KeeperHud.Ground;
+            tab.Rim.color = on ? style.AccentBright : HearthKit.Faded(style.Accent, 0.3f);
+            // The chosen tab lit in the accent, the others quiet.
+            tab.Word.color = on ? style.AccentBright : style.Muted;
+            tab.Icon.color = on ? style.AccentBright : HearthKit.Faded(style.Muted, 0.9f);
         }
 
         if (focused >= 0 && focused < slots.Count && slots[focused].Group != shownGroup)
@@ -200,8 +199,8 @@ public sealed class KeeperCommandBar
         HearthKit.Tint(button);
         UIHighlight.On(tab.Rect.gameObject);
         button.onClick.AddListener(() => ShowGroup(group));
-        tab.Icon = HearthKit.Icon(tab.Rect, TabIcon(title), 12f, (TabHeight - 14f) * 0.5f, 14f);
-        tab.Word = CodeUI.Label("Word", tab.Rect, 30f, 0f, TabWidth - 34f, TabHeight, 12f, style.Text, TextAlignmentOptions.MidlineLeft);
+        tab.Icon = HearthKit.Icon(tab.Rect, TabIcon(title), 12f, (TabHeight - 16f) * 0.5f, 16f);
+        tab.Word = CodeUI.Label("Word", tab.Rect, 34f, 0f, TabWidth - 38f, TabHeight, 13f, style.Text, TextAlignmentOptions.MidlineLeft);
         tab.Word.text = title;
         tab.Word.overflowMode = TextOverflowModes.Overflow;
         if (style.TitleFont != null)
@@ -219,7 +218,6 @@ public sealed class KeeperCommandBar
         slot.Rect = CodeUI.At(command.Caption, Root, x, y, ButtonWidth, ButtonHeight);
         slot.Fill = HearthKit.Sliced(slot.Rect.gameObject.AddComponent<Image>(), style.Card, 1.4f);
         slot.Rim = HearthKit.Rim(slot.Rect, 0.5f, 1.4f);
-        KeeperArt.Dress(slot.Rect, KeeperArt.Piece.Button);
         slot.Button = slot.Rect.gameObject.AddComponent<Button>();
         slot.Button.targetGraphic = slot.Fill;
         HearthKit.Tint(slot.Button);
@@ -248,12 +246,12 @@ public sealed class KeeperCommandBar
         };
 
         slot.Icon = HearthKit.Icon(slot.Rect, command.Icon, (ButtonWidth - IconSize) * 0.5f, 5f, IconSize);
-        slot.Caption = CodeUI.Label("Caption", slot.Rect, 2f, ButtonHeight - 16f, ButtonWidth - 4f, 12f, 10f, style.Text, TextAlignmentOptions.Center);
+        slot.Caption = CodeUI.Label("Caption", slot.Rect, 2f, ButtonHeight - 17f, ButtonWidth - 4f, 13f, 11f, style.Text, TextAlignmentOptions.Center);
         slot.Caption.overflowMode = TextOverflowModes.Overflow;
         // Sized down to fit the narrow button ("Take down").
         slot.Caption.enableAutoSizing = true;
-        slot.Caption.fontSizeMin = 7.5f;
-        slot.Caption.fontSizeMax = 10f;
+        slot.Caption.fontSizeMin = 8f;
+        slot.Caption.fontSizeMax = 11f;
         slot.Caption.text = command.Caption;
 
         // Its key in the top left corner, small (none on a pad: the d-pad walks the bar).
@@ -308,10 +306,9 @@ public sealed class KeeperCommandBar
             slot.Count = count;
             bool can = why == null;
             bool focus = focused >= 0 && focused < slots.Count && slots[focused] == slot;
-            // Painted (KeeperArt): its own colours, greyed when it can't be given, warmed while under way or lit by the d-pad.
-            bool painted = KeeperArt.Of(KeeperArt.Piece.Button) != null;
-            slot.Fill.color = painted ? (!can ? new Color(0.5f, 0.5f, 0.5f, 1f) : lit ? new Color(1f, 0.86f, 0.62f, 1f) : focus ? new Color(1f, 0.93f, 0.8f, 1f) : Color.white)
-                : !can ? style.Disabled : lit ? style.ControlOn : focus ? style.ControlLit : style.Control;
+            // A little of the world through them too, less than through the panel (they are what is clicked).
+            slot.Fill.color = HearthKit.Faded(!can ? style.Disabled : lit ? style.ControlOn : focus ? style.ControlLit : style.Control,
+                Mathf.Lerp(KeeperViewSettings.Current.PanelAlpha, 1f, 0.5f));
             slot.Rim.color = focus ? style.AccentBright
                 : !can ? HearthKit.Faded(style.Inactive, 0.35f) : HearthKit.Faded(lit ? style.AccentBright : style.Accent, lit ? 0.95f : 0.5f);
             slot.Icon.color = !can ? style.Inactive : lit ? style.AccentBright : HearthKit.IconColour(command.Icon);
