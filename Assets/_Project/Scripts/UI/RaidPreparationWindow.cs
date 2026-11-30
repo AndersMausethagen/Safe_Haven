@@ -213,6 +213,9 @@ public sealed partial class RaidPreparationWindow : MonoBehaviour
     private TMP_Text companionSelf;
     private string companionSelfDetail;
     private TMP_Text companionBond;
+    private Button companionKitButton;
+    // Set while their kit is open over this window: when it closes, the companion's line is read again.
+    private bool kitOpenOverUs;
     private TMP_Text modifiersHeading;
     private TMP_Text modifiersNote;
     private TMP_Text noModifiers;
@@ -256,8 +259,26 @@ public sealed partial class RaidPreparationWindow : MonoBehaviour
             Rebuild();
         }
 
+        // Their kit closed again: what they carry now is shown (the line, its warning).
+        if (kitOpenOverUs && !PeopleKitWindow.IsOpen)
+        {
+            kitOpenOverUs = false;
+            Refresh();
+        }
+
         tooltip.Follow(GameInput.PointerPosition);
         UpdateReady();
+    }
+
+    // The companion row's Kit: their kit window over this one.
+    private void OpenCompanionKit()
+    {
+        if (plan.Companion != null && PeopleKitWindow.Fights(plan.Companion))
+        {
+            kitOpenOverUs = true;
+            tooltip.Hide();
+            PeopleKitWindow.Show(plan.Companion);
+        }
     }
 
     public void Open(RaidPortal source, GameObject user)

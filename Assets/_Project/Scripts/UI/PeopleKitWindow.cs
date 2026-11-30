@@ -424,6 +424,13 @@ public sealed class PeopleKitWindow : MonoBehaviour
                   + (CompanionKit.IsTheirs(record, weapon) ? " · theirs by name" : $" · theirs after {Mathf.Max(0, named - raids)} more raid{(named - raids == 1 ? "" : "s")}");
         }
 
+        // Broken or nearly worn through: said under how they fight, in the warning colour (CompanionKit.Warning).
+        string warning = CompanionKit.Warning(record, out bool broken);
+        if (warning != null)
+        {
+            howLabel.text = $"<color={(broken ? style.DangerHex : style.WarningHex)}>{warning}: {(broken ? "it gives nothing until mended" : "one more raid may break it")}.</color>";
+        }
+
         float scale = CompanionKit.DamageScale(record, how);
         statRows[0].Set(record.KitWeapon.IsEmpty ? "Their own" : $"×{scale:0.0#} of their own", Mathf.Clamp01(scale / 3f), style.Accent, style.Warning);
         int score = (record.KitWeapon.IsEmpty ? 0 : GearScore.Of(record.KitWeapon)) + (record.KitBody.IsEmpty ? 0 : GearScore.Of(record.KitBody));

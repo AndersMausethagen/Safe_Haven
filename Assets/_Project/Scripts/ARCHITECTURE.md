@@ -2592,6 +2592,9 @@ the Haven gives the next raid. Steps 1-4 of the research, built as recommended (
     everyone's kit; Give the best greys when nothing is better and says what was taken up; left-button drags only; "Their page" goes
     back to the resident's page; seven people rows (more are reached from their pages). The test covers the swap (the old piece goes
     back where the better came from) and a broken piece.
+  - From the raid window too: the companion row's Kit opens it over the raid window (the plan stays; closed, the companion's line is
+    read again). Kit broken or nearly worn through (`CompanionKit.Warning`, under `WornBelow` 25%) is said first in that line (red when
+    broken), as a Keeper alert (clicked, their kit opens) and in the kit window under how they fight. `PeopleTests.KitWarning_...`.
 - **Light, not RimWorld (the user, 2026-11-30).** Everything here is optional: untouched, the Haven works as before. Keep later steps
   light (picks per rank or homecoming, readouts), never per-person grids.
 

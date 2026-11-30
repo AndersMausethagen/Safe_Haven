@@ -45,6 +45,8 @@ public sealed partial class RaidPreparationWindow
         y = Stack(companionRowRect, y, 46f);
         companionName.text = plan.Companion != null ? plan.Companion.DisplayName : "Going alone";
         companionBond.text = "";
+        // Kit only for one going along, in one's own Haven (a friend's people are geared by their keeper).
+        companionKitButton.gameObject.SetActive(plan.Companion != null && PeopleKitWindow.Fights(plan.Companion) && !HavenVisit.InHostsHaven);
         if (plan.Companion != null)
         {
             ResidentRecord along = GameSession.Here.Find(plan.Companion);
@@ -120,6 +122,20 @@ public sealed partial class RaidPreparationWindow
         if (!record.KitWeapon.IsEmpty)
         {
             detail.Add($"{CompanionKit.NameOf(record, true)}, {Mathf.RoundToInt(record.KitWeapon.Durability * 100f)}% sound.");
+        }
+
+        if (!record.KitBody.IsEmpty)
+        {
+            detail.Add($"{CompanionKit.NameOf(record, false)}, {Mathf.RoundToInt(record.KitBody.Durability * 100f)}% sound.");
+        }
+
+        // Kit broken or nearly worn through: first in the line, before they set out with it (Kit opens their kit).
+        string kit = CompanionKit.Warning(record, out bool broken);
+        if (kit != null)
+        {
+            line.Insert(0, $"<color=#{ColorUtility.ToHtmlStringRGB(broken ? style.Danger : style.Warning)}>{kit}</color>");
+            detail.Add(broken ? $"{kit}: it gives them nothing until it is mended. Take it back in their kit and mend it, or give them another."
+                : $"{kit}: one more raid may break it.");
         }
 
         Spirits spirits = ResidentSpirits.Of(record);

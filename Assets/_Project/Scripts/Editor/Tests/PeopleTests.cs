@@ -390,6 +390,30 @@ public sealed class PeopleTests
     // ----- Kit -----
 
     [Test]
+    public void KitWarning_SaysBrokenBeforeWorn_AndNothingForSoundKit()
+    {
+        SettlementState home = Home("Gunnar");
+        ResidentRecord gunnar = home.Find(Person("Gunnar"));
+        List<ItemDefinition> items = All<ItemDefinition>().ToList();
+        ItemDefinition blade = items.First(item => item.IsWeapon && item.Weapon.Kind == WeaponKind.Melee && item.HasDurability);
+        ItemDefinition body = items.First(item => item.IsArmor && item.ArmorSlot == ArmorSlot.Chest && item.HasDurability);
+        Assert.IsNull(CompanionKit.Warning(gunnar, out _), "no kit: nothing to say");
+
+        gunnar.KitWeapon = new ItemStack(blade, 1);
+        gunnar.KitBody = new ItemStack(body, 1).WithDurability(CompanionKit.WornBelow * 0.5f);
+        StringAssert.Contains("nearly worn through", CompanionKit.Warning(gunnar, out bool broken));
+        Assert.IsFalse(broken);
+
+        gunnar.KitWeapon = new ItemStack(blade, 1).WithDurability(0f);
+        StringAssert.Contains("broken", CompanionKit.Warning(gunnar, out broken), "broken is said before worn");
+        Assert.IsTrue(broken);
+
+        gunnar.KitWeapon = new ItemStack(blade, 1);
+        gunnar.KitBody = new ItemStack(body, 1);
+        Assert.IsNull(CompanionKit.Warning(gunnar, out _), "sound kit: nothing to say");
+    }
+
+    [Test]
     public void GiveTheBest_TakesTheBestThatSuits_FromBagOrChests_OnlyWhenBetter()
     {
         SettlementState home = Home("Gunnar");

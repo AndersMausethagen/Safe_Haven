@@ -180,8 +180,10 @@ public sealed partial class RaidPreparationWindow
         AddButton("Previous", companionRowRect, 0f, 0f, 46f, UIRole.Kind.Button, () => Change(() => plan.StepCompanion(-1)), out Button previous).text = "<";
         companionName = Label("Name", companionRowRect, 50f, 0f, 170f, 46f, 20f, style.Text, TextAlignmentOptions.Center);
         AddButton("Next", companionRowRect, 224f, 0f, 46f, UIRole.Kind.Button, () => Change(() => plan.StepCompanion(1)), out Button next).text = ">";
+        // Their kit, at the moment they are chosen (PeopleKitWindow opens over this one; the plan stays, and is read again when it closes).
+        AddButton("Kit", companionRowRect, 278f, 0f, 64f, UIRole.Kind.Button, OpenCompanionKit, out companionKitButton).text = "Kit";
         // The bond had 216 units and was cut short ("...") once a rank was named (the user, 2026-11-21).
-        companionBond = Label("Bond", companionRowRect, 282f, 0f, ColumnWidth - 282f, 46f, 17f, style.Muted, TextAlignmentOptions.MidlineRight);
+        companionBond = Label("Bond", companionRowRect, 350f, 0f, ColumnWidth - 350f, 46f, 17f, style.Muted, TextAlignmentOptions.MidlineRight);
         companionBond.enableAutoSizing = true;
         companionBond.fontSizeMin = 13f;
         companionBond.fontSizeMax = 17f;

@@ -243,6 +243,7 @@ public sealed class KeeperAlerts
 
         AddBuildingsHurt();
         AddPeopleAtWork();
+        AddKitWorn();
 
         // A custom owed at this rank (HavenCustoms): clicked, the choice opens. Never pressing: it waits as long as the keeper likes.
         if (!HavenVisit.IsVisiting && HavenCustoms.Owed(GameSession.Here, HavenSettings.Current) > 0)
@@ -431,6 +432,51 @@ public sealed class KeeperAlerts
             Add("Hourglass", idle.Count == 1 ? $"{idle[0]} idle" : $"{idle.Count} idle", Tone.Plain, idleAt, "Nothing to do",
                 string.Join("\n", idleWhy) + "\nRaise a stock target on their page, give them other work, or send them to a mark or a scaffold.");
         }
+    }
+
+    // Kit broken or nearly worn through on those who fight beside the player (CompanionKit.Warning): broken first; clicked, their kit opens.
+    private void AddKitWorn()
+    {
+        if (alerts.Count >= MostShown || HavenVisit.IsVisiting)
+        {
+            return;
+        }
+
+        ResidentRecord first = null;
+        bool firstBroken = false;
+        var lines = new List<string>();
+        foreach (ResidentRecord record in GameSession.Here.Residents)
+        {
+            if (record?.Resident == null || !PeopleKitWindow.Fights(record.Resident))
+            {
+                continue;
+            }
+
+            string kit = CompanionKit.Warning(record, out bool broken);
+            if (kit == null)
+            {
+                continue;
+            }
+
+            lines.Add($"{record.Resident.DisplayName}: {kit}");
+            if (first == null || (broken && !firstBroken))
+            {
+                first = record;
+                firstBroken = broken;
+            }
+        }
+
+        if (first == null)
+        {
+            return;
+        }
+
+        ResidentLife life = ResidentLife.Of(first.Resident);
+        ResidentDefinition who = first.Resident;
+        string words = lines.Count == 1 ? lines[0] : $"{lines.Count} with worn kit";
+        Add("Sword", words, firstBroken ? Tone.Warning : Tone.Plain, life != null ? life.transform.position : Vector3.zero, "Kit to mend",
+            string.Join("\n", lines) + "\nA broken piece gives nothing until it is mended. Click to open their kit: take it back to mend, or give the best.",
+            () => PeopleKitWindow.Show(who));
     }
 
     // Someone inspired today, then someone in low spirits and why (ResidentSpirits): the people's state, quietest last.

@@ -226,6 +226,42 @@ public static class CompanionKit
         return given;
     }
 
+    /// <summary>A piece this worn (or less) is "nearly worn through": said before the raid that breaks it.</summary>
+    public const float WornBelow = 0.25f;
+
+    /// <summary>
+    /// What is wrong with their kit, in a few words, or null when nothing is: a broken piece first ("Grave Blade broken": it gives nothing
+    /// until mended), else one nearly worn through ("Grave Blade nearly worn through"). <paramref name="broken"/> says which. Read by the
+    /// raid window's companion line, the Keeper's alerts and the kit window.
+    /// </summary>
+    public static string Warning(ResidentRecord record, out bool broken)
+    {
+        broken = false;
+        if (record == null)
+        {
+            return null;
+        }
+
+        string worn = null;
+        foreach (ItemStack piece in new[] { record.KitWeapon, record.KitBody })
+        {
+            if (piece.IsEmpty || !piece.Item.HasDurability)
+            {
+                continue;
+            }
+
+            if (piece.IsBroken)
+            {
+                broken = true;
+                return $"{piece.Item.DisplayName} broken";
+            }
+
+            worn ??= piece.Durability < WornBelow ? $"{piece.Item.DisplayName} nearly worn through" : null;
+        }
+
+        return worn;
+    }
+
     /// <summary>Raids gone along on with a piece of this item (kept through mending, and while the forest has them).</summary>
     public static int RaidsWith(ResidentRecord record, ItemDefinition item) => record != null && item != null ? record.DeedOf(RaidsKey(item)) : 0;
 
