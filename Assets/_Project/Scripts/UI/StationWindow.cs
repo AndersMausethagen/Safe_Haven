@@ -629,7 +629,13 @@ public sealed class StationWindow : MonoBehaviour
         ResidentRecord worker = station.Worker;
         if (worker != null)
         {
-            lines.Add($"{worker.Resident.DisplayName} works here.");
+            // Why it stands still while they are at it, and the keeper's priority for it (KeeperReadouts, WorkRules).
+            StationQueue rulesOf = station.Queue;
+            string why = rulesOf != null && worker.Job != null && GameSession.Stash != null
+                ? WorkerProduction.BenchWhy(worker.Job, rulesOf, GameSession.Stash, out _) : null;
+            WorkPriority priority = rulesOf != null ? rulesOf.Rules.Priority : WorkPriority.Normal;
+            lines.Add($"{worker.Resident.DisplayName} works here{(why != null ? $": {why}" : "")}."
+                      + (priority != WorkPriority.Normal ? $" {WorkRules.NameOf(priority)} priority." : ""));
         }
         else if (anyoneCouldWorkHere)
         {
@@ -726,6 +732,15 @@ public sealed class StationWindow : MonoBehaviour
 
         actions.Clear();
         actions.AddRange(page.Actions);
+        // The keeper's rules for this workplace (WorkRules: stock targets, keep-backs, pauses, its priority) live on its worker's Work
+        // page: one button there from here (the Keeper's view opens this window from afar).
+        ResidentRecord worker = station.Worker;
+        if (worker != null && worker.Resident != null && worker.Job != null && worker.Job.WorkOrders.Count > 0)
+        {
+            ResidentDefinition who = worker.Resident;
+            actions.Add(new MenuAction("Work rules", $"What {who.DisplayName} keeps making here, how much, and how soon", true,
+                () => ResidentWindow.Show(who, "Work")));
+        }
         while (actionButtons.Count < actions.Count)
         {
             Button button = Instantiate(actionTemplate, actionBar);

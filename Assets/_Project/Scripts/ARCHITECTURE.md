@@ -2544,8 +2544,11 @@ the Haven gives the next raid. Steps 1-4 of the research, built as recommended (
   before helping build. The bench check runs before any tree is looked for, and a builder on a scaffold nothing outranks doesn't look
   round (both every think). "Full" only for output the worker can't carry (gear); the chip shows it before "N ready". Who works where
   is found once a frame (`KeeperReadouts.WorkerAt`). The orders' weighing is pure (`WorkRules.BenchBeforeRing`, `HelperBuilds`,
-  `BuilderBenchFirst`) and tested: all Normal keeps the old order. The dawn hour is one constant (`HavenDawn.Hour`). Not done: rules on
-  the station window (the worker's page has them), a key and portal alert for the Ready card, companion and kit on it.
+  `BuilderBenchFirst`) and tested: all Normal keeps the old order. The dawn hour is one constant (`HavenDawn.Hour`).
+- **The gaps closed (2026-11-30).** The station window says why its worker stands still and its priority, and has a Work rules
+  button to the worker's page (`StationWindow.RefreshActions`), so the rules live in one place. Keys: P sets priorities, Tab the Ready
+  card (`Keeper/Priority`, `Keeper/Ready`, rebindable). A plan's alert and a "spoiling for a fight" inspiration open the Ready card
+  when clicked; the card lists who can go along and the kit each carries (`RaidLauncher.CanGoAlong`, `KitWeapon`/`KitBody`).
 - **Light, not RimWorld (the user, 2026-11-30).** Everything here is optional: untouched, the Haven works as before. Keep later steps
   light (picks per rank or homecoming, readouts), never per-person grids.
 

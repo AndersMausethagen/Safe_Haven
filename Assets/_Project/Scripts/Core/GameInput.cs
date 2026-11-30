@@ -115,6 +115,10 @@ public static class GameInput
     public static InputAction KeeperTakeDown => Find("Keeper/TakeDown");
     /// <summary>Held while giving an order: it waits behind the person's others, and the next click gives another (Shift).</summary>
     public static InputAction KeeperQueue => Find("Keeper/Queue");
+    /// <summary>Starts or stops setting priorities on workplaces, scaffolds and rings (P).</summary>
+    public static InputAction KeeperPriority => Find("Keeper/Priority");
+    /// <summary>Shows or hides the "Ready for the next raid" card (Tab).</summary>
+    public static InputAction KeeperReady => Find("Keeper/Ready");
 
     // System
     public static InputAction Pause => Find("System/Pause");

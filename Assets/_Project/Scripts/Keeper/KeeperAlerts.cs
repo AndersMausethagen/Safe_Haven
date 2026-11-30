@@ -251,8 +251,10 @@ public sealed class KeeperAlerts
             {
                 if (plans++ < 1)
                 {
+                    // Clicked, the Ready card opens beside it too: what the plan still lacks is a raid's shopping list.
                     later.Add(new Alert { Icon = "Hammer", Words = $"Plan: {name}", Tone = Tone.Plain, At = building.transform.position, TipTitle = $"The planned {name}",
-                        TipWords = "The builders start once the chests hold its materials; a raid's finds count toward it." });
+                        TipWords = "The builders start once the chests hold its materials; a raid's finds count toward it. Click for what it still lacks.",
+                        Then = ShowReady });
                 }
 
                 continue;
@@ -285,7 +287,7 @@ public sealed class KeeperAlerts
 
         foreach (Alert alert in later)
         {
-            Add(alert.Icon, alert.Words, alert.Tone, alert.At, alert.TipTitle, alert.TipWords);
+            Add(alert.Icon, alert.Words, alert.Tone, alert.At, alert.TipTitle, alert.TipWords, alert.Then);
         }
 
         AddPeopleMoods();
@@ -435,8 +437,10 @@ public sealed class KeeperAlerts
 
         if (inspired != null)
         {
+            // Spoiling for a fight is for the next raid: clicked, the Ready card opens.
+            bool forTheRaid = inspired.Inspiration == Inspiration.FightingHeart;
             Add("Spark", $"{inspired.Resident.DisplayName} inspired", Tone.Plain, ResidentLife.Of(inspired.Resident).transform.position,
-                Inspirations.NameOf(inspired.Inspiration), Inspirations.News(inspired) ?? "");
+                Inspirations.NameOf(inspired.Inspiration), Inspirations.News(inspired) ?? "", forTheRaid ? ShowReady : null);
         }
 
         if (low != null)
@@ -448,6 +452,15 @@ public sealed class KeeperAlerts
             Add("Drop", reason.Length > 0 ? $"{low.Resident.DisplayName} low: {reason}" : $"{low.Resident.DisplayName} in low spirits", Tone.Plain, ResidentLife.Of(low.Resident).transform.position,
                 $"{low.Resident.DisplayName}'s spirits", $"{KeeperReadouts.SpiritsWhy(low)}. Low spirits cost a little work and no inspired days; " +
                 "a good meal, a better home, a met wish or a friend's company lifts them.");
+        }
+    }
+
+    // Opens the "Ready for the next raid" card (left open when it already is).
+    private static void ShowReady()
+    {
+        if (KeeperView.Current != null && !KeeperView.Current.ReadinessShown)
+        {
+            KeeperView.Current.ToggleReadiness();
         }
     }
 

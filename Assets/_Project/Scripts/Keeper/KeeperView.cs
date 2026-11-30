@@ -700,6 +700,14 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         {
             TakeDownBuilding();
         }
+        else if (Tapped(GameInput.KeeperPriority))
+        {
+            TogglePriority();
+        }
+        else if (Tapped(GameInput.KeeperReady))
+        {
+            ToggleReadiness();
+        }
         else
         {
             return false;

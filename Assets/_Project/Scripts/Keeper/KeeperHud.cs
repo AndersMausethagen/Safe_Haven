@@ -805,6 +805,7 @@ public sealed class KeeperHud : MonoBehaviour
                                   "usual order (a bench before helping build, a ring before the bench), Low after it. Stock targets are set on a " +
                                   "worker's page.",
                     Run = () => View()?.TogglePriority(),
+                    Key = () => GameInput.KeeperPriority,
                 },
             }),
             ("Defence", new[]
@@ -867,11 +868,12 @@ public sealed class KeeperHud : MonoBehaviour
                 },
                 new KeeperCommandBar.Command
                 {
-                    Icon = "Return", Caption = "Ready", Title = () => "Ready for the next raid",
+                    Icon = "Sword", Caption = "Ready", Title = () => "Ready for the next raid",
                     Lit = () => View() != null && View().ReadinessShown,
                     Words = () => "What the Haven gives your next raid: time out there, Well Rested, rumours, who is spoiling for a fight, food " +
                                   "and charcoal while you are away, and what the next plan still lacks.",
                     Run = () => View()?.ToggleReadiness(),
+                    Key = () => GameInput.KeeperReady,
                 },
                 new KeeperCommandBar.Command
                 {

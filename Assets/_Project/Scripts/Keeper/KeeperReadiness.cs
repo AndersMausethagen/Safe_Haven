@@ -43,7 +43,7 @@ public sealed class KeeperReadiness
         root.pivot = new Vector2(0f, 1f);
         root.anchoredPosition = new Vector2(Left, -Top);
         HearthKit.Corners(root, 30f);
-        HearthKit.Section(root, "Ready for the next raid", "Return", Pad, 10f);
+        HearthKit.Section(root, "Ready for the next raid", "Sword", Pad, 10f);
         root.gameObject.SetActive(false);
     }
 
@@ -101,13 +101,35 @@ public sealed class KeeperReadiness
                 ? $"+{rumours} rumour{(rumours == 1 ? "" : "s")}{(foretold > 0 ? $" · {foretold} event{(foretold == 1 ? "" : "s")} foretold" : "")}" : "You go in blind",
             "Word from the woods", "A Watch Post hears what moves out there: more rumours in the briefing, and at higher levels the raid's events named beforehand.");
 
+        // Who can go along (chosen at the portal, raid by raid) and what each carries: their own kit, given at their page.
+        var along = new List<string>();
+        var kits = new List<string>();
         var fighters = new List<string>();
         foreach (ResidentRecord record in GameSession.Here.Residents)
         {
-            if (record?.Resident != null && record.Inspiration == Inspiration.FightingHeart)
+            if (record?.Resident == null)
+            {
+                continue;
+            }
+
+            if (record.Inspiration == Inspiration.FightingHeart)
             {
                 fighters.Add(record.Resident.DisplayName);
             }
+
+            if (RaidLauncher.CanGoAlong(record.Resident))
+            {
+                along.Add(record.Resident.DisplayName);
+                string weapon = record.KitWeapon.IsEmpty ? "their own weapon" : record.KitWeapon.Item.DisplayName;
+                string body = record.KitBody.IsEmpty ? "" : $" and {record.KitBody.Item.DisplayName}";
+                kits.Add($"{record.Resident.DisplayName}: {weapon}{body}");
+            }
+        }
+
+        if (along.Count > 0)
+        {
+            Set(used++, "Lead", "Can go along", KeeperReadouts.Names(along), "Who can go along",
+                string.Join("\n", kits) + "\nOne goes with you, chosen at the portal. Give them better kit on their page.");
         }
 
         if (fighters.Count > 0)
