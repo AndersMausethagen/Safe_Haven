@@ -36,10 +36,18 @@ public sealed class KeeperStores
     private string shownClock = "-";
     private string shownRank = "-";
 
+    private readonly RectTransform canvas;
+    private readonly KeeperGoodsCard goods;
+
+    /// <summary>The good's card opened from the strip (for the overlap audit).</summary>
+    public KeeperGoodsCard Goods => goods;
+
     public KeeperStores(RectTransform canvas, KeeperTip tip)
     {
         UIStyle style = UIStyle.Current;
         this.tip = tip;
+        this.canvas = canvas;
+        goods = new KeeperGoodsCard(canvas);
         root = HearthKit.Card(canvas, "Keeper Stores", 0f, 0f, 400f, Height, 0.5f, KeeperHud.Ground);
         root.anchorMin = root.anchorMax = new Vector2(0f, 1f);
         root.anchoredPosition = new Vector2(20f, -20f);
@@ -146,8 +154,18 @@ public sealed class KeeperStores
         chip.Flow = CodeUI.Label("Flow", chip.Rect, IconSize + 10f, Height - 22f, 60f, 18f, 12f, style.Muted, TextAlignmentOptions.MidlineLeft);
         chip.Flow.overflowMode = TextOverflowModes.Overflow;
         var hover = chip.Rect.gameObject.AddComponent<UIHover>();
-        hover.Entered = () => tip.Show(item.DisplayName, Describe(item), chip.Rect, below: true);
+        hover.Entered = () => tip.Show(item.DisplayName, Describe(item) + " Click for its card: who makes it, and how many to keep.", chip.Rect, below: true);
         hover.Exited = tip.Hide;
+        // Clicked: the good's card (KeeperGoodsCard: one "keep" for the whole Haven).
+        Image hit = chip.Rect.GetComponent<Image>();
+        var button = chip.Rect.gameObject.AddComponent<Button>();
+        button.targetGraphic = hit;
+        UIHighlight.On(chip.Rect.gameObject);
+        button.onClick.AddListener(() =>
+        {
+            tip.Hide();
+            goods.Toggle(item, chip.Rect, canvas);
+        });
         return chip;
     }
 
@@ -175,6 +193,7 @@ public sealed class KeeperStores
     /// <summary>The counts and the hour; the chips laid out again when a count's width changes.</summary>
     public void Refresh()
     {
+        goods.Refresh();
         HavenSettings settings = HavenSettings.Current;
         int points = HavenProgress.Current != null ? HavenProgress.Current.Renown : 0;
         int index = settings.Ranks.Count > 0 ? Mathf.Clamp(Mathf.Max(GameSession.Here.HavenRank, settings.RankFor(points)), 0, settings.Ranks.Count - 1) : 0;

@@ -9,6 +9,9 @@ public enum KeeperOverlayMode
     Light,
     /// <summary>Each home's level and quality over it (the chips: KeeperHud.MarkFor).</summary>
     Homes,
+    /// <summary>How far each workplace's worker walks to a chest: green with one in reach, red with none (benches stall for it); each
+    /// Farmer's tending reach (the feature research of 2026-11-30: Banished's, Timberborn's ranges).</summary>
+    Reach,
 }
 
 /// <summary>
@@ -34,17 +37,21 @@ public sealed class KeeperOverlay
     /// <summary>The next overlay round Off, Light, Homes; said in a line.</summary>
     public static void Next()
     {
-        Mode = Mode == KeeperOverlayMode.Off ? KeeperOverlayMode.Light : Mode == KeeperOverlayMode.Light ? KeeperOverlayMode.Homes : KeeperOverlayMode.Off;
+        Mode = Mode == KeeperOverlayMode.Off ? KeeperOverlayMode.Light : Mode == KeeperOverlayMode.Light ? KeeperOverlayMode.Homes
+            : Mode == KeeperOverlayMode.Homes ? KeeperOverlayMode.Reach : KeeperOverlayMode.Off;
         GameMessages.Post(Mode == KeeperOverlayMode.Light ? "Light: the gold is lit ground, red a torch with nothing to burn."
-            : Mode == KeeperOverlayMode.Homes ? "Homes: each house's level and quality." : "Overlays off.", MessageKind.Info);
+            : Mode == KeeperOverlayMode.Homes ? "Homes: each house's level and quality."
+            : Mode == KeeperOverlayMode.Reach ? "Reach: green, a workplace with a chest in walking reach; red, none (its worker can't fetch or put away); blue, a Farmer's fields."
+            : "Overlays off.", MessageKind.Info);
     }
 
-    public static string NameOf(KeeperOverlayMode mode) => mode == KeeperOverlayMode.Light ? "Light" : mode == KeeperOverlayMode.Homes ? "Homes" : "Off";
+    public static string NameOf(KeeperOverlayMode mode) => mode == KeeperOverlayMode.Light ? "Light" : mode == KeeperOverlayMode.Homes ? "Homes"
+        : mode == KeeperOverlayMode.Reach ? "Reach" : "Off";
 
     /// <summary>Draws the light overlay (twice a second is enough), or hides it.</summary>
     public void Draw(bool hidden)
     {
-        if (hidden || Mode != KeeperOverlayMode.Light)
+        if (hidden || (Mode != KeeperOverlayMode.Light && Mode != KeeperOverlayMode.Reach))
         {
             lines.Hide();
             drawnAt = float.NegativeInfinity;
@@ -59,6 +66,13 @@ public sealed class KeeperOverlay
         drawnAt = Time.unscaledTime;
         circles.Clear();
         UIStyle style = UIStyle.Current;
+        if (Mode == KeeperOverlayMode.Reach)
+        {
+            DrawReach(style);
+            lines.ShowCircles(circles);
+            return;
+        }
+
         foreach (VisibilitySource light in VisibilitySource.Active)
         {
             if (light != null && light.isActiveAndEnabled && light.Radius > 0.5f)
@@ -84,6 +98,34 @@ public sealed class KeeperOverlay
     }
 
     public void Hide() => lines.Hide();
+
+    // Each workplace's chest reach (WorkerSettings › Chest Reach), green or red; each Farmer's tending reach round their plot.
+    private void DrawReach(UIStyle style)
+    {
+        float chestReach = WorkerSettings.Current.ChestReach;
+        foreach (CraftingStation station in CraftingStation.Active)
+        {
+            if (station == null || station.Type == CraftingStationType.Farm || station.Type == CraftingStationType.None)
+            {
+                continue;
+            }
+
+            Vector3 at = station.transform.position;
+            bool chest = StashChest.Nearest(at, chestReach) != null;
+            circles.Add((at, chestReach, chest ? HearthKit.Faded(style.Good, 0.85f) : style.Danger));
+        }
+
+        float tend = FarmSettings.Current.TendReach;
+        foreach (ResidentRecord record in GameSession.Here.Residents)
+        {
+            ResidentLife life = record != null && record.Resident != null && Fields.Farms(record) ? ResidentLife.Of(record.Resident) : null;
+            BuildingObject plot = life != null && life.TryGetComponent(out ResidentNpc npc) ? npc.Workplace : null;
+            if (plot != null)
+            {
+                circles.Add((plot.transform.position, tend, HearthKit.Faded(style.Info, 0.85f)));
+            }
+        }
+    }
 
     /// <summary>A house's chip while Homes is shown: its level and quality ("Warm · 12"); null for anything else.</summary>
     public static string HomeWords(BuildingObject building)

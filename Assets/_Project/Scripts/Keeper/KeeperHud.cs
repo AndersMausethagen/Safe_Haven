@@ -704,6 +704,41 @@ public sealed class KeeperHud : MonoBehaviour
     };
 
     /// <summary>One thing worth knowing at a glance: what a person is about, how far a scaffold has come, what a station is making.</summary>
+    /// <summary>A chest at a glance: its slots used of its room and the three things it holds most of; whether the Store key skips it.</summary>
+    public static string ChestFact(StashChest chest)
+    {
+        ItemContainer items = GameSession.Stash.Items;
+        int first = chest.FirstSlot;
+        int room = chest.StashSlots;
+        int used = 0;
+        var held = new Dictionary<ItemDefinition, int>();
+        for (int i = 0; i < room && first + i < items.SlotCount; i++)
+        {
+            ItemStack stack = items.GetSlot(first + i);
+            if (!stack.IsEmpty)
+            {
+                used++;
+                held.TryGetValue(stack.Item, out int count);
+                held[stack.Item] = count + stack.Count;
+            }
+        }
+
+        if (used == 0)
+        {
+            return $"Empty · room for {room}" + (chest.SkipsStore ? " · Store skips it" : "");
+        }
+
+        var most = new List<KeyValuePair<ItemDefinition, int>>(held);
+        most.Sort((a, b) => b.Value.CompareTo(a.Value));
+        var names = new List<string>();
+        for (int i = 0; i < most.Count && i < 3; i++)
+        {
+            names.Add($"{most[i].Key.DisplayName} {most[i].Value}");
+        }
+
+        return $"{used} of {room} slots · {string.Join(", ", names)}" + (chest.SkipsStore ? " · Store skips it" : "");
+    }
+
     /// <summary>What repairing <paramref name="construction"/> costs, each material as held/needed, green when there is enough and red
     /// when short (held in the chests and the player's bag: MaterialPool); "free" when it costs nothing.</summary>
     public static string RepairNeeds(Construction construction)
@@ -786,6 +821,12 @@ public sealed class KeeperHud : MonoBehaviour
                     return $"Tier {Tiers.ToRoman(construction.Level)} · home of {who}";
                 }
 
+                // A chest: how full it is and what it holds most of (the feature research of 2026-11-30: chests as targets).
+                if (building.TryGetComponent(out StashChest chest) && chest.IsStanding)
+                {
+                    return ChestFact(chest);
+                }
+
                 // Kept for someone lost on a raid (EmptyHouses): dark until a rumour leads to them.
                 if (EmptyHouses.StandsEmpty(building))
                 {
@@ -843,6 +884,51 @@ public sealed class KeeperHud : MonoBehaviour
         ResidentActivity.Outing => "out for a walk",
         _ => "",
     };
+
+    // ----- The marking box (KeeperView: drag to mark, Shift-drag to clear) -----
+
+    private RectTransform box;
+    private Image boxFill;
+    private Image boxRim;
+
+    /// <summary>The box being dragged from <paramref name="from"/> to <paramref name="to"/> (screen points), warm for marking and red
+    /// for clearing; hidden when not <paramref name="shown"/>.</summary>
+    public void ShowBox(Vector2 from, Vector2 to, bool shown, bool clearing)
+    {
+        if (!shown)
+        {
+            if (box != null)
+            {
+                box.gameObject.SetActive(false);
+            }
+
+            return;
+        }
+
+        UIStyle style = UIStyle.Current;
+        if (box == null)
+        {
+            box = CodeUI.At("Mark Box", canvasRect, 0f, 0f, 10f, 10f);
+            box.anchorMin = box.anchorMax = new Vector2(0.5f, 0.5f);
+            box.pivot = Vector2.zero;
+            boxFill = box.gameObject.AddComponent<Image>();
+            boxFill.raycastTarget = false;
+            boxRim = HearthKit.Rim(box, 1f, 2f);
+        }
+
+        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, Vector2.Min(from, to), null, out Vector2 low)
+            || !RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, Vector2.Max(from, to), null, out Vector2 high))
+        {
+            return;
+        }
+
+        Color tone = clearing ? style.Danger : style.AccentBright;
+        boxFill.color = HearthKit.Faded(tone, 0.12f);
+        boxRim.color = HearthKit.Faded(tone, 0.9f);
+        box.anchoredPosition = low;
+        box.sizeDelta = high - low;
+        box.gameObject.SetActive(true);
+    }
 
     // ----- Building it -----
 

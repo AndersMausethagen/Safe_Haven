@@ -2052,6 +2052,70 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
         return started && record != null && !record.WorkPaused && !HavenVisit.IsVisiting && !BenchHasWork();
     }
 
+    // ----- Errands from the Keeper's view (the feature research of 2026-11-30: a card's Water now, Bring it in): someone walks to do
+    // it as they would of their own accord, nothing teleported -----
+
+    /// <summary>The one to send on an errand near <paramref name="at"/>: the nearest free for shared work and between tasks; else the
+    /// nearest awake and at home who isn't mid-task. Null when everyone is busy, asleep or away.</summary>
+    public static ResidentLife ForAnErrand(Vector3 at)
+    {
+        ResidentLife best = null;
+        float bestScore = float.MaxValue;
+        foreach (ResidentLife life in Living)
+        {
+            if (life == null || !life.isActiveAndEnabled || !life.started || life.agent == null || life.trip != Trip.None
+                || life.activity == ResidentActivity.Sleep || life.activity == ResidentActivity.Shelter || life.building != null
+                || (life.fellingRing != null && life.ringAt.IsSet) || HavenVisit.IsVisiting)
+            {
+                continue;
+            }
+
+            // The free first: a busy one only counts as if three times as far.
+            float score = (life.transform.position - at).sqrMagnitude * (life.FreeForSharedWork() ? 1f : 9f);
+            if (score < bestScore)
+            {
+                bestScore = score;
+                best = life;
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>Sends them for water for <paramref name="plot"/> now (its nearest water within reach). False when there is none.</summary>
+    public bool WaterNow(CraftingStation plot)
+    {
+        FarmSettings farm = FarmSettings.Current;
+        if (plot == null || agent == null || !WaterSource.Nearest(plot.transform.position, out Vector3 water)
+            || (water - plot.transform.position).sqrMagnitude > farm.WaterReach * farm.WaterReach)
+        {
+            return false;
+        }
+
+        waterPlot = plot;
+        trip = Trip.ToWater;
+        carryingWater = false;
+        GoTo(water);
+        return true;
+    }
+
+    /// <summary>Sends them to carry <paramref name="station"/>'s finished work (or supplies nobody works with) to the chests now.</summary>
+    public bool BringIn(CraftingStation station)
+    {
+        StationQueue queue = station != null ? GameSession.Here.Workshops.Find(station.Id) : null;
+        if (queue == null || agent == null || HauledByAnother(queue) || StashChest.Nearest(station.transform.position, WorkerSettings.Current.ChestReach) == null
+            || (!WorkerProduction.HasWorkToTakeBack(queue) && !WorkerProduction.HasSuppliesToTakeBack(queue)))
+        {
+            return false;
+        }
+
+        hauling = queue;
+        haulingFrom = station;
+        trip = Trip.ToOutput;
+        GoTo(SpotBeside(station.transform, out facing));
+        return true;
+    }
+
     // A woodcutter's or mason's work for someone of another trade with nothing of their own: a marked tree or rock while more wait than
     // the trade's free hands (a covered job stays its holders'), or a ring nobody of the trade is free to work.
     private RingOrder HelpAtRings()

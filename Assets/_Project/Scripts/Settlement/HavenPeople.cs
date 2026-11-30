@@ -215,6 +215,35 @@ public static class HavenPeople
             : $"{name}: made up to {rules.TargetOf(order)}, keeping {rules.KeepOf(order)} of each input in the chests.");
     }
 
+    /// <summary>
+    /// One "keep" for a good across the Haven (the Keeper's view's goods card, KeeperGoodsCard): "item id|by" moves the stock target of
+    /// every workplace that makes it by that many, from what the first of them keeps, so they all keep the same.
+    /// </summary>
+    [HavenDecision("stores.keep")]
+    private static HavenDecisions.Outcome KeepAcrossTheHaven(string args)
+    {
+        string[] parts = (args ?? "").Split('|');
+        ItemDefinition good = parts.Length == 2 ? ContentDatabase.Current.FindItem(parts[0]) : null;
+        if (good == null || !int.TryParse(parts[1], System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int by))
+        {
+            return HavenDecisions.Outcome.Refused("No such good.");
+        }
+
+        var making = KeeperGoodsCard.Makers(good);
+        if (making.Count == 0)
+        {
+            return HavenDecisions.Outcome.Refused($"Nobody here makes {good.DisplayName}.");
+        }
+
+        int target = Mathf.Clamp(making[0].queue.Rules.TargetOf(making[0].order) + by, 0, WorkRules.MostTarget);
+        foreach ((ResidentRecord _, WorkOrder order, StationQueue queue) in making)
+        {
+            queue.Rules.MoveTarget(order, target - queue.Rules.TargetOf(order));
+        }
+
+        return HavenDecisions.Outcome.Made($"{good.DisplayName}: made up to {target} at every workplace that makes it.");
+    }
+
     /// <summary>The keeper's priority for <paramref name="residentId"/>'s workplace, one step round Normal, High, Low (WorkRules).</summary>
     [HavenDecision("work.priority")]
     private static HavenDecisions.Outcome CyclePriority(string residentId)

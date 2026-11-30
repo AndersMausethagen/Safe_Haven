@@ -148,6 +148,34 @@ public static class KeeperActions
                 }
             }
 
+            // Errands: someone walks to water a dry field now, or to carry a bench's finished work to the chests (ResidentLife).
+            if (!site && building.TryGetComponent(out CraftingStation station))
+            {
+                StationQueue work = GameSession.Here.Workshops.Find(station.Id);
+                if (work != null && station.Type == CraftingStationType.Farm && Fields.WantsWater(work, FarmSettings.Current))
+                {
+                    Add(actions, "Drop", "Water", "Send someone to water it now", visiting, () => view.SendOnErrand(building, water: true));
+                }
+
+                if (work != null && (WorkerProduction.HasWorkToTakeBack(work) || WorkerProduction.HasSuppliesToTakeBack(work)))
+                {
+                    Add(actions, "Bags", "Bring in", "Send someone to carry what waits here to the chests", visiting,
+                        () => view.SendOnErrand(building, water: false));
+                }
+            }
+
+            // A chest's one rule: kept as it is (the Store key and put-away pass it over) or filled as any (StashChest.SkipsStore).
+            if (!site && building.TryGetComponent(out StashChest chest) && chest.IsStanding)
+            {
+                Add(actions, "Lock", chest.SkipsStore ? "Let fill" : "Keep as is",
+                    chest.SkipsStore ? "The Store key fills it again" : "The Store key passes it over: for a chest kept for one purpose", visiting,
+                    () =>
+                    {
+                        chest.SkipsStore = !chest.SkipsStore;
+                        GameMessages.Post(chest.SkipsStore ? "The Store key passes this chest over now." : "The Store key fills this chest again.", MessageKind.Info);
+                    });
+            }
+
             StationQueue queue = KeeperReadouts.QueueOf(building);
             if (!site && queue != null && KeeperReadouts.WorkerAt(queue) != null)
             {

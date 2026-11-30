@@ -77,7 +77,8 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
     // Marking single trees and rocks (Mark), and an order for the person picked (Order): the next click says what.
     private const float MarkReach = 3f;
     /// <summary>Marks of a kind standing at once.</summary>
-    public const int MostMarks = 12;
+    // 24: a box marks a stand of trees at once (it was 12 a click at a time).
+    public const int MostMarks = 24;
     private bool markPlacing;
     private bool orderPlacing;
     // Setting priorities (Priority): each click walks a workplace, scaffold or ring Normal, High, Low.
@@ -525,11 +526,24 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
             StopPlacing();
         }
 
+        // Marking: a click marks the tree or rock under it; a drag marks every one in the box, Shift-drag clears the marks in it (the
+        // feature research of 2026-11-30: Banished's, Farthest Frontier's, ONI's boxes). A pad marks one at the middle.
+        if (markPlacing && boxing)
+        {
+            ReadBox();
+            return;
+        }
+
         if ((markPlacing || orderPlacing || priorityPlacing) && !overUI)
         {
             if (GameInput.KeeperSelect != null && GameInput.KeeperSelect.WasPressedThisFrame())
             {
-                if (markPlacing)
+                if (markPlacing && !InputDevices.UsingGamepad)
+                {
+                    boxing = true;
+                    boxFrom = GameInput.PointerPosition;
+                }
+                else if (markPlacing)
                 {
                     LayMark();
                 }
@@ -730,6 +744,11 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         priorityPlacing = false;
         orderFor = null;
         orderKeptByQueue = false;
+        if (boxing)
+        {
+            boxing = false;
+            hud?.ShowBox(boxFrom, boxFrom, false, false);
+        }
     }
 
     /// <summary>A ring's button or key: begins drawing one, or stops when one is already being drawn.</summary>
@@ -863,7 +882,8 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         GameMessages.Post(InputDevices.UsingGamepad
             ? $"{GameInput.KeyLabel(GameInput.KeeperSelect)} marks the tree or rock nearest the middle: a woodcutter or mason takes it, or anyone " +
               $"free. {GameInput.KeyLabel(GameInput.Back)} stops."
-            : "Click a tree or rock to mark it: a woodcutter or mason takes it, or anyone free. Click more to mark more; right-click stops.");
+            : "Click a tree or rock to mark it, or drag a box over many: a woodcutter or mason takes them, or anyone free. Shift-drag clears marks; " +
+              "right-click stops.");
     }
 
     /// <summary>Why no tree or rock can be marked now, or null.</summary>
@@ -1027,6 +1047,142 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         {
             LayMarkAt(at);
         }
+    }
+
+    // ----- Marking by box -----
+
+    private const float BoxFrom = 8f;
+    private bool boxing;
+    private Vector2 boxFrom;
+
+    // While the button is held: the box drawn once it is dragged; let go, the marks laid (or a click's one), or cleared with Shift.
+    private void ReadBox()
+    {
+        Vector2 to = GameInput.PointerPosition;
+        bool dragged = (to - boxFrom).sqrMagnitude > BoxFrom * BoxFrom;
+        bool clearing = GameInput.KeeperQueue != null && GameInput.KeeperQueue.IsPressed();
+        if (hud != null)
+        {
+            hud.ShowBox(boxFrom, to, dragged, clearing);
+        }
+
+        if (GameInput.KeeperSelect != null && GameInput.KeeperSelect.IsPressed())
+        {
+            return;
+        }
+
+        boxing = false;
+        if (hud != null)
+        {
+            hud.ShowBox(boxFrom, to, false, false);
+        }
+
+        if (!dragged)
+        {
+            LayMark();
+        }
+        else if (clearing)
+        {
+            ClearMarksIn(BoxOf(boxFrom, to));
+        }
+        else
+        {
+            MarkIn(BoxOf(boxFrom, to));
+        }
+    }
+
+    private static Rect BoxOf(Vector2 a, Vector2 b) => Rect.MinMaxRect(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Max(a.x, b.x), Mathf.Max(a.y, b.y));
+
+    // Every tree and rock a woodcutter or mason can take inside the box marked, up to the most of each kind; said once.
+    private void MarkIn(Rect box)
+    {
+        Camera camera = Camera.main;
+        if (camera == null || HavenVisit.IsVisiting)
+        {
+            return;
+        }
+
+        // The ground under the box looked at on a grid (at most 20 by 20), each point's nearest tree or rock taken once.
+        float step = Mathf.Max(22f, Mathf.Max(box.width, box.height) / 20f);
+        var seen = new System.Collections.Generic.HashSet<Vector3Int>();
+        int trees = 0;
+        int rocks = 0;
+        string refused = null;
+        for (float x = box.xMin; x <= box.xMax; x += step)
+        {
+            for (float y = box.yMin; y <= box.yMax; y += step)
+            {
+                if (!TryGround(camera.ScreenPointToRay(new Vector3(x, y, 0f)), out Vector3 ground)
+                    || !RingWork.NearestTarget(ground, step * GroundPerPixel(camera, ground), out RingTarget target, out _))
+                {
+                    continue;
+                }
+
+                Vector3 screen = camera.WorldToScreenPoint(target.Foot);
+                if (screen.z <= 0f || !box.Contains(new Vector2(screen.x, screen.y))
+                    || !seen.Add(Vector3Int.RoundToInt(target.Foot * 2f)))
+                {
+                    continue;
+                }
+
+                string why = MarkAt(target.Foot, out RingOrder mark, out _);
+                if (why != null)
+                {
+                    refused = refused ?? why;
+                    continue;
+                }
+
+                trees += mark.Kind == RingKind.Fell ? 1 : 0;
+                rocks += mark.Kind == RingKind.Quarry ? 1 : 0;
+            }
+        }
+
+        if (trees + rocks == 0)
+        {
+            GameMessages.Post(refused ?? "No tree or rock a woodcutter or mason can take stands in the box.", MessageKind.Warning);
+            return;
+        }
+
+        Raise(Settings.MarkedEvent);
+        string what = trees > 0 && rocks > 0 ? $"{trees} {(trees == 1 ? "tree" : "trees")} and {rocks} {(rocks == 1 ? "rock" : "rocks")}"
+            : trees > 0 ? $"{trees} {(trees == 1 ? "tree" : "trees")}" : $"{rocks} {(rocks == 1 ? "rock" : "rocks")}";
+        GameMessages.Post($"Marked {what}: the woodcutters and masons take them, or anyone free."
+                          + (refused != null && refused.StartsWith("At most") ? $" {refused}" : ""), MessageKind.Info);
+    }
+
+    // Roughly how many metres of ground one pixel covers at that point (the box's grid reaches the ground between its points).
+    private static float GroundPerPixel(Camera camera, Vector3 ground)
+    {
+        float distance = Vector3.Distance(camera.transform.position, ground);
+        return 2f * distance * Mathf.Tan(camera.fieldOfView * 0.5f * Mathf.Deg2Rad) / Mathf.Max(1f, camera.pixelHeight);
+    }
+
+    // The marks standing inside the box taken away (Shift-drag).
+    private void ClearMarksIn(Rect box)
+    {
+        Camera camera = Camera.main;
+        if (camera == null || HavenVisit.IsVisiting)
+        {
+            return;
+        }
+
+        var gone = new System.Collections.Generic.List<RingOrder>();
+        foreach (RingOrder ring in GameSession.Home.Rings)
+        {
+            Vector3 screen = camera.WorldToScreenPoint(ring.Centre);
+            if (ring.IsMark && screen.z > 0f && box.Contains(new Vector2(screen.x, screen.y)))
+            {
+                gone.Add(ring);
+            }
+        }
+
+        foreach (RingOrder ring in gone)
+        {
+            GameSession.Home.RemoveRing(ring);
+        }
+
+        GameMessages.Post(gone.Count > 0 ? $"Cleared {gone.Count} {(gone.Count == 1 ? "mark" : "marks")}." : "No marks in the box.",
+            gone.Count > 0 ? MessageKind.Info : MessageKind.Warning);
     }
 
     // The tree or rock nearest at marked, as a click of the Mark tool does.
@@ -1263,6 +1419,31 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
     // ----- Buildings: moved or taken down from above (BuildPlacer) -----
 
     /// <summary>Moves the picked building; with none picked, the next building clicked.</summary>
+    /// <summary>Sends the nearest free hand to water <paramref name="building"/>'s field, or to carry what waits at it to the chests.</summary>
+    public void SendOnErrand(BuildingObject building, bool water)
+    {
+        if (building == null || !building.TryGetComponent(out CraftingStation station))
+        {
+            return;
+        }
+
+        ResidentLife life = ResidentLife.ForAnErrand(building.transform.position);
+        if (life == null)
+        {
+            GameMessages.Post("Everyone is busy, asleep or away just now.", MessageKind.Warning);
+            return;
+        }
+
+        bool sent = water ? life.WaterNow(station) : life.BringIn(station);
+        string name = life.TryGetComponent(out ResidentNpc npc) && npc.Resident != null ? npc.Resident.DisplayName : "Someone";
+        GameMessages.Post(!sent ? (water ? "No water within reach of it." : "Nothing to carry, or no chest within reach.")
+            : water ? $"{name} goes for water for it." : $"{name} goes to carry it to the chests.", sent ? MessageKind.Info : MessageKind.Warning);
+        if (sent)
+        {
+            Raise(Settings.OrderedEvent);
+        }
+    }
+
     /// <summary>Starts placing another of <paramref name="building"/>'s kind (the card's Build another; ONI's and RimWorld's copy), held to
     /// what the build menu offers (BuildPlacer.Place).</summary>
     public void BuildAnother(BuildingObject building)
