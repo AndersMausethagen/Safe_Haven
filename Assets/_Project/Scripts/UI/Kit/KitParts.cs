@@ -479,7 +479,8 @@ public sealed class KitButton
         {
             string words = HearthKit.ToneNumbers(GameInput.WithRebinds(shown.Detail ?? ""));
             float lineRoom = width - 90f;
-            bool fits = detail.GetPreferredValues(words).x <= lineRoom;
+            // One line only: a detail of two lines (a cost under its words) overlapped the next in the row's one line of room.
+            bool fits = words.IndexOf('\n') < 0 && detail.GetPreferredValues(words).x <= lineRoom;
             hiddenDetail = fits || words.Length == 0 ? null : words;
             detail.text = fits ? words : "";
             // With no line of detail under it, the name sits in the middle of the row.

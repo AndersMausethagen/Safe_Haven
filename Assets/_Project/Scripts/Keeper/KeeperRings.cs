@@ -91,6 +91,37 @@ public sealed class KeeperRings
         }
     }
 
+    /// <summary>The circles, then a straight line over the ground for each of <paramref name="links"/> (from, to, colour): an overlay's
+    /// marks and what joins them (KeeperOverlay's Reach); every line past them is hidden.</summary>
+    public void ShowCircles(IReadOnlyList<(Vector3 centre, float radius, Color colour)> circles, IReadOnlyList<(Vector3 from, Vector3 to, Color colour)> links)
+    {
+        int used = 0;
+        for (int i = 0; circles != null && i < circles.Count; i++)
+        {
+            Draw(Line(used++), circles[i].centre, circles[i].radius, circles[i].colour);
+        }
+
+        for (int i = 0; links != null && i < links.Count; i++)
+        {
+            LineRenderer line = Line(used++);
+            line.loop = false;
+            line.startColor = line.endColor = links[i].colour;
+            const int steps = 12;
+            line.positionCount = steps + 1;
+            for (int s = 0; s <= steps; s++)
+            {
+                Vector3 point = KeeperView.Ground(Vector3.Lerp(links[i].from, links[i].to, s / (float)steps));
+                point.y += Lift;
+                line.SetPosition(s, point);
+            }
+        }
+
+        for (int i = used; i < lines.Count; i++)
+        {
+            lines[i].enabled = false;
+        }
+    }
+
     /// <summary>Hides every line (the view closing).</summary>
     public void Hide()
     {

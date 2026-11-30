@@ -41,7 +41,7 @@ public sealed class KeeperOverlay
             : Mode == KeeperOverlayMode.Homes ? KeeperOverlayMode.Reach : KeeperOverlayMode.Off;
         GameMessages.Post(Mode == KeeperOverlayMode.Light ? "Light: the gold is lit ground, red a torch with nothing to burn."
             : Mode == KeeperOverlayMode.Homes ? "Homes: each house's level and quality."
-            : Mode == KeeperOverlayMode.Reach ? "Reach: green, a workplace with a chest in walking reach; red, none (its worker can't fetch or put away); blue, a Farmer's fields."
+            : Mode == KeeperOverlayMode.Reach ? "Reach: each workplace's walk to its nearest chest: green short, amber long, red very long or none; blue, a Farmer's fields."
             : "Overlays off.", MessageKind.Info);
     }
 
@@ -69,7 +69,7 @@ public sealed class KeeperOverlay
         if (Mode == KeeperOverlayMode.Reach)
         {
             DrawReach(style);
-            lines.ShowCircles(circles);
+            lines.ShowCircles(circles, links);
             return;
         }
 
@@ -99,20 +99,35 @@ public sealed class KeeperOverlay
 
     public void Hide() => lines.Hide();
 
-    // Each workplace's chest reach (WorkerSettings › Chest Reach), green or red; each Farmer's tending reach round their plot.
+    private readonly List<(Vector3 from, Vector3 to, Color colour)> links = new List<(Vector3, Vector3, Color)>();
+    private const float ShortWalk = 25f;
+    private const float LongWalk = 60f;
+
+    // Each workplace's walk to its nearest chest, a line over the ground (chests are reached at any distance, but a long walk slows the
+    // work): green a short walk, amber a long one, red a very long one, a red ring for none at all; each Farmer's tending reach.
     private void DrawReach(UIStyle style)
     {
-        float chestReach = WorkerSettings.Current.ChestReach;
+        links.Clear();
         foreach (CraftingStation station in CraftingStation.Active)
         {
-            if (station == null || station.Type == CraftingStationType.Farm || station.Type == CraftingStationType.None)
+            if (station == null || station.Type == CraftingStationType.Farm || station.Type == CraftingStationType.None
+                || station.GetComponent<HomePortal>() != null || station.GetComponent<ColdHearth>() != null)
             {
                 continue;
             }
 
             Vector3 at = station.transform.position;
-            bool chest = StashChest.Nearest(at, chestReach) != null;
-            circles.Add((at, chestReach, chest ? HearthKit.Faded(style.Good, 0.85f) : style.Danger));
+            StashChest chest = StashChest.Nearest(at, 1000f);
+            if (chest == null)
+            {
+                circles.Add((at, 3f, style.Danger));
+                continue;
+            }
+
+            float metres = Vector3.Distance(at, chest.transform.position);
+            Color colour = metres <= ShortWalk ? HearthKit.Faded(style.Good, 0.9f) : metres <= LongWalk ? style.Warning : style.Danger;
+            circles.Add((at, 1.6f, colour));
+            links.Add((at, chest.transform.position, colour));
         }
 
         float tend = FarmSettings.Current.TendReach;
