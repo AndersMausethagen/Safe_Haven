@@ -51,6 +51,10 @@ public sealed class FrameBenchmark : MonoBehaviour
         Vector3.zero, new Vector3(40f, 0f, 30f), new Vector3(-60f, 0f, 50f), new Vector3(20f, 0f, -70f),
     };
 
+    /// <summary>A development player started with `-sh-benchmark`: Steam stays off (SteamPlatform), so two copies on one machine
+    /// play co-op over the direct port, not as one Steam user twice.</summary>
+    public static bool IsRunning => !Application.isEditor && Debug.isDebugBuild && Array.IndexOf(Environment.GetCommandLineArgs(), Argument) >= 0;
+
     private readonly StringBuilder log = new StringBuilder();
     private string mode = "haven";
     private string journey;

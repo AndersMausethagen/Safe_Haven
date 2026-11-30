@@ -50,8 +50,8 @@ public sealed class SteamPlatform : MonoBehaviour, IGameSystem
             return;
         }
 
-        // Two copies on one machine play over the direct port (CoopSmokeTest), not as one Steam user twice.
-        if (CoopSmokeTest.IsRunning)
+        // Two copies on one machine play over the direct port (CoopSmokeTest, FrameBenchmark), not as one Steam user twice.
+        if (CoopSmokeTest.IsRunning || FrameBenchmark.IsRunning)
         {
             Problem = "Steam is off for the two-copy co-op test.";
             return;

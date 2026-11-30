@@ -98,6 +98,29 @@ phase, and keeps profiler captures of hitchy stretches. Actions were driven thro
   | The results screen | 0 |
   | Home again (first 20 s) | 0 |
 
+### Item 3, co-op (2026-11-30): measured, nothing to fix today
+
+The user: "fortsett". The Editor was closed for the RAM (the user's go-ahead), and two development copies ran on this machine:
+- **Host:** the user's grown Haven, via `-sh-benchmark hold -sh-journey`.
+- **Guest:** a new game.
+- **Connection:** the direct port. Steam is now off for `-sh-benchmark` players, as for the smoke test.
+- **Control:** one Build folder means one shared runtime port file, so each copy's file was kept aside
+  (`--runtime-path <folder>`).
+
+| Host | CPU main | Frame |
+|---|---|---|
+| Alone | 9.7 ms | 10.9 ms |
+| Open to friends, no guest | 9.8 ms | 10.9 ms |
+| Guest arrived, both still | 10.5 ms | 11.7 ms |
+| Guest walking circles round the host | 10.6 ms | 11.9 ms |
+
+- **Hitches:** none of 50 ms or more in any stretch, for host or guest.
+- **Profiler, with the guest walking:** Netcode's loops, `CoopSession`, the avatars, poses and the UDP jobs come to about 0.4 ms a
+  frame on each side. The rest of the rise is the two copies sharing one GPU and CPU.
+- **The 20-27 ms CPU of the 11-29 co-op evening can't be reproduced with today's code.** That evening predates the
+  `Resources.Load` fix (the same evening) and today's font, tree and shader fixes. The next real co-op session's Perf rows will say
+  whether anything is left (raids with friends, combat).
+
 **Review of the three commits (one agent), fixed the same day:**
 1. **The rowboat's Water Mask.** It is an opaque depth-only cap, and under priming the opaque pass writes no depth, so water would
    have shown through the hull. It now sits at Transparent-60.
