@@ -1170,7 +1170,11 @@ numbers in `Resources/RenderingSettings`. `WorldRendering` (an `IGameSystem`) ow
   only when first made, so shaders drawn before Begin are missed (AddMaterials fills in from materials), and saving clears it.
 - **Measuring.** A development build from `AgentScripts/BuildBenchmark.cs` (Build/WindowsDev) run with `-sh-benchmark`
   (`FrameBenchmark`) loads a new game in a scratch save folder, times four places by day and dusk with the CPU/GPU split, and
-  writes benchmark.txt to the persistent data folder.
+  writes benchmark.txt to the persistent data folder. `-sh-journey <save.json>` measures a real, grown Haven instead (plus its
+  buildings' middle and the saved spot) and ends with what each part costs (trees, shadows, ground, grass, post, occlusion culling
+  switched off one at a time). Frames are timed uncapped (vsync hides the headroom) with draw counters, and each place leaves a
+  profiler capture (`benchmark-<mode>-<n>.raw`) for `ProfilerDriver.LoadProfile`. `-force-d3d12` compares DX12. Findings:
+  Docs/PerformanceResearch_2026-11-30.md.
 
 ## Drawing a large world from a top-down camera
 

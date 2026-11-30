@@ -1,0 +1,213 @@
+# Performance without lowering graphics (2026-11-30)
+
+The user: "gjør en analyse på optimalisering. Hva kan vi gjøre for å forbedre ytelse uten å senke grafikkinnstillinger? Forsk på
+hvordan andre spill har optimalisert ... Kjør gjerne en lokal build og test ytelse der ... rangér mulige løsninger, størst forbedring
+først."
+
+Nothing in the game was changed by this research. Only the dev-only benchmark (`FrameBenchmark`) learned new tricks so the numbers
+below could be taken.
+
+**Short answer:** the trees are the biggest cost. They draw 30-45 million triangles a frame and take about 6 ms of the GPU's 14 ms in
+the woods (Haven and raid alike), plus 1-3 ms of the main thread and 2-4 ms of the render thread. Shadows (mostly tree shadows) take
+another 2.5-3 ms. Scripts are cheap (about 2 ms). The hitches players feel come from things happening in play, not from standing
+still. Standing still produced no hitch in any of 30 measured places.
+
+---
+
+## 1. How it was measured
+
+- **Machine:** RTX 4090, i9-12900K, 5120x1440, the user's own options (quality PC), Direct3D11.
+- **Build:** a development build (`Build/WindowsDev`, built from the Editor as in `AgentScripts/BuildBenchmark.cs`), run with
+  `-sh-benchmark haven -sh-journey <copy of journey_20261127_202057.json>`. That is the user's grown Haven: 160 buildings and
+  23,700 behaviours. It ran from a scratch save folder.
+- **Raid:** `-sh-benchmark raid-night`, the Misty Woods.
+- **Uncapped:** vsync and the frame cap were off while measuring. The playtest logs all read 16.7 ms because vsync holds 60 fps
+  (240 Hz / 4), which hides the headroom.
+- **Per place:** 300 frames with the CPU main/render thread and GPU split. Draw counters (triangles, shadow casters, SetPass) and GC
+  were counted, and a profiler capture of 120 more frames was analysed in the Editor (main and render thread, self and total time).
+- **Attribution:** at the heaviest Haven spot (the far woods), the saved spot and the heaviest raid spot, the same frames were
+  measured with one thing switched off at a time.
+- **Caveat:** dev builds add about 1.3 ms of main-thread profiler cost (`Profiler.FlushMemoryCounters`). The release build is that
+  much lighter.
+
+### Results (uncapped, median frame / CPU main / GPU)
+
+| Place | Frame | CPU main | Render thread | GPU | Triangles | Shadow casters |
+|---|---|---|---|---|---|---|
+| Haven, home spots by day | 8.7-9.6 ms | 8.7-10.0 | 2.8-3.7 | 8.5-9.5 | 1.5-3.0 M | 440-880 |
+| Haven, home spots at night / rain | 10.0-10.7 | 9.6-10.7 | 3.4-4.2 | 10.1-10.9 | 2.1-5.4 M | 950-1,550 |
+| Haven, far woods | 13.8-15.4 | 9.8-10.6 | 4.4-4.8 | 14.0-14.8 | **33-39 M** | **6,100-8,600** |
+| Misty Woods raid, night | 9.5-14.6 | 5.7-7.0 | 5.3-6.6 | 9.3-13.7 | **24-45 M** | 3,800-6,600 |
+
+### What costs what (one thing off at a time, GPU ms saved)
+
+| Switched off | Haven far woods (14.3 ms) | Raid spot 4 (13.7 ms) | Haven saved spot (9.5 ms) |
+|---|---|---|---|
+| **Terrain trees** (all painted trees, bushes, logs) | **-6.0** (33 M -> 1.1 M tris), main -2.7, render -2.1 | **-6.0** (45 M -> 2 M), main -1.2, render -4.4 | -0.9 |
+| All shadows | -3.0 (triangles 33 M -> 18 M) | -2.5 | -0.5 |
+| Terrain ground (tessellated) | -3.8 | -1.6 | -0.5 |
+| Post-processing | -2.3 | -1.3 | -0.5 |
+| Terrain grass | -0.5 | -1.1 | -0.2 |
+| GPU occlusion culling | +-0.2 (noise: no gain from it here) | +-0.3 | 0 |
+| "Terrain tree shadows off" | no change: the switch doesn't reach GPU-driven trees, so the shadow row above is the tree-shadow number |  |  |
+| MSAA | not measured: the pipeline asset reads 1x at runtime (AA comes through GraphicsOptions), so the switch did nothing |  |  |
+
+### The main thread in the Haven (10 ms, from the captures)
+
+- **Rendering:** about 4.6 ms. URP's camera stack is 3.3 ms for the main camera plus about 0.7 ms for a second camera render every
+  frame. Trees are culled and drawn twice a frame (`Terrain.Trees.OnWillRender` is called 2x per frame). There are four shadow
+  cascades and LOD jobs.
+- **Scripts:** about 2.2 ms (Update 0.9, LateUpdate 1.1-1.3). The biggest are `MistWakes` 0.25, `WaterInteractor` 0.15,
+  `WorldInteractionIndicator` 0.16 and `MobSpawnZone` 0.10. Everything else is under 0.1 ms.
+- **The rest:** GPU Resident Drawer bookkeeping 0.6 ms, `NavMeshObstacle.Transform` 0.40-0.47 ms (every obstacle checked every
+  frame, though they almost never move), UGUI batches 0.3-0.4 ms, animators 0.3 ms, physics 0.2 ms, texture streaming 0.2 ms.
+- **Garbage:** 3.5-5 KB a frame and no collections measured. GC is not a problem.
+
+### The playtest logs (Perf rows, the user's build runs 11-21 to 11-29)
+
+- **Home CPU grows with the base:** 7-8 ms at the start of the 11-27 journey, 10-13 ms by its end. During the 11-29 co-op evening it
+  was **20-27 ms**, so the frame dropped under 60 fps (p50 21 ms).
+- **Hitches over 50 ms at home:** up to 40-65 a minute on 11-28. Those minutes had three times as much crafting as calm minutes. The
+  two causes found then are fixed: `HudGivesWay` scanned the scene (77 ms, df8b667a8) and `Resources.Load` of the content database
+  cost 38 ms a call (9abbd886e). No build run since those fixes has been logged yet.
+- **Raids:** 0.4-3.5 hitches a minute, GPU 12.5-13.5 ms.
+- **Screens:** the results screen and the main menu cost 15 ms of GPU (more than a raid) at 1.5 ms of CPU.
+- **Arrivals:** 45-240 ms "worst arriving" frames after a teleport in the benchmark.
+
+---
+
+## 2. What other games did (research summary)
+
+These are the methods that keep the image the same. Sources are in the research notes; the numbers are the sources' own.
+- **Fewer triangles where nobody can see them.**
+  - Cyberpunk 2077 culled shadow casters with an 8-plane volume ("basically free") and an offline time-of-day visibility bake, which
+    removed "millions" of shadow triangles. Its far cascades are refreshed over several frames instead of every frame. CryEngine
+    caches static far cascades "at almost no cost". Insomniac scrolls a cached static shadow map. URP has no shadow caching built in.
+  - Fortnite and Horizon use impostors and GPU placement for vegetation; the image is the same at distance.
+- **Simulation on a budget.** RimWorld ticks most things every 250 ticks (about 4 s) or 2000 ticks (about 33 s). Factorio puts idle
+  entities to sleep. Manor Lords went from 2-5 fps to 30-40 fps on a 3,000-resident save through CPU work. Cities: Skylines 2 found
+  its late-game cost in pathfinding frequency. Timberborn gained up to 80% fps by replacing default Unity systems.
+- **Unity-specific.**
+  - An update manager instead of thousands of `Update()` calls: Unity measured the call overhead at more than 99% of an empty
+    update's cost.
+  - Animator Cull Completely.
+  - Staggered `SetDestination` calls.
+  - Auto Sync Transforms off.
+  - DX12 split graphics jobs (vendor claim: up to 40% less render-thread CPU; users report 10-20% worse GPU in some scenes).
+  - PSO tracing (`GraphicsStateCollection`) against first-use stutter on DX12.
+- **Anti-aliasing.** Intel reports that 4x MSAA + CMAA2 matches 8x MSAA at lower cost. Unity 6 turns depth priming off under MSAA.
+
+**Measured here against those ideas:**
+- GPU occlusion culling gives nothing from the top-down view, as predicted.
+- DX12 cut GPU time by 1.5-2 ms in the Haven, but the main thread rose 0.5-1 ms and the median frame got worse (11.5 ms against
+  10.3 ms). The first load took 42 s against 9 s, because the DX12 pipeline states were compiled on the spot.
+- Scripts are already cheap, so an update manager would save at most about 1 ms in the Haven today.
+
+---
+
+## 3. Ranked: biggest gain first
+
+The rule from 2026-11-09 stands: nothing inside the top-down view gets a lower LOD, and LOD0 is sized for that view (`ScreenBudget`).
+Every item below keeps the image the same or is checked against it.
+
+### 1. Trees: the triangles nobody sees (estimated 3-5 ms GPU in the woods, plus 1-3 ms CPU)
+- **Evidence:**
+  - Trees are 32 M of the 33 M triangles in the far woods and 43 M of 45 M in the raid. They cost 6 ms of GPU, up to 2.7 ms of the
+    main thread and up to 4.4 ms of the render thread.
+  - That is 4-6 triangles per screen pixel at 5120x1440. The GPU shades in 2x2 quads, so it wastes most of that work.
+  - Shadows hold about half the tree triangles (all shadows off: 33 M -> 18 M).
+  - The cedars' LOD chains are weak. LOD1 is only 22% lighter than LOD0 (Cedar Giant 80 k -> 62 k, Cedar Tall 52 k -> 40 k), and
+    LOD2 is still 9-21 k.
+- **Not yet confirmed:** where the other 18 M main-view triangles come from. Candidates are trees beyond the top of the screen kept
+  at LOD0 by `lodBias` 2, canopy hidden under canopy, and the second camera render.
+- **What to do, image unchanged:**
+  - **(a) Find the passes.** Count triangles per pass with the frame debugger or per-camera recorders: main view, each cascade, the
+    second camera.
+  - **(b) Lighter lower levels.** Rebuild LOD1/LOD2 of the cedars to about 40-50% / 15% of LOD0. Only the action camera's horizon,
+    the shadow cascades and the off-screen passes ever see them.
+  - **(c) Lighter shadow proxies in the outer cascades.** Use LOD3-class proxies there (a 4096 map over 50 m can't show the
+    difference). This needs a check of the shadow edges in a screenshot.
+  - **(d) Draw trees once a frame.** Stop the second camera drawing them (see 5).
+- **Why first:**
+  - It is measured, it is the largest single item, and it is the same in the Haven and in raids.
+  - Triangle cost doesn't shrink with resolution or DLSS, so it is what will hurt friends with weaker GPUs most.
+  - The same research shaped the 11-06 fixes (tree shadow proxies, impostors), which took the woods from 28-31 ms to 13-18 ms.
+
+### 2. The hitches in real play (felt most; size unknown until new logs)
+- **Evidence:**
+  - Up to 65 hitches a minute at home in the user's runs.
+  - 45-240 ms frames on arrival.
+  - The spawn zone makes its whole group in one frame (about 18 ms, 11-24).
+  - None of these happen while standing still.
+- **What to do:**
+  - **(a) Read the Perf rows** of the next build session. Both known causes were fixed after the last logged run.
+  - **(b) Extend the station probe to the actions that hitch.** Opening each window, building, felling, chopping (PaintedColliders
+    up to 2.3 ms), arriving, raid start and homecoming. Use the GC.Alloc call-stack method from 11-29.
+  - **(c) Spread spawns over frames.** Pool what spawns often (creatures, loot bodies, decals).
+- The image is unchanged. This ranks second only because its size is not known yet. If hitches are still there, they matter more to
+  players than average frame time.
+
+### 3. Co-op hosting (the largest CPU number seen: 20-27 ms)
+- **Evidence:** the 11-29 co-op evening's home rows. Solo is 10-13 ms in the same Haven.
+- **What to do:** run `CoopSmokeTest` (host and guest on this PC) with the same profiler capture, then throttle what scales with
+  players. Examples: per-player perception and fights scans (`CreatureHost.Fights`), pose sends, and state written out every
+  2 s for big objects.
+- The image is unchanged. The cause is unmeasured.
+
+### 4. Shadows: cache and cull the far cascades (estimated 1-2 ms GPU after item 1)
+- **Evidence:**
+  - All shadows cost 2.5-3 ms of GPU in the woods and 0.5 ms at home.
+  - There are four cascades, a 4096 map and 50 m, re-rendered every frame. The scenery barely moves (trees sway only in the vertex
+    shader).
+- **What to do:** a renderer feature that renders cascades 3-4 every few frames (Cyberpunk's distant levels), or only when the sun
+  has moved or the camera has moved a texel. Moving things (creatures, people, felled trees) stay in cascades 1-2 every frame. Add
+  a tighter caster cull (Cyberpunk's 8-plane volume).
+- **Check:** the image must be identical, so compare shadow-edge screenshots at dawn and dusk when the sun moves fastest.
+
+### 5. The second camera render every frame (estimated 0.7-1.5 ms main thread, maybe GPU)
+- **Evidence:**
+  - The camera setup and the trees' OnWillRender run twice a frame. The second render costs about 0.7 ms of main thread on its own,
+    plus a second tree cull.
+  - The reflection probe is not it (every 20 s or 8 m). The sky-occlusion camera only renders after 12 m of walking.
+- **What to do:** find which camera it is (stack overlay, UI, cinematic or minimap). If it draws nothing visible, stop it, or cull
+  everything but its own layer.
+
+### 6. Post-processing passes (1.3-2.3 ms GPU)
+- **Evidence:** 2.3 ms in the far woods and 1.3 ms in the raid. Switching it off also removed 6 M triangles in the woods, so some pass
+  draws geometry when post is on.
+- **What to do:** time each pass (atmosphere resolve, haze, SSAO, water SSR, bloom). The fog is already accumulated over frames
+  (Frostbite's approach); half-resolution fog and haze with a depth-aware upsample usually can't be told apart. Find the
+  geometry-drawing pass.
+
+### 7. Terrain ground (1.6-3.8 ms GPU)
+- Already optimised (11-06/11-11). What remains is checking that the shadow and depth passes don't tessellate more than the main
+  view needs. The 11-29 depth-prepass fix kept off-screen patches; check that this didn't bring back tessellation off screen.
+
+### 8. Small CPU wins in the Haven (about 1-1.5 ms together)
+- **`NavMeshObstacle.Transform` 0.4-0.47 ms a frame.** Obstacles on things that never move could be baked into the NavMesh. Only
+  minable or fellable things keep an obstacle, and those obstacles are switched off when nothing is near.
+- **`MistWakes` 0.25 ms and `WaterInteractor` 0.15 ms.** Skip them when nothing near is moving.
+- **The second camera:** see 5.
+- **IL2CPP instead of Mono:** typically 1.5-3x faster C#. Scripts are only about 2 ms here, so it gains about 1 ms today and more
+  in combat and co-op. It needs a build check: Steamworks, NGO, reflection and stripping. Builds get slower.
+
+### 9. DX12 (later, with PSO warm-up)
+- **Evidence:** GPU 1.5-2 ms lower, but slower overall today, and a 42 s first load.
+- Worth another A/B once items 1, 5 and 8 have made the main thread lighter. That needs DX12 PSO warm-up
+  (`GraphicsStateCollection`) and split graphics jobs.
+
+### Not worth doing (measured)
+- GPU occlusion culling: no gain from the top-down camera. Leave it as it is.
+- GC work: 3.5-5 KB a frame, no collections.
+- Grass: 0.2-1.1 ms. It is already cheap for what it shows.
+
+---
+
+## 4. The tool
+
+- **`FrameBenchmark` (dev builds only)** now takes:
+  - `-sh-journey <a journey's .json>`, to measure a real, grown save. It adds the buildings' middle and the saved spot as places.
+- It measures with vsync and the cap off and reports the render thread and draw counters.
+- It writes a profiler capture per place (`benchmark-<mode>-<n>.raw`, loaded with `ProfilerDriver.LoadProfile`).
+- It ends with the one-off-at-a-time attribution at the heaviest places.
+- **To compare DX12:** add `-force-d3d12`. The build carries both APIs.
