@@ -51,10 +51,13 @@ public static class HavenCustoms
             return offered;
         }
 
+        // A custom that moves breakfasts means nothing before the Haven's people eat from its chests (ResidentMeals.Expected): it would
+        // be a free gift (Feast Nights' spirits) or an empty one (Lean Larders), so it waits until the Kitchen stands.
+        bool eating = ResidentMeals.Expected(here, HomeLifeSettings.Current);
         var open = new List<HavenCustomDefinition>();
         foreach (HavenCustomDefinition custom in settings.Customs)
         {
-            if (custom != null && !Contains(here.Customs, custom.Id))
+            if (custom != null && !Contains(here.Customs, custom.Id) && (eating || custom.HungerShare == 0f))
             {
                 open.Add(custom);
             }

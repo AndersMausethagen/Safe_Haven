@@ -37,7 +37,7 @@ public static class KeeperReadouts
         stall = BenchStall.None;
         // At work, or by the fire in working hours (no job, nowhere to work, paused): the rest of the day is their own.
         if (record == null || life == null || life.Guard != null || HavenVisit.IsVisiting
-            || !(life.Activity == ResidentActivity.Work || (life.Activity == ResidentActivity.Fire && !life.IsInScene && InWorkingHours())))
+            || !(life.Activity == ResidentActivity.Work || (life.Activity == ResidentActivity.Fire && !life.IsInScene && InWorkingHours(record))))
         {
             return null;
         }
@@ -185,11 +185,12 @@ public static class KeeperReadouts
         return used / (float)chests.SlotCount;
     }
 
-    private static bool InWorkingHours()
+    // Their own working hours, as ResidentLife reads them: their traits and the Haven's customs (Long Days later, Early Hearths sooner).
+    private static bool InWorkingHours(ResidentRecord record)
     {
-        SettlementSettings settings = SettlementSettings.Current;
+        ResidentHours hours = ResidentRoutine.HoursOf(record, SettlementSettings.Current.ResidentHours, HavenCustoms.WorkHours(GameSession.Here));
         float hour = AtmosphereConditions.Hour;
-        return hour >= settings.ResidentHours.WorkFrom && hour < settings.ResidentHours.WorkUntil && Festivals.Now == null;
+        return hour >= hours.WorkFrom && hour < hours.WorkUntil && Festivals.Now == null;
     }
 
     /// <summary>The names in a short list: "Tor", "Tor and Ingrid", "Tor, Ingrid and 2 more".</summary>

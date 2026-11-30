@@ -15,11 +15,11 @@ MonoBehaviour:
   id: early-hearths
   displayName: Early Hearths
   icon: Bed
-  gives: +6 comfort toward Well Rested
+  gives: rested hands work a tenth faster
   costs: work ends an hour sooner
-  settledLine: 'Early Hearths: the fires are lit early and everyone rests. You set out better rested.'
+  settledLine: 'Early Hearths: the fires are lit early and everyone rests. Fewer hours, quicker hands.'
   workHours: -1
   spiritSteps: 0
   hungerShare: 0
-  comfort: 6
-  workSpeed: 0
+  comfort: 0
+  workSpeed: 0.1

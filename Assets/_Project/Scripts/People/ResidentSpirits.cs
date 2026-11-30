@@ -222,6 +222,8 @@ public static class ResidentSpirits
         steps -= record.MissesSomeone(here != null ? here.DaysPassed : 0) ? 1 : 0;
         steps -= ResidentMarks.HardCount(record) > 0 ? 1 : 0;
         steps += Mathf.RoundToInt(ResidentTraits.Sum(record, TraitEffectKind.Spirits));
+        // The Haven's customs, as ReasonsOf lists them (the cache that work speed and the Keeper's view read went without them).
+        steps += HavenCustoms.SpiritSteps(here);
         return steps;
     }
 

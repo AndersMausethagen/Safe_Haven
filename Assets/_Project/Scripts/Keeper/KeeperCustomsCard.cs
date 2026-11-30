@@ -19,7 +19,6 @@ public sealed class KeeperCustomsCard
     private readonly TMP_Text intro;
     private readonly TMP_Text kept;
     private readonly List<KitButton> rows = new List<KitButton>();
-    private readonly List<HavenCustomDefinition> shown = new List<HavenCustomDefinition>();
     private string shownKey = "-";
 
     public KeeperCustomsCard(RectTransform canvas)
@@ -68,8 +67,6 @@ public sealed class KeeperCustomsCard
         }
 
         shownKey = key;
-        shown.Clear();
-        shown.AddRange(offered);
         intro.text = offered.Count > 0
             ? "The Haven has grown, and its people would settle how they live. Choose one: it is kept for good."
             : "No custom to choose now. Another is settled at the next rank.";
@@ -82,7 +79,9 @@ public sealed class KeeperCustomsCard
         for (int i = 0; i < rows.Count; i++)
         {
             HavenCustomDefinition custom = i < offered.Count ? offered[i] : null;
-            rows[i].Bind(custom == null ? null : new MenuAction(custom.DisplayName, $"{custom.Gives} · {custom.Costs}", !visiting, () => { })
+            string id = custom != null ? custom.Id : null;
+            rows[i].Bind(custom == null ? null : new MenuAction(custom.DisplayName, $"{custom.Gives} · {custom.Costs}", !visiting,
+                () => HavenDecisions.Do("haven.custom", id))
             {
                 Icon = custom.Icon,
             });
@@ -102,15 +101,8 @@ public sealed class KeeperCustomsCard
             return;
         }
 
-        foreach (HavenCustomDefinition custom in shown)
-        {
-            if (custom.DisplayName == action.Label)
-            {
-                HavenDecisions.Do("haven.custom", custom.Id);
-                break;
-            }
-        }
-
+        // Each row's action settles its own custom by id.
+        action.Chosen?.Invoke();
         shownKey = "-";
         Refresh();
         if (HavenCustoms.Owed(GameSession.Here, HavenSettings.Current) == 0)

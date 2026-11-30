@@ -15,10 +15,10 @@ MonoBehaviour:
   id: long-days
   displayName: Long Days
   icon: Hourglass
-  gives: work goes on two hours longer
+  gives: work goes on an hour longer
   costs: spirits a step lower
   settledLine: 'Long Days: the Haven works on into the evening. More gets done; tempers are shorter.'
-  workHours: 2
+  workHours: 1
   spiritSteps: -1
   hungerShare: 0
   comfort: 0

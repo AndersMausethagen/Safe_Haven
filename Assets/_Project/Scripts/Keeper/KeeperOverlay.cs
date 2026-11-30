@@ -67,18 +67,16 @@ public sealed class KeeperOverlay
             }
         }
 
-        // Torches out: by day those that would burn tonight faded, at night (or with no fuel for tonight) the dark ones red.
-        bool night = NightSettings.Darkness > 0.3f;
-        int nights = TorchFuel.NightsLeft(out _, out _);
+        // Torches out: by day faded (they light at dusk), and red once it is dark enough for them and they still stand unlit. Torches on
+        // a scaffold or a ruin never light and aren't drawn.
         foreach (TorchFuel torch in TorchFuel.All)
         {
-            if (torch == null || torch.IsLit || torch.LightRadius <= 0.5f)
+            if (torch == null || torch.IsLit || !torch.CanBurn || torch.LightRadius <= 0.5f)
             {
                 continue;
             }
 
-            bool dark = night || nights == 0;
-            Color colour = dark ? style.Danger : HearthKit.Faded(style.Accent, 0.4f);
+            Color colour = torch.WantsLight ? style.Danger : HearthKit.Faded(style.Accent, 0.4f);
             circles.Add((torch.transform.position, torch.LightRadius, colour));
         }
 

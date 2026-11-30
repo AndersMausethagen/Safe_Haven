@@ -508,6 +508,8 @@ public sealed class PeopleTests
             () => tor.AddMark("old_wound"),
             () => home.AssignJob(tor.Resident, tor.Resident.Jobs[0]),
             () => PeopleGifts.Give(tor, tor.Resident.Loves[0], home.DaysPassed),
+            // A custom that moves everyone's spirits (HavenCustoms): the cached steps went without it once.
+            () => home.AddCustom(HavenSettings.Current.Customs.First(custom => custom.SpiritSteps != 0).Id),
         };
         int checkedStates = 0;
         foreach (Action change in states)

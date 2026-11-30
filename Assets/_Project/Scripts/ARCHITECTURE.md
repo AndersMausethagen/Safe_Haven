@@ -2567,6 +2567,12 @@ the Haven gives the next raid. Steps 1-4 of the research, built as recommended (
     met, forays' news, the builders' work away; newest first, 40 kept, not saved; a line clicked flies there.
   - Tests: `HavenCustomsTests` (earned per rank, every custom a trade with a known icon, the offer turns, saved, breakfasts and spirits
     moved, the log's order and cap). Probed in Play: the customs card, the log, the light overlay at night, the 17-order bar (64 wide).
+  - The review's fixes: `ResidentSpirits.StepsOf` (the cache work speed and the view read) counts customs too (`PeopleTests`' parity
+    test has a custom now); idle/stalled readouts use each person's working hours with the customs; the light overlay skips torches on
+    scaffolds and ruins and reds a torch only once it is dark enough for it (`TorchFuel.CanBurn`, `WantsLight`); the customs card
+    settles by id. Balance: Long Days +1 hour (was 2), Early Hearths "work a tenth faster" for an hour less (its +6 comfort was already
+    at Rested Full Comfort by Hamlet), and customs that move breakfasts aren't offered before the Kitchen. Left: a guest's own Haven
+    reads the host's customs for work speed while visiting, and the log skips lines while visiting.
 - **Light, not RimWorld (the user, 2026-11-30).** Everything here is optional: untouched, the Haven works as before. Keep later steps
   light (picks per rank or homecoming, readouts), never per-person grids.
 

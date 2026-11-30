@@ -161,7 +161,8 @@ public sealed class KeeperReadiness
             var effects = kept.ConvertAll(c => $"{c.DisplayName}: {c.Gives}; {c.Costs}.");
             Set(used++, "Flag", "Customs", owed > 0 ? (names.Count > 0 ? $"{KeeperReadouts.Names(names)}, one to choose" : "One to choose") : KeeperReadouts.Names(names),
                 "The Haven's customs", (effects.Count > 0 ? string.Join("\n", effects) + "\n" : "") +
-                (owed > 0 ? "A custom waits to be chosen: its alert opens the choice." : "Another is settled at the next rank."));
+                (owed > 0 ? (HavenVisit.IsVisiting ? "A custom waits for this Haven's keeper to choose." : "A custom waits to be chosen: its alert opens the choice.")
+                    : "Another is settled at the next rank."));
         }
 
         if (PlanShort(out string plan, out string lacks))

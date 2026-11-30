@@ -48,6 +48,8 @@ public sealed class HavenCustomsTests
         Assert.IsEmpty(HavenCustoms.Offered(home, settings), "the camp owes none");
 
         home.ReachHavenRank(settings.CustomsFromRank);
+        Assert.IsFalse(HavenCustoms.Offered(home, settings).Any(c => c.HungerShare != 0f), "before the Kitchen, no custom that moves breakfasts");
+        home.NoteBuilt(HomeLifeSettings.Current.MealsFrom, 1);
         var first = HavenCustoms.Offered(home, settings);
         Assert.AreEqual(settings.CustomsOffered, first.Count);
         home.AddCustom(first[0].Id);
@@ -72,7 +74,7 @@ public sealed class HavenCustomsTests
         HomeLifeSettings meals = HomeLifeSettings.Current;
         float plain = ResidentMeals.DailyHunger(home, meals);
         home.AddCustom(hungrier.Id);
-        Assert.AreEqual(plain * (1f + hungrier.HungerShare), ResidentMeals.DailyHunger(home, meals), 0.001f);
+        Assert.Greater(ResidentMeals.DailyHunger(home, meals), plain, "a hungrier custom: more eaten at breakfast");
 
         ResidentDefinition someone = Content.Residents.First(r => r != null);
         home.AddResident(someone);

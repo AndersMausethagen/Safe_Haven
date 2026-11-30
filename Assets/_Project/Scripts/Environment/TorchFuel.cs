@@ -68,6 +68,12 @@ public sealed class TorchFuel : MonoBehaviour, ISaveable
     /// <summary>How far its light reaches when it burns (its VisibilitySource), 0 without one.</summary>
     public float LightRadius => sight != null ? sight.Radius : 0f;
 
+    /// <summary>False on a scaffold or a ruin: it never lights there, fed or not.</summary>
+    public bool CanBurn => building == null || building.IsStanding;
+
+    /// <summary>True once it is dark enough for it to be lit (its own Light At).</summary>
+    public bool WantsLight => NightSettings.Darkness >= lightAt;
+
     /// <summary>How many torches found nothing to burn this night (0 for a night none went dark).</summary>
     public static int DarkTonight => darkCountNight == Night ? darkCount : 0;
 

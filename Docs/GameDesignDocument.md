@@ -243,6 +243,21 @@ The player may expand buildable space through runes, Portal upgrades, specific r
 
 **The whole of Haven Meadows is the player's to build on (November 12, 2026).** Building is open over the Haven's region on the map, its meadows out to about 170 m, on the ground as it lies: anywhere level enough for the building, out of the water. The ward is no longer the edge of building but of safety: inside it the night keeps away, and raising it (and renown) widens the safe ground round the portal. The meadows have their own shape: a yard round the portal as level as ever (where the first buildings go), low shelves and hollows beyond it, two grassy knolls with flat crowns (a lookout's place), and a small stream from a spring at the meadows' edge into a fishing pond and on to the lake.
 
+### 6.4.0 Keeping the Haven, light (November 30, 2026)
+
+The Keeper's view runs the Haven from above without becoming a full colony sim (the user: no heavy micromanagement; RimWorld is too
+heavy for Safe Haven). Untouched, the Haven works by itself; what the keeper gets is mostly to read:
+- **Why?** Every person and station says why it stands still; alerts name the clocks (food for N days, charcoal for N nights), what is
+  broken, who is idle or stalled.
+- **Optional rules.** A stock target, keep-back and pause per product on a worker's page; three priorities (Low, Normal, High) on
+  workplaces, scaffolds and rings. Never per-person grids.
+- **The raid as the payoff.** A "Ready for the next raid" card: time out there, Well Rested, rumours, who can go along, food and
+  charcoal while away, what the next plan lacks. Stores show what a day adds and takes.
+- **Customs.** At each Haven rank from Hamlet one custom is settled for good, chosen from three: each a trade (Long Days: work two hours
+  longer, spirits a step lower; Feast Nights: spirits higher, breakfasts eat more; and so on).
+- **Overlays and a log** to read: the light's reach and dark torches, homes' quality; what happened at home.
+Design: Docs/KeepersViewResearch_2026-11-30.md.
+
 ### 6.4.1 Base progression (November 2, 2026)
 
 The Construction Table, Sawbench, Furnace and Forge are replaced by whole buildings with five tiers that match resource tiers: the Workshop, the Woodcutter's Lodge and the Smithy. Each building opens the next, and what the base gives feeds raids through time, Well Rested and knowledge. See [base progression](BaseProgression.md); it overrides older station names in this document.
