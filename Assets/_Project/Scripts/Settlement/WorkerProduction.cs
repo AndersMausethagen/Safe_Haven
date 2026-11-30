@@ -115,15 +115,22 @@ public static class WorkerProduction
         }
 
         // What was fetched to a station nobody works at any more (their job changed, they moved to another of the kind, it came down)
-        // goes back to the chests: it is never lost at a station nobody looks after.
-        foreach (StationQueue queue in settlement.Workshops.Queues)
+        // goes back to the chests: it is never lost at a station nobody looks after. At home someone in free time carries it there
+        // (ResidentLife's haul, the user 2026-11-30: "no items should teleport"); away, nobody's walks are seen, it goes back at once.
+        if (!atHome)
         {
-            if (queue.Supplies.Count > 0 && !Claimed.Contains(queue))
+            foreach (StationQueue queue in settlement.Workshops.Queues)
             {
-                GiveBack(queue, stash);
+                if (queue.Supplies.Count > 0 && !Claimed.Contains(queue))
+                {
+                    GiveBack(queue, stash);
+                }
             }
         }
     }
+
+    /// <summary>True when <paramref name="queue"/> holds supplies nobody works with now (its worker gone): a free hand carries them back.</summary>
+    public static bool HasSuppliesToTakeBack(StationQueue queue) => queue != null && queue.Supplies.Count > 0 && !Claimed.Contains(queue);
 
     // The queues someone works at, this look.
     private static readonly HashSet<StationQueue> Claimed = new HashSet<StationQueue>();

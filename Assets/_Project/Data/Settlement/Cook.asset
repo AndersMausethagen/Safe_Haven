@@ -21,7 +21,7 @@ MonoBehaviour:
   teachesRecipes: []
   workplace: {fileID: 11400000, guid: 5fc659bb8c8927248a51373740a3a65e, type: 2}
   workGesture: {fileID: 11400000, guid: 7c9176c17f7f8644085abfda4ecc4cac, type: 2}
-  workTool: {fileID: 11400000, guid: bf7fa9175281dfe4999bcc00b25b610f, type: 2}
+  workTool: {fileID: 0}
   workToolScale: 1
   workSound: {fileID: 11400000, guid: 00263529f42ac0142bc3cbe8fbc690a8, type: 2}
   workSoundDelay: 0.4
@@ -37,6 +37,7 @@ MonoBehaviour:
     stockTarget: 6
     keepInput: 2
   teaches: {fileID: 11400000, guid: d50f36a74b08c1b4a81b1f363a882045, type: 2}
+  skill: {fileID: 0}
   assignedEvent: {fileID: 0}
   extraRumours: 0
   gearRepairDiscount: 0
@@ -45,3 +46,4 @@ MonoBehaviour:
   wardHealth: 0
   raidSeconds: 0
   carvesPast: 
+  tendsHorses: 0

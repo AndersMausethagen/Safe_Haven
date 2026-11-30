@@ -25,7 +25,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 46a7c6f142ead3e4aa6399b7c8a228a3, type: 2}
   - {fileID: 11400000, guid: 1cfe514dde62f1d448a946755d940c7c, type: 2}
   workplace: {fileID: 11400000, guid: a10bf06ba7306584f8632f492a16fdac, type: 2}
-  workGesture: {fileID: 11400000, guid: b1c56523b0af6fd4ebe99cd806eb27ff, type: 2}
+  workGesture: {fileID: 11400000, guid: 7c9176c17f7f8644085abfda4ecc4cac, type: 2}
   workTool: {fileID: 0}
   workToolScale: 1
   workSound: {fileID: 11400000, guid: 6d448bf06812b4f489e22415000e1426, type: 2}
@@ -33,6 +33,7 @@ MonoBehaviour:
   workSoundEvery: {x: 7, y: 16}
   workOrders: []
   teaches: {fileID: 11400000, guid: 0bf8c75e4c32304428c7000e1e01913b, type: 2}
+  skill: {fileID: 0}
   assignedEvent: {fileID: 0}
   extraRumours: 0
   gearRepairDiscount: 0
@@ -41,3 +42,4 @@ MonoBehaviour:
   wardHealth: 0
   raidSeconds: 0
   carvesPast: 03000000060000000a0000000f00000014000000i
+  tendsHorses: 0

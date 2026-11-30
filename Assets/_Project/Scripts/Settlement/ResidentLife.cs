@@ -1137,8 +1137,30 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
             }
         }
 
+        // At their own station with nothing to make: they stand by it, not miming the work all day (the review of 2026-11-30).
+        if (building == null && fellingRing == null && trip == Trip.None && BenchIdle())
+        {
+            return null;
+        }
+
         return job != null ? job.WorkGesture : null;
     }
+
+    // Their workplace is a station and it has nothing under way (looked up once a second).
+    private bool BenchIdle()
+    {
+        if (Time.time >= benchIdleAt)
+        {
+            benchIdleAt = Time.time + 1f;
+            StationQueue queue = npc != null && npc.Record != null && npc.Workplace != null ? WorkerProduction.QueueOf(GameSession.Here, npc.Record) : null;
+            benchIdleNow = queue != null && queue.IsIdle;
+        }
+
+        return benchIdleNow;
+    }
+
+    private bool benchIdleNow;
+    private float benchIdleAt;
 
     // The axe's or pick's sound while at a tree or rock, or null (their job's own then).
     private SoundDefinition RingSound()
@@ -1229,7 +1251,8 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
                 AudioManager.Play(blow, transform.position + Vector3.up);
             }
         }
-        else if (job != null && job.WorkSound != null)
+        // No work sounds at an idle bench.
+        else if (job != null && job.WorkSound != null && !(activity == ResidentActivity.Work && building == null && fellingRing == null && BenchIdle()))
         {
             MakeWorkSound(job);
         }
@@ -1252,7 +1275,8 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
 
         if (gesture == null)
         {
-            nextGestureAt = float.PositiveInfinity;
+            // Standing by an idle bench: looked at again soon, so the work's gesture comes back with the work.
+            nextGestureAt = activity == ResidentActivity.Work && BenchIdle() ? Time.time + 2f : float.PositiveInfinity;
             return;
         }
 
@@ -1335,8 +1359,16 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
                 return false;
             }
 
-            return StashChest.Nearest(npc.Workplace.transform.position, WorkerSettings.Current.ChestReach) != null;
+            return ChestFor(npc.Workplace.transform.position) != null;
         }
+    }
+
+    // The chest a worker carries to and from: the nearest within Chest Reach, else the nearest anywhere (the user, 2026-11-30: "no items
+    // should teleport"; past Chest Reach their work went straight into the stores). Null only with no chest at all.
+    private static StashChest ChestFor(Vector3 near)
+    {
+        StashChest chest = StashChest.Nearest(near, WorkerSettings.Current.ChestReach);
+        return chest != null ? chest : StashChest.Nearest(near, 10000f);
     }
 
     /// <summary>True while at work at <paramref name="workplace"/>: there, not fetching, building or elsewhere (CraftingStation.WorkerIsHere).</summary>
@@ -1392,7 +1424,7 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
         }
 
         StationQueue queue = WorkerProduction.QueueOf(GameSession.Here, record);
-        StashChest chest = queue != null ? StashChest.Nearest(npc.Workplace.transform.position, WorkerSettings.Current.ChestReach) : null;
+        StashChest chest = queue != null ? ChestFor(npc.Workplace.transform.position) : null;
         if (chest == null)
         {
             return false;
@@ -1509,19 +1541,43 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
 
         if (trip == Trip.ToWater)
         {
-            // Water drawn: back to the plots with it.
+            // Water drawn: to the plot it is for.
             carryingWater = true;
             trip = Trip.ToStation;
             ShowTool(FarmSettings.Current.WaterCarried, CarriedScale);
-            GoTo(workPlace);
-            facing = workFacingThere;
+            if (waterPlot != null)
+            {
+                GoTo(SpotBeside(waterPlot.transform, out facing));
+            }
+            else
+            {
+                GoTo(workPlace);
+                facing = workFacingThere;
+            }
+
             return;
         }
 
         if (trip == Trip.ToStation && carryingWater)
         {
+            // Poured on that one plot (Fields.Fill), seen to be poured.
             carryingWater = false;
-            WaterPlots(npc.Workplace != null ? npc.Workplace.transform.position : workPlace, FarmSettings.Current);
+            StationQueue plot = waterPlot != null ? GameSession.Here.Workshops.Find(waterPlot.Id) : null;
+            if (plot != null)
+            {
+                Fields.Fill(plot, FarmSettings.Current);
+            }
+            else
+            {
+                WaterPlots(npc.Workplace != null ? npc.Workplace.transform.position : workPlace, FarmSettings.Current);
+            }
+
+            if (emotes != null && npc.WorkGesture != null)
+            {
+                emotes.Play(npc.WorkGesture);
+            }
+
+            waterPlot = null;
             ShowTool(null, 1f);
             EndTrip();
             return;
@@ -1575,10 +1631,16 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
             float distance = station != null ? (station.transform.position - transform.position).sqrMagnitude : float.MaxValue;
             // As a worker's own trip asks (CanTakeBack), by hand: they must be able to lift some of it, or they'd walk there and back
             // every look with nothing.
-            if (queue == null || distance > bestDistance || !WorkerProduction.HasWorkToTakeBack(queue) || Staffed(queue) || HauledByAnother(queue)
-                || !(queue.Output is ItemDefinition item) || GameSession.Stash.Items.SpaceFor(item) <= 0
-                || WorkerCarry.CanTake(item, queue.OutputAmount, WorkerCarry.ByHand(npc.Record, WorkerSettings.Current)) <= 0
+            if (queue == null || distance > bestDistance || Staffed(queue) || HauledByAnother(queue)
                 || StashChest.Nearest(station.transform.position, WorkerSettings.Current.ChestReach) == null)
+            {
+                continue;
+            }
+
+            // Finished work they can lift and the chests have room for, or supplies left there with nobody to work them.
+            bool output = WorkerProduction.HasWorkToTakeBack(queue) && queue.Output is ItemDefinition item && GameSession.Stash.Items.SpaceFor(item) > 0
+                          && WorkerCarry.CanTake(item, queue.OutputAmount, WorkerCarry.ByHand(npc.Record, WorkerSettings.Current)) > 0;
+            if (!output && !WorkerProduction.HasSuppliesToTakeBack(queue))
             {
                 continue;
             }
@@ -1638,9 +1700,10 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
             return;
         }
 
+        bool supplies = WorkerProduction.HasSuppliesToTakeBack(hauling);
         if (trip == Trip.ToOutput)
         {
-            StashChest chest = WorkerProduction.HasWorkToTakeBack(hauling)
+            StashChest chest = WorkerProduction.HasWorkToTakeBack(hauling) || supplies
                 ? StashChest.Nearest(haulingFrom.transform.position, WorkerSettings.Current.ChestReach) : null;
             if (chest == null)
             {
@@ -1650,12 +1713,28 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
 
             tripChest = chest;
             trip = Trip.OutputToChest;
-            ShowTool(hauling.Output as ItemDefinition, CarriedScale);
+            ItemDefinition shown = hauling.Output as ItemDefinition;
+            if (shown == null && supplies)
+            {
+                foreach (var supply in hauling.Supplies)
+                {
+                    shown = supply.Key;
+                    break;
+                }
+            }
+
+            ShowTool(shown, CarriedScale);
             GoTo(SpotBeside(chest.transform, out facing));
             return;
         }
 
         WorkerProduction.TakeBack(npc.Record, hauling, GameSession.Stash, WorkerCarry.ByHand(npc.Record, WorkerSettings.Current));
+        // Supplies nobody works with now go in with it (they left the station only now, at the chest).
+        if (supplies)
+        {
+            WorkerProduction.GiveBack(hauling, GameSession.Stash);
+        }
+
         EndHaul();
     }
 
@@ -1683,6 +1762,8 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
             return false;
         }
 
+        // One plot a load, as the player's bucket waters one (the review of 2026-11-30): the driest round theirs.
+        waterPlot = DriestPlot(npc.Workplace.transform.position, farm);
         trip = Trip.ToWater;
         carryingWater = false;
         GoTo(water);
@@ -1704,7 +1785,28 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
         return false;
     }
 
-    // Back with the water: every plot with a crop round their own is watered (Fields.Fill).
+    // The plot a load of water goes to: the one round theirs with the least water that wants some.
+    private CraftingStation waterPlot;
+
+    private static CraftingStation DriestPlot(Vector3 near, FarmSettings farm)
+    {
+        CraftingStation driest = null;
+        float least = float.MaxValue;
+        foreach (CraftingStation plot in CraftingStation.Active)
+        {
+            StationQueue queue = plot != null && plot.Type == CraftingStationType.Farm
+                && (plot.transform.position - near).sqrMagnitude <= farm.TendReach * farm.TendReach ? GameSession.Here.Workshops.Find(plot.Id) : null;
+            if (queue != null && Fields.WantsWater(queue, farm) && queue.Water < least)
+            {
+                least = queue.Water;
+                driest = plot;
+            }
+        }
+
+        return driest;
+    }
+
+    // Back with the water: every plot with a crop round their own is watered (Fields.Fill). Kept for a load with no plot of its own.
     private static int WaterPlots(Vector3 near, FarmSettings farm)
     {
         int watered = 0;
@@ -1749,6 +1851,7 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
         carrying.Clear();
         carryingBack = false;
         carryingWater = false;
+        waterPlot = null;
         hauling = null;
         haulingFrom = null;
         LetGoOfCart();

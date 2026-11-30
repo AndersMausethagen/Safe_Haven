@@ -19,7 +19,7 @@ MonoBehaviour:
   teachesBuildings: []
   teachesRecipes: []
   workplace: {fileID: 11400000, guid: 08a3177177c32de4fa1bcd278a16ee86, type: 2}
-  workGesture: {fileID: 0}
+  workGesture: {fileID: 11400000, guid: 7c9176c17f7f8644085abfda4ecc4cac, type: 2}
   workTool: {fileID: 0}
   workToolScale: 1
   workSound: {fileID: 0}
