@@ -123,9 +123,9 @@ public sealed class FrameBenchmark : MonoBehaviour
 
         yield return Arrive("SafeHaven");
         log.AppendLine($"loading the Haven (shader warm-up included): {Time.realtimeSinceStartup - started:0.0} s");
-        if (mode == "raid-day" || mode == "raid-night")
+        if (mode == "raid-day" || mode == "raid-night" || mode == "raid-trees")
         {
-            yield return Raid(mode == "raid-night" ? "Night" : "Day");
+            yield return Raid(mode == "raid-day" ? "Day" : "Night");
         }
         else
         {
@@ -162,7 +162,8 @@ public sealed class FrameBenchmark : MonoBehaviour
         var runs = journey != null
             ? new (float hour, string weather)[] { (10f, null), (21.5f, null), (21.5f, "Rain") }
             : new (float hour, string weather)[] { (10f, null), (18.5f, null), (23f, "Rain"), (23f, "Storm") };
-        foreach ((float hour, string weather) in runs)
+        // `trees`: only the attribution at the end (what costs what, where the trees' triangles come from).
+        foreach ((float hour, string weather) in mode == "trees" ? Array.Empty<(float, string)>() : runs)
         {
             SetWeather(weather ?? "Clear");
             if (sky != null)
@@ -195,7 +196,19 @@ public sealed class FrameBenchmark : MonoBehaviour
     {
         Player.Current.GetComponent<PlayerPersistence>().MoveTo(new PlayerPose(at, 0f));
         yield return new WaitForSecondsRealtime(3f);
-        log.AppendLine($"-- what costs what at {name} (one off at a time):");
+        // The clock stands still while the parts are weighed: the day moved from 10:00 to dusk over one attribution, so the
+        // light (and the cost) changed under the steps. Trees still sway: their wind runs on real time.
+        float attributionTimeScale = Time.timeScale;
+        Time.timeScale = 0f;
+        log.AppendLine($"-- what costs what at {name} (one off at a time, time stopped):");
+        foreach (Camera each in Camera.allCameras)
+        {
+            UniversalAdditionalCameraData data = each.GetUniversalAdditionalCameraData();
+            log.AppendLine($"  camera '{each.name}' depth {each.depth}, {(data != null ? data.renderType.ToString() : "?")}, target {(each.targetTexture != null ? $"{each.targetTexture.name} {each.targetTexture.width}x{each.targetTexture.height}" : "screen")}, " +
+                           $"mask {each.cullingMask:X}, fov {each.fieldOfView:0}, aspect {each.aspect:0.00}, far {each.farClipPlane:0}, {(each == Camera.main ? "main" : "")}");
+        }
+
+        TreesInView();
         var pipeline = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
         Terrain[] terrains = Terrain.activeTerrains;
         Camera camera = Camera.main;
@@ -208,8 +221,48 @@ public sealed class FrameBenchmark : MonoBehaviour
             ("terrain ground off", () => Each(terrains, t => t.drawHeightmap = false), () => Each(terrains, t => t.drawHeightmap = true)),
             ("terrain grass off", () => Each(terrains, t => t.detailObjectDistance *= 0.0001f), () => Each(terrains, t => t.detailObjectDistance *= 10000f)),
         };
+        // Where the trees' triangles come from (2026-11-30): how far they are drawn, the LOD bias, and the cascades. Diagnosis only.
+        float[] treeDistances = Array.ConvertAll(terrains, t => t != null ? t.treeDistance : 0f);
+        steps.Add(("trees drawn to 60 m", () => Each(terrains, t => t.treeDistance = Mathf.Min(t.treeDistance, 60f)),
+            () => { for (int i = 0; i < terrains.Length; i++) if (terrains[i] != null) terrains[i].treeDistance = treeDistances[i]; }));
+        steps.Add(("trees drawn to 30 m", () => Each(terrains, t => t.treeDistance = Mathf.Min(t.treeDistance, 30f)),
+            () => { for (int i = 0; i < terrains.Length; i++) if (terrains[i] != null) terrains[i].treeDistance = treeDistances[i]; }));
+        float bias = QualitySettings.lodBias;
+        steps.Add(($"LOD bias {bias:0.##} -> {bias * 0.5f:0.##}", () => QualitySettings.lodBias = bias * 0.5f, () => QualitySettings.lodBias = bias));
+        foreach (Camera other in Camera.allCameras)
+        {
+            if (other != camera && other.enabled)
+            {
+                steps.Add(($"camera '{other.name}' off", () => other.enabled = false, () => other.enabled = true));
+            }
+        }
+
+        TreeMotionVectorModeOverride[] motion = Array.ConvertAll(terrains, t => t != null ? t.treeMotionVectorModeOverride : TreeMotionVectorModeOverride.InheritFromPrototype);
+        steps.Add(("tree motion vectors off", () => Each(terrains, t => t.treeMotionVectorModeOverride = TreeMotionVectorModeOverride.CameraMotionOnly),
+            () => { for (int i = 0; i < terrains.Length; i++) if (terrains[i] != null) terrains[i].treeMotionVectorModeOverride = motion[i]; }));
+        int maxLod = QualitySettings.maximumLODLevel;
+        steps.Add(("everything at LOD1 or lighter", () => QualitySettings.maximumLODLevel = 1, () => QualitySettings.maximumLODLevel = maxLod));
+        steps.Add(("everything at LOD2 or lighter", () => QualitySettings.maximumLODLevel = 2, () => QualitySettings.maximumLODLevel = maxLod));
+        UniversalRendererData rendererData = pipeline != null && pipeline.rendererDataList.Length > 0 ? pipeline.rendererDataList[0] as UniversalRendererData : null;
+        DepthPrimingMode priming = rendererData != null ? rendererData.depthPrimingMode : DepthPrimingMode.Disabled;
+        if (rendererData != null)
+        {
+            int soft = Shader.PropertyToID("_SafeHavenSoftLeafEdges");
+            float softNow = Shader.GetGlobalFloat(soft);
+            steps.Add(("as before 2026-11-30: hard leaf cut, no depth priming",
+                () => { Shader.SetGlobalFloat(soft, 0f); SetPriming(rendererData, DepthPrimingMode.Disabled); },
+                () => { Shader.SetGlobalFloat(soft, softNow); SetPriming(rendererData, priming); }));
+        }
+
         if (pipeline != null)
         {
+            AddFeatureSteps(pipeline, steps);
+        }
+
+        if (pipeline != null)
+        {
+            int cascades = pipeline.shadowCascadeCount;
+            steps.Add(($"shadow cascades {cascades} -> 1 (same distance)", () => pipeline.shadowCascadeCount = 1, () => pipeline.shadowCascadeCount = cascades));
             float shadows = pipeline.shadowDistance;
             int msaa = pipeline.msaaSampleCount;
             bool occlusion = pipeline.gpuResidentDrawerEnableOcclusionCullingInCameras;
@@ -232,6 +285,204 @@ public sealed class FrameBenchmark : MonoBehaviour
             yield return new WaitForSecondsRealtime(1f);
             yield return Measure("  " + label, 0f, false);
             on();
+        }
+
+        // Pictures of the same frozen moment: the game as it was (hard leaf cut in the depth passes, no priming; twice, the noise
+        // floor of DLSS/TAA) against each mix of the soft cut and priming, to judge whether depth priming changes the picture.
+        string shotName = name.Replace(' ', '-');
+        int softEdges = Shader.PropertyToID("_SafeHavenSoftLeafEdges");
+        float softWas = Shader.GetGlobalFloat(softEdges);
+        log.AppendLine($"  soft leaf edges in this player: {softWas}");
+        var shots = new (string label, float soft, DepthPrimingMode mode)[]
+        {
+            ("original-a", 0f, DepthPrimingMode.Disabled), ("original-b", 0f, DepthPrimingMode.Disabled),
+            ("soft-unprimed", 1f, DepthPrimingMode.Disabled), ("soft-primed", 1f, DepthPrimingMode.Auto), ("hard-primed", 0f, DepthPrimingMode.Auto),
+        };
+        foreach ((string label, float soft, DepthPrimingMode mode) in shots)
+        {
+            Shader.SetGlobalFloat(softEdges, soft);
+            if (rendererData != null)
+            {
+                SetPriming(rendererData, mode);
+            }
+
+            for (int i = 0; i < 90; i++)
+            {
+                yield return null;
+            }
+
+            string file = Path.Combine(Application.persistentDataPath, $"benchmark-shot-{shotName}-{label}.png");
+            ScreenCapture.CaptureScreenshot(file);
+            for (int i = 0; i < 4; i++)
+            {
+                yield return null;
+            }
+
+            log.AppendLine($"  picture: {Path.GetFileName(file)}");
+        }
+
+        Shader.SetGlobalFloat(softEdges, softWas);
+        if (rendererData != null)
+        {
+            SetPriming(rendererData, priming);
+        }
+
+        Time.timeScale = attributionTimeScale;
+    }
+
+    private static void SetPriming(UniversalRendererData data, DepthPrimingMode mode)
+    {
+        data.depthPrimingMode = mode;
+        data.SetDirty(); // the renderer is made again from its data
+    }
+
+    // The painted trees the main camera's frustum holds, by LOD level and distance, with the level picked as Unity picks it
+    // (relative height = size / (2 distance tan(fov/2)) x LOD bias): how many triangles the main view alone asks for.
+    private void TreesInView()
+    {
+        Camera camera = Camera.main;
+        if (camera == null)
+        {
+            return;
+        }
+
+        Plane[] planes = GeometryUtility.CalculateFrustumPlanes(camera);
+        float halfTan = Mathf.Tan(camera.fieldOfView * 0.5f * Mathf.Deg2Rad);
+        float bias = QualitySettings.lodBias;
+        Vector3 eye = camera.transform.position;
+        float[] bands = { 30f, 60f, 120f, float.MaxValue };
+        var bandTrees = new int[bands.Length];
+        var bandTris = new long[bands.Length];
+        var levelTrees = new int[8];
+        var levelTris = new long[8];
+        var byKind = new Dictionary<string, long>();
+        int inView = 0;
+        float ground = Terrain.activeTerrain != null ? Terrain.activeTerrain.SampleHeight(eye) + Terrain.activeTerrain.transform.position.y : 0f;
+        log.AppendLine($"  main camera {eye.y - ground:0.0} m above the ground, pitch {camera.transform.eulerAngles.x:0}, lodBias {bias:0.##}");
+        foreach (Terrain terrain in Terrain.activeTerrains)
+        {
+            TerrainData data = terrain.terrainData;
+            TreePrototype[] prototypes = data.treePrototypes;
+            var groups = new LODGroup[prototypes.Length];
+            var lods = new LOD[prototypes.Length][];
+            var tris = new long[prototypes.Length][];
+            for (int p = 0; p < prototypes.Length; p++)
+            {
+                groups[p] = prototypes[p].prefab != null ? prototypes[p].prefab.GetComponent<LODGroup>() : null;
+                if (groups[p] == null)
+                {
+                    continue;
+                }
+
+                lods[p] = groups[p].GetLODs();
+                tris[p] = new long[lods[p].Length];
+                for (int l = 0; l < lods[p].Length; l++)
+                {
+                    foreach (Renderer renderer in lods[p][l].renderers)
+                    {
+                        Mesh mesh = renderer != null && renderer.TryGetComponent(out MeshFilter filter) ? filter.sharedMesh : null;
+                        for (int s = 0; mesh != null && s < mesh.subMeshCount; s++)
+                        {
+                            tris[p][l] += mesh.GetIndexCount(s) / 3;
+                        }
+                    }
+                }
+            }
+
+            foreach (TreeInstance tree in data.treeInstances)
+            {
+                LODGroup group = groups[tree.prototypeIndex];
+                if (group == null)
+                {
+                    continue;
+                }
+
+                float size = group.size * tree.heightScale;
+                Vector3 at = Vector3.Scale(tree.position, data.size) + terrain.transform.position + group.localReferencePoint * tree.heightScale;
+                if (!GeometryUtility.TestPlanesAABB(planes, new Bounds(at, Vector3.one * size)))
+                {
+                    continue;
+                }
+
+                float distance = Vector3.Distance(eye, at);
+                float relative = size / (2f * Mathf.Max(0.01f, distance) * halfTan) * bias;
+                LOD[] levels = lods[tree.prototypeIndex];
+                int level = -1;
+                for (int l = 0; l < levels.Length; l++)
+                {
+                    if (relative >= levels[l].screenRelativeTransitionHeight)
+                    {
+                        level = l;
+                        break;
+                    }
+                }
+
+                if (level < 0 || distance > terrain.treeDistance)
+                {
+                    continue;
+                }
+
+                long count = tris[tree.prototypeIndex][level];
+                inView++;
+                levelTrees[Mathf.Min(level, 7)]++;
+                levelTris[Mathf.Min(level, 7)] += count;
+                int band = 0;
+                while (distance > bands[band])
+                {
+                    band++;
+                }
+
+                bandTrees[band]++;
+                bandTris[band] += count;
+                string kind = prototypes[tree.prototypeIndex].prefab.name;
+                byKind[kind] = (byKind.TryGetValue(kind, out long sum) ? sum : 0) + count;
+            }
+        }
+
+        var text = new StringBuilder($"  trees in the main view: {inView}; by LOD: ");
+        for (int l = 0; l < 8; l++)
+        {
+            if (levelTrees[l] > 0)
+            {
+                text.Append($"L{l} {levelTrees[l]} trees {levelTris[l] / 1000}k tris; ");
+            }
+        }
+
+        text.Append("by distance: ");
+        string[] names = { "<30 m", "30-60 m", "60-120 m", ">120 m" };
+        for (int b = 0; b < bands.Length; b++)
+        {
+            text.Append($"{names[b]} {bandTrees[b]} trees {bandTris[b] / 1000}k; ");
+        }
+
+        var kinds = new List<KeyValuePair<string, long>>(byKind);
+        kinds.Sort((a, b) => b.Value.CompareTo(a.Value));
+        text.Append("heaviest: ");
+        for (int k = 0; k < Mathf.Min(6, kinds.Count); k++)
+        {
+            text.Append($"{kinds[k].Key} {kinds[k].Value / 1000}k; ");
+        }
+
+        log.AppendLine(text.ToString());
+    }
+
+    // Each active renderer feature off on its own (outside the iterator: the list is a span).
+    private static void AddFeatureSteps(UniversalRenderPipelineAsset pipeline, List<(string, Action, Action)> steps)
+    {
+        foreach (ScriptableRendererData renderer in pipeline.rendererDataList)
+        {
+            if (renderer == null)
+            {
+                continue;
+            }
+
+            foreach (ScriptableRendererFeature feature in renderer.rendererFeatures)
+            {
+                if (feature != null && feature.isActive)
+                {
+                    steps.Add(($"feature '{feature.name}' ({feature.GetType().Name}) off", () => feature.SetActive(false), () => feature.SetActive(true)));
+                }
+            }
         }
     }
 
@@ -287,7 +538,7 @@ public sealed class FrameBenchmark : MonoBehaviour
         Player.Current.Health.AddInvulnerability(this);
         RaidDirector.Current.Session.AddTime(1800f);
         Vector3 arrival = Player.Current.transform.position;
-        foreach (string weather in new[] { "Clear", "Rain" })
+        foreach (string weather in mode == "raid-trees" ? Array.Empty<string>() : new[] { "Clear", "Rain" })
         {
             SetWeather(weather);
             for (int i = 0; i < RaidOffsets.Length; i++)

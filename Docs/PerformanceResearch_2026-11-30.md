@@ -4,8 +4,48 @@ The user: "gjør en analyse på optimalisering. Hva kan vi gjøre for å forbedr
 hvordan andre spill har optimalisert ... Kjør gjerne en lokal build og test ytelse der ... rangér mulige løsninger, størst forbedring
 først."
 
-Nothing in the game was changed by this research. Only the dev-only benchmark (`FrameBenchmark`) learned new tricks so the numbers
+The research itself changed nothing in the game. Only the dev-only benchmark (`FrameBenchmark`) learned new tricks so the numbers
 below could be taken.
+
+## Status
+
+### Item 1 done (2026-11-30): depth priming, -1.8 to -2.4 ms GPU, same picture
+
+The user: "start med punkt 1 ... deretter jobber vi oss nedover listen".
+
+**What the digging showed.** Two parts of the first guess were wrong.
+- **Triangles are not the cost.**
+  - Forcing LOD2 everywhere removed 11.5 M triangles but saved only 0.8 ms.
+  - The lighter LODs are visibly different from the game camera (6-12% of pixels changed, against a 0.02% noise floor). The
+    no-lower-LOD rule stands for good reasons.
+  - The trees' cost is pixels: overdraw from layer on layer of alpha-cut leaves, shaded in full by the colour pass.
+- **There is no second camera.** Only the Main Camera renders. Item 5 below is withdrawn.
+
+**The fix: depth priming.** The renderer already ran a depth-normals prepass for SSAO, so depth priming lets the colour pass shade
+each visible pixel once:
+- PC_Renderer is set to Auto.
+- URP primes only without MSAA (in practice: DLSS, FSR 2, TAA or AA off).
+
+**The catch.**
+- Tree Wind's colour pass uses alpha-to-coverage. On one sample (no MSAA) the NVIDIA driver dithers soft leaf edges in its own
+  pattern, which no depth pass can repeat.
+- With priming, the soft-alpha maples lost leaves (hard depth cut) or got blue blots (soft depth cut).
+- **Fix:** without MSAA (`_SafeHavenSoftLeafEdges`, set by GraphicsOptions) the colour pass dithers the edge in a fixed 4x4 pattern,
+  and every depth pass cuts the same pixels (`ClipAsDrawn`). DLSS and TAA blend the dither as they did the driver's.
+- Under MSAA nothing changed.
+- `TreeWindTests.ThePrimedDepthPassesCutLeavesAsTheColourPassDraws` guards it.
+
+**Measured:** the user's save, the dev build, DLSS Quality at 5120x1440, with time stopped. "Before" is the old cut without
+priming, switched in the same player.
+
+| Place | GPU before | GPU after | Pixels changed vs before (noise floor) |
+|---|---|---|---|
+| Haven, far woods | 13.0 ms | 10.6 ms (-2.4) | 1.4% (0.02%): the dither pattern at leaf edges |
+| Misty Woods raid | 12.8 ms | 11.0 ms (-1.8) | 3.5% (2.4%) |
+| Home (maples) | 7.3 ms | 6.7 ms (-0.6) | 4.7% (1.4%): same leaf cover, edge pixels differ |
+
+**Still open in item 1:** the shadow passes (cascades overlap: one cascade instead of four saves 1 ms in the woods, but at the same
+quality that needs caching, item 4).
 
 **Short answer:** the trees are the biggest cost. They draw 30-45 million triangles a frame and take about 6 ms of the GPU's 14 ms in
 the woods (Haven and raid alike), plus 1-3 ms of the main thread and 2-4 ms of the render thread. Shadows (mostly tree shadows) take
@@ -164,7 +204,7 @@ Every item below keeps the image the same or is checked against it.
   a tighter caster cull (Cyberpunk's 8-plane volume).
 - **Check:** the image must be identical, so compare shadow-edge screenshots at dawn and dusk when the sun moves fastest.
 
-### 5. The second camera render every frame (estimated 0.7-1.5 ms main thread, maybe GPU)
+### 5. ~~The second camera render every frame~~ (withdrawn 2026-11-30: only the Main Camera renders)
 - **Evidence:**
   - The camera setup and the trees' OnWillRender run twice a frame. The second render costs about 0.7 ms of main thread on its own,
     plus a second tree cull.

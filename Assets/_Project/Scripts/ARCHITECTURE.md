@@ -1163,6 +1163,12 @@ numbers in `Resources/RenderingSettings`. `WorldRendering` (an `IGameSystem`) ow
   copies with new keywords would lose them). `CharacterShading.hlsl` adds a sky-and-sun rim and light through skin, with global
   strengths (URP's Lit keeps its material buffer fixed); those variants are never see-through. `CharacterLook` sets the
   strengths and gives characters `CharacterWetness` in rain.
+- **Depth priming** (2026-11-30). PC_Renderer primes depth (Auto): with the SSAO depth-normals prepass already drawn, the colour
+  pass shades each visible pixel once (-1.8 to -2.4 ms GPU in the woods). URP primes only without MSAA. Every opaque shader's
+  depth passes must cut exactly as its colour pass draws, or pixels drop out (ZTest Equal). Tree Wind's colour pass uses
+  alpha-to-coverage, which on one sample the driver dithers in its own pattern. So without MSAA (`_SafeHavenSoftLeafEdges`, set by
+  `GraphicsOptions`) it dithers soft leaf edges in a fixed 4x4 pattern that its depth, normals and motion passes share
+  (`ClipAsDrawn`, guarded by TreeWindTests). New alpha-tested shaders must do the same.
 - **Temporal AA.** Tree Wind writes motion vectors (`AlwaysRenderMotionVectors`, painted trees set to per-object motion), so
   TAA and STP follow its sway; terrain grass has no motion-vector path and softens under them. TAA is an option, not the default.
 - **Shader warm-up.** `ShaderWarmup` compiles `Settings/Rendering/Warmup.shadervariants` behind the first loading screen (builds

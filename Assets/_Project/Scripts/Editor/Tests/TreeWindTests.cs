@@ -113,4 +113,29 @@ public sealed class TreeWindTests
         Assert.That(TreeWindMaterials.VariantPath("Assets/Trees/oak/oak_Trunk.glb"),
             Is.EqualTo("Assets/Trees/oak/oak_Trunk_Wind.prefab"));
     }
+
+    // Depth priming (2026-11-30, -2 to -3 ms GPU in the woods): the colour pass draws only pixels the depth prepass kept.
+    // Without MSAA the colour pass's alpha-to-coverage dithered soft leaf edges in the driver's own pattern, so the maples
+    // lost leaves (hard depth cut) or got blots (soft depth cut). Now the colour pass dithers in a fixed pattern and every
+    // Tree Wind pass that feeds or follows the prepass cuts the same way (ClipAsDrawn); shadows (not primed) stay hard.
+    [Test]
+    public void ThePrimedDepthPassesCutLeavesAsTheColourPassDraws()
+    {
+        var renderer = UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEngine.Rendering.Universal.UniversalRendererData>(
+            "Assets/_Project/Settings/Rendering/PC_Renderer.asset");
+        Assert.AreEqual(UnityEngine.Rendering.Universal.DepthPrimingMode.Auto, renderer.depthPrimingMode, "the PC renderer primes depth");
+
+        string source = System.IO.File.ReadAllText("Assets/_Project/Shaders/TreeWind.shader");
+        foreach (string lightMode in new[] { "DepthOnly", "DepthNormals", "MotionVectors" })
+        {
+            var pass = System.Text.RegularExpressions.Regex.Match(source,
+                $"\"LightMode\"\\s*=\\s*\"{lightMode}\"[\\s\\S]*?#pragma fragment (\\w+)");
+            Assert.IsTrue(pass.Success, $"{lightMode} pass and its fragment function");
+            string fragment = pass.Groups[1].Value;
+            var body = System.Text.RegularExpressions.Regex.Match(source, $"\\b{fragment}\\s*\\([^)]*\\)[^{{]*\\{{([\\s\\S]*?)\\n\\s*\\}}");
+            Assert.IsTrue(body.Success, $"{fragment}'s body");
+            StringAssert.Contains("ClipAsDrawn(", body.Groups[1].Value, $"{lightMode} ({fragment}) cuts as the colour pass draws");
+            StringAssert.DoesNotContain("SampleBase(", body.Groups[1].Value, $"{lightMode} ({fragment}) has no hard cut of its own");
+        }
+    }
 }

@@ -61,6 +61,7 @@ public static class GraphicsOptions
     public static int MsaaSamplesFor(int antiAliasingChoice, bool upscalerAntiAliases) =>
         upscalerAntiAliases ? 1 : MsaaSamples[Mathf.Clamp(antiAliasingChoice, 0, MsaaSamples.Length - 1)];
 
+    private static readonly int SoftLeafEdges = Shader.PropertyToID("_SafeHavenSoftLeafEdges");
     private static readonly Dictionary<Camera, AntialiasingMode> AuthoredCameras = new Dictionary<Camera, AntialiasingMode>();
     private static readonly Dictionary<Terrain, (float density, float distance)> AuthoredTerrains = new Dictionary<Terrain, (float, float)>();
 
@@ -131,6 +132,9 @@ public static class GraphicsOptions
         // DLSS and FSR 2 smooth edges themselves, and under MSAA they draw nothing at all: the world went black, only the UI
         // left, with any MSAA (2x, 4x or 8x; the user's build, 2026-11-19). STP copes, so only these two turn MSAA off.
         runtime.msaaSampleCount = MsaaSamplesFor(GameOptions.AntiAliasing.Index, OwnAntiAliasing);
+        // Without MSAA the renderer primes depth (PC_Renderer: Auto), so Tree Wind's depth passes cut leaves as its colour
+        // pass draws them (Docs/PerformanceResearch_2026-11-30.md: -2 to -2.7 ms GPU in the woods, the same picture).
+        Shader.SetGlobalFloat(SoftLeafEdges, runtime.msaaSampleCount <= 1 ? 1f : 0f);
 
         int shadows = GameOptions.Shadows.Index;
         runtime.mainLightShadowmapResolution = shadows >= UltraShadows

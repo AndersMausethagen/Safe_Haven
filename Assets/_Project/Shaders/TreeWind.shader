@@ -97,6 +97,9 @@ Shader "Safe Haven/Tree Wind"
         float4 _TreeBenders[TREE_MAX_BENDERS]; // x, z, radius, lean in radians (TreeBender: a giant shoving through)
         float _TreeBenderCount;
         float _SafeHavenTreeWind; // tree strength (WindZone Main), 0 = still; time is real seconds like the preview
+        // 1 while MSAA is off (GraphicsOptions): the depth passes then cut leaves exactly as the colour pass draws them, so
+        // depth priming (the colour pass drawing only what the depth prepass kept) shows the same leaves. 0 under MSAA.
+        float _SafeHavenSoftLeafEdges;
         float4 _SafeHavenSeason; // Seasons: x autumn colour, y leaf fall, z frost (all 0 outside a season cycle)
 
         // A tree's own number from where it stands, so each turns its own colour and drops its leaves in its own time.
@@ -278,20 +281,58 @@ Shader "Safe Haven/Tree Wind"
             #endif
             return color;
         }
-        // The colour pass's version (its Pass has AlphaToMask On): the cutout edge becomes a 0-1 ramp one pixel wide,
-        // which MSAA turns into partial sample coverage, so leaf edges are smoothed instead of stepping (they read as
-        // pixelated with a hard clip). Without MSAA it is the same cutoff as before. Alpha is 1 when not cut out.
-        half4 SampleBaseCoverage(float2 uv)
+        // A leaf pixel's coverage: the cutout edge as a 0-1 ramp one pixel wide (wider where minified alpha is soft).
+        half LeafCoverage(float2 uv, out half4 color)
         {
-            half4 color = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv) * _BaseColor;
+            color = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv) * _BaseColor;
+            color = SeasonLeaf(color, uv);
+            return saturate((color.a - _Cutoff) / max(fwidth(color.a), 0.0001) + 0.5);
+        }
+
+        // A fixed 4x4 ordered threshold per screen pixel, (0.5..15.5)/16.
+        half LeafDither(float2 pixel)
+        {
+            uint2 p = uint2(pixel) & 3u;
+            static const half Bayer[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
+            return (Bayer[p.y * 4u + p.x] + 0.5h) / 16.0h;
+        }
+
+        // The colour pass's version (its Pass has AlphaToMask On). Under MSAA the ramp becomes partial sample coverage, so
+        // leaf edges are smoothed instead of stepping. Without MSAA (_SafeHavenSoftLeafEdges, DLSS/TAA/Off) the driver's
+        // alpha-to-coverage on one sample dithers the ramp in its own pattern, which no depth pass can repeat, and depth
+        // priming then dropped or blotted the soft maple leaves (2026-11-30). So the ramp is dithered here in a fixed
+        // pattern the depth passes share (ClipAsDrawn), and drawn whole; DLSS/TAA blend the dither as they did the
+        // driver's. Alpha is 1 when not cut out.
+        half4 SampleBaseCoverage(float2 uv, float2 pixel)
+        {
             #if defined(_ALPHATEST_ON)
-                color = SeasonLeaf(color, uv);
-                color.a = saturate((color.a - _Cutoff) / max(fwidth(color.a), 0.0001) + 0.5);
-                clip(color.a - 0.004);
+                half4 color;
+                half coverage = LeafCoverage(uv, color);
+                if (_SafeHavenSoftLeafEdges > 0.5)
+                {
+                    clip(coverage - LeafDither(pixel));
+                    color.a = 1;
+                }
+                else
+                {
+                    color.a = coverage;
+                    clip(color.a - 0.004);
+                }
             #else
+                half4 color = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv) * _BaseColor;
                 color.a = 1;
             #endif
             return color;
+        }
+        // The depth passes' cut (depth, normals, motion): without MSAA exactly the colour pass's dithered cut, so depth
+        // priming draws the same leaves; under MSAA the hard cutoff, as before. Shadows stay hard.
+        void ClipAsDrawn(float2 uv, float2 pixel)
+        {
+            #if defined(_ALPHATEST_ON)
+                half4 color;
+                half coverage = LeafCoverage(uv, color);
+                clip(_SafeHavenSoftLeafEdges > 0.5 ? coverage - LeafDither(pixel) : color.a - _Cutoff);
+            #endif
         }
         // A tangent-space normal (already unpacked) on this pixel's surface.
         half3 ToWorldNormal(Varyings input, half faceSign, half3 mapped)
@@ -360,7 +401,7 @@ Shader "Safe Haven/Tree Wind"
                 #endif
             UNITY_SETUP_INSTANCE_ID(input);
             UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
-            half4 baseColor = SampleBaseCoverage(input.uv);
+            half4 baseColor = SampleBaseCoverage(input.uv, input.positionCS.xy);
             #if defined(_FAST_LEAF_LIGHTING)
                 half3 leaf = SnowOn(baseColor.rgb, normalize(input.normalWS) * IS_FRONT_VFACE(face, 1.0, -1.0), input.uv)
                     * FastLeafLighting(input, IS_FRONT_VFACE(face, 1.0, -1.0));
@@ -494,7 +535,7 @@ Shader "Safe Haven/Tree Wind"
                 #else
                     SeeThroughClip(input.positionCS);
                 #endif
-            SampleBase(input.uv);
+            ClipAsDrawn(input.uv, input.positionCS.xy);
             float3 normal = SurfaceNormal(input, IS_FRONT_VFACE(face, 1.0, -1.0));
             #if defined(_GBUFFER_NORMALS_OCT)
                 float2 oct = PackNormalOctQuadEncode(normal);
@@ -575,7 +616,7 @@ Shader "Safe Haven/Tree Wind"
                 #else
                     SeeThroughClip(input.positionCS);
                 #endif
-                SampleBase(input.uv);
+                ClipAsDrawn(input.uv, input.positionCS.xy);
                 return input.positionCS.z;
             }
             ENDHLSL
@@ -626,7 +667,7 @@ Shader "Safe Haven/Tree Wind"
                 #else
                     SeeThroughClip(input.positionCS);
                 #endif
-                SampleBase(input.uv);
+                ClipAsDrawn(input.uv, input.positionCS.xy);
                 return float4(CalcNdcMotionVectorFromCsPositions(input.now, input.before), 0, 0);
             }
             ENDHLSL
