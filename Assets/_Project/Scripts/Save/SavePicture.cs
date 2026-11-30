@@ -1,6 +1,8 @@
 using System.Collections;
 using System.IO;
 using UnityEngine;
+using UnityEngine.Experimental.Rendering;
+using UnityEngine.Rendering;
 
 /// <summary>
 /// A small picture of the game as it was saved (the UX pass of 2026-11-28: the Saved Games list was names and dates only), written next
@@ -49,7 +51,10 @@ public sealed class SavePicture : MonoBehaviour
         }
 
         yield return new WaitForEndOfFrame();
-        Texture2D screen = ScreenCapture.CaptureScreenshotAsTexture();
+        // Copied and made small on the GPU, read back without waiting and encoded off the main thread: the whole-screen copy read
+        // back at once and encoded here held a save's frame 54 ms at 5120x1440 (Docs/PerformanceResearch_2026-11-30.md, item 2).
+        RenderTexture full = RenderTexture.GetTemporary(Screen.width, Screen.height, 0);
+        ScreenCapture.CaptureScreenshotIntoRenderTexture(full);
         foreach (Canvas canvas in hidden)
         {
             if (canvas != null)
@@ -59,27 +64,39 @@ public sealed class SavePicture : MonoBehaviour
         }
 
         RenderTexture small = RenderTexture.GetTemporary(Width, Height, 0);
-        RenderTexture before = RenderTexture.active;
-        Graphics.Blit(screen, small);
-        RenderTexture.active = small;
-        var picture = new Texture2D(Width, Height, TextureFormat.RGB24, false);
-        picture.ReadPixels(new Rect(0, 0, Width, Height), 0, 0);
-        picture.Apply();
-        RenderTexture.active = before;
-        RenderTexture.ReleaseTemporary(small);
-        try
+        // The capture is upside down where textures start at the top (Direct3D, Vulkan, Metal).
+        if (SystemInfo.graphicsUVStartsAtTop)
         {
-            File.WriteAllBytes(path, picture.EncodeToJPG(85));
+            Graphics.Blit(full, small, new Vector2(1f, -1f), new Vector2(0f, 1f));
         }
-        catch (IOException exception)
+        else
         {
-            Debug.LogWarning($"The save's picture couldn't be written: {exception.Message}");
+            Graphics.Blit(full, small);
         }
-        finally
+
+        RenderTexture.ReleaseTemporary(full);
+        AsyncGPUReadback.Request(small, 0, TextureFormat.RGB24, request =>
         {
-            Destroy(screen);
-            Destroy(picture);
-        }
+            RenderTexture.ReleaseTemporary(small);
+            if (request.hasError)
+            {
+                Debug.LogWarning("The save's picture couldn't be read back.");
+                return;
+            }
+
+            byte[] pixels = request.GetData<byte>().ToArray();
+            System.Threading.Tasks.Task.Run(() =>
+            {
+                try
+                {
+                    File.WriteAllBytes(path, ImageConversion.EncodeArrayToJPG(pixels, GraphicsFormat.R8G8B8_UNorm, Width, Height, 0, 85));
+                }
+                catch (IOException exception)
+                {
+                    Debug.LogWarning($"The save's picture couldn't be written: {exception.Message}");
+                }
+            });
+        });
     }
 
     /// <summary>The picture saved for a slot, as a sprite the caller destroys (with its texture), or null.</summary>

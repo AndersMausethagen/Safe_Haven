@@ -123,6 +123,13 @@ public sealed class FrameBenchmark : MonoBehaviour
 
         yield return Arrive("SafeHaven");
         log.AppendLine($"loading the Haven (shader warm-up included): {Time.realtimeSinceStartup - started:0.0} s");
+        if (mode == "hold")
+        {
+            // Stays in the game, watched for hitches (HitchWatch) and driven from outside through the Pipeline's runtime eval.
+            HitchWatch.Begin();
+            File.WriteAllText(Path.Combine(Application.persistentDataPath, "benchmark-hold.txt"), log + "holding\n");
+            yield break;
+        }
         if (mode == "raid-day" || mode == "raid-night" || mode == "raid-trees")
         {
             yield return Raid(mode == "raid-day" ? "Day" : "Night");

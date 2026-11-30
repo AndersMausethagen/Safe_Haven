@@ -426,10 +426,12 @@ public static class SceneTransition
 
             screen.Progress = LoadShare;
             float loadedAt = Time.realtimeSinceStartup;
-            // The first load of a session also compiles the game's shaders here, not mid-play (ShaderWarmup).
-            while (Time.realtimeSinceStartup - shownAt < settings.MinimumLoadingSeconds || !ShaderWarmup.Done)
+            // The first load of a session also compiles the game's shaders and makes the UI fonts' glyphs here, not mid-play
+            // (ShaderWarmup, FontWarmup).
+            while (Time.realtimeSinceStartup - shownAt < settings.MinimumLoadingSeconds || !ShaderWarmup.Done || !FontWarmup.Done)
             {
                 ShaderWarmup.Step();
+                FontWarmup.Step();
                 yield return null;
             }
 

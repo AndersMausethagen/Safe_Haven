@@ -44,6 +44,25 @@ priming, switched in the same player.
 | Misty Woods raid | 12.8 ms | 11.0 ms (-1.8) | 3.5% (2.4%) |
 | Home (maples) | 7.3 ms | 6.7 ms (-0.6) | 4.7% (1.4%): same leaf cover, edge pixels differ |
 
+### Item 2 under way (2026-11-30): hitches in play
+
+The user: "gå videre med punkt 2". The Pipeline runtime server is now in development builds (the user allowed it; release builds
+don't carry it). `-sh-benchmark hold` loads a journey and stays. `HitchWatch` names every frame of 50 ms or more by its player-loop
+phase, and keeps profiler captures of hitchy stretches. Actions were driven through runtime eval.
+
+**What hitched, and what was done.**
+
+| Where | Cost (5120x1440, dev build) | Cause | Done |
+|---|---|---|---|
+| Opening windows, residents' asides, any new text | 30-46 ms for each new character; the bag's first opening 424 ms | The fonts are dynamic and emptied for builds, so each new character was added mid-play, re-reading the font's kerning table every time | **FontWarmup**: every font gets the game's characters in one go behind the first loading screen (0.34 s there), with the same glyphs and kerning. FontWarmupTests fails on new text outside the set. Bag 424 → 104 ms, Skills 178 → 33 ms, Character 106 → 62 ms, Haven 240 → 129 ms, Journal 112 → 79 ms (first opens) |
+| Saving (coming home, setting out, by hand) | the save picture 54 ms | 5120x1440 screenshot read back at once and JPG-encoded on the main thread | **SavePicture**: copied and shrunk on the GPU, read back asynchronously, encoded on a worker. Same picture (checked) |
+| The rest of a window's first opening | Haven 128 ms, Journal 71 ms, bag 63 ms; second opening 5-28 ms | Code run for the first time: Mono compiles each method on its first call (JIT) | Open: IL2CPP compiles ahead (item 8). Measure it in an IL2CPP build |
+| A tree planted (by the player, or by residents replanting a ring) | 75-185 ms in each of 3 cameras (main, sky occlusion, reflection probe), one after another | `AddTreeInstance` makes the terrain's tree renderer rebuild all 130,000 trees for every camera. Changing a tree is free, but a tree can't be moved or change kind | Open: keep planted trees on a small terrain of their own, so a rebuild covers a few trees |
+| Dawn | 26-98 ms `Shader.CreateGPUProgram` | Variants first drawn at dawn are not in the warm-up recording | Open: record dawn into Warmup.shadervariants (RecordShaderWarmup Merge) |
+| Standing at home, otherwise | none in 1.5 game days at 10x | | |
+
+**Not measured yet:** raid launch, homecoming, arrival, combat, building and felling by the player, and co-op (item 3).
+
 **Still open in item 1:** the shadow passes (cascades overlap: one cascade instead of four saves 1 ms in the woods, but at the same
 quality that needs caching, item 4).
 

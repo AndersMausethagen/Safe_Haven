@@ -1174,6 +1174,14 @@ numbers in `Resources/RenderingSettings`. `WorldRendering` (an `IGameSystem`) ow
 - **Shader warm-up.** `ShaderWarmup` compiles `Settings/Rendering/Warmup.shadervariants` behind the first loading screen (builds
   only). Record with `AgentScripts/RecordShaderWarmup.cs`: Begin, tour, Save (or Merge to add to it). The Editor logs a variant
   only when first made, so shaders drawn before Begin are missed (AddMaterials fills in from materials), and saving clears it.
+- **Font warm-up.** The UI fonts are dynamic and their atlases are emptied for builds. `FontWarmup` gives every shipped font
+  `FontWarmup.Characters` in one call per font behind the first loading screen. That reads the kerning table once, not once per new
+  character mid-play (30-46 ms each). New game text outside the set fails FontWarmupTests: add the character there.
+- **Hitch hunting.** Development builds carry the Pipeline runtime server (`ENABLE_RUNTIME_PIPELINE_DEV`). Run
+  `-sh-benchmark hold -sh-journey <save>`, then use `unity command --runtime "Safe Haven.exe" script eval --file x.cs`. The game's types
+  are in SafeHaven.dll, which eval doesn't reference, so reach them by reflection. `HitchWatch` lists frames of 50 ms or more by
+  player-loop phase (`Report`/`Clear`), `Capture(label, frames)` writes a profiler capture, and `Hunt(frames, keep)` profiles in
+  stretches and keeps the hitchy ones. While hunting, every stretch's file move is itself a ~100 ms frame.
 - **Measuring.** A development build from `AgentScripts/BuildBenchmark.cs` (Build/WindowsDev) run with `-sh-benchmark`
   (`FrameBenchmark`) loads a new game in a scratch save folder, times four places by day and dusk with the CPU/GPU split, and
   writes benchmark.txt to the persistent data folder. `-sh-journey <save.json>` measures a real, grown Haven instead (plus its
