@@ -244,6 +244,8 @@ public sealed class HavenSync : IDisposable
             // The mirror itself: the one place a guest's copy of the host's settlement is written.
             GameSession.HereItself.TakeOn(SaveMapper.SettlementFrom(data, content));
             Territory.MirrorArrived();
+            // The host braced their wooden walls during the visit: the walls standing here take it on now, not at the next rejoin.
+            WallBracing.Refresh();
         }
     }
 

@@ -133,6 +133,12 @@ public sealed class ItemTooltipView : MonoBehaviour
         return recipe.OutputResource != null ? DescribeResource(recipe.OutputResource) : "";
     }
 
+    /// <summary>"Finer wood: +25% Fine or better" in the accent colour, for a finer-wood make (it adds to the quality roll, Masterwork's
+    /// share of it too); empty for a plain recipe.</summary>
+    public static string FinerWoodWords(RecipeDefinition recipe) =>
+        recipe == null || recipe.FineChance <= 0f ? ""
+            : $"<color=#{ColorUtility.ToHtmlStringRGB(UIStyle.Current.Accent)}>Finer wood: +{Mathf.RoundToInt(recipe.FineChance * 100f)}% Fine or better</color>";
+
     public static string DescribeRecipe(RecipeDefinition recipe, PlayerCrafting crafting, string problem)
     {
         var builder = new StringBuilder(DescribeOutput(recipe));
@@ -140,6 +146,10 @@ public sealed class ItemTooltipView : MonoBehaviour
         string where = recipe.IsHandcrafted ? "By hand" : recipe.Station.DisplayName();
         string time = recipe.IsHandcrafted ? "" : $"  ·  {FormatSeconds(recipe.CraftSeconds)}";
         builder.Append($"\n\n<color={UIStyle.Current.MutedHex}>{where}{time}</color>");
+        if (recipe.FineChance > 0f)
+        {
+            builder.Append($"\n{FinerWoodWords(recipe)}");
+        }
         if (!string.IsNullOrEmpty(problem))
         {
             builder.Append($"\n<color={UIStyle.Current.DangerHex}>{problem}</color>");

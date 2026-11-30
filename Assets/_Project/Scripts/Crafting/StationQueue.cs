@@ -385,6 +385,97 @@ public sealed class StationQueue
     public List<string> Lifts { get; } = new List<string>();
 
     /// <summary>
+    /// Finer-wood pieces waiting in the output ("item id|chance": RecipeDefinition.FineChance), one per piece: the plain and the finer
+    /// make of a piece share a slot, so the chance waits here for whoever collects one (StationCrafting, CraftedWork.GiveTo). Never
+    /// more than the pieces of that item waiting (TakeOutput trims it). Saved with the station.
+    /// </summary>
+    public List<string> FinerWood { get; } = new List<string>();
+
+    /// <summary>The finer wood's chance of the next <paramref name="item"/> collected, used up; 0 when it is a plain piece.</summary>
+    public float TakeFinerWood(ItemDefinition item)
+    {
+        if (item == null || FinerWood.Count == 0)
+        {
+            return 0f;
+        }
+
+        for (int i = 0; i < FinerWood.Count; i++)
+        {
+            if (Parse(FinerWood[i], out string id, out float chance) && id == item.Id)
+            {
+                FinerWood.RemoveAt(i);
+                return chance;
+            }
+        }
+
+        return 0f;
+    }
+
+    /// <summary>Gives back a chance taken for a piece that stayed in the output after all (the bag was full).</summary>
+    public void PutBackFinerWood(ItemDefinition item, float chance)
+    {
+        if (item != null && chance > 0f)
+        {
+            FinerWood.Insert(0, Entry(item, chance));
+            TrimFinerWood();
+        }
+    }
+
+    private static string Entry(ItemDefinition item, float chance) =>
+        item.Id + "|" + chance.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+
+    private static bool Parse(string entry, out string id, out float chance)
+    {
+        chance = 0f;
+        int bar = entry != null ? entry.LastIndexOf('|') : -1;
+        id = bar > 0 ? entry.Substring(0, bar) : null;
+        return id != null && float.TryParse(entry.Substring(bar + 1), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out chance);
+    }
+
+    // Each finer-wood chance goes with its piece: no more of them left for an item than its pieces waiting (some taken out by a friend
+    // through the host's game, or by any way but a collect), the newest dropped first.
+    private void TrimFinerWood()
+    {
+        for (int i = FinerWood.Count - 1; i >= 0; i--)
+        {
+            if (!Parse(FinerWood[i], out string id, out _))
+            {
+                FinerWood.RemoveAt(i);
+                continue;
+            }
+
+            int left = 0;
+            for (int j = 0; j <= i; j++)
+            {
+                if (Parse(FinerWood[j], out string other, out _) && other == id)
+                {
+                    left++;
+                }
+            }
+
+            if (left > WaitingById(id))
+            {
+                FinerWood.RemoveAt(i);
+            }
+        }
+    }
+
+    // How many pieces of an item wait in the output slots.
+    private int WaitingById(string id)
+    {
+        int count = Output is ItemDefinition first && first.Id == id ? OutputAmount : 0;
+        foreach ((Object made, int amount) in moreOutput)
+        {
+            if (made is ItemDefinition item && item.Id == id)
+            {
+                count += amount;
+            }
+        }
+
+        return count;
+    }
+
+    /// <summary>
     /// Works for the given seconds, delivering every craft that finishes. Resources go to storage first (may be null).
     /// Calls finished once per delivered craft. Returns how many crafts were delivered.
     /// </summary>
@@ -485,6 +576,12 @@ public sealed class StationQueue
         }
 
         PutInSlot(recipe.Output, amount);
+        string finer = recipe.FineChance > 0f ? Entry(recipe.Output, recipe.FineChance) : null;
+        for (int i = 0; finer != null && i < amount; i++)
+        {
+            FinerWood.Add(finer);
+        }
+
         return true;
     }
 
@@ -547,6 +644,7 @@ public sealed class StationQueue
         if (taken > 0)
         {
             Blocked = false;
+            TrimFinerWood();
         }
 
         return taken;

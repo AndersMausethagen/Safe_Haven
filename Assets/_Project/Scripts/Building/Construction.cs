@@ -690,11 +690,15 @@ public sealed class Construction : MonoBehaviour, ISaveable, ISharedState, IStat
 
     private float appliedHealthShare;
 
+    /// <summary>Puts its health bonuses right again after something Haven-wide changed them (the walls braced: WallBracing).</summary>
+    public void RefreshHealthBonus() => ApplyHealthShare();
+
     // Iron Bands (healthShare): more health while standing, kept as a share as it changes (Damageable keeps health's share of the most).
     // Changed only when the share does: taking it off and putting it back on every Refresh moved health each time.
     private void ApplyHealthShare()
     {
-        float share = Sum(bonus => bonus.healthShare);
+        // Hardwood bracing (WallBracing): the Haven's wooden walls, every piece, once it is bought.
+        float share = Sum(bonus => bonus.healthShare) + (IsStanding ? WallBracing.ShareFor(Definition, GameSession.Here) : 0f);
         if (Mathf.Approximately(share, appliedHealthShare) || health == null || !TryGetComponent(out Combatant fighter) || fighter.Stats == null)
         {
             return;

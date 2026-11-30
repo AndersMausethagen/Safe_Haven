@@ -213,7 +213,12 @@ public static class CraftedWork
     /// <summary>The same; each piece of gear passes through <paramref name="finish"/> before it is given (a worker's finer piece:
     /// StationQueue.Lifts).</summary>
     public static int GiveTo(ItemInventory bag, ItemDefinition item, int amount, StatSheet maker, float stationChance, System.Action stationHelped,
-        System.Func<ItemStack, ItemStack> finish)
+        System.Func<ItemStack, ItemStack> finish) => GiveTo(bag, item, amount, maker, stationChance, stationHelped, finish, null);
+
+    /// <summary>The same; <paramref name="pieceChance"/> is asked once for each piece of gear, just before it is made, for what that piece
+    /// adds to the station's chance (a finer-wood piece's: StationQueue.TakeFinerWood).</summary>
+    public static int GiveTo(ItemInventory bag, ItemDefinition item, int amount, StatSheet maker, float stationChance, System.Action stationHelped,
+        System.Func<ItemStack, ItemStack> finish, System.Func<float> pieceChance)
     {
         if (bag == null || item == null || amount <= 0)
         {
@@ -240,7 +245,8 @@ public static class CraftedWork
         int given = 0;
         for (int i = 0; i < amount; i++)
         {
-            ItemStack own = Make(item, maker, stationChance, stationHelped);
+            float added = pieceChance != null ? Mathf.Max(0f, pieceChance()) : 0f;
+            ItemStack own = Make(item, maker, stationChance + added, stationHelped);
             ItemStack piece = finish != null ? finish(own) : own;
             if (bag.GiveMade(piece, ArrivalCause.Crafted) <= 0)
             {

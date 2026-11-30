@@ -25,10 +25,20 @@ MonoBehaviour:
   wardAnchor: {fileID: 4280112419239228597, guid: cfa42f6502841384193c1fbec202cdaa, type: 3}
   wardHealthPerLevel: 0.15
   chaseLimit: 18
+  mostAtTheWard: 3
   longestDefense: 300
   repairShare: 0.3
   strainRaids: 2
   strainRadius: 4
+  bracedWalls:
+  - {fileID: 11400000, guid: c79543eccb64e534e836b5b64511ab72, type: 2}
+  - {fileID: 11400000, guid: 925eb9cfb3ff943449115c61f01d829e, type: 2}
+  - {fileID: 11400000, guid: ff55a691ace941145828df123ed51a24, type: 2}
+  - {fileID: 11400000, guid: 634bf417690d9e4469b2dacdef6a9f25, type: 2}
+  bracingCost:
+  - item: {fileID: 11400000, guid: 183fddc5567e8b8479fcb1618e73496c, type: 2}
+    amount: 40
+  bracedHealthShare: 0.5
   enemyCountScale: 1.6
   enemiesPerDefender: 0.12
   mostPerWave: 24

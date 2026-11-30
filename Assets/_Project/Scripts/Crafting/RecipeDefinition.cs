@@ -60,6 +60,15 @@ public sealed class RecipeDefinition : ScriptableObject
              "and workers make this one instead.")]
     [SerializeField] private RecipeDefinition replaces;
 
+    [Header("Finer make")]
+    [Tooltip("How much more often gear from this recipe comes out Fine, added to the maker's and the station's chance: a finer-wood make " +
+             "(Docs/WoodEconomy_2026-11-30.md) stands beside the plain recipe, the same piece with Hardwood or Elderwood for its planks. " +
+             "0 for a plain recipe.")]
+    [SerializeField, Range(0f, 0.5f)] private float fineChance;
+
+    /// <summary>How much more often its gear comes out Fine (a finer-wood make); 0 for a plain recipe.</summary>
+    public float FineChance => output != null && output.HasDurability ? Mathf.Max(0f, fineChance) : 0f;
+
     public string Id => string.IsNullOrWhiteSpace(id) ? name : id;
     /// <summary>The module its station must have fitted, or null.</summary>
     public BuildingModuleDefinition NeedsModule => needsModule;
@@ -159,6 +168,7 @@ public sealed class RecipeDefinition : ScriptableObject
         copy.requiredSkillLevel = plain.requiredSkillLevel;
         copy.sortOrder = plain.sortOrder;
         copy.needsModule = module;
+        copy.fineChance = plain.fineChance;
         copy.replaces = plain;
         copy.IsThriftierCopy = true;
     }

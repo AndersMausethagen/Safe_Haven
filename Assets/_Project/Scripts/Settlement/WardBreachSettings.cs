@@ -45,6 +45,19 @@ public sealed class WardBreachSettings : GameSettings<WardBreachSettings>
     [Tooltip("Metres the ward draws in while strained.")]
     [SerializeField, Min(0f)] private float strainRadius = 4f;
 
+    [Header("Hardwood bracing (Docs/WoodEconomy_2026-11-30.md)")]
+    [Tooltip("The wooden walls and gates Hardwood braces: bought once at the portal, every piece of them, standing now or built later, " +
+             "has Braced Health Share more health. No piece to upgrade one by one.")]
+    [SerializeField] private List<BuildingDefinition> bracedWalls = new List<BuildingDefinition>();
+    [Tooltip("What bracing the wooden walls costs, once for the whole Haven.")]
+    [SerializeField] private List<ItemAmount> bracingCost = new List<ItemAmount>();
+    [Tooltip("How much more health a braced piece has (0.5 = +50%), on top of its own upgrades and modules.")]
+    [SerializeField, Range(0f, 2f)] private float bracedHealthShare = 0.5f;
+
+    public IReadOnlyList<BuildingDefinition> BracedWalls => bracedWalls;
+    public IReadOnlyList<ItemAmount> BracingCost => bracingCost;
+    public float BracedHealthShare => bracedHealthShare;
+
     [Header("Numbers and mood (the user, 2026-11-22: breaches felt underwhelming)")]
     [Tooltip("Each wave fields its roster times this (the roster comes round again to fill it).")]
     [SerializeField, Min(0.5f)] private float enemyCountScale = 1.6f;

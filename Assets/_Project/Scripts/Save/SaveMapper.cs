@@ -446,6 +446,7 @@ public static class SaveMapper
         }
 
         into.ringHeld = settlement.RingHeld;
+        into.wallsBraced = settlement.WallsBraced;
         if (settlement.Foray != null)
         {
             ForayRecord foray = settlement.Foray;
@@ -488,6 +489,7 @@ public static class SaveMapper
                 workerCrafts = queue.WorkerCrafts,
                 water = queue.Water,
                 lifts = new List<string>(queue.Lifts),
+                finerWood = new List<string>(queue.FinerWood),
                 priority = (int)queue.Rules.Priority,
                 rules = queue.Rules.Pack(),
             };
@@ -702,6 +704,7 @@ public static class SaveMapper
         }
 
         settlement.RestoreRing(saved.ringHeld);
+        settlement.RestoreWallsBraced(saved.wallsBraced);
         // After the residents (above): who is on it is marked away.
         if (saved.foray != null && !string.IsNullOrEmpty(saved.foray.destination) && saved.foray.members != null && saved.foray.members.Count > 0)
         {
@@ -808,6 +811,7 @@ public static class SaveMapper
             queue.Restore(jobs, entry.progress, output, entry.outputAmount, more);
             queue.WorkerCrafts = Math.Max(0, entry.workerCrafts);
             queue.Lifts.AddRange(entry.lifts ?? new List<string>());
+            queue.FinerWood.AddRange(entry.finerWood ?? new List<string>());
             queue.Rules.Unpack(entry.priority, entry.rules);
             // Saved before fields needed water: they start watered, so nothing grows slower for the update.
             queue.Water = entry.water < 0f ? (queue.Type == CraftingStationType.Farm ? FarmSettings.Current.WateredSeconds : 0f) : entry.water;

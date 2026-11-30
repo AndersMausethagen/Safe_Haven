@@ -172,6 +172,8 @@ public sealed class SettlementSaveData
     public List<OutpostSaveData> outposts = new List<OutpostSaveData>();
     /// <summary>Every land has been Secure at once (the ring held). Missing in older saves: not yet.</summary>
     public bool ringHeld;
+    /// <summary>The wooden walls are braced with Hardwood (SettlementState.WallsBraced). Missing in older saves: not yet.</summary>
+    public bool wallsBraced;
     /// <summary>The foray under way (Forays), or none (an empty destination, also in older saves).</summary>
     public ForaySaveData foray;
     public int purificationQueued;
@@ -214,6 +216,8 @@ public sealed class StationSaveData
     public int workerCrafts;
     /// <summary>Finer pieces the worker made, waiting to be collected ("quality|maker"). Missing in older saves: none.</summary>
     public List<string> lifts = new List<string>();
+    /// <summary>Finer-wood pieces waiting in the output ("item id|chance": StationQueue.FinerWood). Missing in older saves: none.</summary>
+    public List<string> finerWood = new List<string>();
     /// <summary>What waits in the output slots after the first (a Storage Loft's). Missing in older saves: none.</summary>
     public List<StationOutputSaveData> moreOutput = new List<StationOutputSaveData>();
     /// <summary>What its worker has fetched from the chests for their orders (StationQueue.Supplies). Missing in older saves: none.</summary>

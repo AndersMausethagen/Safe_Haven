@@ -334,8 +334,9 @@ public sealed class PlayerCrafting : MonoBehaviour
         MaterialPool pool = Pool;
         if (recipe.Output != null)
         {
-            // Made by hand: quality, condition and any extra come from the player's crafting skill, which it trains.
-            CraftedWork.GiveTo(items, recipe.Output, recipe.OutputAmount, TryGetComponent(out Combatant self) ? self.Stats : null);
+            // Made by hand: quality, condition and any extra come from the player's crafting skill, which it trains (and a finer
+            // wood's chance, a finer make's).
+            CraftedWork.GiveTo(items, recipe.Output, recipe.OutputAmount, TryGetComponent(out Combatant self) ? self.Stats : null, recipe.FineChance);
             ExperienceTracker.PractiseCraft(recipe);
         }
         else

@@ -192,11 +192,62 @@ public static class StationCrafting
             return HavenDecisions.Outcome.Refused("Someone took it first.");
         }
 
-        Object output = queue.Output;
-        int taken = queue.TakeOutput(Mathf.Min(wanted, queue.OutputAmount));
-        string gives = output is ItemDefinition item ? HavenDecisions.Paid(null, new[] { new ItemAmount(item, taken) })
-            : output is ResourceDefinition resource ? HavenDecisions.Paid(new[] { new ResourceAmount(resource, taken) }, null) : "";
+        string gives = HandOver(queue, wanted, out int taken);
         return taken > 0 ? HavenDecisions.Outcome.Made(null, gives) : HavenDecisions.Outcome.Refused("Someone took it first.");
+    }
+
+    // ";w:item id:chance in thousandths" for each finer-wood piece among the first <paramref name="count"/> handed over, taken from the queue.
+    // HavenDecisions.ReadPaid passes these parts by (a refused or returned handover gives back only the pieces).
+    private static string FinerWoodGiven(StationQueue queue, ItemDefinition item, int count)
+    {
+        var parts = new System.Text.StringBuilder();
+        for (int i = 0; i < count; i++)
+        {
+            float chance = queue.TakeFinerWood(item);
+            if (chance > 0f)
+            {
+                parts.Append(";w:").Append(item.Id).Append(':')
+                    .Append(Mathf.RoundToInt(chance * 1000f).ToString(System.Globalization.CultureInfo.InvariantCulture));
+            }
+        }
+
+        return parts.ToString();
+    }
+
+    /// <summary>The finer-wood chances a handover carries for <paramref name="item"/> (FinerWoodGiven), one per finer piece. Pure, for tests.</summary>
+    public static Queue<float> FinerWoodIn(string gives, ItemDefinition item)
+    {
+        var chances = new Queue<float>();
+        foreach (string part in (gives ?? "").Split(new[] { ';' }, System.StringSplitOptions.RemoveEmptyEntries))
+        {
+            string[] bits = part.Split(':');
+            if (item != null && bits.Length == 3 && bits[0] == "w" && bits[1] == item.Id
+                && int.TryParse(bits[2], System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int thousandths) && thousandths > 0)
+            {
+                chances.Enqueue(thousandths / 1000f);
+            }
+        }
+
+        return chances;
+    }
+
+    // Each piece's chance in turn, 0 once they run out (the plain pieces handed over with them).
+    private static System.Func<float> NextOf(Queue<float> chances) => () => chances.Count > 0 ? chances.Dequeue() : 0f;
+
+    /// <summary>
+    /// The host's side of a friend's collect: up to <paramref name="wanted"/> of the first output slot's thing taken out, as the handover
+    /// string (HavenDecisions.Paid's form). The finer-wood pieces' chances go with them (StationQueue.FinerWood), taken here in the host's
+    /// queue: the friend's copy is the host's to change (Docs/BugPatterns.md, guard 9), and taken there the host's next collect had the
+    /// same chance again.
+    /// </summary>
+    public static string HandOver(StationQueue queue, int wanted, out int taken)
+    {
+        Object output = queue.Output;
+        int handed = Mathf.Min(wanted, queue.OutputAmount);
+        string finer = output is ItemDefinition made ? FinerWoodGiven(queue, made, handed) : "";
+        taken = queue.TakeOutput(handed);
+        return output is ItemDefinition item ? HavenDecisions.Paid(null, new[] { new ItemAmount(item, taken) }) + finer
+            : output is ResourceDefinition resource ? HavenDecisions.Paid(new[] { new ResourceAmount(resource, taken) }, null) : "";
     }
 
     // The host said no to this friend crafting here (the Permissions window): why, or null.
@@ -250,7 +301,7 @@ public static class StationCrafting
             {
                 StatSheet maker = user.TryGetComponent(out Combatant combatant) ? combatant.Stats : null;
                 int given = CraftedWork.GiveTo(bag, item.Item, item.Amount, maker, queue != null ? queue.FineChance : 0f, null,
-                    piece => queue != null ? ResidentTalents.Lift(queue, piece) : piece);
+                    piece => queue != null ? ResidentTalents.Lift(queue, piece) : piece, NextOf(FinerWoodIn(gives, item.Item)));
                 if (given < item.Amount)
                 {
                     ItemDelivery.Give(bag, new ItemStack(item.Item, item.Amount - given), ArrivalCause.Crafted, toStash: false, user.transform);
@@ -406,8 +457,21 @@ public static class StationCrafting
                 if (item.HasDurability)
                 {
                     StatSheet maker = user.TryGetComponent(out Combatant combatant) ? combatant.Stats : null;
-                    taken = CraftedWork.GiveTo(bag, item, taken, maker, queue.FineChance, () => ModuleCues.Fire(queue, "Fine work: the building's skill"),
-                        piece => ResidentTalents.Lift(queue, piece));
+                    // A finer-wood piece's chance (StationQueue.FinerWood) is asked just before it is made, so the cue names the wood.
+                    float wood = 0f;
+                    int asked = 0;
+                    taken = CraftedWork.GiveTo(bag, item, taken, maker, queue.FineChance,
+                        () => ModuleCues.Fire(queue, wood > 0f ? "Fine work: the finer wood" : "Fine work: the building's skill"),
+                        piece => ResidentTalents.Lift(queue, piece), () =>
+                        {
+                            asked++;
+                            return wood = queue.TakeFinerWood(item);
+                        });
+                    // A piece the bag wouldn't take stays in the slot: its chance stays with it.
+                    if (asked > taken && wood > 0f)
+                    {
+                        queue.PutBackFinerWood(item, wood);
+                    }
                     queue.TakeOutput(taken);
                 }
                 else

@@ -71,6 +71,8 @@ public interface IHavenView
     string OutpostKeeper(string region);
     /// <summary>True once every land has been Secure at once (the ring held): a safe pocket slot more from then on.</summary>
     bool RingHeld { get; }
+    /// <summary>True once the Haven's wooden walls are braced with Hardwood (WallBracing).</summary>
+    bool WallsBraced { get; }
     ResidentRecord Find(ResidentDefinition resident);
     bool HasResident(ResidentDefinition resident);
     ResidentRecord WorkerAt(CraftingStationType station);

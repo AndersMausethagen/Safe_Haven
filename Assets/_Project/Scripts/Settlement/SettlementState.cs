@@ -975,6 +975,22 @@ public sealed class SettlementState : IHavenView
 
     public void RestoreRing(bool held) => RingHeld = held;
 
+    /// <summary>True once the Haven's wooden walls are braced with Hardwood (WallBracing): every piece of them, now and later, has more
+    /// health. Bought once, kept.</summary>
+    public bool WallsBraced { get; private set; }
+
+    public void BraceWalls()
+    {
+        if (!WallsBraced)
+        {
+            Borrowed();
+            WallsBraced = true;
+            Changed?.Invoke();
+        }
+    }
+
+    public void RestoreWallsBraced(bool braced) => WallsBraced = braced;
+
     [NotSaved("the plans standing at home, noted again by BuildPlans every few seconds there")]
     private readonly List<BuildingDefinition> plans = new List<BuildingDefinition>();
 

@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Elderwood
   output: {fileID: 11400000, guid: 50d6dfa982b3a264980eaec31b4aae11, type: 2}
   outputResource: {fileID: 0}
-  outputAmount: 1
+  outputAmount: 2
   resourceCost: []
   itemCost:
   - item: {fileID: 11400000, guid: 50d6dfa982b3a264980eaec31b4aae11, type: 2}
@@ -24,4 +24,10 @@ MonoBehaviour:
   station: 11
   craftSeconds: 900
   knownFromStart: 0
+  minimumStationTier: 0
+  requiredSkill: {fileID: 0}
+  requiredSkillLevel: 0
   sortOrder: 130
+  needsModule: {fileID: 0}
+  replaces: {fileID: 0}
+  fineChance: 0

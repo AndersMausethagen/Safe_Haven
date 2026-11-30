@@ -120,6 +120,12 @@ public sealed class HomePortalMenu
             page.Add(oneByOne);
         }
 
+        MenuAction brace = WallBracing.BraceAction(user);
+        if (brace != null)
+        {
+            page.Add(brace);
+        }
+
         page.Add(new MenuAction("How is Safe Haven doing?", $"Rank, renown and what to do next ({GameInput.KeyLabel(GameInput.Haven)})", true, OpenHaven) { Group = "Haven" });
         return page;
     }

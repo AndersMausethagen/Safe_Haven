@@ -393,7 +393,8 @@ public sealed partial class RecipeBrowser : MonoBehaviour
             nameLabel.color = selected.Output != null ? Rarity.ColorOf(selected.Output.Rarity) : UIStyle.Current.Accent;
             float seconds = elsewhere.Contains(selected) ? selected.CraftSeconds : maker.Seconds(selected);
             infoLabel.text = (selected.IsHandcrafted ? "By hand" : $"{selected.Station.DisplayName()}  ·  {ItemTooltipView.FormatSeconds(seconds)}")
-                + FamilyTag(selected);
+                + FamilyTag(selected)
+                + (selected.FineChance > 0f ? "  ·  " + ItemTooltipView.FinerWoodWords(selected) : "");
             descriptionLabel.text = ItemTooltipView.DescribeOutput(selected);
             descriptionLabel.rectTransform.anchoredPosition = Vector2.zero;
         }

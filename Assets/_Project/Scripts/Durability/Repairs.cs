@@ -34,7 +34,8 @@ public sealed class RepairCost
 /// </summary>
 public static class Repairs
 {
-    /// <summary>The recipe that makes an item, or null.</summary>
+    /// <summary>The recipe that makes an item, or null: its plain one where a finer-wood make stands beside it (a repair and a salvage
+    /// go by plain wood).</summary>
     public static RecipeDefinition RecipeFor(ItemDefinition item, IReadOnlyList<RecipeDefinition> recipes)
     {
         if (item == null || recipes == null)
@@ -42,15 +43,24 @@ public static class Repairs
             return null;
         }
 
+        RecipeDefinition finer = null;
         foreach (RecipeDefinition recipe in recipes)
         {
             if (recipe != null && recipe.Output == item)
             {
-                return recipe;
+                if (recipe.FineChance <= 0f)
+                {
+                    return recipe;
+                }
+
+                if (finer == null)
+                {
+                    finer = recipe;
+                }
             }
         }
 
-        return null;
+        return finer;
     }
 
     /// <summary>What repairing the stack to full costs. Empty for undamaged stacks and items without a recipe.</summary>

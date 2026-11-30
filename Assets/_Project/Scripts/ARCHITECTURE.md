@@ -3783,6 +3783,16 @@ From the user's list after their 72-minute run.
   (`StationQueue.FineChance`) adds to gear quality when it is collected (`CraftedWork.Make`). `Construction.IsStaffed` covers buildings
   that aren't stations (the altar). Raids see fitted modules (`SettlementState.NoteBuildings` notes them, `UpgradeBonus` adds them).
   A building taken down puts its modules in store.
+- **Finer woods** (2026-11-30, Docs/WoodEconomy_2026-11-30.md):
+  - **Finer makes.** A recipe can carry its own Fine Chance (`RecipeDefinition.FineChance`, gear only). The finer-wood makes
+    (`*Hardwood`, `*Elderwood` recipe assets) are copies of plain recipes with Hardwood or Elderwood for the plank.
+  - **The chance travels with the piece.** Plain and finer pieces share a station's output slot, so each finer piece's chance waits
+    in `StationQueue.FinerWood` ("item id|chance", saved, trimmed to the pieces waiting in `TakeOutput`). The collector uses it piece
+    by piece through `CraftedWork.GiveTo`'s `pieceChance`. By hand it is passed straight in.
+  - **Repairs.** `Repairs.RecipeFor` prefers the plain recipe.
+  - **Hardwood bracing** (`WallBracing`) is one Haven-wide purchase at the portal (`SettlementState.WallsBraced`, saved).
+    `Construction.ApplyHealthShare` adds `WardBreachSettings.BracedHealthShare` for every piece of `BracedWalls`, standing or built
+    later. `FinerWoodTests` covers both.
 - **Upgrade tab and window** (2026-11-21, the user's UX pass: "proper art work, not just boxes of text"): `StationUpgradeTab` draws a
   building's next tier (medal, lines with pictures, cost chips held/needed, the button) and its modules (slot cards, rows with each
   module's painting, Fit) from the kit; `StationWindow` shows it as its Upgrade tab, `BuildingUpgradeWindow` (UIWindowId 23) for any
