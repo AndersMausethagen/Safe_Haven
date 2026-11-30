@@ -1153,6 +1153,8 @@ public sealed class KeeperHud : MonoBehaviour
         if (changes != keysChanges)
         {
             keysChanges = changes;
+            // New words are shown again for a while (a rebind, a pad picked up).
+            keysShownAt = Time.unscaledTime;
             keys.text = InputDevices.UsingGamepad
                 ? $"{Key(GameInput.KeeperPan)} pan   ·   {Key(GameInput.CameraLookStick)} turn and zoom   ·   {Key(GameInput.KeeperSelect)} pick   ·   " +
                   $"{Pair(GameInput.KeeperCommand)} orders   ·   {Pair(GameInput.KeeperPerson)} people   ·   {Pair(GameInput.KeeperAlert)} alerts   ·   " +
@@ -1162,11 +1164,13 @@ public sealed class KeeperHud : MonoBehaviour
         }
 
         // The key line a reminder as the view opens, then gone (the review of 2026-11-30: the world is the main thing).
-        float shownFor = Time.unscaledTime - openedAt;
-        keys.alpha = Mathf.Clamp01(1f - (shownFor - KeysSeconds) / 1.5f);
+        // On a pad the line stays: it is the only place its orders, people and alerts buttons are named.
+        float shownFor = Time.unscaledTime - Mathf.Max(openedAt, keysShownAt);
+        keys.alpha = InputDevices.UsingGamepad ? 1f : Mathf.Clamp01(1f - (shownFor - KeysSeconds) / 1.5f);
     }
 
     private const float KeysSeconds = 10f;
+    private float keysShownAt = -100f;
 
     // Both ends of a pad axis (the d-pad's left and right, the bumpers), as their glyphs.
     private static string Pair(UnityEngine.InputSystem.InputAction action)

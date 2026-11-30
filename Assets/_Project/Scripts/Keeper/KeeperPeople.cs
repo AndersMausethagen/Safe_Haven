@@ -102,7 +102,8 @@ public sealed class KeeperPeople
     private Card Make(int index)
     {
         UIStyle style = UIStyle.Current;
-        bool tall = cardHeight >= 54f;
+        // Tall enough for the work line and the rank bar under it (the bar overlapped the line below 60).
+        bool tall = cardHeight >= 60f;
         float portrait = cardHeight - 10f;
         var card = new Card();
         card.Rect = HearthKit.Card(root, "Person", 0f, index * (cardHeight + Gap), Width, cardHeight, 0.35f, style.Panel);
@@ -155,7 +156,7 @@ public sealed class KeeperPeople
         card.Work.fontSizeMax = 14f;
         card.Work.gameObject.SetActive(tall);
         // How far they are toward their next rank at their work (the UI review of 2026-11-30: a work bar, amber on dark).
-        card.Bar = CodeUI.At("Rank Bar", card.Rect, textX, cardHeight - 9f, textWidth, 4f);
+        card.Bar = CodeUI.At("Rank Bar", card.Rect, textX, cardHeight - 8f, textWidth, 4f);
         card.Bar.gameObject.AddComponent<Image>().color = BarBack;
         card.Bar.GetComponent<Image>().raycastTarget = false;
         card.BarFill = CodeUI.At("Fill", card.Bar, 0f, 0f, textWidth, 4f);
@@ -288,12 +289,14 @@ public sealed class KeeperPeople
         string meal = ResidentMeals.Describe(card.Record);
         string spirits = KeeperReadouts.SpiritsWhy(card.Record);
         string inspired = Inspirations.NameOf(card.Record.Inspiration);
+        // A job with no skill of its own (the Leader with none practised yet) has no bar and no words for it.
+        ProficiencyDefinition jobSkill = card.Record.Job != null ? ResidentTalents.JobSkill(card.Record) : null;
         string words = char.ToUpperInvariant(doing[0]) + doing.Substring(1) + "." + (wish != null ? $" Wishes for a home with: {wish}." : "")
             + (spirits.Length > 0 ? $" Spirits {spirits}." : "")
             + (inspired.Length > 0 ? $" Inspired: {char.ToLowerInvariant(inspired[0])}{inspired.Substring(1)}." : "")
             + (meal.Length > 0 ? " " + meal : "")
-            + (card.Record.Job != null
-                ? $" {Mathf.FloorToInt(ResidentTalents.LevelShare(card.Record, ResidentTalents.JobSkill(card.Record)) * 100f)}% of the way to their next level at their work (the bar)."
+            + (jobSkill != null
+                ? $" {Mathf.FloorToInt(ResidentTalents.LevelShare(card.Record, jobSkill) * 100f)}% of the way to their next level at their work (the bar)."
                 : "")
             + (life != null ? " Click to follow; click them in the Haven for their page." : "");
         tip.Show(card.Record.Resident.DisplayName, words, card.Rect, beside: -1);

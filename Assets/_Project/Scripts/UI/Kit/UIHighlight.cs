@@ -24,6 +24,9 @@ public sealed class UIHighlight : MonoBehaviour, IPointerEnterHandler, IPointerE
     // Painted pieces a control may wear (KeeperArt): a control wearing one is lit in its shape however the two were put on.
     private static readonly System.Collections.Generic.HashSet<Sprite> Shapes = new System.Collections.Generic.HashSet<Sprite>();
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetForNewPlaySession() => Shapes.Clear();
+
     /// <summary>Marks <paramref name="painting"/> as a painted piece: a control wearing it is lit in its shape (the user, 2026-11-30:
     /// "the yellow highlight is just a big square. The highlight should follow the frame more").</summary>
     public static void RegisterShape(Sprite painting)

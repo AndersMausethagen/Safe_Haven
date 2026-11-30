@@ -169,7 +169,9 @@ public sealed class KeeperCommandBar
 
         if (focused >= 0 && focused < slots.Count && slots[focused].Group != shownGroup)
         {
+            // Its words went with it (the review: the tip stayed over a hidden button).
             focused = -1;
+            tip.Hide();
         }
 
         FitPanel();
@@ -277,21 +279,13 @@ public sealed class KeeperCommandBar
     public void Refresh(bool all = false)
     {
         UIStyle style = UIStyle.Current;
-        // A tool started by its key in another tab (a ring being drawn, the horn): its tab comes up with it.
-        foreach (Slot slot in slots)
-        {
-            if (slot.Group != shownGroup && !slot.Lit && slot.Command.Shown() && slot.Command.Why() == null && slot.Command.Lit())
-            {
-                slot.Lit = true;
-                ShowGroup(slot.Group);
-                return;
-            }
-        }
-
+        // A tool started by its key in another tab (a ring being drawn, the horn): its tab comes up with it, after this pass.
+        int bringUp = -1;
         foreach (Slot slot in slots)
         {
             Command command = slot.Command;
-            bool shown = command.Shown() && slot.Group == shownGroup;
+            bool listed = command.Shown();
+            bool shown = listed && slot.Group == shownGroup;
             if (slot.Rect.gameObject.activeSelf != shown)
             {
                 slot.Rect.gameObject.SetActive(shown);
@@ -299,6 +293,10 @@ public sealed class KeeperCommandBar
 
             string why = command.Why();
             bool lit = why == null && command.Lit();
+            if (listed && slot.Group != shownGroup && lit && !slot.Lit && bringUp < 0)
+            {
+                bringUp = slot.Group;
+            }
             int count = command.Count();
             if (!all && why == slot.Why && lit == slot.Lit && count == slot.Count)
             {
@@ -328,6 +326,11 @@ public sealed class KeeperCommandBar
             {
                 ShowTip(slot);
             }
+        }
+
+        if (bringUp >= 0)
+        {
+            ShowGroup(bringUp);
         }
     }
 

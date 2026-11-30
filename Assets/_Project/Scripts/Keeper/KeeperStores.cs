@@ -218,7 +218,8 @@ public sealed class KeeperStores
         string folk = beds > 0 ? $"{living} / {beds}" : living.ToString();
         if (folk != shownPeople)
         {
-            moved |= shownPeople.Length != folk.Length;
+            // The first count always laid out (the placeholder "-" is one character, like a one-digit count).
+            moved |= shownPeople == "-" || shownPeople.Length != folk.Length;
             shownPeople = folk;
             peopleLabel.text = folk;
         }

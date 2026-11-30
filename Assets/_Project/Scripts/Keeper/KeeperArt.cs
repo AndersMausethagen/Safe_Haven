@@ -102,7 +102,8 @@ public static class KeeperArt
     public static float BorderScale(Piece piece) => piece switch
     {
         Piece.Frame => 3.4f,
-        Piece.Row => 4.5f,
+        // Thin enough for a 40 px row: two borders of 112 / 6 = 19 px leave its middle (corners squashed below that).
+        Piece.Row => 6f,
         Piece.Button => 5f,
         Piece.Tab => 2.8f,
         Piece.TabOn => 2.8f,
