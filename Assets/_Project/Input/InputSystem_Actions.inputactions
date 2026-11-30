@@ -1680,6 +1680,16 @@
                     "interactions": "",
                     "initialStateCheck": false,
                     "priority": 0
+                },
+                {
+                    "name": "Queue",
+                    "type": "Button",
+                    "id": "6c1e0b7a-4d2f-4a8e-9f3b-2b7d5e8c1a40",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
                 }
             ],
             "bindings": [
@@ -2109,6 +2119,17 @@
                     "processors": "",
                     "groups": "Keyboard&Mouse",
                     "action": "TakeDown",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "8e2a4c6d-1f3b-4d5e-a7c9-0b1d3f5a7c92",
+                    "path": "<Keyboard>/shift",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "Queue",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }

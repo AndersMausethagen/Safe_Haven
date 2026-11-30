@@ -129,6 +129,8 @@ public static class ContentAudit
         "BuildingDefinition.gateVersion",
         // The buildings a module fits (BuildingModules): it needs one standing, and teaches none.
         "BuildingModuleDefinition.buildings",
+        // A boss's trophy as a building (BossTrophy): while one stands the plain trophy steps aside; taught by its quest and plans.
+        "BossDefinition.trophyBuilding",
         // What standing near a home makes it better (HomeLifeSettings › Features).
         "HomeLifeSettings.features[].near[]",
         // Once it stands the Haven's people eat from the chests (ResidentMeals): needs it standing, teaches nothing.

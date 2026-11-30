@@ -64,6 +64,14 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
     private KeeperRings postLines;
     private KeeperRings laneLines;
     private readonly System.Collections.Generic.List<Vector3[]> laneRoads = new System.Collections.Generic.List<Vector3[]>();
+    // Each person's orders as a line over the ground: from them to the order under way and on through those waiting (ResidentLife.OrderPath).
+    private KeeperRings orderLines;
+    private readonly System.Collections.Generic.List<Vector3[]> orderRoads = new System.Collections.Generic.List<Vector3[]>();
+    private readonly System.Collections.Generic.List<Vector3> orderPath = new System.Collections.Generic.List<Vector3>();
+    private readonly System.Collections.Generic.List<Vector3> orderPoints = new System.Collections.Generic.List<Vector3>();
+    private float ordersDrawnAt;
+    private const float OrderLineStep = 1.5f;
+    private const int OrderLineMostPoints = 240;
     // Marking single trees and rocks (Mark), and an order for the person picked (Order): the next click says what.
     private const float MarkReach = 3f;
     /// <summary>Marks of a kind standing at once.</summary>
@@ -204,6 +212,7 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
             laneLines.Hide();
         }
 
+        orderLines?.Hide();
         picker.Clear();
         following = null;
         dragging = false;
@@ -494,6 +503,12 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
             return;
         }
 
+        // Queuing orders lasts while Shift is held.
+        if (orderPlacing && orderKeptByQueue && (GameInput.KeeperQueue == null || !GameInput.KeeperQueue.IsPressed()))
+        {
+            StopPlacing();
+        }
+
         if ((markPlacing || orderPlacing) && !overUI)
         {
             if (GameInput.KeeperSelect != null && GameInput.KeeperSelect.WasPressedThisFrame())
@@ -613,6 +628,7 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         markPlacing = false;
         orderPlacing = false;
         orderFor = null;
+        orderKeptByQueue = false;
     }
 
     /// <summary>A ring's button or key: begins drawing one, or stops when one is already being drawn.</summary>
@@ -859,7 +875,8 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         GameMessages.Post(InputDevices.UsingGamepad
             ? $"Send {name}: {GameInput.KeyLabel(GameInput.KeeperSelect)} on a tree or rock (they take it), a scaffold (they raise it) or a workplace " +
               $"(they take its work). {GameInput.KeyLabel(GameInput.Back)} stops."
-            : $"Send {name}: click a tree or rock (they take it), a scaffold (they raise it) or a workplace (they take its work). Right-click stops.");
+            : $"Send {name}: click a tree or rock (they take it), a scaffold (they raise it) or a workplace (they take its work). " +
+              $"Hold {GameInput.KeyLabel(GameInput.KeeperQueue)} to give several, one after another. Right-click stops.");
     }
 
     private void GiveOrder(Component target)
@@ -871,7 +888,26 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
             return;
         }
 
+        // Held Shift (Keeper/Queue): the order waits behind theirs, and the next click gives another (the user, 2026-11-30); a click
+        // that gives nothing doesn't end it either.
+        bool queued = GameInput.KeeperQueue != null && GameInput.KeeperQueue.IsPressed();
+        GiveOrder(target, person, life, queued);
+        if (queued)
+        {
+            KeepOrdering(person);
+        }
+    }
+
+    private void GiveOrder(Component target, ResidentNpc person, ResidentLife life, bool queued)
+    {
         string name = person.Resident.DisplayName;
+        bool waits = queued && life.HasOrder;
+        if (waits && life.OrdersWaiting >= ResidentLife.MostOrders)
+        {
+            GameMessages.Post($"{name} has {ResidentLife.MostOrders} orders waiting already.", MessageKind.Warning);
+            return;
+        }
+
         if (target is BuildingObject building && building.Definition != null)
         {
             string place = building.Definition.DisplayName;
@@ -883,9 +919,10 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
                     return;
                 }
 
-                life.OrderToBuild(site);
+                life.OrderToBuild(site, queued);
                 Raise(Settings.OrderedEvent);
-                GameMessages.Post($"{name} goes to raise the {place}.", MessageKind.Info);
+                GameMessages.Post(waits ? $"{name} raises the {place} after that ({life.OrdersWaiting} waiting)." : $"{name} goes to raise the {place}.",
+                    MessageKind.Info);
                 return;
             }
 
@@ -933,10 +970,23 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
             return;
         }
 
-        life.OrderToTake(mark);
+        life.OrderToTake(mark, queued);
         Raise(Settings.OrderedEvent);
         string what = mark.Kind == RingKind.Quarry ? "rock" : "tree";
-        GameMessages.Post(mark.IsMark ? $"{name} goes to take the {what}." : $"{name} goes to take a {what} from the ring it stands in.", MessageKind.Info);
+        GameMessages.Post(waits
+            ? (mark.IsMark ? $"{name} takes the {what} after that" : $"{name} takes a {what} from that ring after that") + $" ({life.OrdersWaiting} waiting)."
+            : mark.IsMark ? $"{name} goes to take the {what}." : $"{name} goes to take a {what} from the ring it stands in.", MessageKind.Info);
+    }
+
+    // Shift held: still giving orders to the same person, the next click another one, until Shift is let go (Update): a plain click
+    // after queuing would otherwise start their orders afresh and lose the queue (the review of 2026-11-30).
+    private bool orderKeptByQueue;
+
+    private void KeepOrdering(ResidentNpc person)
+    {
+        orderPlacing = true;
+        orderFor = person;
+        orderKeptByQueue = true;
     }
 
     // ----- Buildings: moved or taken down from above (BuildPlacer) -----
@@ -1212,6 +1262,49 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         }
 
         laneLines.ShowRoads(laneRoads);
+
+        // Five times a second is enough for people on foot; a whole Haven of orders costs nothing between.
+        orderLines ??= new KeeperRings(transform, UIStyle.Current.Info, "Keeper's View Orders");
+        if (Time.unscaledTime >= ordersDrawnAt)
+        {
+            ordersDrawnAt = Time.unscaledTime + 0.2f;
+            OrderRoads();
+            orderLines.ShowRoads(orderRoads);
+        }
+    }
+
+    // The orders' lines, cut into short steps so each one follows the ground (KeeperRings lays every point on it).
+    private void OrderRoads()
+    {
+        orderRoads.Clear();
+        foreach (ResidentLife life in ResidentLife.All)
+        {
+            if (life == null)
+            {
+                continue;
+            }
+
+            life.OrderPath(orderPath);
+            if (orderPath.Count < 2)
+            {
+                continue;
+            }
+
+            orderPoints.Clear();
+            orderPoints.Add(orderPath[0]);
+            for (int i = 1; i < orderPath.Count && orderPoints.Count < OrderLineMostPoints; i++)
+            {
+                Vector3 from = orderPath[i - 1];
+                Vector3 to = orderPath[i];
+                int steps = Mathf.Clamp(Mathf.CeilToInt(Vector3.Distance(from, to) / OrderLineStep), 1, OrderLineMostPoints);
+                for (int s = 1; s <= steps && orderPoints.Count < OrderLineMostPoints; s++)
+                {
+                    orderPoints.Add(Vector3.Lerp(from, to, s / (float)steps));
+                }
+            }
+
+            orderRoads.Add(orderPoints.ToArray());
+        }
     }
 
     // ----- Guard posts (GuardPosts) -----

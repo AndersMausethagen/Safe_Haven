@@ -204,6 +204,7 @@ public sealed class BuildMenuWindow : MonoBehaviour
     {
         if (!open)
         {
+            HideTip();
             return;
         }
 
@@ -273,6 +274,7 @@ public sealed class BuildMenuWindow : MonoBehaviour
 
     private void ShowTab(BuildCategory category)
     {
+        HideTip();
         shown = category;
         lastTab = category;
         foreach (Transform child in grid)
@@ -336,7 +338,18 @@ public sealed class BuildMenuWindow : MonoBehaviour
         card.Rim = HearthKit.Rim((RectTransform)go.transform, 0.25f, 1.3f);
         var focus = go.AddComponent<BuildMenuCard>();
         focus.Index = index;
-        focus.Focused += c => Select(c.Index);
+        focus.Focused += c =>
+        {
+            Select(c.Index);
+            ShowTip(c.Index);
+        };
+        focus.Left += c =>
+        {
+            if (tipFor == c.Index)
+            {
+                HideTip();
+            }
+        };
 
         if (card.Building != null && card.Building.Icon != null)
         {
@@ -827,10 +840,106 @@ public sealed class BuildMenuWindow : MonoBehaviour
         Hairline(panel, DetailLeft - 20f, GridTop + 4f, 1f, Height - GridTop - 24f, style);
         BuildDetails(style);
         hint = Label("Hint", panel, Margin, GridTop + GridHeight + 18f, GridWidth, 24f, 15f, style.Muted);
+        BuildTooltip(content, style);
 
         window = root.gameObject.AddComponent<UIWindow>();
         window.Configure(UIWindowId.Build, content.gameObject);
         window.OpenChanged += OnOpenChanged;
+    }
+
+    // ----- What a building does, on hover (BuildingFacts; the user, 2026-11-30) -----
+
+    private ItemTooltipView tooltip;
+    private RectTransform tipPanel;
+    private RectTransform tipArea;
+    private int tipFor = -1;
+
+    // The game's tooltip, over the whole screen rather than the panel, so it can stand above the cards.
+    private void BuildTooltip(RectTransform content, UIStyle style)
+    {
+        var holder = new GameObject("Tooltip Holder", typeof(RectTransform));
+        holder.SetActive(false);
+        holder.transform.SetParent(content, false);
+        tipArea = content;
+        tipPanel = Box("Tooltip", content, new Vector2(0.5f, 0.5f), new Vector2(400f, 100f), Vector2.zero);
+        tipPanel.pivot = new Vector2(0f, 0f);
+        tipPanel.gameObject.AddComponent<Image>().raycastTarget = false;
+        tipPanel.gameObject.AddComponent<UIRole>().Set(UIRole.Kind.Window);
+        var layout = tipPanel.gameObject.AddComponent<VerticalLayoutGroup>();
+        layout.padding = new RectOffset(14, 14, 10, 12);
+        layout.spacing = 4f;
+        layout.childControlWidth = true;
+        layout.childControlHeight = true;
+        layout.childForceExpandWidth = true;
+        layout.childForceExpandHeight = false;
+        tipPanel.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        TMP_Text title = Paragraph("Title", tipPanel, 0f, 0f, 372f, 28f, 19f, style.Text);
+        TMP_Text body = Paragraph("Body", tipPanel, 0f, 0f, 372f, 28f, 16f, style.Text);
+        tooltip = holder.AddComponent<ItemTooltipView>();
+        tooltip.Configure(tipPanel, title, body);
+        holder.SetActive(true);
+    }
+
+    /// <summary>The words the hover shows for <paramref name="building"/>: its kind, then a line for each thing it does, then its
+    /// description in small type. Public for the tests.</summary>
+    public static string TipBody(BuildingDefinition building, UIStyle style)
+    {
+        var text = new System.Text.StringBuilder(BuildCategories.Name(BuildCategories.Of(building)));
+        foreach (string line in BuildingFacts.Of(building, ContentDatabase.Current, YardSettings.Current != null ? YardSettings.Current.Roles : null))
+        {
+            text.Append($"\n<color={style.AccentHex}>•</color> {line}");
+        }
+
+        if (!string.IsNullOrWhiteSpace(building.Description))
+        {
+            text.Append($"\n\n<size=90%><color=#{ColorUtility.ToHtmlStringRGB(style.Muted)}>{building.Description}</color></size>");
+        }
+
+        return text.ToString();
+    }
+
+    private void ShowTip(int index)
+    {
+        Card card = index >= 0 && index < cards.Count ? cards[index] : null;
+        if (tooltip == null || card == null)
+        {
+            HideTip();
+            return;
+        }
+
+        UIStyle style = UIStyle.Current;
+        tipFor = index;
+        if (card.Building != null)
+        {
+            string locked = card.Locked != null ? $"\n\n<color={style.WarningHex}>{card.Locked}</color>" : "";
+            tooltip.Show(card.Building.DisplayName, style.Text, TipBody(card.Building, style) + locked, card.Building.Icon);
+        }
+        else
+        {
+            tooltip.Show(card.Title, style.Text, card.Line);
+        }
+
+        // Above the card, its left edges lined up; kept on the screen.
+        var cardRect = (RectTransform)card.Frame.transform;
+        var corners = new Vector3[4];
+        cardRect.GetWorldCorners(corners);
+        Vector2 at = tipArea.InverseTransformPoint(corners[1]);
+        Rect area = tipArea.rect;
+        Vector2 size = tipPanel.rect.size;
+        at.y += 10f;
+        at.x = Mathf.Clamp(at.x, area.xMin + 8f, area.xMax - size.x - 8f);
+        at.y = Mathf.Min(at.y, area.yMax - size.y - 8f);
+        tipPanel.anchorMin = tipPanel.anchorMax = new Vector2(0.5f, 0.5f);
+        tipPanel.anchoredPosition = at;
+    }
+
+    private void HideTip()
+    {
+        tipFor = -1;
+        if (tooltip != null)
+        {
+            tooltip.Hide();
+        }
     }
 
     private void BuildTab(BuildCategory category, float x, UIStyle style)

@@ -15,6 +15,9 @@ MonoBehaviour:
   id: torch
   displayName: Torch
   description: A burning torch on a post. At night it lights the ground around it, holds back the grey dark and keeps night creatures at bay. It burns one Charcoal a night, taken from your bag or chests at dusk, and goes out at dawn.
+  whatItDoes:
+  - Lights the ground at night and keeps night creatures back
+  - Burns 1 Charcoal a night, from your bag or chests
   icon: {fileID: 21300000, guid: 15cbf30ce2def0c4aaf255f8cabf629b, type: 3}
   faction: 0
   combatStats: {fileID: 11400000, guid: 01155c9e2dd7c27468c1a359f747e1a1, type: 2}
@@ -30,6 +33,7 @@ MonoBehaviour:
   sortOrder: 9
   requires: []
   requiredRank: 0
+  limitByRank: 
   modelScale: 1
   modelHeight: 1
   yardDepth: 0

@@ -576,6 +576,8 @@ public sealed class KeeperHud : MonoBehaviour
 
     private static string Doing(ResidentLife life) => life.Activity switch
     {
+        ResidentActivity.Work when life.OrderWords != null => life.OrderWords,
+        ResidentActivity.Work when life.IsOnMark => life.IsQuarrying ? "breaking a marked rock" : "felling a marked tree",
         ResidentActivity.Work => life.IsBuilding ? "building" : life.IsQuarrying ? "quarrying stone" : life.IsFelling ? "felling the ring" : life.IsTakingWorkBack ? "taking work to the chests" : life.IsFetchingWater ? "fetching water" : life.IsHauling ? "fetching for work" : "at work",
         ResidentActivity.Meal => "eating",
         ResidentActivity.Fire => life.IsInScene ? "with a friend" : "by the fire",

@@ -15,6 +15,8 @@ MonoBehaviour:
   id: palisade
   displayName: Palisade
   description: A wall of sharpened stakes. Wolves have to go around it.
+  whatItDoes:
+  - Wolves have to go round it
   icon: {fileID: 21300000, guid: cbfec6b0bf4a26c40ab1d86d751b5707, type: 3}
   faction: 0
   combatStats: {fileID: 11400000, guid: c9ef6cd2931828343a69b467884b7f65, type: 2}
@@ -30,6 +32,7 @@ MonoBehaviour:
   - building: {fileID: 11400000, guid: 1fe15b30940bf7049a4e4966e9954e1b, type: 2}
     tier: 1
   requiredRank: 0
+  limitByRank: 
   modelScale: 1
   modelHeight: 1
   yardDepth: 0

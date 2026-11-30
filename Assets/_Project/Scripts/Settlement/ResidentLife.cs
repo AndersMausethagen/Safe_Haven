@@ -438,6 +438,13 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
 
     private void Decide(bool atOnce, bool again = false)
     {
+        // Saved orders found again; one gone meanwhile (its mark taken by another, its scaffold taken down) gives way to the next.
+        RestoreOrders();
+        if (!HasOrder && ((object)ordered != null || (object)orderedBuild != null || orders.Count > 0))
+        {
+            NextOrder();
+        }
+
         SettlementSettings settings = SettlementSettings.Current;
         bool hasWorkplace = npc.TryGetWorkplace(out Vector3 workSpot, out Quaternion workFacing);
         float hour = clock != null ? clock.Hour : 12f;
@@ -831,6 +838,9 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
 
     // Everyone living their day here, to share out the scaffolds; and by who they are (Of, asked by every station each look).
     private static readonly List<ResidentLife> Living = new List<ResidentLife>();
+
+    /// <summary>Everyone living in the scene now (the Keeper's view draws their orders).</summary>
+    public static IReadOnlyList<ResidentLife> All => Living;
     private static readonly Dictionary<ResidentDefinition, ResidentLife> ByWho = new Dictionary<ResidentDefinition, ResidentLife>();
 
     /// <summary>How many times someone stuck was put where they were going, this session (probes: few is good).</summary>
@@ -1689,8 +1699,9 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
     // Never in a friend's Haven (theirs work it).
     private RingOrder RingToWork()
     {
-        // An order to take a marked tree or rock (the Keeper's view): theirs whatever their trade, before their bench, until it is taken.
-        if (ordered != null)
+        // An order to take a marked tree or rock (the Keeper's view): theirs whatever their trade, before their bench, until it is taken;
+        // then the next order waiting.
+        while (ordered != null)
         {
             if (!HavenVisit.IsVisiting && Contains(GameSession.Here.Rings, ordered)
                 && ((fellingRing == ordered && (logsToChest || ringAt.IsSet)) || RingWork.NextTarget(ordered, out _)))
@@ -1698,7 +1709,13 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
                 return ordered;
             }
 
-            ordered = null;
+            NextOrder();
+        }
+
+        // A scaffold is the order now: ScaffoldToBuild takes them to it at the next think.
+        if (orderedBuild != null && NeedsHands(orderedBuild))
+        {
+            return null;
         }
 
         if (HavenVisit.IsVisiting || !RingWork.KindFor(npc.Record, WorkerSettings.Current, out RingKind kind))
@@ -1712,12 +1729,26 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
             return fellingRing;
         }
 
+        // A tree or rock the Keeper marked comes before their bench and their rings (picked by hand: the user, 2026-11-30). One under
+        // way in a ring is finished first; GoToNextTree then turns them to the mark.
+        bool midTree = fellingRing != null && ringAt.IsSet && Contains(rings, fellingRing);
+        if (midTree && fellingRing.IsMark)
+        {
+            return fellingRing;
+        }
+
+        RingOrder mark = midTree ? null : MarkWaiting(rings, kind);
+        if (mark != null)
+        {
+            return mark;
+        }
+
         if (BenchHasWork())
         {
             return null;
         }
 
-        if (fellingRing != null && ringAt.IsSet && Contains(rings, fellingRing))
+        if (midTree)
         {
             return fellingRing;
         }
@@ -1735,28 +1766,310 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
 
     // ----- Orders from the Keeper's view (the user, 2026-11-29: "give orders to NPC's directly from Keepers view") -----
 
-    // The mark they were sent to take, or the scaffold they were sent to raise; not saved (an order is for now).
+    // The mark (or ring) they were sent to take from, or the scaffold they were sent to raise: the order under way. The ones given after
+    // it with Shift wait in `orders`, in turn (the user, 2026-11-30). All of them are written to their record (ResidentRecord.Orders) as
+    // they change, so a save keeps them; read back once the scene's rings and buildings are in (RestoreOrders).
     private RingOrder ordered;
     private Construction orderedBuild;
+    private readonly List<(RingOrder take, Construction build)> orders = new List<(RingOrder, Construction)>();
+    private bool ordersRestored;
+    private float ordersRestoreUntil = -1f;
+    private bool orderTreeTaken;
+
+    /// <summary>How many orders can wait behind the one under way.</summary>
+    public const int MostOrders = 8;
 
     /// <summary>True while an order of the Keeper's still stands for them (its mark not yet taken, its scaffold not yet raised).</summary>
     public bool HasOrder => (ordered != null && GameSession.Here != null && Contains(GameSession.Here.Rings, ordered))
         || (orderedBuild != null && NeedsHands(orderedBuild));
 
-    /// <summary>Sends them to take the tree or rock <paramref name="mark"/> marks, whatever their trade, before their own work.</summary>
-    public void OrderToTake(RingOrder mark)
+    /// <summary>Orders waiting behind the one under way.</summary>
+    public int OrdersWaiting => OrdersStillWaiting();
+
+    /// <summary>Sends them to take the tree or rock <paramref name="mark"/> marks, whatever their trade, before their own work; with
+    /// <paramref name="after"/>, once the orders they have already are seen to. False when no more can wait.</summary>
+    public bool OrderToTake(RingOrder mark, bool after = false) => Order(mark, null, after);
+
+    /// <summary>Sends them to raise <paramref name="site"/>, before their own work, until it stands; with <paramref name="after"/>, once
+    /// the orders they have already are seen to. False when no more can wait.</summary>
+    public bool OrderToBuild(Construction site, bool after = false) => Order(null, site, after);
+
+    private bool Order(RingOrder take, Construction build, bool after)
     {
-        ordered = mark;
-        orderedBuild = null;
+        RestoreOrders(true);
+        if (after && HasOrder)
+        {
+            orders.RemoveAll(entry => !Waits(entry.take, entry.build));
+            if (orders.Count >= MostOrders)
+            {
+                return false;
+            }
+
+            orders.Add((take, build));
+            SaveOrders();
+            return true;
+        }
+
+        orders.Clear();
+        ordered = take;
+        orderedBuild = build;
+        SaveOrders();
         Refresh();
+        return true;
     }
 
-    /// <summary>Sends them to raise <paramref name="site"/>, before their own work, until it stands.</summary>
-    public void OrderToBuild(Construction site)
+    // The order under way is done or can't be done (its tree taken, its scaffold standing or out of reach): on to the next one that
+    // still stands.
+    private void NextOrder()
     {
-        orderedBuild = site;
         ordered = null;
-        Refresh();
+        orderedBuild = null;
+        while (orders.Count > 0)
+        {
+            (RingOrder take, Construction build) = orders[0];
+            orders.RemoveAt(0);
+            if (take != null ? GameSession.Here != null && Contains(GameSession.Here.Rings, take) : build != null && NeedsHands(build))
+            {
+                ordered = take;
+                orderedBuild = build;
+                break;
+            }
+        }
+
+        SaveOrders();
+    }
+
+    /// <summary>The way their orders lead, for the Keeper's view: from where they stand to the order under way and on through the ones
+    /// waiting. Empty with no order.</summary>
+    public void OrderPath(List<Vector3> into)
+    {
+        into.Clear();
+        if (!HasOrder)
+        {
+            return;
+        }
+
+        into.Add(transform.position);
+        into.Add(ordered != null && fellingRing == ordered && ringAt.IsSet ? ringAt.Foot : OrderPoint(ordered, orderedBuild));
+        foreach ((RingOrder take, Construction build) in orders)
+        {
+            // A queued scaffold taken down meanwhile (Unity's null) is passed over; NextOrder lets it go in turn.
+            if (Waits(take, build))
+            {
+                into.Add(OrderPoint(take, build));
+            }
+        }
+    }
+
+    private static bool Waits(RingOrder take, Construction build) => take != null || build != null;
+
+    private int OrdersStillWaiting()
+    {
+        int count = 0;
+        foreach ((RingOrder take, Construction build) in orders)
+        {
+            count += Waits(take, build) ? 1 : 0;
+        }
+
+        return count;
+    }
+
+    private static Vector3 OrderPoint(RingOrder take, Construction build) => build != null ? build.transform.position : take.Centre;
+
+    /// <summary>The order under way in a few words ("sent to fell a tree, 2 more after"), or null with none.</summary>
+    public string OrderWords
+    {
+        get
+        {
+            if (!HasOrder)
+            {
+                return null;
+            }
+
+            string now = orderedBuild != null
+                ? $"sent to raise the {(orderedBuild.TryGetComponent(out BuildingObject site) && site.Definition != null ? site.Definition.DisplayName : "scaffold")}"
+                : ordered.Kind == RingKind.Quarry ? "sent to break a rock" : "sent to fell a tree";
+            int waiting = OrdersStillWaiting();
+            return waiting == 0 ? now : $"{now}, {waiting} more after";
+        }
+    }
+
+    /// <summary>True while working a tree or rock the Keeper marked (not a whole ring).</summary>
+    public bool IsOnMark => IsFelling && fellingRing.IsMark;
+
+    // Their orders into their record, as the save keeps them. Never in a friend's Haven (the record is the host's).
+    private void SaveOrders()
+    {
+        if (HavenVisit.IsVisiting || npc == null || npc.Record == null || !ordersRestored)
+        {
+            return;
+        }
+
+        var saved = new List<string>();
+        AddSaved(saved, ordered, orderedBuild);
+        foreach ((RingOrder take, Construction build) in orders)
+        {
+            AddSaved(saved, take, build);
+        }
+
+        npc.Record.SetOrders(saved);
+    }
+
+    private static void AddSaved(List<string> into, RingOrder take, Construction build)
+    {
+        System.Globalization.CultureInfo invariant = System.Globalization.CultureInfo.InvariantCulture;
+        if (build != null && build.TryGetComponent(out BuildingObject site) && !string.IsNullOrEmpty(site.Id))
+        {
+            into.Add("build|" + site.Id);
+        }
+        else if (take != null)
+        {
+            into.Add(string.Format(invariant, "take|{0}|{1:R}|{2:R}|{3:R}", (int)take.Kind, take.Centre.x, take.Centre.y, take.Centre.z));
+        }
+    }
+
+    // The orders a save kept, found again among the Haven's rings and buildings. Tried for a few seconds after arriving (the buildings
+    // come in from the save beside the people); what isn't found by then is let go. `now` stops trying at once (a new order is given).
+    private void RestoreOrders(bool now = false)
+    {
+        if (ordersRestored)
+        {
+            return;
+        }
+
+        if (HavenVisit.IsVisiting || npc == null || npc.Record == null || GameSession.Here == null)
+        {
+            return;
+        }
+
+        if (ordersRestoreUntil < 0f)
+        {
+            ordersRestoreUntil = Time.time + 5f;
+        }
+
+        var found = new List<(RingOrder, Construction)>();
+        bool missing = false;
+        foreach (string saved in npc.Record.Orders)
+        {
+            if (FindSaved(saved, out RingOrder take, out Construction build))
+            {
+                found.Add((take, build));
+            }
+            else
+            {
+                missing = true;
+            }
+        }
+
+        if (missing && !now && Time.time < ordersRestoreUntil)
+        {
+            return;
+        }
+
+        ordersRestored = true;
+        orders.Clear();
+        ordered = null;
+        orderedBuild = null;
+        if (found.Count > 0)
+        {
+            (ordered, orderedBuild) = found[0];
+            found.RemoveAt(0);
+            orders.AddRange(found);
+        }
+
+        SaveOrders();
+    }
+
+    /// <summary>Finds a saved order ("take|kind|x|y|z", "build|id") among the Haven's rings and buildings. Public for the tests.</summary>
+    public static bool FindSaved(string saved, out RingOrder take, out Construction build)
+    {
+        take = null;
+        build = null;
+        string[] parts = saved != null ? saved.Split('|') : System.Array.Empty<string>();
+        if (parts.Length == 2 && parts[0] == "build")
+        {
+            foreach (BuildingObject standing in BuildingObject.Active)
+            {
+                if (standing != null && standing.Id == parts[1] && standing.TryGetComponent(out Construction site))
+                {
+                    build = site;
+                    return NeedsHands(site);
+                }
+            }
+
+            return false;
+        }
+
+        System.Globalization.CultureInfo invariant = System.Globalization.CultureInfo.InvariantCulture;
+        if (parts.Length != 5 || parts[0] != "take" || !int.TryParse(parts[1], out int kind) || GameSession.Here == null
+            || !float.TryParse(parts[2], System.Globalization.NumberStyles.Float, invariant, out float x)
+            || !float.TryParse(parts[3], System.Globalization.NumberStyles.Float, invariant, out float y)
+            || !float.TryParse(parts[4], System.Globalization.NumberStyles.Float, invariant, out float z))
+        {
+            return false;
+        }
+
+        var at = new Vector3(x, y, z);
+        foreach (RingOrder ring in GameSession.Here.Rings)
+        {
+            if ((int)ring.Kind == kind && (ring.Centre - at).sqrMagnitude < 0.01f)
+            {
+                take = ring;
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>A saved order's words for a tree or rock order (ResidentRecord.Orders). Public for the tests.</summary>
+    public static string SavedTake(RingOrder take)
+    {
+        var into = new List<string>();
+        AddSaved(into, take, null);
+        return into.Count > 0 ? into[0] : null;
+    }
+
+    // The first tree or rock marked by the Keeper (RingOrder.IsMark) of their kind with nobody at it: before their bench and their
+    // rings, as it was picked by hand (the user, 2026-11-30).
+    private static RingOrder MarkWaiting(IReadOnlyList<RingOrder> rings, RingKind kind)
+    {
+        foreach (RingOrder ring in rings)
+        {
+            if (ring.IsMark && ring.Kind == kind && !IsSomeonesOrder(ring) && RingWork.NextTarget(ring, out _))
+            {
+                return ring;
+            }
+        }
+
+        return null;
+    }
+
+    // A mark someone was sent to (now or after their other orders) is kept for them: the woodcutters leave it be.
+    private static bool IsSomeonesOrder(RingOrder ring)
+    {
+        foreach (ResidentLife life in Living)
+        {
+            if (life == null)
+            {
+                continue;
+            }
+
+            if (life.ordered == ring)
+            {
+                return true;
+            }
+
+            foreach ((RingOrder take, Construction _) in life.orders)
+            {
+                if (take == ring)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     private static bool Contains(IReadOnlyList<RingOrder> rings, RingOrder ring)
@@ -1841,7 +2154,10 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
         // in working hours, not theirs through the night.
         if (ordered != null && fellingRing == ordered && !ordered.IsMark)
         {
-            ordered = null;
+            NextOrder();
+            orderTreeTaken = true;
+            GameMessages.Post($"{npc.Resident.DisplayName} has {(ringAt.IsRock ? "broken the rock" : "felled the tree")} you sent them to"
+                + (HasOrder ? ", and goes on to the next order." : "."), MessageKind.Gain);
         }
 
         RingTarget target = ringAt;
@@ -1902,9 +2218,16 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
     {
         ReleaseTree();
         RingTarget next = default;
-        // An order comes before their bench (they were sent to it).
-        bool bench = (fellingRing == null || fellingRing != ordered) && BenchHasWork();
-        if (fellingRing == null || bench || !RingWork.NextTarget(fellingRing, out next))
+        // An order comes before their bench (they were sent to it), and so does a marked tree or rock: one waiting turns them from
+        // a ring to it. Sent for one tree of a ring, that tree taken, they are done with the ring.
+        // FellStep has already moved their orders on; the same ring queued again goes on in it (the review of 2026-11-30).
+        bool treeOrderDone = orderTreeTaken;
+        bool orderOver = treeOrderDone && fellingRing != ordered;
+        orderTreeTaken = false;
+        bool own = fellingRing != null && fellingRing != ordered && !fellingRing.IsMark;
+        bool bench = !orderOver && own && (BenchHasWork() || (RingWork.KindFor(npc.Record, WorkerSettings.Current, out RingKind kind)
+            && MarkWaiting(GameSession.Here.Rings, kind) != null));
+        if (fellingRing == null || bench || orderOver || !RingWork.NextTarget(fellingRing, out next))
         {
             // Done when nothing to work stands in it (another worker may still be at its last one) and, a quarry, nothing grows back.
             if (!bench && fellingRing != null && !HavenVisit.IsVisiting && Contains(GameSession.Home.Rings, fellingRing)
@@ -1919,9 +2242,9 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
                 GameSession.Home.RemoveRing(fellingRing);
             }
 
-            if (fellingRing == ordered)
+            if (ordered != null && fellingRing == ordered && !treeOrderDone)
             {
-                ordered = null;
+                NextOrder();
             }
 
             StopFelling(false);
@@ -1978,6 +2301,8 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
         ReleaseTree();
         logsToChest = false;
         carriedWeight = 0f;
+        // A tree order done on a ring now given up mustn't end the next ring's first tree (the review of 2026-11-30).
+        orderTreeTaken = false;
         if (held && !quietly)
         {
             ShowTool(null, 1f);
@@ -1993,14 +2318,26 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
         // Anyone else lends a hand (ResidentBuilders.Helps) once their own work has nothing for them: a craft at their bench or a
         // ring of theirs comes first.
         // Sent to raise this one (the Keeper's view): theirs while it needs hands and they can reach it, whoever they are.
-        if (orderedBuild != null)
+        while (orderedBuild != null)
         {
             if (NeedsHands(orderedBuild) && !(orderedBuild == unreachable && Time.time < unreachableUntil))
             {
                 return orderedBuild;
             }
 
-            orderedBuild = null;
+            // Raised (or out of reach): the next order waiting, a tree or rock among them for RingToWork.
+            bool raised = !NeedsHands(orderedBuild);
+            string place = orderedBuild.TryGetComponent(out BuildingObject site) && site.Definition != null ? site.Definition.DisplayName : "scaffold";
+            NextOrder();
+            if (raised && HasOrder)
+            {
+                GameMessages.Post($"{npc.Resident.DisplayName} has seen to the {place}, and goes on to the next order.", MessageKind.Info);
+            }
+        }
+
+        if (ordered != null)
+        {
+            return null;
         }
 
         ResidentRecord record = npc.Record;

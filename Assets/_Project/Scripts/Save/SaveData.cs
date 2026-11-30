@@ -322,6 +322,8 @@ public sealed class ResidentSaveData
     /// <summary>The kit the player gave them (CompanionKit). Missing in older saves: none.</summary>
     public SlotSaveData kitWeapon;
     public SlotSaveData kitBody;
+    /// <summary>The Keeper's orders still to see to, in turn (ResidentRecord.Orders). Missing in older saves: none.</summary>
+    public List<string> orders = new List<string>();
 }
 
 [Serializable]

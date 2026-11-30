@@ -2484,12 +2484,22 @@ the view's marks are placed every frame and never make a queue by looking.
 - **Marks.** One tree or rock (`KeeperView.ToggleMark`, key 3): a `RingOrder` of `RingOrder.MarkRadius` on the target's foot
   (`RingWork.NearestTarget`, `MarkFor`): saved, worked and laid down at home like any ring, not counted against Most Rings
   (`KeeperView.MarksOf`), taken once (`Regrows` is false for a mark). Spent marks go (`RingWork.ClearSpentMarks`); a ring drawn over
-  marks takes them in.
+  marks takes them in. A mark comes before a woodcutter's or mason's bench and rings (`ResidentLife.MarkWaiting`; a ring's tree under
+  way is finished first, then `GoToNextTree` turns them to it), unless it is someone's order (`IsSomeonesOrder`): that one is kept.
 - **Orders.** Pick a person, then Order (O) and a click (`KeeperView.GiveOrder`): a tree or rock → `ResidentLife.OrderToTake` (a mark,
   or one tree of the ring it stands in), a paid scaffold → `OrderToBuild`, a workplace → its job (`ResidentNpc.GiveJob`). An order
-  comes before the person's bench, at any hour but danger's or a festival's (`ResidentLife.Decide`, `HasOrder`); not saved.
+  comes before the person's bench, at any hour but danger's or a festival's (`ResidentLife.Decide`, `HasOrder`). Held Shift
+  (`Keeper/Queue`) queues it behind theirs (`MostOrders`), and order mode stays on; `NextOrder` moves on as one is done or lapses.
+  Orders are saved on the record (`ResidentRecord.Orders`: "take|kind|x|y|z", "build|id"), kept by `SaveOrders` as they change and
+  found again by `RestoreOrders` (tried for 5 s, as buildings come in). The view draws each person's way through their orders
+  (`KeeperView.OrderRoads`, the style's Info colour) and their card says it (`ResidentLife.OrderWords`).
 - **Buildings from above.** Move (R) and Take Down (X/Delete) act on the picked building (`BuildPlacer.BeginMove`, `TakeDown`), else
   start the build menu's pick. Every order has its key (`GameInput.Keeper*`, rebindable), shown on its button.
+- **What a building does (the build menu's hover, 2026-11-30).** `BuildMenuWindow.ShowTip` shows the game's tooltip above the card
+  hovered: its kind, then `BuildingFacts.Of` (the building's own `BuildingDefinition` › What It Does lines first, then what its data
+  says: what its station makes, the job worked there, mends/salvages, the station an add-on helps and how, add-on room, beds, comfort,
+  paths, fences and gates, yard roles, tiers, renown), then its description. Write a What It Does line only for what the data can't say;
+  `BuildingFactsTests` fails for a non-decoration with nothing but renown and tiers.
 - **The Keeper's Eye.** The view opens with that quest (`KeeperViewSettings` › Unlocked By), once Bjarne is home; its steps are the
   view's own moments (`KeeperViewSettings` › Opened/Picked/Marked/Ordered events, raised by `KeeperView`).
 - **Lands.** A chip over each boundary stone (`KeeperHud.ShowLands`, words on hover: `LandWords`). A land lit for the first time sends

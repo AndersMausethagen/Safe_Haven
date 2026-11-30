@@ -15,6 +15,8 @@ MonoBehaviour:
   id: campfire
   displayName: Campfire
   description: Light, warmth and simple cooking. Every home starts with a fire.
+  whatItDoes:
+  - 'Light and warmth at night: your people sit by it in their free time'
   icon: {fileID: 21300000, guid: 83f9f2336afdaf74daa5a6ebb3a09ce0, type: 3}
   faction: 0
   combatStats: {fileID: 11400000, guid: 01155c9e2dd7c27468c1a359f747e1a1, type: 2}
@@ -30,6 +32,7 @@ MonoBehaviour:
   sortOrder: 0
   requires: []
   requiredRank: 0
+  limitByRank: 
   modelScale: 1
   modelHeight: 1
   yardDepth: 0

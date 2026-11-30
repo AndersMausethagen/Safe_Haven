@@ -208,6 +208,14 @@ public sealed class KeeperPeople
         switch (life.Activity)
         {
             case ResidentActivity.Work:
+                // The Keeper's order first (ResidentLife.OrderWords), with the icon of what it is.
+                if (life.OrderWords != null)
+                {
+                    words = life.OrderWords;
+                    return life.IsBuilding ? "Hammer" : life.IsQuarrying ? "Pickaxe" : life.IsFelling ? "Axe" : "Lead";
+                }
+
+                if (life.IsOnMark) { words = life.IsQuarrying ? "breaking a marked rock" : "felling a marked tree"; return life.IsQuarrying ? "Pickaxe" : "Axe"; }
                 if (life.IsBuilding) { words = "building"; return "Hammer"; }
                 if (life.IsQuarrying) { words = "quarrying stone"; return "Pickaxe"; }
                 if (life.IsFelling) { words = "felling the ring"; return "Axe"; }

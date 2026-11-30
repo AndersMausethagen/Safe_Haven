@@ -104,6 +104,7 @@ public static class InputRebinds
         new RebindRow("Keeper's View", "Give the Picked Person an Order", "Keeper/Order"),
         new RebindRow("Keeper's View", "Move a Building", "Keeper/Move"),
         new RebindRow("Keeper's View", "Take a Building Down", "Keeper/TakeDown"),
+        new RebindRow("Keeper's View", "Hold to Queue Orders", "Keeper/Queue"),
 
         new RebindRow("Game", "Quick Save", "System/QuickSave"),
         new RebindRow("Game", "Quick Load", "System/QuickLoad"),

@@ -113,6 +113,8 @@ public static class GameInput
     public static InputAction KeeperMove => Find("Keeper/Move");
     /// <summary>Takes the picked building down, or picks one to take down (X, Delete).</summary>
     public static InputAction KeeperTakeDown => Find("Keeper/TakeDown");
+    /// <summary>Held while giving an order: it waits behind the person's others, and the next click gives another (Shift).</summary>
+    public static InputAction KeeperQueue => Find("Keeper/Queue");
 
     // System
     public static InputAction Pause => Find("System/Pause");

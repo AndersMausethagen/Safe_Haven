@@ -111,6 +111,31 @@ public sealed class ResidentRecord
     /// <summary>What they ate this morning (ResidentMeals): fed, well fed or hungry, for their work speed that day.</summary>
     public ResidentMeal Meal { get => meal; set => Change(ref meal, value); }
 
+    private readonly List<string> orders = new List<string>();
+
+    /// <summary>The Keeper's orders they have yet to see to, the one under way first (ResidentLife: "take|kind|x|y|z" for a tree or rock,
+    /// "build|building id" for a scaffold). Kept by ResidentLife as orders are given and done, so a save keeps them.</summary>
+    public IReadOnlyList<string> Orders => orders;
+
+    public void SetOrders(IEnumerable<string> given)
+    {
+        var list = new List<string>(given ?? System.Array.Empty<string>());
+        bool same = list.Count == orders.Count;
+        for (int i = 0; same && i < list.Count; i++)
+        {
+            same = list[i] == orders[i];
+        }
+
+        if (same)
+        {
+            return;
+        }
+
+        SettlementState.RecordChanging(this, "Orders");
+        orders.Clear();
+        orders.AddRange(list);
+    }
+
     // ----- Who they are beyond their work (Docs/PeopleResearch_2026-11-23.md §3.4-3.6) -----
 
     private readonly List<string> marks = new List<string>();

@@ -105,6 +105,48 @@ public sealed class RingWorkTests
     }
 
     [Test]
+    public void KeeperOrders_AreSaved_AndFoundAgainAmongTheRings()
+    {
+        // The user, 2026-11-30: orders given from the Keeper's view (several in turn with Shift) are kept through a save.
+        var content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
+        var carpenter = AssetDatabase.LoadAssetAtPath<JobDefinition>("Assets/_Project/Data/Settlement/Carpenter.asset");
+        var tor = AssetDatabase.LoadAssetAtPath<ResidentDefinition>("Assets/_Project/Data/Prologue/Residents/Tor.asset");
+        Assume.That(content != null && carpenter != null && tor != null);
+        GameSession.StartNewGame();
+        try
+        {
+            SettlementState home = GameSession.Home;
+            home.AddResident(tor, carpenter);
+            var mark = new RingOrder(new Vector3(12.37f, 1.5f, -3.13f), RingOrder.MarkRadius, RingKind.Quarry) { StandingSeen = 1 };
+            var ring = new RingOrder(new Vector3(-40.1f, 2f, 8.9f), 10f) { StandingSeen = 4 };
+            home.AddRing(ring);
+            home.AddRing(mark);
+            string[] given = { ResidentLife.SavedTake(mark), ResidentLife.SavedTake(ring), "build|no-such-building" };
+            home.Find(tor).SetOrders(given);
+
+            SettlementState back = SaveMapper.SettlementFrom(JsonUtility.FromJson<SettlementSaveData>(JsonUtility.ToJson(SaveMapper.ToData(home))), content);
+            CollectionAssert.AreEqual(given, back.Find(tor).Orders, "the orders come back in turn");
+
+            Assert.IsTrue(ResidentLife.FindSaved(given[0], out RingOrder found, out _));
+            Assert.AreSame(mark, found, "a saved order finds its mark again");
+            Assert.IsTrue(ResidentLife.FindSaved(given[1], out found, out _));
+            Assert.AreSame(ring, found, "and its ring (a tree of a ring)");
+            Assert.IsFalse(ResidentLife.FindSaved(given[2], out _, out _), "a scaffold no longer there is let go");
+            home.RemoveRing(mark);
+            Assert.IsFalse(ResidentLife.FindSaved(given[0], out _, out _), "a mark taken meanwhile is let go");
+            Assert.IsFalse(ResidentLife.FindSaved("take|1|x|0|0", out _, out _), "a broken line finds nothing");
+
+            SettlementState older = SaveMapper.SettlementFrom(JsonUtility.FromJson<SettlementSaveData>(
+                "{\"residents\":[{\"id\":\"" + tor.Id + "\",\"job\":\"" + carpenter.Id + "\"}]}"), content);
+            Assert.AreEqual(0, older.Find(tor).Orders.Count, "a save from before orders were kept has none");
+        }
+        finally
+        {
+            GameSession.StartNewGame();
+        }
+    }
+
+    [Test]
     public void Marks_AreCountedApartFromRings()
     {
         GameSession.StartNewGame();

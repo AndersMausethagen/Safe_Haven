@@ -166,6 +166,9 @@ public sealed class BuildingDefinition : ScriptableObject, ICombatSounds
     [Tooltip("Shown in the UI. Falls back to the asset name when empty.")]
     [SerializeField] private string displayName;
     [SerializeField, TextArea] private string description;
+    [Tooltip("What it does, one short line each, first in the build menu's hover (BuildingFacts). Only what its data doesn't say already: " +
+             "what it makes, who works it, beds, comfort, renown, the station it helps and the yards it makes are added by themselves.")]
+    [SerializeField] private List<string> whatItDoes = new List<string>();
     [Tooltip("Picture for build menus.")]
     [SerializeField] private Sprite icon;
 
@@ -279,6 +282,8 @@ public sealed class BuildingDefinition : ScriptableObject, ICombatSounds
     public string Id => string.IsNullOrWhiteSpace(id) ? name : id;
     public string DisplayName => string.IsNullOrWhiteSpace(displayName) ? name : displayName;
     public string Description => description;
+    /// <summary>Its own written lines of what it does (the build menu's hover; BuildingFacts adds what its data says).</summary>
+    public IReadOnlyList<string> WhatItDoes => whatItDoes;
     public Sprite Icon => icon;
     public GameObject Prefab => prefab;
     public Faction Faction => faction;

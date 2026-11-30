@@ -15,6 +15,9 @@ MonoBehaviour:
   id: dock
   displayName: Dock
   description: A short pier, a drying rack and a coil of nets. Set at the water's edge, it brings in fish while you are about other things, and anyone who fishes learns faster near it.
+  whatItDoes:
+  - 'Set at the water''s edge: brings in fish while you are away'
+  - Anyone who fishes learns faster near it
   icon: {fileID: 21300000, guid: 2559669fa5831f8478a219bbcd7f6270, type: 3}
   faction: 0
   combatStats: {fileID: 11400000, guid: 01155c9e2dd7c27468c1a359f747e1a1, type: 2}
@@ -32,6 +35,7 @@ MonoBehaviour:
   sortOrder: 19
   requires: []
   requiredRank: 0
+  limitByRank: 
   modelScale: 1
   modelHeight: 1
   yardDepth: 0
