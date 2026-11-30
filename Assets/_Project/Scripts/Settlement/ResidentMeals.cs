@@ -353,13 +353,13 @@ public static class HavenDawn
 
             if (record.Inspiration != Inspiration.None && record.InspiredOn == home.DaysPassed)
             {
-                HavenLog.Note($"{record.Resident.DisplayName} woke inspired: {Inspirations.NameOf(record.Inspiration).ToLowerInvariant()}.", "Spark");
+                HavenLog.Note($"{record.Resident.DisplayName} woke inspired: {Inspirations.NameOf(record.Inspiration).ToLowerInvariant()}.", "Spark", ownHaven: true);
             }
         }
 
         if (hungry.Count > 0)
         {
-            HavenLog.Note($"Not enough to eat at breakfast for {KeeperReadouts.Names(hungry)}.", "Pot");
+            HavenLog.Note($"Not enough to eat at breakfast for {KeeperReadouts.Names(hungry)}.", "Pot", ownHaven: true);
         }
     }
 }

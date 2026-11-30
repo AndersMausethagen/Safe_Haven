@@ -176,6 +176,56 @@ public static class CompanionKit
         }
     }
 
+    /// <summary>
+    /// How good <paramref name="stack"/> is for them in that hand, to pick the best (the kit window's "Give the best", the resident
+    /// page's offer): its gear score (GearScore: tier, quality, its stats), wear as a tiebreak; -1 when it is broken or doesn't suit them.
+    /// </summary>
+    public static float Score(ResidentRecord record, ItemStack stack, bool weapon) =>
+        stack.IsEmpty || stack.IsBroken || !Fits(record, stack.Item, weapon) ? -1f : GearScore.Of(stack) + stack.Durability * 0.1f;
+
+    /// <summary>The best piece for that hand in <paramref name="container"/> (its slot, -1 for none) and its score.</summary>
+    public static int Best(ResidentRecord record, ItemContainer container, bool weapon, out float score)
+    {
+        score = -1f;
+        int best = -1;
+        for (int i = 0; container != null && i < container.SlotCount; i++)
+        {
+            float this_ = Score(record, container.GetSlot(i), weapon);
+            if (this_ > score)
+            {
+                score = this_;
+                best = i;
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>
+    /// Gives them the best piece for each hand from the bag and the chests, where it is better than what they carry (what they had goes
+    /// back to the bag, or the chests). Returns how many pieces were given.
+    /// </summary>
+    public static int GiveBest(ResidentRecord record, ItemContainer bag, ItemContainer chests, Transform dropAt)
+    {
+        int given = 0;
+        foreach (bool weapon in new[] { true, false })
+        {
+            ItemStack had = weapon ? record.KitWeapon : record.KitBody;
+            float now = Score(record, had, weapon);
+            int fromBag = Best(record, bag, weapon, out float bagScore);
+            int fromChests = Best(record, chests, weapon, out float chestScore);
+            bool bagWins = bagScore >= chestScore;
+            ItemContainer from = bagWins ? bag : chests;
+            int slot = bagWins ? fromBag : fromChests;
+            if (slot >= 0 && Mathf.Max(bagScore, chestScore) > now && Give(record, from, slot, chests, dropAt))
+            {
+                given++;
+            }
+        }
+
+        return given;
+    }
+
     /// <summary>Raids gone along on with a piece of this item (kept through mending, and while the forest has them).</summary>
     public static int RaidsWith(ResidentRecord record, ItemDefinition item) => record != null && item != null ? record.DeedOf(RaidsKey(item)) : 0;
 

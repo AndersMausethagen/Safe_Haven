@@ -519,6 +519,11 @@ public sealed class ResidentNpc : MonoBehaviour, IConversationTopics, IQuestPers
         if (record != null)
         {
             page.Add(new MenuAction("Your home and work", "Their house, their work and their story", true, () => ResidentWindow.Show(resident, "Home")));
+            // Their kit as a window (PeopleKitWindow): the giving below by name stays for a quick word.
+            if (PeopleKitWindow.Fights(resident))
+            {
+                page.Add(new MenuAction("Your kit", "What they fight with: give, swap and take back", true, () => PeopleKitWindow.Show(resident)) { Icon = "Sword" });
+            }
         }
 
         // Someone who carves enchantments (Liv): how it works, what she can carve, and inscriptions handed to her.

@@ -60,4 +60,6 @@ public enum UIWindowId
     Loot = 26,
     /// <summary>The barter with a trader at the Trading Post (TradeWindow).</summary>
     Trade = 27,
+    /// <summary>The Haven's fighters' kit: their weapon and body piece, given, swapped and taken back (PeopleKitWindow).</summary>
+    PeopleKit = 28,
 }

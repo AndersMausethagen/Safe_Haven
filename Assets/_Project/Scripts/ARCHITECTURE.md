@@ -2573,6 +2573,18 @@ the Haven gives the next raid. Steps 1-4 of the research, built as recommended (
     settles by id. Balance: Long Days +1 hour (was 2), Early Hearths "work a tenth faster" for an hour less (its +6 comfort was already
     at Rested Full Comfort by Hamlet), and customs that move breakfasts aren't offered before the Kitchen. Left: a guest's own Haven
     reads the host's customs for work speed while visiting, and the log skips lines while visiting.
+  - Co-op leftovers closed: work speed reads the customs of the Haven the person lives in (`HavenCustoms.HavenOf`), and the log keeps
+    one's own Haven's lines while visiting (`HavenLog.Note(ownHaven: true)`: dawns, forays, customs; without a place).
+- **Their kit as a window (`PeopleKitWindow`, 2026-11-30; the user: kit given in talk, "give sword to X", was clumsy).** Laid out as
+  party games do it well: the fighters down the left (switched without closing, as Baldur's Gate 3 and Bannerlord), the chosen one in
+  the middle (how they fight, their weapon and body piece as big slots with wear and how long until a piece is theirs by name, their
+  blow against their kind's own and the kit's gear score), and on the right only what suits them, from the bag and (at home) the
+  chests, best first, three rows each. Click or drag a piece onto them to give it; right-click a slot or drag it back to take it; a
+  click on a slot shows only what fits it (Dragon Age); "Give the best" and "Take all back" (`CompanionKit.GiveBest`, `Score`,
+  `Best`); a stack from the bag window can be dragged in (`ItemDrag`). The item tooltip's arrows compare with what they carry in
+  that hand (`ItemTooltipView.ComparedTo`). In a friend's Haven it only shows. Opened from talk ("Your kit"; the by-name giving there
+  stays) and the resident's page ("Their kit"; the page's four per-hand buttons became Give the best and Take all back). Not yet:
+  an entry from the raid window's companion row. Tests: `PeopleTests.GiveTheBest_...`. Probed in Play on the user's save copy.
 - **Light, not RimWorld (the user, 2026-11-30).** Everything here is optional: untouched, the Haven works as before. Keep later steps
   light (picks per rank or homecoming, readouts), never per-person grids.
 

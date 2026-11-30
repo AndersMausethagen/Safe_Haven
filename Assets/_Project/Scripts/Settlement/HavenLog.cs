@@ -42,12 +42,22 @@ public static class HavenLog
     /// <summary>The entries, newest first.</summary>
     public static IReadOnlyList<Entry> All => Entries;
 
-    /// <summary>Writes a line, at <paramref name="at"/> when given; only in one's own Haven.</summary>
-    public static void Note(string words, string icon, Vector3? at = null)
+    /// <summary>
+    /// Writes a line, at <paramref name="at"/> when given. What happens in the scene is one's own only at home (a friend's Haven tells its
+    /// own keeper); <paramref name="ownHaven"/> marks a line about one's own Haven's state (a dawn passed, a foray come home, a custom),
+    /// kept while visiting too.
+    /// </summary>
+    public static void Note(string words, string icon, Vector3? at = null, bool ownHaven = false)
     {
-        if (string.IsNullOrEmpty(words) || HavenVisit.IsVisiting)
+        if (string.IsNullOrEmpty(words) || (HavenVisit.IsVisiting && !ownHaven))
         {
             return;
+        }
+
+        if (HavenVisit.IsVisiting)
+        {
+            // A place in a friend's Haven means nothing for one's own.
+            at = null;
         }
 
         Add(new Entry(words, icon, at ?? Vector3.zero, at.HasValue, GameSession.Home.DaysPassed, AtmosphereConditions.Hour));

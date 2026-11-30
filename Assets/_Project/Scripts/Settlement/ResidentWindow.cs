@@ -1273,57 +1273,60 @@ public sealed class ResidentWindow : MonoBehaviour
         }
 
         kitNote.text = record.Resident.RaidCompanion == null ? "They stay home when you raid."
-            : !raided ? "Take them on a raid: after that, you can give them a weapon and clothes of their own."
+            : !raided ? "Give them a weapon and clothes of their own in Their kit: they carry them beside you."
             : record.KitWeapon.IsEmpty && record.KitBody.IsEmpty
             ? "Give them a weapon that suits how they fight, and a body piece: theirs by name after enough raids."
             : $"Wears with every raid along. Mend it by taking it back. Theirs by name after {PeopleSettings.Current.KitNamedAfter} raids.";
-        kitActions.Show(fights && !HavenVisit.InHostsHaven ? KitActions(record) : new List<MenuAction>());
+        // Their kit window (PeopleKitWindow) for anyone who fights; the quick give and take back here too once they have raided.
+        var actions = new List<MenuAction>();
+        if (record.Resident.RaidCompanion != null && PeopleKitWindow.Fights(record.Resident))
+        {
+            ResidentDefinition person = record.Resident;
+            actions.Add(new MenuAction("Their kit", "Weapon and body piece: give, swap, take back", true, () =>
+            {
+                window.Close();
+                PeopleKitWindow.Show(person);
+            }) { Icon = "Sword" });
+        }
+
+        if (fights && !HavenVisit.InHostsHaven)
+        {
+            actions.AddRange(KitActions(record));
+        }
+
+        kitActions.Show(actions);
     }
 
-    // Take back what they carry, and give the best piece in the bag that suits them, for each hand.
+    // The quick way, beside Their kit (PeopleKitWindow holds the hand-by-hand choice): give the best of the bag and the chests for both
+    // hands where better (CompanionKit.GiveBest, the window's own rule), and take everything back.
     private List<MenuAction> KitActions(ResidentRecord record)
     {
         var actions = new List<MenuAction>();
         Player player = Player.Current;
         ItemContainer bag = player != null && player.Bag != null ? player.Bag.Container : null;
-        ItemContainer stash = GameSession.Stash != null ? GameSession.Stash.Items : null;
-        for (int hand = 0; hand < 2; hand++)
+        ItemContainer stash = Place.StashUsable && GameSession.Stash != null ? GameSession.Stash.Items : null;
+        if (player == null || bag == null)
         {
-            bool weapon = hand == 0;
-            int best = -1;
-            float bestScore = float.MinValue;
-            for (int i = 0; bag != null && i < bag.SlotCount; i++)
-            {
-                ItemStack stack = bag.GetSlot(i);
-                if (stack.IsEmpty || stack.IsBroken || !CompanionKit.Fits(record, stack.Item, weapon))
-                {
-                    continue;
-                }
-
-                float score = (weapon ? stack.Item.Weapon.Damage : stack.Item.Tier) + (int)stack.Quality * 0.5f + stack.Durability * 0.1f;
-                if (score > bestScore)
-                {
-                    best = i;
-                    bestScore = score;
-                }
-            }
-
-            if (best >= 0)
-            {
-                int slot = best;
-                ItemStack offered = bag.GetSlot(best);
-                actions.Add(new MenuAction(weapon ? "Give a weapon" : "Give armour", offered.DisplayName, true,
-                    () => CompanionKit.Give(record, bag, slot, stash, player.transform)) { Icon = weapon ? "Sword" : "Bags" });
-            }
-
-            ItemStack had = weapon ? record.KitWeapon : record.KitBody;
-            if (!had.IsEmpty && bag != null)
-            {
-                actions.Add(new MenuAction("Take it back", had.IsBroken ? $"{had.Item.DisplayName}, broken" : $"{had.Item.DisplayName}, {Mathf.RoundToInt(had.Durability * 100f)}%", true,
-                    () => CompanionKit.TakeBack(record, weapon, bag, stash, player.transform)) { Icon = "Return" });
-            }
+            return actions;
         }
 
+        bool better = false;
+        foreach (bool weapon in new[] { true, false })
+        {
+            float now = CompanionKit.Score(record, weapon ? record.KitWeapon : record.KitBody, weapon);
+            CompanionKit.Best(record, bag, weapon, out float inBag);
+            CompanionKit.Best(record, stash, weapon, out float inChests);
+            better |= Mathf.Max(inBag, inChests) > now;
+        }
+
+        actions.Add(new MenuAction("Give the best", better ? "From your bag and the chests" : "Nothing better at hand", better,
+            () => CompanionKit.GiveBest(record, bag, stash, player.transform)) { Icon = "Star" });
+        bool any = !record.KitWeapon.IsEmpty || !record.KitBody.IsEmpty;
+        actions.Add(new MenuAction("Take it all back", any ? "Into your bag, to mend or pass on" : "They carry none of yours", any, () =>
+        {
+            CompanionKit.TakeBack(record, true, bag, GameSession.Stash != null ? GameSession.Stash.Items : null, player.transform);
+            CompanionKit.TakeBack(record, false, bag, GameSession.Stash != null ? GameSession.Stash.Items : null, player.transform);
+        }) { Icon = "Return" });
         return actions;
     }
 

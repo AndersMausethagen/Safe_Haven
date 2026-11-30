@@ -503,16 +503,45 @@ public sealed class ItemTooltipView : MonoBehaviour
         return $" <color={UIStyle.Current.MutedHex}>({(power >= 0f ? "+" : "")}{Mathf.RoundToInt(power * rules.DamagePerPower * 100f)}% damage)</color>";
     }
 
+    /// <summary>
+    /// What the tooltip compares a piece with instead of the player's own gear (null: the player's): the kit window sets it to the piece
+    /// the chosen person carries in that hand (PeopleKitWindow), so its arrows read "better or worse for them". Its answer is the piece
+    /// worn there (empty for nothing), or null when the item isn't one to compare.
+    /// </summary>
+    public static System.Func<ItemDefinition, ItemStack?> ComparedTo { get; set; }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetComparison() => ComparedTo = null;
+
+    // What is worn where this item would go: the override's, else the player's own slot. False when there is nothing to compare with.
+    private static bool WornFor(ItemDefinition item, out ItemStack worn)
+    {
+        worn = ItemStack.Empty;
+        if (ComparedTo != null)
+        {
+            ItemStack? theirs = ComparedTo(item);
+            worn = theirs ?? ItemStack.Empty;
+            return theirs.HasValue;
+        }
+
+        PlayerEquipment equipment = Player.Current != null ? Player.Current.GetComponent<PlayerEquipment>() : null;
+        if (equipment == null || !GearSlots.TryFindSlot(item, equipment.Gear.Slots, out GearSlot slot))
+        {
+            return false;
+        }
+
+        worn = equipment.Gear.Get(slot);
+        return true;
+    }
+
     // This stat against the same stat on what is worn in the slot: an arrow per stat, beside the gear score's.
     private static string StatCompared(ItemDefinition item, StatBonus bonus)
     {
-        PlayerEquipment equipment = Player.Current != null ? Player.Current.GetComponent<PlayerEquipment>() : null;
-        if (equipment == null || !GearSlots.TryFindSlot(item, equipment.Gear.Slots, out GearSlot slot))
+        if (!WornFor(item, out ItemStack worn))
         {
             return "";
         }
 
-        ItemStack worn = equipment.Gear.Get(slot);
         if (worn.IsEmpty || worn.Item == item)
         {
             return "";
@@ -548,13 +577,11 @@ public sealed class ItemTooltipView : MonoBehaviour
 
     private static string Compared(ItemDefinition item, int score)
     {
-        PlayerEquipment equipment = Player.Current != null ? Player.Current.GetComponent<PlayerEquipment>() : null;
-        if (equipment == null || !GearSlots.TryFindSlot(item, equipment.Gear.Slots, out GearSlot slot))
+        if (!WornFor(item, out ItemStack worn))
         {
             return "";
         }
 
-        ItemStack worn = equipment.Gear.Get(slot);
         if (worn.IsEmpty)
         {
             return $"  <color={UIStyle.Current.GoodHex}>\u25B2 nothing worn</color>";

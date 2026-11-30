@@ -390,6 +390,34 @@ public sealed class PeopleTests
     // ----- Kit -----
 
     [Test]
+    public void GiveTheBest_TakesTheBestThatSuits_FromBagOrChests_OnlyWhenBetter()
+    {
+        SettlementState home = Home("Gunnar");
+        ResidentRecord gunnar = home.Find(Person("Gunnar"));
+        List<ItemDefinition> items = All<ItemDefinition>().ToList();
+        List<ItemDefinition> blades = items.Where(item => item.IsWeapon && item.Weapon.Kind == WeaponKind.Melee && item.HasDurability && GearScore.Counts(item))
+            .OrderBy(item => GearScore.Of(new ItemStack(item, 1))).ToList();
+        ItemDefinition weak = blades.First();
+        ItemDefinition strong = blades.Last();
+        Assert.Less(GearScore.Of(new ItemStack(weak, 1)), GearScore.Of(new ItemStack(strong, 1)), "two blades of different worth");
+        ItemDefinition bow = items.First(item => item.IsWeapon && item.Weapon.Kind == WeaponKind.Bow);
+        Assert.Less(CompanionKit.Score(gunnar, new ItemStack(bow, 1), true), 0f, "a bow doesn't suit him");
+
+        var bag = new ItemContainer(6, 1);
+        var chests = new ItemContainer(6, 1);
+        bag.Add(weak, 1);
+        bag.Add(bow, 1);
+        chests.Add(strong, 1);
+        Assert.AreEqual(1, CompanionKit.GiveBest(gunnar, bag, chests, null), "one hand to fill: the weapon");
+        Assert.AreEqual(strong, gunnar.KitWeapon.Item, "the better blade, from the chests");
+        Assert.AreEqual(1, bag.Count(weak), "the weaker one stays in the bag");
+        Assert.AreEqual(1, bag.Count(bow), "and the bow");
+
+        Assert.AreEqual(0, CompanionKit.GiveBest(gunnar, bag, chests, null), "nothing better: nothing changes");
+        Assert.AreEqual(strong, gunnar.KitWeapon.Item);
+    }
+
+    [Test]
     public void Kit_SuitsHowTheyFight_ScalesTheirBlow_Wears_AndBecomesTheirs()
     {
         SettlementState home = Home("Runa", "Gunnar");

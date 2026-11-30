@@ -154,7 +154,7 @@ public static class HomeLife
         // What they ate this morning (ResidentMeals) and a foray's bruises (Forays) count with or without a home.
         float bruised = record != null && record.Bruised ? -ForaySettings.Current.BruisedWork : 0f;
         // The Haven's customs (HavenCustoms: Hard Hands faster, Quiet Evenings slower), for everyone.
-        float custom = record != null ? HavenCustoms.WorkSpeed(GameSession.Here) : 0f;
+        float custom = record != null ? HavenCustoms.WorkSpeed(HavenCustoms.HavenOf(record)) : 0f;
         return HomeBonus(record) + ResidentMeals.WorkBonus(record) + bruised + PeopleWork.Bonus(record, skill) + custom;
     }
 

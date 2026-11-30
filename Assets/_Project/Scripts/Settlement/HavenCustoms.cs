@@ -72,6 +72,25 @@ public static class HavenCustoms
         return offered;
     }
 
+    /// <summary>
+    /// The Haven <paramref name="record"/> lives in: one's own (GameSession.Home) when it is one of its people, else the one here. In a
+    /// friend's Haven one's own people still work at home (away), and their customs are their own Haven's, not the friend's.
+    /// </summary>
+    public static IHavenView HavenOf(ResidentRecord record)
+    {
+        SettlementState home = GameSession.Home;
+        IReadOnlyList<ResidentRecord> people = home != null ? home.Residents : null;
+        for (int i = 0; people != null && i < people.Count; i++)
+        {
+            if (ReferenceEquals(people[i], record))
+            {
+                return home;
+            }
+        }
+
+        return GameSession.Here;
+    }
+
     // ----- What they add up to, read by the systems they move -----
 
     public static float WorkHours(IHavenView here) => Sum(here, custom => custom.WorkHours);
@@ -161,7 +180,7 @@ public static class HavenCustoms
         }
 
         home.AddCustom(custom.Id);
-        HavenLog.Note($"The Haven settled a custom: {custom.DisplayName}.", custom.Icon);
+        HavenLog.Note($"The Haven settled a custom: {custom.DisplayName}.", custom.Icon, ownHaven: true);
         return HavenDecisions.Outcome.Made(string.IsNullOrWhiteSpace(custom.SettledLine)
             ? $"{custom.DisplayName} is the Haven's custom now: {custom.Gives}; {custom.Costs}."
             : custom.SettledLine);
