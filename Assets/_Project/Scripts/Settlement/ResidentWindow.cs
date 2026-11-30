@@ -1324,8 +1324,8 @@ public sealed class ResidentWindow : MonoBehaviour
         bool any = !record.KitWeapon.IsEmpty || !record.KitBody.IsEmpty;
         actions.Add(new MenuAction("Take it all back", any ? "Into your bag, to mend or pass on" : "They carry none of yours", any, () =>
         {
-            CompanionKit.TakeBack(record, true, bag, GameSession.Stash != null ? GameSession.Stash.Items : null, player.transform);
-            CompanionKit.TakeBack(record, false, bag, GameSession.Stash != null ? GameSession.Stash.Items : null, player.transform);
+            CompanionKit.TakeBack(record, true, bag, stash, player.transform);
+            CompanionKit.TakeBack(record, false, bag, stash, player.transform);
         }) { Icon = "Return" });
         return actions;
     }

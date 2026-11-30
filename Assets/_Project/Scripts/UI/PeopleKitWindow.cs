@@ -37,19 +37,24 @@ public sealed class PeopleKitWindow : MonoBehaviour
     private const float Gap = 4f;
     private const float BigSlot = 104f;
     private const int MostPerSource = 18;
+    private const int MostPeople = 7;
 
-    // A piece that could be given: where it lies.
+    // A piece that could be given: where it lies, and what it was when shown (a bag sorted since, or a friend at the chests, moves it:
+    // then it is refused and the offers read again, never another piece given in its place).
     private readonly struct Offer
     {
         public Offer(ItemContainer from, int slot)
         {
             From = from;
             Slot = slot;
+            Item = from != null && slot >= 0 && slot < from.SlotCount ? from.GetSlot(slot).Item : null;
         }
 
         public ItemContainer From { get; }
         public int Slot { get; }
+        public ItemDefinition Item { get; }
         public ItemStack Stack => From.GetSlot(Slot);
+        public bool Still => From != null && Slot >= 0 && Slot < From.SlotCount && Item != null && From.GetSlot(Slot).Item == Item;
     }
 
     // One grid of offers (the bag's or the chests'). Click gives; drag onto a hand gives; a hand dropped here is taken back.
@@ -101,7 +106,7 @@ public sealed class PeopleKitWindow : MonoBehaviour
 
         public void OnSlotDragStarted(ItemSlotView slot, PointerEventData eventData)
         {
-            if (slot.Index < Shown.Count)
+            if (slot.Index < Shown.Count && eventData.button == PointerEventData.InputButton.Left)
             {
                 owner.BeginDrag(Shown[slot.Index], -1, Shown[slot.Index].Stack.Item);
             }
@@ -152,7 +157,7 @@ public sealed class PeopleKitWindow : MonoBehaviour
         public void OnSlotDragStarted(ItemSlotView slot, PointerEventData eventData)
         {
             ItemStack piece = owner.PieceIn(slot.Index == 0);
-            if (!piece.IsEmpty)
+            if (!piece.IsEmpty && eventData.button == PointerEventData.InputButton.Left)
             {
                 owner.BeginDrag(default, slot.Index, piece.Item);
             }
@@ -190,6 +195,7 @@ public sealed class PeopleKitWindow : MonoBehaviour
     private readonly TMP_Text[] handLines = new TMP_Text[2];
     private readonly KitStatRow[] statRows = new KitStatRow[2];
     private readonly KitButton[] actionButtons = new KitButton[2];
+    private KitButton pageButton;
     private TMP_Text offersNote;
     private TMP_Text bagHeading;
     private RectTransform chestsPart;
@@ -278,7 +284,8 @@ public sealed class PeopleKitWindow : MonoBehaviour
 
     // ----- What it shows -----
 
-    private ResidentRecord Record => who != null ? GameSession.Here.Find(who) : null;
+    // The one chosen, while they still fight from here (one gone on a foray meanwhile isn't given kit).
+    private ResidentRecord Record => who != null && Fights(who) ? GameSession.Here.Find(who) : null;
 
     // Changing kit is for the Haven's own keeper: in a friend's Haven it only shows.
     private static bool MayChange => !HavenVisit.InHostsHaven;
@@ -319,7 +326,14 @@ public sealed class PeopleKitWindow : MonoBehaviour
     {
         var key = new System.Text.StringBuilder();
         key.Append(who.Id).Append('|').Append(filter).Append('|').Append(MayChange);
-        key.Append('|').Append(Describe(record.KitWeapon)).Append('|').Append(Describe(record.KitBody));
+        // Everyone's kit, for the people column's lines too.
+        foreach (ResidentRecord one in GameSession.Here.Residents)
+        {
+            if (one?.Resident != null && Fights(one.Resident))
+            {
+                key.Append('|').Append(one.Resident.Id).Append(Describe(one.KitWeapon)).Append(Describe(one.KitBody));
+            }
+        }
         foreach (ItemContainer container in new[] { Bag, Chests })
         {
             for (int i = 0; container != null && i < container.SlotCount; i++)
@@ -350,10 +364,11 @@ public sealed class PeopleKitWindow : MonoBehaviour
             }
         }
 
-        while (people.Count < peopleShown.Count && people.Count < 8)
+        // Seven rows fit above the foot (a row button needs its 62 for the second line); more fighters are reached from their own pages.
+        while (people.Count < peopleShown.Count && people.Count < MostPeople)
         {
             int index = people.Count;
-            people.Add(new KitButton(panel, Margin, Top + 40f + index * 70f, PeopleWidth, 62f, Choose, KitButtonShape.Row));
+            people.Add(new KitButton(panel, Margin, Top + 40f + index * 68f, PeopleWidth, 62f, Choose, KitButtonShape.Row));
         }
 
         for (int i = 0; i < people.Count; i++)
@@ -382,6 +397,12 @@ public sealed class PeopleKitWindow : MonoBehaviour
         UIStyle style = UIStyle.Current;
         CompanionDefinition how = who.RaidCompanion;
         nameLabel.text = who.DisplayName;
+        ResidentDefinition person = who;
+        pageButton.Bind(new MenuAction("Their page", "Home, work and story", true, () =>
+        {
+            window.Close();
+            ResidentWindow.Show(person);
+        }) { Icon = "House" });
         howLabel.text = how.IsRanged ? "Fights with a bow: give them a bow." : "Fights up close: give them a blade or a maul.";
         for (int i = 0; i < 2; i++)
         {
@@ -410,7 +431,17 @@ public sealed class PeopleKitWindow : MonoBehaviour
 
         bool may = MayChange;
         bool any = !record.KitWeapon.IsEmpty || !record.KitBody.IsEmpty;
-        actionButtons[0].Bind(new MenuAction("Give the best", "From your bag and the chests, where better", may, () => GiveBest()) { Icon = "Star" });
+        // Greyed when nothing better is at hand, so the light way says so before it is pressed.
+        bool better = false;
+        foreach (bool weapon in new[] { true, false })
+        {
+            float now = CompanionKit.Score(record, weapon ? record.KitWeapon : record.KitBody, weapon);
+            CompanionKit.Best(record, Bag, weapon, out float inBag);
+            CompanionKit.Best(record, Chests, weapon, out float inChests);
+            better |= Mathf.Max(inBag, inChests) > now;
+        }
+
+        actionButtons[0].Bind(new MenuAction("Give the best", "From your bag and the chests, where better", may && better, () => GiveBest()) { Icon = "Star" });
         actionButtons[1].Bind(new MenuAction("Take all back", "Into your bag, to mend or pass on", may && any, () => TakeAllBack()) { Icon = "Return" });
     }
 
@@ -427,7 +458,7 @@ public sealed class PeopleKitWindow : MonoBehaviour
         offersNote.text = !MayChange ? "Their kit is given in their own Haven."
             : none ? $"No {kind} that suit them in your bag{(chests != null ? " or the chests" : "")}. Make or find some: a smith's work goes far here."
             : filter >= 0 ? "Showing what fits that hand. Click it again to see everything."
-            : "Only what suits them is shown, best first.";
+            : "Only what suits them, best first. Click a hand to see what fits it alone.";
         bagHeading.text = Bag != null ? "In your bag" : "";
     }
 
@@ -467,8 +498,10 @@ public sealed class PeopleKitWindow : MonoBehaviour
         if (action != null && action.Enabled)
         {
             action.Chosen?.Invoke();
-            shownKey = "-";
-            Refresh();
+            if (window.IsOpen)
+            {
+                Changed();
+            }
         }
     }
 
@@ -496,17 +529,24 @@ public sealed class PeopleKitWindow : MonoBehaviour
     private string HandWords(bool weapon)
     {
         ItemStack piece = PieceIn(weapon);
-        return piece.IsEmpty ? (weapon ? "Drop a weapon that suits them here." : "Drop a body piece here.")
-            : "Right-click, or drag it to your bag, to take it back. Click to see only what fits here.";
+        return piece.IsEmpty ? (weapon ? "Drop a weapon that suits them here. Click to see only what fits here." : "Drop a body piece here. Click to see only what fits here.")
+            : "Right-click, or drag it back to the right, to take it back. Click to see only what fits here.";
     }
 
     // Gives the piece in `offer` (or a stack dragged in from the bag window): into the hand it suits; `hand` asks for one hand only.
     private void Give(Offer offer, int? hand)
     {
         ResidentRecord record = Record;
-        ItemStack stack = offer.From != null ? offer.Stack : ItemStack.Empty;
-        if (record == null || stack.IsEmpty || !MayChange)
+        ItemStack stack = offer.Still ? offer.Stack : ItemStack.Empty;
+        if (record == null || !MayChange)
         {
+            return;
+        }
+
+        if (stack.IsEmpty)
+        {
+            // Moved since it was shown (the bag sorted, a friend at the chests): read again, give nothing else in its place.
+            Changed();
             return;
         }
 
@@ -526,14 +566,13 @@ public sealed class PeopleKitWindow : MonoBehaviour
             return;
         }
 
-        if (!CompanionKit.Give(record, offer.From, offer.Slot, GameSession.Stash != null ? GameSession.Stash.Items : null,
-                Player.Current != null ? Player.Current.transform : null))
+        if (!CompanionKit.Give(record, offer.From, offer.Slot, Chests, Player.Current != null ? Player.Current.transform : null))
         {
             GameMessages.Post($"The {stack.Item.DisplayName} won't suit {who.DisplayName}.", MessageKind.Warning);
             return;
         }
-        shownKey = "-";
-        Refresh();
+
+        Changed();
     }
 
     private void TakeBack(bool weapon)
@@ -544,8 +583,15 @@ public sealed class PeopleKitWindow : MonoBehaviour
             return;
         }
 
-        CompanionKit.TakeBack(record, weapon, Bag, GameSession.Stash != null ? GameSession.Stash.Items : null,
-            Player.Current != null ? Player.Current.transform : null);
+        CompanionKit.TakeBack(record, weapon, Bag, Chests, Player.Current != null ? Player.Current.transform : null);
+        Changed();
+    }
+
+    // A piece moved: the tooltip of what was under the pointer goes (its slot may now hold another, or none, and its comparison was
+    // against the old kit), and everything is read again.
+    private void Changed()
+    {
+        Describe(ItemStack.Empty, null);
         shownKey = "-";
         Refresh();
     }
@@ -564,6 +610,7 @@ public sealed class PeopleKitWindow : MonoBehaviour
             return;
         }
 
+        ItemStack weaponBefore = record.KitWeapon, bodyBefore = record.KitBody;
         int given = CompanionKit.GiveBest(record, Bag, Chests, Player.Current != null ? Player.Current.transform : null);
         if (given == 0)
         {
@@ -571,7 +618,22 @@ public sealed class PeopleKitWindow : MonoBehaviour
         }
         else
         {
+            // What they took up, said once.
+            var names = new List<string>();
+            if (!record.KitWeapon.IsEmpty && (weaponBefore.IsEmpty || record.KitWeapon.Item != weaponBefore.Item || record.KitWeapon.Durability != weaponBefore.Durability))
+            {
+                names.Add(record.KitWeapon.DisplayName);
+            }
+
+            if (!record.KitBody.IsEmpty && (bodyBefore.IsEmpty || record.KitBody.Item != bodyBefore.Item || record.KitBody.Durability != bodyBefore.Durability))
+            {
+                names.Add(record.KitBody.DisplayName);
+            }
+
+            GameMessages.Post($"{who.DisplayName} takes up the {string.Join(" and the ", names)}.", MessageKind.Info);
         }
+
+        Changed();
     }
 
     // ----- Dragging -----
@@ -615,9 +677,15 @@ public sealed class PeopleKitWindow : MonoBehaviour
         {
             Give(dragOffer, hand);
         }
+        else if (!dragging && ItemDrag.Active && (ItemDrag.Source == Bag || (Chests != null && ItemDrag.Source == Chests)))
+        {
+            // From the bag window, from the bag or the chests only: from the player's own gear slots their old piece would have gone back
+            // into that slot, past its own rules (a broken blade worn).
+            Give(new Offer(ItemDrag.Source, ItemDrag.Index), hand);
+        }
         else if (!dragging && ItemDrag.Active)
         {
-            Give(new Offer(ItemDrag.Source, ItemDrag.Index), hand);
+            GameMessages.Post("Take it off first: give them pieces from your bag or the chests.", MessageKind.Warning);
         }
 
         EndDrag();
@@ -670,8 +738,13 @@ public sealed class PeopleKitWindow : MonoBehaviour
 
         // The chosen one: name, how they fight, the two hands, what the kit does.
         RectTransform card = HearthKit.Card(panel, "Person Card", MiddleX, Top, MiddleWidth, Height - Top - Margin);
-        nameLabel = Label("Name", card, 22f, 16f, MiddleWidth - 44f, 40f, 30f, style.Text);
+        nameLabel = Label("Name", card, 22f, 16f, MiddleWidth - 44f - 166f, 40f, 30f, style.Text);
         style.Title(nameLabel);
+        nameLabel.enableAutoSizing = true;
+        nameLabel.fontSizeMin = 18f;
+        nameLabel.fontSizeMax = 30f;
+        // Back to their own page (the page's "Their kit" closed it on the way here).
+        pageButton = new KitButton(card, MiddleWidth - 22f - 158f, 16f, 158f, 40f, Choose, KitButtonShape.Compact);
         howLabel = Label("How", card, 22f, 58f, MiddleWidth - 44f, 26f, 17f, style.Muted);
         howLabel.enableAutoSizing = true;
         howLabel.fontSizeMin = 12f;
@@ -706,6 +779,11 @@ public sealed class PeopleKitWindow : MonoBehaviour
         actionButtons[1] = new KitButton(card, 22f + half + 12f, Height - Top - Margin - 70f, half, 48f, Choose, KitButtonShape.Compact);
 
         // What suits them: the bag's, then the chests'.
+        // The whole right side takes a hand dragged back (even with no offer to drop it on); behind the grids, made first.
+        RectTransform zone = At("Drop Zone", panel, RightX, Top, RightWidth, Height - Top - Margin);
+        zone.gameObject.AddComponent<Image>().color = Color.clear;
+        zone.gameObject.AddComponent<UIDropZone>().Dropped = DroppedOnOffers;
+
         // At most three rows each (MostPerSource), so the chests' part stands at a fixed place under the bag's.
         bagHeading = HearthKit.Section(panel, "In your bag", "Bags", RightX, Top);
         bagOffers = new Offers(this, OfferGrid(panel, "Bag Offers", RightX, Top + 40f));

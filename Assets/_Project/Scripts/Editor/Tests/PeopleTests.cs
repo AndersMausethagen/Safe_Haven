@@ -415,6 +415,20 @@ public sealed class PeopleTests
 
         Assert.AreEqual(0, CompanionKit.GiveBest(gunnar, bag, chests, null), "nothing better: nothing changes");
         Assert.AreEqual(strong, gunnar.KitWeapon.Item);
+
+        // The swap: he carries the weak blade, the strong one waits in the chests; the weak one goes where the strong one came from.
+        Assert.IsTrue(CompanionKit.TakeBack(gunnar, true, chests, null, null));
+        int weakAt = Enumerable.Range(0, bag.SlotCount).First(i => bag.GetSlot(i).Item == weak);
+        Assert.IsTrue(CompanionKit.Give(gunnar, bag, weakAt, chests, null));
+        Assert.AreEqual(1, CompanionKit.GiveBest(gunnar, bag, chests, null));
+        Assert.AreEqual(strong, gunnar.KitWeapon.Item, "the better one again");
+        Assert.AreEqual(1, chests.Count(weak), "the one he had went back to the chests, where the better came from");
+        Assert.AreEqual(0, bag.Count(weak));
+
+        // A broken piece is never offered as the best.
+        var worn = new ItemContainer(2, 1);
+        worn.AddStack(new ItemStack(blades.Last(), 1).WithDurability(0f));
+        Assert.Less(CompanionKit.Score(gunnar, worn.GetSlot(0), true), 0f, "broken: not given");
     }
 
     [Test]

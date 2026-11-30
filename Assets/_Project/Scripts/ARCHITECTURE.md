@@ -2585,6 +2585,13 @@ the Haven gives the next raid. Steps 1-4 of the research, built as recommended (
   that hand (`ItemTooltipView.ComparedTo`). In a friend's Haven it only shows. Opened from talk ("Your kit"; the by-name giving there
   stays) and the resident's page ("Their kit"; the page's four per-hand buttons became Give the best and Take all back). Not yet:
   an entry from the raid window's companion row. Tests: `PeopleTests.GiveTheBest_...`. Probed in Play on the user's save copy.
+  - The review's fixes: a stack dragged in from another window is taken only from the bag or the chests (from the player's own gear
+    slot their old piece went back into that slot, past its rules); the right side is a drop zone (`UIDropZone`), so a hand dragged
+    back always lands; an offer remembers its item and is refused (and read again) when its slot changed since; the tooltip and its
+    comparison go after every change; one stash rule (`Place.StashUsable`); one gone on a foray drops out; the people column reads
+    everyone's kit; Give the best greys when nothing is better and says what was taken up; left-button drags only; "Their page" goes
+    back to the resident's page; seven people rows (more are reached from their pages). The test covers the swap (the old piece goes
+    back where the better came from) and a broken piece.
 - **Light, not RimWorld (the user, 2026-11-30).** Everything here is optional: untouched, the Haven works as before. Keep later steps
   light (picks per rank or homecoming, readouts), never per-person grids.
 
