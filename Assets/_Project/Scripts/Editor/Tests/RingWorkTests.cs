@@ -80,6 +80,43 @@ public sealed class RingWorkTests
     }
 
     [Test]
+    public void Away_WithNoWoodcutter_AFreeHandOfAnotherTradeFells()
+    {
+        // As at home (WorkPriorities_2026-11-30): nobody of the trade free, a free hand works the ring; never alongside a free woodcutter.
+        WorkerSettings settings = WorkerSettings.Current;
+        var smith = AssetDatabase.LoadAssetAtPath<JobDefinition>("Assets/_Project/Data/Settlement/Smith.asset");
+        var carpenter = AssetDatabase.LoadAssetAtPath<JobDefinition>("Assets/_Project/Data/Settlement/Carpenter.asset");
+        var bjarne = AssetDatabase.LoadAssetAtPath<ResidentDefinition>("Assets/_Project/Data/Prologue/Residents/Bjarne.asset");
+        var tor = AssetDatabase.LoadAssetAtPath<ResidentDefinition>("Assets/_Project/Data/Prologue/Residents/Tor.asset");
+        Assume.That(smith != null && carpenter != null && bjarne != null && tor != null);
+        Assume.That(!RingWork.Works(new ResidentRecord(null, smith), RingKind.Fell, settings));
+
+        var home = new SettlementState();
+        home.AddResident(bjarne, smith);
+        var ring = new RingOrder(Vector3.zero, 10f) { StandingSeen = 3 };
+        home.AddRing(ring);
+        RingWork.WorkAway(home, new StashStorage(), 100000f, null, settings);
+        Assert.Greater(ring.PendingFells, 0, "the smith, free at an idle (or no) forge, fells");
+
+        // With a woodcutter free the helper adds nothing: the same felled as by the woodcutter alone.
+        float treeAway = RingWork.SecondsPerTree(1f, settings) / settings.AwayFellingShare;
+        var alone = new SettlementState();
+        alone.AddResident(tor, carpenter);
+        var aloneRing = new RingOrder(Vector3.zero, 10f) { StandingSeen = 50 };
+        alone.AddRing(aloneRing);
+        RingWork.WorkAway(alone, new StashStorage(), treeAway * 6.5f, null, settings);
+
+        var both = new SettlementState();
+        both.AddResident(tor, carpenter);
+        both.AddResident(bjarne, smith);
+        var bothRing = new RingOrder(Vector3.zero, 10f) { StandingSeen = 50 };
+        both.AddRing(bothRing);
+        RingWork.WorkAway(both, new StashStorage(), treeAway * 6.5f, null, settings);
+        Assert.Greater(aloneRing.PendingFells, 0);
+        Assert.AreEqual(aloneRing.PendingFells, bothRing.PendingFells, "a covered trade stays its holder's away too");
+    }
+
+    [Test]
     public void Rings_AreSaved()
     {
         var content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);

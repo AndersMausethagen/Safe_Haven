@@ -190,6 +190,7 @@ public static class RingWork
         Near.Clear();
         NearGroves.Clear();
         awayWorkers = null;
+        awayHelped = null;
     }
 
     /// <summary>A woodcutter takes this tree (until <see cref="Release"/>).</summary>
@@ -681,8 +682,26 @@ public static class RingWork
             return;
         }
 
+        awayHelped?.Clear();
         WorkAway(home, stash, seconds, along, settings, RingKind.Fell);
         WorkAway(home, stash, seconds, along, settings, RingKind.Quarry);
+    }
+
+    // Helpers of other trades already working a kind this pass (one kind each).
+    private static HashSet<ResidentRecord> awayHelped;
+
+    // A ring of <paramref name="kind"/> at home with something left in it (what the away work counts by).
+    private static bool HasWorkAway(SettlementState home, RingKind kind)
+    {
+        foreach (RingOrder ring in home.Rings)
+        {
+            if (ring.Kind == kind && ring.StandingSeen >= 0 && ring.StandingSeen - ring.PendingFells > 0)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static void WorkAway(SettlementState home, StashStorage stash, float seconds, ResidentDefinition along, WorkerSettings settings, RingKind kind)
@@ -706,6 +725,34 @@ public static class RingWork
             float share = kind == RingKind.Quarry ? settings.AwayQuarryShare : settings.AwayFellingShare;
             speed += share * ResidentLife.WorkPace(record, SkillOf(kind));
             (awayWorkers ??= new List<ResidentRecord>()).Add(record);
+        }
+
+        // Nobody of the trade free: free hands of other trades work it, as at home (WorkPriorities_2026-11-30; the review found away
+        // marks and rings froze with no woodcutter or mason). One helper helps one kind a pass.
+        if (speed <= 0f)
+        {
+            foreach (ResidentRecord record in home.Residents)
+            {
+                // A mason with stone of their own to break (or a woodcutter with trees) works that, as at home.
+                if (record.Resident == along || record.WorkPaused || Works(record, kind, settings) || ResidentsOut.Now(home, record, along)
+                    || (awayHelped != null && awayHelped.Contains(record))
+                    || (KindFor(record, settings, out RingKind own) && own != kind && HasWorkAway(home, own)))
+                {
+                    continue;
+                }
+
+                StationQueue bench = WorkerProduction.QueueOf(home, record);
+                if ((bench != null && !bench.IsIdle && !bench.Blocked) || (home.ScaffoldsWantHands && (ResidentBuilders.Builds(record, along)
+                    || ResidentBuilders.Helps(record, along))))
+                {
+                    continue;
+                }
+
+                float share = kind == RingKind.Quarry ? settings.AwayQuarryShare : settings.AwayFellingShare;
+                speed += share * ResidentLife.WorkPace(record, SkillOf(kind));
+                (awayWorkers ??= new List<ResidentRecord>()).Add(record);
+                (awayHelped ??= new HashSet<ResidentRecord>()).Add(record);
+            }
         }
 
         if (speed <= 0f)

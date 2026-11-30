@@ -253,11 +253,11 @@ public sealed class KeeperHud : MonoBehaviour
     public static string NameOf(KeeperTarget target) => target.IsThing ? TitleOf(target.Thing) : target.Name;
 
     /// <summary>One thing worth knowing at a glance about any target.</summary>
-    public static string FactOf(KeeperTarget target)
+    public static string FactOf(KeeperTarget target, bool card = false)
     {
         if (target.IsThing)
         {
-            return FactOf(target.Thing);
+            return FactOf(target.Thing, card);
         }
 
         if (target.IsNode)
@@ -322,7 +322,7 @@ public sealed class KeeperHud : MonoBehaviour
         shownSelection = target;
         nextSelectionRead = Time.unscaledTime + 0.25f;
         Sprite picture = PictureOf(target, out string icon);
-        selection.Show(picture, icon, NameOf(target), FactOf(target), KeeperActions.For(target, KeeperView.Current));
+        selection.Show(picture, icon, NameOf(target), FactOf(target, card: true), KeeperActions.For(target, KeeperView.Current));
     }
 
     // ----- Chips over the buildings: work ready at a station, a field gone dry, a plan waiting for its materials (§4.4) -----
@@ -725,7 +725,8 @@ public sealed class KeeperHud : MonoBehaviour
         return AmountText.HaveOfNeed(resources, items, pool.Have, pool.Have, style.Good, style.Danger);
     }
 
-    public static string FactOf(Component thing)
+    // card: for the selection card, where a damaged workplace keeps its own state (the repair's cost is on its Repair button).
+    public static string FactOf(Component thing, bool card = false)
     {
         if (thing is ResidentNpc person)
         {
@@ -753,9 +754,17 @@ public sealed class KeeperHud : MonoBehaviour
                 }
 
                 // Hurt: what mending it takes against what the chests hold (the user, 2026-11-30); being mended, that.
+                // On the card a damaged workplace says what its work is doing (why it stalled), the cost on its Repair button (the
+                // review of 2026-11-30: the "Stalled" chip had no reason anywhere).
+                string damaged = "";
                 if (construction.CanOrderRepair)
                 {
-                    return $"Damaged · repair: {RepairNeeds(construction)}";
+                    if (!card || !building.TryGetComponent(out CraftingStation _))
+                    {
+                        return $"Damaged · repair: {RepairNeeds(construction)}";
+                    }
+
+                    damaged = "Damaged · ";
                 }
 
                 if (construction.IsRepairing)
@@ -791,10 +800,10 @@ public sealed class KeeperHud : MonoBehaviour
                     string making = why ?? (queue.OutputAmount > 0 ? $"{queue.OutputAmount} ready" : queue.QueuedCount > 0 ? $"{queue.QueuedCount} queued"
                         : KeeperReadouts.WorkerAt(queue) == null && WorksHere(station) ? "nobody works here" : "Idle");
                     WorkPriority priority = queue.Rules.Priority;
-                    return $"Tier {Tiers.ToRoman(construction.Level)} · {making}" + (priority != WorkPriority.Normal ? $" · {WorkRules.NameOf(priority)} priority" : "");
+                    return $"{damaged}Tier {Tiers.ToRoman(construction.Level)} · {making}" + (priority != WorkPriority.Normal ? $" · {WorkRules.NameOf(priority)} priority" : "");
                 }
 
-                return $"Tier {Tiers.ToRoman(construction.Level)}";
+                return $"{damaged}Tier {Tiers.ToRoman(construction.Level)}";
             }
 
             return "Click to look closer";

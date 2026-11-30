@@ -68,23 +68,38 @@ public static class Fields
     /// </summary>
     public static bool WorkAway(SettlementState home, ResidentDefinition along, FarmSettings settings)
     {
+        // A Farmer first; with none at home, someone free of their own work waters, as at home (ResidentLife.MaybeHelpWater; the
+        // review of 2026-11-30: away, the plots dried with no Farmer while at home a free hand watered them).
+        ResidentRecord waterer = null;
         foreach (ResidentRecord record in ResidentsOut.Working(home, along))
         {
             if (Farms(record))
             {
-                foreach (StationQueue queue in home.Workshops.Queues)
-                {
-                    if (WantsWater(queue, settings))
-                    {
-                        Fill(queue, settings);
-                    }
-                }
+                waterer = record;
+                break;
+            }
 
-                return true;
+            StationQueue bench = WorkerProduction.QueueOf(home, record);
+            if (waterer == null && !record.WorkPaused && (bench == null || bench.IsIdle || bench.Blocked))
+            {
+                waterer = record;
             }
         }
 
-        return false;
+        if (waterer == null)
+        {
+            return false;
+        }
+
+        foreach (StationQueue queue in home.Workshops.Queues)
+        {
+            if (WantsWater(queue, settings))
+            {
+                Fill(queue, settings);
+            }
+        }
+
+        return true;
     }
 
     /// <summary>

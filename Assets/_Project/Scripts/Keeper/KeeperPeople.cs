@@ -185,7 +185,8 @@ public sealed class KeeperPeople
         card.Bar.gameObject.SetActive(tall);
         float iconSize = Mathf.Min(28f, cardHeight - 16f);
         card.Doing = HearthKit.Icon(card.Rect, "Doing", rowWidth - iconSize - 4f, (cardHeight - iconSize) * 0.5f, iconSize);
-        card.Wish = HearthKit.Icon(frame, "Heart", portrait - 18f, -4f, 18f);
+        // A wish for their home: a house (a heart here and the heart of a loved trade read as the same thing: the review of 2026-11-30).
+        card.Wish = HearthKit.Icon(frame, "House", portrait - 18f, -4f, 18f);
         card.Wish.enabled = false;
         return card;
     }
