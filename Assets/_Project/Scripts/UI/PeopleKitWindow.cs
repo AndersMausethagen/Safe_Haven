@@ -260,12 +260,27 @@ public sealed class PeopleKitWindow : MonoBehaviour
         return null;
     }
 
+    // Escape closes this window alone: it is opened over others (the raid window, whose plan Escape's close-all would end).
+    private void OnEnable() => BackHandlers.Register(BackHandlers.WindowsPriority + 10, CloseOnBack);
+
     private void OnDisable()
     {
+        BackHandlers.Unregister(CloseOnBack);
         if (Current == this)
         {
             ItemTooltipView.ComparedTo = null;
         }
+    }
+
+    private bool CloseOnBack()
+    {
+        if (window == null || !window.IsOpen)
+        {
+            return false;
+        }
+
+        window.Close();
+        return true;
     }
 
     private void Update()
@@ -420,15 +435,11 @@ public sealed class PeopleKitWindow : MonoBehaviour
             int named = PeopleSettings.Current.KitNamedAfter;
             handLines[i].text = piece.IsEmpty ? (weapon ? "Nothing given: they fight with their kind's own." : "Nothing given.")
                 : (piece.IsBroken ? $"<color={style.DangerHex}>Broken: take it back and mend it.</color>"
-                    : $"{Mathf.RoundToInt(piece.Durability * 100f)}% sound")
+                    // Nearly worn through (CompanionKit.Warning's rule): the warning colour, beside the hand it is in.
+                    : piece.Item.HasDurability && piece.Durability < CompanionKit.WornBelow
+                        ? $"<color={style.WarningHex}>{Mathf.RoundToInt(piece.Durability * 100f)}% sound: one more raid may break it</color>"
+                        : $"{Mathf.RoundToInt(piece.Durability * 100f)}% sound")
                   + (CompanionKit.IsTheirs(record, weapon) ? " · theirs by name" : $" · theirs after {Mathf.Max(0, named - raids)} more raid{(named - raids == 1 ? "" : "s")}");
-        }
-
-        // Broken or nearly worn through: said under how they fight, in the warning colour (CompanionKit.Warning).
-        string warning = CompanionKit.Warning(record, out bool broken);
-        if (warning != null)
-        {
-            howLabel.text = $"<color={(broken ? style.DangerHex : style.WarningHex)}>{warning}: {(broken ? "it gives nothing until mended" : "one more raid may break it")}.</color>";
         }
 
         float scale = CompanionKit.DamageScale(record, how);

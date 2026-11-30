@@ -2594,7 +2594,11 @@ the Haven gives the next raid. Steps 1-4 of the research, built as recommended (
     back where the better came from) and a broken piece.
   - From the raid window too: the companion row's Kit opens it over the raid window (the plan stays; closed, the companion's line is
     read again). Kit broken or nearly worn through (`CompanionKit.Warning`, under `WornBelow` 25%) is said first in that line (red when
-    broken), as a Keeper alert (clicked, their kit opens) and in the kit window under how they fight. `PeopleTests.KitWarning_...`.
+    broken), as a Keeper alert (clicked, their kit opens) and in the kit window beside the hand. `PeopleTests.KitWarning_...`.
+    Review fixes: Escape closes the kit window alone (its own back handler above the windows', so the raid plan isn't ended), Enter
+    stays off while it is open over the raid window, the companion line sizes down to fit and spirits are in its hover too, the kit
+    alert opens its window only on a click (a pad's bumpers stepping through it would have held the view's input), flies to the portal
+    when the person isn't in the scene, and is Danger when broken.
 - **Light, not RimWorld (the user, 2026-11-30).** Everything here is optional: untouched, the Haven works as before. Keep later steps
   light (picks per rank or homecoming, readouts), never per-person grids.
 

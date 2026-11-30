@@ -142,6 +142,7 @@ public sealed partial class RaidPreparationWindow
         if (spirits != Spirits.Steady)
         {
             line.Add(ResidentSpirits.NameOf(spirits));
+            detail.Add($"Spirits {ResidentSpirits.NameOf(spirits)}.");
         }
 
         if (record.Inspiration == Inspiration.FightingHeart)

@@ -404,8 +404,12 @@ public sealed class PeopleTests
         StringAssert.Contains("nearly worn through", CompanionKit.Warning(gunnar, out bool broken));
         Assert.IsFalse(broken);
 
-        gunnar.KitWeapon = new ItemStack(blade, 1).WithDurability(0f);
-        StringAssert.Contains("broken", CompanionKit.Warning(gunnar, out broken), "broken is said before worn");
+        // A worn weapon (checked first) and a broken body piece: the broken one is said, wherever it is.
+        gunnar.KitWeapon = new ItemStack(blade, 1).WithDurability(CompanionKit.WornBelow * 0.5f);
+        gunnar.KitBody = new ItemStack(body, 1).WithDurability(0f);
+        string said = CompanionKit.Warning(gunnar, out broken);
+        StringAssert.Contains("broken", said, "broken is said before worn");
+        StringAssert.Contains(body.DisplayName, said);
         Assert.IsTrue(broken);
 
         gunnar.KitWeapon = new ItemStack(blade, 1);

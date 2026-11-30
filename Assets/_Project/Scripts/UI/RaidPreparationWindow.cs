@@ -259,11 +259,16 @@ public sealed partial class RaidPreparationWindow : MonoBehaviour
             Rebuild();
         }
 
-        // Their kit closed again: what they carry now is shown (the line, its warning).
+        // Their kit closed again: what they carry now is shown (the line, its warning). While it is open over this window, nothing here
+        // sets out (Enter stays below it).
         if (kitOpenOverUs && !PeopleKitWindow.IsOpen)
         {
             kitOpenOverUs = false;
             Refresh();
+        }
+        else if (kitOpenOverUs)
+        {
+            enterButton.interactable = false;
         }
 
         tooltip.Follow(GameInput.PointerPosition);
@@ -312,6 +317,7 @@ public sealed partial class RaidPreparationWindow : MonoBehaviour
         {
             Watch(null);
             plan.End();
+            kitOpenOverUs = false;
             tooltip.Hide();
             if (askPanel != null)
             {

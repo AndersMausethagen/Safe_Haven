@@ -35,6 +35,8 @@ public sealed class KeeperAlerts
         public string TipTitle;
         public string TipWords;
         public Action Then;
+        // Then opens a window: only on a click, never as the bumpers step through (the window would hold the view's input).
+        public bool OpensWindow;
     }
 
     private sealed class Row
@@ -164,7 +166,11 @@ public sealed class KeeperAlerts
         if (row.Alert != null && KeeperView.Current != null)
         {
             KeeperView.Current.LookAt(row.Alert.At);
-            row.Alert.Then?.Invoke();
+            if (!row.Alert.OpensWindow)
+            {
+                row.Alert.Then?.Invoke();
+            }
+
             ShowTip(row);
         }
     }
@@ -473,10 +479,13 @@ public sealed class KeeperAlerts
 
         ResidentLife life = ResidentLife.Of(first.Resident);
         ResidentDefinition who = first.Resident;
+        Vector3 portal = HomePortal.Current != null ? HomePortal.Current.transform.position : Vector3.zero;
         string words = lines.Count == 1 ? lines[0] : $"{lines.Count} with worn kit";
-        Add("Sword", words, firstBroken ? Tone.Warning : Tone.Plain, life != null ? life.transform.position : Vector3.zero, "Kit to mend",
+        // Broken as broken buildings are (it gives nothing), nearly worn through a warning.
+        Add("Sword", words, firstBroken ? Tone.Danger : Tone.Warning, life != null ? life.transform.position : portal, "Kit to mend",
             string.Join("\n", lines) + "\nA broken piece gives nothing until it is mended. Click to open their kit: take it back to mend, or give the best.",
             () => PeopleKitWindow.Show(who));
+        alerts[alerts.Count - 1].OpensWindow = true;
     }
 
     // Someone inspired today, then someone in low spirits and why (ResidentSpirits): the people's state, quietest last.

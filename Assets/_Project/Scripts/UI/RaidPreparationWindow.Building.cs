@@ -201,6 +201,10 @@ public sealed partial class RaidPreparationWindow
         companionSelf = Label("Self", part, RightColumn, 0f, ColumnWidth, 24f, 15f, style.Accent);
         companionSelf.richText = true;
         companionSelf.raycastTarget = true;
+        // Sized down to fit rather than cut (a kit warning leads the line now); all of it is on hover too.
+        companionSelf.enableAutoSizing = true;
+        companionSelf.fontSizeMin = 11f;
+        companionSelf.fontSizeMax = 15f;
         Hover(companionSelf.gameObject, () =>
         {
             if (companionSelfDetail != null)
