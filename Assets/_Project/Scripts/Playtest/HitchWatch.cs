@@ -30,6 +30,9 @@ public sealed class HitchWatch : MonoBehaviour
     };
 
     private static HitchWatch current;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetForNewPlaySession() => current = null;
     private readonly List<ProfilerRecorder> recorders = new List<ProfilerRecorder>();
     private readonly List<string> hitches = new List<string>();
     private readonly double[] values = new double[Markers.Length];

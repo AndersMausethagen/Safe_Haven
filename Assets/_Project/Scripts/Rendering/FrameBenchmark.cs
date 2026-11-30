@@ -209,8 +209,7 @@ public sealed class FrameBenchmark : MonoBehaviour
         yield return new WaitForSecondsRealtime(3f);
         // The clock stands still while the parts are weighed: the day moved from 10:00 to dusk over one attribution, so the
         // light (and the cost) changed under the steps. Trees still sway: their wind runs on real time.
-        float attributionTimeScale = Time.timeScale;
-        Time.timeScale = 0f;
+        GamePause.Request(this);
         log.AppendLine($"-- what costs what at {name} (one off at a time, time stopped):");
         foreach (Camera each in Camera.allCameras)
         {
@@ -338,7 +337,7 @@ public sealed class FrameBenchmark : MonoBehaviour
             SetPriming(rendererData, priming);
         }
 
-        Time.timeScale = attributionTimeScale;
+        GamePause.Release(this);
     }
 
     private static void SetPriming(UniversalRendererData data, DepthPrimingMode mode)

@@ -13,21 +13,6 @@ public static class StoreFlows
 {
     public const int HoursKept = 24;
 
-    private sealed class Track
-    {
-        public readonly int[] Made = new int[HoursKept];
-        public readonly int[] Used = new int[HoursKept];
-        public readonly int[] Stamp = new int[HoursKept];
-
-        public Track()
-        {
-            for (int i = 0; i < HoursKept; i++)
-            {
-                Stamp[i] = int.MinValue;
-            }
-        }
-    }
-
     private static readonly Dictionary<string, Track> Tracks = new Dictionary<string, Track>();
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -124,4 +109,20 @@ public static class StoreFlows
     // At home in one's own Haven, and something real.
     private static bool Counts(ItemDefinition item, int amount) =>
         item != null && amount > 0 && Place.AtHome && !HavenVisit.IsVisiting;
+
+    // An item's last day by the hour. Below ForgetGame, which SharedStateTests reads as the last class's above it.
+    private sealed class Track
+    {
+        public readonly int[] Made = new int[HoursKept];
+        public readonly int[] Used = new int[HoursKept];
+        public readonly int[] Stamp = new int[HoursKept];
+
+        public Track()
+        {
+            for (int i = 0; i < HoursKept; i++)
+            {
+                Stamp[i] = int.MinValue;
+            }
+        }
+    }
 }

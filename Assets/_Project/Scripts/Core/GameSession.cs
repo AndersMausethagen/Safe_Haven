@@ -261,6 +261,7 @@ public static class GameSession
         global::Territory.ForgetGame();
         CreatureRecords.ForgetGame();
         CorruptionNights.ForgetGame();
+        StoreFlows.ForgetGame();
         QuestTimers.ForgetGame();
         ResidentBuilders.ForgetGame();
         Homecoming.ForgetGame();
