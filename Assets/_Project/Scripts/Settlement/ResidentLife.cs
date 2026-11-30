@@ -1599,6 +1599,12 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
             waterPlot = null;
             ShowTool(null, 1f);
             EndTrip();
+            // Out of their work (an errand from the fire, a meal): back to what the hour asks, not left standing at the plot.
+            if (activity != ResidentActivity.Work)
+            {
+                Rethink();
+            }
+
             return;
         }
 
@@ -2063,9 +2069,12 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
         float bestScore = float.MaxValue;
         foreach (ResidentLife life in Living)
         {
+            // Not one mid-task: at a tree, cutting up a log or carrying its logs (they would be put away where they stood: the review of
+            // 2026-12-01), carrying anything, on guard, in a talk.
             if (life == null || !life.isActiveAndEnabled || !life.started || life.agent == null || life.trip != Trip.None
                 || life.activity == ResidentActivity.Sleep || life.activity == ResidentActivity.Shelter || life.building != null
-                || (life.fellingRing != null && life.ringAt.IsSet) || HavenVisit.IsVisiting)
+                || life.fellingRing != null || life.isBucking || life.logsToChest || life.load.Count > 0 || life.Guard != null
+                || (life.talkable != null && life.talkable.IsTalking) || HavenVisit.IsVisiting)
             {
                 continue;
             }
@@ -2103,8 +2112,16 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
     public bool BringIn(CraftingStation station)
     {
         StationQueue queue = station != null ? GameSession.Here.Workshops.Find(station.Id) : null;
-        if (queue == null || agent == null || HauledByAnother(queue) || StashChest.Nearest(station.transform.position, WorkerSettings.Current.ChestReach) == null
-            || (!WorkerProduction.HasWorkToTakeBack(queue) && !WorkerProduction.HasSuppliesToTakeBack(queue)))
+        if (queue == null || agent == null || HauledByAnother(queue) || StashChest.Nearest(station.transform.position, WorkerSettings.Current.ChestReach) == null)
+        {
+            return false;
+        }
+
+        // As MaybeHaul asks: finished work they can lift and the chests have room for, or supplies left with nobody to work them (no
+        // walk there and back empty-handed: the review of 2026-12-01).
+        bool output = WorkerProduction.HasWorkToTakeBack(queue) && queue.Output is ItemDefinition item && GameSession.Stash.Items.SpaceFor(item) > 0
+                      && WorkerCarry.CanTake(item, queue.OutputAmount, WorkerCarry.ByHand(npc.Record, WorkerSettings.Current)) > 0;
+        if (!output && !WorkerProduction.HasSuppliesToTakeBack(queue))
         {
             return false;
         }
@@ -2133,9 +2150,15 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
             return fellingRing;
         }
 
+        // A ring put at Now draws every hand, even from their own trade's bench (WorkPriority.Now; the review of 2026-12-01).
+        if (onIt && !fellingRing.IsMark && fellingRing.Priority == WorkPriority.Now)
+        {
+            return fellingRing;
+        }
+
         if (!FreeForSharedWork())
         {
-            return null;
+            return NowRing(rings);
         }
 
         // A mark they set off for stays theirs on the way: counted afresh it would look taken (by them), and they'd turn back every think
@@ -2143,6 +2166,12 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
         if (onIt && fellingRing.IsMark)
         {
             return fellingRing;
+        }
+
+        RingOrder now = NowRing(rings);
+        if (now != null)
+        {
+            return now;
         }
 
         for (int k = 0; k < 2; k++)
@@ -2189,6 +2218,20 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
         return null;
     }
 
+    // The first ring (not a mark) put at Now with a tree or rock left to take, or null.
+    private static RingOrder NowRing(IReadOnlyList<RingOrder> rings)
+    {
+        foreach (RingOrder ring in rings)
+        {
+            if (!ring.IsMark && ring.Priority == WorkPriority.Now && RingWork.NextTarget(ring, out _))
+            {
+                return ring;
+            }
+        }
+
+        return null;
+    }
+
     private static bool AnyOfKind(IReadOnlyList<RingOrder> rings, RingKind kind)
     {
         foreach (RingOrder ring in rings)
@@ -2206,7 +2249,7 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
     // holder's: the review of 2026-11-30).
     private bool HandsRingBack()
     {
-        if (fellingRing == null || fellingRing.IsMark || fellingRing == ordered || npc == null
+        if (fellingRing == null || fellingRing.IsMark || fellingRing == ordered || npc == null || fellingRing.Priority == WorkPriority.Now
             || RingWork.KindFor(npc.Record, WorkerSettings.Current, out RingKind own) && own == fellingRing.Kind)
         {
             return false;
@@ -2942,7 +2985,8 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
         orderTreeTaken = false;
         bool own = fellingRing != null && fellingRing != ordered && !fellingRing.IsMark;
         // Off the ring for their bench, a mark of their own trade, or (another trade's helper) its woodcutter or mason free again.
-        bool bench = !orderOver && own && (BenchHasWork() || (RingWork.KindFor(npc.Record, WorkerSettings.Current, out RingKind kind)
+        // A ring at Now keeps them at it until it is done, whatever waits at their bench.
+        bool bench = !orderOver && own && fellingRing.Priority != WorkPriority.Now && (BenchHasWork() || (RingWork.KindFor(npc.Record, WorkerSettings.Current, out RingKind kind)
             && MarkWaiting(GameSession.Here.Rings, kind, this) != null) || HandsRingBack());
         if (fellingRing == null || bench || orderOver || !RingWork.NextTarget(fellingRing, out next))
         {

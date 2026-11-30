@@ -81,7 +81,7 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
     public const int MostMarks = 24;
     private bool markPlacing;
     private bool orderPlacing;
-    // Setting priorities (Priority): each click walks a workplace, scaffold or ring Normal, High, Low.
+    // Setting priorities (Priority): each click walks a workplace, scaffold or ring Normal, High, Now, Low.
     private bool priorityPlacing;
     private ResidentNpc orderFor;
     private float marksLookedAt;
@@ -197,12 +197,8 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         }
 
         AudioManager.HearFrom = null;
-        ringPlacing = false;
-        postPlacing = false;
-        markPlacing = false;
-        orderPlacing = false;
-        priorityPlacing = false;
-        orderFor = null;
+        // Every placing mode let go, the marking box with it.
+        StopPlacing();
         if (ringLines != null)
         {
             ringLines.Hide();
@@ -375,6 +371,13 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         if (!windowUp && !GamePause.IsPaused)
         {
             ReadInput(placing, overUI);
+        }
+        else if (boxing)
+        {
+            // A window or the pause over a box being dragged: the box is let go, never laid later from a stale corner (the review of
+            // 2026-12-01).
+            boxing = false;
+            hud?.ShowBox(boxFrom, boxFrom, false, false);
         }
 
         // Someone followed who left the Haven (a foray hides them) is let go, as the people column already shows.
@@ -933,7 +936,7 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
     /// <summary>Why no priority can be set now, or null.</summary>
     public static string WhyNoPriority() => HavenVisit.IsVisiting ? "Priorities are set in your own Haven." : null;
 
-    /// <summary>Starts setting priorities (each click on a workplace, scaffold or ring walks it Normal, High, Low), or stops.</summary>
+    /// <summary>Starts setting priorities (each click on a workplace, scaffold or ring walks it Normal, High, Now, Low), or stops.</summary>
     public void TogglePriority()
     {
         if (!open)
@@ -957,8 +960,8 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         StopPlacing();
         priorityPlacing = true;
         GameMessages.Post(InputDevices.UsingGamepad
-            ? $"{GameInput.KeyLabel(GameInput.KeeperSelect)} on a workplace, a scaffold or a ring: each press walks it Normal, High, Low. {GameInput.KeyLabel(GameInput.Back)} stops."
-            : "Click a workplace, a scaffold or a ring: each click walks it Normal, High, Low. High work is done first, Low last. Right-click stops.");
+            ? $"{GameInput.KeyLabel(GameInput.KeeperSelect)} on a workplace, a scaffold or a ring: each press walks it Normal, High, Now, Low. {GameInput.KeyLabel(GameInput.Back)} stops."
+            : "Click a workplace, a scaffold or a ring: each click walks it Normal, High, Now, Low. High work is done first, Now before everything (even a trade's own bench), Low last. Right-click stops.");
     }
 
     // One click while setting priorities: a scaffold or plan, a workplace, else the ring under the pointer.
@@ -1108,47 +1111,87 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         var seen = new System.Collections.Generic.HashSet<Vector3Int>();
         int trees = 0;
         int rocks = 0;
-        string refused = null;
+        int already = 0;
+        bool full = false;
         for (float x = box.xMin; x <= box.xMax; x += step)
         {
             for (float y = box.yMin; y <= box.yMax; y += step)
             {
-                if (!TryGround(camera.ScreenPointToRay(new Vector3(x, y, 0f)), out Vector3 ground)
-                    || !RingWork.NearestTarget(ground, step * GroundPerPixel(camera, ground), out RingTarget target, out _))
+                // Both kinds at their most: nothing more can be marked, so the rest isn't looked at (the review of 2026-12-01).
+                if (MarksOf(RingKind.Fell) >= MostMarks && MarksOf(RingKind.Quarry) >= MostMarks)
                 {
-                    continue;
+                    full = true;
+                    break;
                 }
 
-                Vector3 screen = camera.WorldToScreenPoint(target.Foot);
-                if (screen.z <= 0f || !box.Contains(new Vector2(screen.x, screen.y))
+                if (!TryGround(camera.ScreenPointToRay(new Vector3(x, y, 0f)), out Vector3 ground)
+                    || !RingWork.NearestTarget(ground, step * GroundPerPixel(camera, ground), out RingTarget target, out RingKind kind)
                     || !seen.Add(Vector3Int.RoundToInt(target.Foot * 2f)))
                 {
                     continue;
                 }
 
-                string why = MarkAt(target.Foot, out RingOrder mark, out _);
-                if (why != null)
+                Vector3 screen = camera.WorldToScreenPoint(target.Foot);
+                if (screen.z <= 0f || !box.Contains(new Vector2(screen.x, screen.y)))
                 {
-                    refused = refused ?? why;
+                    continue;
+                }
+
+                // Marked or in a ring already: counted, never in the way of a neighbour.
+                if (InRingOrMark(target.Foot, kind))
+                {
+                    already++;
+                    continue;
+                }
+
+                if (MarksOf(kind) >= MostMarks)
+                {
+                    full = true;
+                    continue;
+                }
+
+                string why = MarkAt(target.Foot, out RingOrder mark, out _);
+                if (why != null || mark == null)
+                {
                     continue;
                 }
 
                 trees += mark.Kind == RingKind.Fell ? 1 : 0;
                 rocks += mark.Kind == RingKind.Quarry ? 1 : 0;
             }
+
+            if (full && MarksOf(RingKind.Fell) >= MostMarks && MarksOf(RingKind.Quarry) >= MostMarks)
+            {
+                break;
+            }
         }
 
+        string most = $"At most {MostMarks} trees and {MostMarks} rocks are marked at once.";
         if (trees + rocks == 0)
         {
-            GameMessages.Post(refused ?? "No tree or rock a woodcutter or mason can take stands in the box.", MessageKind.Warning);
+            GameMessages.Post(full ? most : already > 0 ? "Everything in the box is marked or in a ring already."
+                : "No tree or rock a woodcutter or mason can take stands in the box.", MessageKind.Warning);
             return;
         }
 
         Raise(Settings.MarkedEvent);
         string what = trees > 0 && rocks > 0 ? $"{trees} {(trees == 1 ? "tree" : "trees")} and {rocks} {(rocks == 1 ? "rock" : "rocks")}"
             : trees > 0 ? $"{trees} {(trees == 1 ? "tree" : "trees")}" : $"{rocks} {(rocks == 1 ? "rock" : "rocks")}";
-        GameMessages.Post($"Marked {what}: the woodcutters and masons take them, or anyone free."
-                          + (refused != null && refused.StartsWith("At most") ? $" {refused}" : ""), MessageKind.Info);
+        GameMessages.Post($"Marked {what}: the woodcutters and masons take them, or anyone free." + (full ? " " + most : ""), MessageKind.Info);
+    }
+
+    // Whether that tree or rock stands in a ring or a mark of its kind already.
+    private static bool InRingOrMark(Vector3 foot, RingKind kind)
+    {
+        foreach (RingOrder ring in GameSession.Home.Rings)
+        {
+            if (ring.Kind == kind && ring.Contains(foot))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     // Roughly how many metres of ground one pixel covers at that point (the box's grid reaches the ground between its points).
@@ -1180,6 +1223,12 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         foreach (RingOrder ring in gone)
         {
             GameSession.Home.RemoveRing(ring);
+        }
+
+        // A cleared mark's card goes with it (the review of 2026-12-01).
+        if (selected.Ring != null && gone.Contains(selected.Ring))
+        {
+            Deselect();
         }
 
         GameMessages.Post(gone.Count > 0 ? $"Cleared {gone.Count} {(gone.Count == 1 ? "mark" : "marks")}." : "No marks in the box.",
@@ -1419,7 +1468,6 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
 
     // ----- Buildings: moved or taken down from above (BuildPlacer) -----
 
-    /// <summary>Moves the picked building; with none picked, the next building clicked.</summary>
     /// <summary>Sends the nearest free hand to water <paramref name="building"/>'s field, or to carry what waits at it to the chests.</summary>
     public void SendOnErrand(BuildingObject building, bool water)
     {
@@ -1459,6 +1507,7 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         placer.Place(building.Definition);
     }
 
+    /// <summary>Moves the picked building; with none picked, the next building clicked.</summary>
     public void MoveBuilding()
     {
         if (!open || player == null || !player.TryGetComponent(out BuildPlacer placer))
@@ -1986,7 +2035,7 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         LayRing(at);
     }
 
-    /// <summary>Walks a workplace's, scaffold's or ring's priority on: Normal, High, Low.</summary>
+    /// <summary>Walks a workplace's, scaffold's or ring's priority on: Normal, High, Now, Low.</summary>
     public void CyclePriority(KeeperTarget target) => SetPriority(target.Thing, target.IsRing ? target.Ring : null);
 
     /// <summary>Sends the picked person to <paramref name="target"/>: a tree or rock to take, a scaffold or repair, a workplace's work.</summary>

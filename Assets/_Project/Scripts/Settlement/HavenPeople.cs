@@ -244,7 +244,7 @@ public static class HavenPeople
         return HavenDecisions.Outcome.Made($"{good.DisplayName}: made up to {target} at every workplace that makes it.");
     }
 
-    /// <summary>The keeper's priority for <paramref name="residentId"/>'s workplace, one step round Normal, High, Low (WorkRules).</summary>
+    /// <summary>The keeper's priority for <paramref name="residentId"/>'s workplace, one step round Normal, High, Now, Low (WorkRules).</summary>
     [HavenDecision("work.priority")]
     private static HavenDecisions.Outcome CyclePriority(string residentId)
     {

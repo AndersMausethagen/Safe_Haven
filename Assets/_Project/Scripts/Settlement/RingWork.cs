@@ -706,6 +706,12 @@ public static class RingWork
 
     private static void WorkAway(SettlementState home, StashStorage stash, float seconds, ResidentDefinition along, WorkerSettings settings, RingKind kind)
     {
+        // Nothing of this kind to work: nobody is taken for it (helpers stay free for the other kind: the review of 2026-12-01).
+        if (!HasWorkAway(home, kind))
+        {
+            return;
+        }
+
         float speed = 0f;
         foreach (ResidentRecord record in home.Residents)
         {

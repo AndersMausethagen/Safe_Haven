@@ -787,7 +787,7 @@ public sealed class ResidentWindow : MonoBehaviour
                 true, () => HavenDecisions.Do("resident.pause", who.Id)) { Icon = "Hourglass" });
             if (queue != null)
             {
-                // The keeper's priority for their workplace (WorkRules): one press walks Normal, High, Low.
+                // The keeper's priority for their workplace (WorkRules): one press walks Normal, High, Now, Low.
                 WorkPriority priority = queue.Rules.Priority;
                 actions.Add(new MenuAction($"Priority: {WorkRules.NameOf(priority)}", HavenPeople.PriorityWords(priority), true,
                     () => HavenDecisions.Do("work.priority", who.Id)) { Icon = KeeperHud.PriorityIcon(priority), Current = priority != WorkPriority.Normal });

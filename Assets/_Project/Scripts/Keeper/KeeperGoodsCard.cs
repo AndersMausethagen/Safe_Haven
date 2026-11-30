@@ -152,8 +152,10 @@ public sealed class KeeperGoodsCard
             keep.text = $"Keep {target} in the chests";
         }
 
-        less.gameObject.SetActive(making.Count > 0);
-        more.gameObject.SetActive(making.Count > 0);
+        // A guest reads the card; the keeper of the Haven sets the keep.
+        bool sets = making.Count > 0 && !HavenVisit.IsVisiting;
+        less.gameObject.SetActive(sets);
+        more.gameObject.SetActive(sets);
     }
 
     private void Change(int by)
@@ -178,9 +180,10 @@ public sealed class KeeperGoodsCard
             return found;
         }
 
-        foreach (ResidentRecord record in GameSession.Home.Residents)
+        // The Haven one is in (a guest sees the host's makers, as the host's "stores.keep" changes them).
+        foreach (ResidentRecord record in GameSession.Here.Residents)
         {
-            StationQueue queue = record?.Job != null ? WorkerProduction.QueueOf(GameSession.Home, record) : null;
+            StationQueue queue = record?.Job != null ? WorkerProduction.QueueOf(GameSession.Here, record) : null;
             if (queue == null)
             {
                 continue;

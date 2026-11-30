@@ -703,7 +703,6 @@ public sealed class KeeperHud : MonoBehaviour
         _ => thing != null ? thing.name : "",
     };
 
-    /// <summary>One thing worth knowing at a glance: what a person is about, how far a scaffold has come, what a station is making.</summary>
     /// <summary>A chest at a glance: its slots used of its room and the three things it holds most of; whether the Store key skips it.</summary>
     public static string ChestFact(StashChest chest)
     {
@@ -760,6 +759,7 @@ public sealed class KeeperHud : MonoBehaviour
         return AmountText.HaveOfNeed(resources, items, pool.Have, pool.Have, style.Good, style.Danger);
     }
 
+    /// <summary>One thing worth knowing at a glance: what a person is about, how far a scaffold has come, what a station is making.</summary>
     // card: for the selection card, where a damaged workplace keeps its own state (the repair's cost is on its Repair button).
     public static string FactOf(Component thing, bool card = false)
     {
@@ -1100,7 +1100,7 @@ public sealed class KeeperHud : MonoBehaviour
                 {
                     Icon = "Bolt", Caption = "Priority", Title = () => "Put work first, or last",
                     Why = KeeperView.WhyNoPriority, Lit = () => View() != null && View().IsSettingPriority,
-                    Words = () => "Click a workplace, a scaffold or a ring: each click walks it Normal, High, Low. High work is done before the " +
+                    Words = () => "Click a workplace, a scaffold or a ring: each click walks it Normal, High, Now, Low. High work is done before the " +
                                   "usual order (a bench before helping build, a ring before the bench), Low after it. Stock targets are set on a " +
                                   "worker's page.",
                     Run = () => View()?.TogglePriority(),

@@ -130,7 +130,7 @@ public sealed class WorkRules
     /// <summary>Someone of another trade, free, works a ring only when nobody of the trade is free to (none held, all busy or away).</summary>
     public static bool HelperWorksRing(int freeHolders) => freeHolders <= 0;
 
-    /// <summary>The next level up the cycle Normal, High, Low (one key or click walks it).</summary>
+    /// <summary>The next level up the cycle Normal, High, Now, Low (one key or click walks it).</summary>
     public static WorkPriority Next(WorkPriority priority) =>
         priority == WorkPriority.Normal ? WorkPriority.High : priority == WorkPriority.High ? WorkPriority.Now
         : priority == WorkPriority.Now ? WorkPriority.Low : WorkPriority.Normal;
