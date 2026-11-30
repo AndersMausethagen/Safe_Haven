@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1c908383c605a144aa2e0a38fcb0b570, type: 3}
+  m_Name: LongDays
+  m_EditorClassIdentifier: SafeHaven::HavenCustomDefinition
+  id: long-days
+  displayName: Long Days
+  icon: Hourglass
+  gives: work goes on two hours longer
+  costs: spirits a step lower
+  settledLine: 'Long Days: the Haven works on into the evening. More gets done; tempers are shorter.'
+  workHours: 2
+  spiritSteps: -1
+  hungerShare: 0
+  comfort: 0
+  workSpeed: 0

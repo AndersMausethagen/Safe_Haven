@@ -57,6 +57,9 @@ public interface IHavenView
     /// <summary>The keeper's priority for the scaffold with save id <paramref name="building"/>: Normal unless set.</summary>
     WorkPriority ScaffoldPriority(string building);
 
+    /// <summary>The customs the Haven has settled (HavenCustoms), by id.</summary>
+    IReadOnlyList<string> Customs { get; }
+
     /// <summary>Guard posts set in the Keeper's view (GuardPosts), in order.</summary>
     IReadOnlyList<UnityEngine.Vector3> Posts { get; }
 

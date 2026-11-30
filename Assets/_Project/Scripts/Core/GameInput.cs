@@ -119,6 +119,10 @@ public static class GameInput
     public static InputAction KeeperPriority => Find("Keeper/Priority");
     /// <summary>Shows or hides the "Ready for the next raid" card (Tab).</summary>
     public static InputAction KeeperReady => Find("Keeper/Ready");
+    /// <summary>Walks the overlays: light, homes, none (V).</summary>
+    public static InputAction KeeperOverlay => Find("Keeper/Overlay");
+    /// <summary>Shows or hides the keeper's log (L).</summary>
+    public static InputAction KeeperLog => Find("Keeper/Log");
 
     // System
     public static InputAction Pause => Find("System/Pause");

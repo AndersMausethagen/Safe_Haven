@@ -92,6 +92,7 @@ public static class ResidentMeals
         }
 
         List<ItemDefinition> foods = FoodsIn(chests, settings);
+        float daily = DailyHunger(settlement, settings);
         var eaten = new Dictionary<ItemDefinition, int>();
         var order = new List<ItemDefinition>();
         var hungry = new List<string>();
@@ -129,7 +130,7 @@ public static class ResidentMeals
                 record.Feel(FavouriteFeeling, settlement.DaysPassed);
             }
 
-            while (had < settings.DailyHunger)
+            while (had < daily)
             {
                 ItemDefinition food = TakeFirst(chests, foods);
                 if (food == null)
@@ -148,7 +149,7 @@ public static class ResidentMeals
                 eaten[food] = n + 1;
             }
 
-            if (had < settings.DailyHunger)
+            if (had < daily)
             {
                 record.Meal = ResidentMeal.Hungry;
                 hungry.Add(record.Resident.DisplayName);
@@ -192,6 +193,11 @@ public static class ResidentMeals
 
         return said.ToString();
     }
+
+    /// <summary>What each of the Haven's people eats at breakfast: Daily Hunger, moved by its customs (Feast Nights more, Lean Larders
+    /// less: HavenCustoms.HungerShare), never below a tenth of it.</summary>
+    public static float DailyHunger(IHavenView here, HomeLifeSettings settings) =>
+        settings.DailyHunger * UnityEngine.Mathf.Max(0.1f, 1f + HavenCustoms.HungerShare(here));
 
     /// <summary>The feeling their favourite dish at breakfast leaves, for the day (ResidentSpirits).</summary>
     public const string FavouriteFeeling = "dish";
@@ -330,5 +336,30 @@ public static class HavenDawn
         global::Territory.Turn(true);
         // The people's own day: feelings, friendships, inspired mornings (PeopleDay).
         PeopleDay.Dawn(home);
+
+        // The keeper's log (HavenLog): who went hungry, who woke inspired.
+        var hungry = new List<string>();
+        foreach (ResidentRecord record in home.Residents)
+        {
+            if (record?.Resident == null || record.IsAway)
+            {
+                continue;
+            }
+
+            if (record.Meal == ResidentMeal.Hungry && ResidentMeals.Expected(home, HomeLifeSettings.Current))
+            {
+                hungry.Add(record.Resident.DisplayName);
+            }
+
+            if (record.Inspiration != Inspiration.None && record.InspiredOn == home.DaysPassed)
+            {
+                HavenLog.Note($"{record.Resident.DisplayName} woke inspired: {Inspirations.NameOf(record.Inspiration).ToLowerInvariant()}.", "Spark");
+            }
+        }
+
+        if (hungry.Count > 0)
+        {
+            HavenLog.Note($"Not enough to eat at breakfast for {KeeperReadouts.Names(hungry)}.", "Pot");
+        }
     }
 }

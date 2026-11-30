@@ -161,7 +161,7 @@ public static class KeeperReadouts
             eating += record != null && record.Resident != null && !record.IsAway ? 1 : 0;
         }
 
-        return DaysOf(ResidentMeals.HungerIn(GameSession.Stash.Items, settings), eating * settings.DailyHunger);
+        return DaysOf(ResidentMeals.HungerIn(GameSession.Stash.Items, settings), eating * ResidentMeals.DailyHunger(GameSession.Here, settings));
     }
 
     /// <summary>Whole days <paramref name="food"/> lasts at <paramref name="perDay"/> a day, at most 99. Pure, for tests.</summary>

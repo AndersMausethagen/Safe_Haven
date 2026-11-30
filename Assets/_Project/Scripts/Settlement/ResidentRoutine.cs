@@ -42,10 +42,14 @@ public static class ResidentRoutine
     /// (StartEarlier; a late starter, negative, later), one who works late ends work and goes to bed later (WorkLater); meals stay
     /// when everyone eats.
     /// </summary>
-    public static ResidentHours HoursOf(ResidentRecord record, in ResidentHours hours)
+    public static ResidentHours HoursOf(ResidentRecord record, in ResidentHours hours) => HoursOf(record, hours, 0f);
+
+    /// <summary>The same, with the Haven's customs moving the end of everyone's working day by <paramref name="customHours"/>
+    /// (HavenCustoms.WorkHours: Long Days later, Early Hearths sooner).</summary>
+    public static ResidentHours HoursOf(ResidentRecord record, in ResidentHours hours, float customHours)
     {
         float earlier = UnityEngine.Mathf.Clamp(ResidentTraits.Sum(record, TraitEffectKind.StartEarlier), -4f, 4f);
-        float later = UnityEngine.Mathf.Clamp(ResidentTraits.Sum(record, TraitEffectKind.WorkLater), -4f, 4f);
+        float later = UnityEngine.Mathf.Clamp(ResidentTraits.Sum(record, TraitEffectKind.WorkLater) + customHours, -4f, 4f);
         if (earlier == 0f && later == 0f)
         {
             return hours;

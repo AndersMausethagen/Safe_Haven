@@ -284,6 +284,7 @@ public sealed class ResidentBuilders : MonoBehaviour
         }
 
         GameMessages.Post(said.Append('.').ToString(), MessageKind.Gain);
+        HavenLog.Note(said.ToString(), "Hammer");
     }
 
     private static bool Contains(IReadOnlyList<JobDefinition> jobs, JobDefinition job)

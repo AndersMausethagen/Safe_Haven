@@ -1710,6 +1710,26 @@
                     "interactions": "",
                     "initialStateCheck": false,
                     "priority": 0
+                },
+                {
+                    "name": "Overlay",
+                    "type": "Button",
+                    "id": "e7a9c1d3-5f6b-4dae-82c4-6b8d0e2a4c55",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
+                },
+                {
+                    "name": "Log",
+                    "type": "Button",
+                    "id": "f8b0d2e4-6a7c-4ebf-93d5-7c9e1f3b5d66",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
                 }
             ],
             "bindings": [
@@ -2172,6 +2192,28 @@
                     "processors": "",
                     "groups": "Keyboard&Mouse",
                     "action": "Ready",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "0a2c4e6f-7b8d-4fc0-a4e6-8d0f2a4c6e77",
+                    "path": "<Keyboard>/v",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "Overlay",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "1b3d5f7a-8c9e-40d1-b5f7-9e1a3b5d7f88",
+                    "path": "<Keyboard>/l",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "Log",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }

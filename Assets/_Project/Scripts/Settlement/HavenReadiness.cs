@@ -25,8 +25,8 @@ public static class HavenReadiness
 
     /// <summary>Comfort at home: what each kind of building gives once, plus what its upgrades add, everyone with a bed, the
     /// best home once (HomeLife) and each kind of yard once (Yards).</summary>
-    public static int Comfort => Standing().Select(ComfortOf).GroupBy(entry => entry.Building).Sum(kind => kind.Max(entry => entry.Comfort)) + GameSession.Here.Housed
-        + HomeLife.Comfort + Yards.Comfort;
+    public static int Comfort => Mathf.Max(0, Standing().Select(ComfortOf).GroupBy(entry => entry.Building).Sum(kind => kind.Max(entry => entry.Comfort))
+        + GameSession.Here.Housed + HomeLife.Comfort + Yards.Comfort + HavenCustoms.Comfort(GameSession.Here));
 
     /// <summary>How much of Well Rested the comfort at home gives (0-1): all of it from Rested Full Comfort.</summary>
     public static float RestedShare => RestedShareAt(Comfort, HavenSettings.Current.RestedFullComfort);
@@ -154,6 +154,11 @@ public static class HavenReadiness
         if (Yards.Comfort > 0)
         {
             sources.Add($"Yards: {Yards.Comfort}");
+        }
+
+        if (HavenCustoms.Comfort(GameSession.Here) != 0)
+        {
+            sources.Add($"Customs: {HavenCustoms.Comfort(GameSession.Here):+0;-0}");
         }
 
         entry.Details.Add(new HavenDetail("Comfort from", sources.Count > 0 ? string.Join("\n", sources) : "Nothing yet. A Hut is the best start."));

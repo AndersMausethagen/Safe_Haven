@@ -32,6 +32,8 @@ public sealed class KeeperHud : MonoBehaviour
     private KeeperStores stores;
     private KeeperAlerts alerts;
     private KeeperReadiness readiness;
+    private KeeperLogCard log;
+    private KeeperCustomsCard customs;
     private TMP_Text title;
     private float openedAt = -100f;
     private RectTransform tagBox;
@@ -61,11 +63,52 @@ public sealed class KeeperHud : MonoBehaviour
             yield return stores.Root;
             yield return alerts.Root;
             yield return readiness.Root;
+            yield return log.Root;
+            yield return customs.Root;
         }
     }
 
-    /// <summary>The "Ready for the next raid" card shown or hidden (KeeperReadiness).</summary>
-    public void ToggleReadiness() => readiness.Toggle();
+    /// <summary>The customs card shown or hidden (KeeperCustomsCard); the other cards make way.</summary>
+    public void ToggleCustoms()
+    {
+        if (!customs.IsShown)
+        {
+            readiness.Hide();
+            log.Hide();
+        }
+
+        customs.Toggle();
+    }
+
+    /// <summary>True while the customs card is shown.</summary>
+    public bool CustomsShown => customs != null && customs.IsShown;
+
+    /// <summary>The keeper's log shown or hidden (KeeperLogCard); the other cards make way.</summary>
+    public void ToggleLog()
+    {
+        if (!log.IsShown)
+        {
+            readiness.Hide();
+            customs.Hide();
+        }
+
+        log.Toggle();
+    }
+
+    /// <summary>True while the keeper's log is shown.</summary>
+    public bool LogShown => log != null && log.IsShown;
+
+    /// <summary>The "Ready for the next raid" card shown or hidden (KeeperReadiness); the other cards make way.</summary>
+    public void ToggleReadiness()
+    {
+        if (!readiness.IsShown)
+        {
+            log.Hide();
+            customs.Hide();
+        }
+
+        readiness.Toggle();
+    }
 
     /// <summary>True while the "Ready for the next raid" card is shown.</summary>
     public bool ReadinessShown => readiness != null && readiness.IsShown;
@@ -425,6 +468,15 @@ public sealed class KeeperHud : MonoBehaviour
             return false;
         }
 
+        // The Homes overlay (KeeperOverlay): each house's level and quality, before anything else it would say.
+        string home = KeeperOverlay.HomeWords(building);
+        if (home != null)
+        {
+            icon = "House";
+            words = home;
+            return true;
+        }
+
         if (construction.IsPlan)
         {
             icon = "Hammer";
@@ -673,7 +725,9 @@ public sealed class KeeperHud : MonoBehaviour
         stores = new KeeperStores(canvasRect, tip);
         alerts = new KeeperAlerts(canvasRect, tip);
         readiness = new KeeperReadiness(canvasRect, tip);
+        log = new KeeperLogCard(canvasRect, tip);
         people = new KeeperPeople(canvasRect, tip);
+        customs = new KeeperCustomsCard(canvasRect);
         bar = new KeeperCommandBar(canvasRect, tip, Commands());
 
         // The keys, small, over the bar.
@@ -838,6 +892,37 @@ public sealed class KeeperHud : MonoBehaviour
                     Run = () => View()?.ClearPosts(),
                 },
             }),
+            // What to look at (Docs/KeepersViewResearch_2026-11-30.md Steps 3, 5 and 8): read only, nothing to manage.
+            ("Views", new[]
+            {
+                new KeeperCommandBar.Command
+                {
+                    Icon = "Sword", Caption = "Ready", Title = () => "Ready for the next raid",
+                    Lit = () => View() != null && View().ReadinessShown,
+                    Words = () => "What the Haven gives your next raid: time out there, Well Rested, rumours, who can go along and who is spoiling " +
+                                  "for a fight, food and charcoal while you are away, and what the next plan still lacks.",
+                    Run = () => View()?.ToggleReadiness(),
+                    Key = () => GameInput.KeeperReady,
+                },
+                new KeeperCommandBar.Command
+                {
+                    Icon = "Eye", Caption = "Overlay", Title = () => $"Overlay: {KeeperOverlay.NameOf(KeeperOverlay.Mode)}",
+                    Lit = () => KeeperOverlay.Mode != KeeperOverlayMode.Off,
+                    Words = () => "Each press shows the next: the light (lit ground in gold, torches with nothing to burn in red), the homes " +
+                                  "(each house's level and quality), then none.",
+                    Run = KeeperOverlay.Next,
+                    Key = () => GameInput.KeeperOverlay,
+                },
+                new KeeperCommandBar.Command
+                {
+                    Icon = "Book", Caption = "Log", Title = () => "The keeper's log",
+                    Lit = () => View() != null && View().LogShown,
+                    Words = () => "What happened at home, newest first: buildings raised, people inspired or hungry, wishes met, torches dark. " +
+                                  "Click a line to look there.",
+                    Run = () => View()?.ToggleLog(),
+                    Key = () => GameInput.KeeperLog,
+                },
+            }),
             ("Haven", new[]
             {
                 new KeeperCommandBar.Command
@@ -865,15 +950,6 @@ public sealed class KeeperHud : MonoBehaviour
                     Words = () => "Take the picked building down (you are asked first): everything it cost comes back. With none picked, click the one.",
                     Run = () => View()?.TakeDownBuilding(),
                     Key = () => GameInput.KeeperTakeDown,
-                },
-                new KeeperCommandBar.Command
-                {
-                    Icon = "Sword", Caption = "Ready", Title = () => "Ready for the next raid",
-                    Lit = () => View() != null && View().ReadinessShown,
-                    Words = () => "What the Haven gives your next raid: time out there, Well Rested, rumours, who is spoiling for a fight, food " +
-                                  "and charcoal while you are away, and what the next plan still lacks.",
-                    Run = () => View()?.ToggleReadiness(),
-                    Key = () => GameInput.KeeperReady,
                 },
                 new KeeperCommandBar.Command
                 {
@@ -928,6 +1004,8 @@ public sealed class KeeperHud : MonoBehaviour
             alerts.Refresh();
             people.Refresh();
             readiness.Refresh();
+            log.Refresh();
+            customs.Refresh();
         }
 
         // Key names follow a rebind and the device in hand.

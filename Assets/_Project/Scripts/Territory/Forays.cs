@@ -352,6 +352,7 @@ public static class Forays
         if (Place.InAHaven && Place.AtHome)
         {
             GameMessages.Post(news, MessageKind.Gain);
+            HavenLog.Note(news, "Path");
         }
         else
         {
@@ -365,6 +366,7 @@ public static class Forays
         foreach (string news in waiting)
         {
             GameMessages.Post(news, MessageKind.Gain);
+            HavenLog.Note(news, "Path");
         }
 
         waiting.Clear();

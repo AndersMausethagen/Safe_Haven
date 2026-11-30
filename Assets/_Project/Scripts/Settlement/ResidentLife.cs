@@ -455,7 +455,7 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
             danger = false;
         }
         // Their own day: an early riser up and at work sooner, a Night Eyes or a tireless one working later (their traits).
-        ResidentHours hours = ResidentRoutine.HoursOf(npc.Record, settings.ResidentHours);
+        ResidentHours hours = ResidentRoutine.HoursOf(npc.Record, settings.ResidentHours, HavenCustoms.WorkHours(GameSession.Here));
         ResidentActivity next = ResidentRoutine.InTheCold(ResidentRoutine.Decide(hour, hours, hasWorkplace, danger), hour, PlayerWarmth.ColdNow());
         // A builder with a scaffold waiting builds in working hours rather than standing at their workplace, going out or, with no
         // workplace built yet, sitting at the fire.

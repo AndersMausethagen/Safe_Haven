@@ -64,6 +64,7 @@ public sealed class HomeWishes : MonoBehaviour
         GameMessages.Post(given > 0
             ? $"{name}'s wish is met{what}: {given} {gift.item.DisplayName} in the chests, with thanks."
             : $"{name}'s wish is met{what}.", MessageKind.Gain);
+        HavenLog.Note($"{name}'s wish for their home was met{what}.", "Heart", ResidentLife.Of(record.Resident) != null ? ResidentLife.Of(record.Resident).transform.position : (Vector3?)null);
         // Said aloud where they are, as a word in passing.
         ResidentLife life = ResidentLife.Of(record.Resident);
         if (life != null && DialogueBox.Current != null && !DialogueBox.IsOpen && !DialogueBox.Current.IsSubtitling)

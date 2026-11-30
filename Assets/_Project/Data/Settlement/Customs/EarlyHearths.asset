@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1c908383c605a144aa2e0a38fcb0b570, type: 3}
+  m_Name: EarlyHearths
+  m_EditorClassIdentifier: SafeHaven::HavenCustomDefinition
+  id: early-hearths
+  displayName: Early Hearths
+  icon: Bed
+  gives: +6 comfort toward Well Rested
+  costs: work ends an hour sooner
+  settledLine: 'Early Hearths: the fires are lit early and everyone rests. You set out better rested.'
+  workHours: -1
+  spiritSteps: 0
+  hungerShare: 0
+  comfort: 6
+  workSpeed: 0

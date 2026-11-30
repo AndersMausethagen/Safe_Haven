@@ -62,6 +62,12 @@ public sealed class TorchFuel : MonoBehaviour, ISaveable
     /// <summary>True while it burns.</summary>
     public bool IsLit => lit;
 
+    /// <summary>Every torch in the scene (the Keeper's view's light overlay).</summary>
+    public static System.Collections.Generic.IReadOnlyList<TorchFuel> All => torches;
+
+    /// <summary>How far its light reaches when it burns (its VisibilitySource), 0 without one.</summary>
+    public float LightRadius => sight != null ? sight.Radius : 0f;
+
     /// <summary>How many torches found nothing to burn this night (0 for a night none went dark).</summary>
     public static int DarkTonight => darkCountNight == Night ? darkCount : 0;
 
@@ -232,6 +238,7 @@ public sealed class TorchFuel : MonoBehaviour, ISaveable
 
     private void SayDark()
     {
+        HavenLog.Note($"{darkCount} torch{(darkCount == 1 ? "" : "es")} stood dark: nothing to burn.", "Lantern", transform.position);
         GameMessages.Post($"{darkCount} torch{(darkCount == 1 ? "" : "es")} stand{(darkCount == 1 ? "s" : "")} dark tonight: they burn {fuel.DisplayName}, taken from your bag or chests at dusk. Leave oak in the campfire to make more.",
             MessageKind.Warning);
     }

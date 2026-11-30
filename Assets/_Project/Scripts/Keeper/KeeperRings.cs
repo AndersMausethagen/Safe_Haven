@@ -75,6 +75,22 @@ public sealed class KeeperRings
 
     private Color ColourOf(RingKind kind) => tint ?? (kind == RingKind.Quarry ? UIStyle.Current.Text : UIStyle.Current.Accent);
 
+    /// <summary>Draws a circle for each of <paramref name="circles"/> (centre, radius, colour): an overlay's marks (KeeperOverlay); every
+    /// line past them is hidden.</summary>
+    public void ShowCircles(IReadOnlyList<(Vector3 centre, float radius, Color colour)> circles)
+    {
+        int used = 0;
+        for (int i = 0; circles != null && i < circles.Count; i++)
+        {
+            Draw(Line(used++), circles[i].centre, circles[i].radius, circles[i].colour);
+        }
+
+        for (int i = used; i < lines.Count; i++)
+        {
+            lines[i].enabled = false;
+        }
+    }
+
     /// <summary>Hides every line (the view closing).</summary>
     public void Hide()
     {

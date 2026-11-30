@@ -13,8 +13,8 @@ using UnityEngine.UI;
 /// </summary>
 public sealed class KeeperCommandBar
 {
-    // Fifteen orders across a 1280-wide canvas (16:9 at its reference): 78 wide with 22 between groups ran off both edges.
-    private const float ButtonWidth = 72f;
+    // Seventeen orders across a 1280-wide canvas (16:9 at its reference): 78 wide with 22 between groups ran off both edges at fifteen.
+    private const float ButtonWidth = 64f;
     private const float ButtonHeight = 78f;
     private const float Gap = 6f;
     private const float GroupGap = 16f;
@@ -153,6 +153,10 @@ public sealed class KeeperCommandBar
         slot.Icon = HearthKit.Icon(slot.Rect, command.Icon, (ButtonWidth - 38f) * 0.5f, 10f, 38f);
         slot.Caption = CodeUI.Label("Caption", slot.Rect, 2f, ButtonHeight - 27f, ButtonWidth - 4f, 22f, 14f, style.Text, TextAlignmentOptions.Center);
         slot.Caption.overflowMode = TextOverflowModes.Overflow;
+        // Sized down to fit the narrow button ("Take down").
+        slot.Caption.enableAutoSizing = true;
+        slot.Caption.fontSizeMin = 11f;
+        slot.Caption.fontSizeMax = 14f;
         slot.Caption.text = command.Caption;
 
         // Its key in the top left corner, small (none on a pad: the d-pad walks the bar).

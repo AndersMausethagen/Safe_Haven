@@ -464,6 +464,8 @@ public static class SaveMapper
             into.scaffoldPriorities.Add(scaffold.Key + "|" + (int)scaffold.Value);
         }
 
+        into.customs.AddRange(settlement.Customs);
+
         foreach (StationQueue queue in settlement.Workshops.Queues)
         {
             // One with nothing in it is left out; one whose worker has fetched for an order isn't (that would be lost), nor one the keeper
@@ -738,6 +740,11 @@ public static class SaveMapper
             {
                 settlement.SetScaffoldPriority(entry.Substring(0, bar), WorkRules.Read(level));
             }
+        }
+
+        foreach (string custom in saved.customs ?? new List<string>())
+        {
+            settlement.AddCustom(custom);
         }
 
         ReadStations(saved.stations, settlement.Workshops, content, missing);

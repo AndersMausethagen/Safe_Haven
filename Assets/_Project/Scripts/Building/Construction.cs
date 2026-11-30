@@ -615,6 +615,10 @@ public sealed class Construction : MonoBehaviour, ISaveable, ISharedState, IStat
 
         look.Celebrate();
         GameMessages.Post(first ? $"The {Definition.DisplayName} stands!" : $"The {Title} is finished!", MessageKind.Gain);
+        if (Place.AtHome)
+        {
+            HavenLog.Note(first ? $"The {Definition.DisplayName} was raised." : $"The {Title} was finished.", "Hammer", transform.position);
+        }
         Teach(by, first ? Definition.TeachesRecipes : Definition.UpgradeTo(Level)?.teachesRecipes);
         if (!first)
         {

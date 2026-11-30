@@ -199,9 +199,16 @@ public sealed class KeeperAlerts
         }
         else if (CorruptionNights.IsForetold)
         {
-            Vector3 side = portal + CorruptionNights.DirectionOf(CorruptionNights.ForetoldBearing) * 25f;
-            Add("Skull", $"Tonight, from the {BreachLanes.Compass(portal, side)}", Tone.Warning, side, "A corruption night is coming",
-                "At nightfall it comes from that side: set posts toward it, and sound the horn when it is close.");
+            // The night as a moment to get ready for (Step 6, light): how many posts face its side, and whether the torches will burn.
+            Vector3 toward = CorruptionNights.DirectionOf(CorruptionNights.ForetoldBearing);
+            Vector3 side = portal + toward * 25f;
+            int facing = PostsToward(portal, toward);
+            int postCap = GuardPosts.Cap(DefenceSettings.Current);
+            bool noCharcoal = TorchFuel.NightsLeft(out int tonight, out _) == 0 && tonight > 0;
+            Add("Skull", $"Tonight, from the {BreachLanes.Compass(portal, side)} · {facing} post{(facing == 1 ? "" : "s")} that side", Tone.Warning, side,
+                "A corruption night is coming",
+                $"At nightfall it comes from that side. {facing} of your posts face it{(postCap > 0 ? $" ({postCap} can be set)" : "")}: set posts toward it, " +
+                "and sound the horn when it is close." + (noCharcoal ? " The torches have nothing to burn tonight: dark ground lets it closer." : ""));
         }
 
         if (HavenHorn.IsSounding)
@@ -236,6 +243,19 @@ public sealed class KeeperAlerts
 
         AddBuildingsHurt();
         AddPeopleAtWork();
+
+        // A custom owed at this rank (HavenCustoms): clicked, the choice opens. Never pressing: it waits as long as the keeper likes.
+        if (!HavenVisit.IsVisiting && HavenCustoms.Owed(GameSession.Here, HavenSettings.Current) > 0)
+        {
+            Add("Flag", "A custom to settle", Tone.Plain, portal, "A custom for the Haven",
+                "The Haven has grown, and its people would settle how they live: a trade, kept for good. Click to choose.", () =>
+                {
+                    if (KeeperView.Current != null && !KeeperView.Current.CustomsShown)
+                    {
+                        KeeperView.Current.ToggleCustoms();
+                    }
+                });
+        }
 
         int dry = 0, ready = 0, plans = 0;
         var later = new List<Alert>();
@@ -453,6 +473,20 @@ public sealed class KeeperAlerts
                 $"{low.Resident.DisplayName}'s spirits", $"{KeeperReadouts.SpiritsWhy(low)}. Low spirits cost a little work and no inspired days; " +
                 "a good meal, a better home, a met wish or a friend's company lifts them.");
         }
+    }
+
+    // Guard posts on the side a night comes from: within 45° either way of its direction, seen from the portal.
+    private static int PostsToward(Vector3 portal, Vector3 toward)
+    {
+        int count = 0;
+        foreach (Vector3 post in GameSession.Here.Posts)
+        {
+            Vector3 out_ = post - portal;
+            out_.y = 0f;
+            count += out_.sqrMagnitude > 0.01f && Vector3.Dot(out_.normalized, toward) > 0.7071f ? 1 : 0;
+        }
+
+        return count;
     }
 
     // Opens the "Ready for the next raid" card (left open when it already is).

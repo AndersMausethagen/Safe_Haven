@@ -160,6 +160,8 @@ public sealed class SettlementSaveData
     public List<RingSaveData> rings = new List<RingSaveData>();
     /// <summary>The keeper's priorities for scaffolds ("building id|level", SettlementState.ScaffoldPriorities). Missing in older saves: none.</summary>
     public List<string> scaffoldPriorities = new List<string>();
+    /// <summary>The customs settled (HavenCustomDefinition ids, in order). Missing in older saves: none.</summary>
+    public List<string> customs = new List<string>();
     /// <summary>Guard posts set in the Keeper's view (GuardPosts). Missing in older saves: none.</summary>
     public List<PostSaveData> posts = new List<PostSaveData>();
     /// <summary>The wishes already met are marked (HomeWishes). Missing in older saves: not yet, so they are marked quietly.</summary>

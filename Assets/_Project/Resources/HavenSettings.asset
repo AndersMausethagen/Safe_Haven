@@ -40,6 +40,15 @@ MonoBehaviour:
   nodesRegrowAtHome: 0
   regrowAfterDays: 3
   regrowAfterRaids: 3
+  customs:
+  - {fileID: 11400000, guid: fea5f2485af8a0e4f8dc071492887dc6, type: 2}
+  - {fileID: 11400000, guid: a07415c7da48fa64ab7ee2b005c0243d, type: 2}
+  - {fileID: 11400000, guid: 79db5a1676546b34cbaf1a2d6e3d0770, type: 2}
+  - {fileID: 11400000, guid: ce59c48cecfd4c249ae4841978d1c2c4, type: 2}
+  - {fileID: 11400000, guid: 1bcf61c6877fa5c4a868389b194ad33b, type: 2}
+  - {fileID: 11400000, guid: cd5980e3699fc9348bb3ee0b54d40f87, type: 2}
+  customsFromRank: 2
+  customsOffered: 3
   ranks:
   - name: Overgrown Camp
     renown: 0

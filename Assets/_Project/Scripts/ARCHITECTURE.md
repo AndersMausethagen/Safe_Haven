@@ -2549,6 +2549,24 @@ the Haven gives the next raid. Steps 1-4 of the research, built as recommended (
   button to the worker's page (`StationWindow.RefreshActions`), so the rules live in one place. Keys: P sets priorities, Tab the Ready
   card (`Keeper/Priority`, `Keeper/Ready`, rebindable). A plan's alert and a "spoiling for a fight" inspiration open the Ready card
   when clicked; the card lists who can go along and the kit each carries (`RaidLauncher.CanGoAlong`, `KitWeapon`/`KitBody`).
+- **Steps 5-8, light (2026-11-30, the user: "fortsett i de lette variantene").** The bar's Views group (Ready, Overlay, Log), the
+  three cards never open at once (`KeeperHud`).
+  - *Overlays* (`KeeperOverlay`, V): Light (every light's reach from `VisibilitySource.Active` in gold, torches with nothing to burn
+    in red, `TorchFuel.All`/`LightRadius`), Homes (each house's chip says its level and quality, `KeeperHud.MarkFor`), none. Lands
+    already have their chips; paths were left out.
+  - *The night* (Step 6): the foretold corruption night's alert says how many posts face its side (within 45°) and whether the torches
+    have charcoal. The morning after is the broken-buildings alert (mend at the portal).
+  - *Customs* (`HavenCustomDefinition`, `HavenCustoms`, `KeeperCustomsCard`; Data/Settlement/Customs, HavenSettings › Customs):
+    six trades (Long Days, Feast Nights, Early Hearths, Hard Hands, Quiet Evenings, Lean Larders); one owed at each rank from Customs
+    From Rank (2, Hamlet), Customs Offered (3) at a time in turn through the list; settled for good by the `haven.custom` decision,
+    saved (`SettlementSaveData.customs`). They move the working day's end (`ResidentRoutine.HoursOf` customHours), spirits
+    (`ResidentSpirits` reasons), breakfasts (`ResidentMeals.DailyHunger`), comfort (`HavenReadiness.Comfort`) and work speed
+    (`HomeLife.WorkBonus`). An alert while one is owed; the Ready card lists them. The homecoming "keep one of three asks" was left
+    out: the requests board already posts several asks to answer as one likes, and a pick would add a decision, not remove one.
+  - *The keeper's log* (`HavenLog`, `KeeperLogCard`, L): buildings raised, inspired mornings, hungry breakfasts, dark torches, wishes
+    met, forays' news, the builders' work away; newest first, 40 kept, not saved; a line clicked flies there.
+  - Tests: `HavenCustomsTests` (earned per rank, every custom a trade with a known icon, the offer turns, saved, breakfasts and spirits
+    moved, the log's order and cap). Probed in Play: the customs card, the log, the light overlay at night, the 17-order bar (64 wide).
 - **Light, not RimWorld (the user, 2026-11-30).** Everything here is optional: untouched, the Haven works as before. Keep later steps
   light (picks per rank or homecoming, readouts), never per-person grids.
 

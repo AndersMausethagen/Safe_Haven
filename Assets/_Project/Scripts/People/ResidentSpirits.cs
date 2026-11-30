@@ -147,6 +147,12 @@ public static class ResidentSpirits
             reasons.Add(new SpiritReason(own > 0 ? "In good heart by nature" : "Gloomy by nature", "Star", own));
         }
 
+        // The Haven's customs (HavenCustoms): Feast Nights lift everyone, Long Days weigh on them.
+        foreach (HavenCustomDefinition custom in HavenCustoms.MovingSpirits(here))
+        {
+            reasons.Add(new SpiritReason(custom.DisplayName, custom.Icon, custom.SpiritSteps));
+        }
+
         reasons.Sort((a, b) => b.Steps.CompareTo(a.Steps));
         return reasons;
     }

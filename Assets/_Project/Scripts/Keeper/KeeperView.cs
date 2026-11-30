@@ -58,6 +58,8 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
     private RingKind ringKind;
     private float ringRadius;
     private KeeperRings ringLines;
+    // The overlay drawn on the ground (V: light; homes go in the chips).
+    private KeeperOverlay overlay;
     // Setting a guard post (GuardPosts): its marks on the ground.
     private const float PostMarkRadius = 1.6f;
     private bool postPlacing;
@@ -216,6 +218,7 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         }
 
         orderLines?.Hide();
+        overlay?.Hide();
         picker.Clear();
         following = null;
         dragging = false;
@@ -708,6 +711,14 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         {
             ToggleReadiness();
         }
+        else if (Tapped(GameInput.KeeperOverlay))
+        {
+            KeeperOverlay.Next();
+        }
+        else if (Tapped(GameInput.KeeperLog))
+        {
+            ToggleLog();
+        }
         else
         {
             return false;
@@ -782,6 +793,30 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
 
     /// <summary>True while the "Ready for the next raid" card is shown.</summary>
     public bool ReadinessShown => open && hud != null && hud.ReadinessShown;
+
+    /// <summary>Shows or hides the keeper's log (KeeperLogCard).</summary>
+    public void ToggleLog()
+    {
+        if (hud != null)
+        {
+            hud.ToggleLog();
+        }
+    }
+
+    /// <summary>True while the keeper's log is shown.</summary>
+    public bool LogShown => open && hud != null && hud.LogShown;
+
+    /// <summary>Shows the customs card when it isn't shown (its alert), else hides it.</summary>
+    public void ToggleCustoms()
+    {
+        if (hud != null)
+        {
+            hud.ToggleCustoms();
+        }
+    }
+
+    /// <summary>True while the customs card is shown.</summary>
+    public bool CustomsShown => open && hud != null && hud.CustomsShown;
 
     /// <summary>True while clicks set priorities on workplaces, scaffolds and rings.</summary>
     public bool IsSettingPriority => open && priorityPlacing;
@@ -1391,6 +1426,8 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         }
 
         laneLines.ShowRoads(laneRoads);
+        overlay ??= new KeeperOverlay(transform);
+        overlay.Draw(hidden);
 
         // Five times a second is enough for people on foot; a whole Haven of orders costs nothing between.
         orderLines ??= new KeeperRings(transform, UIStyle.Current.Info, "Keeper's View Orders");

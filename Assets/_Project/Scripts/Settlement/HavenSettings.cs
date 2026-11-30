@@ -59,6 +59,13 @@ public sealed class HavenSettings : GameSettings<HavenSettings>
     [SerializeField, Min(0)] private int regrowAfterDays = 3;
     [Tooltip("The same, counted in raids run since it was gathered. 0: never by raids.")]
     [SerializeField, Min(0)] private int regrowAfterRaids = 3;
+    [Header("Customs")]
+    [Tooltip("The customs the Haven can settle (HavenCustoms; Docs/KeepersViewResearch_2026-11-30.md Step 7), each a trade. Offered in turn.")]
+    [SerializeField] private List<HavenCustomDefinition> customs = new List<HavenCustomDefinition>();
+    [Tooltip("The first rank (0 is the camp) at which a custom is settled; one more at each rank after it.")]
+    [SerializeField, Min(1)] private int customsFromRank = 2;
+    [Tooltip("How many customs are offered to choose between at a time.")]
+    [SerializeField, Min(1)] private int customsOffered = 3;
     [SerializeField] private List<Rank> ranks = new List<Rank>
     {
         new Rank { name = "Overgrown Camp", renown = 0, line = "A fire and a tree, and the forest pressing in." },
@@ -75,6 +82,9 @@ public sealed class HavenSettings : GameSettings<HavenSettings>
     public int ClearingExperiencePerQuarter => clearingExperiencePerQuarter;
     public SoundDefinition RankSound => rankSound;
     public IReadOnlyList<Rank> Ranks => ranks;
+    public IReadOnlyList<HavenCustomDefinition> Customs => customs;
+    public int CustomsFromRank => customsFromRank;
+    public int CustomsOffered => customsOffered;
     public IReadOnlyList<ResidentDefinition> Expedition => expedition;
     public IReadOnlyList<StatBonus> RestedBonuses => restedBonuses;
     public int RestedFullComfort => restedFullComfort;

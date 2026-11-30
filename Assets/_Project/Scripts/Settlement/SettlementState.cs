@@ -803,6 +803,22 @@ public sealed class SettlementState : IHavenView
         }
     }
 
+    private readonly List<string> customs = new List<string>();
+
+    /// <summary>The customs the Haven has settled (HavenCustomDefinition ids), in the order chosen.</summary>
+    public IReadOnlyList<string> Customs => customs;
+
+    /// <summary>Settles a custom (HavenCustoms.Settle checks it may be).</summary>
+    public void AddCustom(string id)
+    {
+        Borrowed();
+        if (!string.IsNullOrEmpty(id) && !customs.Contains(id))
+        {
+            customs.Add(id);
+            Changed?.Invoke();
+        }
+    }
+
     private readonly Dictionary<string, WorkPriority> scaffoldPriorities = new Dictionary<string, WorkPriority>();
 
     /// <summary>The keeper's priorities for scaffolds, by building save id (WorkRules); Normal ones aren't kept.</summary>

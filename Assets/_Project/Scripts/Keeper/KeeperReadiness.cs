@@ -152,6 +152,18 @@ public sealed class KeeperReadiness
                 $"The torches take {burning} a night. A dark torch lets the night closer.");
         }
 
+        // The Haven's customs (HavenCustoms): what they give and cost is felt at home and in the raid's Well Rested.
+        List<HavenCustomDefinition> kept = HavenCustoms.Chosen(GameSession.Here, haven);
+        int owed = HavenCustoms.Owed(GameSession.Here, haven);
+        if (kept.Count > 0 || owed > 0)
+        {
+            var names = kept.ConvertAll(c => c.DisplayName);
+            var effects = kept.ConvertAll(c => $"{c.DisplayName}: {c.Gives}; {c.Costs}.");
+            Set(used++, "Flag", "Customs", owed > 0 ? (names.Count > 0 ? $"{KeeperReadouts.Names(names)}, one to choose" : "One to choose") : KeeperReadouts.Names(names),
+                "The Haven's customs", (effects.Count > 0 ? string.Join("\n", effects) + "\n" : "") +
+                (owed > 0 ? "A custom waits to be chosen: its alert opens the choice." : "Another is settled at the next rank."));
+        }
+
         if (PlanShort(out string plan, out string lacks))
         {
             Set(used++, "Hammer", $"Plan: {plan}", lacks, "Bring it home",
