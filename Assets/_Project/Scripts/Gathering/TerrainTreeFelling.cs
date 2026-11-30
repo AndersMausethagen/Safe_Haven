@@ -182,7 +182,11 @@ public sealed class TerrainTreeFelling : MonoBehaviour
         terrain != null && terrain.terrainData != null && index >= 0 && index < terrain.terrainData.treeInstanceCount && !felled.ContainsKey(index);
 
     /// <summary>The fellable trees still standing within a distance of a point (from the ground cells round it, not every tree).</summary>
-    public List<Standing> StandingNear(Vector3 point, float distance)
+    public List<Standing> StandingNear(Vector3 point, float distance) => StandingNear(point, distance, 0.5f);
+
+    /// <summary>The same, leaving out only those within <paramref name="skipWithin"/> metres of the point (the tree itself, for a
+    /// falling tree's neighbours; 0 for a felling ring or a mark, which may stand right on a trunk).</summary>
+    public List<Standing> StandingNear(Vector3 point, float distance, float skipWithin)
     {
         var near = new List<Standing>();
         if (terrain == null || terrain.terrainData == null)
@@ -207,7 +211,7 @@ public sealed class TerrainTreeFelling : MonoBehaviour
                 {
                     Vector3 offset = positions[i] - point;
                     offset.y = 0f;
-                    if (offset.sqrMagnitude <= distance * distance && offset.sqrMagnitude > 0.25f && !felled.ContainsKey(i))
+                    if (offset.sqrMagnitude <= distance * distance && (skipWithin <= 0f || offset.sqrMagnitude > skipWithin * skipWithin) && !felled.ContainsKey(i))
                     {
                         TreeInstance tree = data.GetTreeInstance(i);
                         near.Add(new Standing(i, positions[i], prototypeHeight[tree.prototypeIndex] * Mathf.Max(0.1f, tree.heightScale),

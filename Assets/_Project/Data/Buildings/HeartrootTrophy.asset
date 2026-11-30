@@ -15,10 +15,10 @@ MonoBehaviour:
   id: heartroot_trophy
   displayName: The Heartroot's Rest
   description: The first guardian's heartwood, laid by the fire where it can feel the warmth. The Haven remembers what it was owed.
-  icon: {fileID: 21300000, guid: 7da6b4b1243a8d44b95bbaced49de8e8, type: 3}
+  icon: {fileID: 21300000, guid: 9214f8cfa0d9d2e4aa26f3a43b84f3c2, type: 3}
   faction: 0
   combatStats: {fileID: 11400000, guid: 01155c9e2dd7c27468c1a359f747e1a1, type: 2}
-  prefab: {fileID: 2452693855221471035, guid: b2c9ed12f5a37fb4c95084d97a4a694e, type: 3}
+  prefab: {fileID: 2452693855221471035, guid: 41ed34d6ecc629543958ffedc2497407, type: 3}
   constructionCost: []
   constructionItems:
   - item: {fileID: 11400000, guid: b5567f7d75200bd46befbd1dab298f36, type: 2}

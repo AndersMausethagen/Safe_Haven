@@ -936,7 +936,7 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         life.OrderToTake(mark);
         Raise(Settings.OrderedEvent);
         string what = mark.Kind == RingKind.Quarry ? "rock" : "tree";
-        GameMessages.Post(mark.IsMark ? $"{name} goes to take the {what}." : $"{name} goes to work the ring the {what} stands in.", MessageKind.Info);
+        GameMessages.Post(mark.IsMark ? $"{name} goes to take the {what}." : $"{name} goes to take a {what} from the ring it stands in.", MessageKind.Info);
     }
 
     // ----- Buildings: moved or taken down from above (BuildPlacer) -----
@@ -1063,9 +1063,9 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
             return;
         }
 
+        StopPlacing();
         ringPlacing = true;
         ringKind = kind;
-        postPlacing = false;
         ringRadius = WorkerSettings.Current.RingRadius;
         string what = kind == RingKind.Quarry ? "the masons should break stone" : "the woodcutters should fell";
         GameMessages.Post(InputDevices.UsingGamepad
@@ -1143,13 +1143,19 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         var absorbed = new System.Collections.Generic.List<RingOrder>();
         foreach (RingOrder other in GameSession.Home.Rings)
         {
-            if (other.Kind == ring.Kind && other.Overlaps(ring))
+            if (other.Kind == ring.Kind && other.IsMark)
             {
-                if (other.IsMark && ring.Contains(other.Centre))
+                // A mark stands on its tree or rock: inside the ring, the ring takes it; outside, it keeps its own.
+                if (ring.Contains(other.Centre))
                 {
                     absorbed.Add(other);
-                    continue;
                 }
+
+                continue;
+            }
+
+            if (other.Kind == ring.Kind && other.Overlaps(ring))
+            {
 
                 GameMessages.Post("That ring would cross another of its kind: draw it beside it, or clear the rings first.", MessageKind.Warning);
                 return;
@@ -1225,8 +1231,8 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
             return;
         }
 
+        StopPlacing();
         postPlacing = true;
-        ringPlacing = false;
         GameMessages.Post(InputDevices.UsingGamepad
             ? $"{GameInput.KeyLabel(GameInput.KeeperSelect)} sets where a guard stands when the ward breaks or a corruption night comes. " +
               $"{GameInput.KeyLabel(GameInput.Back)} stops."

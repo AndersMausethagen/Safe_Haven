@@ -12,7 +12,8 @@
     "2026-11-17, boss encounters (Docs/BossEncounterResearch_2026-11-17.md, the user: \"go for option C\"): Brukam's Bridge arena needs a long straight bridge whose segments fall: Bridge Span (one segment of deck, square broken ends, laid end to end on piers), Bridge Pier, and the Toll Post its gate stands at.",
     "2026-11-26, the user: 'Bruk gjerne localspawn for å generere nye assets ... lag gjerne flere, spennende og unike events': camp dressing (Raider Lean-to, Drying Rack, Camp Stash) and the new raid events' sites (Scree Slide, Troll Cookpot, Herder's Lur, Bog Body, Marsh Lantern, Peat Hut, Charcoal Clamp). Docs/RaidLayoutAnalysis_2026-11-26.md.",
     "2026-11-26, the user: 'enig med dine anbefalinger. kjør på' (Docs/RaidEventsPlan_2026-11-26.md E3): sites for the Elder's Bell (Bell Oak), the Stone Head (also its carried burden) and the Sunken Bell Tower (Sunken Tower).",
-    "2026-11-26, Docs/RaidEventsPlan_2026-11-26.md E6 legends: the White Hart (Misty Woods) and the Lindorm's back (Moss Marsh)."
+    "2026-11-26, Docs/RaidEventsPlan_2026-11-26.md E6 legends: the White Hart (Misty Woods) and the Lindorm's back (Moss Marsh).",
+    "2026-11-29, the user: 'Create a proper Hearthroot trophy model that we can place' (Heartroot's Rest: the Heartroot's heartwood laid on hearth stones; a building, Data/Buildings/HeartrootTrophy)."
   ],
   "art": "Assets/_Project/Art/World/Props",
   "common": "Three-quarter view from slightly above, whole object visible and centred, isolated on a plain light grey background. Matte, softly lit, no glow, no light rays, no fog.",
@@ -876,6 +877,21 @@
           "seed": 7415,
           "prompt": "A low patch of burnt black peat ground with deep orange-red cracks of smouldering embers, charred grass tussocks and a few blackened roots sticking out, grey ash drifted in the hollows. Everything grown together into one solid piece, nothing loose or floating."
         }
+      ]
+    },
+    {
+      "asset": "Heartroot's Rest",
+      "width": 2.2,
+      "max_height": 1.7,
+      "texture_size": 2048,
+      "lod0_triangles": 9000,
+      "view_scale": 3,
+      "lod0_floor": 5000,
+      "shape_deviation": 0.008,
+      "shape_silhouette": 0.98,
+      "glow": {"mode": "hue", "colour": [1.0, 0.55, 0.2], "tint": [1.0, 0.5, 0.18], "threshold": 0.55, "min_brightness": 0.45, "min_saturation": 0.45},
+      "looks": [
+        {"key": "A", "seed": 7502, "prompt": "A memorial for a fallen ancient forest guardian: the great heart of a tree, a huge gnarled knot of dark heartwood as big as a crouching man, with thick twisted roots curling out of it, laid to rest on a low round plinth of fitted flat grey hearth stones carved with a few simple angular rune marks. Thin cracks in the heartwood show a dull amber colour inside. Thick soft cushions of green moss grow at the foot of the heartwood and between the stones. Everything grown together into one solid piece, nothing loose or floating."}
       ]
     }
   ]

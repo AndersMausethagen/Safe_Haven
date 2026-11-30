@@ -1297,6 +1297,10 @@ MonoBehaviour:
     line: 'The forest beyond the Ward: why you go in, and why you must come back.'
     afterQuest: {fileID: 0}
     afterRaid: {fileID: 11400000, guid: 4c3002f5090022648994d853c2583c8b, type: 2}
+  - cinematic: {fileID: 11400000, guid: 16ccc2a39db5f754b9985bbb8d799a98, type: 2}
+    line: The guardian you brought down, the pact it kept alone, and the road north.
+    afterQuest: {fileID: 11400000, guid: bd7dd70969be8174c8acfefd449bf963, type: 2}
+    afterRaid: {fileID: 0}
   legends:
   - {fileID: 11400000, guid: 5fed4c6f5cd2697468727f9ee728ea25, type: 2}
   - {fileID: 11400000, guid: 1d7870d052b1fbb4184d4b855a9335d9, type: 2}

@@ -22,7 +22,7 @@ MonoBehaviour:
   gearScoreOverride: 0
   maxDurability: 0
   raidOnly: 0
-  icon: {fileID: 21300000, guid: 495960516778ac844819b8eb68977699, type: 3}
+  icon: {fileID: 21300000, guid: c55d3227c44c72d4a9c757217708cc89, type: 3}
   prefab: {fileID: 0}
   heldModel: {fileID: 0}
   heldPosition: {x: 0, y: 0, z: 0}

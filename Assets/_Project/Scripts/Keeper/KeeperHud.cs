@@ -331,7 +331,7 @@ public sealed class KeeperHud : MonoBehaviour
                     tip.Show(landNames[mine], LandWords(landNames[mine]), rect);
                 }
             };
-            hover.Exited = tip.Hide;
+            hover.Exited = () => tip.HideFor(rect);
             landMarks.Add(mark);
         }
 

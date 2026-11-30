@@ -4736,5 +4736,113 @@
   "text": "Then the first loaf from it is yours, and nobody else's.",
   "mood": "Neutral",
   "by": "kind"
+ },
+ "ed70a548368f": {
+  "speaker": "Bjarne",
+  "text": "Ingrid is home. Looks at us like strangers, but home.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "6ddd1cc83979": {
+  "speaker": "Bjarne",
+  "text": "Light's still good. One more.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "6bd6d485eb04": {
+  "speaker": "Bjarne",
+  "text": "The woods are quiet today. I don't like it quiet.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "5d47f0c4b34b": {
+  "speaker": "Bjarne",
+  "text": "Bronze this hearth can manage. Iron wants a hotter fire. Raise the Smithy a tier. The fire",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "ec9c2a1cb74c": {
+  "speaker": "Bjarne",
+  "text": "My grandfather cut stone before he ever worked iron. The boundary stones came out of a qua",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "d6e47fe3ee93": {
+  "speaker": "Bjarne",
+  "text": "There's copper and tin in the Misty Woods, and charcoal in any oak you leave smouldering b",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "05c0c95b9f66": {
+  "speaker": "Bjarne",
+  "text": "Copper ore, tin ore and charcoal. Three bronze bars at the Smithy. Leave oak in the campfi",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "339e81a33eba": {
+  "speaker": "Bjarne",
+  "text": "The Old Quarry, north. Two bronze bars for the wedges, and the stone they never finished.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "d4e30b0ebae4": {
+  "speaker": "Bjarne",
+  "text": "The Smithy at Tier II, a Storage Loft from its Upgrade tab, then a Bronze Pickaxe.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "aff2573d5010": {
+  "speaker": "Ingrid",
+  "text": "Ask me about the curse another day. Or don't.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "292347fe87be": {
+  "speaker": "Ingrid",
+  "text": "Fire's lit. Come and sit, if you've a moment.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "ded41d84956e": {
+  "speaker": "Ingrid",
+  "text": "Heard the deer down by the trees at first light.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "2dc4d4d0170d": {
+  "speaker": "Ingrid",
+  "text": "Keep to the light after dark. That's all I'll say.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "e03d17232ee5": {
+  "speaker": "Ingrid",
+  "text": "Sit. Eat something. Tell me.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "5031972e6440": {
+  "speaker": "Ingrid",
+  "text": "Some recipes are older than the Haven. Older than me.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "0c89dad040ad": {
+  "speaker": "Ingrid",
+  "text": "Something was singing down by the water last night.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "8bf990faca32": {
+  "speaker": "Ingrid",
+  "text": "The owls are out. Means the night's begun proper.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "4ebe3c258664": {
+  "speaker": "Tor",
+  "text": "Don't push Ingrid. It'll come back to them, bit by bit.",
+  "mood": "Neutral",
+  "by": "kind"
  }
 }

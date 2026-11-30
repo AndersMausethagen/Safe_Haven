@@ -1,0 +1,152 @@
+{
+  "h1_after": [
+    {
+      "name": "far",
+      "depth": 4.0,
+      "share": 0.4,
+      "file": "h1_after_0_far.png"
+    },
+    {
+      "name": "middle",
+      "depth": 1.0,
+      "share": 0.264,
+      "file": "h1_after_1_middle.png"
+    },
+    {
+      "name": "near",
+      "depth": 0.0,
+      "share": 0.242,
+      "file": "h1_after_2_near.png"
+    },
+    {
+      "name": "front",
+      "depth": -0.45,
+      "share": 0.094,
+      "file": "h1_after_3_front.png"
+    }
+  ],
+  "h2_pact": [
+    {
+      "name": "far",
+      "depth": 4.0,
+      "share": 0.335,
+      "file": "h2_pact_0_far.png"
+    },
+    {
+      "name": "middle",
+      "depth": 1.0,
+      "share": 0.306,
+      "file": "h2_pact_1_middle.png"
+    },
+    {
+      "name": "near",
+      "depth": 0.0,
+      "share": 0.268,
+      "file": "h2_pact_2_near.png"
+    },
+    {
+      "name": "front",
+      "depth": -0.45,
+      "share": 0.091,
+      "file": "h2_pact_3_front.png"
+    }
+  ],
+  "h3_cold": [
+    {
+      "name": "far",
+      "depth": 4.0,
+      "share": 0.397,
+      "file": "h3_cold_0_far.png"
+    },
+    {
+      "name": "middle",
+      "depth": 1.0,
+      "share": 0.288,
+      "file": "h3_cold_1_middle.png"
+    },
+    {
+      "name": "near",
+      "depth": 0.0,
+      "share": 0.213,
+      "file": "h3_cold_2_near.png"
+    },
+    {
+      "name": "front",
+      "depth": -0.45,
+      "share": 0.102,
+      "file": "h3_cold_3_front.png"
+    }
+  ],
+  "h4_watch": [
+    {
+      "name": "far",
+      "depth": 4.0,
+      "share": 0.505,
+      "file": "h4_watch_0_far.png"
+    },
+    {
+      "name": "middle",
+      "depth": 1.0,
+      "share": 0.358,
+      "file": "h4_watch_1_middle.png"
+    },
+    {
+      "name": "near",
+      "depth": 0.0,
+      "share": 0.078,
+      "file": "h4_watch_2_near.png"
+    },
+    {
+      "name": "front",
+      "depth": -0.45,
+      "share": 0.058,
+      "file": "h4_watch_3_front.png"
+    }
+  ],
+  "h5_word": [
+    {
+      "name": "far",
+      "depth": 3.0,
+      "share": 0.536,
+      "file": "h5_word_0_far.png"
+    },
+    {
+      "name": "middle",
+      "depth": 0.5,
+      "share": 0.362,
+      "file": "h5_word_1_middle.png"
+    },
+    {
+      "name": "near",
+      "depth": -0.3,
+      "share": 0.102,
+      "file": "h5_word_2_near.png"
+    }
+  ],
+  "h6_north": [
+    {
+      "name": "far",
+      "depth": 4.0,
+      "share": 0.486,
+      "file": "h6_north_0_far.png"
+    },
+    {
+      "name": "middle",
+      "depth": 1.0,
+      "share": 0.244,
+      "file": "h6_north_1_middle.png"
+    },
+    {
+      "name": "near",
+      "depth": 0.0,
+      "share": 0.195,
+      "file": "h6_north_2_near.png"
+    },
+    {
+      "name": "front",
+      "depth": -0.45,
+      "share": 0.075,
+      "file": "h6_north_3_front.png"
+    }
+  ]
+}

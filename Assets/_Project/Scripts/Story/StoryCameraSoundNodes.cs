@@ -49,9 +49,23 @@ public sealed class PlayPaintedCinematicNode : StoryNode, IStoryWait
 
         bool done = false;
         CinematicScreen.Play(cinematic, () => done = true);
-        float giveUpAt = Time.unscaledTime + MostSeconds;
-        while (!done && Time.unscaledTime < giveUpAt)
+        // Its own end (or a skip) goes on; only a screen gone a couple of seconds without saying so gives up (a pause holds it).
+        float quietSince = -1f;
+        while (!done)
         {
+            if (CinematicScreen.IsPlaying)
+            {
+                quietSince = -1f;
+            }
+            else if (quietSince < 0f)
+            {
+                quietSince = Time.unscaledTime;
+            }
+            else if (Time.unscaledTime - quietSince > 2f)
+            {
+                break;
+            }
+
             yield return null;
         }
     }

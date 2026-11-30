@@ -43,6 +43,7 @@ public sealed class KeeperTip
 
         root.gameObject.SetActive(true);
         root.SetAsLastSibling();
+        shownFor = near;
         title.text = heading;
         body.text = HearthKit.ToneNumbers(words ?? "");
         float titleHeight = Mathf.Ceil(title.GetPreferredValues(heading, Width - Pad * 2f, 0f).y);
@@ -70,9 +71,22 @@ public sealed class KeeperTip
 
     public void Hide()
     {
+        shownFor = null;
         if (root.gameObject.activeSelf)
         {
             root.gameObject.SetActive(false);
+        }
+    }
+
+    // What the tip stands beside now.
+    private RectTransform shownFor;
+
+    /// <summary>Hides the tip only if it is <paramref name="near"/>'s (a chip leaving the screen mustn't take another's tip with it).</summary>
+    public void HideFor(RectTransform near)
+    {
+        if (shownFor == near)
+        {
+            Hide();
         }
     }
 }

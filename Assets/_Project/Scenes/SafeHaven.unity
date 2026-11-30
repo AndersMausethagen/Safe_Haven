@@ -15,14 +15,14 @@ RenderSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 10
   m_Fog: 1
-  m_FogColor: {r: 0.8, g: 0.74999285, b: 0.67999125, a: 1}
+  m_FogColor: {r: 0.8, g: 0.7239945, b: 0.64799327, a: 1}
   m_FogMode: 3
   m_FogDensity: 0
   m_LinearFogStart: 0
   m_LinearFogEnd: 300
-  m_AmbientSkyColor: {r: 0.83701336, g: 0.91800004, b: 1.052991, a: 1}
-  m_AmbientEquatorColor: {r: 0.7020134, g: 0.6615052, b: 0.59400296, a: 1}
-  m_AmbientGroundColor: {r: 0.4050045, g: 0.35100222, b: 0.29700148, a: 1}
+  m_AmbientSkyColor: {r: 0.8856103, g: 0.91800004, b: 1.0205932, a: 1}
+  m_AmbientEquatorColor: {r: 0.75061023, g: 0.68040395, b: 0.6048023, a: 1}
+  m_AmbientGroundColor: {r: 0.42120343, g: 0.3591017, b: 0.30240116, a: 1}
   m_AmbientIntensity: 1
   m_AmbientMode: 1
   m_SubtractiveShadowColor: {r: 0.42, g: 0.478, b: 0.627, a: 1}
@@ -35,9 +35,9 @@ RenderSettings:
   m_DefaultReflectionMode: 0
   m_DefaultReflectionResolution: 128
   m_ReflectionBounces: 1
-  m_ReflectionIntensity: 1
+  m_ReflectionIntensity: 0.962963
   m_CustomReflection: {fileID: 0}
-  m_Sun: {fileID: 410087040}
+  m_Sun: {fileID: 0}
   m_UseRadianceAmbientProbe: 0
 --- !u!157 &3
 LightmapSettings:
@@ -423015,8 +423015,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: SafeHaven::StoryScript
   nodes:
   - rid: 2623126018147484409
-  - rid: 2623126018147484410
-  - rid: 2623126018147484411
+  - rid: 2623126461577953280
   - rid: 2623126018147484412
   - rid: 2623126018147484413
   - rid: 2623126018147484414
@@ -423026,17 +423025,12 @@ MonoBehaviour:
   - rid: 2623126018147484418
   - rid: 2623126018147484419
   - rid: 2623126018147484420
-  - rid: 2623126018147484421
-  - rid: 2623126018147484422
   - rid: 2623126038171615445
   links:
   - from: 4c14a74fce334c9fa536f2540f560938
     output: 0
-    to: 3c7fe6a1e43241c0b02990cfb3aeb498
-  - from: 3c7fe6a1e43241c0b02990cfb3aeb498
-    output: 0
-    to: 127e3032adcf427eab7fc9f005c0ac38
-  - from: 127e3032adcf427eab7fc9f005c0ac38
+    to: f3b02b12d9b64c38ad36018d5131cf36
+  - from: f3b02b12d9b64c38ad36018d5131cf36
     output: 0
     to: 0a3d98d16fc64ce886f84e5a341540c8
   - from: 0a3d98d16fc64ce886f84e5a341540c8
@@ -423068,20 +423062,14 @@ MonoBehaviour:
     to: 528815942c4341e784314cc92d4a9d99
   - from: b3b68c26a6c5494c9aa6f46b97316063
     output: 1
-    to: bce621b450e44e00939fb833b688aacd
+    to: 529e8a4a9a834bdebcc297b073742eae
   - from: 5e5ad246f223421f9088c5ae2c7a7b2b
     output: 0
-    to: bce621b450e44e00939fb833b688aacd
+    to: 529e8a4a9a834bdebcc297b073742eae
   - from: ccdf26567bb14e13a01d9ce48d0a37b1
     output: 0
-    to: bce621b450e44e00939fb833b688aacd
+    to: 529e8a4a9a834bdebcc297b073742eae
   - from: 528815942c4341e784314cc92d4a9d99
-    output: 0
-    to: bce621b450e44e00939fb833b688aacd
-  - from: bce621b450e44e00939fb833b688aacd
-    output: 0
-    to: ca71dc088408441e8b0475e397e46504
-  - from: ca71dc088408441e8b0475e397e46504
     output: 0
     to: 529e8a4a9a834bdebcc297b073742eae
   logSteps: 0
@@ -423095,36 +423083,6 @@ MonoBehaviour:
         position: {x: 40, y: 60}
         once: 1
         questEvent: {fileID: 11400000, guid: 44f42630a316f7f4993be640f28deba3, type: 2}
-    - rid: 2623126018147484410
-      type: {class: SayNode, ns: , asm: SafeHaven}
-      data:
-        id: 3c7fe6a1e43241c0b02990cfb3aeb498
-        position: {x: 340, y: 60}
-        speaker:
-          player: 0
-          name: The Portal
-          model: {fileID: 0}
-          portrait: {fileID: 0}
-          voice: {fileID: 11400000, guid: 8aef6fe04075b604a8ffeaaef324344f, type: 2}
-          voiceFrom: {fileID: 1038728947}
-        line: <i>You brought it down. Lay what you carried out of the hollow by the fire, little one, where it can feel the warmth. It is owed that much.</i>
-        afterFightPause: 1
-        aside: 0
-    - rid: 2623126018147484411
-      type: {class: SayNode, ns: , asm: SafeHaven}
-      data:
-        id: 127e3032adcf427eab7fc9f005c0ac38
-        position: {x: 640, y: 60}
-        speaker:
-          player: 0
-          name: The Portal
-          model: {fileID: 0}
-          portrait: {fileID: 0}
-          voice: {fileID: 11400000, guid: 8aef6fe04075b604a8ffeaaef324344f, type: 2}
-          voiceFrom: {fileID: 1038728947}
-        line: '<i>I have not told you everything. The Heartroot was no monster. It was the forest''s guardian: its half of the pact. Your kind let the hearth beside me go cold a hundred winters ago. It kept its half for ninety winters after that, alone, until the hunger got into its roots.</i>'
-        afterFightPause: 1
-        aside: 0
     - rid: 2623126018147484412
       type: {class: ChoiceNode, ns: , asm: SafeHaven}
       data:
@@ -423236,42 +423194,18 @@ MonoBehaviour:
         line: '<i>You came to see if the stories were true. Here is the one nobody tells: we broke the pact first.</i>'
         afterFightPause: 1
         aside: 0
-    - rid: 2623126018147484421
-      type: {class: SayNode, ns: , asm: SafeHaven}
-      data:
-        id: bce621b450e44e00939fb833b688aacd
-        position: {x: 2440, y: 230}
-        speaker:
-          player: 0
-          name: The Portal
-          model: {fileID: 0}
-          portrait: {fileID: 0}
-          voice: {fileID: 11400000, guid: 8aef6fe04075b604a8ffeaaef324344f, type: 2}
-          voiceFrom: {fileID: 1038728947}
-        line: <i>Its last word was for you. Hearth-keeper. Nobody has called anyone that in a hundred winters, and I did not teach it to you. One day you will tell me why these stones woke for your hand.</i>
-        afterFightPause: 1
-        aside: 0
-    - rid: 2623126018147484422
-      type: {class: SayNode, ns: , asm: SafeHaven}
-      data:
-        id: ca71dc088408441e8b0475e397e46504
-        position: {x: 2740, y: 60}
-        speaker:
-          player: 0
-          name: The Portal
-          model: {fileID: 0}
-          portrait: {fileID: 0}
-          voice: {fileID: 11400000, guid: 8aef6fe04075b604a8ffeaaef324344f, type: 2}
-          voiceFrom: {fileID: 1038728947}
-        line: <i>With its roots gone quiet I can reach further. North, past the troll country, the road is open. The old one that broke my stones the night you fell walks that road. It came for the door then. Go carefully.</i>
-        afterFightPause: 1
-        aside: 0
     - rid: 2623126038171615445
       type: {class: RaiseQuestEventNode, ns: , asm: SafeHaven}
       data:
         id: 529e8a4a9a834bdebcc297b073742eae
         position: {x: 3040, y: 60}
         questEvent: {fileID: 11400000, guid: 0ed9c93a1e761a74abc40f52616bfb57, type: 2}
+    - rid: 2623126461577953280
+      type: {class: PlayPaintedCinematicNode, ns: , asm: SafeHaven}
+      data:
+        id: f3b02b12d9b64c38ad36018d5131cf36
+        position: {x: 340, y: 60}
+        cinematic: {fileID: 11400000, guid: 16ccc2a39db5f754b9985bbb8d799a98, type: 2}
 --- !u!114 &1551441793
 MonoBehaviour:
   m_ObjectHideFlags: 0

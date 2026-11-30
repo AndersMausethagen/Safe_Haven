@@ -470,6 +470,15 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
             scaffold = null;
         }
 
+        // The order lapsed as it was looked at (its tree taken by another, its scaffold out of reach): out of working hours their
+        // own ring or any scaffold doesn't keep them up.
+        if (orderedNow && !workTime && !HasOrder && (ring != null || scaffold != null))
+        {
+            ring = null;
+            scaffold = null;
+            next = ResidentRoutine.InTheCold(ResidentRoutine.Decide(hour, hours, hasWorkplace, danger), hour, PlayerWarmth.ColdNow());
+        }
+
         bool freeToGo = scaffold == null && ring == null && (next == ResidentActivity.Work || (next == ResidentActivity.Fire && !hasWorkplace && hour >= settings.ResidentHours.WorkFrom));
         if (freeToGo && GoingOut(hour, out Vector3 outTo, out Quaternion outFacing))
         {
@@ -1828,6 +1837,13 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
         // Down it comes: what it gives into the chests (what won't fit at their feet), and a sapling where a tree stood. The feller's
         // Woodcutting (or the quarrier's Mining) grows with it.
         ResidentTalents.Practise(npc.Record, ringSkill, 1, LevelingSettings.Current.TierExperience(1) * people.RingPractice);
+        // Sent into a whole ring (a tree clicked that stood in one), the order was for that one tree: the rest is the ring workers'
+        // in working hours, not theirs through the night.
+        if (ordered != null && fellingRing == ordered && !ordered.IsMark)
+        {
+            ordered = null;
+        }
+
         RingTarget target = ringAt;
         ReleaseTree();
         WorkerSettings settings = WorkerSettings.Current;
@@ -1848,7 +1864,8 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
             }
 
             gives = RingWork.Logs(target.Height, settings, () => Random.value);
-            if (!RingWork.Replant(target.Foot, settings) && fellingRing != null)
+            // A grove's placed tree grows back by itself: no sapling on its spot (two trees in one).
+            if (target.Grove == null && !RingWork.Replant(target.Foot, settings) && fellingRing != null)
             {
                 fellingRing.Unplanted.Add(target.Foot);
             }

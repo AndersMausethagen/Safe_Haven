@@ -751,7 +751,8 @@ public static class Territory
     /// </summary>
     public static float WorkPaceAt(Vector3 at)
     {
-        WorldAtlas.Region region = RegionAt(at);
+        // The Haven's own atlas, not the scene's: rings are worked while the player is on a raid too (RingWork.WorkAway).
+        WorldAtlas.Region region = Atlas != null ? Atlas.RegionAt(at) : null;
         if (region == null || region.name == HomeRegion || HavenVisit.IsVisiting)
         {
             return 1f;

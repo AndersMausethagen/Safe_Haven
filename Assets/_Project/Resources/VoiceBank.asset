@@ -126,16 +126,16 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 37e0089e38bbb0d45a9fe7ecbc672497, type: 3}
     mood: Yelling
   - speaker: Bjarne
+    text: 'Bronze this hearth can manage. Iron wants a hotter fire. Raise the Smithy a tier. The fire''s bigger then, and so''s the bench: put a loft over it for what''s done, and the queue won''t stop when the work changes. Then make yourself a bronze pick.'
+    clip: {fileID: 8300000, guid: 0f7815443f48eae419d068feb47533fb, type: 3}
+    mood: Neutral
+  - speaker: Bjarne
     text: Clear. Get your breath.
     clip: {fileID: 8300000, guid: ce1a81d3341020c48ae55231b2a41c81, type: 3}
     mood: Glad
   - speaker: Bjarne
-    text: Copper ore and charcoal. Three ingots at the Smithy. Leave oak in the campfire for the coal.
-    clip: {fileID: 8300000, guid: 10937873b594e004bbba437e725cdbf1, type: 3}
-    mood: Neutral
-  - speaker: Bjarne
-    text: 'Copper wants a hotter fire than this hearth gives. Raise the Smithy a tier. The fire''s bigger then, and so''s the bench: put a loft over it for what''s done, and the queue won''t stop when the work changes. Then make yourself a copper pick.'
-    clip: {fileID: 8300000, guid: 80711725ab870df418403b5c41112296, type: 3}
+    text: Copper ore, tin ore and charcoal. Three bronze bars at the Smithy. Leave oak in the campfire for the coal.
+    clip: {fileID: 8300000, guid: 9be84211d0ff3f74cb5b3ec668c78ed6, type: 3}
     mood: Neutral
   - speaker: Bjarne
     text: Here they come!
@@ -174,6 +174,10 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 8e7cb44b10a9a974c8ac72deb135a1f9, type: 3}
     mood: Scared
   - speaker: Bjarne
+    text: Ingrid is home. Looks at us like strangers, but home.
+    clip: {fileID: 8300000, guid: aaf463701cc68f446a05bbd717c4cb02, type: 3}
+    mood: Neutral
+  - speaker: Bjarne
     text: Iron is best worked at dawn. Always has been.
     clip: {fileID: 8300000, guid: 15a15e20f000b234c94d94f3fdf96a75, type: 3}
     mood: Neutral
@@ -190,8 +194,12 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 3cf8f5c7b61752a49a8465208a269c11, type: 3}
     mood: Neutral
   - speaker: Bjarne
-    text: My grandfather cut stone before he ever worked iron. The boundary stones came out of a quarry in Ravenwood, he said, north of here, and the masons cut more than names into them. They left one half done. Take two ingots of copper for wedges, and finish it.
-    clip: {fileID: 8300000, guid: a83fc10343889d943b240733382e777b, type: 3}
+    text: Light's still good. One more.
+    clip: {fileID: 8300000, guid: c5c0d2edae0a017439f53b352333e14b, type: 3}
+    mood: Neutral
+  - speaker: Bjarne
+    text: My grandfather cut stone before he ever worked iron. The boundary stones came out of a quarry in Ravenwood, he said, north of here, and the masons cut more than names into them. They left one half done. Take two bronze bars for wedges, and finish it.
+    clip: {fileID: 8300000, guid: 601d322d00b32034eb2b38402739c8c8, type: 3}
     mood: Neutral
   - speaker: Bjarne
     text: My iron cracks because it's cold. Not because of your scratching.
@@ -250,12 +258,16 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 1126f72dbcbaa8445affca5861dfa01f, type: 3}
     mood: Glad
   - speaker: Bjarne
-    text: The Old Quarry, north. Two copper ingots for the wedges, and the stone they never finished.
-    clip: {fileID: 8300000, guid: d431878cf0898144993ff2f48b3e9489, type: 3}
+    text: The Old Quarry, north. Two bronze bars for the wedges, and the stone they never finished.
+    clip: {fileID: 8300000, guid: ad2f9a26daea92545847718863738d1e, type: 3}
     mood: Neutral
   - speaker: Bjarne
-    text: The Smithy at Tier II, a Storage Loft from its Upgrade tab, then a Copper Pickaxe.
-    clip: {fileID: 8300000, guid: b7c0ec22e134741419ab057669d0fa5d, type: 3}
+    text: The Smithy at Tier II, a Storage Loft from its Upgrade tab, then a Bronze Pickaxe.
+    clip: {fileID: 8300000, guid: 19b0d40e9f1ee2a478d20732fe5d4ebf, type: 3}
+    mood: Neutral
+  - speaker: Bjarne
+    text: The woods are quiet today. I don't like it quiet.
+    clip: {fileID: 8300000, guid: 49013a9072d7d2f439a0b5cabacec797, type: 3}
     mood: Neutral
   - speaker: Bjarne
     text: Then cut slowly, old man.
@@ -266,8 +278,8 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 6f58c09284e31e441811e5e22968d300, type: 3}
     mood: Neutral
   - speaker: Bjarne
-    text: There's copper in these woods, and charcoal in any oak you leave smouldering by the fire. Bring me ore and coal, and we'll smelt three ingots.
-    clip: {fileID: 8300000, guid: ca97bc6c00670024f9ebd9011737e069, type: 3}
+    text: 'There''s copper and tin in the Misty Woods, and charcoal in any oak you leave smouldering by the fire. Copper alone is too soft for a blade: melt it with tin and you have bronze. Bring me ore and coal, and we''ll smelt three bars.'
+    clip: {fileID: 8300000, guid: becab9ef267c2c04a9eb5954ae2a246c, type: 3}
     mood: Neutral
   - speaker: Bjarne
     text: 'There''s iron in the barrows. Grave iron, the old ones called it: it holds an edge and it holds a chill. Three pieces, and I''ll face an anvil with it. What comes off that anvil comes off better.'
@@ -930,6 +942,10 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 771b8c90681689a459d9b8bc289d2489, type: 3}
     mood: Neutral
   - speaker: Ingrid
+    text: Ask me about the curse another day. Or don't.
+    clip: {fileID: 8300000, guid: 58072dea23055a847a29cf897fb6f534, type: 3}
+    mood: Neutral
+  - speaker: Ingrid
     text: At the altar, choose Empower. It shows you the price before you pay it.
     clip: {fileID: 8300000, guid: b85a3c3af69b72d498f1573b9b443426, type: 3}
     mood: Neutral
@@ -957,6 +973,14 @@ MonoBehaviour:
     text: Clear. Get your breath.
     clip: {fileID: 8300000, guid: 4bd5ece68cfd5084f92278d69c02afa0, type: 3}
     mood: Glad
+  - speaker: Ingrid
+    text: Fire's lit. Come and sit, if you've a moment.
+    clip: {fileID: 8300000, guid: d2e5207c6ea1ec843a6083ceb2b3ab08, type: 3}
+    mood: Neutral
+  - speaker: Ingrid
+    text: Heard the deer down by the trees at first light.
+    clip: {fileID: 8300000, guid: 0236cdf68fd5a5545a6303d598488fa4, type: 3}
+    mood: Neutral
   - speaker: Ingrid
     text: Here they come!
     clip: {fileID: 8300000, guid: 10dfeec2e307694419f0aa9f5a00db15, type: 3}
@@ -1025,6 +1049,10 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 171236ce7c4a21f4098e784cc7857a0b, type: 3}
     mood: Glad
   - speaker: Ingrid
+    text: Keep to the light after dark. That's all I'll say.
+    clip: {fileID: 8300000, guid: f4bae76a543ce7646aa2cd60f0f145d0, type: 3}
+    mood: Neutral
+  - speaker: Ingrid
     text: Light Alder Mere's stone. I'll keep the beds.
     clip: {fileID: 8300000, guid: 2d4ab5f4f0577024ca040339eff02d4f, type: 3}
     mood: Neutral
@@ -1061,8 +1089,20 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: b3b2516ce5c8d124fa01456c2dcd4b3d, type: 3}
     mood: Neutral
   - speaker: Ingrid
+    text: Sit. Eat something. Tell me.
+    clip: {fileID: 8300000, guid: 0d5595436576ace44b2c7dd20b7a54ae, type: 3}
+    mood: Neutral
+  - speaker: Ingrid
+    text: Some recipes are older than the Haven. Older than me.
+    clip: {fileID: 8300000, guid: 7855f4fb81d0ec4448b6c5b1df7a3d41, type: 3}
+    mood: Neutral
+  - speaker: Ingrid
     text: Somebody here knew what grows by alders, and what it is good for. There's a spring house in Alder Mere, west, gone dry. Clear it, and I'll have herbs the raids never bring me.
     clip: {fileID: 8300000, guid: 84c7107be6ed4e2409179676b74aa352, type: 3}
+    mood: Neutral
+  - speaker: Ingrid
+    text: Something was singing down by the water last night.
+    clip: {fileID: 8300000, guid: 9f28063769be2504382883bbc9abd05b, type: 3}
     mood: Neutral
   - speaker: Ingrid
     text: Speak to me, give me the work, then six rough stone blocks and the life in four orbs. The Workshop squares the stone; the meadow stones hold the orbs.
@@ -1098,6 +1138,10 @@ MonoBehaviour:
 
       <color=#D9A75A>Works as the Alchemist.</color> Tends the Purification Altar, turning Cursed Essence into Purified Essence. Teaches you to build the altar.'
     clip: {fileID: 8300000, guid: 9721d13dc4e6fe3408e8ce71145a6efd, type: 3}
+    mood: Neutral
+  - speaker: Ingrid
+    text: The owls are out. Means the night's begun proper.
+    clip: {fileID: 8300000, guid: 0940c0eeae83149448af26974cbbb1a2, type: 3}
     mood: Neutral
   - speaker: Ingrid
     text: The plants are wrong. Roots that should sleep in this season are warm to the touch. Something is feeding the enchantment. Stay close; I brought a little medicine.
@@ -2673,6 +2717,10 @@ MonoBehaviour:
     text: Clear. Get your breath.
     clip: {fileID: 8300000, guid: b5abd2dbe85687042bce5933f7ede5b0, type: 3}
     mood: Glad
+  - speaker: Tor
+    text: Don't push Ingrid. It'll come back to them, bit by bit.
+    clip: {fileID: 8300000, guid: b9e768a5ce3a1a541a8cae0533fbc75b, type: 3}
+    mood: Neutral
   - speaker: Tor
     text: Dry boards across the bog. Somebody will walk them who isn't running.
     clip: {fileID: 8300000, guid: 7f6d5dad8dacb6340a9a9b66731c28e3, type: 3}

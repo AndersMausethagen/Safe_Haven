@@ -64,6 +64,9 @@ public sealed class BossDefinition : ScriptableObject
     [Header("At Home")]
     [Tooltip("Stands near the portal once it has been beaten.")]
     [SerializeField] private BossTrophy trophy;
+    [Tooltip("The trophy the player builds and places themselves (the Heartroot's Rest): while one stands in the Haven, the trophy " +
+             "above steps aside for it. Empty: none.")]
+    [SerializeField] private BuildingDefinition trophyBuilding;
     [Tooltip("What those at home say of it for a while. One is kept per person.")]
     [SerializeField, TextArea] private string[] homeLines = new string[0];
 
@@ -80,6 +83,7 @@ public sealed class BossDefinition : ScriptableObject
     public SoundDefinition WakeSound => wakeSound;
     public MusicPlaylist Music => music;
     public BossTrophy Trophy => trophy;
+    public BuildingDefinition TrophyBuilding => trophyBuilding;
     public string[] HomeLines => homeLines;
 
     /// <summary>The stage of the fight at this share of health: 0 at the start, one more past each phase's mark.</summary>

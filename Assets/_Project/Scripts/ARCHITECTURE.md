@@ -2473,7 +2473,29 @@ the view's marks are placed every frame and never make a queue by looking.
   before a terrain is up). Tests: `RingWorkTests`.
 - **The trees' cache.** `TerrainTreeFelling.StandingNear` reads the ground cells round a point, not all 130 000 trees; a tree added
   (a sapling) joins the cache without a rebuild, so the stand-in the player is chopping keeps its work; `AnyTreeWithin` gives
-  `PlantedTrees` its room-to-grow check without copying every tree.
+  `PlantedTrees` its room-to-grow check without copying every tree. Ring work passes `skipWithin` 0 (a ring or mark may stand on a
+  trunk); a falling tree's neighbours keep the half metre round itself.
+- **The groves round the Haven (2026-11-30).** Most trees near home are placed objects drawn by `NodeStreaming`, not painted ones: a
+  ring sees them too (`NodeStreaming.StandingNear`, `RingTarget.Grove`), fells one through its live copy (`NodeStreaming.FellByHand`:
+  `ResourceNode.BreakDown`, so `PlacedNodes` saves it as one the player felled) and plants no sapling there (it grows back itself).
+
+### Marks, orders, keys and lands (2026-11-30, the user's list of 2026-11-29)
+
+- **Marks.** One tree or rock (`KeeperView.ToggleMark`, key 3): a `RingOrder` of `RingOrder.MarkRadius` on the target's foot
+  (`RingWork.NearestTarget`, `MarkFor`): saved, worked and laid down at home like any ring, not counted against Most Rings
+  (`KeeperView.MarksOf`), taken once (`Regrows` is false for a mark). Spent marks go (`RingWork.ClearSpentMarks`); a ring drawn over
+  marks takes them in.
+- **Orders.** Pick a person, then Order (O) and a click (`KeeperView.GiveOrder`): a tree or rock → `ResidentLife.OrderToTake` (a mark,
+  or one tree of the ring it stands in), a paid scaffold → `OrderToBuild`, a workplace → its job (`ResidentNpc.GiveJob`). An order
+  comes before the person's bench, at any hour but danger's or a festival's (`ResidentLife.Decide`, `HasOrder`); not saved.
+- **Buildings from above.** Move (R) and Take Down (X/Delete) act on the picked building (`BuildPlacer.BeginMove`, `TakeDown`), else
+  start the build menu's pick. Every order has its key (`GameInput.Keeper*`, rebindable), shown on its button.
+- **The Keeper's Eye.** The view opens with that quest (`KeeperViewSettings` › Unlocked By), once Bjarne is home; its steps are the
+  view's own moments (`KeeperViewSettings` › Opened/Picked/Marked/Ordered events, raised by `KeeperView`).
+- **Lands.** A chip over each boundary stone (`KeeperHud.ShowLands`, words on hover: `LandWords`). A land lit for the first time sends
+  its dawn gift at once (`Territory.FirstGift`); rings and marks on remembered land are worked faster (`Territory.WorkPaceAt`,
+  `TerritorySettings` › Held Work, Secure Work), at home and away. Every stone after the first wants a Pact Rune (the arc exemption
+  went: the user, 2026-11-29); the Heartroot drops one.
 
 ### Fields (phase 5, 2026-11-22)
 

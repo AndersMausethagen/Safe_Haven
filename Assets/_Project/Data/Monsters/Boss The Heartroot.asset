@@ -51,6 +51,7 @@ MonoBehaviour:
       startAt: 0
     order: 0
   trophy: {fileID: 4208037901244437991, guid: ab8e47ca6036d17419c93050c9a123a9, type: 3}
+  trophyBuilding: {fileID: 11400000, guid: 3264dbf1bdabd3848a1a146242b4d087, type: 2}
   homeLines:
   - They say it's dead. The Heartroot. I felt the ground go quiet, and I don't know if I like it quiet.
   - You killed it? Truly? Then what else is out there that we were told couldn't be?

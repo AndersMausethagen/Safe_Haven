@@ -11,7 +11,7 @@ public enum RingKind
 }
 
 /// <summary>
-/// A ring drawn in the Keeper's view (Docs/ColonyModeResearch_2026-11-21.md §4.6-4.7, round two). A felling ring: the woodcutter fells
+/// A ring drawn in the Keeper's view (Docs/ColonyModeResearch_2026-11-21.md Â§4.6-4.7, round two). A felling ring: the woodcutter fells
 /// the grown trees inside it one by one, carries the logs to the chests and plants a sapling where each stood (the forester's loop: the
 /// woods grow back and stay green); it is done when no grown tree is left. A quarry ring: the mason breaks the rocks inside it that a
 /// pickaxe of their tier can, and carries the stone to the chests; it is done when nothing is left in it to break and nothing grows
@@ -143,7 +143,7 @@ public readonly struct RingTarget
 }
 
 /// <summary>
-/// The work of rings (WorkerSettings › Felling rings, Quarry rings): who works each kind (the Fellers' and Quarriers' jobs), the next tree
+/// The work of rings (WorkerSettings â€º Felling rings, Quarry rings): who works each kind (the Fellers' and Quarriers' jobs), the next tree
 /// or rock in a ring, what it gives, the sapling planted after a tree, and the work done while the player is away, laid down on coming
 /// home. Plain rules where they can be (RingWorkTests); the scene's terrains through TerrainTreeFelling, its rocks through ResourceNode. A
 /// ring worker's own bench comes first, at home and away: they work a ring while it has nothing to work on, so what they bring feeds it.
@@ -238,7 +238,7 @@ public static class RingWork
         }
     }
 
-    /// <summary>Whether <paramref name="record"/>'s job fells rings (WorkerSettings › Fellers), at work and not paused.</summary>
+    /// <summary>Whether <paramref name="record"/>'s job fells rings (WorkerSettings â€º Fellers), at work and not paused.</summary>
     public static bool Fells(ResidentRecord record, WorkerSettings settings) => Works(record, RingKind.Fell, settings);
 
     /// <summary>Whether <paramref name="record"/>'s job works rings of <paramref name="kind"/> (Fellers, Quarriers), at work and not paused.</summary>
@@ -406,7 +406,7 @@ public static class RingWork
                 continue;
             }
 
-            foreach (TerrainTreeFelling.Standing standing in candidate.StandingNear(ring.Centre, ring.Radius))
+            foreach (TerrainTreeFelling.Standing standing in candidate.StandingNear(ring.Centre, ring.Radius, 0f))
             {
                 if (Growing(candidate, standing.Index) || Claimed.Contains((candidate, standing.Index)))
                 {
@@ -514,7 +514,7 @@ public static class RingWork
                 continue;
             }
 
-            foreach (TerrainTreeFelling.Standing standing in candidate.StandingNear(ring.Centre, ring.Radius))
+            foreach (TerrainTreeFelling.Standing standing in candidate.StandingNear(ring.Centre, ring.Radius, 0f))
             {
                 count += Growing(candidate, standing.Index) ? 0 : 1;
             }
@@ -548,12 +548,10 @@ public static class RingWork
         return tree || rock;
     }
 
-    /// <summary>
-    /// The mark for <paramref name="target"/>: a ring of <see cref="RingOrder.MarkRadius"/> a little off its foot (a painted tree's
-    /// search leaves out the half metre at a ring's middle), seen standing once.
-    /// </summary>
+    /// <summary>The mark for <paramref name="target"/>: a ring of <see cref="RingOrder.MarkRadius"/> on its foot, seen standing once
+    /// (the nearest its middle is taken first: the one marked).</summary>
     public static RingOrder MarkFor(RingTarget target, RingKind kind) =>
-        new RingOrder(target.Foot + new Vector3(0.6f, 0f, 0f), RingOrder.MarkRadius, kind) { StandingSeen = 1 };
+        new RingOrder(target.Foot, RingOrder.MarkRadius, kind) { StandingSeen = 1 };
 
     /// <summary>Takes away the marks with nothing left in them (the player took the tree or rock first, or it was laid down at home).</summary>
     public static void ClearSpentMarks(SettlementState home)
@@ -746,7 +744,8 @@ public static class RingWork
                     // Its stone went to the chests while away; quietly, as it fell long ago.
                     target.Break(true);
                 }
-                else if (target.Fell(true) && !Replant(target.Foot, settings))
+                // A grove's placed tree grows back by itself: no sapling on its spot.
+                else if (target.Fell(true) && target.Grove == null && !Replant(target.Foot, settings))
                 {
                     ring.Unplanted.Add(target.Foot);
                 }

@@ -1364,6 +1364,10 @@ These decisions cover §21 and the first ward breach. All numbers are tuning def
 - **Status effects:** a blocked hit leaves none, and they never count as blows.
 - **Farming:** crops are station recipes, so they grow during raids. Seeds come from raids.
 - **Copper gear** is made at the Construction Table, so it comes before the Forge.
+- **Bronze, not copper (2026-11-29, the user: copper is too soft for tools and armour).** The copper gear is bronze now (Bronze Sword,
+  Bronze Pickaxe...; ids unchanged): a Bronze Bar is 1 copper ore + 1 tin ore (+ charcoal) at the Smithy. Tin Ore is a Misty Woods
+  ore; Tin Bars go into tin-lined pots (the Kitchen) and fine pewter (Norn's Hourglass). The Smithy makes its gear a tier earlier,
+  with its metal: bronze at Tier I, iron II, moonsilver III, trollstone IV; its fifth fire makes gear Fine more often.
 - **Graphics defaults** stay at the game as made. Trade-offs are the player's, in Options.
 - **Saved games:** unlimited, one per game, named by the player. A save stays when a new game starts.
 

@@ -510,6 +510,28 @@
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/bjarne/cef0a0574320.wav"
  },
  {
+  "id": "ed70a548368f",
+  "voice": "bjarne",
+  "text": "Ingrid is home. Looks at us like strangers, but home.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/bjarne/ed70a548368f.wav"
+ },
+ {
+  "id": "6ddd1cc83979",
+  "voice": "bjarne",
+  "text": "Light's still good. One more.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/bjarne/6ddd1cc83979.wav"
+ },
+ {
   "id": "ca7642649ac7",
   "voice": "bjarne",
   "text": "Smoke's going straight up. Fair day, then.",
@@ -530,6 +552,17 @@
    "pause": 0.4
   },
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/bjarne/d5effd4b4256.wav"
+ },
+ {
+  "id": "6bd6d485eb04",
+  "voice": "bjarne",
+  "text": "The woods are quiet today. I don't like it quiet.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/bjarne/6bd6d485eb04.wav"
  },
  {
   "id": "8e380ffa97a7",
@@ -576,37 +609,37 @@
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/bjarne/2036e6375a75.wav"
  },
  {
-  "id": "ecfb5a5d49a3",
+  "id": "5d47f0c4b34b",
   "voice": "bjarne",
-  "text": "Copper wants a hotter fire than this hearth gives. Raise the Smithy a tier. The fire's bigger then, and so's the bench: put a loft over it for what's done, and the queue won't stop when the work changes. Then make yourself a copper pick.",
+  "text": "Bronze this hearth can manage. Iron wants a hotter fire. Raise the Smithy a tier. The fire's bigger then, and so's the bench: put a loft over it for what's done, and the queue won't stop when the work changes. Then make yourself a bronze pick.",
   "engine": "acted",
   "mood": "Neutral",
   "effects": {
    "pause": 0.4
   },
-  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/bjarne/ecfb5a5d49a3.wav"
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/bjarne/5d47f0c4b34b.wav"
  },
  {
-  "id": "fdfafd146519",
+  "id": "ec9c2a1cb74c",
   "voice": "bjarne",
-  "text": "My grandfather cut stone before he ever worked iron. The boundary stones came out of a quarry in Ravenwood, he said, north of here, and the masons cut more than names into them. They left one half done. Take two ingots of copper for wedges, and finish it.",
+  "text": "My grandfather cut stone before he ever worked iron. The boundary stones came out of a quarry in Ravenwood, he said, north of here, and the masons cut more than names into them. They left one half done. Take two bronze bars for wedges, and finish it.",
   "engine": "acted",
   "mood": "Neutral",
   "effects": {
    "pause": 0.4
   },
-  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/bjarne/fdfafd146519.wav"
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/bjarne/ec9c2a1cb74c.wav"
  },
  {
-  "id": "f61877092b58",
+  "id": "d6e47fe3ee93",
   "voice": "bjarne",
-  "text": "There's copper in these woods, and charcoal in any oak you leave smouldering by the fire. Bring me ore and coal, and we'll smelt three ingots.",
+  "text": "There's copper and tin in the Misty Woods, and charcoal in any oak you leave smouldering by the fire. Copper alone is too soft for a blade: melt it with tin and you have bronze. Bring me ore and coal, and we'll smelt three bars.",
   "engine": "acted",
   "mood": "Neutral",
   "effects": {
    "pause": 0.4
   },
-  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/bjarne/f61877092b58.wav"
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/bjarne/d6e47fe3ee93.wav"
  },
  {
   "id": "239a46322aa6",
@@ -664,15 +697,15 @@
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/bjarne/c2ed830ae672.wav"
  },
  {
-  "id": "3ad7d2f68436",
+  "id": "05c0c95b9f66",
   "voice": "bjarne",
-  "text": "Copper ore and charcoal. Three ingots at the Smithy. Leave oak in the campfire for the coal.",
+  "text": "Copper ore, tin ore and charcoal. Three bronze bars at the Smithy. Leave oak in the campfire for the coal.",
   "engine": "acted",
   "mood": "Neutral",
   "effects": {
    "pause": 0.4
   },
-  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/bjarne/3ad7d2f68436.wav"
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/bjarne/05c0c95b9f66.wav"
  },
  {
   "id": "27c31588e933",
@@ -686,26 +719,26 @@
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/bjarne/27c31588e933.wav"
  },
  {
-  "id": "c8f567581e80",
+  "id": "339e81a33eba",
   "voice": "bjarne",
-  "text": "The Old Quarry, north. Two copper ingots for the wedges, and the stone they never finished.",
+  "text": "The Old Quarry, north. Two bronze bars for the wedges, and the stone they never finished.",
   "engine": "acted",
   "mood": "Neutral",
   "effects": {
    "pause": 0.4
   },
-  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/bjarne/c8f567581e80.wav"
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/bjarne/339e81a33eba.wav"
  },
  {
-  "id": "e5ff6efd0141",
+  "id": "d4e30b0ebae4",
   "voice": "bjarne",
-  "text": "The Smithy at Tier II, a Storage Loft from its Upgrade tab, then a Copper Pickaxe.",
+  "text": "The Smithy at Tier II, a Storage Loft from its Upgrade tab, then a Bronze Pickaxe.",
   "engine": "acted",
   "mood": "Neutral",
   "effects": {
    "pause": 0.4
   },
-  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/bjarne/e5ff6efd0141.wav"
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/bjarne/d4e30b0ebae4.wav"
  },
  {
   "id": "ae2c52b894a0",
@@ -2777,6 +2810,17 @@
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/ingrid/abc9aa09153c.wav"
  },
  {
+  "id": "aff2573d5010",
+  "voice": "ingrid",
+  "text": "Ask me about the curse another day. Or don't.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/ingrid/aff2573d5010.wav"
+ },
+ {
   "id": "a88c3c56df23",
   "voice": "ingrid",
   "text": "Bog venom, carried carefully. It makes the strongest draughts. 4 Bog Venom, if you come across it.",
@@ -2786,6 +2830,28 @@
    "pause": 0.4
   },
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/ingrid/a88c3c56df23.wav"
+ },
+ {
+  "id": "292347fe87be",
+  "voice": "ingrid",
+  "text": "Fire's lit. Come and sit, if you've a moment.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/ingrid/292347fe87be.wav"
+ },
+ {
+  "id": "ded41d84956e",
+  "voice": "ingrid",
+  "text": "Heard the deer down by the trees at first light.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/ingrid/ded41d84956e.wav"
  },
  {
   "id": "e01062a21422",
@@ -2803,6 +2869,17 @@
   }
  },
  {
+  "id": "2dc4d4d0170d",
+  "voice": "ingrid",
+  "text": "Keep to the light after dark. That's all I'll say.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/ingrid/2dc4d4d0170d.wav"
+ },
+ {
   "id": "560a10db69d2",
   "voice": "ingrid",
   "text": "My grandmother left bread on the old stones. Never hurts.",
@@ -2814,6 +2891,39 @@
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/ingrid/560a10db69d2.wav"
  },
  {
+  "id": "e03d17232ee5",
+  "voice": "ingrid",
+  "text": "Sit. Eat something. Tell me.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/ingrid/e03d17232ee5.wav"
+ },
+ {
+  "id": "5031972e6440",
+  "voice": "ingrid",
+  "text": "Some recipes are older than the Haven. Older than me.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/ingrid/5031972e6440.wav"
+ },
+ {
+  "id": "0c89dad040ad",
+  "voice": "ingrid",
+  "text": "Something was singing down by the water last night.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/ingrid/0c89dad040ad.wav"
+ },
+ {
   "id": "071615aca10e",
   "voice": "ingrid",
   "text": "The expedition's alchemist, and the first of the seven to come home. She knows more about the curse than she lets on. Works as the Alchemist. Tends the Purification Altar, turning Cursed Essence into Purified Essence. Teaches you to build the altar.",
@@ -2823,6 +2933,17 @@
    "pause": 0.4
   },
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/ingrid/071615aca10e.wav"
+ },
+ {
+  "id": "8bf990faca32",
+  "voice": "ingrid",
+  "text": "The owls are out. Means the night's begun proper.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/ingrid/8bf990faca32.wav"
  },
  {
   "id": "96b9b97511c1",
@@ -7753,6 +7874,17 @@
    "pause": 0.4
   },
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/tor/231f28cc8bb9.wav"
+ },
+ {
+  "id": "4ebe3c258664",
+  "voice": "tor",
+  "text": "Don't push Ingrid. It'll come back to them, bit by bit.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/tor/4ebe3c258664.wav"
  },
  {
   "id": "1e1f86ee91ad",
