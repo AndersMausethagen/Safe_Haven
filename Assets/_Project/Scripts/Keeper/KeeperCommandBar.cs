@@ -33,6 +33,8 @@ public sealed class KeeperCommandBar
         public Func<bool> Shown = () => true;
         public Func<string> Words = () => "";
         public Action Run;
+        /// <summary>Its own key (GameInput.Keeper*), shown in its corner and its title; null for none.</summary>
+        public Func<UnityEngine.InputSystem.InputAction> Key = () => null;
     }
 
     private sealed class Slot
@@ -44,6 +46,7 @@ public sealed class KeeperCommandBar
         public Image Rim;
         public Image Icon;
         public TMP_Text Caption;
+        public TMP_Text KeyLabel;
         public RectTransform Badge;
         public TMP_Text BadgeLabel;
         public string Why = "-";
@@ -151,6 +154,12 @@ public sealed class KeeperCommandBar
         slot.Caption.overflowMode = TextOverflowModes.Overflow;
         slot.Caption.text = command.Caption;
 
+        // Its key in the top left corner, small (none on a pad: the d-pad walks the bar).
+        slot.KeyLabel = CodeUI.Label("Key", slot.Rect, 6f, 3f, 30f, 18f, 13f, style.Muted, TextAlignmentOptions.TopLeft);
+        slot.KeyLabel.overflowMode = TextOverflowModes.Overflow;
+        slot.KeyLabel.raycastTarget = false;
+        slot.KeyLabel.text = "";
+
         // A count in the corner (rings drawn, posts set).
         slot.Badge = CodeUI.At("Badge", slot.Rect, ButtonWidth - 30f, -6f, 30f, 22f);
         Image plate = HearthKit.Sliced(slot.Badge.gameObject.AddComponent<Image>(), style.Card, 2f);
@@ -197,6 +206,9 @@ public sealed class KeeperCommandBar
             slot.Caption.color = !can ? style.Inactive : lit ? style.AccentBright : style.Text;
             slot.Badge.gameObject.SetActive(count > 0);
             slot.BadgeLabel.text = count.ToString();
+            UnityEngine.InputSystem.InputAction key = command.Key();
+            slot.KeyLabel.text = key != null && !InputDevices.UsingGamepad ? GameInput.KeyLabel(key) : "";
+            slot.KeyLabel.color = !can ? style.Inactive : style.Muted;
             if (pointed == slot || focus)
             {
                 ShowTip(slot);
@@ -287,6 +299,13 @@ public sealed class KeeperCommandBar
     private void ShowTip(Slot slot)
     {
         string words = slot.Why ?? slot.Command.Words();
-        tip.Show(slot.Command.Title != null ? slot.Command.Title() : slot.Command.Caption, GameInput.WithRebinds(words ?? ""), slot.Rect);
+        string title = slot.Command.Title != null ? slot.Command.Title() : slot.Command.Caption;
+        UnityEngine.InputSystem.InputAction key = slot.Command.Key();
+        if (key != null && !InputDevices.UsingGamepad)
+        {
+            title += $" ({GameInput.KeyLabel(key)})";
+        }
+
+        tip.Show(title, GameInput.WithRebinds(words ?? ""), slot.Rect);
     }
 }

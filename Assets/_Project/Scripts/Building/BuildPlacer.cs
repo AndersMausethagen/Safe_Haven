@@ -570,6 +570,65 @@ public sealed partial class BuildPlacer : MonoBehaviour, IPlayerActivity
             return;
         }
 
+        Carry(building);
+    }
+
+    /// <summary>
+    /// Picks up <paramref name="building"/> to set it down somewhere else, as the build menu's Move does after a click (the Keeper's
+    /// view's Move, on the building already picked). False, with the reason said, when it can't be moved now.
+    /// </summary>
+    public bool BeginMove(BuildingObject building)
+    {
+        if (WardBreachDirector.UnderWay)
+        {
+            GameMessages.Post("Not while the ward is breached.", MessageKind.Warning);
+            return false;
+        }
+
+        if (HavenVisit.BuildingNeedsAsking() || !AllowsChanges || !HasBuildArea)
+        {
+            return false;
+        }
+
+        if (building == null || building.Definition == null || !building.Definition.ShowInBuildMenu)
+        {
+            GameMessages.Post("That can't be moved.", MessageKind.Warning);
+            return false;
+        }
+
+        Cancel();
+        IsBusy = true;
+        Carry(building);
+        GameMessages.Post(InputDevices.UsingGamepad
+            ? $"Set the {building.Definition.DisplayName} down: {GameInput.KeyLabel(GameInput.BuildPlace)} places it, {GameInput.KeyLabel(GameInput.Back)} puts it back."
+            : $"Set the {building.Definition.DisplayName} down: left-click places it, scroll turns it, right-click puts it back.");
+        return true;
+    }
+
+    /// <summary>Asks to take <paramref name="building"/> down, everything it cost coming back (BuildingDemolition), as the build menu's
+    /// Take Down does after a click. False when it can't be now.</summary>
+    public bool TakeDown(BuildingObject building)
+    {
+        if (WardBreachDirector.UnderWay)
+        {
+            GameMessages.Post("Not while the ward is breached.", MessageKind.Warning);
+            return false;
+        }
+
+        if (HavenVisit.IsVisiting || !AllowsChanges || building == null || building.Definition == null)
+        {
+            return false;
+        }
+
+        Cancel();
+        BuildingDemolition.Ask(building, gameObject);
+        return true;
+    }
+
+    // The building lifted off the ground: a ghost of its own footprint follows the pointer until it is set down (Confirm) or put
+    // back (Cancel).
+    private void Carry(BuildingObject building)
+    {
         if (building == null || building.Definition == null || !building.Definition.ShowInBuildMenu)
         {
             GameMessages.Post("That can't be moved.", MessageKind.Warning);

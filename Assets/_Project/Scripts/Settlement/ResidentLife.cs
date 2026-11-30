@@ -454,14 +454,16 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
         // workplace built yet, sitting at the fire.
         bool workTime = ResidentRoutine.InTheCold(ResidentRoutine.Decide(hour, hours, true, danger), hour, PlayerWarmth.ColdNow())
             == ResidentActivity.Work;
-        Construction scaffold = workTime && Festivals.Now == null ? ScaffoldToBuild() : null;
+        // An order from the Keeper's view is seen to at once, at any hour but danger's or a festival's.
+        bool orderedNow = !danger && Festivals.Now == null && HasOrder;
+        Construction scaffold = (workTime || orderedNow) && ordered == null && Festivals.Now == null ? ScaffoldToBuild() : null;
         if (scaffold != null)
         {
             next = ResidentActivity.Work;
         }
 
-        // A woodcutter or mason with a ring drawn works it in working hours, after any scaffold (RingWork).
-        RingOrder ring = workTime && scaffold == null && Festivals.Now == null ? RingToWork() : null;
+        // A woodcutter or mason with a ring drawn works it in working hours, after any scaffold (RingWork); anyone ordered to a mark, now.
+        RingOrder ring = (workTime || orderedNow) && scaffold == null && Festivals.Now == null ? RingToWork() : null;
         if (ring != null)
         {
             next = ResidentActivity.Work;
@@ -1678,6 +1680,18 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
     // Never in a friend's Haven (theirs work it).
     private RingOrder RingToWork()
     {
+        // An order to take a marked tree or rock (the Keeper's view): theirs whatever their trade, before their bench, until it is taken.
+        if (ordered != null)
+        {
+            if (!HavenVisit.IsVisiting && Contains(GameSession.Here.Rings, ordered)
+                && ((fellingRing == ordered && (logsToChest || ringAt.IsSet)) || RingWork.NextTarget(ordered, out _)))
+            {
+                return ordered;
+            }
+
+            ordered = null;
+        }
+
         if (HavenVisit.IsVisiting || !RingWork.KindFor(npc.Record, WorkerSettings.Current, out RingKind kind))
         {
             return null;
@@ -1708,6 +1722,32 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
         }
 
         return null;
+    }
+
+    // ----- Orders from the Keeper's view (the user, 2026-11-29: "give orders to NPC's directly from Keepers view") -----
+
+    // The mark they were sent to take, or the scaffold they were sent to raise; not saved (an order is for now).
+    private RingOrder ordered;
+    private Construction orderedBuild;
+
+    /// <summary>True while an order of the Keeper's still stands for them (its mark not yet taken, its scaffold not yet raised).</summary>
+    public bool HasOrder => (ordered != null && GameSession.Here != null && Contains(GameSession.Here.Rings, ordered))
+        || (orderedBuild != null && NeedsHands(orderedBuild));
+
+    /// <summary>Sends them to take the tree or rock <paramref name="mark"/> marks, whatever their trade, before their own work.</summary>
+    public void OrderToTake(RingOrder mark)
+    {
+        ordered = mark;
+        orderedBuild = null;
+        Refresh();
+    }
+
+    /// <summary>Sends them to raise <paramref name="site"/>, before their own work, until it stands.</summary>
+    public void OrderToBuild(Construction site)
+    {
+        orderedBuild = site;
+        ordered = null;
+        Refresh();
     }
 
     private static bool Contains(IReadOnlyList<RingOrder> rings, RingOrder ring)
@@ -1844,18 +1884,26 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
     {
         ReleaseTree();
         RingTarget next = default;
-        bool bench = BenchHasWork();
+        // An order comes before their bench (they were sent to it).
+        bool bench = (fellingRing == null || fellingRing != ordered) && BenchHasWork();
         if (fellingRing == null || bench || !RingWork.NextTarget(fellingRing, out next))
         {
             // Done when nothing to work stands in it (another worker may still be at its last one) and, a quarry, nothing grows back.
             if (!bench && fellingRing != null && !HavenVisit.IsVisiting && Contains(GameSession.Home.Rings, fellingRing)
                 && RingWork.IsDone(RingWork.Standing(fellingRing), RingWork.Regrows(fellingRing)))
             {
-                GameMessages.Post(fellingRing.Kind == RingKind.Quarry
+                GameMessages.Post(fellingRing.IsMark
+                    ? $"{npc.Resident.DisplayName} has taken the marked {(fellingRing.Kind == RingKind.Quarry ? "rock: its stone is" : "tree: its logs are")} in the chests."
+                    : fellingRing.Kind == RingKind.Quarry
                     ? $"{npc.Resident.DisplayName} has cleared the quarry ring: its stone is in the chests."
                     : $"{npc.Resident.DisplayName} has felled the ring: its saplings are in.", MessageKind.Gain);
                 RingWork.ReplantLeft(fellingRing, WorkerSettings.Current);
                 GameSession.Home.RemoveRing(fellingRing);
+            }
+
+            if (fellingRing == ordered)
+            {
+                ordered = null;
             }
 
             StopFelling(false);
@@ -1926,6 +1974,17 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
         // A friend's copy walks them to the scaffold too, to be seen at it; only the Haven's own game adds the work (Hammer).
         // Anyone else lends a hand (ResidentBuilders.Helps) once their own work has nothing for them: a craft at their bench or a
         // ring of theirs comes first.
+        // Sent to raise this one (the Keeper's view): theirs while it needs hands and they can reach it, whoever they are.
+        if (orderedBuild != null)
+        {
+            if (NeedsHands(orderedBuild) && !(orderedBuild == unreachable && Time.time < unreachableUntil))
+            {
+                return orderedBuild;
+            }
+
+            orderedBuild = null;
+        }
+
         ResidentRecord record = npc.Record;
         if (!ResidentBuilders.Builds(record) && (!ResidentBuilders.Helps(record) || BenchHasWork() || RingToWork() != null))
         {

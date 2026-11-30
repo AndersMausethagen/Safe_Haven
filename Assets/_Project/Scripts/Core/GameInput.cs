@@ -96,6 +96,23 @@ public static class GameInput
     public static InputAction KeeperPerson => Find("Keeper/Person");
     /// <summary>On a controller, through what needs attention (the bumpers), the view flying to each.</summary>
     public static InputAction KeeperAlert => Find("Keeper/Alert");
+    // The orders' own keys (the user, 2026-11-29: "Create key shortcuts for the different actions"); a pad has the d-pad along the bar.
+    /// <summary>Draws a felling ring (1).</summary>
+    public static InputAction KeeperFell => Find("Keeper/Fell");
+    /// <summary>Draws a quarry ring (2).</summary>
+    public static InputAction KeeperQuarry => Find("Keeper/Quarry");
+    /// <summary>Marks one tree or rock to be taken (3).</summary>
+    public static InputAction KeeperMark => Find("Keeper/Mark");
+    /// <summary>Sets a guard post (4).</summary>
+    public static InputAction KeeperPost => Find("Keeper/Post");
+    /// <summary>Sounds the horn, or stands everyone down (5).</summary>
+    public static InputAction KeeperHorn => Find("Keeper/Horn");
+    /// <summary>Gives the picked person an order: the next thing clicked (O).</summary>
+    public static InputAction KeeperOrder => Find("Keeper/Order");
+    /// <summary>Moves the picked building, or picks one to move (R).</summary>
+    public static InputAction KeeperMove => Find("Keeper/Move");
+    /// <summary>Takes the picked building down, or picks one to take down (X, Delete).</summary>
+    public static InputAction KeeperTakeDown => Find("Keeper/TakeDown");
 
     // System
     public static InputAction Pause => Find("System/Pause");

@@ -30,6 +30,15 @@ public sealed class RingOrder
     public float Radius { get; }
     public RingKind Kind { get; }
 
+    /// <summary>
+    /// A ring this small marks one tree or rock (the Keeper's view's Mark, or an order given someone: the user, 2026-11-29, "mark a
+    /// single resource node for harvesting"). Saved as any ring; done once that one is taken, whether it grows back or not.
+    /// </summary>
+    public const float MarkRadius = 1f;
+
+    /// <summary>True for a mark (one tree or rock), not a ring drawn round many.</summary>
+    public bool IsMark => Radius <= MarkRadius + 0.001f;
+
     /// <summary>Trees felled (or rocks broken) while the player was away, still to be laid down at home when the Haven is next the scene.</summary>
     public int PendingFells { get; set; }
 
@@ -520,10 +529,63 @@ public static class RingWork
         return count;
     }
 
-    /// <summary>Whether something in a quarry ring grows back once broken (a stone outcrop): the ring stays, a quarry for good.</summary>
+    /// <summary>
+    /// The tree or rock nearest <paramref name="point"/> within <paramref name="reach"/> that a woodcutter or mason can take and nobody is
+    /// at (a mark or an order clicked on the ground: painted trees far from the player have nothing to click). False when none.
+    /// </summary>
+    public static bool NearestTarget(Vector3 point, float reach, out RingTarget target, out RingKind kind)
+    {
+        kind = RingKind.Fell;
+        bool tree = NextTarget(new RingOrder(point, reach, RingKind.Fell), out RingTarget felled);
+        bool rock = NextTarget(new RingOrder(point, reach, RingKind.Quarry), out RingTarget broken);
+        target = tree ? felled : broken;
+        if (rock && (!tree || Flat(broken.Foot - point) < Flat(felled.Foot - point)))
+        {
+            target = broken;
+            kind = RingKind.Quarry;
+        }
+
+        return tree || rock;
+    }
+
+    /// <summary>
+    /// The mark for <paramref name="target"/>: a ring of <see cref="RingOrder.MarkRadius"/> a little off its foot (a painted tree's
+    /// search leaves out the half metre at a ring's middle), seen standing once.
+    /// </summary>
+    public static RingOrder MarkFor(RingTarget target, RingKind kind) =>
+        new RingOrder(target.Foot + new Vector3(0.6f, 0f, 0f), RingOrder.MarkRadius, kind) { StandingSeen = 1 };
+
+    /// <summary>Takes away the marks with nothing left in them (the player took the tree or rock first, or it was laid down at home).</summary>
+    public static void ClearSpentMarks(SettlementState home)
+    {
+        if (home == null || TerrainTreeFelling.Active.Count == 0)
+        {
+            return;
+        }
+
+        List<RingOrder> spent = null;
+        foreach (RingOrder ring in home.Rings)
+        {
+            if (ring.IsMark && ring.PendingFells == 0 && Standing(ring) == 0)
+            {
+                (spent ??= new List<RingOrder>()).Add(ring);
+            }
+        }
+
+        if (spent != null)
+        {
+            foreach (RingOrder ring in spent)
+            {
+                home.RemoveRing(ring);
+            }
+        }
+    }
+
+    /// <summary>Whether something in a quarry ring grows back once broken (a stone outcrop): the ring stays, a quarry for good. Never a
+    /// mark: one rock, taken once.</summary>
     public static bool Regrows(RingOrder ring)
     {
-        if (ring.Kind != RingKind.Quarry)
+        if (ring.Kind != RingKind.Quarry || ring.IsMark)
         {
             return false;
         }

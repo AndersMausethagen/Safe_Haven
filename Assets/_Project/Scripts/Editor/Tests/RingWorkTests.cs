@@ -96,6 +96,33 @@ public sealed class RingWorkTests
         Assert.AreEqual(RingKind.Quarry, back.Rings[1].Kind, "a quarry ring stays one");
         Assert.AreEqual(RingKind.Fell, SaveMapper.SettlementFrom(JsonUtility.FromJson<SettlementSaveData>("{\"rings\":[{\"x\":1,\"radius\":5}]}"), content).Rings[0].Kind,
             "a save from before quarry rings reads felling rings");
+
+        // A mark (one tree or rock, the Keeper's view) is a ring of its own size: it comes back a mark.
+        home.AddRing(new RingOrder(new Vector3(9f, 0f, 9f), RingOrder.MarkRadius, RingKind.Quarry) { StandingSeen = 1 });
+        back = SaveMapper.SettlementFrom(JsonUtility.FromJson<SettlementSaveData>(JsonUtility.ToJson(SaveMapper.ToData(home))), content);
+        Assert.IsTrue(back.Rings[2].IsMark, "a mark stays a mark");
+        Assert.IsFalse(back.Rings[0].IsMark, "a ring stays a ring");
+    }
+
+    [Test]
+    public void Marks_AreCountedApartFromRings()
+    {
+        GameSession.StartNewGame();
+        try
+        {
+            // The user, 2026-11-29: "mark a single resource node for harvesting from the keepers view".
+            GameSession.Home.AddRing(new RingOrder(Vector3.zero, 8f));
+            GameSession.Home.AddRing(new RingOrder(new Vector3(30f, 0f, 0f), RingOrder.MarkRadius));
+            GameSession.Home.AddRing(new RingOrder(new Vector3(40f, 0f, 0f), RingOrder.MarkRadius));
+            GameSession.Home.AddRing(new RingOrder(new Vector3(50f, 0f, 0f), RingOrder.MarkRadius, RingKind.Quarry));
+            Assert.AreEqual(1, KeeperView.RingsOf(RingKind.Fell), "marks don't use up the rings a kind may have");
+            Assert.AreEqual(2, KeeperView.MarksOf(RingKind.Fell));
+            Assert.AreEqual(1, KeeperView.MarksOf(RingKind.Quarry));
+        }
+        finally
+        {
+            GameSession.StartNewGame();
+        }
     }
 
     [Test]

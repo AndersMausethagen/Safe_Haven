@@ -561,7 +561,8 @@ public sealed class KeeperHud : MonoBehaviour
                     Count = () => KeeperView.RingsOf(RingKind.Fell),
                     Words = () => "Draw a ring on the ground: the woodcutters fell its grown trees when their bench has nothing to do, take the " +
                                   "logs to the chests and plant saplings behind.",
-                    Run = () => Toggle(View(), RingKind.Fell),
+                    Run = () => View()?.ToggleRing(RingKind.Fell),
+                    Key = () => GameInput.KeeperFell,
                 },
                 new KeeperCommandBar.Command
                 {
@@ -570,15 +571,38 @@ public sealed class KeeperHud : MonoBehaviour
                     Count = () => KeeperView.RingsOf(RingKind.Quarry),
                     Words = () => "Draw a ring round boulders or an outcrop: the masons break what a Tier I pickaxe can and carry the stone to the " +
                                   "chests. Stone that grows back keeps the quarry open.",
-                    Run = () => Toggle(View(), RingKind.Quarry),
+                    Run = () => View()?.ToggleRing(RingKind.Quarry),
+                    Key = () => GameInput.KeeperQuarry,
+                },
+                new KeeperCommandBar.Command
+                {
+                    Icon = "Pencil", Caption = "Mark", Title = () => "Mark one tree or rock",
+                    Why = KeeperView.WhyNoMark, Lit = () => View() != null && View().IsMarking,
+                    Count = () => KeeperView.MarksOf(RingKind.Fell) + KeeperView.MarksOf(RingKind.Quarry),
+                    Words = () => "Click single trees and rocks: a woodcutter or mason takes each when their bench has nothing to do, and the " +
+                                  "logs or stone go to the chests. Give someone the order to send them at once.",
+                    Run = () => View()?.ToggleMark(),
+                    Key = () => GameInput.KeeperMark,
                 },
                 new KeeperCommandBar.Command
                 {
                     Icon = "Cross", Caption = "Clear", Title = () => "Clear the rings",
                     Why = () => Visiting("Rings are") ?? (GameSession.Here.Rings.Count == 0 ? "No rings are drawn." : null),
                     Count = () => GameSession.Here.Rings.Count,
-                    Words = () => "Every ring goes; the woodcutters and masons go back to their own work.",
+                    Words = () => "Every ring and mark goes; the woodcutters and masons go back to their own work.",
                     Run = () => View()?.ClearRings(),
+                },
+            }),
+            ("People", new[]
+            {
+                new KeeperCommandBar.Command
+                {
+                    Icon = "Lead", Caption = "Order", Title = () => View()?.PickedPerson?.Resident != null ? $"Send {View().PickedPerson.Resident.DisplayName}" : "Give an order",
+                    Why = () => View()?.WhyNoOrder(), Lit = () => View() != null && View().IsOrdering,
+                    Words = () => "Pick someone, then click what they should do now: a tree or rock to take, a scaffold to raise, or a workplace " +
+                                  "whose work becomes theirs. They see to it before their own work, at any hour but danger's.",
+                    Run = () => View()?.BeginOrder(),
+                    Key = () => GameInput.KeeperOrder,
                 },
             }),
             ("Defence", new[]
@@ -589,18 +613,8 @@ public sealed class KeeperHud : MonoBehaviour
                     Why = KeeperView.WhyNoPost, Lit = () => View() != null && View().IsSettingPost, Count = () => GameSession.Here.Posts.Count,
                     Words = () => $"Where a guard stands when called out: a breach, a corruption night or the horn. Up to {GuardPosts.Cap(DefenceSettings.Current)} " +
                                   "while the defences built hold that many.",
-                    Run = () =>
-                    {
-                        KeeperView view = View();
-                        if (view != null && view.IsSettingPost)
-                        {
-                            view.StopPlacing();
-                        }
-                        else
-                        {
-                            view?.BeginPost();
-                        }
-                    },
+                    Run = () => View()?.TogglePost(),
+                    Key = () => GameInput.KeeperPost,
                 },
                 new KeeperCommandBar.Command
                 {
@@ -610,6 +624,7 @@ public sealed class KeeperHud : MonoBehaviour
                         ? "Sound it again, twice, and everyone goes back to their day."
                         : $"For {Mathf.RoundToInt(DefenceSettings.Current.HornSeconds)} seconds the guards go to their posts and everyone else to the portal.",
                     Run = () => View()?.SoundHorn(),
+                    Key = () => GameInput.KeeperHorn,
                 },
                 new KeeperCommandBar.Command
                 {
@@ -628,6 +643,25 @@ public sealed class KeeperHud : MonoBehaviour
                     Why = () => Visiting("Building is"),
                     Words = () => "The build menu: place a building here, or lay out a plan the builders raise once the chests hold its materials.",
                     Run = () => View()?.OpenBuildMenu(),
+                    Key = () => GameInput.Build,
+                },
+                new KeeperCommandBar.Command
+                {
+                    Icon = "Wheel", Caption = "Move",
+                    Title = () => View()?.PickedBuilding?.Definition != null ? $"Move the {View().PickedBuilding.Definition.DisplayName}" : "Move a building",
+                    Why = KeeperView.WhyNoBuildingChange,
+                    Words = () => "Lift the picked building and set it down somewhere else; with none picked, click the one to move.",
+                    Run = () => View()?.MoveBuilding(),
+                    Key = () => GameInput.KeeperMove,
+                },
+                new KeeperCommandBar.Command
+                {
+                    Icon = "Axe", Caption = "Take down",
+                    Title = () => View()?.PickedBuilding?.Definition != null ? $"Take down the {View().PickedBuilding.Definition.DisplayName}" : "Take a building down",
+                    Why = KeeperView.WhyNoBuildingChange,
+                    Words = () => "Take the picked building down (you are asked first): everything it cost comes back. With none picked, click the one.",
+                    Run = () => View()?.TakeDownBuilding(),
+                    Key = () => GameInput.KeeperTakeDown,
                 },
                 new KeeperCommandBar.Command
                 {
@@ -651,23 +685,8 @@ public sealed class KeeperHud : MonoBehaviour
         };
     }
 
-    // A ring's button: begins drawing one, or stops when it is already being drawn.
-    private static void Toggle(KeeperView view, RingKind kind)
-    {
-        if (view == null)
-        {
-            return;
-        }
-
-        if (view.IsDrawing(kind))
-        {
-            view.StopPlacing();
-        }
-        else
-        {
-            view.BeginRing(kind);
-        }
-    }
+    /// <summary>The orders' looks written again now (an order given by its key, not its button).</summary>
+    public void RefreshCommands() => bar?.Refresh(true);
 
     private void Update()
     {

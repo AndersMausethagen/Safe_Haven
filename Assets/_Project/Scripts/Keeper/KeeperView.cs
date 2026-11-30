@@ -64,6 +64,14 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
     private KeeperRings postLines;
     private KeeperRings laneLines;
     private readonly System.Collections.Generic.List<Vector3[]> laneRoads = new System.Collections.Generic.List<Vector3[]>();
+    // Marking single trees and rocks (Mark), and an order for the person picked (Order): the next click says what.
+    private const float MarkReach = 3f;
+    /// <summary>Marks of a kind standing at once.</summary>
+    public const int MostMarks = 12;
+    private bool markPlacing;
+    private bool orderPlacing;
+    private ResidentNpc orderFor;
+    private float marksLookedAt;
     private System.Func<bool> back;
 
     // ----- IOverview: what the player's camera frames while open -----
@@ -177,6 +185,9 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         AudioManager.HearFrom = null;
         ringPlacing = false;
         postPlacing = false;
+        markPlacing = false;
+        orderPlacing = false;
+        orderFor = null;
         if (ringLines != null)
         {
             ringLines.Hide();
@@ -291,10 +302,9 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
             return false;
         }
 
-        if (ringPlacing || postPlacing)
+        if (ringPlacing || postPlacing || markPlacing || orderPlacing)
         {
-            ringPlacing = false;
-            postPlacing = false;
+            StopPlacing();
             return true;
         }
 
@@ -363,8 +373,16 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         yawNow = Mathf.SmoothDampAngle(yawNow, rig.Yaw, ref yawVelocity, Settings.SettleSeconds, Mathf.Infinity, dt);
         AudioManager.HearFrom = focus + Vector3.up * Settings.EarHeight;
 
+        // Marks whose tree or rock is gone (the player took it first) go, every couple of seconds.
+        if (Time.unscaledTime >= marksLookedAt && !HavenVisit.IsVisiting)
+        {
+            marksLookedAt = Time.unscaledTime + 2f;
+            RingWork.ClearSpentMarks(GameSession.Home);
+        }
+
         DrawRings(windowUp || placing || overUI);
-        Point(windowUp || placing || overUI || ringPlacing || postPlacing);
+        // Giving an order, what is under the pointer is what it is for: a building is outlined as anything picked.
+        Point(windowUp || placing || overUI || ringPlacing || postPlacing || markPlacing);
     }
 
     // The fog of war is a flat plane at the player's height: from above it lay in bands over the hills. It fades as the camera rises,
@@ -470,6 +488,32 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
             following = following == null && picker.Picked is ResidentNpc person ? person.transform : null;
         }
 
+        if (!placing && !GameInput.IsGameplaySuspended && Shortcuts())
+        {
+            return;
+        }
+
+        if ((markPlacing || orderPlacing) && !overUI)
+        {
+            if (GameInput.KeeperSelect != null && GameInput.KeeperSelect.WasPressedThisFrame())
+            {
+                if (markPlacing)
+                {
+                    LayMark();
+                }
+                else
+                {
+                    GiveOrder(picker.Hovered);
+                }
+            }
+            else if (GameInput.CameraOrbit != null && GameInput.CameraOrbit.WasPressedThisFrame())
+            {
+                StopPlacing();
+            }
+
+            return;
+        }
+
         if ((ringPlacing || postPlacing) && !overUI)
         {
             if (GameInput.KeeperSelect != null && GameInput.KeeperSelect.WasPressedThisFrame() && RingSpot(out Vector3 at))
@@ -533,12 +577,397 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
     /// <summary>True while a guard post is being set.</summary>
     public bool IsSettingPost => open && postPlacing;
 
-    /// <summary>Stops drawing a ring or setting a post (the command's button pressed again).</summary>
+    /// <summary>True while single trees and rocks are being marked.</summary>
+    public bool IsMarking => open && markPlacing;
+
+    /// <summary>True while an order for the picked person waits for its click.</summary>
+    public bool IsOrdering => open && orderPlacing;
+
+    /// <summary>The person picked, whom an order is for; null when none (or a building is picked).</summary>
+    public ResidentNpc PickedPerson => open ? picker.Picked as ResidentNpc : null;
+
+    /// <summary>The building picked, which Move and Take Down act on; null when none.</summary>
+    public BuildingObject PickedBuilding => open ? picker.Picked as BuildingObject : null;
+
+    /// <summary>Stops drawing a ring, setting a post, marking or giving an order (the command's button pressed again).</summary>
     public void StopPlacing()
     {
         ringPlacing = false;
         postPlacing = false;
+        markPlacing = false;
+        orderPlacing = false;
+        orderFor = null;
     }
+
+    /// <summary>A ring's button or key: begins drawing one, or stops when one is already being drawn.</summary>
+    public void ToggleRing(RingKind kind)
+    {
+        if (IsDrawing(kind))
+        {
+            StopPlacing();
+        }
+        else
+        {
+            BeginRing(kind);
+        }
+    }
+
+    /// <summary>The post's button or key: begins setting one, or stops.</summary>
+    public void TogglePost()
+    {
+        if (IsSettingPost)
+        {
+            StopPlacing();
+        }
+        else
+        {
+            BeginPost();
+        }
+    }
+
+    // The orders' own keys (GameInput.Keeper*): true when one was pressed this frame.
+    private bool Shortcuts()
+    {
+        if (Tapped(GameInput.KeeperFell))
+        {
+            Give(WhyNoRing(RingKind.Fell), () => ToggleRing(RingKind.Fell));
+        }
+        else if (Tapped(GameInput.KeeperQuarry))
+        {
+            Give(WhyNoRing(RingKind.Quarry), () => ToggleRing(RingKind.Quarry));
+        }
+        else if (Tapped(GameInput.KeeperMark))
+        {
+            ToggleMark();
+        }
+        else if (Tapped(GameInput.KeeperPost))
+        {
+            Give(WhyNoPost(), TogglePost);
+        }
+        else if (Tapped(GameInput.KeeperHorn))
+        {
+            Give(HavenHorn.IsSounding ? null : HavenHorn.WhyNot(), SoundHorn);
+        }
+        else if (Tapped(GameInput.KeeperOrder))
+        {
+            BeginOrder();
+        }
+        else if (Tapped(GameInput.KeeperMove))
+        {
+            MoveBuilding();
+        }
+        else if (Tapped(GameInput.KeeperTakeDown))
+        {
+            TakeDownBuilding();
+        }
+        else
+        {
+            return false;
+        }
+
+        if (hud != null)
+        {
+            hud.RefreshCommands();
+        }
+
+        return true;
+    }
+
+    private static bool Tapped(InputAction action) => action != null && action.WasPressedThisFrame();
+
+    private static void Give(string why, System.Action run)
+    {
+        if (why != null)
+        {
+            GameMessages.Post(why, MessageKind.Warning);
+            return;
+        }
+
+        run();
+    }
+
+    // ----- Single trees and rocks (a mark: RingOrder.IsMark) -----
+
+    /// <summary>Starts marking single trees and rocks for the woodcutters and masons (each click one), or stops.</summary>
+    public void ToggleMark()
+    {
+        if (!open)
+        {
+            return;
+        }
+
+        if (markPlacing)
+        {
+            StopPlacing();
+            return;
+        }
+
+        string why = WhyNoMark();
+        if (why != null)
+        {
+            GameMessages.Post(why, MessageKind.Warning);
+            return;
+        }
+
+        StopPlacing();
+        markPlacing = true;
+        GameMessages.Post(InputDevices.UsingGamepad
+            ? $"{GameInput.KeyLabel(GameInput.KeeperSelect)} marks the tree or rock nearest the middle: a woodcutter or mason takes it when their bench " +
+              $"has nothing to do. {GameInput.KeyLabel(GameInput.Back)} stops."
+            : "Click a tree or rock to mark it: a woodcutter or mason takes it when their bench has nothing to do. Click more to mark more; " +
+              "right-click stops.");
+    }
+
+    /// <summary>Why no tree or rock can be marked now, or null.</summary>
+    public static string WhyNoMark() => HavenVisit.IsVisiting ? "Marks are made in your own Haven." : null;
+
+    /// <summary>How many single trees or rocks of <paramref name="kind"/> are marked in the Haven one is in.</summary>
+    public static int MarksOf(RingKind kind)
+    {
+        int count = 0;
+        foreach (RingOrder ring in GameSession.Here.Rings)
+        {
+            count += ring.Kind == kind && ring.IsMark ? 1 : 0;
+        }
+
+        return count;
+    }
+
+    private void LayMark()
+    {
+        if (!RingSpot(out Vector3 at))
+        {
+            return;
+        }
+
+        string why = MarkAt(at, out RingOrder mark, out _);
+        if (why != null)
+        {
+            GameMessages.Post(why, MessageKind.Warning);
+            return;
+        }
+
+        bool worker = false;
+        foreach (ResidentRecord record in GameSession.Home.Residents)
+        {
+            worker |= RingWork.Works(record, mark.Kind, WorkerSettings.Current);
+        }
+
+        string what = mark.Kind == RingKind.Quarry ? "rock" : "tree";
+        GameMessages.Post(worker
+            ? $"Marked the {what}: a {(mark.Kind == RingKind.Quarry ? "mason" : "woodcutter")} takes it when their bench has nothing to do."
+            : $"Marked the {what}. Nobody here {(mark.Kind == RingKind.Quarry ? "breaks stone" : "fells trees")} yet: pick someone and give them " +
+              $"the order ({GameInput.KeyLabel(GameInput.KeeperOrder)}).", worker ? MessageKind.Info : MessageKind.Warning);
+    }
+
+    // The mark for the tree or rock nearest at (made and added, or the one already there); null, or why not. inRing: the ring it
+    // already stands in, if it does (an order then sends someone to that ring).
+    private static string MarkAt(Vector3 at, out RingOrder mark, out RingOrder inRing)
+    {
+        mark = null;
+        inRing = null;
+        if (HavenVisit.IsVisiting)
+        {
+            return "Marks are made in your own Haven.";
+        }
+
+        if (!RingWork.NearestTarget(at, MarkReach, out RingTarget target, out RingKind kind))
+        {
+            return "No tree or rock a woodcutter or mason can take stands there (or someone is at it already).";
+        }
+
+        foreach (RingOrder ring in GameSession.Home.Rings)
+        {
+            if (ring.Kind == kind && ring.Contains(target.Foot))
+            {
+                inRing = ring;
+                return ring.IsMark ? "That one is marked already." : "That one stands in a ring already.";
+            }
+        }
+
+        if (MarksOf(kind) >= MostMarks)
+        {
+            return $"At most {MostMarks} {(kind == RingKind.Quarry ? "rocks" : "trees")} marked at once.";
+        }
+
+        mark = RingWork.MarkFor(target, kind);
+        GameSession.Home.AddRing(mark);
+        return null;
+    }
+
+    // ----- Orders for the person picked (ResidentLife.OrderToTake, OrderToBuild; a job through ResidentNpc.GiveJob) -----
+
+    /// <summary>Why the picked person can't be given an order now, or null.</summary>
+    public string WhyNoOrder()
+    {
+        if (HavenVisit.IsVisiting)
+        {
+            return "Orders are given in your own Haven.";
+        }
+
+        ResidentNpc person = PickedPerson;
+        if (person == null || person.Resident == null)
+        {
+            return "Pick someone first: click them, or choose them in the people column.";
+        }
+
+        return person.TryGetComponent(out ResidentLife _) ? null : $"{person.Resident.DisplayName} can't be sent anywhere now.";
+    }
+
+    /// <summary>Starts an order for the picked person: the next click is what it is for. Pressed again, it stops.</summary>
+    public void BeginOrder()
+    {
+        if (!open)
+        {
+            return;
+        }
+
+        if (orderPlacing)
+        {
+            StopPlacing();
+            return;
+        }
+
+        string why = WhyNoOrder();
+        if (why != null)
+        {
+            GameMessages.Post(why, MessageKind.Warning);
+            return;
+        }
+
+        StopPlacing();
+        orderPlacing = true;
+        orderFor = PickedPerson;
+        string name = orderFor.Resident.DisplayName;
+        GameMessages.Post(InputDevices.UsingGamepad
+            ? $"Send {name}: {GameInput.KeyLabel(GameInput.KeeperSelect)} on a tree or rock (they take it), a scaffold (they raise it) or a workplace " +
+              $"(they take its work). {GameInput.KeyLabel(GameInput.Back)} stops."
+            : $"Send {name}: click a tree or rock (they take it), a scaffold (they raise it) or a workplace (they take its work). Right-click stops.");
+    }
+
+    private void GiveOrder(Component target)
+    {
+        ResidentNpc person = orderFor;
+        StopPlacing();
+        if (person == null || person.Resident == null || !person.TryGetComponent(out ResidentLife life) || player == null)
+        {
+            return;
+        }
+
+        string name = person.Resident.DisplayName;
+        if (target is BuildingObject building && building.Definition != null)
+        {
+            string place = building.Definition.DisplayName;
+            if (building.TryGetComponent(out Construction site) && (site.IsPlan || site.IsBuilding))
+            {
+                if (!site.Paid)
+                {
+                    GameMessages.Post($"The {place} is a plan: nobody can raise it before the chests hold its materials.", MessageKind.Warning);
+                    return;
+                }
+
+                life.OrderToBuild(site);
+                GameMessages.Post($"{name} goes to raise the {place}.", MessageKind.Info);
+                return;
+            }
+
+            JobDefinition job = null;
+            foreach (JobDefinition offered in GameSession.Home.JobsOpenTo(person.Resident))
+            {
+                job = job == null && offered != null && offered.Workplace == building.Definition ? offered : job;
+            }
+
+            if (job == null)
+            {
+                GameMessages.Post($"There is no work at the {place} for {name}.", MessageKind.Warning);
+                return;
+            }
+
+            if (person.Job == job)
+            {
+                GameMessages.Post($"{name} works at the {place} already.");
+                return;
+            }
+
+            ResidentNpc.GiveJob(person.Resident, job, player.gameObject);
+            life.Refresh();
+            GameMessages.Post($"{name} is the {job.DisplayName} now, at the {place}.", MessageKind.Info);
+            return;
+        }
+
+        if (target != null)
+        {
+            GameMessages.Post("Click a tree or rock, a scaffold or a workplace.", MessageKind.Warning);
+            return;
+        }
+
+        if (!RingSpot(out Vector3 at))
+        {
+            return;
+        }
+
+        string why = MarkAt(at, out RingOrder mark, out RingOrder inRing);
+        mark ??= inRing;
+        if (mark == null)
+        {
+            GameMessages.Post(why, MessageKind.Warning);
+            return;
+        }
+
+        life.OrderToTake(mark);
+        string what = mark.Kind == RingKind.Quarry ? "rock" : "tree";
+        GameMessages.Post(mark.IsMark ? $"{name} goes to take the {what}." : $"{name} goes to work the ring the {what} stands in.", MessageKind.Info);
+    }
+
+    // ----- Buildings: moved or taken down from above (BuildPlacer) -----
+
+    /// <summary>Moves the picked building; with none picked, the next building clicked.</summary>
+    public void MoveBuilding()
+    {
+        if (!open || player == null || !player.TryGetComponent(out BuildPlacer placer))
+        {
+            return;
+        }
+
+        StopPlacing();
+        BuildingObject building = PickedBuilding;
+        if (building != null)
+        {
+            if (placer.BeginMove(building))
+            {
+                picker.Picked = null;
+            }
+        }
+        else
+        {
+            placer.PickBuilding(false);
+        }
+    }
+
+    /// <summary>Takes the picked building down (asked first, everything it cost coming back); with none picked, the next one clicked.</summary>
+    public void TakeDownBuilding()
+    {
+        if (!open || player == null || !player.TryGetComponent(out BuildPlacer placer))
+        {
+            return;
+        }
+
+        StopPlacing();
+        BuildingObject building = PickedBuilding;
+        if (building != null)
+        {
+            placer.TakeDown(building);
+        }
+        else
+        {
+            placer.PickToDemolish();
+        }
+    }
+
+    /// <summary>Why buildings can't be moved or taken down now, or null.</summary>
+    public static string WhyNoBuildingChange() =>
+        HavenVisit.IsVisiting && !HavenVisit.MayBuild ? "Your friend's buildings are theirs to change."
+        : WardBreachDirector.UnderWay ? "Not while the ward is breached." : null;
 
     /// <summary>The build menu, as at home on foot (placing works from the view).</summary>
     public void OpenBuildMenu()
@@ -667,13 +1096,13 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         return RingsOf(kind) >= WorkerSettings.Current.MostRings ? $"At most {WorkerSettings.Current.MostRings} rings of a kind at once." : null;
     }
 
-    /// <summary>How many rings of <paramref name="kind"/> stand in the Haven one is in.</summary>
+    /// <summary>How many rings of <paramref name="kind"/> stand in the Haven one is in (not marks: MarksOf).</summary>
     public static int RingsOf(RingKind kind)
     {
         int count = 0;
         foreach (RingOrder ring in GameSession.Here.Rings)
         {
-            count += ring.Kind == kind ? 1 : 0;
+            count += ring.Kind == kind && !ring.IsMark ? 1 : 0;
         }
 
         return count;
@@ -689,11 +1118,19 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
     {
         ringPlacing = false;
         var ring = new RingOrder(at, ringRadius, ringKind);
-        // Rings of a kind never share ground: a tree or rock in two would be worked twice over while away.
+        // Rings of a kind never share ground: a tree or rock in two would be worked twice over while away. Marks it covers are taken
+        // into it (no longer counted on their own).
+        var absorbed = new System.Collections.Generic.List<RingOrder>();
         foreach (RingOrder other in GameSession.Home.Rings)
         {
             if (other.Kind == ring.Kind && other.Overlaps(ring))
             {
+                if (other.IsMark && ring.Contains(other.Centre))
+                {
+                    absorbed.Add(other);
+                    continue;
+                }
+
                 GameMessages.Post("That ring would cross another of its kind: draw it beside it, or clear the rings first.", MessageKind.Warning);
                 return;
             }
@@ -707,6 +1144,11 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
                 ? $"No rock a mason can break stands in that ring (boulders and stone, a Tier {Tiers.ToRoman(WorkerSettings.Current.QuarryPickTier)} pickaxe's)."
                 : "No grown trees stand in that ring.", MessageKind.Warning);
             return;
+        }
+
+        foreach (RingOrder mark in absorbed)
+        {
+            GameSession.Home.RemoveRing(mark);
         }
 
         ring.StandingSeen = found;
