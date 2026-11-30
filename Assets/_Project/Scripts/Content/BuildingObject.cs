@@ -150,13 +150,16 @@ public sealed class BuildingObject : MonoBehaviour, IInteractionName, IEventSubj
     }
 
     /// <summary>The standing building of the given kind nearest <paramref name="to"/> (on the ground), or null.</summary>
-    public static BuildingObject Nearest(BuildingDefinition building, Vector3 to)
+    public static BuildingObject Nearest(BuildingDefinition building, Vector3 to) => Nearest(building, to, null);
+
+    /// <summary>As <see cref="Nearest(BuildingDefinition, Vector3)"/>, passing over the ids in <paramref name="skip"/> (taken already).</summary>
+    public static BuildingObject Nearest(BuildingDefinition building, Vector3 to, ICollection<string> skip)
     {
         BuildingObject best = null;
         float bestDistance = float.MaxValue;
         foreach (BuildingObject built in active)
         {
-            if (built.definition != building || building == null || !built.IsStanding)
+            if (built.definition != building || building == null || !built.IsStanding || (skip != null && skip.Contains(built.Id)))
             {
                 continue;
             }

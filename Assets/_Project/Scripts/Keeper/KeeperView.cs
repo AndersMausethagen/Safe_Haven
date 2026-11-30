@@ -788,10 +788,9 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         StopPlacing();
         markPlacing = true;
         GameMessages.Post(InputDevices.UsingGamepad
-            ? $"{GameInput.KeyLabel(GameInput.KeeperSelect)} marks the tree or rock nearest the middle: a woodcutter or mason takes it when their bench " +
-              $"has nothing to do. {GameInput.KeyLabel(GameInput.Back)} stops."
-            : "Click a tree or rock to mark it: a woodcutter or mason takes it when their bench has nothing to do. Click more to mark more; " +
-              "right-click stops.");
+            ? $"{GameInput.KeyLabel(GameInput.KeeperSelect)} marks the tree or rock nearest the middle: a woodcutter or mason takes it, or anyone " +
+              $"free. {GameInput.KeyLabel(GameInput.Back)} stops."
+            : "Click a tree or rock to mark it: a woodcutter or mason takes it, or anyone free. Click more to mark more; right-click stops.");
     }
 
     /// <summary>Why no tree or rock can be marked now, or null.</summary>
@@ -975,10 +974,11 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
 
         Raise(Settings.MarkedEvent);
         string what = mark.Kind == RingKind.Quarry ? "rock" : "tree";
+        // Whoever is free takes it when the trade can't (ResidentLife.HelpAtRings; WorkPriorities_2026-11-30).
         GameMessages.Post(worker
-            ? $"Marked the {what}: a {(mark.Kind == RingKind.Quarry ? "mason" : "woodcutter")} takes it when their bench has nothing to do."
-            : $"Marked the {what}. Nobody here {(mark.Kind == RingKind.Quarry ? "breaks stone" : "fells trees")} yet: pick someone and give them " +
-              $"the order ({GameInput.KeyLabel(GameInput.KeeperOrder)}).", worker ? MessageKind.Info : MessageKind.Warning);
+            ? $"Marked the {what}: a {(mark.Kind == RingKind.Quarry ? "mason" : "woodcutter")} takes it, or anyone free while they are busy."
+            : $"Marked the {what}: whoever is free takes it. To send someone now, pick them and give the order ({GameInput.KeyLabel(GameInput.KeeperOrder)}).",
+            MessageKind.Info);
     }
 
     // The mark for the tree or rock nearest at (made and added, or the one already there); null, or why not. inRing: the ring it

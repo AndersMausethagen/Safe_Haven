@@ -80,6 +80,8 @@ public sealed class HavenHomes : MonoBehaviour
         }
     }
 
+    private readonly HashSet<string> takenWork = new HashSet<string>();
+
     // Shares the beds out and finds each one's workplace. True when anything changed.
     private bool Settle()
     {
@@ -89,6 +91,9 @@ public sealed class HavenHomes : MonoBehaviour
         Vector3 middle = Gather();
         string[] homes = HomeRules.Assign(houses, people, HomeLifeSettings.Current.MoveHomeFor);
         bool changed = false;
+        // One worker a workplace while there are enough (the systems review of 2026-11-30: two smiths shared the nearest forge and its
+        // queue while the second stood unworked); the nearest one taken or not once there are more workers than places.
+        takenWork.Clear();
         for (int i = 0; i < residents.Count; i++)
         {
             ResidentRecord record = residents[i];
@@ -96,7 +101,12 @@ public sealed class HavenHomes : MonoBehaviour
             BuildingObject home = BuildingObject.WithId(homes[i]);
             Vector3 from = home != null ? home.Door(out _) : middle;
             BuildingDefinition kind = record.Job != null ? record.Job.Workplace : null;
-            BuildingObject work = kind != null ? BuildingObject.Nearest(kind, from) : null;
+            BuildingObject work = kind != null ? BuildingObject.Nearest(kind, from, takenWork) ?? BuildingObject.Nearest(kind, from) : null;
+            if (work != null && work.Id != null)
+            {
+                takenWork.Add(work.Id);
+            }
+
             string queue = work != null && work.TryGetComponent(out CraftingStation station) && kind.Station != CraftingStationType.None ? station.Id : "";
             changed |= settlement.SetHome(record, homes[i], work != null ? work.Id : "", queue);
         }

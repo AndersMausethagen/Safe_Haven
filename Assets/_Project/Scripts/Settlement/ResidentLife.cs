@@ -478,6 +478,7 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
         // workplace built yet, sitting at the fire.
         bool workTime = ResidentRoutine.InTheCold(ResidentRoutine.Decide(hour, hours, true, danger), hour, PlayerWarmth.ColdNow())
             == ResidentActivity.Work;
+        inWorkHours = workTime;
         // An order from the Keeper's view is seen to at once, at any hour but danger's or a festival's.
         bool orderedNow = !danger && Festivals.Now == null && HasOrder;
         Construction scaffold = (workTime || orderedNow) && ordered == null && Festivals.Now == null ? ScaffoldToBuild() : null;
@@ -503,7 +504,9 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
             next = ResidentRoutine.InTheCold(ResidentRoutine.Decide(hour, hours, hasWorkplace, danger), hour, PlayerWarmth.ColdNow());
         }
 
-        bool freeToGo = scaffold == null && ring == null && (next == ResidentActivity.Work || (next == ResidentActivity.Fire && !hasWorkplace && hour >= settings.ResidentHours.WorkFrom));
+        // An outing only from an idle bench (it used to take them off work waiting at it).
+        bool freeToGo = scaffold == null && ring == null && !BenchHasWork()
+                        && (next == ResidentActivity.Work || (next == ResidentActivity.Fire && !hasWorkplace && hour >= settings.ResidentHours.WorkFrom));
         if (freeToGo && GoingOut(hour, out Vector3 outTo, out Quaternion outFacing))
         {
             next = ResidentActivity.Outing;
@@ -647,9 +650,17 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
         {
             PutThere();
         }
-        else if (NavMesh.SamplePosition(place, out NavMeshHit hit, 3f, agent.areaMask))
+        else if (NavMesh.SamplePosition(place, out NavMeshHit hit, 3f, agent.areaMask)
+                 // A spot inside a building's footprint or a thicket: the nearest walkable ground a little further out (the systems review
+                 // of 2026-11-30: with no path set they counted as arrived where they stood, and stood there staring).
+                 || NavMesh.SamplePosition(place, out hit, 8f, agent.areaMask))
         {
             agent.SetDestination(hit.position);
+        }
+        else
+        {
+            // Nowhere near walkable ground: the old path is dropped rather than walked to a place they no longer mean to go.
+            agent.ResetPath();
         }
     }
 
@@ -1235,7 +1246,11 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
         {
             return;
         }
-        else if (activity == ResidentActivity.Fire && !inScene && Time.time >= nextHaulLook && MaybeHaul())
+        // Hauling in free time; and at work with nothing of their own (an idle bench, no bench), hauling or a dry plot nobody tends
+        // rather than standing at it (the user, 2026-11-30: "NPCs stand around doing nothing").
+        else if (Time.time >= nextHaulLook && ((activity == ResidentActivity.Fire && !inScene)
+                 || (activity == ResidentActivity.Work && building == null && fellingRing == null && FreeForSharedWork()))
+                 && (MaybeHaul() || MaybeHelpWater()))
         {
             return;
         }
@@ -1572,7 +1587,8 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
                 WaterPlots(npc.Workplace != null ? npc.Workplace.transform.position : workPlace, FarmSettings.Current);
             }
 
-            if (emotes != null && npc.WorkGesture != null)
+            // A Farmer's own tending; a helper only pours (another trade's gesture would be the wrong work).
+            if (emotes != null && npc.WorkGesture != null && npc.Record != null && Fields.Farms(npc.Record))
             {
                 emotes.Play(npc.WorkGesture);
             }
@@ -1787,6 +1803,8 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
 
     // The plot a load of water goes to: the one round theirs with the least water that wants some.
     private CraftingStation waterPlot;
+    // Their working hours now (Decide), whatever they are doing: shared work is offered only in them.
+    private bool inWorkHours;
 
     private static CraftingStation DriestPlot(Vector3 near, FarmSettings farm)
     {
@@ -1953,9 +1971,15 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
             return null;
         }
 
-        if (HavenVisit.IsVisiting || !RingWork.KindFor(npc.Record, WorkerSettings.Current, out RingKind kind))
+        if (HavenVisit.IsVisiting)
         {
             return null;
+        }
+
+        // Not a woodcutter's or a mason's trade: a hand with it only when free and the trade can't keep up (HelpAtRings).
+        if (!RingWork.KindFor(npc.Record, WorkerSettings.Current, out RingKind kind))
+        {
+            return HelpAtRings();
         }
 
         IReadOnlyList<RingOrder> rings = GameSession.Here.Rings;
@@ -1999,6 +2023,169 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
 
         RingOrder best = BestRing(rings, kind);
         return midTree && (best == null || fellingRing.Priority >= best.Priority) ? fellingRing : best;
+    }
+
+    // ----- Shared work (the user, 2026-11-30: "as long as an NPC has a job covered, other NPCs should not do that job. But there are a
+    // lot of jobs that all can do ... so tasks aren't left undone and NPCs stand around doing nothing"; Banished's professions then
+    // laborers, Dwarf Fortress's specialised work, Docs/WorkPriorities_2026-11-30.md) -----
+
+    /// <summary>Free for shared work: their own trade has nothing for them now (no bench work, or no bench), and the keeper hasn't
+    /// paused them. A trade's holder always comes back to it once it has work (GoToNextTree, BenchHasWork).</summary>
+    public bool FreeForSharedWork()
+    {
+        ResidentRecord record = npc != null ? npc.Record : null;
+        return started && record != null && !record.WorkPaused && !HavenVisit.IsVisiting && !BenchHasWork();
+    }
+
+    // A woodcutter's or mason's work for someone of another trade with nothing of their own: a marked tree or rock while more wait than
+    // the trade's free hands (a covered job stays its holders'), or a ring nobody of the trade is free to work.
+    private RingOrder HelpAtRings()
+    {
+        IReadOnlyList<RingOrder> rings = GameSession.Here.Rings;
+        // A tree or rock under way, or its logs or stone on the way to the chests, is finished first.
+        if (fellingRing != null && Contains(rings, fellingRing) && (logsToChest || ringAt.IsSet))
+        {
+            return fellingRing;
+        }
+
+        if (!FreeForSharedWork())
+        {
+            return null;
+        }
+
+        for (int k = 0; k < 2; k++)
+        {
+            RingKind kind = k == 0 ? RingKind.Fell : RingKind.Quarry;
+            CountFreeHolders(kind, out int freeForMarks, out int freeForRings);
+            int waiting = 0;
+            RingOrder first = null;
+            foreach (RingOrder ring in rings)
+            {
+                if (ring.IsMark && ring.Kind == kind && !IsSomeonesOrder(ring) && !BeingWorked(ring) && RingWork.NextTarget(ring, out _))
+                {
+                    waiting++;
+                    first = first ?? ring;
+                }
+            }
+
+            if (first != null && WorkRules.HelperTakesMark(waiting, freeForMarks))
+            {
+                return first;
+            }
+
+            RingOrder best = WorkRules.HelperWorksRing(freeForRings) ? BestRing(rings, kind) : null;
+            if (best != null)
+            {
+                return best;
+            }
+        }
+
+        return null;
+    }
+
+    // The trade's holders (woodcutters or masons) who could take its work now: for a mark (taken before their bench), any at work not
+    // already at a tree, rock or scaffold; for a ring, those whose bench has nothing for them too.
+    private void CountFreeHolders(RingKind kind, out int forMarks, out int forRings)
+    {
+        forMarks = 0;
+        forRings = 0;
+        WorkerSettings settings = WorkerSettings.Current;
+        foreach (ResidentLife life in Living)
+        {
+            if (life == null || life == this || !life.isActiveAndEnabled || life.npc == null || life.npc.Record == null
+                || !RingWork.Works(life.npc.Record, kind, settings) || life.activity == ResidentActivity.Sleep
+                || life.activity == ResidentActivity.Shelter || life.building != null || life.fellingRing != null)
+            {
+                continue;
+            }
+
+            forMarks++;
+            if (!life.BenchHasWork())
+            {
+                forRings++;
+            }
+        }
+    }
+
+    private static bool BeingWorked(RingOrder ring)
+    {
+        foreach (ResidentLife life in Living)
+        {
+            if (life != null && life.fellingRing == ring)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // Free at work with no trade's watering of their own: a growing plot running dry that no Farmer tends (out of every Farmer's reach,
+    // or no Farmer free), water fetched for it as the Farmer would. True when they set off.
+    private bool MaybeHelpWater()
+    {
+        // In working hours: at work with nothing of their own, or by the fire for want of a workplace.
+        bool free = activity == ResidentActivity.Work || (activity == ResidentActivity.Fire && npc.Workplace == null && !inScene);
+        if (!inWorkHours || !free || agent == null || Time.time < nextWaterLook || HavenVisit.IsVisiting
+            || (npc.Record != null && Fields.Farms(npc.Record)))
+        {
+            return false;
+        }
+
+        nextWaterLook = Time.time + 6f;
+        FarmSettings farm = FarmSettings.Current;
+        CraftingStation plot = UntendedDryPlot(farm);
+        if (plot == null || !WaterSource.Nearest(plot.transform.position, out Vector3 water)
+            || (water - plot.transform.position).sqrMagnitude > farm.WaterReach * farm.WaterReach)
+        {
+            return false;
+        }
+
+        waterPlot = plot;
+        trip = Trip.ToWater;
+        carryingWater = false;
+        GoTo(water);
+        return true;
+    }
+
+    // The driest plot wanting water that no free Farmer covers (within their Tend Reach) and nobody is fetching for already.
+    private static CraftingStation UntendedDryPlot(FarmSettings farm)
+    {
+        CraftingStation driest = null;
+        float least = float.MaxValue;
+        float reach = farm.TendReach * farm.TendReach;
+        foreach (CraftingStation plot in CraftingStation.Active)
+        {
+            StationQueue queue = plot != null && plot.Type == CraftingStationType.Farm ? GameSession.Here.Workshops.Find(plot.Id) : null;
+            if (queue == null || !Fields.WantsWater(queue, farm) || queue.Water >= least)
+            {
+                continue;
+            }
+
+            bool covered = false;
+            foreach (ResidentLife life in Living)
+            {
+                if (life == null || life.npc == null || life.npc.Record == null)
+                {
+                    continue;
+                }
+
+                if (life.waterPlot == plot || (Fields.Farms(life.npc.Record) && !life.npc.Record.WorkPaused && life.npc.Workplace != null
+                    && life.activity != ResidentActivity.Sleep && (life.npc.Workplace.transform.position - plot.transform.position).sqrMagnitude <= reach))
+                {
+                    covered = true;
+                    break;
+                }
+            }
+
+            if (!covered)
+            {
+                driest = plot;
+                least = queue.Water;
+            }
+        }
+
+        return driest;
     }
 
     // The ring of their kind with a tree or rock to take, the keeper's highest first and the oldest among equals. Marks are taken through
@@ -2851,6 +3038,11 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
             if (raised && HasOrder)
             {
                 GameMessages.Post($"{npc.Resident.DisplayName} has seen to the {place}, and goes on to the next order.", MessageKind.Info);
+            }
+            else if (!raised)
+            {
+                // Never dropped without a word (the systems review of 2026-11-30): the keeper sees why the order stopped.
+                GameMessages.Post($"{npc.Resident.DisplayName} can't find a way to the {place}, so leaves that order.", MessageKind.Warning);
             }
         }
 

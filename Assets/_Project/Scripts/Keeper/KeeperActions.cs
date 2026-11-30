@@ -43,7 +43,7 @@ public static class KeeperActions
             else if (target.Ring == null)
             {
                 Add(actions, "Pencil", target.NodeKind == RingKind.Quarry ? "Quarry" : "Fell",
-                    $"Mark this {what}: a {(target.NodeKind == RingKind.Quarry ? "mason" : "woodcutter")} takes it when their bench has nothing to do",
+                    $"Mark this {what}: a {(target.NodeKind == RingKind.Quarry ? "mason" : "woodcutter")} takes it, or anyone free",
                     visiting, () => view.MarkNode(target));
                 Add(actions, target.NodeKind == RingKind.Quarry ? "Pickaxe" : "Axe", "Ring",
                     target.NodeKind == RingKind.Quarry ? "A quarry ring round this rock and those near it" : "A felling ring round this tree and those near it",

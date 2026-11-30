@@ -120,6 +120,13 @@ public sealed class WorkRules
     /// <summary>A builder leaves the scaffolds for their bench only when the bench is above them (ties: the scaffold, as before).</summary>
     public static bool BuilderBenchFirst(WorkPriority bench, WorkPriority scaffold) => bench > scaffold;
 
+    /// <summary>Someone of another trade, free, takes a marked tree or rock only while more marks wait than the trade has free hands: a
+    /// job covered stays its holders' (the user, 2026-11-30), work beyond them isn't left undone.</summary>
+    public static bool HelperTakesMark(int marksWaiting, int freeHolders) => marksWaiting > freeHolders;
+
+    /// <summary>Someone of another trade, free, works a ring only when nobody of the trade is free to (none held, all busy or away).</summary>
+    public static bool HelperWorksRing(int freeHolders) => freeHolders <= 0;
+
     /// <summary>The next level up the cycle Normal, High, Low (one key or click walks it).</summary>
     public static WorkPriority Next(WorkPriority priority) =>
         priority == WorkPriority.Normal ? WorkPriority.High : priority == WorkPriority.High ? WorkPriority.Low : WorkPriority.Normal;

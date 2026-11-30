@@ -271,7 +271,7 @@ public sealed class KeeperHud : MonoBehaviour
             RingOrder ring = target.Ring;
             if (ring.IsMark)
             {
-                return ring.Kind == RingKind.Quarry ? "A mason takes it when their bench has nothing to do" : "A woodcutter takes it when their bench has nothing to do";
+                return ring.Kind == RingKind.Quarry ? "A mason takes it, or anyone free" : "A woodcutter takes it, or anyone free";
             }
 
             int left = RingWork.Standing(ring);

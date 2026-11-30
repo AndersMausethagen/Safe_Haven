@@ -100,6 +100,18 @@ public sealed class KeeperRulesTests
         Assert.IsTrue(WorkRules.BuilderBenchFirst(WorkPriority.High, WorkPriority.Normal), "a High bench keeps its builder");
     }
 
+    [Test]
+    public void ACoveredTrade_StaysItsHolders_AndWorkBeyondThemIsShared()
+    {
+        // The user, 2026-11-30: a job covered isn't done by others; tasks aren't left undone while others stand idle.
+        Assert.IsFalse(WorkRules.HelperTakesMark(1, 1), "one mark, one free woodcutter: theirs");
+        Assert.IsFalse(WorkRules.HelperTakesMark(0, 0), "no marks: nothing to help with");
+        Assert.IsTrue(WorkRules.HelperTakesMark(3, 1), "more marks than free woodcutters: free hands help");
+        Assert.IsTrue(WorkRules.HelperTakesMark(1, 0), "the woodcutter busy or away: a free hand takes it");
+        Assert.IsFalse(WorkRules.HelperWorksRing(1), "a free woodcutter works the ring");
+        Assert.IsTrue(WorkRules.HelperWorksRing(0), "nobody of the trade free: the ring is shared");
+    }
+
     private static int order0Cost() => PlainRecipe().ItemCost[0].Amount;
 
     // A job that keeps making just this order (built in memory: the data's jobs aren't touched).

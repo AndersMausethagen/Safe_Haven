@@ -60,7 +60,16 @@ public static class KeeperReadouts
             return "resting: you paused their work";
         }
 
-        return AtBench(life) ? BenchWhy(record, out stall) : null;
+        string bench = AtBench(life) ? BenchWhy(record, out stall) : null;
+        // Free for shared work and none waits they may do (WorkPriorities_2026-11-30): said, not left as a blank stare.
+        if (bench == null && life.FreeForSharedWork() && !life.IsBuilding && !life.IsFelling && !life.IsHauling && !life.IsFetchingWater
+            && !life.IsTakingWorkBack)
+        {
+            stall = BenchStall.Plenty;
+            return "free: no work waiting that they may do";
+        }
+
+        return bench;
     }
 
     /// <summary>Idle: in working time with nothing their bench can make (targets met, paused, no job, nowhere to work).</summary>
