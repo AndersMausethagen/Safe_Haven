@@ -17,6 +17,14 @@ public sealed class KeeperViewSettings : GameSettings<KeeperViewSettings>
     [SerializeField, Min(0.05f)] private float glideSeconds = 0.6f;
     [Tooltip("Seconds after the player is hurt in which the view won't open.")]
     [SerializeField, Min(0f)] private float hurtGraceSeconds = 4f;
+    [Tooltip("The look laid over the Haven while the view is open (a Volume Profile: a vignette, a warmer, deeper grade), for a strategy " +
+             "table's mood under the painted frames (the user, 2026-11-30, with a picture). Empty: none.")]
+    [SerializeField] private UnityEngine.Rendering.VolumeProfile look;
+    [Tooltip("Seconds the look takes to come and go.")]
+    [SerializeField, Min(0.05f)] private float lookFadeSeconds = 0.6f;
+
+    public UnityEngine.Rendering.VolumeProfile Look => look;
+    public float LookFadeSeconds => lookFadeSeconds;
 
     [Header("Camera")]
     [Tooltip("Metres from the camera to the ground it looks at, zoomed fully in.")]

@@ -833,7 +833,8 @@ public sealed class KeeperHud : MonoBehaviour
         bar = new KeeperCommandBar(canvasRect, tip, Commands());
 
         // The keys, small, over the bar.
-        keys = Label("Keys", root, 0f, 0f, 1100f, 24f, 15f, style.Text, TextAlignmentOptions.Center);
+        // Small and quiet: a reminder, not a line of the HUD (the world is the main thing).
+        keys = Label("Keys", root, 0f, 0f, 1100f, 20f, 13f, HearthKit.Faded(style.Text, 0.7f), TextAlignmentOptions.Center);
         keys.rectTransform.anchorMin = keys.rectTransform.anchorMax = new Vector2(0.5f, 0f);
         keys.rectTransform.pivot = new Vector2(0.5f, 0f);
         keys.rectTransform.anchoredPosition = new Vector2(0f, bar.Root.anchoredPosition.y + bar.Root.sizeDelta.y + 8f);
@@ -842,6 +843,7 @@ public sealed class KeeperHud : MonoBehaviour
 
         // The card beside the pointer: a picture, the name and one fact.
         tagBox = HearthKit.Card(root, "Tag", 0f, 0f, TagWidth, TagHeight, 0.55f, style.Panel);
+        KeeperArt.Dress(tagBox, KeeperArt.Piece.Row);
         tagBox.anchorMin = tagBox.anchorMax = new Vector2(0.5f, 0.5f);
         RectTransform frame = HearthKit.Card(tagBox, "Frame", 8f, 8f, 50f, 50f, 0.6f, style.Inset);
         tagPicture = At("Picture", frame, 2f, 2f, 46f, 46f).gameObject.AddComponent<Image>();
@@ -1158,7 +1160,13 @@ public sealed class KeeperHud : MonoBehaviour
                 : $"{Key(GameInput.KeeperPan)} pan   ·   {Key(GameInput.KeeperTurn)} turn   ·   wheel zoom   ·   {Key(GameInput.KeeperSelect)} pick   ·   " +
                   $"{Key(GameInput.KeeperFollow)} follow   ·   {Key(GameInput.KeeperFindMe)} your character";
         }
+
+        // The key line a reminder as the view opens, then gone (the review of 2026-11-30: the world is the main thing).
+        float shownFor = Time.unscaledTime - openedAt;
+        keys.alpha = Mathf.Clamp01(1f - (shownFor - KeysSeconds) / 1.5f);
     }
+
+    private const float KeysSeconds = 10f;
 
     // Both ends of a pad axis (the d-pad's left and right, the bumpers), as their glyphs.
     private static string Pair(UnityEngine.InputSystem.InputAction action)

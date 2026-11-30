@@ -15,6 +15,8 @@ MonoBehaviour:
   unlockedBy: {fileID: 11400000, guid: 544226e80b648dd4db5445ec6cd11254, type: 2}
   glideSeconds: 0.6
   hurtGraceSeconds: 4
+  look: {fileID: 11400000, guid: cf0183311ac2cc94ba0a8b63728bb66a, type: 2}
+  lookFadeSeconds: 0.6
   minDistance: 18
   maxDistance: 50
   startZoom: 0.35

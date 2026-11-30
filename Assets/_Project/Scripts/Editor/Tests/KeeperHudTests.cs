@@ -35,7 +35,10 @@ public sealed class KeeperHudTests
 
                 Assert.IsNotNull(icon, $"{button.name} has an icon");
                 Assert.IsNotNull(icon.sprite, $"{button.name}'s icon ({icon.name}) is in the kit");
-                TMP_Text caption = button.transform.Find("Caption").GetComponent<TMP_Text>();
+                // A tool's word is its Caption; a tab's (the command centre's categories) its Word.
+                Transform words = button.transform.Find("Caption") ?? button.transform.Find("Word");
+                Assert.IsNotNull(words, $"{button.name} has a word");
+                TMP_Text caption = words.GetComponent<TMP_Text>();
                 Assert.IsFalse(string.IsNullOrWhiteSpace(caption.text), $"{button.name} has a word under it");
             }
 

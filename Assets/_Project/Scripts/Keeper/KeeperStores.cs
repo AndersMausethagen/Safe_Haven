@@ -42,26 +42,50 @@ public sealed class KeeperStores
         this.tip = tip;
         root = HearthKit.Card(canvas, "Keeper Stores", 0f, 0f, 400f, Height, 0.5f, style.Panel);
         root.anchorMin = root.anchorMax = new Vector2(0f, 1f);
-        root.anchoredPosition = new Vector2(20f, -20f);
+        root.anchoredPosition = new Vector2(Medallion * 0.5f + 8f, -20f);
+        KeeperArt.Dress(root, KeeperArt.Piece.Row);
 
-        // The Haven's standing.
-        HearthKit.Icon(root, "House", Pad, (Height - 30f) * 0.5f, 30f);
-        rank = CodeUI.Label("Rank", root, Pad + 38f, 6f, 150f, 26f, 20f, style.AccentBright);
+        // The Haven's emblem, a bronze medallion over the strip's left end (the user's picture: the settlement's name by its crest),
+        // else the kit's house.
+        Sprite crest = KeeperArt.Medallion;
+        float headX = Pad + 38f;
+        if (crest != null)
+        {
+            Image emblem = CodeUI.At("Emblem", root, -Medallion * 0.5f, (Height - Medallion) * 0.5f, Medallion, Medallion).gameObject.AddComponent<Image>();
+            emblem.sprite = crest;
+            emblem.preserveAspect = true;
+            emblem.raycastTarget = false;
+            headX = Medallion * 0.5f + 10f;
+        }
+        else
+        {
+            HearthKit.Icon(root, "House", Pad, (Height - 30f) * 0.5f, 30f);
+        }
+
+        rank = CodeUI.Label("Rank", root, headX, 6f, 170f, 26f, 21f, style.AccentBright);
         rank.overflowMode = TextOverflowModes.Overflow;
         if (style.TitleFont != null)
         {
             rank.font = style.TitleFont;
         }
 
-        renown = CodeUI.Label("Renown", root, Pad + 38f, 31f, 150f, 18f, 13f, style.Muted);
+        renown = CodeUI.Label("Renown", root, headX, 32f, 170f, 18f, 13f, style.Muted);
         renown.overflowMode = TextOverflowModes.Overflow;
-        headWidth = Pad + 38f + 150f;
+        headWidth = headX + 170f;
 
-        // The day and the hour.
-        clock = CodeUI.At("Clock", root, headWidth, 0f, 140f, Height);
-        clockIcon = HearthKit.Icon(clock, "Sun", 8f, (Height - 26f) * 0.5f, 26f);
-        clockLabel = CodeUI.Label("Time", clock, 40f, 0f, 100f, Height, 16f, style.Text, TextAlignmentOptions.MidlineLeft);
+        // The day and the hour, on a card of their own at the top right (the picture: the time apart from the stores).
+        clock = HearthKit.Card(canvas, "Keeper Clock", 0f, 0f, 210f, Height, 0.5f, style.Panel);
+        clock.anchorMin = clock.anchorMax = new Vector2(1f, 1f);
+        clock.pivot = new Vector2(1f, 1f);
+        clock.anchoredPosition = new Vector2(-20f, -20f);
+        KeeperArt.Dress(clock, KeeperArt.Piece.Row);
+        clockIcon = HearthKit.Icon(clock, "Sun", 16f, (Height - 30f) * 0.5f, 30f);
+        clockLabel = CodeUI.Label("Time", clock, 56f, 0f, 146f, Height, 18f, style.Text, TextAlignmentOptions.MidlineLeft);
         clockLabel.overflowMode = TextOverflowModes.Overflow;
+        if (style.TitleFont != null)
+        {
+            clockLabel.font = style.TitleFont;
+        }
 
         foreach (ItemDefinition item in KeeperViewSettings.Current.Stores)
         {
@@ -71,8 +95,27 @@ public sealed class KeeperStores
             }
         }
 
+        // The people and their beds, last on the strip (the picture's "12 / 20").
+        people = CodeUI.At("People", root, 0f, 0f, 90f, Height);
+        people.gameObject.AddComponent<Image>().color = Color.clear;
+        HearthKit.Icon(people, "Lead", 6f, (Height - IconSize) * 0.5f, IconSize);
+        peopleLabel = CodeUI.Label("Count", people, IconSize + 12f, 0f, 70f, Height, 17f, style.AccentBright, TextAlignmentOptions.MidlineLeft);
+        peopleLabel.fontStyle = FontStyles.Bold;
+        peopleLabel.overflowMode = TextOverflowModes.Overflow;
+        var peopleHover = people.gameObject.AddComponent<UIHover>();
+        peopleHover.Entered = () => tip.Show("People", "Who lives in the Haven, and the beds its homes hold. More beds let more people settle.", people, below: true);
+        peopleHover.Exited = tip.Hide;
+
         Refresh();
     }
+
+    private const float Medallion = 86f;
+    private readonly RectTransform people;
+    private readonly TMP_Text peopleLabel;
+    private string shownPeople = "-";
+
+    /// <summary>The clock's card (for the overlap audit and to keep the people column below it).</summary>
+    public RectTransform Clock => clock;
 
     /// <summary>The strip itself (for the overlap audit).</summary>
     public RectTransform Root => root;
@@ -170,16 +213,26 @@ public sealed class KeeperStores
             }
         }
 
+        int living = GameSession.Here.Residents.Count;
+        int beds = GameSession.Here.Beds;
+        string folk = beds > 0 ? $"{living} / {beds}" : living.ToString();
+        if (folk != shownPeople)
+        {
+            moved |= shownPeople.Length != folk.Length;
+            shownPeople = folk;
+            peopleLabel.text = folk;
+        }
+
         if (moved)
         {
             Lay();
         }
     }
 
-    // Side by side after the clock, each as wide as its count; the strip as long as they are.
+    // Side by side after the name, each as wide as its count, the people last; the strip as long as they are.
     private void Lay()
     {
-        float x = headWidth + 140f + 6f;
+        float x = headWidth + 6f;
         foreach (Chip chip in chips)
         {
             float words = Mathf.Max(chip.Count.GetPreferredValues(chip.Count.text).x,
@@ -192,6 +245,11 @@ public sealed class KeeperStores
             x += width;
         }
 
-        root.sizeDelta = new Vector2(x + Pad - 6f, Height);
+        float peopleWidth = IconSize + 12f + Mathf.Ceil(peopleLabel.GetPreferredValues(peopleLabel.text).x) + 12f;
+        people.anchoredPosition = new Vector2(x + 8f, 0f);
+        people.sizeDelta = new Vector2(peopleWidth, Height);
+        peopleLabel.rectTransform.sizeDelta = new Vector2(peopleWidth - IconSize - 12f, Height);
+        x += 8f + peopleWidth;
+        root.sizeDelta = new Vector2(x + Pad, Height);
     }
 }

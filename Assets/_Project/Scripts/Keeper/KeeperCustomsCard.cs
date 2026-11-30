@@ -25,6 +25,7 @@ public sealed class KeeperCustomsCard
     {
         UIStyle style = UIStyle.Current;
         root = HearthKit.Card(canvas, "Keeper Customs", 0f, 0f, Width, 300f, 0.7f, style.Panel);
+        KeeperArt.Dress(root, KeeperArt.Piece.Frame);
         root.anchorMin = root.anchorMax = new Vector2(0.5f, 0.5f);
         root.pivot = new Vector2(0.5f, 0.5f);
         root.anchoredPosition = new Vector2(0f, 60f);

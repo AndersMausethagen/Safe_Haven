@@ -355,6 +355,7 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
     private void Update()
     {
         HoldWar();
+        Mood();
         if (!open)
         {
             return;
@@ -1580,6 +1581,35 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
     }
 
     private static string Ordinal(int n) => n switch { 1 => "first", 2 => "second", 3 => "third", 4 => "fourth", 5 => "fifth", _ => $"{n}th" };
+
+    // ----- The view's own look (KeeperViewSettings › Look): eased in as it opens, out as it closes -----
+
+    private UnityEngine.Rendering.Volume mood;
+
+    private void Mood()
+    {
+        UnityEngine.Rendering.VolumeProfile look = Settings.Look;
+        float wanted = open ? 1f : 0f;
+        if (mood == null)
+        {
+            if (wanted <= 0f || look == null)
+            {
+                return;
+            }
+
+            var holder = new GameObject("Keeper Look");
+            holder.transform.SetParent(transform, false);
+            mood = holder.AddComponent<UnityEngine.Rendering.Volume>();
+            mood.isGlobal = true;
+            // Under a breach's look (50): a fight's mood wins.
+            mood.priority = 40f;
+            mood.sharedProfile = look;
+            mood.weight = 0f;
+        }
+
+        mood.weight = Mathf.MoveTowards(mood.weight, wanted, Time.unscaledDeltaTime / Mathf.Max(0.05f, Settings.LookFadeSeconds));
+        mood.enabled = mood.weight > 0.001f;
+    }
 
     // ----- Targets, selection and context commands (Docs/KeepersViewUX_2026-11-30.md, steps 1-4: the user, 2026-11-30, "Hovering over
     // an object should display a small window that says what it is. Clicking a command button ... will prompt a harvest command on a

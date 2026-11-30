@@ -12,12 +12,16 @@ using UnityEngine.UI;
 /// </summary>
 public sealed class KeeperAlerts
 {
-    private const int MostShown = 6;
-    private const float RowHeight = 42f;
-    private const float Gap = 6f;
+    // One column of one width (the UI review of 2026-11-30: rows that grow with their words read as clutter), its words wrapping to two
+    // lines, a chevron saying the row goes somewhere.
+    private const int MostShown = 5;
+    private const float RowHeight = 46f;
+    private const float Gap = 5f;
     private const float Top = 88f;
-    private const float LeastWidth = 220f;
-    private const float MostWidth = 460f;
+    private const float Width = 340f;
+    private const float WordsLeft = 46f;
+    private const float ChevronWidth = 22f;
+    private static readonly Color Chevron = new Color(0.79f, 0.64f, 0.35f, 1f);
 
     private enum Tone
     {
@@ -58,7 +62,7 @@ public sealed class KeeperAlerts
     public KeeperAlerts(RectTransform canvas, KeeperTip tip)
     {
         this.tip = tip;
-        root = CodeUI.Box("Keeper Alerts", canvas, new Vector2(0f, 1f), new Vector2(MostWidth, 10f), new Vector2(20f, -Top));
+        root = CodeUI.Box("Keeper Alerts", canvas, new Vector2(0f, 1f), new Vector2(Width, 10f), new Vector2(20f, -Top));
         root.pivot = new Vector2(0f, 1f);
         for (int i = 0; i < MostShown; i++)
         {
@@ -73,7 +77,8 @@ public sealed class KeeperAlerts
     {
         UIStyle style = UIStyle.Current;
         var row = new Row();
-        row.Rect = HearthKit.Card(root, "Alert", 0f, index * (RowHeight + Gap), LeastWidth, RowHeight, 0.4f, style.Panel);
+        row.Rect = HearthKit.Card(root, "Alert", 0f, index * (RowHeight + Gap), Width, RowHeight, 0.4f, style.Panel);
+        KeeperArt.Dress(row.Rect, KeeperArt.Piece.Row);
         row.Rim = row.Rect.Find("Rim").GetComponent<Image>();
         Image hit = row.Rect.GetComponent<Image>();
         hit.raycastTarget = true;
@@ -104,9 +109,20 @@ public sealed class KeeperAlerts
             }
         };
 
-        row.Icon = HearthKit.Icon(row.Rect, "Alert", 10f, (RowHeight - 26f) * 0.5f, 26f);
-        row.Words = CodeUI.Label("Words", row.Rect, 44f, 0f, LeastWidth - 56f, RowHeight, 16f, style.Text, TextAlignmentOptions.MidlineLeft);
+        row.Icon = HearthKit.Icon(row.Rect, "Alert", 12f, (RowHeight - 26f) * 0.5f, 26f);
+        float wordsWidth = Width - WordsLeft - ChevronWidth - 8f;
+        row.Words = CodeUI.Label("Words", row.Rect, WordsLeft, 2f, wordsWidth, RowHeight - 4f, 15f, style.Text, TextAlignmentOptions.MidlineLeft);
+        row.Words.textWrappingMode = TextWrappingModes.Normal;
+        row.Words.enableAutoSizing = true;
+        row.Words.fontSizeMin = 12f;
+        row.Words.fontSizeMax = 15f;
+        row.Words.lineSpacing = -8f;
         row.Words.overflowMode = TextOverflowModes.Overflow;
+        TMP_Text chevron = CodeUI.Label("Chevron", row.Rect, Width - ChevronWidth - 10f, 0f, ChevronWidth, RowHeight, 20f, Chevron,
+            TextAlignmentOptions.Center);
+        chevron.text = ">";
+        chevron.fontStyle = FontStyles.Bold;
+        chevron.raycastTarget = false;
         row.Rect.gameObject.SetActive(false);
         return row;
     }
@@ -138,11 +154,15 @@ public sealed class KeeperAlerts
             row.Icon.enabled = row.Icon.sprite != null;
             row.Icon.color = alert.Tone == Tone.Plain ? HearthKit.IconColour(alert.Icon) : Color.Lerp(tone, style.Accent, 0.25f);
             row.Words.text = alert.Words;
-            row.Words.color = alert.Tone == Tone.Plain ? style.Text : Color.Lerp(tone, style.Text, 0.35f);
+            // Danger words stay red even on the warm wood (the review: the tone read too faintly).
+            row.Words.color = alert.Tone == Tone.Plain ? style.Text : Color.Lerp(tone, style.Text, alert.Tone == Tone.Danger ? 0.15f : 0.3f);
             row.Rim.color = HearthKit.Faded(tone, alert.Tone == Tone.Plain ? 0.35f : 0.8f);
-            float width = Mathf.Clamp(44f + Mathf.Ceil(row.Words.GetPreferredValues(alert.Words).x) + 16f, LeastWidth, MostWidth);
-            row.Rect.sizeDelta = new Vector2(width, RowHeight);
-            row.Words.rectTransform.sizeDelta = new Vector2(width - 56f, RowHeight);
+            // Painted (KeeperArt, no kit rim): the row itself tinted by its tone, a danger red, a warning amber.
+            if (KeeperArt.Of(KeeperArt.Piece.Row) != null)
+            {
+                row.Rect.GetComponent<Image>().color = alert.Tone == Tone.Danger ? new Color(1f, 0.5f, 0.42f, 1f)
+                    : alert.Tone == Tone.Warning ? new Color(1f, 0.86f, 0.62f, 1f) : Color.white;
+            }
         }
 
         if (pointed != null && pointed.Alert != null)

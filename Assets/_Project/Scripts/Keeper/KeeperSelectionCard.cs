@@ -50,6 +50,7 @@ public sealed class KeeperSelectionCard
         root.anchorMin = root.anchorMax = new Vector2(0f, 0f);
         root.pivot = new Vector2(0f, 0f);
         HearthKit.Corners(root, 28f);
+        KeeperArt.Dress(root, KeeperArt.Piece.Frame);
         RectTransform frame = HearthKit.Card(root, "Frame", Pad, Pad, 50f, 50f, 0.6f, style.Inset);
         picture = CodeUI.At("Picture", frame, 2f, 2f, 46f, 46f).gameObject.AddComponent<Image>();
         picture.preserveAspect = true;
@@ -124,7 +125,10 @@ public sealed class KeeperSelectionCard
             button.Icon.color = can ? HearthKit.IconColour(action.Icon) : style.Inactive;
             button.Word.text = action.Word;
             button.Word.color = can ? style.Text : style.Inactive;
-            button.Fill.color = can ? style.Control : style.Disabled;
+            bool painted = KeeperArt.Of(KeeperArt.Piece.Button) != null;
+            // Painted: its own colours, greyed when it can't be given, the default warmed (no kit rim to light).
+            button.Fill.color = painted ? (!can ? new Color(0.5f, 0.5f, 0.5f, 1f) : action.IsDefault ? new Color(1f, 0.86f, 0.62f, 1f) : Color.white)
+                : can ? style.Control : style.Disabled;
             button.Rim.color = action.IsDefault && can ? style.AccentBright : HearthKit.Faded(can ? style.Accent : style.Inactive, can ? 0.5f : 0.35f);
             if (pointed == button)
             {
@@ -140,6 +144,7 @@ public sealed class KeeperSelectionCard
         button.Rect = CodeUI.At("Command", root, x, y, ButtonWidth, ButtonHeight);
         button.Fill = HearthKit.Sliced(button.Rect.gameObject.AddComponent<Image>(), style.Card, 1.4f);
         button.Rim = HearthKit.Rim(button.Rect, 0.5f, 1.4f);
+        KeeperArt.Dress(button.Rect, KeeperArt.Piece.Button);
         var press = button.Rect.gameObject.AddComponent<UnityEngine.UI.Button>();
         press.targetGraphic = button.Fill;
         HearthKit.Tint(press);

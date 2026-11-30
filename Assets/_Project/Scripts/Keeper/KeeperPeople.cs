@@ -11,12 +11,15 @@ using UnityEngine.UI;
 /// </summary>
 public sealed class KeeperPeople
 {
-    private const float Width = 250f;
+    private const float Width = 280f;
     private const float Gap = 6f;
-    private const float Top = 24f;
+    // Below the clock's card at the top right (KeeperStores.Clock).
+    private const float Top = 92f;
     private const float Bottom = 150f;
     private const float Tallest = 62f;
     private const float Shortest = 40f;
+    private static readonly Color BarAmber = new Color(0.85f, 0.57f, 0.18f, 1f);
+    private static readonly Color BarBack = new Color(0.1f, 0.07f, 0.05f, 0.85f);
 
     private sealed class Card
     {
@@ -28,6 +31,8 @@ public sealed class KeeperPeople
         public TMP_Text Work;
         public Image Doing;
         public Image Wish;
+        public RectTransform Bar;
+        public RectTransform BarFill;
         public ResidentRecord Record;
         public string Shown = "-";
     }
@@ -102,6 +107,7 @@ public sealed class KeeperPeople
         var card = new Card();
         card.Rect = HearthKit.Card(root, "Person", 0f, index * (cardHeight + Gap), Width, cardHeight, 0.35f, style.Panel);
         card.Rim = card.Rect.Find("Rim").GetComponent<Image>();
+        KeeperArt.Dress(card.Rect, KeeperArt.Piece.Row);
         // The card catches the pointer: clicked, the view follows them.
         Image hit = card.Rect.GetComponent<Image>();
         hit.raycastTarget = true;
@@ -143,7 +149,19 @@ public sealed class KeeperPeople
         card.Name.overflowMode = TextOverflowModes.Overflow;
         card.Work = CodeUI.Label("Work", card.Rect, textX, 32f, textWidth, 20f, 14f, style.Muted);
         card.Work.overflowMode = TextOverflowModes.Overflow;
+        // Kept clear of the icon at the right: a long rank and job set smaller, never cut.
+        card.Work.enableAutoSizing = true;
+        card.Work.fontSizeMin = 10f;
+        card.Work.fontSizeMax = 14f;
         card.Work.gameObject.SetActive(tall);
+        // How far they are toward their next rank at their work (the UI review of 2026-11-30: a work bar, amber on dark).
+        card.Bar = CodeUI.At("Rank Bar", card.Rect, textX, cardHeight - 9f, textWidth, 4f);
+        card.Bar.gameObject.AddComponent<Image>().color = BarBack;
+        card.Bar.GetComponent<Image>().raycastTarget = false;
+        card.BarFill = CodeUI.At("Fill", card.Bar, 0f, 0f, textWidth, 4f);
+        card.BarFill.gameObject.AddComponent<Image>().color = BarAmber;
+        card.BarFill.GetComponent<Image>().raycastTarget = false;
+        card.Bar.gameObject.SetActive(tall);
         float iconSize = Mathf.Min(28f, cardHeight - 16f);
         card.Doing = HearthKit.Icon(card.Rect, "Doing", Width - iconSize - 10f, (cardHeight - iconSize) * 0.5f, iconSize);
         card.Wish = HearthKit.Icon(frame, "Heart", portrait - 18f, -4f, 18f);
@@ -163,7 +181,9 @@ public sealed class KeeperPeople
         bool hungry = record.Meal == ResidentMeal.Hungry && ResidentMeals.Expected(GameSession.Here, HomeLifeSettings.Current);
         Spirits spirits = ResidentSpirits.Cached(record);
         bool loves = record.Job != null && ResidentTalents.PassionOf(record, ResidentTalents.JobSkill(record)) != Passion.None;
-        string state = $"{who.name}|{(record.Job != null ? record.Job.name : "")}|{ResidentTalents.JobLevel(record)}|{doing}|{wish}|{followed}|{hungry}|{spirits}|{loves}";
+        ProficiencyDefinition jobSkill = record.Job != null ? ResidentTalents.JobSkill(record) : null;
+        float toNext = jobSkill != null ? Mathf.Round(ResidentTalents.LevelShare(record, jobSkill) * 50f) / 50f : 0f;
+        string state = $"{who.name}|{(record.Job != null ? record.Job.name : "")}|{ResidentTalents.JobLevel(record)}|{doing}|{wish}|{followed}|{hungry}|{spirits}|{loves}|{toNext}";
         if (state == card.Shown)
         {
             return;
@@ -187,7 +207,14 @@ public sealed class KeeperPeople
         card.Doing.enabled = card.Doing.sprite != null;
         card.Doing.color = doing == "Sword" ? Color.Lerp(style.Danger, style.Accent, 0.4f) : doing == "Bed" ? style.Muted : HearthKit.IconColour(doing);
         card.Wish.enabled = wish;
+        card.Bar.gameObject.SetActive(card.Work.gameObject.activeSelf && jobSkill != null);
+        card.BarFill.sizeDelta = new Vector2(card.Bar.sizeDelta.x * toNext, card.BarFill.sizeDelta.y);
         card.Rim.color = HearthKit.Faded(followed ? style.AccentBright : style.Accent, followed ? 0.95f : 0.35f);
+        // Painted (KeeperArt, no kit rim): the one followed warmed instead.
+        if (KeeperArt.Of(KeeperArt.Piece.Row) != null)
+        {
+            card.Rect.GetComponent<Image>().color = followed ? new Color(1f, 0.85f, 0.6f, 1f) : Color.white;
+        }
     }
 
     // What they are about, as an icon and in words; idle or stalled at their work, why (KeeperReadouts).
@@ -265,6 +292,9 @@ public sealed class KeeperPeople
             + (spirits.Length > 0 ? $" Spirits {spirits}." : "")
             + (inspired.Length > 0 ? $" Inspired: {char.ToLowerInvariant(inspired[0])}{inspired.Substring(1)}." : "")
             + (meal.Length > 0 ? " " + meal : "")
+            + (card.Record.Job != null
+                ? $" {Mathf.FloorToInt(ResidentTalents.LevelShare(card.Record, ResidentTalents.JobSkill(card.Record)) * 100f)}% of the way to their next level at their work (the bar)."
+                : "")
             + (life != null ? " Click to follow; click them in the Haven for their page." : "");
         tip.Show(card.Record.Resident.DisplayName, words, card.Rect, beside: -1);
     }

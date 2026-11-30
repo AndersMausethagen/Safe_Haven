@@ -36,6 +36,7 @@ public sealed class KeeperLogCard
         UIStyle style = UIStyle.Current;
         this.tip = tip;
         root = HearthKit.Card(canvas, "Keeper Log", 0f, 0f, Width, HeadHeight + Pad + RowHeight, 0.6f, style.Panel);
+        KeeperArt.Dress(root, KeeperArt.Piece.Frame);
         // Where the Ready card stands (beside the alerts, under the stores): the two are never open at once (KeeperHud).
         root.anchorMin = root.anchorMax = new Vector2(0f, 1f);
         root.pivot = new Vector2(0f, 1f);

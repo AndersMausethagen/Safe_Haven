@@ -39,6 +39,7 @@ public sealed class KeeperReadiness
         UIStyle style = UIStyle.Current;
         this.tip = tip;
         root = HearthKit.Card(canvas, "Keeper Readiness", 0f, 0f, Width, HeadHeight + Pad, 0.6f, style.Panel);
+        KeeperArt.Dress(root, KeeperArt.Piece.Frame);
         root.anchorMin = root.anchorMax = new Vector2(0f, 1f);
         root.pivot = new Vector2(0f, 1f);
         root.anchoredPosition = new Vector2(Left, -Top);
