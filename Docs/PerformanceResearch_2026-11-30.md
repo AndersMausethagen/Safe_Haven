@@ -61,7 +61,47 @@ phase, and keeps profiler captures of hitchy stretches. Actions were driven thro
 | Dawn | 26-98 ms `Shader.CreateGPUProgram` | Variants first drawn at dawn are not in the warm-up recording | Open: record dawn into Warmup.shadervariants (RecordShaderWarmup Merge) |
 | Standing at home, otherwise | none in 1.5 game days at 10x | | |
 
-**Not measured yet:** raid launch, homecoming, arrival, combat, building and felling by the player, and co-op (item 3).
+**Second batch (2026-11-30).** The user: "gjør som anbefalt, men vent med punkt 4" (IL2CPP waits).
+- **Planted trees.** At first this looked like several causes, so each suspect was tested in the running player:
+  - Changing or hiding a tree is free.
+  - Felling is free.
+  - Edits to alphamaps and details are free.
+  - Height edits cost about 85 ms, but nothing edits heights at home.
+  - Adding a tree, replacing the tree list or a Flush rebuilds everything.
+  - What actually happened twice a game day (9.7 and 15.1) was a planting: residents replanting their rings. The planted count went
+    from 2 to 4 during the runs.
+
+  **Built:** `PlantedTrees`. A sapling planted mid-play stands as an object of its own, keeping only the prototype's LOD group,
+  meshes and trunk capsule (made under an inactive holder, so no gameplay part wakes). It joins the terrain behind the loading
+  screen when the place next loads.
+
+  **Checked in the build:**
+  - Planting gives 0 hitches, and the terrain is untouched.
+  - After a save and reload, the trees are on the terrain (+2) with no stand-ins left.
+  - Stand-in and terrain-drawn tree look the same in pictures.
+
+  **Not done:** a second terrain for planted trees. About 50 places look terrains up (`Terrain.activeTerrain` and friends), and a
+  ground-less terrain over the Haven risked wrong heights there.
+- **Shader warm-up from the player's own log.** The dev build is made with GraphicsSettings › Log Shader Compilation on (only for
+  that build). Its Player.log names every variant compiled in play: 183-199 per run, past a 196-variant warm-up.
+  `RecordShaderWarmup.MergeFromPlayerLogs` adds them from the logs of a Haven day, a raid by day and a raid by night.
+  - Warmup.shadervariants: 196 → 664 variants.
+  - Warm-up time: 0.1 → 2.3 s behind the loading screen. The Haven still loads in about 10 s.
+  - Variants compiled mid-play: 188 ms and up to 15 ms each → 84 ms and up to 3.3 ms each.
+- **Measured after both, in the running player:**
+
+  | Stretch | Hitches of 50 ms or more |
+  |---|---|
+  | A whole Haven day at 10x | 0 (before: two tree rebuilds of 3 hitches each, and shader compiles at dawn) |
+  | Arriving in the Misty Woods (first 20 s) | 0 |
+  | A minute in the raid | 0 |
+  | The results screen | 0 |
+  | Home again (first 20 s) | 0 |
+
+**Not measured yet:**
+- Combat with many creatures at once.
+- Building placement and construction by the player.
+- Co-op (item 3).
 
 **Still open in item 1:** the shadow passes (cascades overlap: one cascade instead of four saves 1 ms in the woods, but at the same
 quality that needs caching, item 4).

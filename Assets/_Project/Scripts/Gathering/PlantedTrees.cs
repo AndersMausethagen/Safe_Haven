@@ -10,6 +10,9 @@ using UnityEngine;
 /// seconds the sizes are worked out from the in-game day (SettlementState.DaysPassed and the hour) and the few that have
 /// grown are set, with no distance checks. Saved with the Haven (ISaveable): where each stands, what it becomes, when it
 /// was planted. One that comes down is gone (plant another). On the terrain beside its SaveableEntity and TerrainTreeMemory.
+/// <para>Planted mid-play (by the player, a resident replanting a ring, or a friend's game), a sapling first stands as an object of its
+/// own (the prototype's look and trunk, nothing else), and joins the terrain behind the loading screen the next time the place
+/// loads: a tree added to the terrain in play rebuilt all its trees in every camera (Add).</para>
 /// </summary>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(Terrain))]
@@ -28,6 +31,8 @@ public sealed class PlantedTrees : MonoBehaviour, ISaveable
         public float startScale;
         public float fullScale;
         [NonSerialized] public int index = -1;
+        // Planted mid-play: drawn by an object of its own until the place next loads (see Add).
+        [NonSerialized] public GameObject standIn;
     }
 
     [Serializable]
@@ -194,6 +199,12 @@ public sealed class PlantedTrees : MonoBehaviour, ISaveable
         float today = Today;
         foreach (Planted tree in planted)
         {
+            if (tree.standIn != null)
+            {
+                tree.standIn.transform.localScale = Vector3.one * SaplingDefinition.ScaleAt(today - tree.plantedDay, tree.growDays, tree.startScale, tree.fullScale);
+                continue;
+            }
+
             if (tree.index < 0 || tree.index >= data.treeInstanceCount)
             {
                 continue;
@@ -217,6 +228,17 @@ public sealed class PlantedTrees : MonoBehaviour, ISaveable
 
     private void Add(Planted tree, int prototype)
     {
+        // A tree added to the terrain mid-play made its tree renderer rebuild all 130,000 trees in every camera that draws them
+        // (75-185 ms each in the main, sky-occlusion and reflection cameras, one after another: Docs/PerformanceResearch_2026-11-30.md).
+        // A sapling planted in play stands as an object of its own, drawn and colliding as the terrain's would, and joins the terrain
+        // behind the loading screen the next time the place loads. Saplings are never felled while they grow (days), so nothing
+        // works on the terrain tree it isn't yet.
+        if (Application.isPlaying && !SceneTransition.IsBusy)
+        {
+            tree.standIn = MakeStandIn(tree, prototype);
+            return;
+        }
+
         TerrainData data = felling.OwnedData();
         Vector3 local = tree.position - terrain.GetPosition();
         float scale = SaplingDefinition.ScaleAt(Today - tree.plantedDay, tree.growDays, tree.startScale, tree.fullScale);
@@ -231,6 +253,75 @@ public sealed class PlantedTrees : MonoBehaviour, ISaveable
             lightmapColor = Color.white,
         });
         tree.index = terrain.terrainData.treeInstanceCount - 1;
+    }
+
+    private Transform standInHolder;
+
+    // The prototype's look and trunk only: made under an inactive holder so none of its gameplay parts wakes (the terrain draws a
+    // painted tree without running them), and those parts removed before it shows.
+    private GameObject MakeStandIn(Planted tree, int prototype)
+    {
+        if (standInHolder == null)
+        {
+            var holder = new GameObject("Planted Saplings");
+            holder.transform.SetParent(transform, false);
+            standInHolder = holder.transform;
+        }
+
+        var making = new GameObject("Making");
+        making.SetActive(false);
+        GameObject prefab = PaintedColliders.Source(terrain.terrainData.treePrototypes[prototype].prefab);
+        GameObject standIn = Instantiate(prefab, tree.position, Quaternion.Euler(0f, tree.rotation * Mathf.Rad2Deg, 0f), making.transform);
+        standIn.name = prefab.name + " (planted)";
+        // A part goes once nothing left needs it (RequireComponent), so the ones that need others go first.
+        for (int pass = 0; pass < 8; pass++)
+        {
+            bool removed = false;
+            foreach (Component part in standIn.GetComponentsInChildren<Component>(true))
+            {
+                if (part != null && !Kept(part) && !NeededByAnother(part))
+                {
+                    DestroyImmediate(part);
+                    removed = true;
+                }
+            }
+
+            if (!removed)
+            {
+                break;
+            }
+        }
+
+        standIn.transform.SetParent(standInHolder, true);
+        standIn.transform.localScale = Vector3.one * SaplingDefinition.ScaleAt(Today - tree.plantedDay, tree.growDays, tree.startScale, tree.fullScale);
+        Destroy(making);
+        return standIn;
+    }
+
+    private static bool Kept(Component part) => part is Transform || part is LODGroup || part is MeshFilter || part is MeshRenderer || part is CapsuleCollider;
+
+    private static bool NeededByAnother(Component part)
+    {
+        foreach (Component other in part.GetComponents<Component>())
+        {
+            if (other == null || other == part)
+            {
+                continue;
+            }
+
+            foreach (RequireComponent needs in other.GetType().GetCustomAttributes(typeof(RequireComponent), true))
+            {
+                foreach (Type type in new[] { needs.m_Type0, needs.m_Type1, needs.m_Type2 })
+                {
+                    if (type != null && type.IsInstanceOfType(part))
+                    {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
     }
 
     private void OnTreeDown(int index)
@@ -298,7 +389,24 @@ public sealed class PlantedTrees : MonoBehaviour, ISaveable
 
     // Any standing tree of this terrain (painted or planted) within the distance: from the felling's cache (copying every tree's
     // instance for each sapling was 5 MB on the Haven).
-    private bool TreeNear(Vector3 at, float distance) => felling != null && felling.AnyTreeWithin(at, distance);
+    private bool TreeNear(Vector3 at, float distance)
+    {
+        if (felling != null && felling.AnyTreeWithin(at, distance))
+        {
+            return true;
+        }
+
+        // Saplings standing as objects of their own are not on the terrain yet.
+        foreach (Planted tree in planted)
+        {
+            if (tree.standIn != null && new Vector2(tree.position.x - at.x, tree.position.z - at.z).sqrMagnitude < distance * distance)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     public string CaptureState() => planted.Count > 0 ? JsonUtility.ToJson(new State { trees = planted }) : null;
 
@@ -342,7 +450,11 @@ public sealed class PlantedTrees : MonoBehaviour, ISaveable
                 continue;
             }
 
-            if (mine.index >= 0 && mine.index < data.treeInstanceCount)
+            if (mine.standIn != null)
+            {
+                Destroy(mine.standIn);
+            }
+            else if (mine.index >= 0 && mine.index < data.treeInstanceCount)
             {
                 TreeInstance instance = data.GetTreeInstance(mine.index);
                 instance.heightScale = 0f;

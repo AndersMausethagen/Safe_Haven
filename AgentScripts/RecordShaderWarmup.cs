@@ -142,6 +142,61 @@ public static class RecordShaderWarmup
         return $"merged {count}: {before} -> {collection.variantCount} variants, {collection.shaderCount} shaders";
     }
 
+    /// <summary>
+    /// Adds the variants a development player compiled in play to the saved collection, read from its Player.log (built with
+    /// GraphicsSettings › Log Shader Compilation on: "Uploaded shader variant to the GPU driver: shader, pass, stage, keywords").
+    /// The Editor only tracks variants it makes for the first time in its own session, so a long-running Editor misses most; the
+    /// player's log names every one (2026-11-30: 183 variants compiled mid-play past a 196-variant warm-up). Passes with a LightMode
+    /// are the pipeline's; unnamed ones its default unlit. `script run --file AgentScripts/RecordShaderWarmup.cs --entry
+    /// RecordShaderWarmup.MergeFromPlayerLogs --args '["a.log;b.log"]'`.
+    /// </summary>
+    public static string MergeFromPlayerLogs(string paths)
+    {
+        var line = new System.Text.RegularExpressions.Regex(
+            @"Uploaded shader variant to the GPU driver: (.+?) \(instance [^)]*\), pass: (.+?), stage: \w+, keywords (.+?), time:");
+        var collection = AssetDatabase.LoadAssetAtPath<ShaderVariantCollection>(Path);
+        int before = collection.variantCount, read = 0, unknown = 0;
+        var seen = new HashSet<string>();
+        foreach (string path in paths.Split(';'))
+        {
+            foreach (string text in System.IO.File.ReadLines(path.Trim()))
+            {
+                System.Text.RegularExpressions.Match match = line.Match(text);
+                if (!match.Success || !seen.Add(match.Groups[1].Value + "|" + match.Groups[2].Value + "|" + match.Groups[3].Value))
+                {
+                    continue;
+                }
+
+                read++;
+                Shader shader = Shader.Find(match.Groups[1].Value);
+                if (shader == null)
+                {
+                    unknown++;
+                    continue;
+                }
+
+                string[] keywords = match.Groups[3].Value == "<no keywords>"
+                    ? new string[0]
+                    : match.Groups[3].Value.Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries);
+                var pass = match.Groups[2].Value.StartsWith("<Unnamed Pass")
+                    ? UnityEngine.Rendering.PassType.ScriptableRenderPipelineDefaultUnlit
+                    : UnityEngine.Rendering.PassType.ScriptableRenderPipeline;
+                try
+                {
+                    collection.Add(new ShaderVariantCollection.ShaderVariant(shader, pass, keywords));
+                }
+                catch (System.ArgumentException)
+                {
+                    // Not a variant of that pass type (a built-in's own pass): the player made it, the collection can't hold it.
+                }
+            }
+        }
+
+        EditorUtility.SetDirty(collection);
+        AssetDatabase.SaveAssetIfDirty(collection);
+        return $"read {read} variants ({unknown} shaders not found): {before} -> {collection.variantCount} variants, {collection.shaderCount} shaders";
+    }
+
     public static string Save()
     {
         string count = Count();
