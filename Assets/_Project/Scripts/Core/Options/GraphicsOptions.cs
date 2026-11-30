@@ -116,7 +116,16 @@ public static class GraphicsOptions
         }
 
         Application.quitting += Restore;
+        RenderPipelineManager.beginCameraRendering += SoftLeafEdgesFor;
         return true;
+    }
+
+    // URP primes depth per camera, from that camera's own MSAA (a portrait camera's render texture has none while the screen has
+    // 4x), so Tree Wind's leaf cut follows each camera too (review 2026-11-30).
+    private static void SoftLeafEdgesFor(ScriptableRenderContext context, Camera camera)
+    {
+        int samples = !camera.allowMSAA ? 1 : camera.targetTexture != null ? camera.targetTexture.antiAliasing : runtime != null ? runtime.msaaSampleCount : 1;
+        Shader.SetGlobalFloat(SoftLeafEdges, samples <= 1 ? 1f : 0f);
     }
 
     /// <summary>Carries out everything that isn't per scene.</summary>
@@ -385,6 +394,8 @@ public static class GraphicsOptions
     private static void Restore()
     {
         Application.quitting -= Restore;
+        RenderPipelineManager.beginCameraRendering -= SoftLeafEdgesFor;
+        Shader.SetGlobalFloat(SoftLeafEdges, 0f);
         if (occlusion != null)
         {
             occlusion.SetActive(occlusionWasOn);

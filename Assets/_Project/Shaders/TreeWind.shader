@@ -530,6 +530,7 @@ Shader "Safe Haven/Tree Wind"
         }
         half4 NormalsFragment(Varyings input, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : SV_Target
         {
+            UNITY_SETUP_INSTANCE_ID(input); // the tree's own matrix, as in DepthFragment
                 #if defined(_ALPHATEST_ON)
                     SeeThroughCanopyClip(input.positionCS); // leaves: the canopy cutaway as well
                 #else
@@ -611,6 +612,9 @@ Shader "Safe Haven/Tree Wind"
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
             half4 DepthFragment(Varyings input) : SV_Target
             {
+                // The tree's own matrix (SeasonTreeHash): instanced, without this every tree read the first one's, and its leaves
+                // were cut unlike the colour pass's in leaf fall, which depth priming shows (review 2026-11-30).
+                UNITY_SETUP_INSTANCE_ID(input);
                 #if defined(_ALPHATEST_ON)
                     SeeThroughCanopyClip(input.positionCS); // leaves: the canopy cutaway as well
                 #else

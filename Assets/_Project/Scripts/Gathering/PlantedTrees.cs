@@ -31,8 +31,12 @@ public sealed class PlantedTrees : MonoBehaviour, ISaveable
         public float startScale;
         public float fullScale;
         [NonSerialized] public int index = -1;
-        // Planted mid-play: drawn by an object of its own until the place next loads (see Add).
+        // Planted mid-play: drawn by an object of its own until the place next loads (see Add), worked through a proxy near the
+        // player as the terrain's trees are (broken down by hand while small, felled once grown).
         [NonSerialized] public GameObject standIn;
+        [NonSerialized] public GameObject source;
+        [NonSerialized] public GameObject proxy;
+        [NonSerialized] public bool proxySmall;
     }
 
     [Serializable]
@@ -189,6 +193,7 @@ public sealed class PlantedTrees : MonoBehaviour, ISaveable
 
     private void Update()
     {
+        WorkStandIns();
         if (Time.time < nextTick || planted.Count == 0)
         {
             return;
@@ -230,9 +235,9 @@ public sealed class PlantedTrees : MonoBehaviour, ISaveable
     {
         // A tree added to the terrain mid-play made its tree renderer rebuild all 130,000 trees in every camera that draws them
         // (75-185 ms each in the main, sky-occlusion and reflection cameras, one after another: Docs/PerformanceResearch_2026-11-30.md).
-        // A sapling planted in play stands as an object of its own, drawn and colliding as the terrain's would, and joins the terrain
-        // behind the loading screen the next time the place loads. Saplings are never felled while they grow (days), so nothing
-        // works on the terrain tree it isn't yet.
+        // A sapling planted in play stands as an object of its own, drawn and colliding as the terrain's would, worked as the
+        // terrain's are (a proxy near the player: WorkStandIns), and joins the terrain behind the loading screen the next time the
+        // place loads. Not yet for a falling tree's knocks (TreeImpacts) or the mist's wake round trunks: only the terrain's.
         if (Application.isPlaying && !SceneTransition.IsBusy)
         {
             tree.standIn = MakeStandIn(tree, prototype);
@@ -273,6 +278,7 @@ public sealed class PlantedTrees : MonoBehaviour, ISaveable
         GameObject prefab = PaintedColliders.Source(terrain.terrainData.treePrototypes[prototype].prefab);
         GameObject standIn = Instantiate(prefab, tree.position, Quaternion.Euler(0f, tree.rotation * Mathf.Rad2Deg, 0f), making.transform);
         standIn.name = prefab.name + " (planted)";
+        tree.source = prefab;
         // A part goes once nothing left needs it (RequireComponent), so the ones that need others go first.
         for (int pass = 0; pass < 8; pass++)
         {
@@ -296,6 +302,135 @@ public sealed class PlantedTrees : MonoBehaviour, ISaveable
         standIn.transform.localScale = Vector3.one * SaplingDefinition.ScaleAt(Today - tree.plantedDay, tree.growDays, tree.startScale, tree.fullScale);
         Destroy(making);
         return standIn;
+    }
+
+    // As TerrainTreeFelling's stand-ins for the terrain's trees: a proxy within reach of the player, let go farther off.
+    private const float ProxyRadius = 10f;
+    private const float ReleaseRadius = 14f;
+
+    private void WorkStandIns()
+    {
+        if (standInHolder == null || Player.Current == null)
+        {
+            return;
+        }
+
+        Vector3 player = Player.Current.transform.position;
+        TreeChoppingSettings settings = TreeChoppingSettings.Current;
+        for (int i = planted.Count - 1; i >= 0; i--)
+        {
+            Planted tree = planted[i];
+            if (tree.standIn == null)
+            {
+                continue;
+            }
+
+            float distance = (tree.position - player).sqrMagnitude;
+            bool inUse = tree.proxy != null && tree.proxy.TryGetComponent(out Interactable work) && work.IsInUse;
+            bool small = settings != null && settings.SmallTreeProxy != null && StandingHeight(tree) < settings.SmallTreeHeight;
+            // Let go when out of reach, or when it has grown past breaking down by hand (unless someone is at work on it).
+            if (tree.proxy != null && !inUse && (distance > ReleaseRadius * ReleaseRadius || small != tree.proxySmall))
+            {
+                Destroy(tree.proxy);
+                tree.proxy = null;
+            }
+
+            if (tree.proxy == null && distance <= ProxyRadius * ProxyRadius && settings != null)
+            {
+                MakeProxy(tree, settings, small);
+            }
+        }
+    }
+
+    // How tall it stands now, from what it draws.
+    private static float StandingHeight(Planted tree)
+    {
+        bool any = false;
+        var bounds = new Bounds();
+        foreach (Renderer part in tree.standIn.GetComponentsInChildren<Renderer>())
+        {
+            if (!any)
+            {
+                bounds = part.bounds;
+                any = true;
+            }
+            else
+            {
+                bounds.Encapsulate(part.bounds);
+            }
+        }
+
+        return any ? bounds.size.y : 0f;
+    }
+
+    private void MakeProxy(Planted tree, TreeChoppingSettings settings, bool small)
+    {
+        float scale = tree.standIn.transform.localScale.x;
+        float height = StandingHeight(tree);
+        float radius = tree.standIn.TryGetComponent(out CapsuleCollider own) ? own.radius * scale : 0.2f;
+        GameObject proxy = Instantiate(small ? settings.SmallTreeProxy : settings.TerrainTreeProxy, tree.position, Quaternion.identity, standInHolder);
+        proxy.name = (small ? "Small Tree " : "Tree ") + tree.standIn.name;
+        if (proxy.TryGetComponent(out CapsuleCollider trunk))
+        {
+            trunk.radius = small ? Mathf.Max(0.25f, radius) : radius;
+            trunk.height = small ? Mathf.Max(trunk.radius * 2f, height * 0.5f) : Mathf.Max(trunk.radius * 2f, 3f * Mathf.Max(0.1f, scale));
+            trunk.center = Vector3.up * trunk.height * 0.5f;
+        }
+
+        Quaternion turned = Quaternion.Euler(0f, tree.rotation * Mathf.Rad2Deg, 0f);
+        if (small)
+        {
+            proxy.GetComponent<ResourceNode>().Harvested += () => BreakStandIn(tree, turned, scale);
+        }
+        else
+        {
+            var choppable = proxy.GetComponent<ChoppableTree>();
+            choppable.SetSize(settings.SizeOf(height));
+            // A planted tree that comes down is gone (plant another), as on the terrain.
+            choppable.SetStandIn(() =>
+            {
+                TreeParts parts = TreeParts.Of(tree.source, tree.position, turned, Vector3.one * scale);
+                parts.RegrowSeconds = -1f;
+                return parts;
+            });
+            proxy.GetComponent<ResourceNode>().Harvested += () => RemoveStandIn(tree);
+        }
+
+        tree.proxy = proxy;
+        tree.proxySmall = small;
+    }
+
+    // Broken down by hand: its own leaves from its crown, as TerrainTreeFelling breaks a small terrain tree.
+    private void BreakStandIn(Planted tree, Quaternion turned, float scale)
+    {
+        TreeParts parts = TreeParts.Of(tree.source, tree.position, turned, Vector3.one * scale);
+        GameObject burst = parts.LeafFall != null ? parts.LeafFall : TreeChoppingSettings.Current.SmallTreeBreak;
+        if (parts.HasFoliage)
+        {
+            TreeEffects.Play(burst, parts.Base + parts.Crown.center, Quaternion.identity, parts.Crown.size, parts.LeafTint,
+                Mathf.RoundToInt(Mathf.Clamp(parts.Height * 8f, 15f, 60f)));
+        }
+        else if (burst != null)
+        {
+            TreeEffects.Play(burst, tree.position + Vector3.up, Quaternion.identity, Vector3.one * 1.5f, parts.LeafTint, 25);
+        }
+
+        RemoveStandIn(tree);
+    }
+
+    private void RemoveStandIn(Planted tree)
+    {
+        if (tree.standIn != null)
+        {
+            Destroy(tree.standIn);
+        }
+
+        if (tree.proxy != null)
+        {
+            Destroy(tree.proxy);
+        }
+
+        planted.Remove(tree);
     }
 
     private static bool Kept(Component part) => part is Transform || part is LODGroup || part is MeshFilter || part is MeshRenderer || part is CapsuleCollider;
@@ -377,6 +512,12 @@ public sealed class PlantedTrees : MonoBehaviour, ISaveable
             }
 
             if (Player.Current != null && hit.transform.IsChildOf(Player.Current.transform))
+            {
+                continue;
+            }
+
+            // A sapling standing as an object of its own: TreeNear says it is too close, as for any tree.
+            if (Current != null && Current.standInHolder != null && hit.transform.IsChildOf(Current.standInHolder))
             {
                 continue;
             }

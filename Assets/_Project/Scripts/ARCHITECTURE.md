@@ -1169,6 +1169,12 @@ numbers in `Resources/RenderingSettings`. `WorldRendering` (an `IGameSystem`) ow
   alpha-to-coverage, which on one sample the driver dithers in its own pattern. So without MSAA (`_SafeHavenSoftLeafEdges`, set by
   `GraphicsOptions`) it dithers soft leaf edges in a fixed 4x4 pattern that its depth, normals and motion passes share
   (`ClipAsDrawn`, guarded by TreeWindTests). New alpha-tested shaders must do the same.
+  - **Per camera.** URP primes per camera, from that camera's own MSAA. A portrait camera's render texture has none, so
+    `GraphicsOptions` sets the global in `beginCameraRendering`.
+  - **No depth-only tricks in the opaque queue.** Under priming the opaque pass writes no depth, so the rowboat's Water Mask now sits
+    at Transparent-60, just ahead of the water.
+  - **Instancing.** Every Tree Wind depth fragment sets up its instance first (`UNITY_SETUP_INSTANCE_ID`), or the season's leaf
+    fall reads the wrong tree.
 - **Temporal AA.** Tree Wind writes motion vectors (`AlwaysRenderMotionVectors`, painted trees set to per-object motion), so
   TAA and STP follow its sway; terrain grass has no motion-vector path and softens under them. TAA is an option, not the default.
 - **Shader warm-up.** `ShaderWarmup` compiles `Settings/Rendering/Warmup.shadervariants` behind the first loading screen (builds

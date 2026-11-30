@@ -98,6 +98,24 @@ phase, and keeps profiler captures of hitchy stretches. Actions were driven thro
   | The results screen | 0 |
   | Home again (first 20 s) | 0 |
 
+**Review of the three commits (one agent), fixed the same day:**
+1. **The rowboat's Water Mask.** It is an opaque depth-only cap, and under priming the opaque pass writes no depth, so water would
+   have shown through the hull. It now sits at Transparent-60.
+2. **Tree Wind's depth and normals fragments.** They now set up their instance, so the leaf-fall cut reads each tree's own matrix.
+3. **The soft-leaf global is set per camera.** Portrait cameras render to textures without MSAA. The global is also reset on
+   quit.
+4. **Saplings standing as stand-ins work again.** They get the terrain trees' proxies near the player (broken down by hand while
+   small, felled once grown); this was a lost function. Planting beside one says "too close" again.
+5. **FontWarmup.** Fallbacks get only what the faces lack: TMP's fallback now 7 glyphs, not 330. The game's own symbols are packed
+   before the rarer Latin-1 letters, so common text stays on the first atlas page.
+6. **SavePicture hardening.** The HUD is restored in a `finally`. Any error on the worker is caught. The picture is written aside
+   and moved into place, and `Load` survives a locked file.
+
+**Checked in the build:**
+- A new sapling gets its small-tree proxy.
+- TMP's fallback holds 7 glyphs.
+- Both warm-ups run, and no errors.
+
 **Not measured yet:**
 - Combat with many creatures at once.
 - Building placement and construction by the player.

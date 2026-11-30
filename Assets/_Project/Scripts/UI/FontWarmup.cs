@@ -7,9 +7,10 @@ using UnityEngine;
 /// Makes the UI fonts' glyphs behind the first loading screen instead of mid-play (Docs/PerformanceResearch_2026-11-30.md, item 2).
 /// The fonts are dynamic and their atlases are emptied for builds (Clear Dynamic Data On Build), so in a build every character was
 /// added the first time a text showed it, and each addition read the font's kerning table again: 30-46 ms a character, the
-/// bag's first opening 424 ms, the Haven's 240 ms, and residents' asides mid-play. Here each loaded font (and its fallbacks for
-/// what it lacks) gets <see cref="Characters"/> in one call, which reads the kerning once, a font a frame. The glyphs and kerning
-/// are the same ones play would have made. Builds only, like ShaderWarmup: the Editor keeps its atlases. SceneTransition holds
+/// bag's first opening 424 ms, the Haven's 240 ms, and residents' asides mid-play. Here the UI's faces (and any font nobody
+/// falls back to) get <see cref="Characters"/> in one call, which reads the kerning once, a font a frame; their fallbacks get only
+/// what they lack. The glyphs and kerning are the same ones play would have made. Fonts first loaded after the first loading screen
+/// are not warmed. Builds only, like ShaderWarmup: the Editor keeps its atlases. SceneTransition holds
 /// its screen until it is done, once a session.
 /// </summary>
 public static class FontWarmup
@@ -33,16 +34,23 @@ public static class FontWarmup
             text.Append(c);
         }
 
-        for (char c = ' '; c <= 'ÿ'; c++)
-        {
-            text.Append(c);
-        }
-
+        // In order of use: the atlas fills its first page first (the four UI faces take two pages), and a text drawing from both
+        // pages is one more draw, so the game's own symbols go before the Latin-1 letters only names use.
         // Dashes, quotes, bullets, ellipsis, per mille, primes, angle quotes, euro, trade mark, arrows, minus, comparisons, shapes,
-        // stars, checks, warning.
+        // stars, checks, warning; then Latin-1's signs the game uses (section, degree, plus-minus, squared, middle dot, times).
         text.Append("‐‑‒–—―‘’‚“”„†‡•…‰′″‹›");
         text.Append("€™←↑→↓↔⇄−≤≥≈≠■▲▶▼◀○●◆");
         text.Append("★☆♦✓✔✕✗⚠");
+        const string used = "§°±²·×";
+        text.Append(used);
+        for (char c = ' '; c <= 'ÿ'; c++)
+        {
+            if (used.IndexOf(c) < 0)
+            {
+                text.Append(c);
+            }
+        }
+
         return text.ToString();
     }
 
@@ -62,9 +70,26 @@ public static class FontWarmup
             startedAt = Time.realtimeSinceStartup;
             pending = new Queue<(TMP_FontAsset, string)>();
             seen = new HashSet<TMP_FontAsset>();
-            foreach (TMP_FontAsset font in Resources.FindObjectsOfTypeAll<TMP_FontAsset>())
+            // The UI's own faces, and any font nobody falls back to, get every character; a fallback only what those lack, as
+            // text would ask it (warming TMP's fallback with everything grew it extra atlas pages: review 2026-11-30).
+            TMP_FontAsset[] fonts = Resources.FindObjectsOfTypeAll<TMP_FontAsset>();
+            var fallbacks = new HashSet<TMP_FontAsset>();
+            foreach (TMP_FontAsset font in fonts)
             {
-                Enqueue(font, Characters);
+                if (font.fallbackFontAssetTable != null)
+                {
+                    fallbacks.UnionWith(font.fallbackFontAssetTable);
+                }
+            }
+
+            UIStyle style = UIStyle.Current;
+            foreach (TMP_FontAsset font in fonts)
+            {
+                bool face = style != null && (font == style.BodyFont || font == style.TitleFont || font == style.DisplayFont);
+                if (face || !fallbacks.Contains(font))
+                {
+                    Enqueue(font, Characters);
+                }
             }
         }
 
@@ -76,11 +101,39 @@ public static class FontWarmup
         }
 
         (TMP_FontAsset next, string characters) = pending.Dequeue();
-        next.TryAddCharacters(characters, out _, next.getFontFeatures);
+        next.TryAddCharacters(characters, out _, next.getFontFeatures && TMP_Settings.getFontFeaturesAtRuntime);
+        PassOnLacking(next, characters);
     }
 
-    // Every dynamic font the game ships (fallbacks too: a character one lacks is found in the next). Not the Windows fonts
-    // SystemFontFallbacks adds for rare characters: those make only what is asked of them.
+    // What a font still lacks goes to its fallbacks, through static ones too (their atlas is fixed). Asked of the font itself:
+    // TryAddCharacters names every character as missing when it had nothing to add.
+    private static void PassOnLacking(TMP_FontAsset font, string characters)
+    {
+        if (font.fallbackFontAssetTable == null || font.HasCharacters(characters, out List<char> lacking) || lacking == null || lacking.Count == 0)
+        {
+            return;
+        }
+
+        string rest = new string(lacking.ToArray());
+        foreach (TMP_FontAsset fallback in font.fallbackFontAssetTable)
+        {
+            if (fallback == null)
+            {
+                continue;
+            }
+
+            if (fallback.atlasPopulationMode == AtlasPopulationMode.Dynamic)
+            {
+                Enqueue(fallback, rest);
+            }
+            else if (seen.Add(fallback))
+            {
+                PassOnLacking(fallback, rest);
+            }
+        }
+    }
+
+    // A dynamic font, once. Not the Windows fonts SystemFontFallbacks adds for rare characters: those make only what is asked of them.
     private static void Enqueue(TMP_FontAsset font, string characters)
     {
         if (font != null && font.atlasPopulationMode == AtlasPopulationMode.Dynamic && !Contains(SystemFontFallbacks.Added, font) && seen.Add(font))

@@ -50,16 +50,24 @@ public sealed class SavePicture : MonoBehaviour
             }
         }
 
-        yield return new WaitForEndOfFrame();
         // Copied and made small on the GPU, read back without waiting and encoded off the main thread: the whole-screen copy read
         // back at once and encoded here held a save's frame 54 ms at 5120x1440 (Docs/PerformanceResearch_2026-11-30.md, item 2).
-        RenderTexture full = RenderTexture.GetTemporary(Screen.width, Screen.height, 0);
-        ScreenCapture.CaptureScreenshotIntoRenderTexture(full);
-        foreach (Canvas canvas in hidden)
+        RenderTexture full;
+        try
         {
-            if (canvas != null)
+            yield return new WaitForEndOfFrame();
+            full = RenderTexture.GetTemporary(Mathf.Max(1, Screen.width), Mathf.Max(1, Screen.height), 0);
+            ScreenCapture.CaptureScreenshotIntoRenderTexture(full);
+        }
+        finally
+        {
+            // The HUD comes back whatever happened to the picture.
+            foreach (Canvas canvas in hidden)
             {
-                canvas.enabled = true;
+                if (canvas != null)
+                {
+                    canvas.enabled = true;
+                }
             }
         }
 
@@ -87,11 +95,19 @@ public sealed class SavePicture : MonoBehaviour
             byte[] pixels = request.GetData<byte>().ToArray();
             System.Threading.Tasks.Task.Run(() =>
             {
+                // Written aside and moved into place, so the Saved Games screen never reads half a picture.
+                string writing = path + ".writing";
                 try
                 {
-                    File.WriteAllBytes(path, ImageConversion.EncodeArrayToJPG(pixels, GraphicsFormat.R8G8B8_UNorm, Width, Height, 0, 85));
+                    File.WriteAllBytes(writing, ImageConversion.EncodeArrayToJPG(pixels, GraphicsFormat.R8G8B8_UNorm, Width, Height, 0, 85));
+                    if (File.Exists(path))
+                    {
+                        File.Delete(path);
+                    }
+
+                    File.Move(writing, path);
                 }
-                catch (IOException exception)
+                catch (System.Exception exception)
                 {
                     Debug.LogWarning($"The save's picture couldn't be written: {exception.Message}");
                 }
@@ -107,8 +123,18 @@ public sealed class SavePicture : MonoBehaviour
             return null;
         }
 
+        byte[] bytes;
+        try
+        {
+            bytes = File.ReadAllBytes(path);
+        }
+        catch (IOException)
+        {
+            return null; // being replaced this moment: the row shows its plate
+        }
+
         var texture = new Texture2D(2, 2, TextureFormat.RGB24, false);
-        if (!texture.LoadImage(File.ReadAllBytes(path)))
+        if (!texture.LoadImage(bytes))
         {
             Destroy(texture);
             return null;

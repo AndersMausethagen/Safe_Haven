@@ -136,6 +136,8 @@ public sealed class TreeWindTests
             Assert.IsTrue(body.Success, $"{fragment}'s body");
             StringAssert.Contains("ClipAsDrawn(", body.Groups[1].Value, $"{lightMode} ({fragment}) cuts as the colour pass draws");
             StringAssert.DoesNotContain("SampleBase(", body.Groups[1].Value, $"{lightMode} ({fragment}) has no hard cut of its own");
+            // Instanced (nearly every tree), the season's leaf fall reads each tree's own matrix only after this.
+            StringAssert.Contains("UNITY_SETUP_INSTANCE_ID(", body.Groups[1].Value, $"{lightMode} ({fragment}) cuts the leaves of its own tree");
         }
     }
 }

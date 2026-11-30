@@ -1,11 +1,13 @@
 // Keeps "Safe Haven/Water" out of a boat: an invisible cap across the top of the hull that only writes depth. It draws after
 // the opaque hull and its load, so they stay as they are, and before the water, which then fails its depth test everywhere
 // the cap covers. Without it the flat water plane shows through the floor of any hull sitting below the waterline.
+// Queued with the transparents just ahead of the water (Transparent-50), not with the opaques: under depth priming (no MSAA,
+// 2026-11-30) the opaque pass writes no depth of its own and tests Equal, so a cap queued there wrote nothing.
 Shader "Safe Haven/Water Mask"
 {
     SubShader
     {
-        Tags { "RenderPipeline" = "UniversalPipeline" "RenderType" = "Opaque" "Queue" = "Geometry+50" }
+        Tags { "RenderPipeline" = "UniversalPipeline" "RenderType" = "Opaque" "Queue" = "Transparent-60" }
 
         Pass
         {
