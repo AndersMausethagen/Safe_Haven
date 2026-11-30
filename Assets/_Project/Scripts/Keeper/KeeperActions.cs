@@ -117,13 +117,35 @@ public static class KeeperActions
                 construction.RepairCost(out List<ResourceAmount> resources, out List<ItemAmount> items);
                 bool affordable = view.Player == null || MaterialPool.For(view.Player.gameObject).CanAfford(resources, items, out _);
                 // Each material as held/needed, green or red (KeeperHud.RepairNeeds); the reason under it kept short (it is drawn red).
-                Add(actions, "Heart", "Repair", $"Needs {KeeperHud.RepairNeeds(construction)}. The builders mend it over time",
+                Add(actions, "Heart", "Repair", $"Needs {KeeperHud.RepairNeeds(construction)}",
                     visiting ?? (affordable ? null : "Not enough in the chests"), () => view.RepairTarget(target), first: true);
             }
 
             if (construction != null && construction.CanUpgrade)
             {
                 Add(actions, "Star", "Upgrade", "What the next tier costs and brings", visiting ?? change, () => view.UpgradeTarget(target));
+            }
+
+            // Its worker, from the building itself (the feature research of 2026-11-30: Against the Storm's, Manor Lords' slots; only
+            // through the person was Gord's way): who works here, or one click gives the work to whoever is best at it.
+            if (!site)
+            {
+                ResidentNpc worker = KeeperView.WorkerAt(building);
+                if (worker != null && worker.Resident != null)
+                {
+                    Add(actions, "Lead", "Worker", $"{worker.Resident.DisplayName} works here: follow them", null,
+                        () => view.FollowPerson(worker.transform));
+                }
+                else
+                {
+                    List<(ResidentRecord record, JobDefinition job)> could = KeeperView.WorkersFor(building);
+                    if (could.Count > 0)
+                    {
+                        (ResidentRecord best, JobDefinition job) = could[0];
+                        Add(actions, "Lead", "Assign", $"Give the work here to {best.Resident.DisplayName}, the best at it ({job.DisplayName})",
+                            visiting, () => view.AssignWorker(building, best.Resident, job));
+                    }
+                }
             }
 
             StationQueue queue = KeeperReadouts.QueueOf(building);
@@ -139,8 +161,13 @@ public static class KeeperActions
                     () => view.SendPickedTo(target));
             }
 
+            if (!site)
+            {
+                Add(actions, "Hammer", "Another", $"Build another {building.Definition.DisplayName}", change, () => view.BuildAnother(building));
+            }
+
             Add(actions, "Wheel", "Move", "Lift it and set it down somewhere else", change, view.MoveBuilding);
-            Add(actions, "Axe", "Take down", "Take it down (asked first): everything it cost comes back", change, view.TakeDownBuilding);
+            Add(actions, "Return", "Take down", "Take it down (asked first): everything it cost comes back", change, view.TakeDownBuilding);
             return actions;
         }
 

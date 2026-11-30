@@ -601,6 +601,79 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
 
     /// <summary>Flies the view to <paramref name="who"/> and keeps them in the middle until the view is moved (a person's card); they
     /// are picked too, so an order can be given them.</summary>
+    /// <summary>The resident who works at <paramref name="building"/> (their job's workplace, HavenHomes), at home now; null for none.</summary>
+    public static ResidentNpc WorkerAt(BuildingObject building)
+    {
+        if (building == null || string.IsNullOrEmpty(building.Id))
+        {
+            return null;
+        }
+
+        foreach (ResidentRecord record in GameSession.Home.Residents)
+        {
+            if (record != null && record.Resident != null && !record.IsAway && record.Job != null && record.Workplace == building.Id)
+            {
+                ResidentLife life = ResidentLife.Of(record.Resident);
+                return life != null ? life.GetComponent<ResidentNpc>() : null;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Who could take the work at <paramref name="building"/> (a job open to them whose workplace it is), the best at it first:
+    /// their level in the job's skill.</summary>
+    public static System.Collections.Generic.List<(ResidentRecord record, JobDefinition job)> WorkersFor(BuildingObject building)
+    {
+        var could = new System.Collections.Generic.List<(ResidentRecord record, JobDefinition job)>();
+        if (building == null || building.Definition == null || HavenVisit.IsVisiting)
+        {
+            return could;
+        }
+
+        foreach (ResidentRecord record in GameSession.Home.Residents)
+        {
+            if (record == null || record.Resident == null || record.IsAway)
+            {
+                continue;
+            }
+
+            foreach (JobDefinition job in GameSession.Home.JobsOpenTo(record.Resident))
+            {
+                if (job != null && job.Workplace == building.Definition && record.Job != job)
+                {
+                    could.Add((record, job));
+                    break;
+                }
+            }
+        }
+
+        could.Sort((a, b) => SkillAt(b).CompareTo(SkillAt(a)));
+        return could;
+    }
+
+    private static int SkillAt((ResidentRecord record, JobDefinition job) one) =>
+        one.job.Skill != null ? ResidentTalents.LevelOf(one.record, one.job.Skill) : 0;
+
+    /// <summary>Gives <paramref name="who"/> the work at <paramref name="building"/> (the card's Assign), as an order from the view does.</summary>
+    public void AssignWorker(BuildingObject building, ResidentDefinition who, JobDefinition job)
+    {
+        if (player == null || who == null || job == null || building == null)
+        {
+            return;
+        }
+
+        ResidentNpc.GiveJob(who, job, player.gameObject);
+        ResidentLife life = ResidentLife.Of(who);
+        if (life != null)
+        {
+            life.Refresh();
+        }
+
+        Raise(Settings.OrderedEvent);
+        GameMessages.Post($"{who.DisplayName} is the {job.DisplayName} now, at the {building.Definition.DisplayName}.", MessageKind.Info);
+    }
+
     public void FollowPerson(Transform who)
     {
         if (!open || rig == null || who == null)
@@ -1190,6 +1263,20 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
     // ----- Buildings: moved or taken down from above (BuildPlacer) -----
 
     /// <summary>Moves the picked building; with none picked, the next building clicked.</summary>
+    /// <summary>Starts placing another of <paramref name="building"/>'s kind (the card's Build another; ONI's and RimWorld's copy), held to
+    /// what the build menu offers (BuildPlacer.Place).</summary>
+    public void BuildAnother(BuildingObject building)
+    {
+        if (!open || player == null || building == null || building.Definition == null || !player.TryGetComponent(out BuildPlacer placer))
+        {
+            return;
+        }
+
+        StopPlacing();
+        Deselect();
+        placer.Place(building.Definition);
+    }
+
     public void MoveBuilding()
     {
         if (!open || player == null || !player.TryGetComponent(out BuildPlacer placer))

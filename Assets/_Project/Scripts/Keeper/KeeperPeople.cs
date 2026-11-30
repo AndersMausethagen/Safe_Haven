@@ -176,10 +176,10 @@ public sealed class KeeperPeople
         card.Work.fontSizeMax = 13f;
         card.Work.gameObject.SetActive(tall);
         // How far they are toward their next rank at their work (the UI review of 2026-11-30: a work bar, amber on dark).
-        card.Bar = CodeUI.At("Rank Bar", card.Rect, textX, cardHeight - 8f, textWidth, 4f);
+        card.Bar = CodeUI.At("Rank Bar", card.Rect, textX, cardHeight - 9f, textWidth, 5f);
         card.Bar.gameObject.AddComponent<Image>().color = BarBack;
         card.Bar.GetComponent<Image>().raycastTarget = false;
-        card.BarFill = CodeUI.At("Fill", card.Bar, 0f, 0f, textWidth, 4f);
+        card.BarFill = CodeUI.At("Fill", card.Bar, 0f, 0f, textWidth, 5f);
         card.BarFill.gameObject.AddComponent<Image>().color = BarAmber;
         card.BarFill.GetComponent<Image>().raycastTarget = false;
         card.Bar.gameObject.SetActive(tall);

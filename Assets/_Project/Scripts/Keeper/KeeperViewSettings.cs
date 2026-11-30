@@ -24,7 +24,8 @@ public sealed class KeeperViewSettings : GameSettings<KeeperViewSettings>
     [SerializeField, Min(0.05f)] private float lookFadeSeconds = 0.6f;
     [Tooltip("How solid the view's panels are (1 = solid walnut). Below 1 the Haven shows through them, so they take less of the eye " +
              "(the user, 2026-11-30: the solid brown took too much attention).")]
-    [SerializeField, Range(0.3f, 1f)] private float panelAlpha = 0.72f;
+    // 0.82: 0.72 went olive over bright grass and its muted words lost their contrast (the review of 2026-11-30).
+    [SerializeField, Range(0.3f, 1f)] private float panelAlpha = 0.82f;
 
     public UnityEngine.Rendering.VolumeProfile Look => look;
     public float LookFadeSeconds => lookFadeSeconds;

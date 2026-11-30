@@ -1116,7 +1116,7 @@ public sealed class KeeperHud : MonoBehaviour
                 },
                 new KeeperCommandBar.Command
                 {
-                    Icon = "Axe", Caption = "Take down",
+                    Icon = "Return", Caption = "Take down",
                     Title = () => View()?.PickedBuilding?.Definition != null ? $"Take down the {View().PickedBuilding.Definition.DisplayName}" : "Take a building down",
                     Why = KeeperView.WhyNoBuildingChange,
                     Words = () => "Take the picked building down (you are asked first): everything it cost comes back. With none picked, click the one.",

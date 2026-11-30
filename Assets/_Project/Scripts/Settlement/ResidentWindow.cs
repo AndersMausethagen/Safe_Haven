@@ -1373,7 +1373,11 @@ public sealed class ResidentWindow : MonoBehaviour
     /// <summary>A resident's portrait: from in front and a little to the side, at face height.</summary>
     public static (Vector3 eye, Vector3 look) Shot(Transform body)
     {
-        Vector3 look = body.position + Vector3.up * 1.45f;
+        // At their head where there is one (sitting to eat, the fixed 1.45 m framed the top of the head at the picture's foot: the
+        // review of 2026-11-30); else at a standing face's height.
+        Animator animator = body.GetComponentInChildren<Animator>();
+        Transform head = animator != null && animator.isHuman ? animator.GetBoneTransform(HumanBodyBones.Head) : null;
+        Vector3 look = head != null ? head.position + Vector3.up * 0.04f : body.position + Vector3.up * 1.45f;
         return (look + body.forward * 2.2f + body.right * 0.7f + Vector3.up * 0.1f, look);
     }
 

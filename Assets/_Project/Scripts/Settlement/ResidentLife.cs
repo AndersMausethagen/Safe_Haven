@@ -504,8 +504,8 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
             next = ResidentRoutine.InTheCold(ResidentRoutine.Decide(hour, hours, hasWorkplace, danger), hour, PlayerWarmth.ColdNow());
         }
 
-        // An outing only from an idle bench (it used to take them off work waiting at it).
-        bool freeToGo = scaffold == null && ring == null && !BenchHasWork()
+        // An outing only from an idle bench (it used to take them off work waiting at it), and not while a plot dries untended.
+        bool freeToGo = scaffold == null && ring == null && !BenchHasWork() && UntendedDryPlot(FarmSettings.Current) == null
                         && (next == ResidentActivity.Work || (next == ResidentActivity.Fire && !hasWorkplace && hour >= settings.ResidentHours.WorkFrom));
         if (freeToGo && GoingOut(hour, out Vector3 outTo, out Quaternion outFacing))
         {
@@ -1533,7 +1533,10 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
 
         ResidentRecord record = npc.Record;
         StationQueue queue = record != null ? WorkerProduction.QueueOf(GameSession.Here, record) : null;
-        if (queue == null || HavenVisit.IsVisiting)
+        // Water carried for a plot needs no bench of their own (a helper with no workplace: the review of 2026-11-30 found them stuck
+        // at the water's edge, the trip ended there).
+        bool water = trip == Trip.ToWater || (trip == Trip.ToStation && carryingWater);
+        if ((queue == null && !water) || HavenVisit.IsVisiting)
         {
             EndTrip();
             return;
@@ -1996,7 +1999,13 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
             return fellingRing;
         }
 
-        RingOrder mark = midTree ? null : MarkWaiting(rings, kind);
+        // A mark they already set off for stays theirs on the way (no turning to another every think).
+        if (!midTree && fellingRing != null && fellingRing.IsMark && fellingRing.Kind == kind && Contains(rings, fellingRing))
+        {
+            return fellingRing;
+        }
+
+        RingOrder mark = midTree ? null : MarkWaiting(rings, kind, this);
         if (mark != null)
         {
             return mark;
@@ -2016,7 +2025,13 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
             }
         }
 
-        if (!anyRing || (WorkRules.BenchBeforeRing(BenchPriority(), top) && BenchHasWork()))
+        // Nothing of their own trade drawn: a hand with the other one (a woodcutter beside a mason's marks) when free (HelpAtRings).
+        if (!anyRing)
+        {
+            return HelpAtRings();
+        }
+
+        if (WorkRules.BenchBeforeRing(BenchPriority(), top) && BenchHasWork())
         {
             return null;
         }
@@ -2042,8 +2057,14 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
     private RingOrder HelpAtRings()
     {
         IReadOnlyList<RingOrder> rings = GameSession.Here.Rings;
+        if (rings.Count == 0)
+        {
+            return null;
+        }
+
         // A tree or rock under way, or its logs or stone on the way to the chests, is finished first.
-        if (fellingRing != null && Contains(rings, fellingRing) && (logsToChest || ringAt.IsSet))
+        bool onIt = fellingRing != null && Contains(rings, fellingRing);
+        if (onIt && (logsToChest || ringAt.IsSet))
         {
             return fellingRing;
         }
@@ -2053,34 +2074,82 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
             return null;
         }
 
+        // A mark they set off for stays theirs on the way: counted afresh it would look taken (by them), and they'd turn back every think
+        // (the review of 2026-11-30).
+        if (onIt && fellingRing.IsMark)
+        {
+            return fellingRing;
+        }
+
         for (int k = 0; k < 2; k++)
         {
             RingKind kind = k == 0 ? RingKind.Fell : RingKind.Quarry;
+            if (!AnyOfKind(rings, kind))
+            {
+                continue;
+            }
+
             CountFreeHolders(kind, out int freeForMarks, out int freeForRings);
             int waiting = 0;
             RingOrder first = null;
             foreach (RingOrder ring in rings)
             {
-                if (ring.IsMark && ring.Kind == kind && !IsSomeonesOrder(ring) && !BeingWorked(ring) && RingWork.NextTarget(ring, out _))
+                if (ring.IsMark && ring.Kind == kind && !IsSomeonesOrder(ring) && !BeingWorked(ring, this) && RingWork.NextTarget(ring, out _))
                 {
                     waiting++;
                     first = first ?? ring;
+                    // Enough known: more wait than the trade's free hands.
+                    if (WorkRules.HelperTakesMark(waiting, freeForMarks))
+                    {
+                        return first;
+                    }
                 }
             }
 
-            if (first != null && WorkRules.HelperTakesMark(waiting, freeForMarks))
+            // A ring only while nobody of the trade is free; handed back once one is (GoToNextTree, HandsRingBack).
+            if (WorkRules.HelperWorksRing(freeForRings))
             {
-                return first;
-            }
+                if (onIt && fellingRing.Kind == kind)
+                {
+                    return fellingRing;
+                }
 
-            RingOrder best = WorkRules.HelperWorksRing(freeForRings) ? BestRing(rings, kind) : null;
-            if (best != null)
-            {
-                return best;
+                RingOrder best = BestRing(rings, kind);
+                if (best != null)
+                {
+                    return best;
+                }
             }
         }
 
         return null;
+    }
+
+    private static bool AnyOfKind(IReadOnlyList<RingOrder> rings, RingKind kind)
+    {
+        foreach (RingOrder ring in rings)
+        {
+            if (ring.Kind == kind)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // Someone of another trade on a ring whose woodcutter or mason is free again: the ring goes back to them (a covered job is its
+    // holder's: the review of 2026-11-30).
+    private bool HandsRingBack()
+    {
+        if (fellingRing == null || fellingRing.IsMark || fellingRing == ordered || npc == null
+            || RingWork.KindFor(npc.Record, WorkerSettings.Current, out RingKind own) && own == fellingRing.Kind)
+        {
+            return false;
+        }
+
+        CountFreeHolders(fellingRing.Kind, out _, out int freeForRings);
+        return !WorkRules.HelperWorksRing(freeForRings);
     }
 
     // The trade's holders (woodcutters or masons) who could take its work now: for a mark (taken before their bench), any at work not
@@ -2092,9 +2161,17 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
         WorkerSettings settings = WorkerSettings.Current;
         foreach (ResidentLife life in Living)
         {
+            if (life == null)
+            {
+                continue;
+            }
+
+            // At work (or by the fire in working hours for want of a workplace), not at a scaffold or a tree: a holder at a meal, an
+            // outing or asleep isn't free hands now (the review of 2026-11-30).
+            bool atWork = life.activity == ResidentActivity.Work
+                          || (life.activity == ResidentActivity.Fire && life.inWorkHours && life.npc != null && life.npc.Workplace == null);
             if (life == null || life == this || !life.isActiveAndEnabled || life.npc == null || life.npc.Record == null
-                || !RingWork.Works(life.npc.Record, kind, settings) || life.activity == ResidentActivity.Sleep
-                || life.activity == ResidentActivity.Shelter || life.building != null || life.fellingRing != null)
+                || !RingWork.Works(life.npc.Record, kind, settings) || !atWork || life.building != null || life.fellingRing != null)
             {
                 continue;
             }
@@ -2107,11 +2184,12 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
         }
     }
 
-    private static bool BeingWorked(RingOrder ring)
+    // Someone other than <paramref name="except"/> set off for it or is at it.
+    private static bool BeingWorked(RingOrder ring, ResidentLife except)
     {
         foreach (ResidentLife life in Living)
         {
-            if (life != null && life.fellingRing == ring)
+            if (life != null && life != except && life.fellingRing == ring)
             {
                 return true;
             }
@@ -2170,8 +2248,10 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
                     continue;
                 }
 
+                // A Farmer covers it only at their work (not at a scaffold, a tree, a meal or an outing: the review of 2026-11-30).
                 if (life.waterPlot == plot || (Fields.Farms(life.npc.Record) && !life.npc.Record.WorkPaused && life.npc.Workplace != null
-                    && life.activity != ResidentActivity.Sleep && (life.npc.Workplace.transform.position - plot.transform.position).sqrMagnitude <= reach))
+                    && life.activity == ResidentActivity.Work && life.building == null && life.fellingRing == null
+                    && (life.npc.Workplace.transform.position - plot.transform.position).sqrMagnitude <= reach))
                 {
                     covered = true;
                     break;
@@ -2484,11 +2564,12 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
 
     // The first tree or rock marked by the Keeper (RingOrder.IsMark) of their kind with nobody at it: before their bench and their
     // rings, as it was picked by hand (the user, 2026-11-30).
-    private static RingOrder MarkWaiting(IReadOnlyList<RingOrder> rings, RingKind kind)
+    // Not one another has set off for (a helper, another woodcutter: two walking to one tree, the review of 2026-11-30).
+    private static RingOrder MarkWaiting(IReadOnlyList<RingOrder> rings, RingKind kind, ResidentLife asking)
     {
         foreach (RingOrder ring in rings)
         {
-            if (ring.IsMark && ring.Kind == kind && !IsSomeonesOrder(ring) && RingWork.NextTarget(ring, out _))
+            if (ring.IsMark && ring.Kind == kind && !IsSomeonesOrder(ring) && !BeingWorked(ring, asking) && RingWork.NextTarget(ring, out _))
             {
                 return ring;
             }
@@ -2796,8 +2877,9 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
         bool orderOver = treeOrderDone && fellingRing != ordered;
         orderTreeTaken = false;
         bool own = fellingRing != null && fellingRing != ordered && !fellingRing.IsMark;
+        // Off the ring for their bench, a mark of their own trade, or (another trade's helper) its woodcutter or mason free again.
         bool bench = !orderOver && own && (BenchHasWork() || (RingWork.KindFor(npc.Record, WorkerSettings.Current, out RingKind kind)
-            && MarkWaiting(GameSession.Here.Rings, kind) != null));
+            && MarkWaiting(GameSession.Here.Rings, kind, this) != null) || HandsRingBack());
         if (fellingRing == null || bench || orderOver || !RingWork.NextTarget(fellingRing, out next))
         {
             // Done when nothing to work stands in it (another worker may still be at its last one) and, a quarry, nothing grows back.

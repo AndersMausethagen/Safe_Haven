@@ -11,13 +11,15 @@ using UnityEngine.UI;
 /// </summary>
 public sealed class KeeperSelectionCard
 {
-    private const int MostButtons = 6;
+    // Room for a workplace's whole set (Repair, Open, Worker, Upgrade, Priority, Send, Another, Move, Take down).
+    private const int MostButtons = 9;
     private const float ButtonWidth = 66f;
     private const float ButtonHeight = 74f;
     private const float Gap = 6f;
     private const float Pad = 12f;
     private const float HeadHeight = 62f;
     private const float MostWidth = 720f;
+    private string shownTitle;
 
     private sealed class Button
     {
@@ -114,9 +116,18 @@ public sealed class KeeperSelectionCard
         name.text = title;
         fact.text = line;
         // As wide as its buttons, or wider for a long line (a repair's materials), so the words stay on the card.
-        float buttonsWidth = Pad * 2f + MostButtons * ButtonWidth + (MostButtons - 1) * Gap;
+        // As wide as the buttons it shows (at least four's room for the name and fact).
+        int shownButtons = Mathf.Clamp(actions.Count, 4, MostButtons);
+        float buttonsWidth = Pad * 2f + shownButtons * ButtonWidth + (shownButtons - 1) * Gap;
         float words = Mathf.Max(name.GetPreferredValues(title).x, fact.GetPreferredValues(line).x);
         float width = Mathf.Clamp(Pad * 2f + 62f + Mathf.Ceil(words) + 12f, buttonsWidth, MostWidth);
+        // The same thing shown again only grows the card (its counts changing every read made it twitch: the review of 2026-11-30).
+        if (title == shownTitle)
+        {
+            width = Mathf.Max(width, root.sizeDelta.x);
+        }
+
+        shownTitle = title;
         if (!Mathf.Approximately(width, root.sizeDelta.x))
         {
             root.sizeDelta = new Vector2(width, root.sizeDelta.y);
@@ -124,12 +135,17 @@ public sealed class KeeperSelectionCard
             fact.rectTransform.sizeDelta = new Vector2(width - Pad * 2f - 62f, fact.rectTransform.sizeDelta.y);
         }
 
+        // The buttons centred under a wider card, not left with a gap at the end.
+        int count = Mathf.Min(actions.Count, buttons.Count);
+        float row = count * ButtonWidth + Mathf.Max(0, count - 1) * Gap;
+        float startX = Mathf.Max(Pad, (width - row) * 0.5f);
         for (int i = 0; i < buttons.Count; i++)
         {
             Button button = buttons[i];
             KeeperAction action = i < actions.Count ? actions[i] : null;
             button.Action = action;
             button.Rect.gameObject.SetActive(action != null);
+            button.Rect.anchoredPosition = new Vector2(startX + i * (ButtonWidth + Gap), button.Rect.anchoredPosition.y);
             if (action == null)
             {
                 continue;

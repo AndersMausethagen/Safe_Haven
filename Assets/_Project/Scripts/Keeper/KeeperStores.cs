@@ -87,7 +87,8 @@ public sealed class KeeperStores
         // The people and their beds, last on the strip (the picture's "12 / 20").
         people = CodeUI.At("People", root, 0f, 0f, 90f, Height);
         people.gameObject.AddComponent<Image>().color = Color.clear;
-        HearthKit.Icon(people, "Lead", 6f, (Height - IconSize) * 0.5f, IconSize);
+        // People and their beds: the bed (the lasso of "Lead" read as a magnifier, the review of 2026-11-30).
+        HearthKit.Icon(people, "Bed", 6f, (Height - IconSize) * 0.5f, IconSize);
         peopleLabel = CodeUI.Label("Count", people, IconSize + 12f, 0f, 70f, Height, 17f, style.AccentBright, TextAlignmentOptions.MidlineLeft);
         peopleLabel.fontStyle = FontStyles.Bold;
         peopleLabel.overflowMode = TextOverflowModes.Overflow;

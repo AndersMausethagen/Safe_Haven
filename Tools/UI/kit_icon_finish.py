@@ -36,12 +36,22 @@ def names():
         return json.load(f)['names']
 
 
+def is_finished(path):
+    """A finished icon has grey in it (its bevel and shadow); a flat glyph from hearthline_kit_art.py is white only."""
+    rgba = np.array(Image.open(path).convert('RGBA'))
+    shown = rgba[..., 3] > 32
+    return bool(shown.any() and rgba[..., 0][shown].min() < 200)
+
+
 def keep_flat(all_names):
+    """The flat glyphs kept; one redrawn by hearthline_kit_art.py since (white again) replaces the kept one, so a finish never uses
+    stale art (the review of 2026-11-30)."""
     os.makedirs(FLAT, exist_ok=True)
     for name in all_names:
         flat = os.path.join(FLAT, name + '.png')
-        if not os.path.exists(flat):
-            shutil.copyfile(os.path.join(KIT, name + '.png'), flat)
+        current = os.path.join(KIT, name + '.png')
+        if not os.path.exists(flat) or not is_finished(current):
+            shutil.copyfile(current, flat)
 
 
 def finish(flat):
@@ -69,7 +79,8 @@ def finish(flat):
     ys = np.linspace(0.0, 1.0, size, dtype=np.float32)[:, None]
     ramp = 1.0 - 0.24 * ys
 
-    value = np.clip(ramp + bevel * 0.55, 0.42, 1.0)
+    # Kept light: tinted, a dark glyph only muddied (the review of 2026-11-30).
+    value = np.clip(ramp + bevel * 0.55, 0.6, 1.0)
     # A fine bright lip along the lit edges.
     lip = np.clip(bevel, 0.0, 1.0) * 0.25
     value = np.clip(value + lip, 0.0, 1.0)

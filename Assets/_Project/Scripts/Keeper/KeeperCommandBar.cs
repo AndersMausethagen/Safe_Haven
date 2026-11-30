@@ -16,8 +16,8 @@ public sealed class KeeperCommandBar
     // A command centre (the user, 2026-11-30, with a picture: category tabs above, the chosen category's tools below, "much more flexible
     // than one long toolbar"): the tabs along the top, one group's square buttons under them, so eighteen orders no longer crowd one row.
     // Slim (the user, 2026-11-30: "The bottom menu does take up way too much space"): the world is the main thing.
-    private const float ButtonWidth = 52f;
-    private const float ButtonHeight = 52f;
+    private const float ButtonWidth = 56f;
+    private const float ButtonHeight = 56f;
     private const float Gap = 6f;
     private const float Pad = 8f;
     private const float TabWidth = 100f;
@@ -265,12 +265,12 @@ public sealed class KeeperCommandBar
         };
 
         slot.Icon = HearthKit.Icon(slot.Rect, command.Icon, (ButtonWidth - IconSize) * 0.5f, 5f, IconSize);
-        slot.Caption = CodeUI.Label("Caption", slot.Rect, 2f, ButtonHeight - 17f, ButtonWidth - 4f, 13f, 11f, style.Text, TextAlignmentOptions.Center);
+        slot.Caption = CodeUI.Label("Caption", slot.Rect, 1f, ButtonHeight - 18f, ButtonWidth - 2f, 14f, 12f, style.Text, TextAlignmentOptions.Center);
         slot.Caption.overflowMode = TextOverflowModes.Overflow;
-        // Sized down to fit the narrow button ("Take down").
+        // Sized down to fit the narrow button ("Take down"), never below a readable size (the review of 2026-11-30).
         slot.Caption.enableAutoSizing = true;
-        slot.Caption.fontSizeMin = 8f;
-        slot.Caption.fontSizeMax = 11f;
+        slot.Caption.fontSizeMin = 10.5f;
+        slot.Caption.fontSizeMax = 12f;
         slot.Caption.text = command.Caption;
 
         // Its key in the top left corner, small (none on a pad: the d-pad walks the bar).

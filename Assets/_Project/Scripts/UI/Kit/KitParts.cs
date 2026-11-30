@@ -307,23 +307,31 @@ public sealed class KitChips
             Image fill = HearthKit.Sliced(rect.gameObject.AddComponent<Image>(), style.Card, 1.1f);
             fill.raycastTarget = false;
             Image rim = HearthKit.Rim(rect, 1f, 1.1f);
-            TMP_Text label = CodeUI.Label("Label", rect, 0f, 0f, 100f, 36f, 17f, style.Text, TextAlignmentOptions.Center);
+            TMP_Text label = CodeUI.Label("Label", rect, 0f, 0f, 100f, 36f, 16f, style.Text, TextAlignmentOptions.Center);
             pool.Add((rect.gameObject, rect, fill, rim, label));
         }
 
         float x = 0f;
+        float room = row.sizeDelta.x;
         for (int i = 0; i < pool.Count; i++)
         {
             bool used = i < shown.Count;
+            if (used)
+            {
+                pool[i].label.text = shown[i].text;
+                pool[i].label.ForceMeshUpdate();
+            }
+
+            float width = used ? pool[i].label.preferredWidth + 28f : 0f;
+            // The row's own width is all it has: a chip that would run off the card is left out (the most telling come first), never
+            // cut (the user, 2026-11-30: a chip ran past the card's edge).
+            used &= x + width <= room;
             pool[i].root.SetActive(used);
             if (!used)
             {
                 continue;
             }
 
-            pool[i].label.text = shown[i].text;
-            pool[i].label.ForceMeshUpdate();
-            float width = pool[i].label.preferredWidth + 36f;
             pool[i].rect.sizeDelta = new Vector2(width, 36f);
             pool[i].rect.anchoredPosition = new Vector2(x, 0f);
             pool[i].label.rectTransform.sizeDelta = new Vector2(width, 36f);
@@ -387,6 +395,12 @@ public sealed class KitButton
                 icon = CodeUI.At("Icon", rect, 18f, (height - 34f) * 0.5f, 34f, 34f).gameObject.AddComponent<Image>();
                 label = CodeUI.Label("Label", rect, 68f, 8f, width - 90f, 28f, 20f, style.Text);
                 detail = CodeUI.Label("Detail", rect, 68f, 36f, width - 90f, 24f, 16f, style.Muted);
+                detail.overflowMode = TextOverflowModes.Overflow;
+                // A detail too long for its line waits for the hover (the user, 2026-11-30: "a lot of buttons with a bunch of text";
+                // they were cut off mid-word).
+                var hover = root.AddComponent<UIHover>();
+                hover.Entered = ShowDetailTip;
+                hover.Exited = HideDetailTip;
                 // On the name's line, so the detail under it keeps the card's whole width.
                 status = CodeUI.Label("Status", rect, width - 190f, 8f, 172f, 28f, 16f, style.Accent, TextAlignmentOptions.MidlineRight);
                 break;
@@ -407,6 +421,46 @@ public sealed class KitButton
     /// <summary>Shows or hides the button (a choice that is only sometimes there).</summary>
     public void SetActive(bool shown) => root.SetActive(shown);
 
+    // The detail that didn't fit its line, shown above the button on hover in a small card of its own (drawn over its neighbours).
+    private string hiddenDetail;
+    private RectTransform detailTip;
+    private TMP_Text detailTipWords;
+
+    private void ShowDetailTip()
+    {
+        if (string.IsNullOrEmpty(hiddenDetail))
+        {
+            return;
+        }
+
+        UIStyle style = UIStyle.Current;
+        if (detailTip == null)
+        {
+            detailTip = HearthKit.Card(root.transform, "Detail Tip", 0f, 0f, width, 40f, 0.6f, style.Panel);
+            var over = detailTip.gameObject.AddComponent<Canvas>();
+            over.overrideSorting = true;
+            over.sortingOrder = 500;
+            detailTipWords = CodeUI.Paragraph("Words", detailTip, 12f, 8f, width - 24f, 24f, 15f, style.Text);
+            detailTipWords.raycastTarget = false;
+        }
+
+        detailTipWords.text = hiddenDetail;
+        float tall = Mathf.Ceil(detailTipWords.GetPreferredValues(hiddenDetail, width - 24f, 0f).y) + 16f;
+        detailTipWords.rectTransform.sizeDelta = new Vector2(width - 24f, tall - 16f);
+        detailTip.sizeDelta = new Vector2(width, tall);
+        // Just above the button.
+        detailTip.anchoredPosition = new Vector2(0f, tall + 4f);
+        detailTip.gameObject.SetActive(true);
+    }
+
+    private void HideDetailTip()
+    {
+        if (detailTip != null)
+        {
+            detailTip.gameObject.SetActive(false);
+        }
+    }
+
     /// <summary>Shows this action (none hides the button); <paramref name="name"/> in place of its label when given.</summary>
     public void Bind(MenuAction shown, string name = null)
     {
@@ -423,7 +477,17 @@ public sealed class KitButton
         label.color = shown.Enabled ? style.Text : style.Muted;
         if (detail != null)
         {
-            detail.text = HearthKit.ToneNumbers(GameInput.WithRebinds(shown.Detail ?? ""));
+            string words = HearthKit.ToneNumbers(GameInput.WithRebinds(shown.Detail ?? ""));
+            float lineRoom = width - 90f;
+            bool fits = detail.GetPreferredValues(words).x <= lineRoom;
+            hiddenDetail = fits || words.Length == 0 ? null : words;
+            detail.text = fits ? words : "";
+            // With no line of detail under it, the name sits in the middle of the row.
+            label.rectTransform.anchoredPosition = new Vector2(label.rectTransform.anchoredPosition.x, fits && words.Length > 0 ? -8f : -(Rect.sizeDelta.y - 28f) * 0.5f);
+            if (hiddenDetail == null)
+            {
+                HideDetailTip();
+            }
         }
 
         if (status != null)
