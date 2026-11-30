@@ -84,6 +84,8 @@ public static class ContentAudit
         "BuildingModuleDefinition.cost",
         // What doing a thing at a Haven place takes from the bag (PlaceFind: planks laid across the fen).
         "HavenPlaceVerbs.finds[].costItem",
+        // Bracing the Haven's walls with Hardwood (WallBracing; Docs/WoodEconomy_2026-11-30.md).
+        "WardBreachSettings.bracingCost[].item",
     };
 
     private static readonly string[] ItemNeither =
@@ -135,6 +137,8 @@ public static class ContentAudit
         "HomeLifeSettings.features[].near[]",
         // Once it stands the Haven's people eat from the chests (ResidentMeals): needs it standing, teaches nothing.
         "HomeLifeSettings.mealsFrom",
+        // The wall pieces Hardwood bracing strengthens (WallBracing): neither needs nor teaches them.
+        "WardBreachSettings.bracedWalls[]",
     };
 
     private static readonly string[] MonsterAsks = { "QuestDefinition.objectives", "JournalSettings.", "RaidDefinition.knownEnemies" };

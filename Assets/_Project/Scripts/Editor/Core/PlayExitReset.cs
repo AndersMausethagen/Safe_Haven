@@ -18,6 +18,9 @@ internal static class PlayExitReset
             {
                 Reset(typeof(SaveGameService));
                 Reset(typeof(SceneTransition));
+                // A cheat switched on in Play (the F1 menu, an agent's probe: No requirements) held on into the edit-mode tests run next
+                // (BaseProgressionTests, CampaignBudgetTests failed, 2026-11-30).
+                Reset(typeof(Cheats));
             }
         };
     }
