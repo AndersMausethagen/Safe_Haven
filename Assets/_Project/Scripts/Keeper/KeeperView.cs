@@ -34,6 +34,9 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
     {
         Current = null;
         remembered = false;
+        lastFocus = Vector3.zero;
+        lastZoom = 0f;
+        lastYaw = 0f;
     }
 
     // Where the view was when it last closed (the session through): it opens there again.
@@ -2581,7 +2584,7 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
 
         // A corruption night foretold: the way it will come, from its side to the portal (the user's pick of 2026-12-01).
         // One's own night only (a guest's foretold night isn't the host's Haven's).
-        if (CorruptionNights.IsForetold && HomePortal.Current != null && !HavenVisit.IsVisiting)
+        if (CorruptionNights.IsForetold && Place.InOwnHaven)
         {
             Vector3 portal = HomePortal.Current.transform.position;
             Vector3 from = portal + CorruptionNights.DirectionOf(CorruptionNights.ForetoldBearing) * CorruptionSettings.Current.Distance.x;

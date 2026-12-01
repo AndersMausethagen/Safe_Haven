@@ -57,6 +57,9 @@ public sealed class SaveCoverageTests
         ["Progress.loadouts"] = "LoadoutTests.SavedKits_SurviveASave",
         // Stacks of real items the probe can't invent.
         ["Progress.LostOnes.records[0].Carried"] = "LostOneTests.TheRoster_SurvivesASave (what it carries, wear and all)",
+        // Real items the night took, kept only for known items; and "id|x|z|day" pins the probe's strings aren't.
+        ["Settlement.takenByNight"] = "HavenTidingsTests.TheNight_TakesOnlyCommonGoods_BoundedAndKeptForTheRaid",
+        ["Settlement.tidingPins"] = "HavenTidingsTests.TheirStateIsSaved",
     };
 
     private readonly List<(string root, string path, Func<object, object>[] chain, Func<object, bool> holds)> probes =
