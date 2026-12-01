@@ -62,6 +62,12 @@ if ($config.logs) {
     Write-Output '[Publish] The build sends reports to #playtest-logs.'
 }
 
+# The game's own version, and where to ask for the newest (BuildUpdate: the main menu says when a newer one is out, the user 2026-12-01:
+# a friend started an old build from the itch app and nothing told him). Three lines: version, butler target, download page.
+$streamingAssets = Join-Path $build 'Safe Haven_Data/StreamingAssets'
+New-Item -ItemType Directory -Force $streamingAssets | Out-Null
+Set-Content -Path (Join-Path $streamingAssets 'build-version.txt') -Value "$version`n$($config.itch)`n$($config.itch_page)" -NoNewline -Encoding ASCII
+
 Write-Output "[Publish] butler push $build -> $($config.itch):windows ($version)"
 & $butler push $build "$($config.itch):windows" --userversion $version --ignore 'Safe Haven_BackUpThisFolder_ButDontShipItWithYourGame'
 if ($LASTEXITCODE -ne 0) { throw "butler push failed ($LASTEXITCODE)." }

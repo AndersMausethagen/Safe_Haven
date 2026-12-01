@@ -95,6 +95,8 @@ public sealed class MainMenuView : MonoBehaviour
         RefreshSave();
         // The early alpha notice, once each time the game starts (the user, 2026-11-28).
         AlphaDisclaimer.ShowOnce(discordInvite);
+        // A newer build on itch than this one: said here, with the way to get it (the user, 2026-12-01).
+        UpdateNotice.ShowWhenBehind(this);
         // A friend's invite waiting for a game to bring (Steam started the game to join, or the invite came here).
         if (CoopSession.Current != null)
         {

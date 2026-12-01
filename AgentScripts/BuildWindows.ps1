@@ -32,6 +32,9 @@ if (-not $SkipTests) {
 $unity = (Get-Command unity).Source
 # boot.config: written by every build, LZ4HC or not (a compressed build packs globalgamemanagers into data.unity3d).
 $data = Join-Path $Project 'Build/Windows/Safe Haven_Data/boot.config'
+# The version stamp is PublishBuild's: a build not (yet) published has none, so it never claims an old version and nags to update.
+$stamp = Join-Path $Project 'Build/Windows/Safe Haven_Data/StreamingAssets/build-version.txt'
+if (Test-Path $stamp) { Remove-Item $stamp -Force }
 $start = Get-Date
 # No double quotes in the code: Windows PowerShell 5.1 strips them from a native command's arguments.
 $code = if ($FullTextures) { 'SafeHavenBuild.BuildWindows(true); return 7;' } else { 'SafeHavenBuild.BuildWindows(false); return 7;' }
