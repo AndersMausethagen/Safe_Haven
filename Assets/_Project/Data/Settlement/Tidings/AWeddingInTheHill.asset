@@ -28,6 +28,18 @@ MonoBehaviour:
   needsCrops: 0
   needsPeople: 0
   afterQuest: {fileID: 0}
+  untilQuest: {fileID: 0}
+  startsQuest: {fileID: 0}
+  seasons:
+  - Summer
+  - Autumn
+  follows: {fileID: 0}
+  followsAnswer: -1
+  followsAfterDays: 3
+  place: 5
+  picture: {fileID: 0}
+  spoken:
+  - Fiddles in the hill all night. I dreamt I was dancing.
   effects:
   - kind: 2
     item: {fileID: 0}

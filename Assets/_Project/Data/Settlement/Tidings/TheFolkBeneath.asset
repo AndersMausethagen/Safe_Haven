@@ -28,6 +28,17 @@ MonoBehaviour:
   needsCrops: 0
   needsPeople: 0
   afterQuest: {fileID: 0}
+  untilQuest: {fileID: 0}
+  startsQuest: {fileID: 0}
+  seasons: []
+  follows: {fileID: 0}
+  followsAnswer: -1
+  followsAfterDays: 3
+  place: 5
+  picture: {fileID: 0}
+  spoken:
+  - Don't throw hot water out by the flat stone. Just don't.
+  - There's a wedding under the meadow, if you believe it.
   effects: []
   choices:
   - label: Leave the stone be
@@ -42,6 +53,7 @@ MonoBehaviour:
       days: 1
       mostEach: 20
     result: '{name} tripped over nothing on the path by the stone and twisted an ankle.'
+    startsQuest: {fileID: 0}
   - label: Pour barley on the stone
     detail: A sack's worth, for the wedding
     cost:
@@ -63,3 +75,4 @@ MonoBehaviour:
       days: 1
       mostEach: 20
     result: By morning the barley was gone and the grass round the stone was greener than anywhere else.
+    startsQuest: {fileID: 0}

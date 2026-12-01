@@ -28,6 +28,16 @@ MonoBehaviour:
   needsCrops: 0
   needsPeople: 0
   afterQuest: {fileID: 0}
+  untilQuest: {fileID: 0}
+  startsQuest: {fileID: 0}
+  seasons: []
+  follows: {fileID: 0}
+  followsAnswer: -1
+  followsAfterDays: 3
+  place: 0
+  picture: {fileID: 0}
+  spoken:
+  - That pedlar had news from three valleys and believed half of it.
   effects: []
   choices:
   - label: Send him on
@@ -35,6 +45,7 @@ MonoBehaviour:
     cost: []
     effects: []
     result: He shouldered his pack and went whistling down the road.
+    startsQuest: {fileID: 0}
   - label: Trade two hides
     detail: Honey and healing herbs for them
     cost:
@@ -56,3 +67,4 @@ MonoBehaviour:
       days: 1
       mostEach: 20
     result: 'Honey and herbs for two hides: a fair trade, and he had news of the road besides.'
+    startsQuest: {fileID: 0}

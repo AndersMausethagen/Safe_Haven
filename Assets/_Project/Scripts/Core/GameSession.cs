@@ -268,6 +268,7 @@ public static class GameSession
         WorkerProduction.ForgetGame();
         StoreFlows.ForgetGame();
         HavenLog.ForgetGame();
+        KeeperView.ForgetGame();
         RingWork.ForgetGame();
         HavenHorn.ForgetGame();
         SmallScenes.ForgetGame();

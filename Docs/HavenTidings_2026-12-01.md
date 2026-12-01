@@ -118,6 +118,26 @@ The quests are side quests (silver), started by their tiding.
 Each needs The Keeper's Eye done, plus the quest that teaches its station. The quest audit knows tidings start quests
 (`QuestSceneIndex.StartingTiding`).
 
+## Seasons, follow-ups, pins and talk
+
+These were added on 2026-12-01, from the list of improvements the user approved.
+
+- **Seasons.** A tiding can keep to seasons from the Season Cycle (Summer, Autumn, Late Autumn, Winter, Spring):
+  - the Oskoreia and the frost-giant come in the dark of the year;
+  - the gardvord comes in late autumn and winter;
+  - the huldra's herd comes in summer and spring;
+  - the wedding in the hill comes in summer and autumn.
+- **Follow-ups (once each).** Each follows an earlier tiding and the answer given to it:
+  - The Toll, Again: the troll comes back after you paid him (and can start The Troll's Big Brother).
+  - The Gardvord Helps: after porridge, he weeds and waters the fields.
+  - The Fossegrim's Pupil: after meat, someone learns three tunes.
+  - The Folk Beneath Remember: after barley, twice the grain comes back, with honey.
+  - The Mound Answers: if left unpoured, cold lights and a little blight.
+- **Pins.** Each tiding records where it happened: the portal, its building, the one it struck, a field, the person, or the Haven's
+  edge. On the Keeper's view's map a pin stands there for 8 days, with the tale on hover. The keeper's log line flies there.
+- **Talk.** Each tiding has a few lines the people say in passing over the next two days, once each (ResidentNpc.News).
+- **The alert.** The hover shows each answer and what it costs.
+
 ## As built
 
 - **Data.** `HavenTidingDefinition` assets in `Data/Settlement/Tidings`, listed in `Resources/HavenTidingSettings`, along with the

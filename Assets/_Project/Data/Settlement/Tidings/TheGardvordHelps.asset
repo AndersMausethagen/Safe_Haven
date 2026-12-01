@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fc8a7da30b86b464198fc8ce3b80e846, type: 3}
+  m_Name: TheGardvordHelps
+  m_EditorClassIdentifier: SafeHaven::HavenTidingDefinition
+  id: tiding.gardvordhelps
+  displayName: The Gardvord Helps
+  icon: Pot
+  tone: 0
+  told: Someone weeded and watered the fields in the night. Small footprints in the dew, and the porridge bowl licked clean again.
+  trigger: 0
+  weight: 2
+  hours: 1
+  earliestDay: 0
+  cooldownDays: 12
+  once: 1
+  needsBuilding: {fileID: 0}
+  needsItem: {fileID: 0}
+  needsCrops: 1
+  needsPeople: 0
+  afterQuest: {fileID: 0}
+  untilQuest: {fileID: 0}
+  startsQuest: {fileID: 0}
+  seasons: []
+  follows: {fileID: 11400000, guid: 88c2e861e19a20c43ae67c01c50d5c11, type: 2}
+  followsAnswer: 1
+  followsAfterDays: 4
+  place: 3
+  picture: {fileID: 0}
+  spoken:
+  - Tiny footprints all over the fields. He's paying back the porridge.
+  effects:
+  - kind: 8
+    item: {fileID: 0}
+    amount: 0
+    share: 0
+    steps: 0
+    days: 1
+    mostEach: 20
+  - kind: 4
+    item: {fileID: 0}
+    amount: 0
+    share: 0.05
+    steps: 0
+    days: 1
+    mostEach: 20
+  choices: []

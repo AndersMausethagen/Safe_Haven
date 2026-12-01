@@ -89,6 +89,11 @@ public sealed class KeeperViewSettings : GameSettings<KeeperViewSettings>
     public float TiltFull => Mathf.Max(tiltFrom + 0.05f, tiltFull);
     public float TiltRadius => tiltRadius;
 
+    [Tooltip("The look the lands are painted with on the map (a Decal shader graph material: Site Ring), copied with their picture.")]
+    [SerializeField] private Material landsDecal;
+
+    public Material LandsDecal => landsDecal;
+
     /// <summary>True when the zoom goes on past Max Distance into the map (Strategic Distance beyond it).</summary>
     public bool HasStrategicStep => strategicDistance > MaxDistance + 1f;
 

@@ -19,6 +19,19 @@ public sealed class HavenTidingsTests
 
     private static HavenTidingDefinition Tiding(string id) => HavenTidingSettings.Current.Find(id);
 
+    private System.Func<string> seasonBefore;
+
+    // Autumn unless a test says otherwise: some tidings keep to their seasons, and an edit-mode test has no year running.
+    [SetUp]
+    public void SetUp()
+    {
+        seasonBefore = HavenTidings.SeasonNow;
+        HavenTidings.SeasonNow = () => "Autumn";
+    }
+
+    [TearDown]
+    public void TearDown() => HavenTidings.SeasonNow = seasonBefore;
+
     private static (SettlementState home, ResidentRecord tor) WithTor()
     {
         var tor = AssetDatabase.LoadAssetAtPath<ResidentDefinition>("Assets/_Project/Data/Prologue/Residents/Tor.asset");
@@ -201,6 +214,50 @@ public sealed class HavenTidingsTests
     }
 
     [Test]
+    public void SeasonsAndFollowUps_DecideWhatMayCome()
+    {
+        // The user's picks of 2026-12-01: tidings with a season (the Oskoreia in the dark of the year), and chains.
+        (SettlementState home, _) = WithTor();
+        var stash = new StashStorage();
+        HavenTidingDefinition oskoreia = Tiding("tiding.oskoreia");
+        HavenTidingDefinition gardvord = Tiding("tiding.gardvord");
+        HavenTidingDefinition helps = Tiding("tiding.gardvordhelps");
+        Assume.That(oskoreia != null && oskoreia.Seasons.Contains("Winter") && helps != null && helps.Follows == gardvord && helps.FollowsAnswer == 1);
+        for (int i = 0; i < 20; i++)
+        {
+            home.PassDay();
+        }
+
+        System.Func<string> season = HavenTidings.SeasonNow;
+        try
+        {
+            HavenTidings.SeasonNow = () => "Summer";
+            Assert.IsFalse(HavenTidings.Possible(oskoreia, HavenTidingTrigger.Rolled, true, home, stash, _ => true, false), "not in summer");
+            HavenTidings.SeasonNow = () => "Winter";
+            Assert.IsTrue(HavenTidings.Possible(oskoreia, HavenTidingTrigger.Rolled, true, home, stash, _ => true, false), "in winter");
+            HavenTidings.SeasonNow = () => null;
+            Assert.IsFalse(HavenTidings.Possible(oskoreia, HavenTidingTrigger.Rolled, true, home, stash, _ => true, false), "no season known: not a seasonal one");
+        }
+        finally
+        {
+            HavenTidings.SeasonNow = season;
+        }
+
+        bool Helps() => HavenTidings.Possible(helps, HavenTidingTrigger.Rolled, false, home, stash, _ => true, true);
+        Assert.IsFalse(Helps(), "not before the gardvord came");
+        home.NoteTiding(gardvord.Id, home.DaysPassed, true);
+        home.NoteTidingAnswer(gardvord.Id, 0);
+        for (int i = 0; i < helps.FollowsAfterDays; i++)
+        {
+            home.PassDay();
+        }
+
+        Assert.IsFalse(Helps(), "not when he was shooed off");
+        home.NoteTidingAnswer(gardvord.Id, 1);
+        Assert.IsTrue(Helps(), "after the porridge, some days on");
+    }
+
+    [Test]
     public void ARemedyQuest_KeepsItsTidingAway_OnceDone()
     {
         // The user, 2026-12-01: "some of the haven events could start sidequests as well". The tale's remedy (hot tar for the
@@ -260,6 +317,14 @@ public sealed class HavenTidingsTests
         Assert.AreEqual(2, back.TidingRumours);
         Assert.AreEqual(-0.1f, back.TidingWork, 1e-4f);
         Assert.AreEqual(9, back.TidingWorkUntil);
+        home.NoteTidingAnswer("tiding.gardvord", 1);
+        home.AddTidingPin("tiding.storm", new Vector3(12.5f, 3f, -40.25f), 4);
+        back = SaveMapper.SettlementFrom(JsonUtility.FromJson<SettlementSaveData>(JsonUtility.ToJson(SaveMapper.ToData(home))), Content);
+        Assert.AreEqual(1, back.TidingAnswers["tiding.gardvord"], "the answer given, for its follow-ups");
+        Assert.AreEqual(1, back.TidingPins.Count);
+        Assert.AreEqual("tiding.storm", back.TidingPins[0].id);
+        Assert.AreEqual(-40.25f, back.TidingPins[0].at.z, 1e-3f, "where it happened, for its pin");
+        Assert.AreEqual(4, back.TidingPins[0].day);
         Assert.AreEqual(2, back.TakeTidingRumours(), "handed to a raid once");
         Assert.AreEqual(0, back.TakeTidingRumours());
 
@@ -302,6 +367,12 @@ public sealed class HavenTidingsTests
             {
                 Assert.IsEmpty(tiding.Choices[0].cost, $"{tiding.name}: the first answer is the quiet one, given by itself, so it costs nothing");
             }
+
+            // Said in passing by anyone, days later: no {name} to fill (the pin keeps no person).
+            Assert.IsTrue(tiding.Spoken.All(line => !string.IsNullOrWhiteSpace(line) && !line.Contains("{name}")), $"{tiding.name}: spoken lines name nobody");
+            Assert.IsTrue(tiding.Follows == null || (tiding.Follows != tiding && tiding.Once), $"{tiding.name}: a follow-up follows another, once");
+            Assert.IsTrue(tiding.Seasons.All(season => new[] { "Summer", "Autumn", "Late Autumn", "Winter", "Spring" }.Contains(season)),
+                $"{tiding.name}: its seasons are the year's (Season Cycle)");
         }
     }
 }

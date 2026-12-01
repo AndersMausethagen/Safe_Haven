@@ -28,6 +28,16 @@ MonoBehaviour:
   needsCrops: 0
   needsPeople: 0
   afterQuest: {fileID: 0}
+  untilQuest: {fileID: 0}
+  startsQuest: {fileID: 0}
+  seasons: []
+  follows: {fileID: 0}
+  followsAnswer: -1
+  followsAfterDays: 3
+  place: 0
+  picture: {fileID: 0}
+  spoken:
+  - The portal sang last night, low. Like the old tree used to.
   effects:
   - kind: 5
     item: {fileID: 0}

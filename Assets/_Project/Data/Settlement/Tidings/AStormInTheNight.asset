@@ -28,6 +28,16 @@ MonoBehaviour:
   needsCrops: 0
   needsPeople: 0
   afterQuest: {fileID: 0}
+  untilQuest: {fileID: 0}
+  startsQuest: {fileID: 0}
+  seasons: []
+  follows: {fileID: 0}
+  followsAnswer: -1
+  followsAfterDays: 3
+  place: 2
+  picture: {fileID: 0}
+  spoken:
+  - A branch came through a roof last night. Could have been worse.
   effects:
   - kind: 6
     item: {fileID: 0}

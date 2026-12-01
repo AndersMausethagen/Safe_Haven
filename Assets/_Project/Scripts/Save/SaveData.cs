@@ -173,6 +173,9 @@ public sealed class SettlementSaveData
     public float tidingWork;
     public int tidingWorkUntil = -1;
     public List<AmountSaveData> takenByNight = new List<AmountSaveData>();
+    /// <summary>The answer given to each tiding that asks ("id|answer") and where tidings happened of late ("id|x|z|day").</summary>
+    public List<string> tidingAnswers = new List<string>();
+    public List<string> tidingPins = new List<string>();
     /// <summary>Guard posts set in the Keeper's view (GuardPosts). Missing in older saves: none.</summary>
     public List<PostSaveData> posts = new List<PostSaveData>();
     /// <summary>The wishes already met are marked (HomeWishes). Missing in older saves: not yet, so they are marked quietly.</summary>

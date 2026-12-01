@@ -28,6 +28,19 @@ MonoBehaviour:
   needsCrops: 1
   needsPeople: 0
   afterQuest: {fileID: 0}
+  untilQuest: {fileID: 0}
+  startsQuest: {fileID: 0}
+  seasons:
+  - Autumn
+  - Late Autumn
+  - Spring
+  follows: {fileID: 0}
+  followsAnswer: -1
+  followsAfterDays: 3
+  place: 3
+  picture: {fileID: 0}
+  spoken:
+  - The mist sat on the fields like it was looking for something.
   effects:
   - kind: 9
     item: {fileID: 0}

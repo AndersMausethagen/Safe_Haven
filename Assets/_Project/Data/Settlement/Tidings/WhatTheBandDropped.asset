@@ -28,6 +28,17 @@ MonoBehaviour:
   needsCrops: 0
   needsPeople: 0
   afterQuest: {fileID: 0}
+  untilQuest: {fileID: 0}
+  startsQuest: {fileID: 0}
+  seasons: []
+  follows: {fileID: 0}
+  followsAnswer: -1
+  followsAfterDays: 3
+  place: 5
+  picture: {fileID: 0}
+  spoken:
+  - They ran so fast they dropped half of what they carried.
+  - Good flour, in a bag of theirs. Strange world.
   effects:
   - kind: 0
     item: {fileID: 11400000, guid: 4f80b5d6098abc64b903316903de5b64, type: 2}

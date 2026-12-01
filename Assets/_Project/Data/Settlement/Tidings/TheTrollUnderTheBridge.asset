@@ -30,6 +30,15 @@ MonoBehaviour:
   afterQuest: {fileID: 0}
   untilQuest: {fileID: 0}
   startsQuest: {fileID: 0}
+  seasons: []
+  follows: {fileID: 0}
+  followsAnswer: -1
+  followsAfterDays: 3
+  place: 5
+  picture: {fileID: 0}
+  spoken:
+  - Mind the plank bridge. He's not a small troll.
+  - Big, slow and greedy. Like most tolls.
   effects: []
   choices:
   - label: Send the biggest across

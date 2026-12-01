@@ -129,6 +129,8 @@ public static class GameInput
     public static InputAction KeeperContext => Find("Keeper/Context");
     /// <summary>A controller's box: held at the reticle while a Work tool is on, the view panned to stretch it, let go to lay it (LT).</summary>
     public static InputAction KeeperBox => Find("Keeper/Box");
+    /// <summary>Up to the map, or back down to the usual view (Z, the right stick's click).</summary>
+    public static InputAction KeeperMap => Find("Keeper/Map");
 
     // System
     public static InputAction Pause => Find("System/Pause");

@@ -2676,6 +2676,15 @@ The user: "subtle tilt-shift depth of field tied to zoom ... a strategic map ste
 - **Heights measured.** As shipped: 65 m 8.7 ms, 80 m 8.4 ms, 100 m 8.9 ms, under the 30 m view. Full detail at those heights cost
   0.2-0.5 ms more, so the cap stays at 100 m.
 - Tests: `KeeperViewTests` (the rig's map range, the tilt band).
+- **More on the map (2026-12-01, the user's picks).**
+  - *Lands.* `KeeperLands` paints them on the ground at the map step: one DecalProjector over the bounds, with a copy of
+    KeeperViewSettings › Lands Decal (Site Ring.mat, so the Decal shader is in the build). Its 256-pixel picture comes from
+    `Territory.RegionAt`: Secure green, Held gold, Slipping amber, home and the wild left clear. Edges are drawn, then blurred
+    premultiplied so the region grid's steps soften. It is redrawn as standings change.
+  - *Tiding pins.* `SettlementState.TidingPins`, shown for 8 days.
+  - *Corruption-night lane.* The foretold night's way in is drawn from its side to the portal.
+  - *Map key.* Z or the right stick's click (`Keeper/Map`), plus a Map button in the Views group.
+- **The view re-opens where it was left** (static focus, zoom and turn, the session through; `KeeperView.ForgetGame` on a new game).
 
 ### Tidings (2026-12-01, Docs/HavenTidings_2026-12-01.md)
 

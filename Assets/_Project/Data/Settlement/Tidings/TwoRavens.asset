@@ -28,6 +28,17 @@ MonoBehaviour:
   needsCrops: 0
   needsPeople: 0
   afterQuest: {fileID: 0}
+  untilQuest: {fileID: 0}
+  startsQuest: {fileID: 0}
+  seasons: []
+  follows: {fileID: 0}
+  followsAnswer: -1
+  followsAfterDays: 3
+  place: 0
+  picture: {fileID: 0}
+  spoken:
+  - Two ravens on the portal stone. Watching everything.
+  - One flew west and came back croaking. Something's out there.
   effects:
   - kind: 7
     item: {fileID: 0}

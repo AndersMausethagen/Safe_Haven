@@ -28,6 +28,16 @@ MonoBehaviour:
   needsCrops: 0
   needsPeople: 0
   afterQuest: {fileID: 0}
+  untilQuest: {fileID: 0}
+  startsQuest: {fileID: 0}
+  seasons: []
+  follows: {fileID: 0}
+  followsAnswer: -1
+  followsAfterDays: 3
+  place: 5
+  picture: {fileID: 0}
+  spoken:
+  - That skin in the reeds is as long as the longhouse. I won't swim there again.
   effects:
   - kind: 0
     item: {fileID: 11400000, guid: 5022422f3d793b34dab4ad85e9581321, type: 2}

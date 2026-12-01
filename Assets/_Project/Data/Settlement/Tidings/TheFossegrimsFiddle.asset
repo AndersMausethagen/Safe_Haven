@@ -28,6 +28,17 @@ MonoBehaviour:
   needsCrops: 0
   needsPeople: 0
   afterQuest: {fileID: 0}
+  untilQuest: {fileID: 0}
+  startsQuest: {fileID: 0}
+  seasons: []
+  follows: {fileID: 0}
+  followsAnswer: -1
+  followsAfterDays: 3
+  place: 5
+  picture: {fileID: 0}
+  spoken:
+  - You heard the fiddle at the falls last night? I couldn't sleep for it.
+  - They say if you go too close you play until your fingers bleed.
   effects: []
   choices:
   - label: Let him play
@@ -35,6 +46,7 @@ MonoBehaviour:
     cost: []
     effects: []
     result: The music thinned toward morning and was gone.
+    startsQuest: {fileID: 0}
   - label: Bring him smoked meat
     detail: A joint left on the stones by the falls
     cost:
@@ -49,3 +61,4 @@ MonoBehaviour:
       days: 2
       mostEach: 20
     result: He played until dawn and half the Haven danced. Nobody can stop humming.
+    startsQuest: {fileID: 0}

@@ -31,6 +31,23 @@ public enum HavenTidingHours
     Night = 2,
 }
 
+/// <summary>Where a tiding happened, for its pin on the Keeper's view's map (and its log line's place).</summary>
+public enum HavenTidingPlace
+{
+    /// <summary>The portal: news that came to the Haven as a whole.</summary>
+    Portal = 0,
+    /// <summary>The building it needs (Needs Building: the stable the wild ride passed over).</summary>
+    NeedsBuilding = 1,
+    /// <summary>The building it knocked about (Harm Building).</summary>
+    HarmedBuilding = 2,
+    /// <summary>A field with a crop.</summary>
+    Fields = 3,
+    /// <summary>Where the one person it touches is ({name}).</summary>
+    Person = 4,
+    /// <summary>Out at the Haven's edge, toward the woods (a bearing from the day).</summary>
+    Edge = 5,
+}
+
 /// <summary>One thing a tiding does (HavenTidings.Apply). Small and bounded: the user (2026-12-01), "keep it light now in the beginning".</summary>
 public enum HavenTidingEffectKind
 {
@@ -134,6 +151,22 @@ public sealed class HavenTidingDefinition : ScriptableObject
     [SerializeField] private QuestDefinition untilQuest;
     [Tooltip("A side quest it starts as it comes (most often the remedy that keeps it away, Until Quest), or none.")]
     [SerializeField] private QuestDefinition startsQuest;
+    [Tooltip("Only in these seasons (SeasonCycle names: Winter for the Oskoreia, the frost-giant), none: any season.")]
+    [SerializeField] private List<string> seasons = new List<string>();
+    [Tooltip("A follow-up: only after this tiding has come (a chain: the troll's brother after the toll).")]
+    [SerializeField] private HavenTidingDefinition follows;
+    [Tooltip("And only if it was answered so (its answer's index; -1: whatever the answer).")]
+    [SerializeField] private int followsAnswer = -1;
+    [Tooltip("Days after it came before this may follow.")]
+    [SerializeField, Min(0)] private int followsAfterDays = 3;
+
+    [Header("Told")]
+    [Tooltip("Where it happened, for its pin on the map.")]
+    [SerializeField] private HavenTidingPlace place;
+    [Tooltip("A painted picture for its card (the raid events' kind), or none: its icon.")]
+    [SerializeField] private Sprite picture;
+    [Tooltip("What the people say of it in passing over the next days ({name}: the one it touched).")]
+    [SerializeField, TextArea(1, 2)] private List<string> spoken = new List<string>();
 
     [Header("What it does")]
     [SerializeField] private List<HavenTidingEffect> effects = new List<HavenTidingEffect>();
@@ -158,6 +191,14 @@ public sealed class HavenTidingDefinition : ScriptableObject
     public QuestDefinition AfterQuest => afterQuest;
     public QuestDefinition UntilQuest => untilQuest;
     public QuestDefinition StartsQuest => startsQuest;
+    public IReadOnlyList<string> Seasons => seasons;
+    public HavenTidingDefinition Follows => follows;
+    /// <summary>The answer the tiding it follows must have had, or null for whatever answer.</summary>
+    public int? FollowsAnswer => followsAnswer >= 0 ? followsAnswer : (int?)null;
+    public int FollowsAfterDays => followsAfterDays;
+    public HavenTidingPlace Place => place;
+    public Sprite Picture => picture;
+    public IReadOnlyList<string> Spoken => spoken;
     public IReadOnlyList<HavenTidingEffect> Effects => effects;
     public IReadOnlyList<HavenTidingChoice> Choices => choices;
     public bool Asks => choices.Count > 0;

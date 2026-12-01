@@ -119,6 +119,26 @@ public static class HavenTidings
             return false;
         }
 
+        // Its season (the Oskoreia rides in the dark of the year): out of it, or with no seasons to tell, it doesn't come.
+        if (tiding.Seasons.Count > 0 && !InSeason(tiding.Seasons, SeasonNow()))
+        {
+            return false;
+        }
+
+        // A follow-up: only after the tiding it follows came (and was answered so), some days on.
+        if (tiding.Follows != null)
+        {
+            if (!home.TidingDays.TryGetValue(tiding.Follows.Id, out int came) || today - came < tiding.FollowsAfterDays)
+            {
+                return false;
+            }
+
+            if (tiding.FollowsAnswer.HasValue && (!home.TidingAnswers.TryGetValue(tiding.Follows.Id, out int answered) || answered != tiding.FollowsAnswer.Value))
+            {
+                return false;
+            }
+        }
+
         // Its remedy done (the side quest it started, as the tales tell): it comes no more.
         if (tiding.UntilQuest != null && GameSession.Quests.StatusOf(tiding.UntilQuest) == QuestStatus.Completed)
         {
@@ -135,6 +155,36 @@ public static class HavenTidings
         }
 
         return true;
+    }
+
+    /// <summary>The season at home now (SeasonCycle's name), or null where none runs (tests, a scene without seasons). Tests set it.</summary>
+    public static System.Func<string> SeasonNow = () => Seasons.Active != null && Seasons.Active.Current != null ? Seasons.Active.Current.name : null;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetForNewPlaySession()
+    {
+        SeasonNow = () => Seasons.Active != null && Seasons.Active.Current != null ? Seasons.Active.Current.name : null;
+        Said.Clear();
+        lastHarmedAt = null;
+        LastPlace = null;
+    }
+
+    private static bool InSeason(IReadOnlyList<string> seasons, string now)
+    {
+        if (string.IsNullOrEmpty(now))
+        {
+            return false;
+        }
+
+        for (int i = 0; i < seasons.Count; i++)
+        {
+            if (string.Equals(seasons[i], now, System.StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>One of <paramref name="possible"/>, by weight, from <paramref name="roll"/> in [0, 1); null for none.</summary>
@@ -375,7 +425,9 @@ public static class HavenTidings
         {
             if (construction != null && construction.IsStanding && !construction.IsBuilding && !construction.IsPlan && !construction.IsRepairing
                 && construction.TryGetComponent(out Damageable health) && health.IsAlive && health.HealthFraction >= 0.999f
-                && !construction.TryGetComponent(out HomePortal _) && construction.TryGetComponent(out BuildingObject building) && building.Definition != null)
+                && !construction.TryGetComponent(out HomePortal _) && construction.TryGetComponent(out BuildingObject building) && building.Definition != null
+                // Under a roof (a branch across it, the old storm): a workplace or a home, never a trap, a wall or a fence.
+                && (construction.TryGetComponent(out CraftingStation _) || HavenHomes.LivingIn(building).Count > 0))
             {
                 standing.Add(construction);
             }
@@ -389,6 +441,7 @@ public static class HavenTidings
         }
 
         Construction hit = standing[(int)(Roll(seed, 11) * standing.Count) % standing.Count];
+        lastHarmedAt = hit.transform.position;
         Damageable life = hit.GetComponent<Damageable>();
         life.SetHealthFraction(Mathf.Max(0.34f, life.HealthFraction - Mathf.Clamp01(share)));
         return hit.GetComponent<BuildingObject>().Definition.DisplayName;
@@ -480,6 +533,7 @@ public static class HavenTidings
         }
 
         ResidentRecord who = OneOf(home, seed);
+        home.NoteTidingAnswer(tiding.Id, index);
         string came = Join(Apply(tiding, choice.effects, home, stash, who, seed, index, dayHour), StartQuest(choice.startsQuest));
         home.SetTidingWaiting(null, 0f);
         string result = Words(string.IsNullOrWhiteSpace(choice.result) ? choice.label : choice.result, who);
@@ -511,7 +565,16 @@ public static class HavenTidings
         ResidentRecord who = OneOf(home, seed);
         home.NoteTiding(tiding.Id, home.DaysPassed, drawn);
         string told = Words(tiding.Told, who);
+        lastHarmedAt = null;
         string came = Join(Apply(tiding, tiding.Effects, home, stash, who, seed, -1, hourNow), StartQuest(tiding.StartsQuest));
+        // Its pin on the map, where it happened (none without a scene: tests).
+        Vector3? at = PlaceOf(tiding, who, seed);
+        if (at.HasValue)
+        {
+            home.AddTidingPin(tiding.Id, at.Value, home.DaysPassed);
+        }
+
+        LastPlace = at;
         if (tiding.Asks)
         {
             home.SetTidingWaiting(tiding.Id, HoursSince(home.DaysPassed, hourNow));
@@ -536,6 +599,88 @@ public static class HavenTidings
     }
 
     private static string Join(string a, string b) => string.IsNullOrEmpty(a) ? b ?? "" : string.IsNullOrEmpty(b) ? a : $"{a}, {b}";
+
+    // ----- Where it happened, and what the people say of it -----
+
+    private static Vector3? lastHarmedAt;
+
+    /// <summary>Where the last tiding to come happened (its log line flies there), or null.</summary>
+    public static Vector3? LastPlace { get; private set; }
+
+    /// <summary>Where <paramref name="tiding"/> happened in the scene (HavenTidingPlace), or null with no Haven in the scene.</summary>
+    public static Vector3? PlaceOf(HavenTidingDefinition tiding, ResidentRecord who, int seed)
+    {
+        HomePortal portal = HomePortal.Current;
+        if (portal == null || tiding == null)
+        {
+            return null;
+        }
+
+        Vector3 home = portal.transform.position;
+        switch (tiding.Place)
+        {
+            case HavenTidingPlace.NeedsBuilding when tiding.NeedsBuilding != null:
+                BuildingObject building = BuildingObject.Nearest(tiding.NeedsBuilding, home);
+                return building != null ? building.transform.position : home;
+            case HavenTidingPlace.HarmedBuilding:
+                return lastHarmedAt ?? home;
+            case HavenTidingPlace.Fields:
+                foreach (CraftingStation station in CraftingStation.Active)
+                {
+                    if (station != null && station.Type == CraftingStationType.Farm)
+                    {
+                        return station.transform.position;
+                    }
+                }
+
+                return home;
+            case HavenTidingPlace.Person:
+                ResidentLife life = who != null ? ResidentLife.Of(who.Resident) : null;
+                return life != null ? life.transform.position : home;
+            case HavenTidingPlace.Edge:
+                float bearing = Roll(seed, 13) * 360f;
+                return KeeperView.Ground(home + Quaternion.Euler(0f, bearing, 0f) * Vector3.forward * 90f);
+            default:
+                return home;
+        }
+    }
+
+    // Who has said their word about which tiding (once each, the session through).
+    private static readonly HashSet<string> Said = new HashSet<string>();
+
+    /// <summary>
+    /// What <paramref name="who"/> says in passing about a tiding of the last couple of days (its Spoken lines: the fiddle last night, the
+    /// troll at the bridge), once each; null when there is nothing to say or they have said it.
+    /// </summary>
+    public static string SpokenBy(ResidentDefinition who)
+    {
+        SettlementState home = GameSession.Home;
+        if (who == null || home == null || HavenVisit.IsVisiting)
+        {
+            return null;
+        }
+
+        IReadOnlyList<(string id, Vector3 at, int day)> pins = home.TidingPins;
+        for (int i = pins.Count - 1; i >= 0; i--)
+        {
+            if (home.DaysPassed - pins[i].day > 2)
+            {
+                break;
+            }
+
+            HavenTidingDefinition tiding = HavenTidingSettings.Current.Find(pins[i].id);
+            string key = who.Id + "|" + pins[i].id + "|" + pins[i].day;
+            if (tiding == null || tiding.Spoken.Count == 0 || Said.Contains(key))
+            {
+                continue;
+            }
+
+            Said.Add(key);
+            return tiding.Spoken[CompanionBond.StableIndex(who.Id + tiding.Id, tiding.Spoken.Count)];
+        }
+
+        return null;
+    }
 
     // ----- The decision (co-op: made where the Haven is kept) -----
 

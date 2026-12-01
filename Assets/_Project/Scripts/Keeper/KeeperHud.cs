@@ -529,6 +529,7 @@ public sealed class KeeperHud : MonoBehaviour
             }
         }
 
+        ShowPins(camera, map);
         if (!map)
         {
             foreach (RectTransform chip in iconChips)
@@ -628,6 +629,88 @@ public sealed class KeeperHud : MonoBehaviour
                 iconChips[i].gameObject.SetActive(shownHere);
             }
         }
+    }
+
+    // ----- Tidings' pins on the map: where something happened of late (the user's pick of 2026-12-01) -----
+
+    private const int PinDays = 8;
+    private readonly List<Mark> pinMarks = new List<Mark>();
+    private readonly List<(HavenTidingDefinition tiding, Vector3 at, int day)> pins = new List<(HavenTidingDefinition, Vector3, int)>();
+
+    private void ShowPins(Camera camera, bool map)
+    {
+        pins.Clear();
+        if (map && !HavenVisit.IsVisiting)
+        {
+            int today = GameSession.Home.DaysPassed;
+            foreach ((string id, Vector3 at, int day) pin in GameSession.Home.TidingPins)
+            {
+                HavenTidingDefinition tiding = HavenTidingSettings.Current.Find(pin.id);
+                if (tiding != null && today - pin.day <= PinDays)
+                {
+                    pins.Add((tiding, pin.at, pin.day));
+                }
+            }
+        }
+
+        for (int i = 0; i < Mathf.Max(pins.Count, pinMarks.Count); i++)
+        {
+            Mark mark = i < pins.Count ? PinAt(i) : pinMarks[i];
+            bool shownHere = false;
+            if (i < pins.Count)
+            {
+                (HavenTidingDefinition tiding, Vector3 at, int day) = pins[i];
+                int ago = GameSession.Home.DaysPassed - day;
+                SetMark(mark, tiding.Icon, ago == 0 ? tiding.DisplayName : $"{tiding.DisplayName} · {ago}d", tiding.Tone == HavenTidingTone.Bad);
+                Vector3 viewport = camera.WorldToViewportPoint(KeeperView.Ground(at) + Vector3.up * 3f);
+                if (viewport.z > 0f && viewport.x >= 0f && viewport.x <= 1f && viewport.y >= 0f && viewport.y <= 1f
+                    && RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, camera.ViewportToScreenPoint(viewport), null, out Vector2 local))
+                {
+                    mark.Rect.anchoredPosition = local;
+                    // Over the map's icons: what happened there is the news.
+                    mark.Rect.SetAsLastSibling();
+                    shownHere = true;
+                }
+            }
+
+            if (mark.Rect.gameObject.activeSelf != shownHere)
+            {
+                mark.Rect.gameObject.SetActive(shownHere);
+            }
+        }
+    }
+
+    private Mark PinAt(int index)
+    {
+        while (pinMarks.Count <= index)
+        {
+            UIStyle style = UIStyle.Current;
+            int mine = pinMarks.Count;
+            var mark = new Mark();
+            mark.Rect = HearthKit.Card(worldLayer, "Tiding Pin", 0f, 0f, 160f, 30f, 0.6f, style.Panel, 2f);
+            mark.Rect.anchorMin = mark.Rect.anchorMax = new Vector2(0.5f, 0.5f);
+            mark.Rect.pivot = new Vector2(0.5f, 0f);
+            mark.Rim = mark.Rect.Find("Rim").GetComponent<Image>();
+            mark.Icon = HearthKit.Icon(mark.Rect, "Spark", 8f, 5f, 20f);
+            mark.Words = Label("Words", mark.Rect, 32f, 0f, 120f, 30f, 15f, style.Text, TextAlignmentOptions.MidlineLeft);
+            mark.Words.overflowMode = TextOverflowModes.Overflow;
+            Image face = mark.Rect.GetComponent<Image>();
+            face.raycastTarget = true;
+            var hover = mark.Rect.gameObject.AddComponent<UIHover>();
+            RectTransform rect = mark.Rect;
+            // Hovered: what happened there, in the tale's voice.
+            hover.Entered = () =>
+            {
+                if (mine < pins.Count)
+                {
+                    tip.Show(pins[mine].tiding.DisplayName, HavenTidings.Words(pins[mine].tiding.Told, null), rect);
+                }
+            };
+            hover.Exited = () => tip.HideFor(rect);
+            pinMarks.Add(mark);
+        }
+
+        return pinMarks[index];
     }
 
     /// <summary>Whether a building shows as an icon on the map: a place people go (workplaces, homes, chests, the portal's own buildings),
@@ -1741,6 +1824,15 @@ public sealed class KeeperHud : MonoBehaviour
                                   "stalled, low or inspired), then none.",
                     Run = KeeperOverlay.Next,
                     Key = () => GameInput.KeeperOverlay,
+                },
+                new KeeperCommandBar.Command
+                {
+                    Icon = "Path", Caption = "Map", Title = () => View() != null && View().IsAtMap ? "Back down to the Haven" : "Up to the map",
+                    Lit = () => View() != null && View().IsAtMap,
+                    Words = () => "The view rises into a map of the Haven: buildings as pictures, the lands in their colours, where tidings " +
+                                  "happened. Pressed again, it comes back down. The wheel goes there too.",
+                    Run = () => View()?.ToggleMap(),
+                    Key = () => GameInput.KeeperMap,
                 },
                 new KeeperCommandBar.Command
                 {

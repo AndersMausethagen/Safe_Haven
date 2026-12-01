@@ -30,6 +30,17 @@ MonoBehaviour:
   afterQuest: {fileID: 0}
   untilQuest: {fileID: 0}
   startsQuest: {fileID: 11400000, guid: 9e8023794d80e584e84a4bb744f13a9d, type: 2}
+  seasons:
+  - Winter
+  - Late Autumn
+  follows: {fileID: 0}
+  followsAnswer: -1
+  followsAfterDays: 3
+  place: 0
+  picture: {fileID: 0}
+  spoken:
+  - Cold enough to crack stones last night.
+  - We burned through the charcoal by dawn.
   effects:
   - kind: 0
     item: {fileID: 11400000, guid: d4d2a84b7c6083a4dba750243db7aae9, type: 2}

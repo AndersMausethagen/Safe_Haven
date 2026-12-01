@@ -28,6 +28,19 @@ MonoBehaviour:
   needsCrops: 1
   needsPeople: 0
   afterQuest: {fileID: 0}
+  untilQuest: {fileID: 0}
+  startsQuest: {fileID: 0}
+  seasons:
+  - Summer
+  - Spring
+  follows: {fileID: 0}
+  followsAnswer: -1
+  followsAfterDays: 3
+  place: 3
+  picture: {fileID: 0}
+  spoken:
+  - Did you hear the bells this morning? Her cattle, in the mist.
+  - The ground's soaked where they walked. Good for the crops.
   effects:
   - kind: 8
     item: {fileID: 0}

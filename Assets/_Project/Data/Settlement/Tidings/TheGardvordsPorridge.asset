@@ -28,6 +28,19 @@ MonoBehaviour:
   needsCrops: 0
   needsPeople: 2
   afterQuest: {fileID: 0}
+  untilQuest: {fileID: 0}
+  startsQuest: {fileID: 0}
+  seasons:
+  - Late Autumn
+  - Winter
+  follows: {fileID: 0}
+  followsAnswer: -1
+  followsAfterDays: 3
+  place: 0
+  picture: {fileID: 0}
+  spoken:
+  - Did you see him on the woodpile? Grey as ash, red cap.
+  - My grandmother always left him porridge. Always with butter.
   effects: []
   choices:
   - label: Leave him be
@@ -42,6 +55,7 @@ MonoBehaviour:
       days: 1
       mostEach: 20
     result: In the morning the horses' manes were knotted and two hammers lay in the well.
+    startsQuest: {fileID: 0}
   - label: Porridge with butter
     detail: A bowl on the woodpile, a knob of butter on top
     cost:
@@ -56,3 +70,4 @@ MonoBehaviour:
       days: 2
       mostEach: 20
     result: The bowl was licked clean by morning, and the day's work seems to finish itself.
+    startsQuest: {fileID: 0}

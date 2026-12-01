@@ -130,7 +130,7 @@ public sealed class HavenTidingsDirector : MonoBehaviour
         MessageKind kind = tiding.Tone == HavenTidingTone.Bad ? MessageKind.Warning : tiding.Tone == HavenTidingTone.Good ? MessageKind.Gain : MessageKind.Info;
         string answer = tiding.Asks ? $" It waits for your answer in the Keeper's view ({GameInput.KeyLabel(GameInput.KeeperView)})." : "";
         GameMessages.Post($"{tiding.DisplayName}: {line}{answer}", kind);
-        HavenLog.Note($"{tiding.DisplayName}: {line}", tiding.Icon, ownHaven: true);
+        HavenLog.Note($"{tiding.DisplayName}: {line}", tiding.Icon, HavenTidings.LastPlace, ownHaven: true);
     }
 
     // Unanswered too long: its first answer, the quiet one, given by itself.

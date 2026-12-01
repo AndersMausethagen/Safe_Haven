@@ -940,6 +940,58 @@ public sealed class SettlementState : IHavenView
         }
     }
 
+    private readonly Dictionary<string, int> tidingAnswers = new Dictionary<string, int>();
+    private readonly List<(string id, UnityEngine.Vector3 at, int day)> tidingPins = new List<(string, UnityEngine.Vector3, int)>();
+
+    /// <summary>The answer last given to each tiding that asks (by id): its follow-ups read it.</summary>
+    public IReadOnlyDictionary<string, int> TidingAnswers => tidingAnswers;
+
+    /// <summary>Where tidings happened of late (the map's pins), the newest last; a dozen at most.</summary>
+    public IReadOnlyList<(string id, UnityEngine.Vector3 at, int day)> TidingPins => tidingPins;
+
+    public const int MostTidingPins = 12;
+
+    public void NoteTidingAnswer(string id, int answer)
+    {
+        Borrowed();
+        if (!string.IsNullOrEmpty(id))
+        {
+            tidingAnswers[id] = answer;
+            Changed?.Invoke();
+        }
+    }
+
+    public void AddTidingPin(string id, UnityEngine.Vector3 at, int day)
+    {
+        Borrowed();
+        tidingPins.Add((id, at, day));
+        if (tidingPins.Count > MostTidingPins)
+        {
+            tidingPins.RemoveAt(0);
+        }
+
+        Changed?.Invoke();
+    }
+
+    /// <summary>The answers and pins from a save.</summary>
+    public void RestoreTidingMarks(IEnumerable<KeyValuePair<string, int>> answers, IEnumerable<(string id, UnityEngine.Vector3 at, int day)> pins)
+    {
+        tidingAnswers.Clear();
+        foreach (KeyValuePair<string, int> pair in answers ?? Array.Empty<KeyValuePair<string, int>>())
+        {
+            tidingAnswers[pair.Key] = pair.Value;
+        }
+
+        tidingPins.Clear();
+        foreach ((string id, UnityEngine.Vector3 at, int day) pin in pins ?? Array.Empty<(string, UnityEngine.Vector3, int)>())
+        {
+            if (tidingPins.Count < MostTidingPins)
+            {
+                tidingPins.Add(pin);
+            }
+        }
+    }
+
     /// <summary>The tidings' state from a save.</summary>
     public void RestoreTidings(IEnumerable<KeyValuePair<string, int>> days, string waiting, float waitingSince, int lastDay, int rumours, float work,
         int workUntil, IEnumerable<ItemAmount> taken)

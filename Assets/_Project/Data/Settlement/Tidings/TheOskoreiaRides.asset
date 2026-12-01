@@ -30,6 +30,17 @@ MonoBehaviour:
   afterQuest: {fileID: 0}
   untilQuest: {fileID: 11400000, guid: 22a8da57e5e86144d823262706200623, type: 2}
   startsQuest: {fileID: 11400000, guid: 22a8da57e5e86144d823262706200623, type: 2}
+  seasons:
+  - Winter
+  - Late Autumn
+  follows: {fileID: 0}
+  followsAnswer: -1
+  followsAfterDays: 3
+  place: 1
+  picture: {fileID: 0}
+  spoken:
+  - Did you hear them go over? The horses are still shaking.
+  - Don't look up when the wild ride passes. Never look up.
   effects:
   - kind: 4
     item: {fileID: 0}

@@ -28,6 +28,16 @@ MonoBehaviour:
   needsCrops: 0
   needsPeople: 4
   afterQuest: {fileID: 0}
+  untilQuest: {fileID: 0}
+  startsQuest: {fileID: 0}
+  seasons: []
+  follows: {fileID: 0}
+  followsAnswer: -1
+  followsAfterDays: 3
+  place: 4
+  picture: {fileID: 0}
+  spoken:
+  - That squirrel has a lot to say for something so small.
   effects:
   - kind: 3
     item: {fileID: 0}

@@ -30,6 +30,14 @@ MonoBehaviour:
   afterQuest: {fileID: 0}
   untilQuest: {fileID: 11400000, guid: 12b02d30b5b77cc4f837f4b3f2c960e7, type: 2}
   startsQuest: {fileID: 11400000, guid: 12b02d30b5b77cc4f837f4b3f2c960e7, type: 2}
+  seasons: []
+  follows: {fileID: 0}
+  followsAnswer: -1
+  followsAfterDays: 3
+  place: 4
+  picture: {fileID: 0}
+  spoken:
+  - Bad dreams last night. Heavy ones.
   effects:
   - kind: 3
     item: {fileID: 0}

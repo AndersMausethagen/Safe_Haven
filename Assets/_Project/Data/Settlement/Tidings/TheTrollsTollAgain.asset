@@ -1,0 +1,63 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fc8a7da30b86b464198fc8ce3b80e846, type: 3}
+  m_Name: TheTrollsTollAgain
+  m_EditorClassIdentifier: SafeHaven::HavenTidingDefinition
+  id: tiding.trolltollagain
+  displayName: The Toll, Again
+  icon: Coin
+  tone: 2
+  told: The troll is back under the plank bridge. He liked the last toll so well that he has doubled it.
+  trigger: 0
+  weight: 2
+  hours: 1
+  earliestDay: 0
+  cooldownDays: 12
+  once: 1
+  needsBuilding: {fileID: 0}
+  needsItem: {fileID: 0}
+  needsCrops: 0
+  needsPeople: 0
+  afterQuest: {fileID: 0}
+  untilQuest: {fileID: 0}
+  startsQuest: {fileID: 0}
+  seasons: []
+  follows: {fileID: 11400000, guid: 21012139ca6e54e4792c119e4c90ba64, type: 2}
+  followsAnswer: 1
+  followsAfterDays: 6
+  place: 5
+  picture: {fileID: 0}
+  spoken:
+  - Doubled the toll. The cheek of him.
+  effects: []
+  choices:
+  - label: Send the biggest across
+    detail: Enough is enough
+    cost: []
+    effects:
+    - kind: 3
+      item: {fileID: 0}
+      amount: 0
+      share: 0
+      steps: -1
+      days: 1
+      mostEach: 20
+    result: '{name} went over and came back bruised. The troll went home to the valley, sulking.'
+    startsQuest: {fileID: 11400000, guid: 225954b33148a434a978d4e00b299661, type: 2}
+  - label: Pay him again
+    detail: Fifteen logs this time
+    cost:
+    - item: {fileID: 11400000, guid: 8ae2883815327b74fa7975309c803f92, type: 2}
+      amount: 15
+    effects: []
+    result: He took the wood and promised it was the last time. Trolls promise a lot.
+    startsQuest: {fileID: 0}

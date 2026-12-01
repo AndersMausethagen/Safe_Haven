@@ -30,10 +30,24 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
     public static bool IsOpen => Current != null && Current.open;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetForNewPlaySession() => Current = null;
+    private static void ResetForNewPlaySession()
+    {
+        Current = null;
+        remembered = false;
+    }
+
+    // Where the view was when it last closed (the session through): it opens there again.
+    private static bool remembered;
+    private static Vector3 lastFocus;
+    private static float lastZoom;
+    private static float lastYaw;
+
+    /// <summary>Forgets where the view was left (a new game, a load: GameSession.Reset): it opens over the player again.</summary>
+    public static void ForgetGame() => remembered = false;
 
     private readonly KeeperPicker picker = new KeeperPicker();
     private readonly KeeperLook look = new KeeperLook();
+    private readonly KeeperLands lands = new KeeperLands();
 
     /// <summary>True while the view is at the strategic step (the map: buildings as icons, bigger chips, lower detail).</summary>
     public bool IsStrategic => open && look.IsStrategic;
@@ -51,7 +65,31 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         zoomVelocity = 0f;
     }
 
-    private void OnDestroy() => look.Destroy();
+    private void OnDestroy()
+    {
+        look.Destroy();
+        lands.Destroy();
+    }
+
+    /// <summary>The map key (Z, the right stick's click): up to the map, or back down to the usual view.</summary>
+    public void ToggleMap()
+    {
+        if (!open || rig == null)
+        {
+            return;
+        }
+
+        if (!Settings.HasStrategicStep)
+        {
+            GameMessages.Post("There is no map step to go up to.", MessageKind.Warning);
+            return;
+        }
+
+        rig.Zoom = rig.Zoom >= 1f ? Settings.StartZoom : KeeperCameraRig.ZoomFor(Settings, Mathf.Lerp(Settings.StrategicFrom, Settings.StrategicDistance, 0.5f));
+    }
+
+    /// <summary>True while the view is up at the map.</summary>
+    public bool IsAtMap => open && rig != null && rig.Zoom >= 1f;
     private KeeperViewSettings settings;
     private KeeperCameraRig rig;
     private KeeperHud hud;
@@ -154,13 +192,16 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
             interactor.CancelInteraction();
         }
 
-        Vector3 start = Ground(player.transform.position);
-        rig = new KeeperCameraRig(start, view.ViewYaw, Settings.StartZoom);
+        // Where it was left (the user's pick of 2026-12-01: re-open where you left it), else over the player.
+        Vector3 start = remembered ? Ground(lastFocus) : Ground(player.transform.position);
+        float zoomStart = remembered ? lastZoom : Settings.StartZoom;
+        float yawStart = remembered ? lastYaw : view.ViewYaw;
+        rig = new KeeperCameraRig(start, yawStart, zoomStart);
         focus = start;
         focusVelocity = Vector3.zero;
-        zoomNow = Settings.StartZoom;
+        zoomNow = zoomStart;
         zoomVelocity = 0f;
-        yawNow = view.ViewYaw;
+        yawNow = yawStart;
         yawVelocity = 0f;
         following = null;
         dragging = false;
@@ -200,6 +241,15 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         }
 
         open = false;
+        // Kept for the next opening, the session through.
+        if (rig != null)
+        {
+            remembered = true;
+            lastFocus = rig.Target;
+            lastZoom = rig.Zoom;
+            lastYaw = rig.Yaw;
+        }
+
         if (!string.IsNullOrEmpty(why))
         {
             GameMessages.Post(why, MessageKind.Warning);
@@ -313,6 +363,7 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
     {
         Close(null);
         look.Release();
+        lands.Release();
         Damageable.AnyDamaged -= OnAnyDamaged;
         BackHandlers.Unregister(back);
         if (GameInput.KeeperView != null)
@@ -394,7 +445,9 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         Mood();
         // The tilt-shift and the strategic step follow the camera's rise and the zoom (KeeperLook), also while it glides back down.
         PlayerCameraController viewCamera = PlayerCameraController.Current;
-        look.Update(transform, Camera.main, viewCamera != null ? viewCamera.OverviewWeight : 0f, Distance, Settings);
+        float risen = viewCamera != null ? viewCamera.OverviewWeight : 0f;
+        look.Update(transform, Camera.main, risen, Distance, Settings);
+        lands.Update(transform, open && look.IsStrategic, risen);
         if (!open)
         {
             return;
@@ -998,6 +1051,10 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         else if (Tapped(GameInput.KeeperClearArea))
         {
             ToggleClearArea();
+        }
+        else if (Tapped(GameInput.KeeperMap))
+        {
+            ToggleMap();
         }
         else
         {
@@ -2453,6 +2510,20 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
             {
                 laneRoads.Add(lane.Road);
             }
+        }
+
+        // A corruption night foretold: the way it will come, from its side to the portal (the user's pick of 2026-12-01).
+        if (CorruptionNights.IsForetold && HomePortal.Current != null)
+        {
+            Vector3 portal = HomePortal.Current.transform.position;
+            Vector3 from = portal + CorruptionNights.DirectionOf(CorruptionNights.ForetoldBearing) * CorruptionSettings.Current.Distance.x;
+            var road = new Vector3[16];
+            for (int i = 0; i < road.Length; i++)
+            {
+                road[i] = Vector3.Lerp(from, portal, i / (road.Length - 1f) * 0.85f);
+            }
+
+            laneRoads.Add(road);
         }
 
         laneLines.ShowRoads(laneRoads);

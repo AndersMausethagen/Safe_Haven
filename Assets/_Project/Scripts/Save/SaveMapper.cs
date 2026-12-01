@@ -483,6 +483,17 @@ public static class SaveMapper
             into.takenByNight.Add(new AmountSaveData { id = taken.Item.Id, amount = taken.Amount });
         }
 
+        System.Globalization.CultureInfo invariant = System.Globalization.CultureInfo.InvariantCulture;
+        foreach (KeyValuePair<string, int> answer in settlement.TidingAnswers)
+        {
+            into.tidingAnswers.Add(answer.Key + "|" + answer.Value.ToString(invariant));
+        }
+
+        foreach ((string id, UnityEngine.Vector3 at, int day) pin in settlement.TidingPins)
+        {
+            into.tidingPins.Add(string.Format(invariant, "{0}|{1:R}|{2:R}|{3}", pin.id, pin.at.x, pin.at.z, pin.day));
+        }
+
         foreach (StationQueue queue in settlement.Workshops.Queues)
         {
             // One with nothing in it is left out; one whose worker has fetched for an order isn't (that would be lost), nor one the keeper
@@ -795,6 +806,30 @@ public static class SaveMapper
 
         settlement.RestoreTidings(tidingDays, saved.tidingWaiting, saved.tidingWaitingSince, saved.lastTidingDay, saved.tidingRumours, saved.tidingWork,
             saved.tidingWorkUntil, takenByNight);
+        System.Globalization.CultureInfo culture = System.Globalization.CultureInfo.InvariantCulture;
+        var tidingAnswers = new List<KeyValuePair<string, int>>();
+        foreach (string entry in saved.tidingAnswers ?? new List<string>())
+        {
+            int bar = entry != null ? entry.LastIndexOf('|') : -1;
+            if (bar > 0 && int.TryParse(entry.Substring(bar + 1), System.Globalization.NumberStyles.Integer, culture, out int answer))
+            {
+                tidingAnswers.Add(new KeyValuePair<string, int>(entry.Substring(0, bar), answer));
+            }
+        }
+
+        var tidingPins = new List<(string, UnityEngine.Vector3, int)>();
+        foreach (string entry in saved.tidingPins ?? new List<string>())
+        {
+            string[] parts = entry != null ? entry.Split('|') : new string[0];
+            if (parts.Length == 4 && float.TryParse(parts[1], System.Globalization.NumberStyles.Float, culture, out float x)
+                && float.TryParse(parts[2], System.Globalization.NumberStyles.Float, culture, out float z)
+                && int.TryParse(parts[3], System.Globalization.NumberStyles.Integer, culture, out int day))
+            {
+                tidingPins.Add((parts[0], new UnityEngine.Vector3(x, 0f, z), day));
+            }
+        }
+
+        settlement.RestoreTidingMarks(tidingAnswers, tidingPins);
 
         ReadStations(saved.stations, settlement.Workshops, content, missing);
         return settlement;

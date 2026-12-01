@@ -30,6 +30,18 @@ MonoBehaviour:
   afterQuest: {fileID: 0}
   untilQuest: {fileID: 11400000, guid: 7526ffaa2af5a6d40845c53936979d3f, type: 2}
   startsQuest: {fileID: 11400000, guid: 7526ffaa2af5a6d40845c53936979d3f, type: 2}
+  seasons:
+  - Autumn
+  - Late Autumn
+  - Winter
+  follows: {fileID: 0}
+  followsAnswer: -1
+  followsAfterDays: 3
+  place: 0
+  picture: {fileID: 0}
+  spoken:
+  - Something under the quern again. Flour everywhere.
+  - Hot tar, the old millers said. Hot tar.
   effects:
   - kind: 0
     item: {fileID: 11400000, guid: 7b474eec64e460840bbcadb1a0fa3cf8, type: 2}

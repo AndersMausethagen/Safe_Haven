@@ -28,6 +28,16 @@ MonoBehaviour:
   needsCrops: 0
   needsPeople: 0
   afterQuest: {fileID: 0}
+  untilQuest: {fileID: 0}
+  startsQuest: {fileID: 0}
+  seasons: []
+  follows: {fileID: 0}
+  followsAnswer: -1
+  followsAfterDays: 3
+  place: 5
+  picture: {fileID: 0}
+  spoken:
+  - Nobody's poured for the mound in years. That can't be good.
   effects: []
   choices:
   - label: Let it be
@@ -35,6 +45,7 @@ MonoBehaviour:
     cost: []
     effects: []
     result: Nothing happened. Perhaps.
+    startsQuest: {fileID: 0}
   - label: Pour mead on the mound
     detail: A full horn, and a word for whoever lies there
     cost:
@@ -56,3 +67,4 @@ MonoBehaviour:
       days: 1
       mostEach: 20
     result: The mead sank into the grass at once. The mist at the meadow's edge drew back a little that night.
+    startsQuest: {fileID: 0}

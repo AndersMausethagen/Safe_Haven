@@ -28,6 +28,17 @@ MonoBehaviour:
   needsCrops: 0
   needsPeople: 0
   afterQuest: {fileID: 0}
+  untilQuest: {fileID: 0}
+  startsQuest: {fileID: 0}
+  seasons: []
+  follows: {fileID: 0}
+  followsAnswer: -1
+  followsAfterDays: 3
+  place: 0
+  picture: {fileID: 0}
+  spoken:
+  - Black thread on the chest lid. I keep thinking about it.
+  - They'll have dragged it off toward the woods. Bring it back, keeper.
   effects:
   - kind: 1
     item: {fileID: 0}

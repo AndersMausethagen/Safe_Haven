@@ -287,8 +287,16 @@ public sealed class KeeperAlerts
         HavenTidingDefinition asking = HavenVisit.IsVisiting ? null : HavenTidingSettings.Current.Find(GameSession.Home.TidingWaiting);
         if (asking != null)
         {
+            // The answers and what each costs, in the hover already (the user's pick of 2026-12-01): one click less to decide.
+            var answers = new System.Text.StringBuilder();
+            foreach (HavenTidingChoice choice in asking.Choices)
+            {
+                string cost = choice.cost.Count > 0 ? $" ({AmountText.Describe(choice.cost)})" : "";
+                answers.Append("\n· ").Append(choice.label).Append(cost);
+            }
+
             Add(asking.Icon, asking.DisplayName, asking.Tone == HavenTidingTone.Bad ? Tone.Warning : Tone.Plain, portal, asking.DisplayName,
-                $"{HavenTidings.Words(asking.Told, null)} Click to answer.", () =>
+                $"{HavenTidings.Words(asking.Told, null)}{answers}\nClick to answer.", () =>
                 {
                     if (KeeperView.Current != null && !KeeperView.Current.TidingShown)
                     {
