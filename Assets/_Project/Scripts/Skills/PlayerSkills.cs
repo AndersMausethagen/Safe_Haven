@@ -16,6 +16,8 @@ public enum SkillCastResult
     NoneCarried,
     /// <summary>A weapon's own technique, without one of its weapons in hand.</summary>
     WrongWeapon,
+    /// <summary>A skill that wants mist or the night (Mistborn), cast in neither.</summary>
+    WrongPlace,
 }
 
 /// <summary>
@@ -677,6 +679,13 @@ public sealed class PlayerSkills : MonoBehaviour, IPlayerActivity
             result = SkillCastResult.WrongWeapon;
         }
 
+        // Mistborn wants mist about the feet, or the night.
+        if (result == SkillCastResult.Cast && skill.NeedsMistOrNight && !MistCover.Shelters(transform.position))
+        {
+            GameMessages.Post($"{skill.DisplayName} needs mist about you, or the night.", MessageKind.Warning);
+            result = SkillCastResult.WrongPlace;
+        }
+
         // Only a skill that may be cast is paid for. (An empty slot came on to here and read the missing skill's cost: every
         // press of an empty key threw, and the HUD never said the slot was empty: the user's build, 2026-11-25.)
         if (result == SkillCastResult.Cast)
@@ -870,6 +879,12 @@ public sealed class PlayerSkills : MonoBehaviour, IPlayerActivity
         if (skill.HasBuffs && skill.Attack == null)
         {
             ApplyBuffs(skill, now);
+        }
+
+        // Mistborn: wrapped in mist, unseen.
+        if (skill.CloakSeconds > 0f && TryGetComponent(out PlayerStealth stealth))
+        {
+            stealth.Cloak(skill.CloakSeconds, TechniqueSettings.Current.KeenEyesAfter);
         }
     }
 

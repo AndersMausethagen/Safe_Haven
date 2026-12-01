@@ -290,7 +290,10 @@ public sealed partial class PlayerCombat
             focusTarget.Refresh();
         }
 
-        activeDirection = toFinish != null ? toFinish.transform.forward : AimAssist(movement.AimDirection, attack, out _);
+        activeDirection = toFinish != null ? toFinish.transform.forward
+            : Time.time < aimOverrideUntil ? aimOverride
+            : AimAssist(movement.AimDirection, attack, out _);
+        aimOverrideUntil = float.NegativeInfinity;
         activeMotion = kind == SwingKind.Art && attack != null ? attack.Motion : ArtMotion.None;
         // A weapon art's own look as it begins (a dagger's smoke where it leaves, a dash's dust kicked up, a throw's gust).
         Vector3 artFrom = transform.position;

@@ -212,6 +212,14 @@ public sealed class PlayerDodge : MonoBehaviour
         toEnemy.y = 0f;
         Vector3 direction = DodgeRules.StartDirection(movement.MovementInput, movement.AimDirection, toEnemy);
 
+        // Shadowrun (Sneaking 40): a dodge while sneaking slips through the mist ahead instead, at the dodge's cost and pace.
+        if (TryGetComponent(out PlayerSneakTechniques sneak) && sneak.TryShadowrun(direction))
+        {
+            cooldownLength = settings.DodgeCooldown * shape.cooldown;
+            readyAt = Time.time + cooldownLength;
+            return true;
+        }
+
         // A heavy roll is a shoulder charge: it goes straight in. The others can go around.
         CombatTechniqueSettings rules = CombatTechniqueSettings.Current;
         rounding = enemy != null && style != DodgeStyle.HeavyRoll && toEnemy.magnitude <= rules.DodgeAroundRange

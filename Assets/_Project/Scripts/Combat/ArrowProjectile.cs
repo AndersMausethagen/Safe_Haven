@@ -287,7 +287,7 @@ public sealed class ArrowProjectile : MonoBehaviour
 
             // A perfect release, or a sneak attack (always a critical, as with a blade).
             Vector3 shotFrom = hit.point - direction * 2f;
-            bool sure = PlayerBlows.FromTheShadows(owner, victim, shotFrom, critical, out float ambush);
+            bool sure = PlayerBlows.FromTheShadows(owner, victim, shotFrom, critical, true, out float ambush);
             DamageInfo info = DamageCalculator.Build(owner, attack, damage, victim.Category, hit.point, direction, sure ? DamageCalculator.SureCrit : Random.value);
             if (technique != HitTechnique.None || sure)
             {

@@ -10,11 +10,12 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4697c359aaa5cdb4488f83b78b07b731, type: 3}
-  m_Name: SilentTakedown
+  m_Name: BloodCrazed
   m_EditorClassIdentifier: SafeHaven::PerkDefinition
-  id: sneak_silent_takedown
-  displayName: Silent Takedown
-  description: A blow from the shadows finishes an ordinary creature it has nearly done for.
-  icon: {fileID: 21300000, guid: 16e779170b10d1c4f84915c82fab1c84, type: 3}
-  technique: 25
+  id: sneak_low_profile
+  displayName: Blood Crazed
+  description: An ambush heals 15% of your health over 10 seconds.
+  icon: {fileID: 21300000, guid: 13baf9e9ff636824dbeb2982a755fe5d, type: 3}
+  technique: 33
   bonuses: []
+  grantsSkill: {fileID: 0}

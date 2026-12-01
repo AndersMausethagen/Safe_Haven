@@ -140,6 +140,16 @@ public sealed class AudioSettingsDefinition : ScriptableObject
     [Tooltip("The ward has fallen.")]
     [SerializeField] private SoundDefinition breachLost;
 
+    [Header("Stealth")]
+    [Tooltip("Slipping into a sneak (the user's pick, 2026-12-01).")]
+    [SerializeField] private SoundDefinition stealthEnter;
+    [Tooltip("Rising out of a sneak.")]
+    [SerializeField] private SoundDefinition stealthExit;
+    [Tooltip("Mistborn's mist wrapping the player (also Vanish).")]
+    [SerializeField] private SoundDefinition mistbornOn;
+    [Tooltip("The mist lifting, or a blow breaking it.")]
+    [SerializeField] private SoundDefinition mistbornOff;
+
     [Header("Interface Sounds")]
     [Tooltip("Pressing a button.")]
     [SerializeField] private SoundDefinition click;
@@ -289,6 +299,10 @@ public sealed class AudioSettingsDefinition : ScriptableObject
     public SoundDefinition WindowClose => windowClose;
     public SoundDefinition Milestone => milestone;
     public SoundDefinition PerkChosen => perkChosen;
+    public SoundDefinition StealthEnter => stealthEnter;
+    public SoundDefinition StealthExit => stealthExit;
+    public SoundDefinition MistbornOn => mistbornOn;
+    public SoundDefinition MistbornOff => mistbornOff;
     public SoundDefinition Insight => insight;
     public SoundDefinition CraftFine => craftFine;
     public SoundDefinition CraftMasterwork => craftMasterwork;

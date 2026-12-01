@@ -137,6 +137,12 @@ public sealed partial class MonsterAI
             return true;
         }
 
+        // Struck out of Mistborn's mist by the one it can't see: an ambush, whatever it knew (the user's Mistborn, 2026-12-01).
+        if (!IsRemote && CurrentState != State.Dead && PlayerStealth.StrikesUnseen(from, KeenEyed))
+        {
+            return true;
+        }
+
         if (IsRemote || senses == null || definition == null || !PerceptionSettings.Current.AmbushFromBehindWhenSuspicious
             || CurrentState == State.Dead || CurrentState == State.Staggered || CanTarget(target) || Stage != AwarenessStage.Suspicious)
         {
@@ -146,6 +152,26 @@ public sealed partial class MonsterAI
         Vector3 toward = from - transform.position;
         toward.y = 0f;
         return toward.sqrMagnitude > 1e-4f && Vector3.Angle(transform.forward, toward) > SenseProfile.Of(definition).HalfAngle;
+    }
+
+    /// <summary>Fighting nobody: unaware, or searching with its "?" up (Sneaking's Headshot finds such a foe off its guard from any side).</summary>
+    public bool IsOffGuard => IsRemote ? IsRemoteUnaware
+        : senses != null && CurrentState != State.Dead && CurrentState != State.Staggered && !CanTarget(target);
+
+    /// <summary>
+    /// Mistborn's mist has wrapped <paramref name="who"/> (the player): hunting them, it loses them and searches where it last saw them,
+    /// as if they had slipped away. Keen eyes (an elite's, a boss's) keep after them; they see through the mist in a moment.
+    /// </summary>
+    public void LoseSightOf(Transform who)
+    {
+        if (IsRemote || KeenEyed || who == null || senses == null || CurrentState == State.Dead || targetComponent == null
+            || !targetComponent.transform.IsChildOf(who))
+        {
+            return;
+        }
+
+        provokedUntil = float.NegativeInfinity;
+        LoseTrack();
     }
 
     /// <summary>Sets what the next blow does to it for being caught unaware, judged from where it comes from (Guard asks before every

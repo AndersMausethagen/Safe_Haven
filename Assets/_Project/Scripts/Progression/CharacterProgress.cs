@@ -278,6 +278,12 @@ public sealed class CharacterProgress
 
         experience[skill.Id] = total;
         int after = settings.LevelFor(total);
+        // A rank that is everyone's (one perk, no choice: Sneaking 10's Mistborn) is held the moment it is reached.
+        if (after > before && GrantGiven(skill, settings))
+        {
+            PerkVersion++;
+        }
+
         for (int level = before + 1; level <= after; level++)
         {
             LeveledUp?.Invoke(skill, level);
@@ -350,7 +356,7 @@ public sealed class CharacterProgress
             int level = LevelOf(skill, settings);
             foreach (ProficiencyDefinition.Milestone milestone in skill.Milestones)
             {
-                if (milestone.level <= level && ChosenAt(milestone) == null)
+                if (milestone.level <= level && !IsGiven(milestone) && ChosenAt(milestone) == null)
                 {
                     pending++;
                 }
@@ -409,7 +415,10 @@ public sealed class CharacterProgress
     }
 
     /// <summary>Gives back every perk choice (chosen again for free at home).</summary>
-    public void ResetPerks()
+    public void ResetPerks() => ResetPerks(LevelingSettings.Current);
+
+    /// <summary>As <see cref="ResetPerks()"/>, with the skills of <paramref name="settings"/>.</summary>
+    public void ResetPerks(LevelingSettings settings)
     {
         if (perks.Count == 0)
         {
@@ -417,8 +426,53 @@ public sealed class CharacterProgress
         }
 
         perks.Clear();
+        // A rank that is everyone's isn't a choice to give back.
+        GrantGiven(settings);
         PerkVersion++;
         Changed?.Invoke();
+    }
+
+    /// <summary>
+    /// A milestone with one perk and no second is everyone's at that level, not a choice (the user, 2026-12-01: every skill gives a
+    /// real skill at rank 10, Sneaking's Mistborn first): held as soon as it is reached, again after a reset or a load.
+    /// </summary>
+    public static bool IsGiven(ProficiencyDefinition.Milestone milestone) => milestone.first != null && milestone.second == null;
+
+    /// <summary>Holds every given perk of every skill whose milestone is reached (after a load). True when one was added.</summary>
+    public bool GrantGiven(LevelingSettings settings)
+    {
+        bool added = false;
+        if (settings == null)
+        {
+            return false;
+        }
+
+        foreach (ProficiencyDefinition skill in settings.Skills)
+        {
+            added |= GrantGiven(skill, settings);
+        }
+
+        return added;
+    }
+
+    private bool GrantGiven(ProficiencyDefinition skill, LevelingSettings settings)
+    {
+        if (skill == null || settings == null)
+        {
+            return false;
+        }
+
+        bool added = false;
+        int level = LevelOf(skill, settings);
+        foreach (ProficiencyDefinition.Milestone milestone in skill.Milestones)
+        {
+            if (IsGiven(milestone) && milestone.level <= level)
+            {
+                added |= perks.Add(milestone.first.Id);
+            }
+        }
+
+        return added;
     }
 
     /// <summary>How far a skill has been deepened at the altar. 0 is the skill as it was learned.</summary>
@@ -756,6 +810,8 @@ public sealed class CharacterProgress
             stones.UnionWith(usedStones);
         }
 
+        // A save from before a rank was given (or from before it existed) holds it now.
+        GrantGiven(LevelingSettings.Current);
         Changed?.Invoke();
     }
 

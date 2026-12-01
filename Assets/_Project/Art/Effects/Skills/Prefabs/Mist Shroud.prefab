@@ -1,0 +1,69 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &3342753043969585407
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5269880703365850655}
+  - component: {fileID: 1503261093931441196}
+  m_Layer: 0
+  m_Name: Mist Shroud
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5269880703365850655
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3342753043969585407}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1503261093931441196
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3342753043969585407}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 10a93a378ea476549bc8ccdffd69ac5e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SafeHaven::MistVolume
+  size: {x: 3.6, y: 2.4, z: 3.6}
+  density: 0.6
+  edgeFade: 1.6
+  clumps: 1
+  clumpSize: 1.6
+  clumpHeight: 2.1
+  underShade: 0.35
+  creep: 0.3
+  billowDensity: 14
+  veil: 0.6
+  tint: {r: 0.86, g: 0.9, b: 0.95, a: 1}
+  skyLight: 0.5
+  cloudSize: 3
+  coverage: 0.85
+  erosion: 0.3
+  flowStretch: 3.5
+  wind: {x: 0.7, y: 0.25}
+  driftSpeed: 1.2
+  waveAmplitude: 0.3
+  waveLength: 4
+  waveSpeed: 0.3
+  followsWeather: 0
+  weatherWindInfluence: 0

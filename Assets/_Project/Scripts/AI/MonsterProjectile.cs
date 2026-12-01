@@ -145,7 +145,7 @@ public sealed class MonsterProjectile : MonoBehaviour
     private DamageInfo CastBlow(IDamageable victim, RaycastHit hit)
     {
         Vector3 from = hit.point - direction * 2f;
-        bool sure = PlayerBlows.FromTheShadows(owner, victim, from, volley.Critical, out float ambush);
+        bool sure = PlayerBlows.FromTheShadows(owner, victim, from, volley.Critical, true, out float ambush);
         DamageInfo info = DamageCalculator.Build(owner, attack, damage, victim.Category, hit.point, direction, sure ? DamageCalculator.SureCrit : Random.value);
         info = info.Scaled(1f, volley.Poise, volley.Technique, sure && attack.CanCrit);
         float again = volley.Struck.Add(victim) ? 1f : volley.RepeatShare;

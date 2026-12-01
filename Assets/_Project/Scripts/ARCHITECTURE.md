@@ -662,6 +662,13 @@ once between raids: `TaughtSinceRaid`, cleared by `RecordExtraction`). A perk ma
 (gathering, fishing, `CraftedWork`, `PlayerBoons`, `PlayerEating`, `BuildingRepairs`, `Construction`, `PlayerArchery`, `PlayerSkills`,
 `PlayerCombat`, `PlayerStealth`), and `PlayerTechniques` (added by `Player`) carries out the ones that answer events (Riposte,
 Second Wind, Soul Siphon, Pinning Shot, Sweep via `ResourceNode.GatherBy`, Forager's Haste); numbers in `TechniqueSettings`.
+Sneaking's (2026-12-01, Docs/Skills.md): Backstabber and Headshot are judged with the blow in `PlayerBlows.FromTheShadows` (its `ranged`
+flag); Thrill of the Kill, Blood Crazed, Chain Ambush, Ghost of the Woods, Vanish and Shadowrun (asked by `PlayerDodge`) are
+`PlayerSneakTechniques` (added by `PlayerStealth`). A milestone with one perk is given, not chosen (`CharacterProgress.IsGiven`,
+`GrantGiven` on reaching it, after a reset and a load); a perk can teach a bar skill (`PerkDefinition.GrantsSkill`). Mistborn's mist
+is `PlayerStealth.Cloak` (visibility 0; `SeenBy`/`HiddenFrom`/`StrikesUnseen` for `MonsterSenses` and `MonsterAI.IsUnawareOf`;
+keen eyes are `MonsterAI.KeenEyed`), cast only where `MistCover.Shelters`; a friend's mist travels as a visibility byte of 0
+(`PlayerLookState`, `FriendHitbox.IsCloaked`); its look is `MistShroud` (a small Mist Volume, `TechniqueSettings` › Mist Aura).
 From Melee 30 Weapon Arts have their weapon kind's flourish (`Techniques.HasFlourish`/`FlourishOf`, read by `PlayerCombat.Swings` for
 damage and poise and by `PlayerTechniques` for Flurry's Focus refund and Pin's roots). Perks are chosen again for free beside the Portal. Feedback: `UIMotion` (UI) runs small unscaled motions (punch, pop, shake, flash,
 fade, spark bursts) on one hidden runner; `UIPress` (added to every painted button by `UIRole`) lifts and sinks buttons;

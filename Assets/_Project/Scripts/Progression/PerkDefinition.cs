@@ -20,6 +20,8 @@ public sealed class PerkDefinition : ScriptableObject
     [Tooltip("Added to the player's stats while the perk is chosen.")]
     [FormerlySerializedAs("perRank")]
     [SerializeField] private List<StatBonus> bonuses = new List<StatBonus>();
+    [Tooltip("A skill for the bar the perk teaches: learned when the perk is held (PlayerProficiencies), and kept. None for most perks.")]
+    [SerializeField] private SkillDefinition grantsSkill;
 
     public string Id => string.IsNullOrEmpty(id) ? name : id;
     public string DisplayName => string.IsNullOrWhiteSpace(displayName) ? name : displayName;
@@ -28,6 +30,7 @@ public sealed class PerkDefinition : ScriptableObject
     public IReadOnlyList<StatBonus> Bonuses => bonuses;
     public PerkTechnique Technique => technique;
     public bool IsTechnique => technique != PerkTechnique.None;
+    public SkillDefinition GrantsSkill => grantsSkill;
 
     /// <summary>Sets the perk up (editor tools and tests).</summary>
     public void Configure(string perkId, string label, string text, params StatBonus[] perkBonuses) =>

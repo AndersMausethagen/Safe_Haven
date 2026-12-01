@@ -25,10 +25,22 @@ public sealed class PlayerProficiencies : MonoBehaviour
     {
         Watch(GameSession.Progress);
         Apply();
+        // A scene handover or a load puts the skill book back as it was saved: a granted skill missing from it comes back.
+        if (TryGetComponent(out PlayerSkills skills))
+        {
+            skills.KnownSkillsChanged += OnKnownSkillsChanged;
+        }
     }
+
+    private void OnKnownSkillsChanged() => LearnGrantedSkills(LevelingSettings.Current);
 
     private void OnDisable()
     {
+        if (TryGetComponent(out PlayerSkills skills))
+        {
+            skills.KnownSkillsChanged -= OnKnownSkillsChanged;
+        }
+
         Watch(null);
         combatant.Stats.RemoveModifiersFrom(this);
         appliedKey = int.MinValue;
@@ -80,6 +92,25 @@ public sealed class PlayerProficiencies : MonoBehaviour
         }
 
         appliedKey = StateKey(watched, settings);
+        LearnGrantedSkills(settings);
+    }
+
+    // A perk that teaches a skill for the bar (Sneaking 10's Mistborn): learned while the perk is held, announced the first time.
+    private void LearnGrantedSkills(LevelingSettings settings)
+    {
+        if (watched == null || settings == null || !TryGetComponent(out PlayerSkills skills))
+        {
+            return;
+        }
+
+        foreach (string id in watched.Perks)
+        {
+            PerkDefinition perk = settings.FindPerk(id, out _);
+            if (perk != null && perk.GrantsSkill != null && !skills.IsKnown(perk.GrantsSkill))
+            {
+                skills.Learn(perk.GrantsSkill, true, $"{perk.DisplayName}: a new skill for the bar.");
+            }
+        }
     }
 
     /// <summary>

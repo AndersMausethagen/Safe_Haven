@@ -10,14 +10,12 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4697c359aaa5cdb4488f83b78b07b731, type: 3}
-  m_Name: KeenEye
+  m_Name: GhostOfTheWoods
   m_EditorClassIdentifier: SafeHaven::PerkDefinition
-  id: sneak_keen_eye
-  displayName: Keen Eye
-  description: You see them first, and where it will hurt.
-  icon: {fileID: 21300000, guid: 03450e3cd6776484ebfaee62568f38fb, type: 3}
-  technique: 0
-  bonuses:
-  - stat: 3
-    op: 0
-    value: 0.04
+  id: sneak_cutpurse
+  displayName: Ghost of the Woods
+  description: 'Start a fight from hiding and every creature within 10 m is shaken for 10 seconds: their blows deal less. Bosses shrug it off. Once a fight; Mistborn readies it again.'
+  icon: {fileID: 21300000, guid: 309b239608980d646acaa3816756db4b, type: 3}
+  technique: 36
+  bonuses: []
+  grantsSkill: {fileID: 0}

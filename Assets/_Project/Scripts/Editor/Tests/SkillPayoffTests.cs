@@ -97,7 +97,8 @@ public sealed class SkillPayoffTests
                 Assert.IsFalse(StatNames.IsPenalty(buff.stat, buff.value), $"{skill.name}: a buff helps ({buff.stat} {buff.value})");
             }
 
-            string kinds = string.Join(",", skill.Buffs.Select(buff => buff.stat).OrderBy(stat => stat));
+            // Mistborn's mist is a payoff of its own, beside its speed (2026-12-01).
+            string kinds = string.Join(",", skill.Buffs.Select(buff => buff.stat).OrderBy(stat => stat)) + (skill.CloakSeconds > 0f ? ",Mist" : "");
             Assert.IsFalse(seen.TryGetValue(kinds, out string other), $"{skill.name} grants what {other} grants ({kinds})");
             seen[kinds] = skill.name;
         }

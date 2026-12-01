@@ -10,14 +10,12 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4697c359aaa5cdb4488f83b78b07b731, type: 3}
-  m_Name: LightFeet
+  m_Name: Mistborn
   m_EditorClassIdentifier: SafeHaven::PerkDefinition
   id: sneak_light_feet
-  displayName: Light Feet
-  description: Moss under the boots, never twigs.
+  displayName: Mistborn
+  description: 'Become one with the mist: Mistborn for your skill bar. In mist or at night, 6 seconds unseen and a fifth faster; your first hit is an ambush.'
   icon: {fileID: 21300000, guid: 6f5024ef3c1b40d4d870cdf4da81e06d, type: 3}
   technique: 0
-  bonuses:
-  - stat: 16
-    op: 0
-    value: 0.03
+  bonuses: []
+  grantsSkill: {fileID: 11400000, guid: 284643e8dd65c22459252e8dd78aa4f6, type: 2}

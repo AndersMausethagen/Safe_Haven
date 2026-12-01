@@ -147,15 +147,17 @@ public sealed partial class PlayerCombat
 
     // Blink Behind: at once to the back of the enemy in focus, facing it, if it is within reach and there is room. False: the art strikes
     // where it stands.
-    private bool BlinkBehindFocus(float reach)
+    private bool BlinkBehindFocus(float reach) =>
+        focusTarget != null && focusTarget.HasFocus && focusTarget.Target != null && BlinkBehind(focusTarget.Target, reach);
+
+    private bool BlinkBehind(Damageable enemy, float reach)
     {
-        if (focusTarget == null || !focusTarget.HasFocus || focusTarget.Target == null || (movement != null && movement.IsSeated))
+        if (enemy == null || (movement != null && movement.IsSeated))
         {
             return false;
         }
 
         Vector3 from = transform.position;
-        Damageable enemy = focusTarget.Target;
         Vector3 at = enemy.transform.position;
         if ((at - from).sqrMagnitude > reach * reach)
         {
@@ -192,6 +194,70 @@ public sealed partial class PlayerCombat
         ArtMoved?.Invoke(ArtMotion.BlinkBehind, from, spot);
         return true;
     }
+
+    /// <summary>
+    /// Sneaking's Chain Ambush: out of the shadows behind <paramref name="enemy"/> (within <paramref name="reach"/>) and a light swing at it.
+    /// False, and nothing done, when the hands are busy, the weapon isn't swung, or there's no room behind it.
+    /// </summary>
+    public bool StrikeFromBehind(Damageable enemy, float reach)
+    {
+        if (enemy == null || !enemy.IsAlive || weapon == null || weapon.TakesAttackInput || IsAttacking || IsFlinching
+            || (stateMachine != null && !stateMachine.CanStartAttack) || !BlinkBehind(enemy, reach))
+        {
+            return false;
+        }
+
+        Vector3 facing = enemy.transform.position - transform.position;
+        facing.y = 0f;
+        if (facing.sqrMagnitude > 0.0001f)
+        {
+            movement.SnapFacing(facing);
+            aimOverride = facing.normalized;
+            aimOverrideUntil = Time.time + AimOverrideSeconds;
+        }
+
+        return Request(SwingKind.Light, ChainPress.Late);
+    }
+
+    /// <summary>
+    /// Steps the player to <paramref name="spot"/> at once (Sneaking's Shadowrun): onto ground within a step of it, with room to stand and
+    /// nothing solid on the way. False, and nothing done, otherwise. <paramref name="landed"/> is where they stand.
+    /// </summary>
+    public bool BlinkTo(Vector3 spot, out Vector3 landed)
+    {
+        landed = transform.position;
+        if (movement != null && movement.IsSeated)
+        {
+            return false;
+        }
+
+        Vector3 from = transform.position;
+        if (!BlinkGround(spot, from.y, out float ground))
+        {
+            return false;
+        }
+
+        spot.y = ground;
+        float height = controller != null ? controller.height : 1.8f;
+        Vector3 chest = Vector3.up * (height * 0.6f);
+        if (BlinkBlocked(Physics.OverlapCapsuleNonAlloc(spot + Vector3.up * (BlinkClearance + 0.05f), spot + Vector3.up * (height - BlinkClearance),
+                BlinkClearance, BlinkColliders, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            || BlinkSightBlocked(from + chest, spot + chest))
+        {
+            return false;
+        }
+
+        if (controller != null) controller.enabled = false;
+        transform.position = spot;
+        if (controller != null) controller.enabled = true;
+        landed = spot;
+        return true;
+    }
+
+    // A swing begun by a technique (Chain Ambush) goes where it was sent, not where the cursor points.
+    private const float AimOverrideSeconds = 0.25f;
+    private Vector3 aimOverride;
+    private float aimOverrideUntil = float.NegativeInfinity;
 
     // A dash goes through bodies, as a dodge does; they are solid again when the swing ends.
     private void PassThroughBodies()

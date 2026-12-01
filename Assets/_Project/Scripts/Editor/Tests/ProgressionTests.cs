@@ -301,14 +301,47 @@ public sealed class ProgressionTests
             foreach (ProficiencyDefinition.Milestone milestone in skill.Milestones)
             {
                 Assert.NotNull(milestone.first, skill.name);
-                Assert.NotNull(milestone.second, skill.name);
-                Assert.IsTrue((milestone.first.Bonuses.Count > 0 || milestone.first.IsTechnique) && (milestone.second.Bonuses.Count > 0 || milestone.second.IsTechnique), skill.name);
+                Assert.IsTrue(Does(milestone.first), $"{skill.name} {milestone.level}: {milestone.first.name} does nothing");
                 perkIds.Add(milestone.first.Id);
+                // A rank of one perk is everyone's (Sneaking 10's Mistborn, 2026-12-01): it must teach something worth a rank alone.
+                if (CharacterProgress.IsGiven(milestone))
+                {
+                    Assert.IsTrue(milestone.first.GrantsSkill != null || milestone.first.IsTechnique, $"{skill.name} {milestone.level}: a given rank teaches a skill or a technique");
+                    continue;
+                }
+
+                Assert.IsTrue(Does(milestone.second), $"{skill.name} {milestone.level}: {milestone.second.name} does nothing");
                 perkIds.Add(milestone.second.Id);
             }
         }
 
         Assert.AreEqual(perkIds.Count, perkIds.Distinct().Count(), "perk ids are unique");
+    }
+
+    private static bool Does(PerkDefinition perk) => perk.Bonuses.Count > 0 || perk.IsTechnique || perk.GrantsSkill != null;
+
+    [Test]
+    public void AGivenRank_IsHeldOnReachingIt_WithoutAChoice_AndSurvivesAReset()
+    {
+        PerkDefinition given = Perk("given", StatType.Armor);
+        PerkDefinition first = Perk("first", StatType.Armor);
+        PerkDefinition second = Perk("second", StatType.MaxHealth);
+        ProficiencyDefinition skill = Skill("sneaking", new ProficiencyDefinition.Milestone(2, given, null), new ProficiencyDefinition.Milestone(3, first, second));
+        LevelingSettings settings = Settings(3, 2, skill);
+        var progress = new CharacterProgress();
+
+        progress.AddExperience(skill, settings.TotalExperienceFor(1), settings);
+        Assert.IsFalse(progress.HasPerk(given), "not before its level");
+        progress.AddExperience(skill, settings.TotalExperienceFor(2) - progress.ExperienceOf(skill), settings);
+        Assert.IsTrue(progress.HasPerk(given), "held the moment the level is reached");
+        Assert.AreEqual(0, progress.PendingChoices(settings), "nothing to choose at a given rank");
+
+        progress.AddExperience(skill, settings.TotalExperienceFor(3) - progress.ExperienceOf(skill), settings);
+        Assert.AreEqual(1, progress.PendingChoices(settings), "the next rank is still a choice");
+        Assert.IsTrue(progress.Choose(skill, first, settings, false));
+        progress.ResetPerks(settings);
+        Assert.IsTrue(progress.HasPerk(given), "a reset gives back choices, not what is everyone's");
+        Assert.IsFalse(progress.HasPerk(first));
     }
 
     [Test]

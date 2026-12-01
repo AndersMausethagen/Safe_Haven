@@ -27,6 +27,151 @@ public sealed class PlayerStealth : MonoBehaviour
     /// <summary>True while a veil (Veil) hides the player.</summary>
     public bool IsVeiled => Time.time < veiledUntil;
 
+    // Mistborn and Vanish (Sneaking): wrapped in mist, unseen by every eye but the keenest.
+    private float cloakedAt = float.NegativeInfinity;
+    private float cloakedUntil = float.NegativeInfinity;
+    private float cloakKeenAfter;
+    private int cloakBrokenFrame = -1;
+    private bool cloakShown;
+
+    /// <summary>
+    /// Wraps the player in mist for <paramref name="seconds"/> (Sneaking's Mistborn, Vanish): no creature sees them, an elite or a boss
+    /// only after <paramref name="keenAfter"/> seconds; those hunting them lose them and search where they were last seen. The first
+    /// blow they land ends it, and counts as an ambush.
+    /// </summary>
+    public void Cloak(float seconds, float keenAfter)
+    {
+        if (seconds <= 0f)
+        {
+            return;
+        }
+
+        bool was = IsCloaked;
+        if (!was)
+        {
+            cloakedAt = Time.time;
+        }
+
+        cloakedUntil = Mathf.Max(cloakedUntil, Time.time + seconds);
+        cloakKeenAfter = keenAfter;
+        foreach (MonsterAI monster in MonsterAI.Active)
+        {
+            if (monster != null)
+            {
+                monster.LoseSightOf(transform);
+            }
+        }
+
+        if (!was)
+        {
+            cloakShown = true;
+            CloakChanged?.Invoke(true);
+        }
+    }
+
+    /// <summary>Ends the mist about the player at once (a blow landed).</summary>
+    public void EndCloak()
+    {
+        if (!IsCloaked)
+        {
+            return;
+        }
+
+        cloakedUntil = float.NegativeInfinity;
+        cloakBrokenFrame = Time.frameCount;
+        ShowCloakEnded();
+    }
+
+    /// <summary>True while the mist of Mistborn or Vanish wraps the player.</summary>
+    public bool IsCloaked => Time.time < cloakedUntil;
+
+    /// <summary>Seconds of mist left.</summary>
+    public float CloakLeft => Mathf.Max(0f, cloakedUntil - Time.time);
+
+    /// <summary>
+    /// Whether the mist hides the player from a creature: every one, and an elite's or a boss's (<paramref name="keenEyed"/>) eye for
+    /// its first seconds. Still true in the frame a blow broke it, so the blow that ends it is judged as struck from it.
+    /// </summary>
+    public bool HidesFrom(bool keenEyed) =>
+        (IsCloaked || cloakBrokenFrame == Time.frameCount) && !(keenEyed && Time.time - cloakedAt >= cloakKeenAfter);
+
+    /// <summary>Raised when the mist wraps the player (true) and when it lifts or a blow breaks it (false).</summary>
+    public event System.Action<bool> CloakChanged;
+
+    private void ShowCloakEnded()
+    {
+        if (cloakShown)
+        {
+            cloakShown = false;
+            CloakChanged?.Invoke(false);
+        }
+    }
+
+    private void Update()
+    {
+        if (cloakShown && !IsCloaked)
+        {
+            ShowCloakEnded();
+        }
+    }
+
+    /// <summary>
+    /// What a creature's eye makes of <paramref name="target"/> (1 = plainly): the player's or a friend's stealth, nothing at all while the
+    /// mist hides them from it (<paramref name="keenEyed"/>: an elite's or a boss's eye, which sees through after a moment).
+    /// </summary>
+    public static float SeenBy(Transform target, bool keenEyed)
+    {
+        // Co-op: a friend's body carries their own game's stealth, and their mist (a visibility of nothing).
+        if (target.TryGetComponent(out FriendHitbox friend))
+        {
+            if (friend.IsCloaked)
+            {
+                return keenEyed && Time.time - friend.CloakedSince >= TechniqueSettings.Current.KeenEyesAfter
+                    ? PerceptionSettings.Current.SneakingVisibility : 0f;
+            }
+
+            return friend.Visibility;
+        }
+
+        Player player = Player.Current;
+        if (player != null && player.Stealth != null && target.IsChildOf(player.transform))
+        {
+            PlayerStealth stealth = player.Stealth;
+            if (stealth.IsCloaked)
+            {
+                return stealth.HidesFrom(keenEyed) ? 0f : stealth.UncloakedVisibility;
+            }
+
+            return stealth.Visibility;
+        }
+
+        return 1f;
+    }
+
+    /// <summary>Whether the mist hides <paramref name="target"/> (the player, a friend) from a creature's eye right now.</summary>
+    public static bool HiddenFrom(Transform target, bool keenEyed) => target != null && SeenBy(target, keenEyed) <= 0f
+        && (target.TryGetComponent(out FriendHitbox _) || (Player.Current != null && target.IsChildOf(Player.Current.transform)));
+
+    /// <summary>
+    /// A blow struck from <paramref name="from"/> by the player wrapped in mist (or breaking out of it with this blow), unseen by a
+    /// creature with these eyes: an ambush whatever it knew before (Mistborn: "the first hit counts as an ambush").
+    /// </summary>
+    public static bool StrikesUnseen(Vector3 from, bool keenEyed)
+    {
+        Player player = Player.Current;
+        if (player == null || player.Stealth == null || !player.Stealth.HidesFrom(keenEyed))
+        {
+            return false;
+        }
+
+        Vector3 apart = from - player.transform.position;
+        apart.y = 0f;
+        return apart.sqrMagnitude <= StrikeFromCloakReach * StrikeFromCloakReach;
+    }
+
+    // How near the player a blow's origin must be to be theirs: a blow's origin is its striker's position (arrows too: their owner).
+    private const float StrikeFromCloakReach = 2.5f;
+
     /// <summary>True while the player sneaks (held, and not dodging). Never in the saddle: the stick click that gallops a horse is the
     /// sneak's on a controller, and a galloping rider was seen as one sneaking, near-invisible.</summary>
     public bool IsSneaking => sneakRequested && (dodge == null || !dodge.IsDodging) && (movement == null || !movement.IsDashing) && (state == null || !state.IsAboard);
@@ -52,8 +197,12 @@ public sealed class PlayerStealth : MonoBehaviour
     /// <summary>True while fighting, or shortly after a hit landed or was taken.</summary>
     public bool IsFighting => Time.time < fightingUntil;
 
-    /// <summary>How visible the player is right now (1 = plainly). Monsters see further and faster the higher it is.</summary>
-    public float Visibility
+    /// <summary>How visible the player is right now (1 = plainly; nothing at all in Mistborn's mist). Monsters see further and faster the
+    /// higher it is.</summary>
+    public float Visibility => IsCloaked ? 0f : UncloakedVisibility;
+
+    /// <summary>How visible the player would be without the mist: what an elite's eye sees once it has seen through it.</summary>
+    public float UncloakedVisibility
     {
         get
         {
@@ -95,6 +244,12 @@ public sealed class PlayerStealth : MonoBehaviour
             gameObject.AddComponent<CastAimLine>();
         }
 
+        // Sneaking's techniques (Mistborn's mist, ambush rewards, Shadowrun, Vanish): the local player's own.
+        if (!TryGetComponent(out PlayerSneakTechniques _) && TryGetComponent(out PlayerCombat _))
+        {
+            gameObject.AddComponent<PlayerSneakTechniques>();
+        }
+
         movement = GetComponent<PlayerMovement>();
         dodge = GetComponent<PlayerDodge>();
         state = GetComponent<PlayerStateMachine>();
@@ -124,12 +279,7 @@ public sealed class PlayerStealth : MonoBehaviour
         sneakRequested = sneaking;
         if (movement != null)
         {
-            float shadowstep = Techniques.Has(PerkTechnique.Shadowstep) ? TechniqueSettings.Current.Shadowstep : 1f;
-            if (sneaking && shadowstep > 1f)
-            {
-                Techniques.Used(PerkTechnique.Shadowstep);
-            }
-            movement.SetSpeedScale(this, sneaking ? Mathf.Min(1f, PerceptionSettings.Current.SneakSpeedScale * shadowstep) : 1f);
+            movement.SetSpeedScale(this, sneaking ? Mathf.Min(1f, PerceptionSettings.Current.SneakSpeedScale) : 1f);
         }
 
         SneakChanged?.Invoke(sneaking);
@@ -140,6 +290,12 @@ public sealed class PlayerStealth : MonoBehaviour
     {
         if (victim == health || (combatant != null && damage.Source == combatant))
         {
+            // The first blow the player lands breaks Mistborn's mist (it is judged as struck from it: HidesFrom, this frame).
+            if (victim != health && !damage.IsOverTime)
+            {
+                EndCloak();
+            }
+
             // A clean kill from the shadows can leave the player hidden (Perception Settings › Ambush Kill Fighting).
             PlayerNoise sounds = GetComponent<PlayerNoise>();
             if (!PerceptionSettings.Current.AmbushKillFighting && sounds != null && sounds.IsAmbushKill(victim, damage, result))

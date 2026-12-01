@@ -126,6 +126,10 @@ MonoBehaviour:
   breachBegins: {fileID: 11400000, guid: d97657b0fc02de74889e233c5cddef21, type: 2}
   breachWon: {fileID: 11400000, guid: f443c04be342be847a34cf586fe684b1, type: 2}
   breachLost: {fileID: 11400000, guid: e9fabecc739f91c4a8a254619617abe8, type: 2}
+  stealthEnter: {fileID: 11400000, guid: 2b4c13efa4a583d40923ab68b5e74c39, type: 2}
+  stealthExit: {fileID: 11400000, guid: fbb4ebe06372f7546b5699aea20e7941, type: 2}
+  mistbornOn: {fileID: 11400000, guid: 6d445c5fd0d632f45b54fcba87e8284b, type: 2}
+  mistbornOff: {fileID: 11400000, guid: 6094466ca3a1b2c44a4f1d4e5cc6298e, type: 2}
   click: {fileID: 11400000, guid: eff8873ac748ee54a8ebd626d23d77c0, type: 2}
   hover: {fileID: 11400000, guid: ee2de6eb7db916a42b42f02740ea1f4d, type: 2}
   windowOpen: {fileID: 11400000, guid: 9044e19de8efd554caa2dc573c052a9c, type: 2}

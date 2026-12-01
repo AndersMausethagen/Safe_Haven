@@ -10,14 +10,12 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4697c359aaa5cdb4488f83b78b07b731, type: 3}
-  m_Name: ShadowStrike
+  m_Name: Headshot
   m_EditorClassIdentifier: SafeHaven::PerkDefinition
-  id: sneak_shadow_strike
-  displayName: Shadow Strike
-  description: The first blow is the one they never see.
-  icon: {fileID: 21300000, guid: 4dd855e8177a5984587b1c3ef0e00fcd, type: 3}
-  technique: 0
-  bonuses:
-  - stat: 33
-    op: 0
-    value: 0.25
+  id: sneak_silent_takedown
+  displayName: Headshot
+  description: 'Arrows, thrown blades and bolts hit 50% harder, and always crit, on a foe that isn''t fighting you: unaware, or searching with its ? up.'
+  icon: {fileID: 21300000, guid: 16e779170b10d1c4f84915c82fab1c84, type: 3}
+  technique: 31
+  bonuses: []
+  grantsSkill: {fileID: 0}

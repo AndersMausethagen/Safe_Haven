@@ -10,17 +10,12 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4697c359aaa5cdb4488f83b78b07b731, type: 3}
-  m_Name: Nightstalker
+  m_Name: ChainAmbush
   m_EditorClassIdentifier: SafeHaven::PerkDefinition
   id: sneak_nightstalker
-  displayName: Nightstalker
-  description: The dark is yours, and everything in it.
+  displayName: Chain Ambush
+  description: An ambush kill carries you out of the shadows behind the next unaware foe within 8 m, striking.
   icon: {fileID: 21300000, guid: 0bc113b82a277924596437abd3218c3c, type: 3}
-  technique: 0
-  bonuses:
-  - stat: 33
-    op: 0
-    value: 0.29999998
-  - stat: 16
-    op: 0
-    value: 0.03
+  technique: 35
+  bonuses: []
+  grantsSkill: {fileID: 0}

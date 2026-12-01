@@ -17,7 +17,28 @@ public sealed class FriendHitbox : MonoBehaviour, IDamageable
     public bool IsAlive => isActiveAndEnabled && !IsDown;
 
     /// <summary>How easily they are seen, 0 to 1, as their own game's stealth says (sneaking, in cover, fighting).</summary>
-    public float Visibility { get; set; } = 1f;
+    public float Visibility
+    {
+        get => visibility;
+        set
+        {
+            // Nothing at all is their Mistborn mist (PlayerLookState sends any other stealth as at least 1 of 255).
+            if (value <= 0f && visibility > 0f)
+            {
+                CloakedSince = Time.time;
+            }
+
+            visibility = value;
+        }
+    }
+
+    private float visibility = 1f;
+
+    /// <summary>Wrapped in Mistborn's mist, as their own game says: no creature sees them, an elite or a boss only after a moment.</summary>
+    public bool IsCloaked => visibility <= 0f;
+
+    /// <summary>When the mist last wrapped them (an elite's eye sees through it after Technique Settings › Keen Eyes After).</summary>
+    public float CloakedSince { get; private set; }
 
     /// <summary>Drawing or aiming a bow, or winding up a cast, as their own game says: creatures answer it as shooting.</summary>
     public bool IsDrawing { get; set; }

@@ -276,6 +276,9 @@ public sealed partial class MonsterAI : MonoBehaviour, IEventSubject, IStaggerab
     /// <summary>Set when a raid makes it an elite.</summary>
     public bool IsElite { get; set; }
 
+    /// <summary>An elite's or a boss's eyes: they see through Mistborn's mist after a moment, and shrug off Ghost of the Woods (bosses).</summary>
+    public bool KeenEyed => IsElite || InBossFight;
+
     /// <summary>True while its shield is up: hunting, not striking, staggering or hopping.</summary>
     public bool ShieldIsUp => ShieldArcNow > 0f && CurrentState == State.Chasing;
 
@@ -491,6 +494,7 @@ public sealed partial class MonsterAI : MonoBehaviour, IEventSubject, IStaggerab
         idleLife.Reset();
         senses = new MonsterSenses(transform, definition, targetLayers,
             (candidate, collider) => targeting.IsSenseCandidate(candidate, collider, home, Relentless));
+        senses.KeenEyed = () => KeenEyed;
         idleDriver = new MonsterIdleDriver(transform, definition, idleLife, movement, senses, pose, ApplySpeed);
         positioning = new MonsterPositioning(transform, movement, senses, definition);
         attacks = new MonsterAttacks(transform, definition, combatant, movement, targetLayers);

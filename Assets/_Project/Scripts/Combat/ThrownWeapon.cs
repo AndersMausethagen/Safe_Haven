@@ -195,7 +195,7 @@ public sealed class ThrownWeapon : MonoBehaviour
             Vector3 along = heading.sqrMagnitude > 0.0001f ? heading.normalized : direction;
             // From the shadows as a blade's or an arrow's: a sure critical on a creature caught unaware, and Ambush Damage.
             Vector3 cameFrom = hit.Point - along * 2f;
-            bool sure = PlayerBlows.FromTheShadows(source, hit.Target, cameFrom, critical, out float ambush);
+            bool sure = PlayerBlows.FromTheShadows(source, hit.Target, cameFrom, critical, true, out float ambush);
             AttackResolver.Apply(source, attack, weaponDamage, hit, from, along, damageScale * ambush, poiseScale, technique, sure);
             Struck?.Invoke(this, hit.Target);
         }

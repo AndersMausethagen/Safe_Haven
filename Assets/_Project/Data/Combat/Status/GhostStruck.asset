@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 31b2a2fc172e1d9488596043f27fc341, type: 3}
+  m_Name: GhostStruck
+  m_EditorClassIdentifier: SafeHaven::StatusEffectDefinition
+  id: ghost_struck
+  displayName: Ghost-Struck
+  description: 'Shaken by a ghost out of the woods: its blows deal 20% less for a while.'
+  color: {r: 0.62, g: 0.56, b: 0.78, a: 1}
+  icon: {fileID: 21300000, guid: b14d90592f70c6e43b5b5abd3488767f, type: 3}
+  look: {fileID: 4701929759527877157, guid: fba4df655b4741e4da1fe52fcecbd90a, type: 3}
+  seconds: 10
+  damagePerSecond: 0
+  damageType: 0
+  moveSpeed: 1
+  damageTaken: 1
+  stopsStrikes: 0
+  damageDealt: 0.8
+  consumedBy: 0
+  consumeDamage: 0
+  consumeLook: {fileID: 1372148751670284300, guid: 46bf056864f494b4e89ececebfc59285, type: 3}
+  consumeSound: {fileID: 11400000, guid: 8706b321e8434914fb6744e513fe2583, type: 2}
+  consumeLine: 
+  reactions: []
+  refreshes: 1
+  endsOnDodge: 0
+  restSeconds: 0
+  takesHoldLine: 

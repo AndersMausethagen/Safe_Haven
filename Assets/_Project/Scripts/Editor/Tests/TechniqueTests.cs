@@ -18,13 +18,15 @@ public sealed class TechniqueTests
         {
             foreach (int level in new[] { 20, 40 })
             {
+                // Two techniques side by side is a real choice too (the user's Sneaking, 2026-12-01: every rank changes how it plays).
                 ProficiencyDefinition.Milestone milestone = skill.Milestones.First(m => m.level == level);
-                Assert.IsTrue(milestone.first.IsTechnique || milestone.second.IsTechnique, $"{skill.name} {level}");
-                Assert.IsFalse(milestone.first.IsTechnique && milestone.second.IsTechnique, $"{skill.name} {level}: a technique or bonuses, a real choice");
+                Assert.IsTrue(milestone.first.IsTechnique || (milestone.second != null && milestone.second.IsTechnique), $"{skill.name} {level}");
             }
         }
 
-        var every = Enum.GetValues(typeof(PerkTechnique)).Cast<PerkTechnique>().Where(t => t != PerkTechnique.None).ToList();
+        // Silent Takedown's perk became Headshot (2026-12-01); its code stays for a perk to teach again.
+        var every = Enum.GetValues(typeof(PerkTechnique)).Cast<PerkTechnique>()
+            .Where(t => t != PerkTechnique.None && t != PerkTechnique.SilentTakedown).ToList();
         CollectionAssert.AreEquivalent(every, taught, "each technique is taught exactly once");
         Assert.NotNull(TechniqueSettings.Current.Pinning, "Pinning Shot roots");
     }

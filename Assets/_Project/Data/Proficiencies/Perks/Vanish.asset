@@ -10,14 +10,12 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4697c359aaa5cdb4488f83b78b07b731, type: 3}
-  m_Name: Cutpurse
+  m_Name: Vanish
   m_EditorClassIdentifier: SafeHaven::PerkDefinition
-  id: sneak_cutpurse
-  displayName: Cutpurse
-  description: The forest's curses come away in your hand.
-  icon: {fileID: 21300000, guid: 309b239608980d646acaa3816756db4b, type: 3}
-  technique: 0
-  bonuses:
-  - stat: 21
-    op: 0
-    value: 0.19999999
+  id: sneak_assassin
+  displayName: Vanish
+  description: 'A perfect dodge wraps you in mist for 3 seconds: unseen, and your next hit is an ambush. Once every 30 seconds.'
+  icon: {fileID: 21300000, guid: 0d1448d65aa6cf840a053ac19c507ed0, type: 3}
+  technique: 34
+  bonuses: []
+  grantsSkill: {fileID: 0}

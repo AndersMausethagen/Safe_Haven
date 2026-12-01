@@ -34,7 +34,20 @@ abilities.
   | Melee | Riposte: a parry readies a counter | Second Wind: a weapon kill gives back 20 stamina |
   | Archery | Deadly Draw: a perfect shot hits 50% harder | Pinning Shot: a critical arrow roots |
   | Runecraft | Spell Echo: 15% chance of no cooldown | Soul Siphon: a spell kill heals 10% |
-  | Sneaking | Silent Takedown: an ambush finishes an ordinary creature with at most 4x the blow's health | Shadowstep: sneaking a third faster |
+  | Sneaking | Backstabber (20): any blow to a creature's back +20%, on top of a backstab; Headshot (20): ranged blows at a foe not fighting you +50% and a sure crit | Shadowrun (40): a dodge while sneaking slips up to 10 m ahead (8 s); Vanish (40): a perfect dodge wraps you in mist for 3 s (30 s) |
+
+- **Sneaking, as the user redesigned it (2026-12-01).** Every rank changes how it plays:
+  - **10 Mistborn** (everyone's, no choice: a milestone with one perk is given, `CharacterProgress.IsGiven`): a skill for the bar
+    (`PerkDefinition.GrantsSkill`, learned by `PlayerProficiencies`). Cast only in mist (ground mist, a fog bank, a Mist Volume: `MistCover`)
+    or at night; 60 s cooldown, no Focus. For 6 s no creature sees you (`PlayerStealth.Cloak`; visibility 0) and you move 20% faster;
+    hunters lose you and search where they last saw you (`MonsterAI.LoseSightOf`); your first hit ends it and is an ambush; elites and
+    bosses see through it after 2 s. Friends in co-op see a faint shape in a shroud of mist (`MistShroud`).
+  - **20** Backstabber or Headshot (above). **30** Thrill of the Kill (an ambush: +40% stamina regeneration for 10 s) or Blood Crazed
+    (an ambush heals 15% of health over 10 s). **40** Shadowrun or Vanish (above). **50** Chain Ambush (an ambush kill carries you out of
+    the shadows behind the next unaware foe within 8 m, striking) or Ghost of the Woods (a fight begun from hiding shakes every creature
+    within 10 m for 10 s, bosses excepted; once a fight, ready again when it ends or Mistborn is cast).
+  - Silent Takedown and the old Shadowstep (sneaking a third faster) are no longer taught; Soft Hands (lockpicking) was dropped with
+    the 10's choice. Perk ids were kept where the slot carried over, so a save's choice at a rank becomes the new perk in its place.
 
 - **Insight:** experience that isn't practice (quests, raids, first crafts, buildings, catches, new ground, rune books, experience stones,
   blows no skill trains yet). The player puts it into any skill from the skills window. An old save's character experience becomes

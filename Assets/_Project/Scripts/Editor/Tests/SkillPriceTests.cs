@@ -45,6 +45,10 @@ public sealed class SkillPriceTests
         return art;
     }
 
+    private static bool TaughtByARank(SkillDefinition skill) => LevelingSettings.Current.Skills
+        .SelectMany(proficiency => proficiency.Milestones).Any(milestone => milestone.first != null && milestone.first.GrantsSkill == skill
+            || milestone.second != null && milestone.second.GrantsSkill == skill);
+
     [Test]
     public void EachKind_HasItsOwnPrice()
     {
@@ -54,7 +58,12 @@ public sealed class SkillPriceTests
             {
                 case SkillKind.Technique:
                     Assert.AreEqual(0, skill.FocusCircles, $"{skill.name}: a technique costs no Focus, only its cooldown");
-                    Assert.LessOrEqual(skill.Cooldown, 14f, $"{skill.name}: and comes round often");
+                    // A rank's own skill (Sneaking 10's Mistborn: 60 s, the user's number) is priced by the rank that gives it.
+                    if (!TaughtByARank(skill))
+                    {
+                        Assert.LessOrEqual(skill.Cooldown, 14f, $"{skill.name}: and comes round often");
+                    }
+
                     break;
                 case SkillKind.Power:
                     Assert.That(skill.FocusCircles, Is.InRange(1, 2), $"{skill.name}: a power spends one circle, two for the strongest");

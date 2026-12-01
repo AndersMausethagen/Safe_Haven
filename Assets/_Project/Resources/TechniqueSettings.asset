@@ -26,13 +26,32 @@ MonoBehaviour:
   spareDoseChance: 0.25
   patchUpCost: 0.5
   raiseSpeed: 2
+  riposteWindow: 1.6
   secondWindStamina: 20
   deadlyDraw: 1.5
   pinning: {fileID: 11400000, guid: 89bc0b3576e7cde40a48a2c27f924015, type: 2}
   spellEchoChance: 0.15
   soulSiphon: 0.1
   takedownReach: 4
-  shadowstep: 1.35
+  mistbornMist: 0.04
+  mistbornNight: 0.5
+  backstabber: 1.2
+  headshot: 1.5
+  thrillRegen: 0.4
+  thrillSeconds: 10
+  bloodCrazedHeal: 0.15
+  bloodCrazedSeconds: 10
+  shadowrunDistance: 10
+  shadowrunCooldown: 8
+  shadowrunShortest: 4
+  vanishSeconds: 3
+  vanishCooldown: 30
+  keenEyesAfter: 2
+  chainReach: 8
+  ghostStatus: {fileID: 11400000, guid: 755c31dc784e5c54babac7105125b5b7, type: 2}
+  ghostRadius: 10
+  mistAura: {fileID: 3342753043969585407, guid: 7de694f5277e26a4380a73447001e983, type: 3}
+  mistBurst: {fileID: 4412319369331812712, guid: ae5ee7d2951b6ef478507716be3d40bb, type: 3}
   flourishLevel: 30
   flurryDamage: 1.3
   flurryRefund: 0.5

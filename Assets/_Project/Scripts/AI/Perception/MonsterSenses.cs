@@ -19,6 +19,11 @@ public sealed class MonsterSenses
     /// <summary>How much of what it sees gets through: less while it sleeps.</summary>
     public float Attention { get; set; } = 1f;
 
+    /// <summary>Whether its eyes are keen: an elite's or a boss's, which see through Mistborn's mist after a moment (MonsterAI sets it).</summary>
+    public Func<bool> KeenEyed { get; set; }
+
+    private bool IsKeenEyed => KeenEyed != null && KeenEyed();
+
 
     private readonly Transform self;
     private readonly MonsterDefinition definition;
@@ -138,6 +143,12 @@ public sealed class MonsterSenses
         Vector3 flat = point - self.position;
         flat.y = 0f;
         float distance = flat.magnitude;
+        // Mistborn's mist hides even one it hunts, close by or not: it searches where it last saw them.
+        if (PlayerStealth.HiddenFrom(target, IsKeenEyed))
+        {
+            return false;
+        }
+
         if (distance <= definition.CloseSenseRange)
         {
             return true;
@@ -268,20 +279,6 @@ public sealed class MonsterSenses
             || collider.GetComponentInParent<Player>() != null;
     }
 
-    private static float VisibilityOf(Transform target)
-    {
-        // Co-op: a friend's body carries their own game's stealth.
-        if (target.TryGetComponent(out FriendHitbox friend))
-        {
-            return friend.Visibility;
-        }
-
-        Player player = Player.Current;
-        if (player != null && player.Stealth != null && target.IsChildOf(player.transform))
-        {
-            return player.Stealth.Visibility;
-        }
-
-        return 1f;
-    }
+    // The player's stealth, a friend's as their game sends it, nothing in Mistborn's mist (a keen eye sees through it after a moment).
+    private float VisibilityOf(Transform target) => PlayerStealth.SeenBy(target, IsKeenEyed);
 }

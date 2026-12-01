@@ -1,0 +1,89 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9139778d2cece034ba4eeb23169bbba8, type: 3}
+  m_Name: Mistborn
+  m_EditorClassIdentifier: SafeHaven::SkillDefinition
+  displayName: Mistborn
+  description: 'Become one with the mist. Cast standing in mist or at night: for 6 seconds no creature can see you and you move a fifth faster. Those hunting you lose you and search where they last saw you. Your first hit ends it, and catches its target unaware. Elites and bosses see through it after 2 seconds.'
+  icon: {fileID: 21300000, guid: 6f5024ef3c1b40d4d870cdf4da81e06d, type: 3}
+  school: 4
+  kind: 1
+  cooldown: 60
+  staminaCost: 0
+  focusCircles: 0
+  castTime: 0.3
+  lungeDistance: 0
+  lungeDuration: 0.2
+  channelSeconds: 0
+  channelTick: 0.3
+  foesStatus: {fileID: 0}
+  foesRadius: 7
+  foesDelay: 0.5
+  weapons: 
+  needsWeapon: 0
+  favouredDamage: 1.25
+  combos: []
+  options: []
+  leaves: {fileID: 0}
+  leavesCount: 3
+  attack: {fileID: 0}
+  heal: 0
+  buffs:
+  - stat: 16
+    op: 0
+    value: 0.2
+  buffDuration: 6
+  buffName: One with the Mist
+  focusFromBlows: 1
+  cloakSeconds: 6
+  needsMistOrNight: 1
+  playAttackAnimation: 1
+  animationState: 1H Spin
+  animationSpeed: 1.4
+  look:
+    showArea: 0
+    cast:
+    - prefab: {fileID: 4412319369331812712, guid: ae5ee7d2951b6ef478507716be3d40bb, type: 3}
+      place: 1
+      count: 1
+      delay: 0
+      stepDelay: 0
+      seconds: 2.5
+      scale: 1.8
+    release: []
+    struck: []
+    light: {r: 0.75, g: 0.85, b: 1, a: 1}
+    lightIntensity: 1.5
+    lightRange: 5
+    lightSeconds: 0.5
+    shake: 0
+    hitStop: 0
+    kick: 0
+    castSound: {fileID: 0}
+    releaseSound: {fileID: 0}
+    releaseSoundDelay: 0
+    sounds: []
+    moment:
+      windUpZoom: 1
+      impactDelay: 0
+      slowScale: 1
+      slowSeconds: 0
+      punchSeconds: 0.6
+      exposure: 0
+      chromatic: 0
+      distortion: 0
+      tint: {r: 1, g: 1, b: 1, a: 1}
+      afterglow: {r: 0, g: 0, b: 0, a: 0}
+      afterglowStrength: 0.5
+      afterglowSeconds: 0
+      afterglowSaturation: 0
+  weaponArt: 0

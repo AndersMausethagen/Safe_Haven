@@ -151,6 +151,20 @@ public sealed class PlayerStamina : MonoBehaviour
         StaminaChanged?.Invoke(pool.Current, pool.Max);
     }
 
+    private float regenBoost;
+    private float regenBoostUntil = float.NegativeInfinity;
+
+    /// <summary>Regenerates <paramref name="share"/> faster for <paramref name="seconds"/> (Sneaking's Thrill of the Kill); a new one
+    /// replaces the last.</summary>
+    public void BoostRegeneration(float share, float seconds)
+    {
+        regenBoost = Mathf.Max(0f, share);
+        regenBoostUntil = Time.time + Mathf.Max(0f, seconds);
+    }
+
+    /// <summary>True while a boost (BoostRegeneration) lasts.</summary>
+    public bool IsRegenerationBoosted => Time.time < regenBoostUntil;
+
     private void Update()
     {
         if (settings == null || !health.IsAlive || Time.time < regenAt)
@@ -158,7 +172,8 @@ public sealed class PlayerStamina : MonoBehaviour
             return;
         }
 
-        if (pool.Regenerate(settings.RegenPerSecond * regenMultiplier * Time.deltaTime))
+        float boost = Time.time < regenBoostUntil ? 1f + regenBoost : 1f;
+        if (pool.Regenerate(settings.RegenPerSecond * regenMultiplier * boost * Time.deltaTime))
         {
             StaminaChanged?.Invoke(pool.Current, pool.Max);
         }

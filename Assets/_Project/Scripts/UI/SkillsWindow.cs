@@ -269,7 +269,9 @@ public sealed partial class SkillsWindow : MonoBehaviour
             if (milestone.level > level)
             {
                 text = $"<color={style.AccentHex}>{skill.DisplayName} {milestone.level}</color>  <color={style.MutedHex}>in {milestone.level - level} level{(milestone.level - level == 1 ? "" : "s")}</color>\n"
-                       + $"{Offer(milestone.first, style)}\n<color={style.MutedHex}>or</color>  {Offer(milestone.second, style)}";
+                       + (CharacterProgress.IsGiven(milestone)
+                           ? $"{Offer(milestone.first, style)}  <color={style.MutedHex}>yours on reaching it</color>"
+                           : $"{Offer(milestone.first, style)}\n<color={style.MutedHex}>or</color>  {Offer(milestone.second, style)}");
                 break;
             }
         }
@@ -664,6 +666,8 @@ public sealed partial class SkillsWindow : MonoBehaviour
             }
             ShowCard(first, milestone.first, open, chosen, style);
             ShowCard(second, milestone.second, open, chosen, style);
+            // A rank that is everyone's has one card, no choice beside it.
+            second.Background.gameObject.SetActive(!CharacterProgress.IsGiven(milestone));
         }
     }
 
@@ -686,10 +690,11 @@ public sealed partial class SkillsWindow : MonoBehaviour
         }
 
         string name = owned ? $"<color={style.AccentHex}>{perk.DisplayName}</color>" : perk.DisplayName;
-        if (perk.IsTechnique)
+        if (perk.IsTechnique || perk.GrantsSkill != null)
         {
-            // A technique is a new thing to do, not a number: its words are the point, so they read in full colour.
-            string tag = $"<size=75%><color={(open ? style.AccentHex : style.MutedHex)}>TECHNIQUE</color></size>";
+            // A technique is a new thing to do, not a number: its words are the point, so they read in full colour. A perk that teaches
+            // a skill for the bar says so.
+            string tag = $"<size=75%><color={(open ? style.AccentHex : style.MutedHex)}>{(perk.GrantsSkill != null ? "SKILL" : "TECHNIQUE")}</color></size>";
             card.Text.text = $"<b>{name}</b>  {tag}\n<size=88%><color={(open ? style.TextHex : style.MutedHex)}>{perk.Description}</color></size>";
             return;
         }

@@ -213,6 +213,8 @@ public sealed class NetworkPlayerAvatar : NetworkBehaviour
         // Going down (or getting up) and starting or stopping to sneak are told at once; the rest twice a second.
         if (Time.unscaledTime >= nextLookCheck || look.Value.Downed != CoopDowned.IsDown
             || Mathf.Abs(look.Value.Visibility - PlayerLookState.VisibilityByte(Player.Current)) > 40
+            // Mistborn's mist wrapping them or lifting (a visibility of nothing) is told at once too.
+            || (look.Value.Visibility == 0) != (PlayerLookState.VisibilityByte(Player.Current) == 0)
             || look.Value.Drawing != PlayerLookState.DrawingOf(Player.Current))
         {
             nextLookCheck = Time.unscaledTime + LookCheckInterval;
@@ -552,6 +554,9 @@ public sealed class NetworkPlayerAvatar : NetworkBehaviour
             hitbox.Visibility = look.Value.Visibility / 255f;
             hitbox.IsDrawing = look.Value.Drawing;
         }
+
+        // Wrapped in Mistborn's mist: friends still see a faint shape of them, in the mist.
+        MistShroud.Set(body.gameObject, look.Value.Visibility == 0);
 
         // Their companion's poses go with theirs, stamped alike: drawn at the same moment.
         double renderTime = poses.DrawTime(NetworkManager.ServerTime.Time, settings.InterpolationDelay, settings.PoseInterval, Time.unscaledDeltaTime);

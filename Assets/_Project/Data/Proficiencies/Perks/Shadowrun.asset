@@ -10,14 +10,12 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4697c359aaa5cdb4488f83b78b07b731, type: 3}
-  m_Name: LowProfile
+  m_Name: Shadowrun
   m_EditorClassIdentifier: SafeHaven::PerkDefinition
-  id: sneak_low_profile
-  displayName: Low Profile
-  description: A shape among shapes.
-  icon: {fileID: 21300000, guid: 13baf9e9ff636824dbeb2982a755fe5d, type: 3}
-  technique: 0
-  bonuses:
-  - stat: 32
-    op: 0
-    value: -0.12
+  id: sneak_shadowstep
+  displayName: Shadowrun
+  description: Dodge while sneaking to slip 10 m ahead through the mist instead. Walls, edges and drops cut it short. Once every 8 seconds.
+  icon: {fileID: 21300000, guid: 31307f2aa99988947a114c80e281eb76, type: 3}
+  technique: 26
+  bonuses: []
+  grantsSkill: {fileID: 0}

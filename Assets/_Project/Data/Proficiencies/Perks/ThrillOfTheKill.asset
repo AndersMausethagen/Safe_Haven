@@ -10,14 +10,12 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4697c359aaa5cdb4488f83b78b07b731, type: 3}
-  m_Name: Assassin
+  m_Name: ThrillOfTheKill
   m_EditorClassIdentifier: SafeHaven::PerkDefinition
-  id: sneak_assassin
-  displayName: Assassin
-  description: Unaware is as good as undefended.
-  icon: {fileID: 21300000, guid: 0d1448d65aa6cf840a053ac19c507ed0, type: 3}
-  technique: 0
-  bonuses:
-  - stat: 33
-    op: 0
-    value: 0.35
+  id: sneak_keen_eye
+  displayName: Thrill of the Kill
+  description: 'An ambush quickens your breath: stamina comes back 40% faster for 10 seconds.'
+  icon: {fileID: 21300000, guid: 03450e3cd6776484ebfaee62568f38fb, type: 3}
+  technique: 32
+  bonuses: []
+  grantsSkill: {fileID: 0}

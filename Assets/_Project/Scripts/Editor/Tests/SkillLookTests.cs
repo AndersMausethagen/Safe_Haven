@@ -94,6 +94,21 @@ public sealed class SkillLookTests
         {
             taught.Add(lore.TeachesSkill);
         }
+        // And a rank of a skill (Sneaking 10 teaches Mistborn, 2026-12-01).
+        foreach (ProficiencyDefinition proficiency in LevelingSettings.Current.Skills)
+        {
+            foreach (ProficiencyDefinition.Milestone milestone in proficiency.Milestones)
+            {
+                foreach (PerkDefinition perk in new[] { milestone.first, milestone.second })
+                {
+                    if (perk != null && perk.GrantsSkill != null)
+                    {
+                        taught.Add(perk.GrantsSkill);
+                    }
+                }
+            }
+        }
+
         foreach (string guid in AssetDatabase.FindAssets("t:BossDefinition", new[] { "Assets/_Project" }))
         {
             taught.Add(AssetDatabase.LoadAssetAtPath<BossDefinition>(AssetDatabase.GUIDToAssetPath(guid)).RewardSkill);

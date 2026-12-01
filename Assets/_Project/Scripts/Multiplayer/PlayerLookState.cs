@@ -55,9 +55,12 @@ public struct PlayerLookState : INetworkSerializable, IEquatable<PlayerLookState
     public string DisplayName => Name.Length > 0 ? Name.ToString() : CharacterAppearance.DefaultName;
 
     /// <summary>The look of the local player now (or an empty look when there is none).</summary>
-    /// <summary>A player's stealth visibility as the look carries it.</summary>
+    /// <summary>A player's stealth visibility as the look carries it: 0 only for Mistborn's mist (FriendHitbox.IsCloaked), any other
+    /// stealth at least 1.</summary>
     public static byte VisibilityByte(Player player) =>
-        player != null && player.Stealth != null ? (byte)Mathf.Clamp(Mathf.RoundToInt(player.Stealth.Visibility * 255f), 0, 255) : (byte)255;
+        player == null || player.Stealth == null ? (byte)255
+        : player.Stealth.IsCloaked ? (byte)0
+        : (byte)Mathf.Clamp(Mathf.RoundToInt(player.Stealth.Visibility * 255f), 1, 255);
 
     public static PlayerLookState Of(Player player, string place)
     {

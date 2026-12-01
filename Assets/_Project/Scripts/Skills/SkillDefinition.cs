@@ -103,6 +103,14 @@ public sealed class SkillDefinition : ScriptableObject
     [Tooltip("While the buff lasts, blows taken fill Focus this many times faster (Bear-Hide: built around taking hits). 1: as ever.")]
     [SerializeField, Range(1f, 4f)] private float focusFromBlows = 1f;
 
+    [Header("Mist (Sneaking's Mistborn)")]
+    [Tooltip("Seconds the caster is wrapped in mist: no creature sees them, those hunting them search where they were last seen, and the " +
+             "first blow they land ends it as an ambush (PlayerStealth.Cloak). Elites and bosses see through it after Technique Settings › " +
+             "Keen Eyes After. 0: none.")]
+    [SerializeField, Min(0f)] private float cloakSeconds;
+    [Tooltip("Only cast standing in mist (ground mist, a fog bank) or at night (MistCover).")]
+    [SerializeField] private bool needsMistOrNight;
+
     [Header("Presentation")]
     [SerializeField] private bool playAttackAnimation = true;
     [Tooltip("The player's animator state the skill plays with the whole body (a cast, a dash, a spin), by name. Empty: the weapon " +
@@ -166,6 +174,8 @@ public sealed class SkillDefinition : ScriptableObject
     public string BuffName => string.IsNullOrWhiteSpace(buffName) ? DisplayName : buffName;
     /// <summary>How much faster blows taken fill Focus while its buff lasts.</summary>
     public float FocusFromBlows => focusFromBlows;
+    public float CloakSeconds => cloakSeconds;
+    public bool NeedsMistOrNight => needsMistOrNight;
     public bool PlayAttackAnimation => playAttackAnimation;
     public string AnimationState => animationState;
     public float AnimationSpeed => animationSpeed;

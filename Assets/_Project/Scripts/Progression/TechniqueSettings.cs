@@ -52,10 +52,44 @@ public sealed class TechniqueSettings : GameSettings<TechniqueSettings>
     [SerializeField, Range(0f, 1f)] private float spellEchoChance = 0.15f;
     [Tooltip("Soul Siphon: share of the player's health a spell kill heals.")]
     [SerializeField, Range(0f, 1f)] private float soulSiphon = 0.1f;
-    [Tooltip("Silent Takedown: a blow from the shadows finishes a creature whose health is at most this many times the blow.")]
+    [Tooltip("Silent Takedown (no perk teaches it since 2026-12-01): a blow from the shadows finishes a creature whose health is at most this many times the blow.")]
     [SerializeField, Min(1f)] private float takedownReach = 4f;
-    [Tooltip("Shadowstep: how much faster sneaking is.")]
-    [SerializeField, Min(1f)] private float shadowstep = 1.35f;
+
+    [Header("Sneaking (the user's redesign, 2026-12-01)")]
+    [Tooltip("Mistborn: the mist about the player that lets it be cast: a fog bank's or the ground mist's density (extinction per metre) at least this.")]
+    [SerializeField, Min(0f)] private float mistbornMist = 0.04f;
+    [Tooltip("Mistborn: from how dark it may be cast anywhere (0 day, 1 night).")]
+    [SerializeField, Range(0f, 1f)] private float mistbornNight = 0.5f;
+    [Tooltip("Backstabber: how much harder any blow to a creature's back hits, on top of a backstab.")]
+    [SerializeField, Min(1f)] private float backstabber = 1.2f;
+    [Tooltip("Headshot: how much harder a ranged blow at a foe that isn't fighting you hits (unaware, or searching with its ? up).")]
+    [SerializeField, Min(1f)] private float headshot = 1.5f;
+    [Tooltip("Thrill of the Kill: share more stamina regeneration after an ambush, and for how long (each ambush starts it again).")]
+    [SerializeField, Min(0f)] private float thrillRegen = 0.4f;
+    [SerializeField, Min(0f)] private float thrillSeconds = 10f;
+    [Tooltip("Blood Crazed: share of the player's health healed after an ambush, over how long (each ambush starts it again).")]
+    [SerializeField, Range(0f, 1f)] private float bloodCrazedHeal = 0.15f;
+    [SerializeField, Min(0.1f)] private float bloodCrazedSeconds = 10f;
+    [Tooltip("Shadowrun: how far a dodge while sneaking slips ahead, and the wait before it can again (a plain dodge meanwhile).")]
+    [SerializeField, Min(1f)] private float shadowrunDistance = 10f;
+    [SerializeField, Min(0f)] private float shadowrunCooldown = 8f;
+    [Tooltip("Shadowrun: the shortest slip worth taking when walls or edges cut the way short; shorter than this, a plain dodge.")]
+    [SerializeField, Min(1f)] private float shadowrunShortest = 4f;
+    [Tooltip("Vanish: seconds a perfect dodge wraps the player in mist, and the wait before it can again.")]
+    [SerializeField, Min(0f)] private float vanishSeconds = 3f;
+    [SerializeField, Min(0f)] private float vanishCooldown = 30f;
+    [Tooltip("Mistborn and Vanish: seconds after which elites and bosses see through the mist.")]
+    [SerializeField, Min(0f)] private float keenEyesAfter = 2f;
+    [Tooltip("Chain Ambush: how far an ambush kill carries on to the next unaware foe.")]
+    [SerializeField, Min(1f)] private float chainReach = 8f;
+    [Tooltip("Ghost of the Woods: the status laid on creatures about when a fight starts from hiding (Ghost-Struck), and how far. Bosses shrug it off.")]
+    [SerializeField] private StatusEffectDefinition ghostStatus;
+    [SerializeField, Min(1f)] private float ghostRadius = 10f;
+    [Tooltip("Mistborn and Vanish: the mist about the player while it lasts (MistShroud): a small Mist Volume, thickened and thinned by its " +
+             "Density Scale, and any particles in it, stopped and left to thin as it lifts.")]
+    [SerializeField] private GameObject mistAura;
+    [Tooltip("Mistborn, Vanish, Shadowrun, Chain Ambush: a burst of mist where it wraps or breaks, and at both ends of a slip.")]
+    [SerializeField] private GameObject mistBurst;
 
     [Header("Weapon flourishes (Melee)")]
     [Tooltip("The Melee level from which every Weapon Art gains the flourish of its weapon's kind.")]
@@ -88,7 +122,25 @@ public sealed class TechniqueSettings : GameSettings<TechniqueSettings>
     public float SpellEchoChance => spellEchoChance;
     public float SoulSiphon => soulSiphon;
     public float TakedownReach => takedownReach;
-    public float Shadowstep => shadowstep;
+    public float MistbornMist => mistbornMist;
+    public float MistbornNight => mistbornNight;
+    public float Backstabber => backstabber;
+    public float Headshot => headshot;
+    public float ThrillRegen => thrillRegen;
+    public float ThrillSeconds => thrillSeconds;
+    public float BloodCrazedHeal => bloodCrazedHeal;
+    public float BloodCrazedSeconds => bloodCrazedSeconds;
+    public float ShadowrunDistance => shadowrunDistance;
+    public float ShadowrunCooldown => shadowrunCooldown;
+    public float ShadowrunShortest => shadowrunShortest;
+    public float VanishSeconds => vanishSeconds;
+    public float VanishCooldown => vanishCooldown;
+    public float KeenEyesAfter => keenEyesAfter;
+    public float ChainReach => chainReach;
+    public StatusEffectDefinition GhostStatus => ghostStatus;
+    public float GhostRadius => ghostRadius;
+    public GameObject MistAura => mistAura;
+    public GameObject MistBurst => mistBurst;
     public int FlourishLevel => flourishLevel;
     public float FlurryDamage => flurryDamage;
     public float FlurryRefund => flurryRefund;

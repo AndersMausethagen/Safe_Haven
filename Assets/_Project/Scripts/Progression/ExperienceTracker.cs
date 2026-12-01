@@ -464,13 +464,28 @@ public sealed class ExperienceTracker : MonoBehaviour, IGameSystem
         }
 
         bool milestone = false;
+        bool choice = false;
+        PerkDefinition given = null;
         foreach (ProficiencyDefinition.Milestone reached in skill.Milestones)
         {
-            milestone |= reached.level > before && reached.level <= after;
+            if (reached.level > before && reached.level <= after)
+            {
+                milestone = true;
+                if (CharacterProgress.IsGiven(reached))
+                {
+                    given = reached.first;
+                }
+                else
+                {
+                    choice = true;
+                }
+            }
         }
 
-        GameMessages.Post(milestone
+        // A rank that is everyone's says what it gave (its skill is announced by the skill book as it is learned).
+        GameMessages.Post(choice
             ? GameInput.WithRebinds($"{skill.DisplayName} {after}! A perk to choose ({{key:Talents}}).")
+            : given != null ? $"{skill.DisplayName} {after}! {given.DisplayName} is yours."
             : $"{skill.DisplayName} {after}!", MessageKind.Gain);
         LevelReached?.Invoke(skill, after, milestone);
         int flourish = TechniqueSettings.Current.FlourishLevel;

@@ -56,16 +56,30 @@ public enum PerkTechnique
     SpellEcho = 23,
     /// <summary>Runecraft: a kill with a spell heals.</summary>
     SoulSiphon = 24,
-    /// <summary>Sneaking: a blow from the shadows finishes an ordinary creature that is badly enough hurt by it.</summary>
+    /// <summary>Sneaking (no perk teaches it since 2026-12-01): a blow from the shadows finishes an ordinary creature that is badly enough hurt by it.</summary>
     SilentTakedown = 25,
-    /// <summary>Sneaking: sneaking is faster.</summary>
-    Shadowstep = 26,
+    /// <summary>Sneaking 40: a dodge while sneaking slips through the mist ahead instead (until 2026-12-01: sneaking was faster).</summary>
+    Shadowrun = 26,
     /// <summary>Horsemanship: a blow never throws you from the saddle, and a horse being broken in bucks you half as hard.</summary>
     SureSeat = 27,
     /// <summary>Horsemanship: at a gallop, your horse runs down a creature in its path and knocks it off its feet.</summary>
     Trample = 28,
     /// <summary>Alchemy: a second tonic can work at once (Docs/PlayerStatsResearch.md #4).</summary>
     SecondVial = 29,
+    /// <summary>Sneaking 20: any blow to a creature's back hits harder, on top of a backstab.</summary>
+    Backstabber = 30,
+    /// <summary>Sneaking 20: a ranged blow at a foe that isn't fighting you hits far harder (unaware ones crit already).</summary>
+    Headshot = 31,
+    /// <summary>Sneaking 30: an ambush quickens stamina for a while.</summary>
+    ThrillOfTheKill = 32,
+    /// <summary>Sneaking 30: an ambush heals over a while.</summary>
+    BloodCrazed = 33,
+    /// <summary>Sneaking 40: a perfect dodge wraps the player in mist for a moment.</summary>
+    Vanish = 34,
+    /// <summary>Sneaking 50: an ambush kill carries on to the next unaware foe close by.</summary>
+    ChainAmbush = 35,
+    /// <summary>Sneaking 50: coming out of hiding into a fight cows the creatures about.</summary>
+    GhostOfTheWoods = 36,
 }
 
 /// <summary>
