@@ -62,7 +62,10 @@ public static class PlayerBlows
 
     /// <summary>Whether a blow from <paramref name="from"/> would catch <paramref name="target"/> unaware (what outlines and the focus
     /// ring show).</summary>
-    public static bool CatchesUnaware(IDamageable target, Vector3 from) => PlayerProficiencies.CaughtUnaware(target, from);
+    public static bool CatchesUnaware(IDamageable target, Vector3 from) => PlayerProficiencies.CaughtUnaware(target, from)
+        // Out of Mistborn's mist, every creature whose eyes it fools is caught unaware.
+        || (target is Component body && body != null && body.TryGetComponent(out MonsterAI monster) && Player.Current != null
+            && Player.Current.Stealth != null && Player.Current.Stealth.HidesFrom(monster.KeenEyed));
 
     /// <summary>
     /// What <paramref name="attack"/> does to <paramref name="body"/> caught unaware: as the blow leaves the hand (no lucky critical),

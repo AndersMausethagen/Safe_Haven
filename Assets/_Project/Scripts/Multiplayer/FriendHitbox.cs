@@ -23,12 +23,24 @@ public sealed class FriendHitbox : MonoBehaviour, IDamageable
         set
         {
             // Nothing at all is their Mistborn mist (PlayerLookState sends any other stealth as at least 1 of 255).
-            if (value <= 0f && visibility > 0f)
+            bool wraps = value <= 0f && visibility > 0f;
+            if (wraps)
             {
                 CloakedSince = Time.time;
             }
 
             visibility = value;
+            // Those hunting them lose them and search, as the host's own creatures do for the host (PlayerStealth.Cloak).
+            if (wraps)
+            {
+                foreach (MonsterAI monster in MonsterAI.Active)
+                {
+                    if (monster != null)
+                    {
+                        monster.LoseSightOf(transform);
+                    }
+                }
+            }
         }
     }
 

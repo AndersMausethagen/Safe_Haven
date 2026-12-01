@@ -47,7 +47,8 @@ public sealed class PlayerStealth : MonoBehaviour
         }
 
         bool was = IsCloaked;
-        if (!was)
+        // A new mist (Mistborn over Vanish's) starts the keen eyes' moment again.
+        if (!was || Time.time + seconds > cloakedUntil)
         {
             cloakedAt = Time.time;
         }
@@ -148,29 +149,35 @@ public sealed class PlayerStealth : MonoBehaviour
         return 1f;
     }
 
-    /// <summary>Whether the mist hides <paramref name="target"/> (the player, a friend) from a creature's eye right now.</summary>
-    public static bool HiddenFrom(Transform target, bool keenEyed) => target != null && SeenBy(target, keenEyed) <= 0f
-        && (target.TryGetComponent(out FriendHitbox _) || (Player.Current != null && target.IsChildOf(Player.Current.transform)));
-
-    /// <summary>
-    /// A blow struck from <paramref name="from"/> by the player wrapped in mist (or breaking out of it with this blow), unseen by a
-    /// creature with these eyes: an ambush whatever it knew before (Mistborn: "the first hit counts as an ambush").
-    /// </summary>
-    public static bool StrikesUnseen(Vector3 from, bool keenEyed)
+    /// <summary>Whether the mist hides <paramref name="target"/> (the player, a friend) from a creature's eye right now. Asked by every
+    /// hunting creature often (MonsterSenses.CanSee): the cheap checks come first.</summary>
+    public static bool HiddenFrom(Transform target, bool keenEyed)
     {
-        Player player = Player.Current;
-        if (player == null || player.Stealth == null || !player.Stealth.HidesFrom(keenEyed))
+        if (target == null)
         {
             return false;
         }
 
-        Vector3 apart = from - player.transform.position;
-        apart.y = 0f;
-        return apart.sqrMagnitude <= StrikeFromCloakReach * StrikeFromCloakReach;
+        if (target.TryGetComponent(out FriendHitbox friend))
+        {
+            return friend.IsCloaked && !(keenEyed && Time.time - friend.CloakedSince >= TechniqueSettings.Current.KeenEyesAfter);
+        }
+
+        Player player = Player.Current;
+        return player != null && player.Stealth != null && player.Stealth.HidesFrom(keenEyed) && target.IsChildOf(player.transform);
     }
 
-    // How near the player a blow's origin must be to be theirs: a blow's origin is its striker's position (arrows too: their owner).
-    private const float StrikeFromCloakReach = 2.5f;
+    /// <summary>
+    /// A blow by <paramref name="striker"/>, the local player wrapped in mist (or breaking out of it with this blow), unseen by a creature
+    /// with these eyes: an ambush whatever it knew before (Mistborn: "the first hit counts as an ambush"). Only their own blow: never a
+    /// companion's beside them, nor a friend's the host applies.
+    /// </summary>
+    public static bool StrikesUnseen(Combatant striker, bool keenEyed)
+    {
+        Player player = Player.Current;
+        return striker != null && player != null && player.Stealth != null && striker == player.Combatant
+            && !CreatureHost.IsApplyingFriendsBlow && player.Stealth.HidesFrom(keenEyed);
+    }
 
     /// <summary>True while the player sneaks (held, and not dodging). Never in the saddle: the stick click that gallops a horse is the
     /// sneak's on a controller, and a galloping rider was seen as one sneaking, near-invisible.</summary>
@@ -290,8 +297,9 @@ public sealed class PlayerStealth : MonoBehaviour
     {
         if (victim == health || (combatant != null && damage.Source == combatant))
         {
-            // The first blow the player lands breaks Mistborn's mist (it is judged as struck from it: HidesFrom, this frame).
-            if (victim != health && !damage.IsOverTime)
+            // The first blow the player lands breaks Mistborn's mist (it is judged as struck from it: HidesFrom, this frame). Not a
+            // friend's killing blow carrying the host's name for the loot (CreatureHost).
+            if (victim != health && !damage.IsOverTime && !CreatureHost.IsApplyingFriendsBlow)
             {
                 EndCloak();
             }

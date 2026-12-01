@@ -914,6 +914,26 @@ public sealed class CreatureHost
     }
 
 
+    /// <summary>True while a friend's blow is applied in the host's game (OnHit): it may carry the host's name for the loot, but it isn't
+    /// the host's own blow.</summary>
+    public static bool IsApplyingFriendsBlow { get; private set; }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetFriendsBlow() => IsApplyingFriendsBlow = false;
+
+    private static FriendHitbox HitboxOf(ulong sender)
+    {
+        foreach (NetworkPlayerAvatar friend in NetworkPlayerAvatar.All)
+        {
+            if (friend != null && friend.OwnerClientId == sender && friend.Body != null && friend.Body.TryGetComponent(out FriendHitbox hitbox))
+            {
+                return hitbox;
+            }
+        }
+
+        return null;
+    }
+
     // A friend's blow on one of the host's creatures: applied here, and the creature turns on them.
     private void OnHit(ulong sender, FastBufferReader reader)
     {
@@ -934,19 +954,31 @@ public sealed class CreatureHost
         Combatant host = hosted.HitByHost && Player.Current != null && WouldKill(hosted, blow.Amount, blow.Type, blow.Strike) ? Player.Current.Combatant : null;
         // Judged already: the friend's game put the blow to its copy's guard (a shield, as it faced there) before sending it. Whether it
         // was caught unaware is this game's to say, from where the blow came.
-        hosted.Ai.JudgeAmbushFrom(blow.HitPoint - blow.Direction * 2f);
+        FriendHitbox striker = HitboxOf(sender);
+        // Out of their Mistborn mist, unseen by this creature's eyes: an ambush whatever it knew.
+        bool unseen = striker != null && striker.IsCloaked
+            && !(hosted.Ai.KeenEyed && Time.time - striker.CloakedSince >= TechniqueSettings.Current.KeenEyesAfter);
+        hosted.Ai.JudgeAmbushFrom(blow.HitPoint - blow.Direction * 2f, unseen);
         // With how it lands (a hammer against a creature weak to blunt) and how its shield there took it (poise broken through a raised
         // shield breaks the guard here, toward the splinter).
         DamageInfo landed = hit.Blow(host);
-        DamageResult result = hosted.Health.ApplyJudged(landed, hit.JudgedGuard);
-        // What the blow bursts (a friend's heavy shattering a frozen creature), as AttackResolver does for the host's own.
-        StatusEffects.BeforeHitStatuses(hosted.Health, landed, result);
-        foreach (NetworkPlayerAvatar friend in NetworkPlayerAvatar.All)
+        // A killing blow carries the host's name for the loot: it is still the friend's, not the host's own (their mist, their
+        // ambush rewards: PlayerStealth, PlayerSneakTechniques ask IsApplyingFriendsBlow).
+        IsApplyingFriendsBlow = true;
+        try
         {
-            if (friend != null && friend.OwnerClientId == sender && friend.Body != null && friend.Body.TryGetComponent(out FriendHitbox hitbox))
-            {
-                hosted.Ai.ProvokedBy(hitbox);
-            }
+            DamageResult result = hosted.Health.ApplyJudged(landed, hit.JudgedGuard);
+            // What the blow bursts (a friend's heavy shattering a frozen creature), as AttackResolver does for the host's own.
+            StatusEffects.BeforeHitStatuses(hosted.Health, landed, result);
+        }
+        finally
+        {
+            IsApplyingFriendsBlow = false;
+        }
+
+        if (striker != null)
+        {
+            hosted.Ai.ProvokedBy(striker);
         }
     }
 }

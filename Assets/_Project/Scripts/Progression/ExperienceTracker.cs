@@ -558,7 +558,7 @@ public sealed class ExperienceTracker : MonoBehaviour, IGameSystem
             }
         }
 
-        homePerks = homeProgress.PerkCount;
+        homePerks = homeProgress.ChosenPerkCount(LevelingSettings.Current);
         homeFine = homeMasterwork = 0;
     }
 
@@ -585,7 +585,7 @@ public sealed class ExperienceTracker : MonoBehaviour, IGameSystem
             }
         }
 
-        int perks = GameSession.Progress.PerkCount - Current.homePerks;
+        int perks = GameSession.Progress.ChosenPerkCount(LevelingSettings.Current) - Current.homePerks;
         if (perks > 0)
         {
             parts.Add($"{perks} perk{(perks == 1 ? "" : "s")} taken");

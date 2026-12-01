@@ -221,6 +221,23 @@ public sealed class CharacterProgress
     public IReadOnlyDictionary<string, int> Experience => experience;
     public IEnumerable<string> Perks => perks;
     public int PerkCount => perks.Count;
+
+    /// <summary>Perks the player chose: every one held but a given rank's (Sneaking 10's Mistborn), which is no choice.</summary>
+    public int ChosenPerkCount(LevelingSettings settings)
+    {
+        int count = 0;
+        foreach (string id in perks)
+        {
+            ProficiencyDefinition skill = null;
+            PerkDefinition perk = settings != null ? settings.FindPerk(id, out skill) : null;
+            if (perk == null || skill == null || !skill.TryFindMilestone(perk, out ProficiencyDefinition.Milestone milestone) || !IsGiven(milestone))
+            {
+                count++;
+            }
+        }
+
+        return count;
+    }
     public IReadOnlyDictionary<string, int> SkillRanks => skillRanks;
     public IEnumerable<string> CraftedItems => crafted;
     public IEnumerable<string> UsedStones => stones;

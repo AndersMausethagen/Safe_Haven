@@ -534,7 +534,7 @@ public sealed partial class SkillsWindow : MonoBehaviour
         }
 
         RefreshDetail(style, settings, progress);
-        resetButton.interactable = AtHome && progress.PerkCount > 0;
+        resetButton.interactable = AtHome && progress.ChosenPerkCount(settings) > 0;
         RefreshOverview(style, settings, progress);
     }
 

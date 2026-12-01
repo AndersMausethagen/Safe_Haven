@@ -137,11 +137,6 @@ public sealed partial class MonsterAI
             return true;
         }
 
-        // Struck out of Mistborn's mist by the one it can't see: an ambush, whatever it knew (the user's Mistborn, 2026-12-01).
-        if (!IsRemote && CurrentState != State.Dead && PlayerStealth.StrikesUnseen(from, KeenEyed))
-        {
-            return true;
-        }
 
         if (IsRemote || senses == null || definition == null || !PerceptionSettings.Current.AmbushFromBehindWhenSuspicious
             || CurrentState == State.Dead || CurrentState == State.Staggered || CanTarget(target) || Stage != AwarenessStage.Suspicious)
@@ -174,16 +169,45 @@ public sealed partial class MonsterAI
         LoseTrack();
     }
 
+    /// <summary>
+    /// As <see cref="IsUnawareOf(Vector3)"/> for a blow by <paramref name="striker"/>: struck out of Mistborn's mist by the player it can't
+    /// see, it is an ambush whatever it knew (the user's Mistborn, 2026-12-01). A friend's blow out of their mist is judged so by the host
+    /// (<see cref="JudgeAmbushFrom(Vector3, bool)"/>).
+    /// </summary>
+    public bool IsUnawareOf(Vector3 from, Combatant striker) =>
+        (!IsRemote && CurrentState != State.Dead && PlayerStealth.StrikesUnseen(striker, KeenEyed))
+        || (unseenBlowFrame == Time.frameCount && CurrentState != State.Dead) || IsUnawareOf(from);
+
+    // The frame a friend's blow out of their mist was judged in (CreatureHost): the blow that lands this frame was unseen.
+    private int unseenBlowFrame = -1;
+
+    /// <summary>As <see cref="JudgeAmbushFrom(Vector3)"/> for a friend's blow (the host's game): <paramref name="struckUnseen"/> when they
+    /// struck out of Mistborn's mist and this creature's eyes don't see through it.</summary>
+    public void JudgeAmbushFrom(Vector3 from, bool struckUnseen)
+    {
+        unseenBlowFrame = struckUnseen && !IsRemote && senses != null ? Time.frameCount : -1;
+        if (unseenBlowFrame >= 0 && CurrentState != State.Staggered && CurrentState != State.Dead)
+        {
+            damageable.DamageTakenMultiplier = PerceptionSettings.Current.AmbushDamageTaken;
+            return;
+        }
+
+        JudgeAmbushFrom(from);
+    }
+
     /// <summary>Sets what the next blow does to it for being caught unaware, judged from where it comes from (Guard asks before every
     /// blow; the host's game before a friend's).</summary>
-    public void JudgeAmbushFrom(Vector3 from)
+    public void JudgeAmbushFrom(Vector3 from) => JudgeAmbushFrom(from, (Combatant)null);
+
+    /// <summary>As <see cref="JudgeAmbushFrom(Vector3)"/>, for a blow by <paramref name="striker"/> (out of Mistborn's mist: an ambush).</summary>
+    public void JudgeAmbushFrom(Vector3 from, Combatant striker)
     {
         if (IsRemote || senses == null || CurrentState == State.Staggered || CurrentState == State.Dead)
         {
             return;
         }
 
-        damageable.DamageTakenMultiplier = IsUnawareOf(from) ? PerceptionSettings.Current.AmbushDamageTaken : 1f;
+        damageable.DamageTakenMultiplier = IsUnawareOf(from, striker) ? PerceptionSettings.Current.AmbushDamageTaken : 1f;
     }
 
     // Where a blow was struck from: its striker, or back along its way.
