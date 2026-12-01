@@ -191,7 +191,7 @@ public sealed class CoopDowned : ICoopPart, IDisposable
         if (struckDown && !IsDown && health != null)
         {
             struckDown = false;
-            if (holding && health.IsAlive && health.CurrentHealth <= DownAt)
+            if (holding && health.IsAlive && StillDown)
             {
                 GoDown();
             }
@@ -379,7 +379,25 @@ public sealed class CoopDowned : ICoopPart, IDisposable
         }
     }
 
-    private void OnDamaged(DamageInfo damage, DamageResult result) => struckDown |= holding && result.HealthLost > 0f;
+    private void OnDamaged(DamageInfo damage, DamageResult result)
+    {
+        if (holding && result.HealthLost > 0f)
+        {
+            struckDown = true;
+            healthAtBlow = health != null ? health.CurrentHealth : float.MaxValue;
+        }
+    }
+
+    // Health as the last blow left it (a Deathless relic, listening to the same blow, may have raised it already or may yet).
+    private float healthAtBlow = float.MaxValue;
+
+    // Health back since a blow to the floor that still means the blow put them down: what healing over time gives in a frame or two
+    // (Blood Crazed gave 0.1 a frame, past DownAt's margin, 2026-12-01), never a Deathless rise (5% at least).
+    private const float RiseThatSaves = 0.04f;
+
+    // The blow that last landed put them at the floor, and nothing since has saved them (only trickling health came back).
+    private bool StillDown => health.CurrentHealth <= DownAt
+        || (healthAtBlow <= DownAt && health.CurrentHealth - healthAtBlow < health.MaxHealth * RiseThatSaves);
 
     private void Hold()
     {

@@ -218,6 +218,7 @@ MonoBehaviour:
   terrainMaterial: {fileID: 2100000, guid: 763d521661053aa4bb848a9f7bc5c2cb, type: 2}
   forestLayer: {fileID: 8574412962073106934, guid: 2fb57ea72bc32794bb6fd218883deb3f, type: 2}
   pathLayer: {fileID: 8574412962073106934, guid: 89a3ba6919e572f4588c50d066b5a88a, type: 2}
+  pathMistThinning: 0
   cliffLayer: {fileID: 8574412962073106934, guid: 7eaeb7ebb68372d4ab7073d49f2b140f, type: 2}
   cliffSlope: {x: 30, y: 42}
   litterLayer: {fileID: 8574412962073106934, guid: a400704fa4dd8ab429ab87933ed8a2bc, type: 2}
@@ -1118,7 +1119,7 @@ MonoBehaviour:
       nearTrees: 0.5
       groves: 0
       room: 0.5
-  - prefab: {fileID: 3901671662659996261, guid: 1df4ec5ac9df56d4c8570a4713f36e05, type: 3}
+  - prefab: {fileID: 7145114910213040079, guid: e39767dbe75f88c4c9a71338b0d9b8e8, type: 3}
     weight: 0.25
     scale: {x: 0.75, y: 1.05}
     fromTier: 0
@@ -1131,7 +1132,7 @@ MonoBehaviour:
       nearTrees: 0
       groves: 0.4
       room: 0.8
-  - prefab: {fileID: 6415127989851454794, guid: 3dc6d4df4fa13f94b98af6603be2f386, type: 3}
+  - prefab: {fileID: 3890527018784960776, guid: 107092a5d89889c4596c71206cd0cad6, type: 3}
     weight: 0.4
     scale: {x: 0.8, y: 1.2}
     fromTier: 0
@@ -1878,6 +1879,11 @@ MonoBehaviour:
   barrierSpacing: 1.4
   barrierDepth: 1.6
   barrierInWater: 0
+  barrierLogs: []
+  barrierLogTurn: 12
+  barrierLogCross: 0.35
+  barrierEnds: []
+  barrierGapTrail: 0
   siteRules:
   - kind: 3
     pointsPerSite: 3

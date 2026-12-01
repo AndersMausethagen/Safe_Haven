@@ -224,10 +224,16 @@ public sealed class QuestDefinition : ScriptableObject
     public GameEventDefinition CompletionEvent => completionEvent;
 
     /// <summary>The rewards in words: "3 Iron Ingot, 10 Hardwood, recipe: Iron Axe".</summary>
-    public string DescribeRewards()
+    public string DescribeRewards() => DescribeRewards(true);
+
+    /// <summary>
+    /// The rewards in words, with or without the Insight. Insight is granted where the quest is done (ExperienceTracker, on QuestCompleted);
+    /// the rest (<see cref="HasRewardsToHold"/>) waits for home when it is done away (QuestManager).
+    /// </summary>
+    public string DescribeRewards(bool withInsight)
     {
         // Insight first, as what is really given (Insight Scale applied): every quest pays some (QuestInsight).
-        int insight = ExperienceTracker.InsightWorth(QuestInsight.Listed(this, LevelingSettings.Current));
+        int insight = withInsight ? ExperienceTracker.InsightWorth(QuestInsight.Listed(this, LevelingSettings.Current)) : 0;
         var parts = new List<string> { insight > 0 ? $"{insight} Insight" : "", AmountText.Describe(rewardItems), AmountText.Describe(rewardResources) };
         foreach (RecipeDefinition recipe in rewardRecipes)
         {
@@ -266,6 +272,9 @@ public sealed class QuestDefinition : ScriptableObject
         parts.RemoveAll(string.IsNullOrEmpty);
         return string.Join(", ", parts);
     }
+
+    /// <summary>Gives something besides Insight (things, recipes, abilities, a person's reward): what waits for home when done away.</summary>
+    public bool HasRewardsToHold => DescribeRewards(false).Length > 0;
 
     /// <summary>Things wrong with the quest, in plain language.</summary>
     public List<string> FindProblems()

@@ -25,6 +25,8 @@ public sealed class RaidsTogether : ICoopPart, IDisposable
     // The host's clock to its guests this often: what events add or take shows everywhere within it.
     private const float ClockEvery = 2f;
     private float nextClock;
+    // When the host's clock for the run this guest follows last came (AskHostForTime).
+    private float hostClockAt = float.NegativeInfinity;
 
     /// <summary>Seconds a host's raid must still have for friends to follow.</summary>
     private const float FollowUntilSecondsLeft = 60f;
@@ -96,7 +98,11 @@ public sealed class RaidsTogether : ICoopPart, IDisposable
     /// </summary>
     public bool AskHostForTime(float seconds)
     {
-        if (link == null || link.IsHost || !Place.FollowingAHost || GameSession.ActiveRaid == null)
+        // The host's clock still running (it is sent every ClockEvery while their run is on): once they are out or fallen it stops, the
+        // host's game drops the ask, and this game's clock is the one that counts (a guest's "+1:00" after the host got out changed
+        // nothing, 2026-12-01).
+        if (link == null || link.IsHost || !Place.FollowingAHost || GameSession.ActiveRaid == null
+            || Time.unscaledTime - hostClockAt > ClockEvery * 3f)
         {
             return false;
         }
@@ -133,6 +139,7 @@ public sealed class RaidsTogether : ICoopPart, IDisposable
         if (run != null && run.Seed == clock.Seed && Place.FollowingAHost)
         {
             run.FollowClock(clock.Total, clock.Elapsed, clock.Overtime);
+            hostClockAt = Time.unscaledTime;
         }
 
         // At home still: the follow window counts down from the host's clock, not the launch's guess.
@@ -150,6 +157,7 @@ public sealed class RaidsTogether : ICoopPart, IDisposable
     public void End()
     {
         openRaid = null;
+        hostClockAt = float.NegativeInfinity;
         news.Clear();
         link = null;
     }

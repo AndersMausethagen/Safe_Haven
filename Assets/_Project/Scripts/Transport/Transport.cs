@@ -62,14 +62,16 @@ public sealed class Transport : MonoBehaviour, ISaveable, ICargoHold, ISharedSta
     /// <summary>Every transport in the loaded scenes.</summary>
     public static IReadOnlyList<Transport> All => all;
 
-    /// <summary>The cargo in reach of a point, to build and craft from. Null when there is none, which is nearly always.</summary>
+    /// <summary>The cargo in reach of a point, to build and craft from. Null when there is none, which is nearly always. This player's own
+    /// carts only (IsMine): a visiting friend's set down by the host's forge paid the host's crafts before the host's stash (bug hunt
+    /// 2026-12-01), as a horse's bags already weren't.</summary>
     public static List<ItemContainer> CargoNear(Vector3 point)
     {
         List<ItemContainer> near = null;
         float reach = TransportSettings.Current.MaterialReach;
         foreach (Transport transport in all)
         {
-            if ((transport.transform.position - point).sqrMagnitude <= reach * reach)
+            if (transport.IsMine && (transport.transform.position - point).sqrMagnitude <= reach * reach)
             {
                 near ??= new List<ItemContainer>();
                 near.Add(transport.Cargo);
@@ -275,16 +277,19 @@ public sealed class Transport : MonoBehaviour, ISaveable, ICargoHold, ISharedSta
             Driver.AddActions(page, user);
         }
 
-        // A friend's Haven: their carts are their stores. Opening one takes the stash's yes; packing one away is theirs alone.
-        bool theirs = HavenVisit.IsVisiting && !IsMine;
-        page.Add(new MenuAction("Open the cargo", "Move things between it and your bag", true, () =>
+        // A friend's Haven: their carts are their stores. Opening one takes the stash's yes; packing one away is theirs alone. In one's own
+        // Haven, a visiting friend's cart is theirs: the host neither empties it nor packs it into their own bag (and so through the portal).
+        bool theirs = !IsMine;
+        bool aGuests = theirs && !HavenVisit.IsVisiting;
+        page.Add(new MenuAction("Open the cargo", aGuests ? "A friend's: theirs to open" : "Move things between it and your bag", !aGuests, () =>
         {
             if (!theirs || !HavenVisit.StoresNeedAsking())
             {
                 CargoWindow.Create().Open(this, user);
             }
         }, closesMenu: true));
-        string packing = theirs ? $"It is {(string.IsNullOrEmpty(HavenVisit.HostName) ? "your friend" : HavenVisit.HostName)}'s" : empty ? "Back into your bag as a kit" : "Empty it first";
+        string packing = aGuests ? "It is a friend's"
+            : theirs ? $"It is {(string.IsNullOrEmpty(HavenVisit.HostName) ? "your friend" : HavenVisit.HostName)}'s" : empty ? "Back into your bag as a kit" : "Empty it first";
         page.Add(new MenuAction("Pack it up", packing, empty && !theirs, () => PackUp(user), closesMenu: true));
         return page;
     }

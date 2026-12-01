@@ -44,6 +44,17 @@ public sealed partial class MonsterAI
         return true;
     }
 
+    /// <summary>
+    /// As <see cref="Engage"/>, for a target another told it of (its pack, a call, its summoner): never one Mistborn's mist hides from its
+    /// own eyes. Only its sight or a blow finds them there (a pack's alert, a howl or kin summoned beside a cloaked player set the whole
+    /// pack back on them, 2026-12-01). An order that sets it on someone (a raid's hunt, a boss fight, a breach) uses Engage.
+    /// </summary>
+    public bool EngageIfSeen(IDamageable newTarget) => !HiddenFromMe(newTarget) && Engage(newTarget);
+
+    // Mistborn's mist hides this one from its eyes now (the same rule its senses go by: MonsterSenses.CanSee).
+    private bool HiddenFromMe(IDamageable candidate) =>
+        candidate is Component body && body != null && PlayerStealth.HiddenFrom(body.transform, KeenEyed);
+
     private void SetTarget(IDamageable newTarget, Collider hitCollider) => SetTarget(newTarget, hitCollider, true);
 
     // alertPack false: a target of its own (a grudge), not one its pack shares.

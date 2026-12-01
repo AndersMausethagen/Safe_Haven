@@ -409,8 +409,32 @@ public static class RaidMapSurface
         return groups.ToArray();
     }
 
-    // A hero that may stand as a terrain tree, and so has a prototype of its own.
-    private static bool TreeHero(RaidMapDefinition.Hero hero) => hero?.prefab != null && !hero.alwaysObject;
+    // A hero that may stand as a terrain tree, and so has a prototype of its own. One a terrain can't collide with as its prefab does
+    // stands as an object wherever it is, whatever Always Object says (Mountainside Crag's mesh collider: walked through, 2026-12-01).
+    private static bool TreeHero(RaidMapDefinition.Hero hero) => hero?.prefab != null && !hero.alwaysObject && CollidesAsATree(hero.prefab);
+
+    /// <summary>
+    /// True when a terrain drawing <paramref name="prefab"/> as a tree collides with it as the prefab itself would: every solid collider
+    /// it has is a capsule (or it has none). A terrain ignores a mesh collider on a tree ("MeshCollider is not supported on terrain"),
+    /// and <see cref="TrunkMesh"/>'s navmesh prisms follow capsules, so a tree with one is walked through by the player and creatures alike.
+    /// </summary>
+    public static bool CollidesAsATree(GameObject prefab)
+    {
+        if (prefab == null)
+        {
+            return true;
+        }
+
+        foreach (Collider part in prefab.GetComponentsInChildren<Collider>(true))
+        {
+            if (part.enabled && !part.isTrigger && !(part is CapsuleCollider))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
 
     private static void AddGroup(List<Group> groups, IReadOnlyList<RaidMapDefinition.Scatter> list, Group group)
     {

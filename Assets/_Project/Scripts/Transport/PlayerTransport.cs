@@ -263,7 +263,8 @@ public sealed class PlayerTransport : MonoBehaviour, IHauler, IPlayerActivity
         Transport transport = Using;
         // A visitor's cart stays in the host's Haven, as their horse does (HorseTravel.LeaveForRaid): taken through, its removal
         // never reached the host (the raid is under way by then), and extracting with it set down a second cart with the same load.
-        if (HavenVisit.IsVisiting)
+        // A visiting friend's cart in one's own Haven stays too: theirs, and FriendBelongings lets go of it when they leave.
+        if (HavenVisit.IsVisiting || !transport.IsMine)
         {
             transport.Driver.LetGo();
             return;
@@ -272,6 +273,16 @@ public sealed class PlayerTransport : MonoBehaviour, IHauler, IPlayerActivity
         GameSession.CarryTransport(new GameSession.CarriedTransport(transport.Definition, transport.CaptureState()));
         transport.Driver.LetGo();
         transport.Remove();
+    }
+
+    /// <summary>The way through didn't open (RaidLauncher's failed load): the cart taken along is set down here again, in hand. Left
+    /// carried, a second cart taken through meanwhile took its place, and the first and its load were lost.</summary>
+    public void ComeBack()
+    {
+        if (GameSession.TakeCarriedTransport(out GameSession.CarriedTransport carried))
+        {
+            Arrive(carried);
+        }
     }
 
     /// <summary>The cart that would come home if the raid ended now: the nearest to the player. Null with none.</summary>

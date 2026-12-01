@@ -55,6 +55,37 @@ public sealed class StationQueueTests
         Assert.AreEqual(0f, queue.Progress);
     }
 
+    // 2026-12-01: a Smith carried a visiting friend's paid-for bars to the host's stash, and the friend's collect found nothing.
+    [Test]
+    public void AFriendsFinishedCraft_IsLeftForThem_ByTheHavensHands()
+    {
+        ItemDefinition bar = Create<ItemDefinition>("bar");
+        RecipeDefinition recipe = Recipe("bar_recipe", bar, null, 2, 1f);
+        var queue = new StationQueue("furnace", CraftingStationType.Smelter, 10, 5);
+        queue.Enqueue(recipe);
+        Assert.IsTrue(queue.Enqueue(recipe, new MaterialPool.Payment(), "friend"));
+        Assert.AreEqual(2, queue.Tick(5f, null));
+
+        Assert.AreEqual(4, queue.OutputAmount, "the output is shared: anyone collecting sees it all");
+        Assert.AreEqual(2, queue.HavensOutput, "the friend's two wait for them");
+        Assert.IsTrue(WorkerProduction.HasWorkToTakeBack(queue));
+        Assert.AreEqual(2, queue.TakeOutput(queue.HavensOutput), "a worker's trip");
+        Assert.AreEqual(0, queue.HavensOutput);
+        Assert.IsFalse(WorkerProduction.HasWorkToTakeBack(queue), "nothing left for the Haven's hands");
+        Assert.AreEqual(2, queue.TakeOutput(5, byFriend: true), "the friend collects theirs");
+        Assert.AreEqual(0, queue.OutputAmount);
+
+        // A friend's collect takes theirs first; anyone else's takes the Haven's first.
+        queue.Enqueue(recipe);
+        queue.Enqueue(recipe, new MaterialPool.Payment(), "friend");
+        queue.Tick(5f, null);
+        Assert.AreEqual(1, queue.TakeOutput(1, byFriend: true));
+        Assert.AreEqual(2, queue.HavensOutput);
+        Assert.AreEqual(2, queue.TakeOutput(2));
+        Assert.AreEqual(0, queue.HavensOutput, "the friend's last piece still waits");
+        Assert.AreEqual(1, queue.OutputAmount);
+    }
+
     [Test]
     public void Tick_LongAbsenceCatchesUpSeveralCrafts()
     {

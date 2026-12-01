@@ -1446,7 +1446,7 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
         }
 
         bool back = WorkerProduction.HasWorkToTakeBack(queue) && CanTakeBack(queue)
-                    && WorkerProduction.WorthATrip(queue.OutputAmount, FullLoad(queue), queue.IsIdle, queue.Blocked);
+                    && WorkerProduction.WorthATrip(queue.HavensOutput, FullLoad(queue), queue.IsIdle, queue.Blocked);
         bool fetch = queue.IsIdle && WorkerProduction.PlanFetch(record.Job, queue, GameSession.Stash, Limits(queue)).Count > 0;
         if (!back && !fetch)
         {
@@ -1664,7 +1664,7 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
 
             // Finished work they can lift and the chests have room for, or supplies left there with nobody to work them.
             bool output = WorkerProduction.HasWorkToTakeBack(queue) && queue.Output is ItemDefinition item && GameSession.Stash.Items.SpaceFor(item) > 0
-                          && WorkerCarry.CanTake(item, queue.OutputAmount, WorkerCarry.ByHand(npc.Record, WorkerSettings.Current)) > 0;
+                          && WorkerCarry.CanTake(item, queue.HavensOutput, WorkerCarry.ByHand(npc.Record, WorkerSettings.Current)) > 0;
             if (!output && !WorkerProduction.HasSuppliesToTakeBack(queue))
             {
                 continue;
@@ -1862,7 +1862,7 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
             return false;
         }
 
-        return WorkerCarry.CanTake(item, queue.OutputAmount, Limits(queue)) > 0 && GameSession.Stash.Items.SpaceFor(item) > 0;
+        return WorkerCarry.CanTake(item, queue.HavensOutput, Limits(queue)) > 0 && GameSession.Stash.Items.SpaceFor(item) > 0;
     }
 
     // The trip's state cleared, the cart let go, nothing else (the scene going).
@@ -2120,7 +2120,7 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
         // As MaybeHaul asks: finished work they can lift and the chests have room for, or supplies left with nobody to work them (no
         // walk there and back empty-handed: the review of 2026-12-01).
         bool output = WorkerProduction.HasWorkToTakeBack(queue) && queue.Output is ItemDefinition item && GameSession.Stash.Items.SpaceFor(item) > 0
-                      && WorkerCarry.CanTake(item, queue.OutputAmount, WorkerCarry.ByHand(npc.Record, WorkerSettings.Current)) > 0;
+                      && WorkerCarry.CanTake(item, queue.HavensOutput, WorkerCarry.ByHand(npc.Record, WorkerSettings.Current)) > 0;
         if (!output && !WorkerProduction.HasSuppliesToTakeBack(queue))
         {
             return false;

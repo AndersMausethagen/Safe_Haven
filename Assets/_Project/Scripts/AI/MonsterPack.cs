@@ -133,7 +133,7 @@ public sealed class MonsterPack : MonoBehaviour
             // One holding a grudge against a companion keeps it (MonsterAI.TakeGrudge).
             if (member != null && member.isActiveAndEnabled && member.Target != target && !member.HoldsGrudgeNow)
             {
-                member.Engage(target);
+                member.EngageIfSeen(target);
             }
         }
     }

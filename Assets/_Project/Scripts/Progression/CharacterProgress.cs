@@ -230,6 +230,12 @@ public sealed class CharacterProgress
         {
             ProficiencyDefinition skill = null;
             PerkDefinition perk = settings != null ? settings.FindPerk(id, out skill) : null;
+            // A perk the game no longer has (an old save's Soft Hands, gone with the 2026-12-01 redesign) is nothing to reset.
+            if (settings != null && perk == null)
+            {
+                continue;
+            }
+
             if (perk == null || skill == null || !skill.TryFindMilestone(perk, out ProficiencyDefinition.Milestone milestone) || !IsGiven(milestone))
             {
                 count++;

@@ -421,8 +421,13 @@ public sealed class QuestManager : MonoBehaviour, IGameSystem
             IReadOnlyList<QuestDefinition> waiting = AtHome ? (IReadOnlyList<QuestDefinition>)Log.TakeWaitingRewards() : Array.Empty<QuestDefinition>();
             foreach (QuestDefinition quest in waiting)
             {
-                string rewards = GiveRewards(quest);
-                GameMessages.Post($"Rewards for {quest.DisplayName}: {rewards}", MessageKind.Gain);
+                // Its Insight came when it was done (ExperienceTracker): only what waited is told now.
+                // (An older save held quests that gave Insight alone: nothing to tell.)
+                string rewards = GiveRewards(quest, false);
+                if (rewards.Length > 0)
+                {
+                    GameMessages.Post($"Rewards for {quest.DisplayName}: {rewards}", MessageKind.Gain);
+                }
             }
 
             StartAvailableQuests();
@@ -472,24 +477,31 @@ public sealed class QuestManager : MonoBehaviour, IGameSystem
     {
         foreach (QuestDefinition quest in Quests)
         {
-            QuestLog.Entry entry = quest != null ? Log.Get(quest) : null;
-            if (entry == null || entry.Status != QuestStatus.Active)
+            RecountOwned(quest);
+        }
+    }
+
+    // One quest's open steps, up to what is owned: as it starts, on coming into a scene, and as a step is done and the next one opens (an
+    // ordered quest's later "Collect 5" counted at the start, so things spent on the first step still showed it done, 2026-12-01).
+    private void RecountOwned(QuestDefinition quest)
+    {
+        QuestLog.Entry entry = quest != null && Player.Current != null ? Log.Get(quest) : null;
+        if (entry == null || entry.Status != QuestStatus.Active)
+        {
+            return;
+        }
+
+        for (int i = 0; i < quest.Objectives.Count && i < entry.Counts.Length; i++)
+        {
+            if (!entry.IsObjectiveOpen(i) || entry.IsObjectiveDone(i))
             {
                 continue;
             }
 
-            for (int i = 0; i < quest.Objectives.Count && i < entry.Counts.Length; i++)
+            int more = Mathf.Min(quest.Objectives[i].Owned(Player.Current, Log), quest.Objectives[i].Amount) - entry.Counts[i];
+            if (more > 0)
             {
-                if (!entry.IsObjectiveOpen(i) || entry.IsObjectiveDone(i))
-                {
-                    continue;
-                }
-
-                int more = Mathf.Min(quest.Objectives[i].Owned(Player.Current, Log), quest.Objectives[i].Amount) - entry.Counts[i];
-                if (more > 0)
-                {
-                    Log.AddProgress(quest, i, more);
-                }
+                Log.AddProgress(quest, i, more);
             }
         }
     }
@@ -600,6 +612,12 @@ public sealed class QuestManager : MonoBehaviour, IGameSystem
             GameMessages.Post($"{goal.Describe()}  {entry.Counts[objective]}/{goal.Amount}", MessageKind.Info);
         }
 
+        // A step done opens the next of an ordered quest: what is owned counts toward it now, not at the next scene.
+        if (entry.Status == QuestStatus.Active && entry.IsObjectiveDone(objective))
+        {
+            RecountOwned(quest);
+        }
+
         RaiseChanged();
     }
 
@@ -617,15 +635,17 @@ public sealed class QuestManager : MonoBehaviour, IGameSystem
         string rewards;
         // On a raid rewards wait for home: paid there into the bag (the stash past it), not into a raid bag a fall empties or onto
         // ground the raid takes with it. Only once the raid was decided did they wait, so a quest done a second before its end paid
-        // where it could be lost and one done a second after was safe (review 2026-11-27).
-        if (Place.OnRaid && quest.DescribeRewards().Length > 0)
+        // where it could be lost and one done a second after was safe (review 2026-11-27). In a friend's Haven too: they are paid at home
+        // only (OnSceneEntered), and paid there they fell into the host's world (2026-12-01). The Insight is granted here, wherever this is
+        // (ExperienceTracker), so only the rest waits, and a quest with nothing else pays nothing later.
+        if (!Place.AtHome && quest.HasRewardsToHold)
         {
             log.HoldRewards(quest);
             rewards = "rewards waiting at home";
         }
         else
         {
-            rewards = GiveRewards(quest);
+            rewards = GiveRewards(quest, true);
         }
 
         if (quest.AnnounceCompletion)
@@ -646,7 +666,8 @@ public sealed class QuestManager : MonoBehaviour, IGameSystem
         StartQuestsWhoseEventHappened();
     }
 
-    private string GiveRewards(QuestDefinition quest)
+    // Pays what a quest gives besides Insight (ExperienceTracker grants that), and says what it gave: with its Insight when done now.
+    private string GiveRewards(QuestDefinition quest, bool withInsight)
     {
         Player player = Player.Current;
         if (player == null)
@@ -722,7 +743,7 @@ public sealed class QuestManager : MonoBehaviour, IGameSystem
             ResidentMarks.Give(rewarded, quest.RewardMark);
         }
 
-        return quest.DescribeRewards();
+        return quest.DescribeRewards(withInsight);
     }
 
     private static void RaiseAuthoredEvents(IReadOnlyList<GameEventDefinition> events, QuestDefinition quest)
@@ -734,14 +755,8 @@ public sealed class QuestManager : MonoBehaviour, IGameSystem
         }
     }
 
-    // "Collect 10 ore" with Count Already Owned starts from what is in the bag.
-    private void CountOwned(QuestDefinition quest)
-    {
-        for (int i = 0; i < quest.Objectives.Count; i++)
-        {
-            log.AddProgress(quest, i, quest.Objectives[i].Owned(Player.Current, log));
-        }
-    }
+    // "Collect 10 ore" with Count Already Owned starts from what is in the bag (its open steps only: RecountOwned).
+    private void CountOwned(QuestDefinition quest) => RecountOwned(quest);
 
     /// <summary>The unfinished prerequisites of a quest, e.g. "\"Copper\" and \"Tools\"".</summary>
     public string DescribeMissing(QuestDefinition quest)

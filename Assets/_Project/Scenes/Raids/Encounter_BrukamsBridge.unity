@@ -1514,10 +1514,7 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 1403669012460440504, guid: 71872e91b387e4b4e82d277d91861b02, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 98733468}
+    m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 71872e91b387e4b4e82d277d91861b02, type: 3}
 --- !u!4 &98733465 stripped
 Transform:
@@ -1535,40 +1532,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 54f486afa2602a04bbb5973087ea9dde, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ExtractionPoint
---- !u!1 &98733467 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 1403669012460440504, guid: 71872e91b387e4b4e82d277d91861b02, type: 3}
-  m_PrefabInstance: {fileID: 98733464}
-  m_PrefabAsset: {fileID: 0}
---- !u!114 &98733468
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 98733467}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
-  m_UsePipelineSettings: 1
-  m_AdditionalLightsShadowResolutionTier: 2
-  m_CustomShadowLayers: 0
-  m_LightCookieSize: {x: 1, y: 1}
-  m_LightCookieOffset: {x: 0, y: 0}
-  m_SoftShadowQuality: 0
-  m_RenderingLayersMask:
-    serializedVersion: 0
-    m_Bits: 1
-  m_ShadowRenderingLayersMask:
-    serializedVersion: 0
-    m_Bits: 1
-  m_Version: 4
-  m_LightLayerMask: 1
-  m_ShadowLayerMask: 1
-  m_RenderingLayers: 1
-  m_ShadowRenderingLayers: 1
 --- !u!1 &99548718
 GameObject:
   m_ObjectHideFlags: 0
@@ -8493,12 +8456,12 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 470310756}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b345a98bb1b26514c9273b6df5c680aa, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TerrainMoss
-  mossLayer: {fileID: 8574412962073106934, guid: c565454ffa18bd1429caa8979dcc7aec, type: 2}
+  mossLayer: {fileID: 0}
   mossShader: {fileID: 4800000, guid: d3c450bff1ad6554199d0e13234c5cfe, type: 3}
   coverageThreshold: 0.34
   edgeSoftness: 0.14
@@ -8554,6 +8517,13 @@ MonoBehaviour:
   poolingDepth: 2
   waterBoost: 1.2
   edgeFade: 5
+  clumps: 1
+  clumpSize: 4.5
+  clumpHeight: 1.5
+  underShade: 0.5
+  creep: 0.1
+  billowDensity: 12
+  veil: 0.45
   baseAmount: 0
   weatherAmount: 1
   goldenHourAmount: 1
@@ -28885,10 +28855,7 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 1403669012460440504, guid: 71872e91b387e4b4e82d277d91861b02, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 1401976757}
+    m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 71872e91b387e4b4e82d277d91861b02, type: 3}
 --- !u!4 &1401976754 stripped
 Transform:
@@ -28906,40 +28873,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 54f486afa2602a04bbb5973087ea9dde, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ExtractionPoint
---- !u!1 &1401976756 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 1403669012460440504, guid: 71872e91b387e4b4e82d277d91861b02, type: 3}
-  m_PrefabInstance: {fileID: 1401976753}
-  m_PrefabAsset: {fileID: 0}
---- !u!114 &1401976757
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1401976756}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
-  m_UsePipelineSettings: 1
-  m_AdditionalLightsShadowResolutionTier: 2
-  m_CustomShadowLayers: 0
-  m_LightCookieSize: {x: 1, y: 1}
-  m_LightCookieOffset: {x: 0, y: 0}
-  m_SoftShadowQuality: 0
-  m_RenderingLayersMask:
-    serializedVersion: 0
-    m_Bits: 1
-  m_ShadowRenderingLayersMask:
-    serializedVersion: 0
-    m_Bits: 1
-  m_Version: 4
-  m_LightLayerMask: 1
-  m_ShadowLayerMask: 1
-  m_RenderingLayers: 1
-  m_ShadowRenderingLayers: 1
 --- !u!1 &1404762529
 GameObject:
   m_ObjectHideFlags: 0

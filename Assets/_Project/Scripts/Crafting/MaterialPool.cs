@@ -263,20 +263,12 @@ public sealed class MaterialPool
 
         foreach (ResourceAmount amount in paid.Carried)
         {
-            int back = carried != null ? carried.Add(amount.Resource, amount.Amount) : 0;
-            if (back < amount.Amount && stored != null)
-            {
-                stored.Add(amount.Resource, amount.Amount - back);
-            }
+            Refund(amount, carried, stored);
         }
 
         foreach (ResourceAmount amount in paid.Stored)
         {
-            int back = stored != null ? stored.Add(amount.Resource, amount.Amount) : 0;
-            if (back < amount.Amount && carried != null)
-            {
-                carried.Add(amount.Resource, amount.Amount - back);
-            }
+            Refund(amount, stored, carried);
         }
 
         foreach (ItemAmount amount in paid.FromBag)
@@ -288,6 +280,27 @@ public sealed class MaterialPool
         {
             // Away from home (a save loaded elsewhere) the stash is out of reach: the bag, then the ground.
             ItemDelivery.Give(storedItems ?? bag, new ItemStack(amount.Item, amount.Amount), storedItems != null ? bag : null, dropAt);
+        }
+    }
+
+    // A refund of a resource: where it was taken from first, then the other, and what fits in neither back where it came from, past its
+    // cap (ResourceStorage.PutBack): what was paid comes back whole.
+    private static void Refund(ResourceAmount amount, ResourceStorage first, ResourceStorage then)
+    {
+        if (amount.Resource == null || amount.Amount <= 0)
+        {
+            return;
+        }
+
+        int back = first != null ? first.Add(amount.Resource, amount.Amount) : 0;
+        if (back < amount.Amount && then != null)
+        {
+            back += then.Add(amount.Resource, amount.Amount - back);
+        }
+
+        if (back < amount.Amount)
+        {
+            (first ?? then)?.PutBack(amount.Resource, amount.Amount - back);
         }
     }
 
@@ -324,7 +337,7 @@ public sealed class MaterialPool
 
         foreach (ResourceAmount amount in resources ?? System.Array.Empty<ResourceAmount>())
         {
-            Add(amount.Resource, amount.Amount);
+            Refund(amount, carried, stored);
         }
 
         foreach (ItemAmount amount in items ?? System.Array.Empty<ItemAmount>())

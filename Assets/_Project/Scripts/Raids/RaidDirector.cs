@@ -59,10 +59,11 @@ public sealed class RaidDirector : MonoBehaviour
     // The game closed mid-raid (the window's X, Alt+F4, Steam's quit) ends the raid as a fall, saved before the game goes, as quitting
     // from the pause menu does (Abandon). It undid the raid for free: the next load was the launch save, bag full, gear unworn, and on
     // Harsh it dodged "a fall takes everything" (review 2026-11-27). In a build only: stopping Play in the Editor must never write a
-    // save. A crash still comes back to the launch save.
+    // save. A crash still comes back to the launch save. Abandon decides what a quit is now (turned back: nothing; fallen and watching
+    // friends: the fall counted and saved), as the pause menu's quit leaves it to: a guard of its own here skipped the watching fall.
     private static bool LeaveRaidOnQuit()
     {
-        if (!Application.isEditor && Place.InRaidScene && !Current.IsDecided)
+        if (!Application.isEditor && Place.InRaidScene && Current != null)
         {
             try
             {

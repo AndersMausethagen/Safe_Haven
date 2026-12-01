@@ -786,7 +786,7 @@ public sealed class MonsterAttacks
                     && side.Faction == combatant.Faction && Vector3.Distance(self.position, other.transform.position) <= alertReach
                     && !(other.Target is Component busy && busy != null))
                 {
-                    other.Engage(Target);
+                    other.EngageIfSeen(Target);
                 }
             }
         }
@@ -895,7 +895,7 @@ public sealed class MonsterAttacks
             {
                 foreach (MonsterAI ai in root.GetComponentsInChildren<MonsterAI>())
                 {
-                    ai.Engage(player.Health);
+                    ai.EngageIfSeen(player.Health);
                 }
             }
         }

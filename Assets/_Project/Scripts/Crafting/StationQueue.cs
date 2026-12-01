@@ -102,6 +102,17 @@ public sealed class StationQueue
         return theirs;
     }
 
+    // Pieces a friend's crafts put in the output slots and nobody has collected yet, by what they are (co-op). The output is the players'
+    // to share (whoever collects has it), but the Haven's own hands carry only the Haven's: a Smith hauled a guest's paid-for Iron Bars
+    // to the host's stash, and their collect found nothing (bug hunt 2026-12-01). For this session, as friendCrafts.
+    private readonly Dictionary<Object, int> friendsPieces = new Dictionary<Object, int>();
+
+    /// <summary>How many of the first output slot's pieces the Haven's own hands (workers, haulers) may carry off: all but a friend's
+    /// crafts' still waiting for them.</summary>
+    public int HavensOutput => Mathf.Max(0, OutputAmount - FriendsPiecesOf(Output));
+
+    private int FriendsPiecesOf(Object made) => made != null && friendsPieces.TryGetValue(made, out int count) ? count : 0;
+
     /// <summary>Whose craft the one just finished was, as the finished callback runs: a friend's id (co-op, queued at the host's station),
     /// or empty for the Haven's own. A friend's craft isn't the host's: no quest counts it, no practice, no luck (SettlementSystem).</summary>
     public string FinishedOwner { get; private set; } = "";
@@ -563,6 +574,11 @@ public sealed class StationQueue
                 }
 
                 theirs.Add(recipe);
+                Object made = recipe.OutputDefinition;
+                if (made != null)
+                {
+                    friendsPieces[made] = FriendsPiecesOf(made) + recipe.OutputAmount;
+                }
             }
 
             jobs[0].FirstMade();
@@ -682,9 +698,11 @@ public sealed class StationQueue
         return true;
     }
 
-    /// <summary>Takes up to the given amount out of the output slot. Returns how many were taken.</summary>
-    public int TakeOutput(int amount)
+    /// <summary>Takes up to the given amount out of the output slot. Returns how many were taken. <paramref name="byFriend"/>: a friend's
+    /// collect (co-op), which takes their crafts' pieces first; anyone else's takes the Haven's first.</summary>
+    public int TakeOutput(int amount, bool byFriend = false)
     {
+        Object was = Output;
         int taken = Mathf.Clamp(amount, 0, OutputAmount);
         OutputAmount -= taken;
         if (OutputAmount <= 0)
@@ -703,15 +721,53 @@ public sealed class StationQueue
         {
             Blocked = false;
             TrimFinerWood();
+            int owed = FriendsPiecesOf(was);
+            if (owed > 0)
+            {
+                owed = Mathf.Min(byFriend ? owed - taken : owed, Waiting(was));
+                if (owed > 0)
+                {
+                    friendsPieces[was] = owed;
+                }
+                else
+                {
+                    friendsPieces.Remove(was);
+                }
+            }
         }
 
         return taken;
+    }
+
+    // How many of a thing wait in the output slots (each kind is in one slot only: PutInSlot).
+    private int Waiting(Object made)
+    {
+        if (made == null)
+        {
+            return 0;
+        }
+
+        if (Output == made)
+        {
+            return OutputAmount;
+        }
+
+        foreach ((Object slot, int amount) in moreOutput)
+        {
+            if (slot == made)
+            {
+                return amount;
+            }
+        }
+
+        return 0;
     }
 
     /// <summary>Puts back saved state. Used by SaveMapper only.</summary>
     public void Restore(IEnumerable<Job> savedJobs, float progress, Object output, int outputAmount, IEnumerable<(Object made, int amount)> more = null)
     {
         moreOutput.Clear();
+        friendsPieces.Clear();
         foreach ((Object made, int amount) in more ?? System.Array.Empty<(Object, int)>())
         {
             if (made != null && amount > 0)

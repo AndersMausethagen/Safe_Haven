@@ -172,14 +172,19 @@ public sealed partial class MonsterAI
     /// <summary>
     /// As <see cref="IsUnawareOf(Vector3)"/> for a blow by <paramref name="striker"/>: struck out of Mistborn's mist by the player it can't
     /// see, it is an ambush whatever it knew (the user's Mistborn, 2026-12-01). A friend's blow out of their mist is judged so by the host
-    /// (<see cref="JudgeAmbushFrom(Vector3, bool)"/>).
+    /// (<see cref="JudgeAmbushFrom(Vector3, bool)"/>). On a friend's copy too: the mist is the local player's own, so their game knows
+    /// it (their ambush rewards; the host's game judges the damage).
     /// </summary>
     public bool IsUnawareOf(Vector3 from, Combatant striker) =>
-        (!IsRemote && CurrentState != State.Dead && PlayerStealth.StrikesUnseen(striker, KeenEyed))
+        (CurrentState != State.Dead && PlayerStealth.StrikesUnseen(striker, KeenEyed))
         || (unseenBlowFrame == Time.frameCount && CurrentState != State.Dead) || IsUnawareOf(from);
 
-    // The frame a friend's blow out of their mist was judged in (CreatureHost): the blow that lands this frame was unseen.
+    // The frame a friend's blow out of their mist was judged in (CreatureHost), until that blow has landed (ForgetFriendsBlow): the
+    // host's own blow in the same frame is judged by its own mist, not the friend's.
     private int unseenBlowFrame = -1;
+
+    /// <summary>A friend's blow judged by <see cref="JudgeAmbushFrom(Vector3, bool)"/> has landed: its "unseen" ends with it.</summary>
+    public void ForgetFriendsBlow() => unseenBlowFrame = -1;
 
     /// <summary>As <see cref="JudgeAmbushFrom(Vector3)"/> for a friend's blow (the host's game): <paramref name="struckUnseen"/> when they
     /// struck out of Mistborn's mist and this creature's eyes don't see through it.</summary>

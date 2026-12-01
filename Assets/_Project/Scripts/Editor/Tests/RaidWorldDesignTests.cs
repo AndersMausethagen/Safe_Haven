@@ -626,6 +626,39 @@ public sealed class RaidWorldDesignTests
         CollectionAssert.AreEqual(objects.Select(hero => hero.Position), againObjects.Select(hero => hero.Position));
     }
 
+    // 2026-12-01: Moss Marsh's and Troll Valley's Troll Rocks were painted with their mesh colliders, which a terrain ignores, and
+    // the navmesh prisms follow capsules only: the player and creatures walked through 5 m rocks. Every map, as Scatter lays it out.
+    [Test]
+    public void EveryKindAMapPaints_CollidesAsATree()
+    {
+        string[] guids = AssetDatabase.FindAssets("t:RaidMapDefinition", new[] { "Assets/_Project/Data/Raids/Maps" });
+        Assert.GreaterOrEqual(guids.Length, 3, "the Woods, the Marsh and the Valley");
+        foreach (string guid in guids)
+        {
+            RaidMapDefinition map = Object.Instantiate(AssetDatabase.LoadAssetAtPath<RaidMapDefinition>(AssetDatabase.GUIDToAssetPath(guid)));
+            var data = new TerrainData { heightmapResolution = 33, size = new Vector3(map.Size, 30f, map.Size) };
+            try
+            {
+                map.UseGenerated(Zones, new byte[Zones * Zones], Enumerable.Repeat((byte)90, Zones * Zones).ToArray(), new byte[Zones * Zones],
+                    new RaidMapMood(), 21);
+                RaidMapSurface.Scatter(data, map, new List<RaidMapSurface.Clearing>(), out _, walked: Walked,
+                    heroObjects: new List<RaidMapDefinition.HeroObject>());
+                Assert.Greater(data.treePrototypes.Length, 0, map.name);
+                foreach (TreePrototype prototype in data.treePrototypes)
+                {
+                    GameObject prefab = PaintedColliders.Source(prototype.prefab);
+                    Assert.IsTrue(RaidMapSurface.CollidesAsATree(prefab),
+                        $"{map.name}: {prefab.name} is painted as a terrain tree with a collider other than a capsule (give it a painted variant with one)");
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(data);
+                Object.DestroyImmediate(map);
+            }
+        }
+    }
+
     // ----- Helpers -----
 
     private static bool AllJoined(RaidLayoutPlan plan, int without = -1)

@@ -159,6 +159,23 @@ public sealed class ResourceStorage
         return added;
     }
 
+    /// <summary>
+    /// Puts back what was taken from the player (a refund: a cancelled craft, a decision turned down), past the cap if it must be: what was
+    /// paid comes back whole. Topped up to the cap after paying, a cancel lost the rest (bug hunt 2026-12-01). Above the cap nothing more is
+    /// added (GetFreeSpace) until it falls below.
+    /// </summary>
+    public void PutBack(ResourceDefinition resource, int amount)
+    {
+        if (resource == null || amount <= 0)
+        {
+            return;
+        }
+
+        int previous = GetAmount(resource);
+        Store(resource, previous, previous + amount, GetCapacity(resource));
+        MarkDiscovered(resource);
+    }
+
     /// <summary>Removes as much as is stored, up to the amount requested, and returns the amount actually removed.</summary>
     public int Remove(ResourceDefinition resource, int amount)
     {

@@ -209,8 +209,9 @@ public sealed partial class MonsterAI
     // this, an arrow from beyond its chase range was forgotten the next moment.
     private void OnDamaged(DamageInfo damage, DamageResult result)
     {
-        // Before it reacts: a hit from the shadows is judged by how things stood when it landed.
-        LastHitAmbushed = damageable.DamageTakenMultiplier > 1f && IsUnawareOf(BlowOrigin(damage), damage.Source);
+        // Before it reacts: a hit from the shadows is judged by how things stood when it landed. A friend's copy judges no damage of its own
+        // (the host's game does), so its multiplier says nothing of a blow out of its player's mist.
+        LastHitAmbushed = (IsRemote || damageable.DamageTakenMultiplier > 1f) && IsUnawareOf(BlowOrigin(damage), damage.Source);
         NoteToppleBlow(damage);
         // A raised shield taking a blow: the arm jolts and the body is shoved back a little.
         if (result.Blocked && ShieldArcNow > 0f && !IsWeaponGuarding)
@@ -292,7 +293,9 @@ public sealed partial class MonsterAI
         }
 
         IDamageable attackerTarget = attacker.GetComponent<IDamageable>();
-        if (!CanTarget(attackerTarget))
+        // A bleed or a burn laid before Mistborn's mist ticks in the player's name: it doesn't show where they are. Their own blow does (it
+        // breaks the mist, after this).
+        if (!CanTarget(attackerTarget) || (damage.IsOverTime && HiddenFromMe(attackerTarget)))
         {
             return;
         }

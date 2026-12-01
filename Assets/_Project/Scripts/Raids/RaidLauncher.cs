@@ -463,6 +463,19 @@ public static class RaidLauncher
             {
                 GameSession.Home.AddTidingRumours(tidingRumours);
             }
+
+            // The horse and the cart that were to go through come back now (bug hunt 2026-12-01: left waiting for the next scene, a
+            // second one taken through took their place), and friends are no longer offered a run that never began.
+            if (transport != null)
+            {
+                transport.ComeBack();
+            }
+
+            HorseTravel.ComeBack();
+            if (CoopSession.Current != null && CoopSession.Current.Raids != null)
+            {
+                CoopSession.Current.Raids.CloseFollowing();
+            }
             GameMessages.Post("The way didn't open. Try the portal again.", MessageKind.Warning);
         });
 

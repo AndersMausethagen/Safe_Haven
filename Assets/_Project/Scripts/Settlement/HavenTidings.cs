@@ -602,7 +602,9 @@ public static class HavenTidings
             return "";
         }
 
-        return QuestManager.Current.TryStartQuest(quest, out _) ? $"a side quest: {quest.DisplayName}" : "";
+        // The tiding is the quest's own way in, as a rescue is a resident's first quest's: its prerequisites aside (The Troll's Big
+        // Brother wanted The Keeper's Eye done, tidings begin as it starts, and the choice that promised it started nothing, 2026-12-01).
+        return GameSession.Quests.TryStart(quest, prerequisitesAside: true) ? $"a side quest: {quest.DisplayName}" : "";
     }
 
     private static string Join(string a, string b) => string.IsNullOrEmpty(a) ? b ?? "" : string.IsNullOrEmpty(b) ? a : $"{a}, {b}";

@@ -144,6 +144,16 @@ public sealed class HorseTravel : MonoBehaviour
         SaveableEntity.RemoveForGood(horse.gameObject);
     }
 
+    /// <summary>The way through didn't open (RaidLauncher's failed load): the horse that was to go comes back beside the player now. Left
+    /// waiting, it came out wherever the next scene was, and a second horse taken through meanwhile took its place and it was lost.</summary>
+    public static void ComeBack()
+    {
+        if (pending.HasValue && current != null)
+        {
+            current.StartCoroutine(current.Arrive());
+        }
+    }
+
     /// <summary>The raid is over: the horse comes home if it was ridden, near the player at an extraction, or tied at the
     /// portal; otherwise it stays in the forest. The report says which.</summary>
     public static void LeaveRaid(RaidReport report, bool extracted)

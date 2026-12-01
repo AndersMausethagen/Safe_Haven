@@ -403,12 +403,13 @@ public static class WorkerProduction
     /// </summary>
     public static float TakeBack(ResidentRecord record, StationQueue queue, StashStorage stash, CarryLimits limits)
     {
-        if (!(queue.Output is ItemDefinition item) || queue.OutputAmount <= 0 || item.KeepsCondition || item.HasDurability)
+        // The Haven's pieces only: a visiting friend's crafts wait for them (StationQueue.HavensOutput).
+        if (!(queue.Output is ItemDefinition item) || queue.HavensOutput <= 0 || item.KeepsCondition || item.HasDurability)
         {
             return 0f;
         }
 
-        int fits = WorkerCarry.CanTake(item, queue.OutputAmount, limits);
+        int fits = WorkerCarry.CanTake(item, queue.HavensOutput, limits);
         int moved = fits > 0 ? queue.TakeOutput(stash.Items.Add(item, fits)) : 0;
         NoteGrown(queue, item, moved);
         StoreFlows.Made(item, moved);
@@ -431,7 +432,7 @@ public static class WorkerProduction
 
     /// <summary>Whether there is finished work at the station for its worker to take back.</summary>
     public static bool HasWorkToTakeBack(StationQueue queue) =>
-        queue != null && queue.Output is ItemDefinition item && queue.OutputAmount > 0 && !item.KeepsCondition && !item.HasDurability;
+        queue != null && queue.Output is ItemDefinition item && queue.HavensOutput > 0 && !item.KeepsCondition && !item.HasDurability;
 
     /// <summary>
     /// The player away: <paramref name="seconds"/> more towards the worker's next trip; each trip done takes finished work back and brings
@@ -581,9 +582,9 @@ public static class WorkerProduction
     // ordered at a staffed station came Plain, nameless and new, and Fine or Masterwork could never be made there. What won't fit stays.
     private static void Carry(StationQueue queue, StashStorage stash)
     {
-        if (queue.Output is ItemDefinition item && queue.OutputAmount > 0 && !item.KeepsCondition && !item.HasDurability)
+        if (queue.Output is ItemDefinition item && queue.HavensOutput > 0 && !item.KeepsCondition && !item.HasDurability)
         {
-            int moved = queue.TakeOutput(stash.Items.Add(item, queue.OutputAmount));
+            int moved = queue.TakeOutput(stash.Items.Add(item, queue.HavensOutput));
             NoteGrown(queue, item, moved);
             StoreFlows.Made(item, moved);
         }

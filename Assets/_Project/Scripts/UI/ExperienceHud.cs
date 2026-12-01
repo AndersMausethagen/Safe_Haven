@@ -198,7 +198,11 @@ public sealed class ExperienceHud : MonoBehaviour
     private void OnLevelReached(ProficiencyDefinition skill, int reached, bool milestone)
     {
         bannerTitle.text = $"{skill.DisplayName.ToUpperInvariant()}  {reached}";
-        bannerLine.text = milestone
+        // A rank that is everyone's (Sneaking 10's Mistborn) gives its perk: nothing to choose, as the tracker's line says too.
+        PerkDefinition given = GivenAt(skill, reached);
+        bannerLine.text = milestone && given != null
+            ? $"A milestone: <color={UIStyle.Current.GoodHex}>{given.DisplayName} is yours</color>"
+            : milestone
             ? GameInput.WithRebinds($"A milestone: <color={UIStyle.Current.GoodHex}>a perk to choose ({{key:Talents}})</color>")
             : NextMilestone(skill, reached) is int next ? $"Next milestone at {next}" : "Mastered";
         bannerAt = Time.unscaledTime;
@@ -254,6 +258,20 @@ public sealed class ExperienceHud : MonoBehaviour
         UIMotion.Flash(bannerTitle, Color.white, 0.5f);
         UIMotion.Burst(bannerRect, new Vector2(0f, 14f), 10, UIStyle.Current.Accent, 220f, 0.8f, 8f);
         UIMotion.Sound(AudioManager.Sounds != null ? AudioManager.Sounds.PerkChosen : null);
+    }
+
+    // The perk a rank everyone gets at exactly this level gives (CharacterProgress.IsGiven), or none when it is a choice.
+    private static PerkDefinition GivenAt(ProficiencyDefinition skill, int level)
+    {
+        foreach (ProficiencyDefinition.Milestone milestone in skill.Milestones)
+        {
+            if (milestone.level == level && CharacterProgress.IsGiven(milestone))
+            {
+                return milestone.first;
+            }
+        }
+
+        return null;
     }
 
     private static int? NextMilestone(ProficiencyDefinition skill, int level)

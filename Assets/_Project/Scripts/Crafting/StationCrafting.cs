@@ -121,7 +121,9 @@ public static class StationCrafting
         string refused = FriendMayNotCraft() ?? (queue == null || recipe == null || recipe.Station != queue.Type ? "That station can't make it now." : null)
             ?? (recipe.RequiredStationTier > queue.Tier && !Cheats.NoRequirements ? $"Needs {queue.Type.DisplayName()} Tier {Tiers.ToRoman(recipe.RequiredStationTier)}." : null)
             ?? (!queue.HasModule(recipe.NeedsModule) && !Cheats.NoRequirements ? $"Needs the {recipe.NeedsModule.DisplayName} fitted here." : null)
-            ?? (queue.FreeQueueSlots <= 0 ? "The queue is full." : null);
+            ?? (queue.FreeQueueSlots <= 0 ? "The queue is full." : null)
+            // Whose it is must be known: without an id it was the Haven's own, the friend's payment with it, for the host to cancel and keep.
+            ?? (AskerId().Length == 0 ? "The host's game doesn't know you yet. Try again in a moment." : null);
         if (refused != null)
         {
             return HavenDecisions.Outcome.Refused(refused + " What you gave is back.");
@@ -314,7 +316,7 @@ public static class StationCrafting
         Object output = queue.Output;
         int handed = Mathf.Min(wanted, queue.OutputAmount);
         string finer = output is ItemDefinition made ? FinerWoodGiven(queue, made, handed) + LiftsGiven(queue, made, handed) : "";
-        taken = queue.TakeOutput(handed);
+        taken = queue.TakeOutput(handed, byFriend: true);
         return output is ItemDefinition item ? HavenDecisions.Paid(null, new[] { new ItemAmount(item, taken) }) + finer
             : output is ResourceDefinition resource ? HavenDecisions.Paid(new[] { new ResourceAmount(resource, taken) }, null) : "";
     }
@@ -546,17 +548,24 @@ public static class StationCrafting
                     // A finer-wood piece's chance (StationQueue.FinerWood) is asked just before it is made, so the cue names the wood.
                     float wood = 0f;
                     int asked = 0;
+                    string lift = null;
                     taken = CraftedWork.GiveTo(bag, item, taken, maker, queue.FineChance,
                         () => ModuleCues.Fire(queue, wood > 0f ? "Fine work: the finer wood" : "Fine work: the building's skill"),
-                        piece => ResidentTalents.Lift(queue, piece), () =>
+                        piece => ResidentTalents.LiftWith(lift = ResidentTalents.TakeLift(queue, item), piece), () =>
                         {
                             asked++;
+                            lift = null;
                             return wood = queue.TakeFinerWood(item);
                         });
-                    // A piece the bag wouldn't take stays in the slot: its chance stays with it.
+                    // A piece the bag wouldn't take stays in the slot: its chance stays with it, and so does a worker's finer hand on it.
                     if (asked > taken && wood > 0f)
                     {
                         queue.PutBackFinerWood(item, wood);
+                    }
+
+                    if (asked > taken && lift != null)
+                    {
+                        queue.Lifts.Insert(0, lift);
                     }
                     queue.TakeOutput(taken);
                 }

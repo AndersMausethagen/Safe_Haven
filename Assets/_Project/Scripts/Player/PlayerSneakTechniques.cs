@@ -27,6 +27,11 @@ public sealed class PlayerSneakTechniques : MonoBehaviour
     private float shadowrunReadyAt = float.NegativeInfinity;
     private Coroutine chain;
 
+    // The creature this player's last blow on it caught unaware, and when: a co-op copy's death comes from the host a moment later.
+    private MonsterAI lastAmbushed;
+    private float lastAmbushedAt = float.NegativeInfinity;
+    private const float CopyDeathSeconds = 2f;
+
     /// <summary>Whether Ghost of the Woods has been spent in this fight (ready again when it ends, or Mistborn is cast).</summary>
     public bool GhostSpent => ghostSpent;
 
@@ -71,8 +76,8 @@ public sealed class PlayerSneakTechniques : MonoBehaviour
 
     private void Update()
     {
-        // Blood Crazed: health back over its seconds.
-        if (Time.time < bloodUntil && health != null && health.IsAlive)
+        // Blood Crazed: health back over its seconds (not while down in co-op: a friend's hand gets them up).
+        if (Time.time < bloodUntil && health != null && health.IsAlive && !CoopDowned.IsDown)
         {
             health.Heal(bloodPerSecond * Time.deltaTime);
         }
@@ -88,11 +93,35 @@ public sealed class PlayerSneakTechniques : MonoBehaviour
     private void OnAnyDamaged(Damageable victim, DamageInfo damage, DamageResult result)
     {
         if (combatant == null || damage.Source != combatant || damage.IsOverTime || victim == null
-            || !victim.TryGetComponent(out MonsterAI monster) || !monster.LastHitAmbushed)
+            || !victim.TryGetComponent(out MonsterAI monster))
         {
             return;
         }
 
+        // Co-op: a copy of the host's creature dies only when the host's game says so (CreaturePuppets: Finish, in this player's name when
+        // they had a hand in it), a blow of nobody's: no reward again, and Chain goes on from the ambush of theirs that felled it.
+        if (monster.IsRemote && result.Killed)
+        {
+            if (monster == lastAmbushed && Time.time - lastAmbushedAt <= CopyDeathSeconds)
+            {
+                StartChain(monster, TechniqueSettings.Current);
+            }
+
+            return;
+        }
+
+        if (!monster.LastHitAmbushed)
+        {
+            if (monster == lastAmbushed)
+            {
+                lastAmbushed = null;
+            }
+
+            return;
+        }
+
+        lastAmbushed = monster;
+        lastAmbushedAt = Time.time;
         TechniqueSettings rules = TechniqueSettings.Current;
         // Out of hiding: sneaking, or out of the mist with this very blow (PlayerStealth.HidesFrom holds through its frame).
         bool fromHiding = stealth != null && (stealth.IsSneaking || stealth.HidesFrom(false));
@@ -115,9 +144,18 @@ public sealed class PlayerSneakTechniques : MonoBehaviour
             Techniques.Used(PerkTechnique.BloodCrazed);
         }
 
-        if (result.Killed && Techniques.Has(PerkTechnique.ChainAmbush) && chain == null && combat != null)
+        if (result.Killed)
         {
-            MonsterAI next = NextUnaware(monster, rules.ChainReach);
+            StartChain(monster, rules);
+        }
+    }
+
+    // Chain Ambush: on from a kill out of an ambush to the next unaware foe.
+    private void StartChain(MonsterAI felled, TechniqueSettings rules)
+    {
+        if (Techniques.Has(PerkTechnique.ChainAmbush) && chain == null && combat != null)
+        {
+            MonsterAI next = NextUnaware(felled, rules.ChainReach);
             if (next != null)
             {
                 chain = StartCoroutine(ChainTo(next, rules.ChainReach));

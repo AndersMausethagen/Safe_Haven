@@ -974,6 +974,7 @@ public sealed class CreatureHost
             if (hosted.Ai != null)
             {
                 hosted.Ai.FriendPoiseWear = 1f;
+                hosted.Ai.ForgetFriendsBlow();
             }
         }
 

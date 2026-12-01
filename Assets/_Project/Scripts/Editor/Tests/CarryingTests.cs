@@ -99,6 +99,25 @@ public sealed class CarryingTests
         Assert.AreEqual(8, stored.GetAmount(wood));
     }
 
+    // 2026-12-01: topped back up to the cap after paying, a cancelled craft's refund lost what didn't fit (a friend's Haven has no stash).
+    [Test]
+    public void Pool_ARefundAtTheCap_ComesBackWhole()
+    {
+        ResourceDefinition essence = Resource("essence");
+        var carried = new ResourceStorage(10);
+        carried.Add(essence, 10);
+        var pool = new MaterialPool(carried, null);
+
+        pool.GiveBack(new[] { new ResourceAmount(essence, 4) }, null, null);
+        Assert.AreEqual(14, carried.GetAmount(essence), "a decision turned down gives back what was paid");
+
+        var paid = new MaterialPool.Payment();
+        paid.Carried.Add(new ResourceAmount(essence, 3));
+        pool.GiveBack(paid, null);
+        Assert.AreEqual(17, carried.GetAmount(essence), "a cancelled craft too");
+        Assert.AreEqual(0, pool.Add(essence, 1), "past the cap nothing more is taken in");
+    }
+
     [Test]
     public void Pool_NeverPaysHalfACost()
     {
