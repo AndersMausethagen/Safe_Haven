@@ -54,6 +54,8 @@ public sealed class CoopWireTests
         [36] = "38ed1d29d4ff58aec510cb0a0c80b748",
         // 2026-11-29: a Haven decision's answer hands the guest what it gives (a station's output); a friend may be told no to crafting.
         [37] = "5d35956233df95a7bc0c8b77a0969fee",
+        // 2026-12-01: a friend's blow carries its own fire's poise wear apart; a creature copy knows it was summoned.
+        [38] = "276cbf346ca21b4730da17bb11a4911d",
     };
 
     /// <summary>The fingerprint of the messages as they are now.</summary>

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: SafeHaven::SkillDefinition
   displayName: Mistborn
   description: 'Become one with the mist. Cast standing in mist or at night: for 6 seconds no creature can see you and you move a fifth faster. Those hunting you lose you and search where they last saw you. Your first hit ends it, and catches its target unaware. Elites and bosses see through it after 2 seconds.'
-  icon: {fileID: 21300000, guid: 6f5024ef3c1b40d4d870cdf4da81e06d, type: 3}
+  icon: {fileID: 21300000, guid: 7a01fd111e2b125418d7860482178907, type: 3}
   school: 4
   kind: 1
   cooldown: 60
@@ -48,7 +48,7 @@ MonoBehaviour:
   needsMistOrNight: 1
   playAttackAnimation: 1
   animationState: 1H Spin
-  animationSpeed: 1.4
+  animationSpeed: 1
   look:
     showArea: 0
     cast:
