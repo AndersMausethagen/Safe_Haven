@@ -1596,7 +1596,7 @@ public sealed class KeeperHud : MonoBehaviour
             press.targetGraphic = fill;
             HearthKit.Tint(press);
             UIHighlight.On(rect.gameObject);
-            press.onClick.AddListener(() => KeeperView.Current?.SetMarkFilter(filter));
+            press.onClick.AddListener(() => { if (KeeperView.Current != null) { KeeperView.Current.SetMarkFilter(filter); } });
             var hover = rect.gameObject.AddComponent<UIHover>();
             hover.Entered = () => tip.Show(KeeperView.FilterWords(filter), "What a click or a box marks.", rect);
             hover.Exited = tip.Hide;

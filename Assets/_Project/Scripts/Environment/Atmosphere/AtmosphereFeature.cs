@@ -220,6 +220,14 @@ public sealed class AtmosphereFeature : ScriptableRendererFeature
 
         private readonly Material material;
         private readonly List<HazeLandmark> landmarkOrder = new List<HazeLandmark>();
+        private readonly ByLandmarkDistance landmarkDistance = new ByLandmarkDistance();
+
+        private sealed class ByLandmarkDistance : IComparer<HazeLandmark>
+        {
+            public Vector3 From;
+
+            public int Compare(HazeLandmark a, HazeLandmark b) => (a.Centre - From).sqrMagnitude.CompareTo((b.Centre - From).sqrMagnitude);
+        }
         private readonly Vector4[] landmarks = new Vector4[MaxHazeLandmarks];
         private readonly Vector4[] landmarkClarity = new Vector4[MaxHazeLandmarks];
         private DistanceHaze haze;
@@ -300,7 +308,8 @@ public sealed class AtmosphereFeature : ScriptableRendererFeature
 
             if (landmarkOrder.Count > MaxHazeLandmarks)
             {
-                landmarkOrder.Sort((a, b) => (a.Centre - cameraPosition).sqrMagnitude.CompareTo((b.Centre - cameraPosition).sqrMagnitude));
+                landmarkDistance.From = cameraPosition;
+                landmarkOrder.Sort(landmarkDistance); // no new closure each frame (more landmarks than places is common with the raids' god rays)
             }
 
             int count = Mathf.Min(MaxHazeLandmarks, landmarkOrder.Count);

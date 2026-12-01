@@ -63,12 +63,10 @@ public sealed class SiteEdgeGlow : MonoBehaviour
     {
         int used = 0;
         Camera camera = Camera.main;
-        Player player = Player.Current;
         SiteLightSettings settings = SiteLightSettings.Current;
-        if (camera != null && player != null && !GamePause.HidesHud && settings.EdgeGlow > 0f)
+        if (camera != null && SiteLight.TryViewer(out Vector3 feet) && !GamePause.HidesHud && settings.EdgeGlow > 0f)
         {
             float size = settings.EdgeGlowSize * Screen.height / 1080f;
-            Vector3 feet = player.transform.position;
             IReadOnlyList<SiteLight> all = SiteLight.All;
             for (int index = 0; index < all.Count; index++)
             {

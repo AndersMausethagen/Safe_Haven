@@ -295,7 +295,11 @@ public static class KeeperActions
         }
 
         Add(actions, icon, word, title, why, null);
-        actions[actions.Count - 1].Choices = choices;
+        // A pick is never the default: a right-click or a pad tap on it did nothing while the hint offered it (review 2026-12-01).
+        // The command after it takes the default then.
+        KeeperAction pick = actions[actions.Count - 1];
+        pick.Choices = choices;
+        pick.IsDefault = false;
     }
 
     /// <summary>Who could work at <paramref name="building"/>, best first (loves the work, then their level in it, then idle now), and
@@ -490,7 +494,8 @@ public static class KeeperActions
             return;
         }
 
-        action.IsDefault = actions.Count == 0;
+        // The first that can be run is the default (a pick before it isn't one).
+        action.IsDefault = run != null && !actions.Exists(other => other.IsDefault);
         actions.Add(action);
     }
 }

@@ -30,6 +30,9 @@ public sealed class RaidInvite
     /// friend's game picks the same rumours from the same seed.
     /// </summary>
     public List<string> questsUnderWay = new List<string>();
+    /// <summary>The host's run's extra rumours (RaidSession.ExtraRumours: buildings, jobs, tidings), so a friend's game picks the same
+    /// rumours; -1 from a host that sent none (counted at the friend's then).</summary>
+    public int extraRumours = -1;
 
     public static RaidInvite Of(RaidSession session, float extraSeconds, float extractionCut, int foretoldEvents)
     {
@@ -44,6 +47,7 @@ public sealed class RaidInvite
             extractionCut = extractionCut,
             foretoldEvents = foretoldEvents,
             totalSeconds = session.TotalSeconds,
+            extraRumours = session.ExtraRumours,
             questsUnderWay = new List<string>(session.QuestsUnderWay ?? RaidRumours.QuestsUnderWay(GameSession.Quests)),
         };
         foreach (RaidModifierDefinition modifier in session.Modifiers)

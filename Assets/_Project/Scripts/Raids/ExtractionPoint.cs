@@ -534,6 +534,23 @@ public sealed class ExtractionPoint : MonoBehaviour, IInteractionCondition, IInt
         {
             Destroy(blocking);
         }
+
+        // One light for a stone's portal: the gate's second (behind it, for the Haven) at every exit was twice the lights for nothing
+        // seen from above (review 2026-12-01).
+        Light[] lights = portal.GetComponentsInChildren<Light>(true);
+        for (int i = 1; i < lights.Length; i++)
+        {
+            lights[i].enabled = false;
+        }
+
+        // The gate's model brings an Animator with nothing to play.
+        foreach (Animator idle in portal.GetComponentsInChildren<Animator>(true))
+        {
+            if (idle.runtimeAnimatorController == null)
+            {
+                idle.enabled = false;
+            }
+        }
     }
 
     private void RaiseAlarm()

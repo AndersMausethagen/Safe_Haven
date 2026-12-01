@@ -89,6 +89,13 @@ public static class HavenTidings
             return false;
         }
 
+        // One question waits at a time: a tiding that asks doesn't come over one still waiting for its answer (a night's tiding came
+        // without this check, and would have left the first unanswered and its follow-ups never coming: review 2026-12-01).
+        if (tiding.Asks && !string.IsNullOrEmpty(home.TidingWaiting))
+        {
+            return false;
+        }
+
         if (home.TidingDays.TryGetValue(tiding.Id, out int last) && (tiding.Once || today - last < tiding.CooldownDays))
         {
             return false;
@@ -691,6 +698,13 @@ public static class HavenTidings
     [HavenDecision("haven.tiding")]
     private static HavenDecisions.Outcome Decide(string args)
     {
+        // A tiding is the keeper's own: it pays from their chests and may start their story. A friend's request (a stale card, a
+        // forwarded answer) is refused, whatever the screens show (review 2026-12-01).
+        if (HavenDecisions.AskedBy.HasValue)
+        {
+            return HavenDecisions.Outcome.Refused("That is for the keeper of this Haven to answer.");
+        }
+
         string[] parts = (args ?? "").Split('|');
         SettlementState home = GameSession.Home;
         if (parts.Length != 2 || home.TidingWaiting != parts[0] || !int.TryParse(parts[1], out int index))

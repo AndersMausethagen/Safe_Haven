@@ -323,7 +323,10 @@ public sealed class KeeperAlerts
                 $"{HavenTidings.Words(asking.Told, null)}{answers}\nClick to answer.", () =>
                 {
                     // Its answers, also over a pin's story being read (the review of 2026-12-01: the alert did nothing then).
-                    KeeperView.Current?.ShowWaitingTiding();
+                    if (KeeperView.Current != null)
+                    {
+                        KeeperView.Current.ShowWaitingTiding();
+                    }
                 });
         }
 
@@ -464,7 +467,7 @@ public sealed class KeeperAlerts
         BuildingObject worst = first;
         Add("Hammer", words, broken > 0 ? Tone.Danger : Tone.Warning, first.transform.position, "Buildings to mend",
             "A broken building does nothing until it is mended. Click: its card, with Repair. Repair all is on the portal's card and the bar " +
-            "(the Carpenter makes it cheaper).", () => KeeperView.Current?.Select(KeeperTarget.OfThing(worst)));
+            "(the Carpenter makes it cheaper).", () => { if (KeeperView.Current != null) { KeeperView.Current.Select(KeeperTarget.OfThing(worst)); } });
     }
 
     // Who stands still at their work (KeeperReadouts): stalled benches first (short of an input, output full), then the idle.

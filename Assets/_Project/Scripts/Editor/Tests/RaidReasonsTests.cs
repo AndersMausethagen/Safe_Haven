@@ -265,12 +265,30 @@ public sealed class RaidReasonsTests
     [Test]
     public void WhatRaidsTeach_HasToReachHomeFirst()
     {
+        // Walked through data and prefabs only (an item is reached through those): the full walk into every model, texture and shader
+        // behind the sites took over the 180 s a test may (2026-12-01).
         var reached = new HashSet<string>();
+        var waiting = new Queue<string>();
         foreach (string kind in new[] { "t:RaidEventDefinition", "t:RaidRumourDefinition" })
         {
             foreach (string guid in AssetDatabase.FindAssets(kind))
             {
-                reached.UnionWith(AssetDatabase.GetDependencies(AssetDatabase.GUIDToAssetPath(guid), true));
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                if (reached.Add(path))
+                {
+                    waiting.Enqueue(path);
+                }
+            }
+        }
+
+        while (waiting.Count > 0)
+        {
+            foreach (string next in AssetDatabase.GetDependencies(waiting.Dequeue(), false))
+            {
+                if ((next.EndsWith(".asset") || next.EndsWith(".prefab")) && reached.Add(next))
+                {
+                    waiting.Enqueue(next);
+                }
             }
         }
 

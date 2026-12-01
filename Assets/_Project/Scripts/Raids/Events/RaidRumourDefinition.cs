@@ -169,9 +169,9 @@ public sealed class RaidRumourDefinition : ScriptableObject
 public static class RaidRumours
 {
     /// <summary>
-    /// The rumours of a run: as many as the raid's Raid Rumours system asks for, plus what a resident's job adds. Empty for a
-    /// raid without one. <paramref name="fromBuildings"/> is what the Haven's buildings add, counted at home
-    /// (RaidSession.ExtraRumours); left out, it is counted from the buildings standing now, which only the Haven has.
+    /// The rumours of a run: as many as the raid's Raid Rumours system asks for, plus what home adds. Empty for a raid without one.
+    /// <paramref name="fromBuildings"/> is everything home adds (RaidSession.ExtraRumours: buildings, residents' jobs and tidings,
+    /// counted at launch, the host's in co-op); left out, the buildings and jobs of <paramref name="settlement"/> now.
     /// <paramref name="questsUnderWay"/> are the ids of the quests under way that a rumour may wait on (RaidSession.QuestsUnderWay: the
     /// host's, in co-op, so a friend's game picks the same); left out, this player's own, now.
     /// </summary>
@@ -199,7 +199,10 @@ public static class RaidRumours
         }
 
         var random = new System.Random(RaidLayout.SeedFor(seed, "Rumours"));
-        int wanted = Mathf.RoundToInt(system.Count * rumourScale) + settlement.JobBonus(job => job.ExtraRumours) + (fromBuildings ?? HavenReadiness.ExtraRumours);
+        // A run's own count is the whole of what home adds (buildings, jobs, tidings), counted once at launch and the host's in co-op
+        // (review 2026-12-01: a friend counted their own Haven's jobs and none of the host's tidings, and heard other rumours).
+        int extra = fromBuildings ?? HavenReadiness.ExtraRumours + settlement.JobBonus(job => job.ExtraRumours);
+        int wanted = Mathf.RoundToInt(system.Count * rumourScale) + extra;
         for (int i = candidates.Count - 1; i >= 0 && picked.Count < wanted; i--)
         {
             if (candidates[i].Urgent)

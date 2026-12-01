@@ -324,6 +324,11 @@ public static class RaidLauncher
         if (followed != null)
         {
             followed.BossLootWithheld = withheld;
+            // The host's rumours, so both games pick the same.
+            if (invite.extraRumours >= 0)
+            {
+                followed.ExtraRumours = invite.extraRumours;
+            }
         }
 
         return followed != null;
@@ -339,6 +344,11 @@ public static class RaidLauncher
         if (invite.totalSeconds > 0f)
         {
             session.AddTime(invite.totalSeconds - session.TotalSeconds);
+        }
+
+        if (invite.extraRumours >= 0)
+        {
+            session.ExtraRumours = invite.extraRumours;
         }
 
         if (elapsed > 0f)
@@ -363,7 +373,7 @@ public static class RaidLauncher
             Companion = companion,
             IsLarge = large,
             Foretold = RaidForecast.For(raid, runSeed, foretoldEvents, RaidEventDirector.SaveHasMark),
-            ExtraRumours = HavenReadiness.ExtraRumours,
+            ExtraRumours = HavenReadiness.ExtraRumours + GameSession.Here.JobBonus(job => job.ExtraRumours),
             QuestsUnderWay = questsUnderWay,
         };
         if (elapsed > 0f)
@@ -414,8 +424,10 @@ public static class RaidLauncher
         RaidSession session = Build(raid, modifiers, loadout, SceneManager.GetActiveScene().name, runSeed, difficulty, sparks, large,
             extraSeconds, extractionCut, foretoldEvents, companion, elapsed, questsUnderWay);
         session.GearScoreAtEntry = GearScore.Of(player);
-        // A tiding's rumours (the ravens on the portal stone: HavenTidings), told on this raid and so spent.
-        if (!HavenVisit.IsVisiting)
+        // A tiding's rumours (the ravens on the portal stone: HavenTidings), told on this raid and so spent; kept for a raid that
+        // has none to tell (a boss's encounter: review 2026-12-01).
+        RaidRumoursSystem rumourSystem = raid.GetSystem<RaidRumoursSystem>();
+        if (!HavenVisit.IsVisiting && rumourSystem != null && rumourSystem.Enabled)
         {
             session.ExtraRumours += GameSession.Home.TakeTidingRumours();
         }

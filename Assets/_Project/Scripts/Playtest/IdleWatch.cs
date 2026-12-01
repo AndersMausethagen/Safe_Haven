@@ -129,12 +129,16 @@ public sealed class IdleWatch : MonoBehaviour
             Directory.CreateDirectory(folder);
             File.WriteAllText(Path.Combine(folder, "IdleWatch.csv"), csv.ToString());
         }
-        catch (IOException exception)
+        catch (System.Exception exception) when (exception is IOException || exception is System.UnauthorizedAccessException)
         {
             Debug.LogWarning($"IdleWatch: could not write its log ({exception.Message}).");
         }
+        finally
+        {
+            // Gone either way: an error left it finishing (and failing) every frame (review 2026-12-01).
+            Destroy(gameObject);
+        }
 
         Debug.Log("IdleWatch: " + Summary);
-        Destroy(gameObject);
     }
 }

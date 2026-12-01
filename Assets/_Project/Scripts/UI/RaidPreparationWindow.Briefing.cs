@@ -210,7 +210,11 @@ public sealed partial class RaidPreparationWindow
         }
 
         PlayerCrafting crafting = plan.Player != null ? plan.Player.GetComponent<PlayerCrafting>() : null;
-        foreach (RaidRumourDefinition rumour in RaidRumours.For(raid, plan.Seed, GameSession.Here, crafting, plan.Large ? raid.LargeRaid.widthScale : 1f))
+        // Counted as the launch will (RaidLauncher.Build and Go): buildings, jobs and a tiding's rumours, so the briefing names the raid's.
+        int extraRumours = HavenReadiness.ExtraRumours + GameSession.Here.JobBonus(job => job.ExtraRumours)
+            + (HavenVisit.IsVisiting ? 0 : GameSession.Home.TidingRumours);
+        foreach (RaidRumourDefinition rumour in RaidRumours.For(raid, plan.Seed, GameSession.Here, crafting, plan.Large ? raid.LargeRaid.widthScale : 1f,
+                     extraRumours))
         {
             RaidEventDefinition site = rumour.Site;
             string name = site != null ? site.DisplayName : "A rumour";

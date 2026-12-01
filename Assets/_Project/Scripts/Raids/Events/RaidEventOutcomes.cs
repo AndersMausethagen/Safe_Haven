@@ -498,6 +498,14 @@ public sealed class ReturnTakenOutcome : RaidEventOutcome
     public override void Apply(RaidEventContext context)
     {
         SettlementState home = GameSession.Home;
+        // Its rumour comes from the host's Haven (both games stand the same sites); a friend who followed them finds the host's
+        // goods, which are theirs to carry home, not this player's (review 2026-12-01: it did nothing without a word).
+        if (context.Player != null && Place.FollowingAHost && (home == null || home.TakenByNight.Count == 0))
+        {
+            GameMessages.Post("What the night took here was taken from your friend's Haven: theirs to carry home.", MessageKind.Info);
+            return;
+        }
+
         if (context.Player == null || home == null || home.TakenByNight.Count == 0)
         {
             return;

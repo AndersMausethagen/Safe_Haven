@@ -104,6 +104,7 @@ public sealed class SiteLight : MonoBehaviour
     private FogArea mist;
     private ParticleSystem motes;
     private DecalProjector surround;
+    private HazeLandmark landmark;
     private float phase;
     private float poolRadius;
 
@@ -180,7 +181,9 @@ public sealed class SiteLight : MonoBehaviour
         }
 
         // The distance haze thins over it too, so it is found from afar (a way out has its own already).
-        HazeLandmark.Ensure(gameObject, 12f, 3f);
+        // Only while it shines (review 2026-12-01): a rumour's place still dark, or one done, kept a clear patch over its exact spot and
+        // took one of the few landmark places from the ways home.
+        landmark = HazeLandmark.Ensure(gameObject, 12f, 3f);
 
         // Slow motes in the light.
         if (settings.Motes > 0f && settings.MotesMaterial != null)
@@ -261,7 +264,7 @@ public sealed class SiteLight : MonoBehaviour
         spot.intensity = look.intensity * Strength * breath * toGround;
         // A guide from afar, quiet up close; the mist over the place cleared while it shines. The fog glow reads the light's own
         // intensity, so it is taken back out of it.
-        float metres = Player.Current != null ? Vector2.Distance(Flat(Player.Current.transform.position), Flat(transform.position)) : settings.Height;
+        float metres = TryViewer(out Vector3 viewer) ? Vector2.Distance(Flat(viewer), Flat(transform.position)) : settings.Height;
         float glow = settings.GlowAt(metres);
         air.SetFogStrength(look.fogStrength * glow * FogPerGround / toGround);
         if (beamLook != null)
@@ -300,9 +303,34 @@ public sealed class SiteLight : MonoBehaviour
                 surround.enabled = on;
             }
         }
+
+        if (landmark != null && landmark.enabled != on)
+        {
+            landmark.enabled = on;
+        }
     }
 
     private static Vector2 Flat(Vector3 at) => new Vector2(at.x, at.z);
+
+    /// <summary>Where the view is: the friend watched after a fall in co-op (CoopSpectate), else this player; false with neither.
+    /// Near and far are measured from it (review 2026-12-01: they were measured from the fallen body).</summary>
+    public static bool TryViewer(out Vector3 at)
+    {
+        if (CoopSpectate.IsWatching && CoopSpectate.Watched != null)
+        {
+            at = CoopSpectate.Watched.transform.position;
+            return true;
+        }
+
+        if (Player.Current != null)
+        {
+            at = Player.Current.transform.position;
+            return true;
+        }
+
+        at = default;
+        return false;
+    }
 
     // An open cone one unit high, radius 1 at the foot and topShare at the top, its normals pointing out from the axis; u round it,
     // v up it (the God Rays shader's clear foot and fading top).

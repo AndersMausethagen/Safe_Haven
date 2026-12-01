@@ -242,8 +242,9 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         }
 
         open = false;
-        // Kept for the next opening, the session through.
-        if (rig != null)
+        // Kept for the next opening, the session through; not while a scene is on its way out (the Haven being left: its spot
+        // belongs to it, and the next game's view starts fresh).
+        if (rig != null && !SceneTransition.IsBusy)
         {
             remembered = true;
             lastFocus = rig.Target;
@@ -454,6 +455,14 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
             return;
         }
 
+        // A scene on its way out (a visit ending, the host leaving, a load): closed at once. Left open it kept working on the next
+        // game's Home against this scene's world, clearing a guest's own marks as spent (review 2026-12-01).
+        if (SceneTransition.IsBusy)
+        {
+            Close(null);
+            return;
+        }
+
         string leave = KeeperViewRules.WhyLeave(Situation());
         if (leave != null || player == null || PlayerCameraController.Current == null)
         {
@@ -468,7 +477,10 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
             if (player != null && player.TryGetComponent(out CommandWheel wheel) && wheel.IsOpen)
             {
                 wheel.CloseAndExecute();
-                hud?.RefreshCommands();
+                if (hud != null)
+                {
+                    hud.RefreshCommands();
+                }
             }
         }
 
@@ -485,7 +497,10 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
             // 2026-12-01).
             boxing = false;
             ringBoxGhost = null;
-            hud?.ShowBox(boxFrom, boxFrom, false, false);
+            if (hud != null)
+            {
+                hud.ShowBox(boxFrom, boxFrom, false, false);
+            }
         }
         else
         {
@@ -776,7 +791,8 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
             return null;
         }
 
-        foreach (ResidentRecord record in GameSession.Home.Residents)
+        // The Haven one is in: a guest's card shows the host's worker (review 2026-12-01).
+        foreach (ResidentRecord record in GameSession.Here.Residents)
         {
             if (record != null && record.Resident != null && !record.IsAway && record.Job != null && record.Workplace == building.Id)
             {
@@ -850,8 +866,32 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
             return;
         }
 
+        // The strip may have gone stale: only the one working there now is freed (review 2026-12-01).
+        if (building != null)
+        {
+            ResidentNpc working = WorkerAt(building);
+            if (working == null || working.Resident != who)
+            {
+                return;
+            }
+        }
+
         ResidentNpc.GiveJob(who, null, player.gameObject);
-        ResidentLife.Of(who)?.Refresh();
+        // Refused (the decision says why): nothing more to say.
+        foreach (ResidentRecord record in GameSession.Home.Residents)
+        {
+            if (record != null && record.Resident == who && record.Job != null)
+            {
+                return;
+            }
+        }
+
+        ResidentLife life = ResidentLife.Of(who);
+        if (life != null)
+        {
+            life.Refresh();
+        }
+
         GameMessages.Post(building != null && building.Definition != null
             ? $"{who.DisplayName} leaves the {building.Definition.DisplayName}: free hands now, they help where work waits."
             : $"{who.DisplayName} has no trade now.", MessageKind.Info);
@@ -968,7 +1008,10 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         if (boxing)
         {
             boxing = false;
-            hud?.ShowBox(boxFrom, boxFrom, false, false);
+            if (hud != null)
+            {
+                hud.ShowBox(boxFrom, boxFrom, false, false);
+            }
         }
     }
 
@@ -1270,7 +1313,8 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
     private static RingOrder RingAt(Vector3 at)
     {
         RingOrder found = null;
-        foreach (RingOrder ring in GameSession.Home.Rings)
+        // The Haven one is in (a guest sees the host's rings; review 2026-12-01).
+        foreach (RingOrder ring in GameSession.Here.Rings)
         {
             if (ring.Contains(at) && (found == null || (found.IsMark && !ring.IsMark) || (found.IsMark == ring.IsMark && ring.Radius < found.Radius)))
             {
@@ -1363,8 +1407,14 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         {
             boxing = false;
             ringBoxGhost = null;
-            hud?.ShowBox(boxFrom, boxFrom, false, false);
-            hud?.ShowBoxCount(null, null);
+            if (hud != null)
+            {
+                hud.ShowBox(boxFrom, boxFrom, false, false);
+            }
+            if (hud != null)
+            {
+                hud.ShowBoxCount(null, null);
+            }
             return;
         }
 
@@ -1919,7 +1969,7 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
     // Whether that tree or rock stands in a ring or a mark of its kind already.
     private static bool InRingOrMark(Vector3 foot, RingKind kind)
     {
-        foreach (RingOrder ring in GameSession.Home.Rings)
+        foreach (RingOrder ring in GameSession.Here.Rings)
         {
             if (ring.Kind == kind && ring.Contains(foot))
             {
@@ -2211,6 +2261,13 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
     {
         if (building == null || !building.TryGetComponent(out CraftingStation station))
         {
+            return;
+        }
+
+        // A friend's Haven: errands are theirs to send (not "everyone is busy": review 2026-12-01).
+        if (HavenVisit.IsVisiting)
+        {
+            GameMessages.Post("Your friend's Haven is theirs to run.", MessageKind.Warning);
             return;
         }
 
@@ -2752,7 +2809,10 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         // A pick's portraits belong to what was selected: another target puts them away (they would act on the old one).
         if (!selected.Same(target))
         {
-            hud?.CloseChoices();
+            if (hud != null)
+            {
+                hud.CloseChoices();
+            }
         }
 
         selected = target;
@@ -2859,7 +2919,10 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
     /// <summary>Lets go of the selection (Esc, a click on empty ground).</summary>
     public void Deselect()
     {
-        hud?.CloseChoices();
+        if (hud != null)
+        {
+            hud.CloseChoices();
+        }
         selected = KeeperTarget.None;
         picker.Picked = null;
     }
