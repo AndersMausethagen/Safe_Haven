@@ -86,7 +86,26 @@ public sealed class BuildOverlay : MonoBehaviour
         title.characterSpacing = 6f;
         readout = CodeUI.Paragraph("Readout", panel, 18f, 38f, 434f, 166f, 16f, style.Text);
         readout.richText = true;
+        // Slightly see-through, so the ground under it still shows (the user, 2026-12-01); the rim and the words stay solid.
+        Image surface = panel.GetComponent<Image>();
+        Color fill = style.Panel;
+        fill.a *= SurfaceAlpha;
+        surface.color = fill;
         panel.gameObject.SetActive(false);
+    }
+
+    // The card is only as big as its words (the user, 2026-12-01: "way too large ... only fits the text inside").
+    private const float SurfaceAlpha = 0.82f;
+    private const float TextLeft = 18f, TextTop = 38f, TextBottom = 14f, TextRight = 18f;
+    private const float WidestText = 434f, NarrowestText = 160f;
+
+    private void FitToText()
+    {
+        Vector2 wants = readout.GetPreferredValues(readout.text, WidestText, 0f);
+        float width = Mathf.Clamp(Mathf.Ceil(wants.x) + 2f, NarrowestText, WidestText);
+        float height = Mathf.Ceil(readout.GetPreferredValues(readout.text, width, 0f).y);
+        readout.rectTransform.sizeDelta = new Vector2(width, height);
+        panel.sizeDelta = new Vector2(TextLeft + width + TextRight, TextTop + height + TextBottom);
     }
 
     /// <summary>Shows or hides everything (the build menu open, or placing).</summary>
@@ -163,7 +182,13 @@ public sealed class BuildOverlay : MonoBehaviour
         lastKind = kind;
         lastPoint = point;
         lastYaw = yaw;
-        readout.text = BuildHere.Describe(kind, point, yaw, local);
+        string said = BuildHere.Describe(kind, point, yaw, local);
+        if (said != readout.text)
+        {
+            readout.text = said;
+            FitToText();
+        }
+
         LayCircles(kind, point);
     }
 
