@@ -34,7 +34,8 @@ public sealed class BuildOverlay : MonoBehaviour
     private readonly List<LineRenderer> yardLines = new List<LineRenderer>();
     private readonly List<(TMP_Text label, Vector3 at)> labels = new List<(TMP_Text, Vector3)>();
     private readonly Vector3[] points = new Vector3[CirclePoints];
-    private readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
+    // Made on first use: Unity refuses one made while the component is constructed (a field initializer), which left it null.
+    private MaterialPropertyBlock block;
     private readonly List<Vector3> corners = new List<Vector3>();
     private RectTransform canvasRect;
     private RectTransform panel;
@@ -450,6 +451,11 @@ public sealed class BuildOverlay : MonoBehaviour
 
     private void Tint(Renderer renderer, Color colour)
     {
+        if (block == null)
+        {
+            block = new MaterialPropertyBlock();
+        }
+
         block.Clear();
         block.SetColor(BaseColor, colour);
         block.SetColor(ColorId, colour);

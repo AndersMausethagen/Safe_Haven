@@ -578,6 +578,37 @@ public sealed class Example
         Assert.IsEmpty(offenders, "Create runs again on every change to the renderer: make the material only when there is none:\n" + string.Join("\n", offenders));
     }
 
+    // ---------------------------------------------------------------- 6b. no engine object made as a component is built
+
+    // Unity refuses MaterialPropertyBlock (and other engine objects) made while a MonoBehaviour or ScriptableObject is constructed: a
+    // field initializer runs in the constructor. The block was left null and BuildOverlay's circles threw every frame while placing a
+    // building (bug hunt 2026-12-01, "CreateImpl is not allowed to be called from a MonoBehaviour constructor").
+    [Test]
+    public void NoComponent_MakesAnEngineObjectInAFieldInitializer()
+    {
+        var offenders = new List<string>();
+        int checkedTypes = 0;
+        foreach (Type type in GameTypes().Where(t => typeof(MonoBehaviour).IsAssignableFrom(t) || typeof(ScriptableObject).IsAssignableFrom(t)))
+        {
+            string source = SourceOf(type);
+            if (source == null)
+            {
+                continue;
+            }
+
+            checkedTypes++;
+            foreach (Match made in Regex.Matches(source,
+                         @"^\s*(?:private|protected|public|internal)\s+(?:readonly\s+)?(?!static)[\w<>,\[\]\s]+\s+\w+\s*=\s*new\s+(MaterialPropertyBlock|Material|Mesh|Texture2D|RenderTexture|ComputeBuffer|GraphicsBuffer)\s*\(",
+                         RegexOptions.Multiline))
+            {
+                offenders.Add($"{type.Name}: {made.Groups[1].Value}");
+            }
+        }
+
+        Assert.Greater(checkedTypes, 100, "the scan read the components");
+        Assert.IsEmpty(offenders, "Made while the component is constructed (Unity refuses it): make it in Awake or when first used:\n" + string.Join("\n", offenders));
+    }
+
     // ---------------------------------------------------------------- 7. names in strings name something that exists
 
     private static readonly Regex ResourcePath = new Regex(@"\bResources\.Load(?:Async|All)?\s*(?:<\w+>)?\s*\(\s*""([^""]+)""");
