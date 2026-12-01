@@ -9206,7 +9206,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ItemInventory
   columns: 8
   rows: 5
-  baseUnlockedSlots: 8
+  baseUnlockedSlots: 10
   safePocketSlots: 1
   carryWeight: 90
   startingItems: []

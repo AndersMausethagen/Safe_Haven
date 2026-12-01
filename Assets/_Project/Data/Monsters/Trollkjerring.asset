@@ -45,24 +45,31 @@ MonoBehaviour:
     minimumRange: 0
     maximumRange: 2
     priority: 30
+    opener: 0
     weight: 0
     whenFoe: 0
     heavy: 0
     cooldown: 2
     interruptible: 1
+    reelWhenBroken: 0
     sound: {fileID: 0}
     leadTarget: 0
     fromTier: 0
     fromPhase: 0
+    untilPhase: 0
     belowHealth: 1
     hazardPrefab: {fileID: 0}
     hazardEvery: 0
     openAfter: 0
+    toppleAfter: 0
     followUps: []
     comboChance: 0.5
     comboGap: 0.2
     comboFromTier: 0
     holdChance: 0
+    breakAway: 0
+    breakAwayDelay: 0
+    breakAwaySeconds: {x: 0.8, y: 1.4}
     holdSeconds: 0.45
     projectilePrefab: {fileID: 0}
     burstCount: 1
@@ -83,6 +90,8 @@ MonoBehaviour:
     hasteBonus: 0
     toughness: 0
     alertsOthers: 0
+    onSpotted: 0
+    alarmRadius: 18
     foeStatus: {fileID: 0}
     foePull: 0
     announce: 
@@ -90,6 +99,9 @@ MonoBehaviour:
     summonCount: 2
     summonRadius: 3
     summonLimit: 4
+    bondPoiseShare: 0
+    bondToppleSeconds: 0
+    bondWithin: 12
     lobSeconds: 1.1
     lobScatter: 2
   - attack: {fileID: 11400000, guid: 7b436dd21f5b82840a9ad5d2de50b1c4, type: 2}
@@ -98,24 +110,31 @@ MonoBehaviour:
     minimumRange: 0
     maximumRange: 14
     priority: 26
+    opener: 0
     weight: 0
     whenFoe: 0
     heavy: 0
     cooldown: 16
     interruptible: 1
+    reelWhenBroken: 0
     sound: {fileID: 11400000, guid: 41a93b938caf2804b8402f7ac5c7a1cd, type: 2}
     leadTarget: 0
     fromTier: 0
     fromPhase: 0
+    untilPhase: 0
     belowHealth: 1
     hazardPrefab: {fileID: 0}
     hazardEvery: 0
     openAfter: 0
+    toppleAfter: 0
     followUps: []
     comboChance: 0.5
     comboGap: 0.2
     comboFromTier: 0
     holdChance: 0
+    breakAway: 0
+    breakAwayDelay: 0
+    breakAwaySeconds: {x: 0.8, y: 1.4}
     holdSeconds: 0.45
     projectilePrefab: {fileID: 0}
     burstCount: 1
@@ -136,6 +155,8 @@ MonoBehaviour:
     hasteBonus: 0
     toughness: 0
     alertsOthers: 0
+    onSpotted: 0
+    alarmRadius: 18
     foeStatus: {fileID: 0}
     foePull: 0
     announce: smears salve on her kin, and they mend. Strike her while she chants!
@@ -143,6 +164,9 @@ MonoBehaviour:
     summonCount: 2
     summonRadius: 3
     summonLimit: 4
+    bondPoiseShare: 0
+    bondToppleSeconds: 0
+    bondWithin: 12
     lobSeconds: 1.1
     lobScatter: 2
   - attack: {fileID: 11400000, guid: 5b93413ae1d36cb469ab2a4f7b8d2422, type: 2}
@@ -151,24 +175,31 @@ MonoBehaviour:
     minimumRange: 0
     maximumRange: 12
     priority: 20
+    opener: 0
     weight: 0
     whenFoe: 0
     heavy: 0
     cooldown: 18
     interruptible: 1
+    reelWhenBroken: 0
     sound: {fileID: 11400000, guid: 41a93b938caf2804b8402f7ac5c7a1cd, type: 2}
     leadTarget: 0
     fromTier: 0
     fromPhase: 0
+    untilPhase: 0
     belowHealth: 1
     hazardPrefab: {fileID: 0}
     hazardEvery: 0
     openAfter: 0
+    toppleAfter: 0
     followUps: []
     comboChance: 0.5
     comboGap: 0.2
     comboFromTier: 0
     holdChance: 0
+    breakAway: 0
+    breakAwayDelay: 0
+    breakAwaySeconds: {x: 0.8, y: 1.4}
     holdSeconds: 0.45
     projectilePrefab: {fileID: 0}
     burstCount: 1
@@ -189,6 +220,8 @@ MonoBehaviour:
     hasteBonus: 0
     toughness: 0
     alertsOthers: 0
+    onSpotted: 0
+    alarmRadius: 18
     foeStatus: {fileID: 0}
     foePull: 0
     announce: 
@@ -196,6 +229,9 @@ MonoBehaviour:
     summonCount: 2
     summonRadius: 3
     summonLimit: 4
+    bondPoiseShare: 0
+    bondToppleSeconds: 0
+    bondWithin: 12
     lobSeconds: 1.1
     lobScatter: 2
   - attack: {fileID: 11400000, guid: 832372f0ec030354480131800cb95579, type: 2}
@@ -204,24 +240,31 @@ MonoBehaviour:
     minimumRange: 3
     maximumRange: 16
     priority: 10
+    opener: 0
     weight: 0
     whenFoe: 0
     heavy: 0
     cooldown: 3
     interruptible: 0
+    reelWhenBroken: 0
     sound: {fileID: 0}
     leadTarget: 0.3
     fromTier: 0
     fromPhase: 0
+    untilPhase: 0
     belowHealth: 1
     hazardPrefab: {fileID: 0}
     hazardEvery: 0
     openAfter: 0
+    toppleAfter: 0
     followUps: []
     comboChance: 0.5
     comboGap: 0.2
     comboFromTier: 0
     holdChance: 0
+    breakAway: 0
+    breakAwayDelay: 0
+    breakAwaySeconds: {x: 0.8, y: 1.4}
     holdSeconds: 0.45
     projectilePrefab: {fileID: 4774033439812504928, guid: f88eca45a0f3397429ff4fa29af1b9ae, type: 3}
     burstCount: 1
@@ -242,6 +285,8 @@ MonoBehaviour:
     hasteBonus: 0
     toughness: 0
     alertsOthers: 0
+    onSpotted: 0
+    alarmRadius: 18
     foeStatus: {fileID: 0}
     foePull: 0
     announce: 
@@ -249,37 +294,47 @@ MonoBehaviour:
     summonCount: 2
     summonRadius: 3
     summonLimit: 4
+    bondPoiseShare: 0
+    bondToppleSeconds: 0
+    bondWithin: 12
     lobSeconds: 1
     lobScatter: 2
   - attack: {fileID: 11400000, guid: 832372f0ec030354480131800cb95579, type: 2}
     kind: 5
-    damage: 12
+    damage: 15.599999
     minimumRange: 3
     maximumRange: 16
     priority: 15
+    opener: 0
     weight: 0
     whenFoe: 0
     heavy: 0
     cooldown: 10
     interruptible: 0
+    reelWhenBroken: 0
     sound: {fileID: 0}
     leadTarget: 0.3
     fromTier: 3
     fromPhase: 0
+    untilPhase: 0
     belowHealth: 1
     hazardPrefab: {fileID: 0}
     hazardEvery: 0
     openAfter: 0
+    toppleAfter: 0
     followUps: []
     comboChance: 0.5
     comboGap: 0.2
     comboFromTier: 0
     holdChance: 0
+    breakAway: 0
+    breakAwayDelay: 0
+    breakAwaySeconds: {x: 0.8, y: 1.4}
     holdSeconds: 0.45
     projectilePrefab: {fileID: 4774033439812504928, guid: f88eca45a0f3397429ff4fa29af1b9ae, type: 3}
-    burstCount: 3
+    burstCount: 1
     burstInterval: 0.45
-    projectileSpeed: 12
+    projectileSpeed: 16.8
     projectileRadius: 0.15
     chargeSpeed: 12
     chargeDistance: 8
@@ -295,6 +350,8 @@ MonoBehaviour:
     hasteBonus: 0
     toughness: 0
     alertsOthers: 0
+    onSpotted: 0
+    alarmRadius: 18
     foeStatus: {fileID: 0}
     foePull: 0
     announce: 
@@ -302,6 +359,9 @@ MonoBehaviour:
     summonCount: 2
     summonRadius: 3
     summonLimit: 4
+    bondPoiseShare: 0
+    bondToppleSeconds: 0
+    bondWithin: 12
     lobSeconds: 1
     lobScatter: 2
   movementTactic: 1
@@ -318,14 +378,18 @@ MonoBehaviour:
   idleGrazeChance: 0
   idleSleepChance: 0
   idleSleepAttention: 0.3
+  swims: 0
   timid: 0
   boltSeconds: 7
   thief: 0
   stealReach: 1.5
   escapeDistance: 40
   corneredSeconds: 4
+  ladenSpeed: 0.7
   canBeFinished: 0
   flankSpread: 0
+  flanksFromTier: 0
+  flankSound: {fileID: 0}
   breaksWalls: 0
   spottedPause: 0
   guardAfterBlows: 0
@@ -338,6 +402,12 @@ MonoBehaviour:
   arrowDodge: 0
   poise: 60
   parryResponse: 0
+  poiseRecoveryDelay: 0
+  toppleSeconds: 0
+  poiseGrowth: 0
+  toppleStrike: 0
+  toppleBreaksArmour: 0
+  toppleSound: {fileID: 0}
   openWhileStriking: 1
   parriesBackstabs: 1
   shieldArc: 0

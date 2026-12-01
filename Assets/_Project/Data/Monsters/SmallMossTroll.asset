@@ -69,6 +69,7 @@ MonoBehaviour:
     comboFromTier: 2
     holdChance: 0.25
     breakAway: 0
+    breakAwayDelay: 0
     breakAwaySeconds: {x: 0.8, y: 1.4}
     holdSeconds: 0.45
     projectilePrefab: {fileID: 0}
@@ -99,11 +100,14 @@ MonoBehaviour:
     summonCount: 2
     summonRadius: 3
     summonLimit: 4
+    bondPoiseShare: 0
+    bondToppleSeconds: 0
+    bondWithin: 12
     lobSeconds: 1.1
     lobScatter: 2
   - attack: {fileID: 11400000, guid: f92e43931c0ea274ca43f4e5bfabe6ae, type: 2}
     kind: 1
-    damage: 8.400001
+    damage: 10.92
     minimumRange: 2.2
     maximumRange: 14
     priority: 10
@@ -130,12 +134,13 @@ MonoBehaviour:
     comboFromTier: 0
     holdChance: 0
     breakAway: 0
+    breakAwayDelay: 0
     breakAwaySeconds: {x: 0.8, y: 1.4}
     holdSeconds: 0.45
     projectilePrefab: {fileID: 4774033439812504928, guid: f88eca45a0f3397429ff4fa29af1b9ae, type: 3}
-    burstCount: 3
+    burstCount: 1
     burstInterval: 0.22
-    projectileSpeed: 13
+    projectileSpeed: 18.199999
     projectileRadius: 0.15
     chargeSpeed: 12
     chargeDistance: 8
@@ -160,6 +165,9 @@ MonoBehaviour:
     summonCount: 2
     summonRadius: 3
     summonLimit: 4
+    bondPoiseShare: 0
+    bondToppleSeconds: 0
+    bondWithin: 12
     lobSeconds: 1.1
     lobScatter: 2
   - attack: {fileID: 11400000, guid: a1f2950858e70c143848ff252264e62c, type: 2}
@@ -191,6 +199,7 @@ MonoBehaviour:
     comboFromTier: 0
     holdChance: 0
     breakAway: 0
+    breakAwayDelay: 0
     breakAwaySeconds: {x: 0.8, y: 1.4}
     holdSeconds: 0.45
     projectilePrefab: {fileID: 4774033439812504928, guid: f88eca45a0f3397429ff4fa29af1b9ae, type: 3}
@@ -221,6 +230,9 @@ MonoBehaviour:
     summonCount: 2
     summonRadius: 3
     summonLimit: 4
+    bondPoiseShare: 0
+    bondToppleSeconds: 0
+    bondWithin: 12
     lobSeconds: 1.1
     lobScatter: 2
   - attack: {fileID: 11400000, guid: 6768ede71e21aad4dbc250cd735cdbba, type: 2}
@@ -252,6 +264,7 @@ MonoBehaviour:
     comboFromTier: 0
     holdChance: 0
     breakAway: 0
+    breakAwayDelay: 0
     breakAwaySeconds: {x: 0.8, y: 1.4}
     holdSeconds: 0.45
     projectilePrefab: {fileID: 0}
@@ -282,6 +295,9 @@ MonoBehaviour:
     summonCount: 2
     summonRadius: 4
     summonLimit: 3
+    bondPoiseShare: 0
+    bondToppleSeconds: 0
+    bondWithin: 12
     lobSeconds: 1.1
     lobScatter: 2
   movementTactic: 1
@@ -305,6 +321,7 @@ MonoBehaviour:
   stealReach: 1.5
   escapeDistance: 40
   corneredSeconds: 4
+  ladenSpeed: 0.7
   canBeFinished: 0
   flankSpread: 0
   flanksFromTier: 0

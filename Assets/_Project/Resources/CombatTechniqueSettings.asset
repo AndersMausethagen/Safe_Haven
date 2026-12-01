@@ -27,7 +27,7 @@ MonoBehaviour:
   otherWindupCancels: 1
   recoveryCancels: 3
   windupMoveSpeed: 0.6
-  chargeMoveSpeed: 0.3
+  chargeMoveSpeed: 0.9
   swingMoveSpeed: 0.7
   heavyMoveSpeed: 0.2
   windupTurnRate: 300
@@ -64,6 +64,7 @@ MonoBehaviour:
   fightHoldRange: 14
   sweepSeconds: 0.09
   swingTracking: 240
+  lightReachAssist: 0.6
   focusAcquireRange: 6
   focusAcquireCone: 70
   focusKeepRange: 9

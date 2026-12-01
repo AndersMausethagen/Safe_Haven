@@ -50,9 +50,9 @@ public sealed class CombatTechniqueSettings : GameSettings<CombatTechniqueSettin
              "their own (AttackDefinition › Movement). 0 plants the feet, so the whole body swings; above 0 a swing walked through plays " +
              "on the arms over the walking legs. Heavy swings, rushes and arts stay planted unless the attack says otherwise.")]
     [SerializeField, Range(0f, 1f)] private float windupMoveSpeed;
-    [Tooltip("Share of walking speed kept while a heavy is held charging (the user, 2026-11-19: let me move slowly while charging); the " +
+    [Tooltip("Share of walking speed kept while a heavy is held charging (the user, 2026-11-19: let me move slowly while charging; 2026-12-01: 90% of full speed); the " +
              "charge plays on the arms over walking legs. 0 plants the feet, as before.")]
-    [SerializeField, Range(0f, 1f)] private float chargeMoveSpeed = 0.3f;
+    [SerializeField, Range(0f, 1f)] private float chargeMoveSpeed = 0.9f;
     [Tooltip("Movement speed from Move After Contact to the end of the swing, and the same after a heavy swing, as a share of normal, " +
              "for attacks that don't set their own. 0 keeps the player planted and facing the blow until the swing ends. Above 0, walking " +
              "off lets the arms finish the swing over the legs; the next attack still waits for the swing's recovery.")]
