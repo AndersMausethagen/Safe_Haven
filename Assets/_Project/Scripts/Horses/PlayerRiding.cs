@@ -388,23 +388,38 @@ public sealed class PlayerRiding : MonoBehaviour, IPlayerActivity
             foreach (bool right in new[] { false, true })
             {
                 Vector3 foot = PathPoint(horse, 0f, right, out _);
-                if (NavMesh.SamplePosition(foot, out NavMeshHit ground, 1.2f, NavMesh.AllAreas))
+                if (GroundBeside(foot, 1.2f, out Vector3 ground))
                 {
                     stateMachine.CanFightAboard = false;
-                    moving = StartCoroutine(GetOff(horse, right, ground.position));
+                    moving = StartCoroutine(GetOff(horse, right, ground));
                     return;
                 }
             }
         }
 
         Vector3 side = horse.transform.right * (thrown ? 1.8f : 1.2f);
-        if (!NavMesh.SamplePosition(horse.transform.position + side, out NavMeshHit hit, 2.5f, NavMesh.AllAreas)
-            && !NavMesh.SamplePosition(horse.transform.position - side, out hit, 2.5f, NavMesh.AllAreas))
+        if (!GroundBeside(horse.transform.position + side, 2.5f, out Vector3 down)
+            && !GroundBeside(horse.transform.position - side, 2.5f, out down))
         {
-            hit.position = horse.transform.position;
+            down = horse.transform.position;
         }
 
-        GetDown(horse, hit.position);
+        GetDown(horse, down);
+    }
+
+    // Where the rider's feet land near a point: on ice when it is frozen water there (its navmesh is the bed under the ice: a rider
+    // got down onto the bottom, playtest 2026-12-01), else the navmesh's ground.
+    private static bool GroundBeside(Vector3 point, float reach, out Vector3 ground)
+    {
+        if (WaterSurface.IceAt(point, 6f, out float ice) != null)
+        {
+            ground = new Vector3(point.x, ice, point.z);
+            return true;
+        }
+
+        bool found = NavMesh.SamplePosition(point, out NavMeshHit hit, reach, NavMesh.AllAreas);
+        ground = found ? hit.position : point;
+        return found;
     }
 
     private IEnumerator GetOff(Horse horse, bool right, Vector3 ground)

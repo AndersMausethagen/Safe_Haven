@@ -186,6 +186,25 @@ public sealed class WaterSurface : MonoBehaviour
         return surface != null && GroundBelow(point) <= height - depth ? surface : null;
     }
 
+    /// <summary>
+    /// Ice at a spot (still water frozen over, WinterIce: its IceSheet walkable at the surface): a frozen surface within
+    /// <paramref name="reach"/> of the point's height, with the ground under it below the ice (not the bank). <paramref name="height"/>
+    /// is the ice's top. The navmesh knows nothing of it (it is the water's bed), so what walks on it there goes by this (HorseMotion).
+    /// </summary>
+    public static WaterSurface IceAt(Vector3 point, float reach, out float height)
+    {
+        height = 0f;
+        foreach (WaterSurface surface in All)
+        {
+            if (surface != null && surface.IsFrozen && surface.Contains(point, reach, out height) && GroundBelow(point) < height - 0.05f)
+            {
+                return surface;
+            }
+        }
+
+        return null;
+    }
+
     // The terrain's height under a point; far below when no terrain is there (open water then).
     public static float GroundBelow(Vector3 point)
     {

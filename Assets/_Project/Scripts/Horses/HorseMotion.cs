@@ -335,6 +335,7 @@ public sealed class HorseMotion : MonoBehaviour
         mode = Idle.Stall;
         galloping = false;
         swimming = false;
+        onIce = false;
         Velocity = Vector3.zero;
         home = at;
         stallFacing = facing;
@@ -482,6 +483,7 @@ public sealed class HorseMotion : MonoBehaviour
             galloping = false;
             jumping = false;
             swimming = false;
+            onIce = false;
             kickLands = -1f;
             strikeAt = null;
             lure = null;
@@ -570,6 +572,7 @@ public sealed class HorseMotion : MonoBehaviour
 
         jumping = false;
         swimming = false;
+        onIce = false;
         galloping = false;
         pace = 0f;
         Velocity = Vector3.zero;
@@ -672,6 +675,16 @@ public sealed class HorseMotion : MonoBehaviour
         else if (swimming)
         {
             UpdateSwimming();
+        }
+        else if (onIce)
+        {
+            UpdateOnIce();
+        }
+        else if (agent.enabled && mode != Idle.Stall && mode != Idle.Dead && IceUnder(transform.position, out float ice)
+                 && transform.position.y < ice - 0.15f)
+        {
+            // Walked out under the ice along the water's bed (the navmesh's way, playtest 2026-12-01): up onto it.
+            BeginIce(ice);
         }
         else if (mode == Idle.Ridden)
         {
@@ -785,6 +798,13 @@ public sealed class HorseMotion : MonoBehaviour
         if (wanted > 0.1f && WaterAhead(out float surface))
         {
             BeginSwimming(surface);
+            return;
+        }
+
+        // Ice ahead (frozen water): onto it, on its own feet, not along the bed under it.
+        if (wanted > 0.1f && IceUnder(transform.position + transform.forward * 1.6f, out float ice))
+        {
+            BeginIce(ice);
             return;
         }
 
@@ -1005,7 +1025,7 @@ public sealed class HorseMotion : MonoBehaviour
     /// 40; a bold one at once. False, when it won't.</summary>
     public bool KickOnCommand()
     {
-        if (mode != Idle.Ridden || jumping || swimming || kickLands > 0f)
+        if (mode != Idle.Ridden || jumping || swimming || onIce || kickLands > 0f)
         {
             return false;
         }
@@ -1093,7 +1113,7 @@ public sealed class HorseMotion : MonoBehaviour
     /// nowhere straight ahead to land.</summary>
     public bool RequestJump()
     {
-        if (mode != Idle.Ridden || jumping || swimming || kickLands > 0f || !agent.enabled || !agent.isOnNavMesh
+        if (mode != Idle.Ridden || jumping || swimming || onIce || kickLands > 0f || !agent.enabled || !agent.isOnNavMesh
             || HorseHitch.Pulling(horse) != null || pace < 1f || Time.time < nextJumpLook)
         {
             return false;
@@ -1432,6 +1452,102 @@ public sealed class HorseMotion : MonoBehaviour
 
         // Anything else (a steep bank): it stops there.
         Velocity = Vector3.zero;
+    }
+
+    // ----- On the ice -----
+
+    // Frozen still water (WinterIce) has a walkable sheet at its surface, but the navmesh is its bed: a horse kept to the navmesh walked
+    // along the bottom under the ice (playtest 2026-12-01). On the ice it goes by its own feet at the ice's height, as swimming does at
+    // the surface, and steps back onto the navmesh where the ice ends.
+    private bool onIce;
+    // Metres above or below the ice a horse is still taken to be at it (one on the bed of a deep pond is well under it).
+    private const float IceReach = 6f;
+    // A little slower than on ground (it is slippery), and no gallop.
+    private const float IceSpeed = 0.8f;
+
+    private static bool IceUnder(Vector3 at, out float height) => WaterSurface.IceAt(at, IceReach, out height) != null;
+
+    private void BeginIce(float height)
+    {
+        onIce = true;
+        crossing = false;
+        galloping = false;
+        agent.enabled = false;
+        Vector3 at = transform.position;
+        at.y = height;
+        transform.position = at;
+    }
+
+    private void UpdateOnIce()
+    {
+        // Thawed under it: it swims, or stands on the ground again.
+        if (!IceUnder(transform.position, out float here))
+        {
+            if (WaterSurface.OpenAt(transform.position + Vector3.up, 2.5f, out float surface, HorseSettings.Current.SwimDepth) != null)
+            {
+                onIce = false;
+                BeginSwimming(surface);
+            }
+            else
+            {
+                LeaveIce(transform.position, 4f);
+            }
+
+            return;
+        }
+
+        bool ridden = mode == Idle.Ridden;
+        HorseDefinition kind = horse.Definition;
+        Vector3 wish = ridden ? rideDirection : IceWish();
+        float speed = ridden ? (rideGait == 2 || rideGait == 1 ? kind.CanterSpeed : rideGait < 0 ? kind.WalkSpeed * 1.4f : kind.TrotSpeed)
+            : kind.TrotSpeed;
+        speed *= horse.SpeedScale * IceSpeed;
+        Vector3 forward = Steer(wish, kind.TurnSpeed);
+        float wanted = wish.magnitude;
+        float alignment = wanted > 0.1f ? Mathf.Clamp01(Vector3.Dot(forward, wish.normalized) * 1.3f) : 0f;
+        pace = Mathf.MoveTowards(pace, speed * wanted * alignment, 5f * Time.deltaTime);
+        Velocity = forward * pace;
+        Vector3 next = transform.position + Velocity * Time.deltaTime;
+        if (IceUnder(next, out float height))
+        {
+            next.y = height;
+            transform.position = next;
+            return;
+        }
+
+        // The ice ends: onto the ground ahead.
+        if (!LeaveIce(next + forward * 0.6f, 1.8f))
+        {
+            // A steep bank: it stops there.
+            Velocity = Vector3.zero;
+        }
+    }
+
+    private bool LeaveIce(Vector3 near, float reach)
+    {
+        if (!NavMesh.SamplePosition(near, out NavMeshHit hit, reach, agent.areaMask))
+        {
+            return false;
+        }
+
+        onIce = false;
+        agent.enabled = true;
+        agent.Warp(hit.position);
+        return true;
+    }
+
+    // Without a rider: after its owner while it follows them, else on the way it was going, to the far shore.
+    private Vector3 IceWish()
+    {
+        Player player = Player.Current;
+        if (horse.IsTamed && horse.Order == Horse.Orders.Follow && horse.IsMine && player != null)
+        {
+            Vector3 to = player.transform.position - transform.position;
+            to.y = 0f;
+            return to.sqrMagnitude > 3f * 3f ? to.normalized : Vector3.zero;
+        }
+
+        return transform.forward * 0.5f;
     }
 
     // Swimming with no rider: to the nearest ground.
