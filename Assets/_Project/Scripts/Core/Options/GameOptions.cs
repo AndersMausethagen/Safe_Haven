@@ -137,7 +137,11 @@ public static class GameOptions
     public static readonly GameOption MotionBlur = GameOption.Toggle("MotionBlur", "Motion Blur", "Blur on fast camera movement.", true);
     public static readonly GameOption FilmGrain = GameOption.Toggle("FilmGrain", "Film Grain", "A fine grain over the picture.", true);
 
-    public static readonly IReadOnlyList<GameOption> Look = new[] { Brightness, Bloom, MotionBlur, FilmGrain };
+    // The user, 2026-12-01: a subtle tilt-shift in the Keeper's view, on by default (KeeperLook).
+    public static readonly GameOption KeeperDepthOfField = GameOption.Toggle("KeeperDepthOfField", "Keeper's View Depth of Field",
+        "A soft tilt-shift blur on the far edge of the Keeper's view, like a model town. The middle and the marks stay sharp.", true);
+
+    public static readonly IReadOnlyList<GameOption> Look = new[] { Brightness, Bloom, MotionBlur, FilmGrain, KeeperDepthOfField };
 
     // ----- Display -----
 

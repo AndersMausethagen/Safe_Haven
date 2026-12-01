@@ -390,6 +390,7 @@ public sealed class KeeperHud : MonoBehaviour
         ShowScene(camera, show);
         ShowLands(camera, show);
         ShowPeople(camera, show);
+        ShowMap(camera, show);
         if (!show || camera == null)
         {
             foreach (Mark mark in marks)
@@ -498,6 +499,183 @@ public sealed class KeeperHud : MonoBehaviour
                 landMarks[i].Rect.gameObject.SetActive(shownHere);
             }
         }
+    }
+
+    // ----- The strategic step (the map, KeeperLook): buildings as icons, every chip a size bigger -----
+
+    private const int MostIcons = 60;
+    private const float IconChip = 34f;
+    private readonly List<RectTransform> iconChips = new List<RectTransform>();
+    private readonly List<Image> iconPictures = new List<Image>();
+    private readonly List<TMP_Text> iconCounts = new List<TMP_Text>();
+    private readonly List<BuildingObject> iconed = new List<BuildingObject>();
+    private readonly List<Vector2> iconAt = new List<Vector2>();
+    private readonly List<int> iconMany = new List<int>();
+    private float nextIcons;
+    private float chipScale = 1f;
+
+    private void ShowMap(Camera camera, bool show)
+    {
+        KeeperView view = KeeperView.Current;
+        bool map = show && camera != null && view != null && view.IsStrategic;
+        float scale = map ? KeeperViewSettings.Current.StrategicChipScale : 1f;
+        if (!Mathf.Approximately(scale, chipScale))
+        {
+            chipScale = scale;
+            // Every chip over the ground a size bigger on the map (the user, 2026-12-01: "chips grow").
+            foreach (Transform chip in worldLayer)
+            {
+                chip.localScale = Vector3.one * scale;
+            }
+        }
+
+        if (!map)
+        {
+            foreach (RectTransform chip in iconChips)
+            {
+                chip.gameObject.SetActive(false);
+            }
+
+            iconed.Clear();
+            return;
+        }
+
+        if (Time.unscaledTime >= nextIcons)
+        {
+            nextIcons = Time.unscaledTime + 0.5f;
+            // Chips made since (a new status, a person newly idle) take the map's size too.
+            foreach (Transform chip in worldLayer)
+            {
+                chip.localScale = Vector3.one * chipScale;
+            }
+
+            iconed.Clear();
+            iconAt.Clear();
+            iconMany.Clear();
+            float near = IconChip * chipScale;
+            foreach (BuildingObject building in BuildingObject.Active)
+            {
+                if (iconed.Count >= MostIcons)
+                {
+                    break;
+                }
+
+                if (!MapIcon(building) || !OnScreen(camera, building, out Vector3 viewport))
+                {
+                    continue;
+                }
+
+                // Neighbours of one kind (a row of chests) are one icon with a count; another kind's icon it would cover is left out:
+                // the map stays readable where the camp is packed.
+                Vector2 screen = camera.ViewportToScreenPoint(viewport);
+                int same = -1;
+                bool covered = false;
+                for (int i = 0; i < iconed.Count; i++)
+                {
+                    float apart = (iconAt[i] - screen).magnitude;
+                    if (apart < near * 1.6f && iconed[i].Definition == building.Definition)
+                    {
+                        same = i;
+                        break;
+                    }
+
+                    covered |= apart < near * 0.9f;
+                }
+
+                if (same >= 0)
+                {
+                    iconMany[same]++;
+                    continue;
+                }
+
+                if (covered)
+                {
+                    continue;
+                }
+
+                RectTransform chip = IconChipAt(iconed.Count);
+                iconPictures[iconed.Count].sprite = building.Definition.Icon;
+                chip.localScale = Vector3.one * chipScale;
+                iconed.Add(building);
+                iconAt.Add(screen);
+                iconMany.Add(1);
+            }
+
+            for (int i = 0; i < iconed.Count; i++)
+            {
+                iconCounts[i].text = iconMany[i] > 1 ? $"×{iconMany[i]}" : "";
+            }
+
+            for (int i = iconed.Count; i < iconChips.Count; i++)
+            {
+                iconChips[i].gameObject.SetActive(false);
+            }
+        }
+
+        for (int i = 0; i < iconed.Count; i++)
+        {
+            bool shownHere = false;
+            if (iconed[i] != null && OnScreen(camera, iconed[i], out Vector3 viewport)
+                && RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, camera.ViewportToScreenPoint(viewport), null, out Vector2 local))
+            {
+                // Under the building's own status chip (which sits over it), so the two never cover each other.
+                iconChips[i].anchoredPosition = local + new Vector2(0f, -IconChip * chipScale - 4f);
+                shownHere = true;
+            }
+
+            if (iconChips[i].gameObject.activeSelf != shownHere)
+            {
+                iconChips[i].gameObject.SetActive(shownHere);
+            }
+        }
+    }
+
+    /// <summary>Whether a building shows as an icon on the map: a place people go (workplaces, homes, chests, the portal's own buildings),
+    /// not a wall piece, gate, path or decoration.</summary>
+    public static bool MapIcon(BuildingObject building)
+    {
+        BuildingDefinition definition = building != null ? building.Definition : null;
+        return definition != null && definition.Icon != null && !definition.Decoration && !definition.IsPath && !definition.IsGate
+               && definition.GateVersion == null && !Construction.IsPlanned(building);
+    }
+
+    private RectTransform IconChipAt(int index)
+    {
+        while (iconChips.Count <= index)
+        {
+            UIStyle style = UIStyle.Current;
+            int mine = iconChips.Count;
+            RectTransform chip = HearthKit.Card(worldLayer, "Map Icon", 0f, 0f, IconChip, IconChip, 0.7f, style.Panel, 2f);
+            chip.anchorMin = chip.anchorMax = new Vector2(0.5f, 0.5f);
+            chip.pivot = new Vector2(0.5f, 0f);
+            Image picture = At("Picture", chip, 3f, 3f, IconChip - 6f, IconChip - 6f).gameObject.AddComponent<Image>();
+            picture.preserveAspect = true;
+            picture.raycastTarget = false;
+            chip.Find("Rim").SetAsLastSibling();
+            // How many of a kind stand together under one icon (a row of chests: ×4).
+            TMP_Text count = Label("Count", chip, IconChip - 22f, IconChip - 14f, 24f, 16f, 12f, style.AccentBright, TextAlignmentOptions.Right);
+            count.fontStyle = FontStyles.Bold;
+            count.overflowMode = TextOverflowModes.Overflow;
+            iconCounts.Add(count);
+            // Hovered: its name and what it is doing (the words on hover, the map kept to pictures).
+            Image face = chip.GetComponent<Image>();
+            face.raycastTarget = true;
+            var hover = chip.gameObject.AddComponent<UIHover>();
+            hover.Entered = () =>
+            {
+                if (mine < iconed.Count && iconed[mine] != null)
+                {
+                    string many = mine < iconMany.Count && iconMany[mine] > 1 ? $" ({iconMany[mine]} together)" : "";
+                    tip.Show(NameOf(iconed[mine]) + many, FactOf(iconed[mine]), chip);
+                }
+            };
+            hover.Exited = () => tip.HideFor(chip);
+            iconChips.Add(chip);
+            iconPictures.Add(picture);
+        }
+
+        iconChips[index].gameObject.SetActive(true);
+        return iconChips[index];
     }
 
     // ----- The People overlay: a chip over each person with something to see (idle, stalled, low, inspired) -----

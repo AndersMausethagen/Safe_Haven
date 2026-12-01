@@ -33,6 +33,25 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
     private static void ResetForNewPlaySession() => Current = null;
 
     private readonly KeeperPicker picker = new KeeperPicker();
+    private readonly KeeperLook look = new KeeperLook();
+
+    /// <summary>True while the view is at the strategic step (the map: buildings as icons, bigger chips, lower detail).</summary>
+    public bool IsStrategic => open && look.IsStrategic;
+
+    /// <summary>Puts the camera <paramref name="metres"/> from the middle of the view at once (benchmarks, probes).</summary>
+    public void SetDistanceNow(float metres)
+    {
+        if (!open || rig == null)
+        {
+            return;
+        }
+
+        rig.Zoom = KeeperCameraRig.ZoomFor(Settings, metres);
+        zoomNow = rig.Zoom;
+        zoomVelocity = 0f;
+    }
+
+    private void OnDestroy() => look.Destroy();
     private KeeperViewSettings settings;
     private KeeperCameraRig rig;
     private KeeperHud hud;
@@ -97,8 +116,8 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
 
     /// <summary>The ground point in the middle of the view.</summary>
     public Vector3 Focus => focus;
-    public float Distance => Mathf.Lerp(Settings.MinDistance, Settings.MaxDistance, zoomNow);
-    public float Pitch => Mathf.Lerp(Settings.PitchNear, Settings.PitchFar, zoomNow);
+    public float Distance => KeeperCameraRig.DistanceAt(Settings, zoomNow);
+    public float Pitch => KeeperCameraRig.PitchAt(Settings, zoomNow);
     public float Yaw => yawNow;
     public float FieldOfView => Settings.FieldOfView;
 
@@ -293,6 +312,7 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
     private void OnDisable()
     {
         Close(null);
+        look.Release();
         Damageable.AnyDamaged -= OnAnyDamaged;
         BackHandlers.Unregister(back);
         if (GameInput.KeeperView != null)
@@ -372,6 +392,9 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
     {
         HoldWar();
         Mood();
+        // The tilt-shift and the strategic step follow the camera's rise and the zoom (KeeperLook), also while it glides back down.
+        PlayerCameraController viewCamera = PlayerCameraController.Current;
+        look.Update(transform, Camera.main, viewCamera != null ? viewCamera.OverviewWeight : 0f, Distance, Settings);
         if (!open)
         {
             return;

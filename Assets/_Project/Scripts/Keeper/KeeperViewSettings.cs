@@ -58,6 +58,40 @@ public sealed class KeeperViewSettings : GameSettings<KeeperViewSettings>
     [Tooltip("Metres from the portal the view may look: Haven Meadows and a margin.")]
     [SerializeField, Min(20f)] private float boundsRadius = 210f;
 
+    [Header("The strategic step (the user, 2026-12-01: a map past ~50 m)")]
+    [Tooltip("Metres from the camera to the ground, zoomed out past the usual range: the map's top. 0 or less than Max Distance: no step.")]
+    [SerializeField, Min(0f)] private float strategicDistance = 100f;
+    [Tooltip("Metres from which the view is the map: buildings as icons, bigger chips, lower detail (KeeperLook).")]
+    [SerializeField, Min(5f)] private float strategicFrom = 55f;
+    [Tooltip("Degrees down from level at the map's top.")]
+    [SerializeField, Range(20f, 89f)] private float pitchStrategic = 74f;
+    [Tooltip("The trees' LOD bias on the map, a share of the terrains' own (lower: simpler trees sooner).")]
+    [SerializeField, Range(0.1f, 1f)] private float strategicTreeLod = 0.5f;
+    [Tooltip("How much bigger the chips over the ground are on the map.")]
+    [SerializeField, Range(1f, 2f)] private float strategicChipScale = 1.3f;
+
+    [Header("Tilt-shift (GameOptions › Keeper's View Depth of Field)")]
+    // On the screen, not in depth (the user, 2026-12-01: "barely noticeable"): the far edge of a steep view is only 1.3-1.5 times as
+    // deep as its middle, so fixed depth shares never reached their softest. The depths are worked out from the camera's tilt.
+    [Tooltip("How far up the screen the blur starts, 0.5 the middle to 1 the top edge (the middle and below always sharp).")]
+    [SerializeField, Range(0.52f, 0.95f)] private float tiltFrom = 0.6f;
+    [Tooltip("How far up the screen it is at its softest (1: the top edge).")]
+    [SerializeField, Range(0.6f, 1.2f)] private float tiltFull = 1f;
+    [Tooltip("URP Gaussian's largest blur radius (1.5 is its most).")]
+    [SerializeField, Range(0.5f, 1.5f)] private float tiltRadius = 1.2f;
+
+    public float StrategicDistance => strategicDistance;
+    public float StrategicFrom => strategicFrom;
+    public float PitchStrategic => pitchStrategic;
+    public float StrategicTreeLod => strategicTreeLod;
+    public float StrategicChipScale => strategicChipScale;
+    public float TiltFrom => tiltFrom;
+    public float TiltFull => Mathf.Max(tiltFrom + 0.05f, tiltFull);
+    public float TiltRadius => tiltRadius;
+
+    /// <summary>True when the zoom goes on past Max Distance into the map (Strategic Distance beyond it).</summary>
+    public bool HasStrategicStep => strategicDistance > MaxDistance + 1f;
+
     [Header("Picking")]
     [Tooltip("Metres along the view a click reaches.")]
     [SerializeField, Min(10f)] private float pickRange = 400f;

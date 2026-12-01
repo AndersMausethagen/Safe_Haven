@@ -138,12 +138,98 @@ public sealed class FrameBenchmark : MonoBehaviour
         {
             yield return Raid(mode == "raid-day" ? "Day" : "Night");
         }
+        else if (mode == "keeper")
+        {
+            yield return Keeper();
+        }
         else
         {
             yield return Haven();
         }
 
         Finish("done");
+    }
+
+    // The Keeper's view at its heights (the user, 2026-12-01: measure the strategic step's heights first): as shipped (the tilt-shift
+    // on, the map's lower detail past its step), the map's heights with full detail to weigh what lowering it saves, and the
+    // tilt-shift off to weigh what it costs.
+    private IEnumerator Keeper()
+    {
+        Cheats.SetNoRequirements(true);
+        KeeperView view = KeeperView.Current;
+        if (view == null)
+        {
+            log.AppendLine("keeper: no Keeper's view in the scene");
+            yield break;
+        }
+
+        Vector3 middle = Player.Current.transform.position;
+        Vector3 sum = Vector3.zero;
+        int count = 0;
+        foreach (BuildingObject building in FindObjectsByType<BuildingObject>())
+        {
+            sum += building.transform.position;
+            count++;
+        }
+
+        if (count > 0)
+        {
+            middle = sum / count;
+        }
+
+        var sky = FindAnyObjectByType<DayNightCycle>();
+        if (sky != null)
+        {
+            sky.Hour = 10f;
+        }
+
+        SetWeather("Clear");
+        view.Open();
+        yield return new WaitForSecondsRealtime(2f);
+        view.LookAt(OnTerrain(middle));
+        yield return new WaitForSecondsRealtime(3f);
+        KeeperViewSettings settings = KeeperViewSettings.Current;
+        log.AppendLine($"-- the Keeper's view over the buildings' middle ({count} buildings), map step from {settings.StrategicFrom:0} m:");
+        float[] heights = { 30f, 50f, 65f, 80f, 100f };
+        foreach (float height in heights)
+        {
+            view.SetDistanceNow(height);
+            yield return new WaitForSecondsRealtime(2f);
+            yield return Measure($"  {height:0} m as shipped{(view.IsStrategic ? " (map)" : "")}", 0f, false);
+        }
+
+        foreach (float height in heights)
+        {
+            if (height < settings.StrategicFrom)
+            {
+                continue;
+            }
+
+            // Down below the step and back up with the lower detail kept off.
+            view.SetDistanceNow(40f);
+            yield return new WaitForSecondsRealtime(1f);
+            KeeperLook.FullDetailAtHeight = true;
+            view.SetDistanceNow(height);
+            yield return new WaitForSecondsRealtime(2f);
+            yield return Measure($"  {height:0} m at full detail", 0f, false);
+            view.SetDistanceNow(40f);
+            yield return new WaitForSecondsRealtime(1f);
+            KeeperLook.FullDetailAtHeight = false;
+        }
+
+        KeeperLook.BlurOff = true;
+        foreach (float height in new[] { 30f, 50f })
+        {
+            view.SetDistanceNow(height);
+            yield return new WaitForSecondsRealtime(2f);
+            yield return Measure($"  {height:0} m tilt-shift off", 0f, false);
+        }
+
+        KeeperLook.BlurOff = false;
+        view.SetDistanceNow(30f);
+        yield return new WaitForSecondsRealtime(2f);
+        yield return Measure("  30 m again (as shipped)", 0f, false);
+        view.Close(null);
     }
 
     private IEnumerator Haven()

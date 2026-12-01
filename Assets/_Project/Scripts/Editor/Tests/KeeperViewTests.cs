@@ -107,11 +107,21 @@ public sealed class KeeperViewTests : InputTestFixture
             var rig = new KeeperCameraRig(Vector3.zero, 0f, 0f);
             float near = rig.PanSpeed(settings);
             float nearPitch = rig.Pitch(settings);
-            rig.ZoomBy(5f);
+            rig.ZoomBy(5f, 1f);
             Assert.AreEqual(1f, rig.Zoom, "zoom stops at fully out");
             Assert.Greater(rig.PanSpeed(settings), near, "further out pans faster");
             Assert.Greater(rig.Pitch(settings), nearPitch, "steeper from higher up");
             Assert.AreEqual(settings.MaxDistance, rig.Distance(settings));
+
+            // The strategic step (the map) goes on past the usual range, steeper still, and its zoom is found from metres.
+            Assume.That(settings.HasStrategicStep);
+            float usualPitch = rig.Pitch(settings);
+            rig.ZoomBy(5f, KeeperCameraRig.MostZoom(settings));
+            Assert.AreEqual(2f, rig.Zoom, "the map's top");
+            Assert.AreEqual(settings.StrategicDistance, rig.Distance(settings), 1e-3f);
+            Assert.Greater(rig.Pitch(settings), usualPitch, "steeper on the map");
+            Assert.AreEqual(settings.StrategicFrom, KeeperCameraRig.DistanceAt(settings, KeeperCameraRig.ZoomFor(settings, settings.StrategicFrom)), 1e-3f);
+            Assert.AreEqual(30f, KeeperCameraRig.DistanceAt(settings, KeeperCameraRig.ZoomFor(settings, 30f)), 1e-3f);
             rig.Turn(370f);
             Assert.That(rig.Yaw, Is.EqualTo(10f).Within(1e-3f));
         }
@@ -119,6 +129,20 @@ public sealed class KeeperViewTests : InputTestFixture
         {
             Object.DestroyImmediate(settings);
         }
+    }
+
+    [Test]
+    public void TiltShift_BlursABandOfTheScreen_NotADepthTheViewNeverShows()
+    {
+        // The user, 2026-12-01: the first tilt-shift was "barely noticeable" (fixed depth shares the steep view never reached). The
+        // band is worked out from the camera's tilt: the middle row is the middle's distance, higher rows deeper, the top row deepest.
+        Assert.AreEqual(40f, KeeperLook.DepthAtRow(40f, 55f, 40f, 0.5f), 1e-3f, "the middle of the screen is the middle of the view");
+        float from = KeeperLook.DepthAtRow(40f, 55f, 40f, 0.6f);
+        float top = KeeperLook.DepthAtRow(40f, 55f, 40f, 1f);
+        Assert.Greater(from, 40f);
+        Assert.Greater(top, from, "the blur grows toward the top edge");
+        Assert.Less(KeeperLook.DepthAtRow(40f, 74f, 40f, 1f) / 40f, top / 40f, "steeper (the map), the top edge is less deep");
+        Assert.Greater(KeeperLook.DepthAtRow(40f, 15f, 40f, 1f), 1000f, "a row at or over the horizon reads far");
     }
 
     // ----- Keys -----

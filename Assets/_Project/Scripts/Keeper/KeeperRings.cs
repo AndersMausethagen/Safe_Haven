@@ -22,7 +22,7 @@ public sealed class KeeperRings
     public KeeperRings(Transform owner, Color? colour, string name)
     {
         tint = colour;
-        var holder = new GameObject(name);
+        var holder = new GameObject(name) { layer = KeeperLook.LineLayer };
         holder.transform.SetParent(owner, false);
         root = holder.transform;
     }
@@ -147,7 +147,8 @@ public sealed class KeeperRings
     {
         while (lines.Count <= index)
         {
-            var go = new GameObject("Ring");
+            // On the lines' layer: drawn after the tilt-shift's blur, never softened (KeeperLook).
+            var go = new GameObject("Ring") { layer = KeeperLook.LineLayer };
             go.transform.SetParent(root, false);
             LineRenderer line = go.AddComponent<LineRenderer>();
             line.loop = true;

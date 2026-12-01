@@ -2652,6 +2652,31 @@ the Haven gives the next raid. Steps 1-4 of the research, built as recommended (
   stalled at work, in low spirits or inspired (`KeeperHud.PersonMark`). The hurt-buildings alert selects the worst one (its card's Repair).
 - Tests: `KeeperActionsTests` (posts), `RingWorkTests` (boxes, saved), `KeeperViewTests` (RT, LT, 6).
 
+### Tilt-shift and the strategic step (2026-12-01)
+
+The user: "subtle tilt-shift depth of field tied to zoom ... a strategic map step past ~50 m zoom".
+- **`KeeperLook`** (owned by KeeperView, fed the camera's overview weight and the distance each frame).
+- **Tilt-shift.** A global Volume (priority 45) with URP's Gaussian depth of field. The far blur starts at the depth of screen row
+  Tilt From (0.6) and is softest at the top edge. `DepthAtRow` works those depths out from the camera's tilt and lens: fixed depth
+  shares were "barely noticeable" on a steep view. The radius is 1.2, 20% under URP's most, as the user asked.
+- **The lines stay sharp.** KeeperRings draws on layer 30 (`KeeperLook.LineLayer`). While the blur is up, an overlay camera stacked
+  on the main one draws that layer with no post-processing, and the main camera leaves it out. URP applies post per camera, so the
+  overlay's lines come after the blur. The chips are screen UI.
+- **Option.** GameOptions › Keeper's View Depth of Field, on by default.
+- **Measured** in a dev build at 1080p over the user's 161-building Haven: about 1 ms CPU, mostly the overlay camera, and about 0.1 ms
+  GPU. Use the `-sh-benchmark keeper` mode.
+- **The strategic step.** The rig's zoom runs 0-1 over the usual range (18-50 m), then 1-2 up to Strategic Distance (100 m), steeper
+  to Pitch Strategic. Helpers: `KeeperCameraRig.DistanceAt/PitchAt/ZoomFor`, `SetDistanceNow`.
+- **Map detail.** Past Strategic From (55 m, ±2 m so it doesn't flicker) the view's camera draws no shadows (its own camera data),
+  the terrains no grass, and the trees at Strategic Tree LOD. All of it is put back on the way down or on close; the pipeline asset
+  is never touched.
+- **Map chips.** Workplaces, homes and chests show as icons (`KeeperHud.MapIcon`; no walls, gates, paths or decorations).
+  Neighbours of a kind share one icon with "×N", and an icon that would cover another kind's is left out. Every chip over the
+  ground grows by Strategic Chip Scale.
+- **Heights measured.** As shipped: 65 m 8.7 ms, 80 m 8.4 ms, 100 m 8.9 ms, under the 30 m view. Full detail at those heights cost
+  0.2-0.5 ms more, so the cap stays at 100 m.
+- Tests: `KeeperViewTests` (the rig's map range, the tilt band).
+
 ### Tidings (2026-12-01, Docs/HavenTidings_2026-12-01.md)
 
 Small things from the tales and the Haven's own troubles, now and then (the user: "an event system, based on norwegian fairy tales ...

@@ -12,19 +12,44 @@ public sealed class KeeperCameraRig
     public Vector3 Target;
     /// <summary>Degrees about up the view faces.</summary>
     public float Yaw;
-    /// <summary>0 zoomed fully in, 1 fully out.</summary>
+    /// <summary>0 zoomed fully in, 1 fully out of the usual range; past 1, up to 2, the strategic step (the map: KeeperLook).</summary>
     public float Zoom;
 
     public KeeperCameraRig(Vector3 target, float yaw, float zoom)
     {
         Target = target;
         Yaw = yaw;
-        Zoom = Mathf.Clamp01(zoom);
+        Zoom = Mathf.Clamp(zoom, 0f, 2f);
     }
 
-    public float Distance(KeeperViewSettings settings) => Mathf.Lerp(settings.MinDistance, settings.MaxDistance, Zoom);
+    public float Distance(KeeperViewSettings settings) => DistanceAt(settings, Zoom);
 
-    public float Pitch(KeeperViewSettings settings) => Mathf.Lerp(settings.PitchNear, settings.PitchFar, Zoom);
+    public float Pitch(KeeperViewSettings settings) => PitchAt(settings, Zoom);
+
+    /// <summary>The furthest zoom: 2 with a strategic step past the usual range, else 1.</summary>
+    public static float MostZoom(KeeperViewSettings settings) => settings.HasStrategicStep ? 2f : 1f;
+
+    /// <summary>Metres from the camera to the middle of the view at <paramref name="zoom"/>: the usual range from 0 to 1, then on up to
+    /// Strategic Distance from 1 to 2.</summary>
+    public static float DistanceAt(KeeperViewSettings settings, float zoom) => zoom <= 1f
+        ? Mathf.Lerp(settings.MinDistance, settings.MaxDistance, Mathf.Max(0f, zoom))
+        : Mathf.Lerp(settings.MaxDistance, Mathf.Max(settings.MaxDistance, settings.StrategicDistance), Mathf.Min(1f, zoom - 1f));
+
+    /// <summary>Degrees down from level at <paramref name="zoom"/>: steeper as it rises, steepest on the map.</summary>
+    public static float PitchAt(KeeperViewSettings settings, float zoom) => zoom <= 1f
+        ? Mathf.Lerp(settings.PitchNear, settings.PitchFar, Mathf.Max(0f, zoom))
+        : Mathf.Lerp(settings.PitchFar, settings.PitchStrategic, Mathf.Min(1f, zoom - 1f));
+
+    /// <summary>The zoom that puts the camera <paramref name="metres"/> from the middle of the view (benchmarks, probes).</summary>
+    public static float ZoomFor(KeeperViewSettings settings, float metres)
+    {
+        if (metres <= settings.MaxDistance || !settings.HasStrategicStep)
+        {
+            return Mathf.InverseLerp(settings.MinDistance, settings.MaxDistance, metres);
+        }
+
+        return 1f + Mathf.InverseLerp(settings.MaxDistance, settings.StrategicDistance, metres);
+    }
 
     /// <summary>Metres a second a full push pans at this zoom: in step with the distance, so the ground slides past the screen at
     /// the same pace near and far.</summary>
@@ -38,7 +63,10 @@ public sealed class KeeperCameraRig
 
     public void Turn(float degrees) => Yaw = Mathf.Repeat(Yaw + degrees, 360f);
 
-    public void ZoomBy(float amount) => Zoom = Mathf.Clamp01(Zoom + amount);
+    public void ZoomBy(float amount) => Zoom = Mathf.Clamp(Zoom + amount, 0f, MostZoom(KeeperViewSettings.Current));
+
+    /// <summary>The same, within <paramref name="most"/> (tests).</summary>
+    public void ZoomBy(float amount, float most) => Zoom = Mathf.Clamp(Zoom + amount, 0f, most);
 
     /// <summary>Keeps the target within <paramref name="radius"/> of <paramref name="centre"/> across the ground.</summary>
     public void KeepWithin(Vector3 centre, float radius) => Target = ClampToCircle(Target, centre, radius);
