@@ -819,6 +819,156 @@ public sealed class SettlementState : IHavenView
         }
     }
 
+    // ----- Tidings (HavenTidings): what came when, one waiting for its answer, what the night took, what they leave behind -----
+
+    private readonly Dictionary<string, int> tidingDays = new Dictionary<string, int>();
+    private readonly List<ItemAmount> takenByNight = new List<ItemAmount>();
+
+    /// <summary>The day each tiding last came (by id): its cooldown, and whether a once-only one has been.</summary>
+    public IReadOnlyDictionary<string, int> TidingDays => tidingDays;
+
+    /// <summary>The tiding that asks and waits for the keeper's answer (an id), or null.</summary>
+    public string TidingWaiting { get; private set; }
+
+    /// <summary>When the waiting tiding came, in hours since the first dawn (days × 24 + the hour).</summary>
+    public float TidingWaitingSince { get; private set; }
+
+    /// <summary>The day the last drawn tiding came (-1: none yet).</summary>
+    public int LastTidingDay { get; private set; } = -1;
+
+    /// <summary>Rumours a tiding added to the next raid's briefing, still to be told.</summary>
+    public int TidingRumours { get; private set; }
+
+    /// <summary>Everyone's work speed a tiding moves (a share), and the last day it lasts.</summary>
+    public float TidingWork { get; private set; }
+
+    public int TidingWorkUntil { get; private set; } = -1;
+
+    /// <summary>The tiding's work share in force today, or 0.</summary>
+    public float TidingWorkNow => TidingWorkUntil >= DaysPassed ? TidingWork : 0f;
+
+    /// <summary>Goods the night carried off (Taken by the Night), out there for the next raid's rumour to find.</summary>
+    public IReadOnlyList<ItemAmount> TakenByNight => takenByNight;
+
+    /// <summary>A tiding came today (<paramref name="drawn"/>: by the day's draw, not a corruption night's).</summary>
+    public void NoteTiding(string id, int day, bool drawn)
+    {
+        Borrowed();
+        if (string.IsNullOrEmpty(id))
+        {
+            return;
+        }
+
+        tidingDays[id] = day;
+        if (drawn)
+        {
+            LastTidingDay = Math.Max(LastTidingDay, day);
+        }
+
+        Changed?.Invoke();
+    }
+
+    /// <summary>A tiding asks and waits (null: nothing waits).</summary>
+    public void SetTidingWaiting(string id, float since)
+    {
+        Borrowed();
+        TidingWaiting = string.IsNullOrEmpty(id) ? null : id;
+        TidingWaitingSince = since;
+        Changed?.Invoke();
+    }
+
+    public void AddTidingRumours(int count)
+    {
+        Borrowed();
+        TidingRumours = Math.Max(0, TidingRumours + count);
+        Changed?.Invoke();
+    }
+
+    /// <summary>The rumours a tiding added, handed to a raid setting out (and so told once).</summary>
+    public int TakeTidingRumours()
+    {
+        int count = TidingRumours;
+        if (count > 0)
+        {
+            Borrowed();
+            TidingRumours = 0;
+            Changed?.Invoke();
+        }
+
+        return count;
+    }
+
+    public void SetTidingWork(float share, int untilDay)
+    {
+        Borrowed();
+        TidingWork = share;
+        TidingWorkUntil = untilDay;
+        Changed?.Invoke();
+    }
+
+    /// <summary>Goods carried off by the night, added to what is out there already.</summary>
+    public void AddTakenByNight(ItemDefinition item, int amount)
+    {
+        Borrowed();
+        if (item == null || amount <= 0)
+        {
+            return;
+        }
+
+        for (int i = 0; i < takenByNight.Count; i++)
+        {
+            if (takenByNight[i].Item == item)
+            {
+                takenByNight[i] = new ItemAmount(item, takenByNight[i].Amount + amount);
+                Changed?.Invoke();
+                return;
+            }
+        }
+
+        takenByNight.Add(new ItemAmount(item, amount));
+        Changed?.Invoke();
+    }
+
+    /// <summary>What the night took, found again (or given up for good): gone from the list.</summary>
+    public void ClearTakenByNight()
+    {
+        if (takenByNight.Count > 0)
+        {
+            Borrowed();
+            takenByNight.Clear();
+            Changed?.Invoke();
+        }
+    }
+
+    /// <summary>The tidings' state from a save.</summary>
+    public void RestoreTidings(IEnumerable<KeyValuePair<string, int>> days, string waiting, float waitingSince, int lastDay, int rumours, float work,
+        int workUntil, IEnumerable<ItemAmount> taken)
+    {
+        tidingDays.Clear();
+        foreach (KeyValuePair<string, int> pair in days ?? Array.Empty<KeyValuePair<string, int>>())
+        {
+            if (!string.IsNullOrEmpty(pair.Key))
+            {
+                tidingDays[pair.Key] = pair.Value;
+            }
+        }
+
+        TidingWaiting = string.IsNullOrEmpty(waiting) ? null : waiting;
+        TidingWaitingSince = waitingSince;
+        LastTidingDay = lastDay;
+        TidingRumours = Math.Max(0, rumours);
+        TidingWork = work;
+        TidingWorkUntil = workUntil;
+        takenByNight.Clear();
+        foreach (ItemAmount amount in taken ?? Array.Empty<ItemAmount>())
+        {
+            if (amount.Item != null && amount.Amount > 0)
+            {
+                takenByNight.Add(amount);
+            }
+        }
+    }
+
     private readonly Dictionary<string, WorkPriority> scaffoldPriorities = new Dictionary<string, WorkPriority>();
 
     /// <summary>The keeper's priorities for scaffolds, by building save id (WorkRules); Normal ones aren't kept.</summary>
@@ -871,6 +1021,19 @@ public sealed class SettlementState : IHavenView
     {
         Borrowed();
         posts.Add(at);
+        Changed?.Invoke();
+    }
+
+    /// <summary>Takes the post at <paramref name="index"/> away (the Keeper's view's Remove, Clear Area); the guards after it move up one.</summary>
+    public void RemovePost(int index)
+    {
+        if (index < 0 || index >= posts.Count)
+        {
+            return;
+        }
+
+        Borrowed();
+        posts.RemoveAt(index);
         Changed?.Invoke();
     }
 

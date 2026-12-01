@@ -129,7 +129,48 @@ public sealed class KeeperPicker
             return portal;
         }
 
-        return collider.GetComponentInParent<BuildingObject>();
+        // Everything else the view can point at (Docs/KeepersViewUX_2026-11-30.md step 2, "everything is a target"): horses and carts
+        // before the building they stand in, a body to loot, a boundary stone.
+        Horse horse = collider.GetComponentInParent<Horse>();
+        if (horse != null && horse.IsAlive)
+        {
+            return horse;
+        }
+
+        Haulable cart = collider.GetComponentInParent<Haulable>();
+        if (cart != null)
+        {
+            return cart;
+        }
+
+        BuildingObject building = collider.GetComponentInParent<BuildingObject>();
+        if (building != null)
+        {
+            return building;
+        }
+
+        if (collider.GetComponentInParent<ILootSource>() is Component loot && !((ILootSource)loot).IsGone)
+        {
+            return loot;
+        }
+
+        BoundaryStone stone = collider.GetComponentInParent<BoundaryStone>();
+        if (stone != null)
+        {
+            return stone;
+        }
+
+        // A node the woodcutters and masons can't take (a wild plant, brambles, ore beyond their pick): its own target. Trees and rocks
+        // they can take are found from the ground point instead (KeeperView.TargetAt), so they get the marking commands.
+        ResourceNode node = collider.GetComponentInParent<ResourceNode>();
+        return node != null && !node.IsDepleted && IsPlantOrOther(node) ? node : null;
+    }
+
+    /// <summary>True for a resource node nobody at home works by a ring or mark: not a tree an axe fells, nor a rock the masons break.</summary>
+    public static bool IsPlantOrOther(ResourceNode node)
+    {
+        GatheringNodeDefinition kind = node != null ? node.Definition : null;
+        return kind != null && kind.GatherTool != ToolType.Axe && !RingWork.Quarries(node, WorkerSettings.Current);
     }
 
     private Component Nearest(Vector3 spot, float radius)

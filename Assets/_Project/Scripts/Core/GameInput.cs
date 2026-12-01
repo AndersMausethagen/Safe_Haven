@@ -123,6 +123,12 @@ public static class GameInput
     public static InputAction KeeperOverlay => Find("Keeper/Overlay");
     /// <summary>Shows or hides the keeper's log (L).</summary>
     public static InputAction KeeperLog => Find("Keeper/Log");
+    /// <summary>Starts or stops clearing an area: a drag takes away the rings, marks and posts in the box, a click the one under it (6).</summary>
+    public static InputAction KeeperClearArea => Find("Keeper/ClearArea");
+    /// <summary>A controller's context: tapped, the default command on what the reticle holds; held, a radial of its commands (RT).</summary>
+    public static InputAction KeeperContext => Find("Keeper/Context");
+    /// <summary>A controller's box: held at the reticle while a Work tool is on, the view panned to stretch it, let go to lay it (LT).</summary>
+    public static InputAction KeeperBox => Find("Keeper/Box");
 
     // System
     public static InputAction Pause => Find("System/Pause");

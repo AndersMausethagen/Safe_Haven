@@ -162,6 +162,17 @@ public sealed class SettlementSaveData
     public List<string> scaffoldPriorities = new List<string>();
     /// <summary>The customs settled (HavenCustomDefinition ids, in order). Missing in older saves: none.</summary>
     public List<string> customs = new List<string>();
+    /// <summary>Tidings (HavenTidings): the day each last came ("id|day"), the one waiting for an answer and since when (hours since the
+    /// first dawn), the last drawn day, rumours for the next raid, a work share and its last day, and what the night took. Missing in
+    /// older saves: none.</summary>
+    public List<string> tidingDays = new List<string>();
+    public string tidingWaiting;
+    public float tidingWaitingSince;
+    public int lastTidingDay = -1;
+    public int tidingRumours;
+    public float tidingWork;
+    public int tidingWorkUntil = -1;
+    public List<AmountSaveData> takenByNight = new List<AmountSaveData>();
     /// <summary>Guard posts set in the Keeper's view (GuardPosts). Missing in older saves: none.</summary>
     public List<PostSaveData> posts = new List<PostSaveData>();
     /// <summary>The wishes already met are marked (HomeWishes). Missing in older saves: not yet, so they are marked quietly.</summary>
@@ -710,6 +721,11 @@ public sealed class RingSaveData
     public int kind;
     /// <summary>The keeper's priority for it (a WorkPriority). Missing in older saves: normal.</summary>
     public int priority;
+    /// <summary>A box drawn by dragging (RingOrder.Box): half its width and depth and its turn in degrees. 0 for a round ring and in
+    /// older saves.</summary>
+    public float halfWidth;
+    public float halfDepth;
+    public float yaw;
 }
 
 /// <summary>One altar choice for an ability: where ("skill id#rank") and which option.</summary>

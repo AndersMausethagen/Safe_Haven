@@ -2626,6 +2626,53 @@ the Haven gives the next raid. Steps 1-4 of the research, built as recommended (
 - **Light, not RimWorld (the user, 2026-11-30).** Everything here is optional: untouched, the Haven works as before. Keep later steps
   light (picks per rank or homecoming, readouts), never per-person grids.
 
+### The last must-haves of the UX study (2026-12-01, Docs/KeepersViewUX_2026-11-30.md steps 2, 5, 6, 8)
+
+- **Everything a target.** `KeeperPicker.Owner` also finds horses, carts (`Haulable`), bodies and caches to loot (`ILootSource`), boundary
+  stones and resource nodes the woodcutters and masons don't work (`IsPlantOrOther`: wild plants, brambles, ore past their pick; trees and
+  rocks they take stay ground targets). Guard posts are targets of their own (`KeeperTarget.OfPost`, found first at a ground point), removed
+  one at a time (`SettlementState.RemovePost`). Facts: `KeeperHud.HorseFact`, `CartFact`, the node's tool, the stone's `LandWords`, what a
+  body holds; the notice board's card lists its asks (`BoardFact`). Commands: Follow (horses, carts: `KeeperView.FollowThing`), Lands on a
+  stone (`HavenWindow.OpenAtLands`), Remove on a post.
+- **Picks as portraits.** A `KeeperAction` with `Choices` is a pick: the selection card shows a row of `KitPictureCard`s over it (loved work
+  rimmed bright, what they do now on hover); the pad's radial turns to a page of them. Assign…/Swap… on a workplace
+  (`KeeperActions.WorkerChoices`: love, then level, then idle; Free the place), Job… on a person (`JobChoices`), Who… on a tree, rock,
+  scaffold or repair (`SendChoices`: the trade first, then the free). Pause/Resume on a person (the `resident.pause` decision). The card
+  takes a second row past eight buttons.
+- **Boxes.** Fell and Quarry take a drag: a box-shaped ring square to the view (`RingOrder.Box`, `HalfWidth`/`HalfDepth`/`Yaw`, `Contains`
+  the box, `Radius` the circle round it for the lookups, `Overlaps` by the separating axis test; saved as `RingSaveData.halfWidth/
+  halfDepth/yaw`), drawn on the ground as it is dragged with a live count; Shift-drag clears rings in a box. RingWork's lookups keep only
+  what `Contains` holds, so round rings work as before. Clear Area (6, `Keeper/ClearArea`): a drag takes away the rings, marks and posts in
+  the box, a click the one under it. Mark's filter (trees and rocks, only trees, only rocks: `KeeperView.MarkFilter`) on three buttons over
+  the bar's right end, or the pad's radial in Mark.
+- **The pad.** RT (`Keeper/Context`): a tap gives the default command on what the reticle holds (in Mark, marks); held, a radial of its
+  commands (`CommandWheel.OpenEntries`, chosen as RT is let go; picks open a page). LT (`Keeper/Box`): held in Mark, a ring tool or Clear
+  Area, the view panned to stretch a box on the ground. On a pad the pointer's ray is the screen's middle (`KeeperView.TryPointer`).
+- **Small comforts.** The wheel zooms in toward the ground under the pointer. The People overlay (V) puts a chip over anyone idle or
+  stalled at work, in low spirits or inspired (`KeeperHud.PersonMark`). The hurt-buildings alert selects the worst one (its card's Repair).
+- Tests: `KeeperActionsTests` (posts), `RingWorkTests` (boxes, saved), `KeeperViewTests` (RT, LT, 6).
+
+### Tidings (2026-12-01, Docs/HavenTidings_2026-12-01.md)
+
+Small things from the tales and the Haven's own troubles, now and then (the user: "an event system, based on norwegian fairy tales ...
+kinda like Rimworld ... small negative or positive effects").
+- **Data.** `HavenTidingDefinition` (told line, icon, tone, trigger, hours, earliest day, cooldown or once, needs a building, goods, a crop
+  or people; effects; answers with a cost), listed in `Resources/HavenTidingSettings` (Day Chance, Gap Days, day and night hours, Answer
+  Hours, Night Takes). 26 in `Data/Settlement/Tidings`.
+- **Drawn.** `HavenTidings.DayBrings` from the day alone (a load changes nothing), never the day after one; `HavenTidingsDirector` (on the
+  portal) brings it at its hour in one's own Haven, not in a breach's fight or a cinematic, once the Keeper's view's quest has started.
+  Corruption nights bring their own (`Trigger`: let through, Taken by the Night; beaten, What the Band Dropped).
+- **Effects** (`HavenTidings.Apply`, all small): goods in or out of the chests, the night's taking (Night Takes only, a share, at most Most
+  Each, kept in `SettlementState.TakenByNight`), spirits for all or one (a feeling `tiding:id` or `tiding:id#answer`, read by
+  `ResidentSpirits` in both ReasonsOf and StepsOf), everyone's work speed (`TidingWorkNow`, read by `HomeLife.WorkBonus`), blight, a
+  building knocked about, a rumour for the next raid (`TakeTidingRumours` at launch), fields watered or dried.
+- **Asking.** One that asks waits (`TidingWaiting`): an alert opens `KeeperTidingCard`, answered through the `haven.tiding` decision;
+  unanswered past Answer Hours its first, free answer is given by itself.
+- **The raid side.** The rumour `TakenByNight` (`RaidRumourDefinition.takenByNight`) stands `WhatTheNightTook` at the gathering place;
+  `ReturnTakenOutcome` shows the goods in the loot window and clears them.
+- Saved: `SettlementSaveData.tidingDays/tidingWaiting/tidingWaitingSince/lastTidingDay/tidingRumours/tidingWork/tidingWorkUntil/takenByNight`.
+  Tests: `HavenTidingsTests`.
+
 ### Fields (phase 5, 2026-11-22)
 
 Palworld's plots (sow, water, grow, harvest, haul) on the Farm Plot's queue, so the fields keep growing during raids:

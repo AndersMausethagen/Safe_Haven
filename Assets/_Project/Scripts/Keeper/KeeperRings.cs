@@ -29,18 +29,30 @@ public sealed class KeeperRings
 
     /// <summary>Draws <paramref name="rings"/> and, when <paramref name="ghostRadius"/> is above 0, the one being drawn at <paramref name="ghost"/>
     /// (of <paramref name="ghostKind"/>): felling rings gold, quarry rings the pale of stone.</summary>
-    public void Show(IReadOnlyList<RingOrder> rings, Vector3 ghost, float ghostRadius, RingKind ghostKind = RingKind.Fell)
+    public void Show(IReadOnlyList<RingOrder> rings, Vector3 ghost, float ghostRadius, RingKind ghostKind = RingKind.Fell, RingOrder ghostBox = null)
     {
         int used = 0;
         for (int i = 0; rings != null && i < rings.Count; i++)
         {
             // The keeper's priority (WorkRules) in the line: High bright, Low faded.
             Color colour = rings[i].Priority >= WorkPriority.High ? UIStyle.Current.AccentBright : ColourOf(rings[i].Kind);
-            Draw(Line(used++), rings[i].Centre, rings[i].Radius,
-                rings[i].Priority == WorkPriority.Low ? new Color(colour.r, colour.g, colour.b, colour.a * 0.4f) : colour);
+            colour = rings[i].Priority == WorkPriority.Low ? new Color(colour.r, colour.g, colour.b, colour.a * 0.4f) : colour;
+            if (rings[i].IsBox)
+            {
+                DrawBox(Line(used++), rings[i].Corners(), colour);
+            }
+            else
+            {
+                Draw(Line(used++), rings[i].Centre, rings[i].Radius, colour);
+            }
         }
 
-        if (ghostRadius > 0f)
+        if (ghostBox != null)
+        {
+            Color colour = ColourOf(ghostBox.Kind);
+            DrawBox(Line(used++), ghostBox.Corners(), new Color(colour.r, colour.g, colour.b, 0.6f));
+        }
+        else if (ghostRadius > 0f)
         {
             Color colour = ColourOf(ghostKind);
             Draw(Line(used++), ghost, ghostRadius, new Color(colour.r, colour.g, colour.b, 0.6f));
@@ -186,6 +198,26 @@ public sealed class KeeperRings
         for (int i = used; i < lines.Count; i++)
         {
             lines[i].enabled = false;
+        }
+    }
+
+    // A box's edge, each side cut into steps so the line follows the ground.
+    private static void DrawBox(LineRenderer line, Vector3[] corners, Color colour)
+    {
+        const int perSide = Points / 4;
+        line.loop = true;
+        line.positionCount = perSide * 4;
+        line.startColor = line.endColor = colour;
+        for (int side = 0; side < 4 && corners.Length == 4; side++)
+        {
+            Vector3 from = corners[side];
+            Vector3 to = corners[(side + 1) % 4];
+            for (int s = 0; s < perSide; s++)
+            {
+                Vector3 point = KeeperView.Ground(Vector3.Lerp(from, to, s / (float)perSide));
+                point.y += Lift;
+                line.SetPosition(side * perSide + s, point);
+            }
         }
     }
 

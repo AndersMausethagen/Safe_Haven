@@ -131,6 +131,7 @@ public sealed class KeeperViewTests : InputTestFixture
         (Key key, InputAction action)[] cases =
         {
             (Key.Backquote, GameInput.KeeperView), (Key.Space, GameInput.KeeperFindMe), (Key.F, GameInput.KeeperFollow),
+            (Key.Digit6, GameInput.KeeperClearArea),
         };
 
         foreach ((Key key, InputAction action) in cases)
@@ -178,8 +179,16 @@ public sealed class KeeperViewTests : InputTestFixture
             Release(button);
         }
 
-        // The keyboard and mouse don't reach them: their HUD is clicked.
-        foreach (InputAction action in new[] { GameInput.KeeperCommand, GameInput.KeeperPerson, GameInput.KeeperAlert })
+        // RT is the context (a tap its default, held its radial), LT the box (Docs/KeepersViewUX_2026-11-30.md step 8).
+        Press(pad.rightTrigger);
+        Assert.IsTrue(GameInput.KeeperContext.WasPressedThisFrame(), "RT gives the context");
+        Release(pad.rightTrigger);
+        Press(pad.leftTrigger);
+        Assert.IsTrue(GameInput.KeeperBox.IsPressed(), "LT holds a box");
+        Release(pad.leftTrigger);
+
+        // The keyboard and mouse don't reach them: their HUD is clicked (and the mouse's right-click is the context).
+        foreach (InputAction action in new[] { GameInput.KeeperCommand, GameInput.KeeperPerson, GameInput.KeeperAlert, GameInput.KeeperContext, GameInput.KeeperBox })
         {
             foreach (InputBinding binding in action.bindings)
             {

@@ -95,7 +95,7 @@ public sealed class KeeperReadiness
             HavenReadiness.RestedName, $"{ItemTooltipView.DescribeBonuses(haven.RestedBonuses)} for the whole raid at {haven.RestedFullComfort} comfort, less " +
             "below it. Each kind of comfortable building counts once; beds, the best home and yards add to it.");
 
-        int rumours = HavenReadiness.ExtraRumours + GameSession.Here.JobBonus(job => job.ExtraRumours);
+        int rumours = HavenReadiness.ExtraRumours + GameSession.Here.JobBonus(job => job.ExtraRumours) + (HavenVisit.IsVisiting ? 0 : GameSession.Home.TidingRumours);
         int foretold = HavenReadiness.ForetoldEvents;
         Set(used++, "Eye", "Word from the woods", rumours > 0 || foretold > 0
                 ? $"+{rumours} rumour{(rumours == 1 ? "" : "s")}{(foretold > 0 ? $" · {foretold} event{(foretold == 1 ? "" : "s")} foretold" : "")}" : "You go in blind",

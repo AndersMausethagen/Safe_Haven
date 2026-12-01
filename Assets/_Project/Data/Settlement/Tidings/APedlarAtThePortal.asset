@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fc8a7da30b86b464198fc8ce3b80e846, type: 3}
+  m_Name: APedlarAtThePortal
+  m_EditorClassIdentifier: SafeHaven::HavenTidingDefinition
+  id: tiding.pedlar
+  displayName: A Pedlar at the Portal
+  icon: Coin
+  tone: 2
+  told: A pedlar with a pack of oddments stopped at the portal stone. He'd trade honey and herbs for good hides, he says, and he's come a long way.
+  trigger: 0
+  weight: 1
+  hours: 1
+  earliestDay: 3
+  cooldownDays: 10
+  once: 0
+  needsBuilding: {fileID: 0}
+  needsItem: {fileID: 0}
+  needsCrops: 0
+  needsPeople: 0
+  afterQuest: {fileID: 0}
+  effects: []
+  choices:
+  - label: Send him on
+    detail: Nothing to trade today
+    cost: []
+    effects: []
+    result: He shouldered his pack and went whistling down the road.
+  - label: Trade two hides
+    detail: Honey and healing herbs for them
+    cost:
+    - item: {fileID: 11400000, guid: 5022422f3d793b34dab4ad85e9581321, type: 2}
+      amount: 2
+    effects:
+    - kind: 0
+      item: {fileID: 11400000, guid: 1dd65120c9bb0304c8a45a8012af934c, type: 2}
+      amount: 3
+      share: 0
+      steps: 0
+      days: 1
+      mostEach: 20
+    - kind: 0
+      item: {fileID: 11400000, guid: 7e57bf86766de2341bd9c47b5830cf76, type: 2}
+      amount: 3
+      share: 0
+      steps: 0
+      days: 1
+      mostEach: 20
+    result: 'Honey and herbs for two hides: a fair trade, and he had news of the road besides.'

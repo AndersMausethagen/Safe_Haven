@@ -283,6 +283,20 @@ public sealed class KeeperAlerts
         AddPeopleAtWork();
         AddKitWorn();
 
+        // A tiding that asks (HavenTidings): clicked, its answers open; left, its quiet answer comes by itself.
+        HavenTidingDefinition asking = HavenVisit.IsVisiting ? null : HavenTidingSettings.Current.Find(GameSession.Home.TidingWaiting);
+        if (asking != null)
+        {
+            Add(asking.Icon, asking.DisplayName, asking.Tone == HavenTidingTone.Bad ? Tone.Warning : Tone.Plain, portal, asking.DisplayName,
+                $"{HavenTidings.Words(asking.Told, null)} Click to answer.", () =>
+                {
+                    if (KeeperView.Current != null && !KeeperView.Current.TidingShown)
+                    {
+                        KeeperView.Current.ToggleTiding();
+                    }
+                });
+        }
+
         // A custom owed at this rank (HavenCustoms): clicked, the choice opens. Never pressing: it waits as long as the keeper likes.
         if (!HavenVisit.IsVisiting && HavenCustoms.Owed(GameSession.Here, HavenSettings.Current) > 0)
         {
@@ -417,8 +431,10 @@ public sealed class KeeperAlerts
 
         string words = broken == 1 && hurt == 0 ? $"{KeeperHud.NameOf(first)} broken" : broken > 0 ? $"{broken} broken, {hurt} hurt" : hurt == 1
             ? $"{KeeperHud.NameOf(first)} hurt" : $"{hurt} buildings hurt";
+        BuildingObject worst = first;
         Add("Hammer", words, broken > 0 ? Tone.Danger : Tone.Warning, first.transform.position, "Buildings to mend",
-            "A broken building does nothing until it is mended. Mend them all at the portal, or one at a time at each (the Carpenter makes it cheaper).");
+            "A broken building does nothing until it is mended. Click: its card, with Repair. Repair all is on the portal's card and the bar " +
+            "(the Carpenter makes it cheaper).", () => KeeperView.Current?.Select(KeeperTarget.OfThing(worst)));
     }
 
     // Who stands still at their work (KeeperReadouts): stalled benches first (short of an input, output full), then the idle.

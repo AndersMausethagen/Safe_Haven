@@ -457,7 +457,8 @@ public static class SaveMapper
         foreach (RingOrder ring in settlement.Rings)
         {
             into.rings.Add(new RingSaveData { x = ring.Centre.x, y = ring.Centre.y, z = ring.Centre.z, radius = ring.Radius,
-                pendingFells = ring.PendingFells, standingSeen = ring.StandingSeen, kind = (int)ring.Kind, priority = (int)ring.Priority });
+                pendingFells = ring.PendingFells, standingSeen = ring.StandingSeen, kind = (int)ring.Kind, priority = (int)ring.Priority,
+                halfWidth = ring.HalfWidth, halfDepth = ring.HalfDepth, yaw = ring.Yaw });
         }
 
         foreach (KeyValuePair<string, WorkPriority> scaffold in settlement.ScaffoldPriorities)
@@ -466,6 +467,21 @@ public static class SaveMapper
         }
 
         into.customs.AddRange(settlement.Customs);
+        foreach (KeyValuePair<string, int> tiding in settlement.TidingDays)
+        {
+            into.tidingDays.Add(tiding.Key + "|" + tiding.Value.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+
+        into.tidingWaiting = settlement.TidingWaiting;
+        into.tidingWaitingSince = settlement.TidingWaitingSince;
+        into.lastTidingDay = settlement.LastTidingDay;
+        into.tidingRumours = settlement.TidingRumours;
+        into.tidingWork = settlement.TidingWork;
+        into.tidingWorkUntil = settlement.TidingWorkUntil;
+        foreach (ItemAmount taken in settlement.TakenByNight)
+        {
+            into.takenByNight.Add(new AmountSaveData { id = taken.Item.Id, amount = taken.Amount });
+        }
 
         foreach (StationQueue queue in settlement.Workshops.Queues)
         {
@@ -731,8 +747,16 @@ public static class SaveMapper
         {
             if (ring != null)
             {
-                settlement.AddRing(new RingOrder(new UnityEngine.Vector3(ring.x, ring.y, ring.z), ring.radius, ring.kind == (int)RingKind.Quarry ? RingKind.Quarry : RingKind.Fell)
-                    { PendingFells = ring.pendingFells, StandingSeen = ring.standingSeen, Priority = WorkRules.Read(ring.priority) });
+                var centre = new UnityEngine.Vector3(ring.x, ring.y, ring.z);
+                RingKind kind = ring.kind == (int)RingKind.Quarry ? RingKind.Quarry : RingKind.Fell;
+                // A box drawn by dragging keeps its sides and turn; older saves (and round rings) have none.
+                RingOrder restored = ring.halfWidth > 0f && ring.halfDepth > 0f
+                    ? RingOrder.Box(centre, ring.halfWidth, ring.halfDepth, ring.yaw, kind)
+                    : new RingOrder(centre, ring.radius, kind);
+                restored.PendingFells = ring.pendingFells;
+                restored.StandingSeen = ring.standingSeen;
+                restored.Priority = WorkRules.Read(ring.priority);
+                settlement.AddRing(restored);
             }
         }
 
@@ -749,6 +773,28 @@ public static class SaveMapper
         {
             settlement.AddCustom(custom);
         }
+
+        var tidingDays = new List<KeyValuePair<string, int>>();
+        foreach (string entry in saved.tidingDays ?? new List<string>())
+        {
+            int bar = entry != null ? entry.LastIndexOf('|') : -1;
+            if (bar > 0 && int.TryParse(entry.Substring(bar + 1), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int day))
+            {
+                tidingDays.Add(new KeyValuePair<string, int>(entry.Substring(0, bar), day));
+            }
+        }
+
+        var takenByNight = new List<ItemAmount>();
+        foreach (AmountSaveData amount in saved.takenByNight ?? new List<AmountSaveData>())
+        {
+            if (amount != null && content.FindItem(amount.id) is ItemDefinition item && amount.amount > 0)
+            {
+                takenByNight.Add(new ItemAmount(item, amount.amount));
+            }
+        }
+
+        settlement.RestoreTidings(tidingDays, saved.tidingWaiting, saved.tidingWaitingSince, saved.lastTidingDay, saved.tidingRumours, saved.tidingWork,
+            saved.tidingWorkUntil, takenByNight);
 
         ReadStations(saved.stations, settlement.Workshops, content, missing);
         return settlement;

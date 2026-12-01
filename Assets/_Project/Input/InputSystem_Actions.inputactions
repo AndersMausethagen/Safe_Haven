@@ -1730,6 +1730,36 @@
                     "interactions": "",
                     "initialStateCheck": false,
                     "priority": 0
+                },
+                {
+                    "name": "ClearArea",
+                    "type": "Button",
+                    "id": "ff4af40d-3308-4a53-9914-2842cc5f2168",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
+                },
+                {
+                    "name": "Context",
+                    "type": "Button",
+                    "id": "267a2031-785d-4ca1-845c-9cee1b720fe7",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
+                },
+                {
+                    "name": "Box",
+                    "type": "Button",
+                    "id": "e3bf798d-fd86-4a1b-b1ef-1090c1b78131",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
                 }
             ],
             "bindings": [
@@ -2214,6 +2244,39 @@
                     "processors": "",
                     "groups": "Keyboard&Mouse",
                     "action": "Log",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "9e7b03ef-dd3f-45f8-a6cd-0f1ee887e553",
+                    "path": "<Keyboard>/6",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "ClearArea",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "aaa87706-2fdb-4ba9-bbc8-8bbb9fe5c738",
+                    "path": "<Gamepad>/rightTrigger",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Gamepad",
+                    "action": "Context",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "3d18645b-7a09-465e-92a1-b6d4bb433bb0",
+                    "path": "<Gamepad>/leftTrigger",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Gamepad",
+                    "action": "Box",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }

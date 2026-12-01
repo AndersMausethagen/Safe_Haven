@@ -61,6 +61,27 @@ public sealed class KeeperActionsTests
     }
 
     [Test]
+    public void AGuardPost_IsATarget_RemovedByDefault()
+    {
+        KeeperView view = View();
+        GameSession.Home.AddPost(new Vector3(1f, 0f, 1f));
+        GameSession.Home.AddPost(new Vector3(9f, 0f, 9f));
+        KeeperTarget post = KeeperTarget.OfPost(1, GameSession.Home.Posts[1]);
+        Assert.IsTrue(post.IsPost);
+        Assert.IsFalse(post.IsRing || post.IsNode || post.IsThing, "a post is only a post");
+        Assert.AreEqual(1, post.PostIndex);
+        Assert.AreEqual("Guard post 2", post.Name);
+        Assert.IsFalse(post.Same(KeeperTarget.OfPost(0, GameSession.Home.Posts[0])), "posts compare by which they are");
+        Assert.IsFalse(KeeperTarget.None.IsPost, "the empty target is no post (the index is kept one up)");
+
+        KeeperAction remove = KeeperActions.Default(post, view);
+        Assert.AreEqual("Remove", remove.Word);
+        remove.Run();
+        Assert.AreEqual(1, GameSession.Home.Posts.Count, "one post went");
+        Assert.AreEqual(new Vector3(1f, 0f, 1f), GameSession.Home.Posts[0], "the other stayed");
+    }
+
+    [Test]
     public void NothingSelected_HasNoCommands_AndTargetsCompareByWhatTheyAre()
     {
         KeeperView view = View();

@@ -486,6 +486,29 @@ public sealed class WeakenBreachOutcome : RaidEventOutcome
     public override void Apply(RaidEventContext context) => HavenHelp.WeakenBreach(share, most);
 }
 
+/// <summary>
+/// What the night carried off from the Haven (HavenTidings' Taken by the Night), found again: shown in the loot window to take home, and
+/// gone from the list of what is out there. Taken in one's own game: a friend along finds their own Haven's goods, if any.
+/// </summary>
+[Serializable]
+public sealed class ReturnTakenOutcome : RaidEventOutcome
+{
+    public override string DisplayName => "Return What the Night Took";
+
+    public override void Apply(RaidEventContext context)
+    {
+        SettlementState home = GameSession.Home;
+        if (context.Player == null || home == null || home.TakenByNight.Count == 0)
+        {
+            return;
+        }
+
+        var items = new List<ItemAmount>(home.TakenByNight);
+        home.ClearTakenByNight();
+        LootPile.Show("What the night took", context.Player, items, new List<ResourceAmount>());
+    }
+}
+
 /// <summary>Burns the rot's heart behind the forest's push on one of the Haven's lands: the push loses a share (Territory).</summary>
 [System.Serializable]
 public sealed class WeakenIncursionOutcome : RaidEventOutcome

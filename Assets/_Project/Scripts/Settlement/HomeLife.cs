@@ -155,7 +155,9 @@ public static class HomeLife
         float bruised = record != null && record.Bruised ? -ForaySettings.Current.BruisedWork : 0f;
         // The Haven's customs (HavenCustoms: Hard Hands faster, Quiet Evenings slower), for everyone.
         float custom = record != null ? HavenCustoms.WorkSpeed(HavenCustoms.HavenOf(record)) : 0f;
-        return HomeBonus(record) + ResidentMeals.WorkBonus(record) + bruised + PeopleWork.Bonus(record, skill) + custom;
+        // A tiding's (HavenTidings: the gardvord pleased, the wild ride overhead), for everyone at home, for its days.
+        float tiding = record != null ? HavenCustoms.HavenOf(record).TidingWorkNow : 0f;
+        return HomeBonus(record) + ResidentMeals.WorkBonus(record) + bruised + PeopleWork.Bonus(record, skill) + custom + tiding;
     }
 
     /// <summary>What their home alone adds to their work: its level, and being content in it (the window's "faster for it").</summary>

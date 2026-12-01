@@ -11,6 +11,22 @@ public sealed class KeeperAction
     public string Why;
     public bool IsDefault;
     public System.Action Run;
+    /// <summary>When set, the command is a pick of one of these (a row of portraits over the card, a page of the pad's radial: Docs/
+    /// KeepersViewUX_2026-11-30.md step 6) rather than a deed of its own; Run is then unused.</summary>
+    public List<KeeperChoice> Choices;
+}
+
+/// <summary>One of a command's picks: who to give the work to, which work to give, whom to send. A portrait (else an icon), a name, a
+/// short line, a heart for work they love, why not (null when it can be picked), and what picking it does.</summary>
+public sealed class KeeperChoice
+{
+    public Sprite Portrait;
+    public string Icon;
+    public string Name;
+    public string Line;
+    public bool Loved;
+    public string Why;
+    public System.Action Run;
 }
 
 /// <summary>
@@ -55,6 +71,17 @@ public static class KeeperActions
                 Add(actions, "Lead", "Send", $"Send {person.Resident.DisplayName} to take this {what} now", visiting ?? view.WhyNoOrder(), () => view.SendPickedTo(target));
             }
 
+            AddChoices(actions, "Lead", "Who…", $"Pick who takes this {what} now: those of the trade first, then whoever is free", visiting,
+                SendChoices(target, view));
+            return actions;
+        }
+
+        if (target.IsPost)
+        {
+            int index = target.PostIndex;
+            string guard = GuardPosts.GuardFor(GameSession.Here, index);
+            Add(actions, "Cross", "Remove", guard != null ? $"Take this post away: {guard} stands elsewhere when called out" : "Take this post away",
+                visiting, () => view.RemovePost(index));
             return actions;
         }
 
@@ -79,6 +106,34 @@ public static class KeeperActions
             Add(actions, "Lead", "Order", "Then click what they should do: a tree or rock, a scaffold, a workplace (or right-click it)",
                 visiting ?? view.WhyNoOrder(), view.BeginOrder);
             Add(actions, "Book", "Page", "Their page: work, home, kit, friends", null, () => view.OpenTarget(target));
+            // Their work from here, as from their page (HavenPeople's Work as and Pause their work).
+            AddChoices(actions, "Hammer", "Job…", "Give them other work: the trades open to them, the ones they love marked", visiting, JobChoices(resident));
+            ResidentRecord record = resident.Resident != null ? GameSession.Here.Find(resident.Resident) : null;
+            if (record != null && record.Job != null)
+            {
+                Add(actions, record.PausedByPlayer ? "Return" : "Hourglass", record.PausedByPlayer ? "Resume" : "Pause",
+                    record.PausedByPlayer ? "Back to their work" : "Let them rest from their work until you say so", visiting,
+                    () => HavenDecisions.Do("resident.pause", record.Resident.Id));
+            }
+
+            return actions;
+        }
+
+        if (thing is Horse horse)
+        {
+            Add(actions, "Eye", "Follow", "The view follows it", null, () => view.FollowThing(horse.transform));
+            return actions;
+        }
+
+        if (thing is Haulable cart)
+        {
+            Add(actions, "Eye", "Follow", "The view follows it", null, () => view.FollowThing(cart.transform));
+            return actions;
+        }
+
+        if (thing is BoundaryStone)
+        {
+            Add(actions, "Flag", "Lands", "The Haven's lands: what each holds, gives and asks, and the parties sent there", null, view.OpenLands);
             return actions;
         }
 
@@ -146,6 +201,15 @@ public static class KeeperActions
                             visiting, () => view.AssignWorker(building, best.Resident, job));
                     }
                 }
+
+                // Who works here, picked from their portraits (Against the Storm's worker slot): those who love the work first, then
+                // the most skilled, then whoever is idle; with someone here, a way to free the place too.
+                List<KeeperChoice> workers = WorkerChoices(building, worker, view);
+                if (workers.Count > 0)
+                {
+                    AddChoices(actions, "Lead", worker != null ? "Swap…" : "Assign…",
+                        worker != null ? "Give the work here to someone else, or free the place" : "Pick who works here", visiting, workers);
+                }
             }
 
             // Errands: someone walks to water a dry field now, or to carry a bench's finished work to the chests (ResidentLife).
@@ -189,6 +253,12 @@ public static class KeeperActions
                     () => view.SendPickedTo(target));
             }
 
+            if (construction != null && (construction.IsBuilding || construction.IsRepairing) && construction.Paid)
+            {
+                AddChoices(actions, "Lead", "Who…", construction.IsRepairing ? "Pick who mends it now" : "Pick who raises it now", visiting,
+                    SendChoices(target, view));
+            }
+
             if (!site)
             {
                 Add(actions, "Hammer", "Another", $"Build another {building.Definition.DisplayName}", change, () => view.BuildAnother(building));
@@ -214,6 +284,194 @@ public static class KeeperActions
         }
 
         return null;
+    }
+
+    // A pick of one of several (a row of portraits, a radial's page); left out when there is nothing to pick.
+    private static void AddChoices(List<KeeperAction> actions, string icon, string word, string title, string why, List<KeeperChoice> choices)
+    {
+        if (choices == null || choices.Count == 0)
+        {
+            return;
+        }
+
+        Add(actions, icon, word, title, why, null);
+        actions[actions.Count - 1].Choices = choices;
+    }
+
+    /// <summary>Who could work at <paramref name="building"/>, best first (loves the work, then their level in it, then idle now), and
+    /// with someone working there (<paramref name="worker"/>), "Free the place" last.</summary>
+    public static List<KeeperChoice> WorkerChoices(BuildingObject building, ResidentNpc worker, KeeperView view)
+    {
+        var choices = new List<KeeperChoice>();
+        List<(ResidentRecord record, JobDefinition job)> could = KeeperView.WorkersFor(building);
+        could.Sort((a, b) =>
+        {
+            int byLove = Love(b.record, b.job).CompareTo(Love(a.record, a.job));
+            if (byLove != 0)
+            {
+                return byLove;
+            }
+
+            int byLevel = Level(b.record, b.job).CompareTo(Level(a.record, a.job));
+            return byLevel != 0 ? byLevel : Idle(b.record).CompareTo(Idle(a.record));
+        });
+
+        foreach ((ResidentRecord record, JobDefinition job) in could)
+        {
+            ResidentDefinition who = record.Resident;
+            JobDefinition offered = job;
+            choices.Add(new KeeperChoice
+            {
+                Portrait = who.Portrait,
+                Name = who.DisplayName,
+                Line = $"{offered.DisplayName}, level {Level(record, offered)} · now {Now(record)}",
+                Loved = Love(record, offered) > 0,
+                Run = () => view.AssignWorker(building, who, offered),
+            });
+        }
+
+        if (worker != null && worker.Resident != null)
+        {
+            ResidentDefinition who = worker.Resident;
+            choices.Add(new KeeperChoice
+            {
+                Icon = "Cross",
+                Name = "Free the place",
+                Line = $"{who.DisplayName} leaves this work and helps where needed",
+                Run = () => view.FreeWorker(building, who),
+            });
+        }
+
+        return choices;
+    }
+
+    /// <summary>The work open to <paramref name="resident"/> (the trades the Haven knows, with room), those they love and are best at
+    /// first; their own work left out.</summary>
+    public static List<KeeperChoice> JobChoices(ResidentNpc resident)
+    {
+        var choices = new List<KeeperChoice>();
+        ResidentRecord record = resident != null && resident.Resident != null ? GameSession.Here.Find(resident.Resident) : null;
+        if (record == null)
+        {
+            return choices;
+        }
+
+        var jobs = new List<JobDefinition>();
+        foreach (JobDefinition job in GameSession.Here.JobsOpenTo(resident.Resident))
+        {
+            if (job != null && job != record.Job)
+            {
+                jobs.Add(job);
+            }
+        }
+
+        jobs.Sort((a, b) =>
+        {
+            int byLove = Love(record, b).CompareTo(Love(record, a));
+            return byLove != 0 ? byLove : Level(record, b).CompareTo(Level(record, a));
+        });
+
+        foreach (JobDefinition job in jobs)
+        {
+            JobDefinition offered = job;
+            ResidentDefinition who = resident.Resident;
+            choices.Add(new KeeperChoice
+            {
+                Portrait = offered.Workplace != null ? offered.Workplace.Icon : null,
+                Icon = "Hammer",
+                Name = offered.DisplayName,
+                Line = (offered.Workplace != null ? $"At the {offered.Workplace.DisplayName} · " : "") + $"level {Level(record, offered)}",
+                Loved = Love(record, offered) > 0,
+                Run = () => ResidentNpc.GiveJob(who, offered, Player.Current != null ? Player.Current.gameObject : null),
+            });
+        }
+
+        return choices;
+    }
+
+    /// <summary>Whom to send to <paramref name="target"/> now (a tree, a rock, a scaffold or a repair): those whose trade it is first, then
+    /// whoever is free, then the rest; not anyone away.</summary>
+    public static List<KeeperChoice> SendChoices(KeeperTarget target, KeeperView view)
+    {
+        var choices = new List<KeeperChoice>();
+        if (view == null || HavenVisit.IsVisiting)
+        {
+            return choices;
+        }
+
+        WorkerSettings settings = WorkerSettings.Current;
+        var people = new List<(ResidentNpc npc, ResidentRecord record, int score)>();
+        foreach (ResidentLife life in ResidentLife.All)
+        {
+            if (life == null || !life.TryGetComponent(out ResidentNpc npc) || npc.Resident == null)
+            {
+                continue;
+            }
+
+            ResidentRecord record = GameSession.Here.Find(npc.Resident);
+            if (record == null || record.IsAway)
+            {
+                continue;
+            }
+
+            bool trade = target.IsNode ? RingWork.Works(record, target.NodeKind, settings) : IsBuilder(record);
+            int score = (trade ? 2 : 0) + (life.FreeForSharedWork() ? 1 : 0);
+            people.Add((npc, record, score));
+        }
+
+        people.Sort((a, b) => b.score.CompareTo(a.score));
+        foreach ((ResidentNpc npc, ResidentRecord record, int score) in people)
+        {
+            ResidentNpc sent = npc;
+            choices.Add(new KeeperChoice
+            {
+                Portrait = npc.Resident.Portrait,
+                Name = npc.Resident.DisplayName,
+                Line = (score >= 2 ? "Their trade · " : "") + $"now {Now(record)}",
+                Run = () => view.SendTo(sent, target),
+            });
+        }
+
+        return choices;
+    }
+
+    private static bool IsBuilder(ResidentRecord record)
+    {
+        foreach (JobDefinition job in HomeLifeSettings.Current != null ? HomeLifeSettings.Current.Builders : System.Array.Empty<JobDefinition>())
+        {
+            if (job != null && record.Job == job)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static int Love(ResidentRecord record, JobDefinition job) =>
+        job != null && job.Skill != null ? (int)ResidentTalents.PassionOf(record, job.Skill) : 0;
+
+    private static int Level(ResidentRecord record, JobDefinition job) =>
+        ResidentTalents.LevelOf(record, job != null && job.Skill != null ? job.Skill : ResidentTalents.JobSkill(record));
+
+    private static int Idle(ResidentRecord record)
+    {
+        ResidentLife life = record != null ? ResidentLife.Of(record.Resident) : null;
+        return life != null && life.FreeForSharedWork() ? 1 : 0;
+    }
+
+    // What they are about now, in a few words (the people column's line).
+    private static string Now(ResidentRecord record)
+    {
+        ResidentLife life = record != null ? ResidentLife.Of(record.Resident) : null;
+        if (life == null || !life.TryGetComponent(out ResidentNpc npc))
+        {
+            return record != null && record.IsAway ? "away" : "elsewhere";
+        }
+
+        string fact = KeeperHud.FactOf(npc);
+        int dot = fact.IndexOf(" · ", System.StringComparison.Ordinal);
+        return dot >= 0 ? fact.Substring(dot + 3) : fact;
     }
 
     // The first added is the default; one added with first goes in front and is the default (a hurt building's repair).

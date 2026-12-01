@@ -167,7 +167,7 @@ public static class HavenReadiness
 
     private static HavenEntry RumourEntry()
     {
-        int rumours = ExtraRumours + GameSession.Here.JobBonus(job => job.ExtraRumours);
+        int rumours = ExtraRumours + GameSession.Here.JobBonus(job => job.ExtraRumours) + (HavenVisit.IsVisiting ? 0 : GameSession.Home.TidingRumours);
         BuildingObject post = Standing().FirstOrDefault(one => one.Definition.Upgrades.Any(level => level.extraRumours > 0));
         var entry = new HavenEntry
         {

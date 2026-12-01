@@ -151,6 +151,19 @@ public sealed class HavenWindow : MonoBehaviour
 
     public void Open() => window.Open();
 
+    /// <summary>Opens the window at its Lands tab (a boundary stone's card in the Keeper's view).</summary>
+    public void OpenAtLands()
+    {
+        lastTab = Tab.Lands;
+        if (window.IsOpen)
+        {
+            Show(Tab.Lands);
+            return;
+        }
+
+        window.Open();
+    }
+
     private void OnEnable()
     {
         Current = this;

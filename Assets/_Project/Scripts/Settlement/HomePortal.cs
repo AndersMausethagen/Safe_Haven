@@ -269,6 +269,12 @@ public sealed class HomePortal : MonoBehaviour, IArea, IBuildArea
             gameObject.AddComponent<SmallScenes>();
         }
 
+        // Tidings: small things from the tales and the Haven's own troubles, now and then (HavenTidings).
+        if (!TryGetComponent(out HavenTidingsDirector _))
+        {
+            gameObject.AddComponent<HavenTidingsDirector>();
+        }
+
         interactable = GetComponent<Interactable>();
         raid = GetComponent<RaidPortal>();
         station = GetComponent<CraftingStation>();

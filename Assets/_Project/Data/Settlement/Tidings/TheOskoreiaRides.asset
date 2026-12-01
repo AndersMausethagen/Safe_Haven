@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fc8a7da30b86b464198fc8ce3b80e846, type: 3}
+  m_Name: TheOskoreiaRides
+  m_EditorClassIdentifier: SafeHaven::HavenTidingDefinition
+  id: tiding.oskoreia
+  displayName: The Oskoreia Rides
+  icon: HorseHead
+  tone: 1
+  told: 'The wild ride passed over the Haven in the dark: hooves on the roofs, voices in the wind. In the morning the horses stood wet and shaking, and nobody slept well.'
+  trigger: 0
+  weight: 1
+  hours: 2
+  earliestDay: 5
+  cooldownDays: 14
+  once: 0
+  needsBuilding: {fileID: 11400000, guid: 08a3177177c32de4fa1bcd278a16ee86, type: 2}
+  needsItem: {fileID: 0}
+  needsCrops: 0
+  needsPeople: 0
+  afterQuest: {fileID: 0}
+  effects:
+  - kind: 4
+    item: {fileID: 0}
+    amount: 0
+    share: -0.1
+    steps: 0
+    days: 1
+    mostEach: 20
+  choices: []

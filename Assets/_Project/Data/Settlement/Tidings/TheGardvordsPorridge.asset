@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fc8a7da30b86b464198fc8ce3b80e846, type: 3}
+  m_Name: TheGardvordsPorridge
+  m_EditorClassIdentifier: SafeHaven::HavenTidingDefinition
+  id: tiding.gardvord
+  displayName: The Gardvord's Porridge
+  icon: Pot
+  tone: 2
+  told: A little grey man in a red cap sat on the woodpile at dusk, watching the cooking pots. The gardvord keeps a farm, the old ones say, if the farm keeps him.
+  trigger: 0
+  weight: 1
+  hours: 2
+  earliestDay: 2
+  cooldownDays: 12
+  once: 0
+  needsBuilding: {fileID: 0}
+  needsItem: {fileID: 0}
+  needsCrops: 0
+  needsPeople: 2
+  afterQuest: {fileID: 0}
+  effects: []
+  choices:
+  - label: Leave him be
+    detail: He may take it ill
+    cost: []
+    effects:
+    - kind: 2
+      item: {fileID: 0}
+      amount: 0
+      share: 0
+      steps: -1
+      days: 1
+      mostEach: 20
+    result: In the morning the horses' manes were knotted and two hammers lay in the well.
+  - label: Porridge with butter
+    detail: A bowl on the woodpile, a knob of butter on top
+    cost:
+    - item: {fileID: 11400000, guid: 7b474eec64e460840bbcadb1a0fa3cf8, type: 2}
+      amount: 3
+    effects:
+    - kind: 4
+      item: {fileID: 0}
+      amount: 0
+      share: 0.1
+      steps: 0
+      days: 2
+      mostEach: 20
+    result: The bowl was licked clean by morning, and the day's work seems to finish itself.

@@ -293,6 +293,8 @@ public sealed class CorruptionNights : MonoBehaviour
             ReturnWeather();
             GameMessages.Post(CorruptionSettings.Current.Cleared, MessageKind.Gain);
             GameSession.Home.ChangeBlight(-0.1f); // beaten back: the woods heal a little
+            // What the band dropped as it fled, and the like (HavenTidings).
+            HavenTidingsDirector.Trigger(HavenTidingTrigger.NightBeaten);
             int reward = CorruptionSettings.Current.ExperienceFor(bandSize);
             if (reward > 0)
             {
@@ -343,7 +345,9 @@ public sealed class CorruptionNights : MonoBehaviour
 
         fought = false;
         leaveAt = Time.time + CorruptionSettings.Current.DawnSeconds;
-        // They got away with it: the blight they carry spreads in the woods round home.
+        // They got away with it: the blight they carry spreads in the woods round home, and they carried off goods from the chests
+        // (Taken by the Night, HavenTidings: the user's answer to "stakes from a night let through", 2026-11-30 and 2026-12-01).
         GameSession.Home.ChangeBlight(0.08f + 0.04f * attackers.Count);
+        HavenTidingsDirector.Trigger(HavenTidingTrigger.NightLetThrough);
     }
 }

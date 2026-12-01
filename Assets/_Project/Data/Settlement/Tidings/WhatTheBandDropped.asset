@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fc8a7da30b86b464198fc8ce3b80e846, type: 3}
+  m_Name: WhatTheBandDropped
+  m_EditorClassIdentifier: SafeHaven::HavenTidingDefinition
+  id: tiding.banddropped
+  displayName: What the Band Dropped
+  icon: Bags
+  tone: 0
+  told: 'Where the band broke and fled, it dropped what it had carried: bones, hides, a sack of something grey that turned out to be good flour.'
+  trigger: 2
+  weight: 1
+  hours: 0
+  earliestDay: 0
+  cooldownDays: 0
+  once: 0
+  needsBuilding: {fileID: 0}
+  needsItem: {fileID: 0}
+  needsCrops: 0
+  needsPeople: 0
+  afterQuest: {fileID: 0}
+  effects:
+  - kind: 0
+    item: {fileID: 11400000, guid: 4f80b5d6098abc64b903316903de5b64, type: 2}
+    amount: 6
+    share: 0
+    steps: 0
+    days: 1
+    mostEach: 20
+  - kind: 0
+    item: {fileID: 11400000, guid: 5022422f3d793b34dab4ad85e9581321, type: 2}
+    amount: 3
+    share: 0
+    steps: 0
+    days: 1
+    mostEach: 20
+  - kind: 0
+    item: {fileID: 11400000, guid: 7b474eec64e460840bbcadb1a0fa3cf8, type: 2}
+    amount: 4
+    share: 0
+    steps: 0
+    days: 1
+    mostEach: 20
+  choices: []

@@ -8,14 +8,18 @@ using UnityEngine;
 /// </summary>
 public readonly struct KeeperTarget
 {
-    private KeeperTarget(Component thing, RingTarget node, RingKind nodeKind, RingOrder ring, Vector3 at)
+    private KeeperTarget(Component thing, RingTarget node, RingKind nodeKind, RingOrder ring, Vector3 at, int post = -1)
     {
         Thing = thing;
         Node = node;
         NodeKind = nodeKind;
         Ring = ring;
         At = at;
+        postPlusOne = post + 1;
     }
+
+    // The guard post's index plus one, so a default target (0) is none.
+    private readonly int postPlusOne;
 
     public static KeeperTarget None => default;
 
@@ -27,7 +31,10 @@ public readonly struct KeeperTarget
 
     public static KeeperTarget OfRing(RingOrder ring) => new KeeperTarget(null, default, RingKind.Fell, ring, ring != null ? ring.Centre : default);
 
-    /// <summary>A resident, building, portal or horse; null otherwise.</summary>
+    /// <summary>The guard post at <paramref name="index"/> of the Haven's posts (SettlementState.Posts), standing at <paramref name="at"/>.</summary>
+    public static KeeperTarget OfPost(int index, Vector3 at) => new KeeperTarget(null, default, RingKind.Fell, null, at, index);
+
+    /// <summary>A resident, building, portal, horse, cart, wild plant, body to loot or boundary stone (KeeperPicker.Owner); null otherwise.</summary>
     public Component Thing { get; }
 
     /// <summary>The tree or rock, when it is one (<see cref="IsNode"/>).</summary>
@@ -41,10 +48,14 @@ public readonly struct KeeperTarget
     /// <summary>Where it is on the ground.</summary>
     public Vector3 At { get; }
 
+    /// <summary>The guard post's index in the Haven's posts, or -1.</summary>
+    public int PostIndex => postPlusOne - 1;
+
     public bool IsThing => Thing != null;
     public bool IsNode => Thing == null && Node.IsSet;
     public bool IsRing => Thing == null && !Node.IsSet && Ring != null;
-    public bool IsSet => IsThing || IsNode || IsRing;
+    public bool IsPost => Thing == null && !Node.IsSet && Ring == null && postPlusOne > 0;
+    public bool IsSet => IsThing || IsNode || IsRing || IsPost;
 
     /// <summary>The same target: the same thing, the same tree or rock, the same ring.</summary>
     public bool Same(KeeperTarget other)
@@ -57,6 +68,11 @@ public readonly struct KeeperTarget
         if (IsNode || other.IsNode)
         {
             return IsNode && other.IsNode && (Node.Foot - other.Node.Foot).sqrMagnitude < 0.01f;
+        }
+
+        if (IsPost || other.IsPost)
+        {
+            return IsPost && other.IsPost && PostIndex == other.PostIndex;
         }
 
         return Ring == other.Ring;
@@ -73,10 +89,15 @@ public readonly struct KeeperTarget
                 return Ring != null && Ring.IsMark ? "Marked " + what : Ring != null ? $"A {what} in a ring" : char.ToUpperInvariant(what[0]) + what.Substring(1);
             }
 
+            if (IsPost)
+            {
+                return $"Guard post {PostIndex + 1}";
+            }
+
             if (IsRing)
             {
                 return Ring.IsMark ? (Ring.Kind == RingKind.Quarry ? "Marked rock" : "Marked tree")
-                    : Ring.Kind == RingKind.Quarry ? "Quarry ring" : "Felling ring";
+                    : Ring.Kind == RingKind.Quarry ? (Ring.IsBox ? "Quarry field" : "Quarry ring") : Ring.IsBox ? "Felling field" : "Felling ring";
             }
 
             return "";
@@ -84,6 +105,6 @@ public readonly struct KeeperTarget
     }
 
     /// <summary>The picture of a target with no component of its own: the axe, the pick, the marking pencil.</summary>
-    public string Icon => IsRing && !Ring.IsMark ? (Ring.Kind == RingKind.Quarry ? "Pickaxe" : "Axe")
+    public string Icon => IsPost ? "Flag" : IsRing && !Ring.IsMark ? (Ring.Kind == RingKind.Quarry ? "Pickaxe" : "Axe")
         : (IsNode ? NodeKind : Ring != null ? Ring.Kind : RingKind.Fell) == RingKind.Quarry ? "Pickaxe" : "Axe";
 }

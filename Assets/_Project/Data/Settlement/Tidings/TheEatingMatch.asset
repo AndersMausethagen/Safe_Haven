@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fc8a7da30b86b464198fc8ce3b80e846, type: 3}
+  m_Name: TheEatingMatch
+  m_EditorClassIdentifier: SafeHaven::HavenTidingDefinition
+  id: tiding.eatingmatch
+  displayName: The Eating Match
+  icon: Pot
+  tone: 0
+  told: A troll bet {name} that nobody could out-eat him. {name} slit a sack under their shirt and won by a mile; the troll went off in a sulk and left his own sack behind.
+  trigger: 0
+  weight: 1
+  hours: 1
+  earliestDay: 5
+  cooldownDays: 8
+  once: 1
+  needsBuilding: {fileID: 0}
+  needsItem: {fileID: 0}
+  needsCrops: 0
+  needsPeople: 3
+  afterQuest: {fileID: 0}
+  effects:
+  - kind: 0
+    item: {fileID: 11400000, guid: ec438ce757d5e9e43bbd93390e7a2728, type: 2}
+    amount: 5
+    share: 0
+    steps: 0
+    days: 1
+    mostEach: 20
+  - kind: 0
+    item: {fileID: 11400000, guid: b5567f7d75200bd46befbd1dab298f36, type: 2}
+    amount: 6
+    share: 0
+    steps: 0
+    days: 1
+    mostEach: 20
+  choices: []

@@ -60,6 +60,12 @@ public interface IHavenView
     /// <summary>The customs the Haven has settled (HavenCustoms), by id.</summary>
     IReadOnlyList<string> Customs { get; }
 
+    /// <summary>The tiding's work share in force today (HavenTidings), or 0.</summary>
+    float TidingWorkNow { get; }
+
+    /// <summary>Goods the night carried off (HavenTidings' Taken by the Night), for the next raid's rumour.</summary>
+    IReadOnlyList<ItemAmount> TakenByNight { get; }
+
     /// <summary>Guard posts set in the Keeper's view (GuardPosts), in order.</summary>
     IReadOnlyList<UnityEngine.Vector3> Posts { get; }
 

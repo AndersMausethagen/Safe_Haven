@@ -153,6 +153,9 @@ public static class ResidentSpirits
             reasons.Add(new SpiritReason(custom.DisplayName, custom.Icon, custom.SpiritSteps));
         }
 
+        // Tidings (HavenTidings): the hidden folk's wedding music lifts them, the mara on the chest weighs on one.
+        reasons.AddRange(HavenTidings.Reasons(record, today));
+
         reasons.Sort((a, b) => b.Steps.CompareTo(a.Steps));
         return reasons;
     }
@@ -224,6 +227,7 @@ public static class ResidentSpirits
         steps += Mathf.RoundToInt(ResidentTraits.Sum(record, TraitEffectKind.Spirits));
         // The Haven's customs, as ReasonsOf lists them (the cache that work speed and the Keeper's view read went without them).
         steps += HavenCustoms.SpiritSteps(here);
+        steps += HavenTidings.Steps(record, here != null ? here.DaysPassed : 0);
         return steps;
     }
 

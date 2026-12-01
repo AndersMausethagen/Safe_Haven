@@ -109,6 +109,7 @@ public static class InputRebinds
         new RebindRow("Keeper's View", "Ready for the Next Raid", "Keeper/Ready"),
         new RebindRow("Keeper's View", "Next Overlay", "Keeper/Overlay"),
         new RebindRow("Keeper's View", "The Keeper's Log", "Keeper/Log"),
+        new RebindRow("Keeper's View", "Clear an Area", "Keeper/ClearArea"),
 
         new RebindRow("Game", "Quick Save", "System/QuickSave"),
         new RebindRow("Game", "Quick Load", "System/QuickLoad"),

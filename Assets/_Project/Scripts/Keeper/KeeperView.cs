@@ -80,6 +80,12 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
     // 24: a box marks a stand of trees at once (it was 12 a click at a time).
     public const int MostMarks = 24;
     private bool markPlacing;
+    // Clear Area (6): a drag takes away the rings, marks and posts in the box, a click the one under it.
+    private bool clearPlacing;
+    /// <summary>What the Mark tool takes: trees and rocks, only trees, or only rocks (the filter on its hint; Docs/KeepersViewUX_2026-11-30.md
+    /// step 5).</summary>
+    public enum MarkFilter { Both, Trees, Rocks }
+    private MarkFilter markFilter;
     private bool orderPlacing;
     // Setting priorities (Priority): each click walks a workplace, scaffold or ring Normal, High, Now, Low.
     private bool priorityPlacing;
@@ -317,9 +323,15 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
             return false;
         }
 
-        if (ringPlacing || postPlacing || markPlacing || orderPlacing || priorityPlacing)
+        if (ringPlacing || postPlacing || markPlacing || orderPlacing || priorityPlacing || clearPlacing)
         {
             StopPlacing();
+            return true;
+        }
+
+        // A pick's portraits over the selection card: Back puts them away first.
+        if (hud != null && hud.CloseChoices())
+        {
             return true;
         }
 
@@ -365,6 +377,17 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
             return;
         }
 
+        // The pad's context radial is chosen as RT is let go (the wheel holds the view's input meanwhile, as any wheel does).
+        if (contextWheel && (GameInput.KeeperContext == null || !GameInput.KeeperContext.IsPressed()))
+        {
+            contextWheel = false;
+            if (player != null && player.TryGetComponent(out CommandWheel wheel) && wheel.IsOpen)
+            {
+                wheel.CloseAndExecute();
+                hud?.RefreshCommands();
+            }
+        }
+
         bool windowUp = (UIStateManager.Current != null && UIStateManager.Current.IsAnyWindowOpen) || CommandWheel.IsHeld;
         bool placing = BuildPlacer.IsBusy;
         bool overUI = !InputDevices.UsingGamepad && EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
@@ -377,7 +400,12 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
             // A window or the pause over a box being dragged: the box is let go, never laid later from a stale corner (the review of
             // 2026-12-01).
             boxing = false;
+            ringBoxGhost = null;
             hud?.ShowBox(boxFrom, boxFrom, false, false);
+        }
+        else
+        {
+            contextDownAt = -1f;
         }
 
         // Someone followed who left the Haven (a foray hides them) is let go, as the people column already shows.
@@ -412,7 +440,7 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
 
         DrawRings(windowUp || placing || overUI);
         // Giving an order, what is under the pointer is what it is for: a building is outlined as anything picked.
-        Point(windowUp || placing || ringPlacing || postPlacing || markPlacing, overUI);
+        Point(windowUp || placing || ringPlacing || postPlacing || markPlacing || clearPlacing, overUI);
     }
 
     // The fog of war is a flat plane at the player's height: from above it lay in bands over the hills. It fades as the camera rises,
@@ -436,6 +464,9 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
     }
 
     // ----- Input -----
+
+    // How far a wheel step in moves the middle toward the ground under the pointer.
+    private const float ZoomTowardShare = 0.2f;
 
     private void ReadInput(bool placing, bool overUI)
     {
@@ -469,6 +500,14 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
             }
             else if (Mathf.Abs(scroll) > 0.01f)
             {
+                // In toward what the pointer is on, as overhead views zoom (Docs/KeepersViewUX_2026-11-30.md step 13); out from the middle.
+                if (scroll > 0f && rig.Zoom > 0.01f && RingSpot(out Vector3 toward))
+                {
+                    toward.y = rig.Target.y;
+                    rig.Target += (toward - rig.Target) * ZoomTowardShare;
+                    following = null;
+                }
+
                 rig.ZoomBy(-Mathf.Sign(scroll) * tuning.ZoomStep);
             }
 
@@ -529,11 +568,38 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
             StopPlacing();
         }
 
-        // Marking: a click marks the tree or rock under it; a drag marks every one in the box, Shift-drag clears the marks in it (the
-        // feature research of 2026-11-30: Banished's, Farthest Frontier's, ONI's boxes). A pad marks one at the middle.
-        if (markPlacing && boxing)
+        // The pad's RT: a tap gives the default command on what the reticle holds, a hold opens a radial of its commands (Frostpunk 2's
+        // quick radial); in Mark, the radial picks what it takes.
+        if (InputDevices.UsingGamepad && ReadContextPad())
+        {
+            return;
+        }
+
+        // Marking, rings and clearing by box: a click marks the tree or rock under it (lays a round ring, clears the one under it); a
+        // drag marks every one in the box (lays a box-shaped ring, clears everything in it), Shift-drag clears the marks or rings in it
+        // (the feature research of 2026-11-30: Banished's, Farthest Frontier's, ONI's boxes). A pad holds LT and pans to draw the box.
+        if ((markPlacing || ringPlacing || clearPlacing) && boxing)
         {
             ReadBox();
+            return;
+        }
+
+        if ((markPlacing || ringPlacing || clearPlacing) && !overUI && BeginBox())
+        {
+            return;
+        }
+
+        if (clearPlacing && !overUI)
+        {
+            if (GameInput.KeeperSelect != null && GameInput.KeeperSelect.WasPressedThisFrame())
+            {
+                ClearOneAt();
+            }
+            else if (GameInput.CameraOrbit != null && GameInput.CameraOrbit.WasPressedThisFrame())
+            {
+                StopPlacing();
+            }
+
             return;
         }
 
@@ -541,12 +607,7 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         {
             if (GameInput.KeeperSelect != null && GameInput.KeeperSelect.WasPressedThisFrame())
             {
-                if (markPlacing && !InputDevices.UsingGamepad)
-                {
-                    boxing = true;
-                    boxFrom = GameInput.PointerPosition;
-                }
-                else if (markPlacing)
+                if (markPlacing)
                 {
                     LayMark();
                 }
@@ -691,6 +752,72 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         GameMessages.Post($"{who.DisplayName} is the {job.DisplayName} now, at the {building.Definition.DisplayName}.", MessageKind.Info);
     }
 
+    /// <summary>Takes <paramref name="who"/> off the work at <paramref name="building"/> (the card's "Free the place"): no job, so they help
+    /// where they are needed.</summary>
+    public void FreeWorker(BuildingObject building, ResidentDefinition who)
+    {
+        if (player == null || who == null)
+        {
+            return;
+        }
+
+        ResidentNpc.GiveJob(who, null, player.gameObject);
+        ResidentLife.Of(who)?.Refresh();
+        GameMessages.Post(building != null && building.Definition != null
+            ? $"{who.DisplayName} leaves the {building.Definition.DisplayName}: free hands now, they help where work waits."
+            : $"{who.DisplayName} has no trade now.", MessageKind.Info);
+    }
+
+    /// <summary>Sends <paramref name="person"/> to <paramref name="target"/> now (a "Who…" pick): a tree or rock to take, a scaffold or repair.</summary>
+    public void SendTo(ResidentNpc person, KeeperTarget target)
+    {
+        if (person == null || person.Resident == null || !person.TryGetComponent(out ResidentLife life) || HavenVisit.IsVisiting)
+        {
+            return;
+        }
+
+        bool queued = GameInput.KeeperQueue != null && GameInput.KeeperQueue.IsPressed();
+        GiveOrder(target.Thing, person, life, queued, target.IsThing ? (Vector3?)null : target.At);
+    }
+
+    /// <summary>Flies the view to <paramref name="what"/> (a horse, a cart) and keeps it in the middle until the view is moved.</summary>
+    public void FollowThing(Transform what)
+    {
+        if (!open || rig == null || what == null)
+        {
+            return;
+        }
+
+        following = what;
+        rig.Target = what.position;
+    }
+
+    /// <summary>The Haven window at its Lands tab (a boundary stone's card).</summary>
+    public void OpenLands()
+    {
+        if (HavenWindow.Current != null)
+        {
+            HavenWindow.Current.OpenAtLands();
+        }
+    }
+
+    /// <summary>Takes the guard post at <paramref name="index"/> away.</summary>
+    public void RemovePost(int index)
+    {
+        if (HavenVisit.IsVisiting || index < 0 || index >= GameSession.Home.Posts.Count)
+        {
+            return;
+        }
+
+        GameSession.Home.RemovePost(index);
+        if (selected.IsPost)
+        {
+            Deselect();
+        }
+
+        GameMessages.Post("The post is gone; the guards after it move up one.");
+    }
+
     public void FollowPerson(Transform who)
     {
         if (!open || rig == null || who == null)
@@ -745,8 +872,10 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         markPlacing = false;
         orderPlacing = false;
         priorityPlacing = false;
+        clearPlacing = false;
         orderFor = null;
         orderKeptByQueue = false;
+        ringBoxGhost = null;
         if (boxing)
         {
             boxing = false;
@@ -831,6 +960,10 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         {
             ToggleLog();
         }
+        else if (Tapped(GameInput.KeeperClearArea))
+        {
+            ToggleClearArea();
+        }
         else
         {
             return false;
@@ -884,7 +1017,8 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         markPlacing = true;
         GameMessages.Post(InputDevices.UsingGamepad
             ? $"{GameInput.KeyLabel(GameInput.KeeperSelect)} marks the tree or rock nearest the middle: a woodcutter or mason takes it, or anyone " +
-              $"free. {GameInput.KeyLabel(GameInput.Back)} stops."
+              $"free. Hold {GameInput.KeyLabel(GameInput.KeeperBox)} and pan to mark a box; hold {GameInput.KeyLabel(GameInput.KeeperContext)} for trees or rocks only. " +
+              $"{GameInput.KeyLabel(GameInput.Back)} stops."
             : "Click a tree or rock to mark it, or drag a box over many: a woodcutter or mason takes them, or anyone free. Shift-drag clears marks; " +
               "right-click stops.");
     }
@@ -929,6 +1063,18 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
 
     /// <summary>True while the customs card is shown.</summary>
     public bool CustomsShown => open && hud != null && hud.CustomsShown;
+
+    /// <summary>Shows the waiting tiding's card when it isn't shown (its alert), else hides it.</summary>
+    public void ToggleTiding()
+    {
+        if (hud != null)
+        {
+            hud.ToggleTiding();
+        }
+    }
+
+    /// <summary>True while the tiding's card is shown.</summary>
+    public bool TidingShown => open && hud != null && hud.TidingShown;
 
     /// <summary>True while clicks set priorities on workplaces, scaffolds and rings.</summary>
     public bool IsSettingPriority => open && priorityPlacing;
@@ -1049,51 +1195,517 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
     {
         if (RingSpot(out Vector3 at))
         {
-            LayMarkAt(at);
+            LayMarkAt(at, FilterKind);
         }
     }
 
-    // ----- Marking by box -----
+    // ----- Boxes: marking, rings and clearing by dragging -----
 
     private const float BoxFrom = 8f;
+    // A pad's box is drawn on the ground from where LT went down to the reticle: past this many metres it is a box, not a press.
+    private const float PadBoxFrom = 1.5f;
     private bool boxing;
+    private bool boxByPad;
     private Vector2 boxFrom;
+    private Vector3 boxGroundFrom;
+    // The ring a drag would lay, drawn on the ground as it is dragged (and counted).
+    private RingOrder ringBoxGhost;
+    private int ringBoxCount = -1;
+    private float ringBoxCountedAt;
 
-    // While the button is held: the box drawn once it is dragged; let go, the marks laid (or a click's one), or cleared with Shift.
-    private void ReadBox()
+    // A box begun this frame: the left button in Mark, a ring tool or Clear Area; on a pad, LT at the reticle.
+    private bool BeginBox()
     {
-        Vector2 to = GameInput.PointerPosition;
-        bool dragged = (to - boxFrom).sqrMagnitude > BoxFrom * BoxFrom;
-        bool clearing = GameInput.KeeperQueue != null && GameInput.KeeperQueue.IsPressed();
-        if (hud != null)
+        bool pad = InputDevices.UsingGamepad;
+        InputAction press = pad ? GameInput.KeeperBox : GameInput.KeeperSelect;
+        if (press == null || !press.WasPressedThisFrame() || !RingSpot(out Vector3 ground))
         {
-            hud.ShowBox(boxFrom, to, dragged, clearing);
+            return false;
         }
 
-        if (GameInput.KeeperSelect != null && GameInput.KeeperSelect.IsPressed())
+        boxing = true;
+        boxByPad = pad;
+        boxGroundFrom = ground;
+        boxFrom = pad && Camera.main != null ? (Vector2)Camera.main.WorldToScreenPoint(ground) : GameInput.PointerPosition;
+        ringBoxGhost = null;
+        ringBoxCount = -1;
+        return true;
+    }
+
+    // The box's two corners on the screen now: a pad's start follows the ground it began on as the view pans.
+    private bool BoxCorners(out Vector2 from, out Vector2 to)
+    {
+        Camera camera = Camera.main;
+        from = boxFrom;
+        to = GameInput.PointerPosition;
+        if (!boxByPad)
+        {
+            return true;
+        }
+
+        if (camera == null)
+        {
+            return false;
+        }
+
+        Vector3 start = camera.WorldToScreenPoint(boxGroundFrom);
+        from = start;
+        to = camera.ViewportToScreenPoint(new Vector3(0.5f, 0.5f, 0f));
+        return start.z > 0f;
+    }
+
+    // While the button (or LT) is held: the box drawn once it is dragged; let go, the deed done. A press without a drag is a click.
+    private void ReadBox()
+    {
+        if (!BoxCorners(out Vector2 from, out Vector2 to))
+        {
+            boxing = false;
+            ringBoxGhost = null;
+            return;
+        }
+
+        bool shift = GameInput.KeeperQueue != null && GameInput.KeeperQueue.IsPressed();
+        Vector3 groundTo = default;
+        bool overGround = RingSpot(out groundTo);
+        bool dragged = boxByPad ? overGround && Flat(groundTo - boxGroundFrom) > PadBoxFrom : (to - from).sqrMagnitude > BoxFrom * BoxFrom;
+        // A ring tool draws its box on the ground (what it will be), unless Shift clears rings in a box on the screen.
+        bool ringBox = ringPlacing && !shift;
+        ringBoxGhost = ringBox && dragged && overGround ? GroundBox(boxGroundFrom, groundTo, ringKind) : null;
+        if (ringBoxGhost != null && Time.unscaledTime >= ringBoxCountedAt)
+        {
+            ringBoxCountedAt = Time.unscaledTime + 0.25f;
+            ringBoxCount = RingWork.Standing(ringBoxGhost);
+        }
+
+        if (hud != null)
+        {
+            hud.ShowBox(from, to, dragged && !ringBox, shift || clearPlacing);
+            hud.ShowBoxCount(ringBoxGhost != null ? to : (Vector2?)null, ringBoxGhost != null ? BoxCountWords(ringBoxGhost, ringBoxCount) : null);
+        }
+
+        InputAction held = boxByPad ? GameInput.KeeperBox : GameInput.KeeperSelect;
+        if (held != null && held.IsPressed())
         {
             return;
         }
 
         boxing = false;
+        RingOrder laid = ringBoxGhost;
+        ringBoxGhost = null;
         if (hud != null)
         {
-            hud.ShowBox(boxFrom, to, false, false);
+            hud.ShowBox(from, to, false, false);
+            hud.ShowBoxCount(null, null);
         }
 
-        if (!dragged)
+        Rect box = BoxOf(from, to);
+        if (clearPlacing)
+        {
+            if (dragged)
+            {
+                ClearIn(box);
+            }
+            else
+            {
+                ClearOneAt();
+            }
+        }
+        else if (ringPlacing)
+        {
+            if (!dragged)
+            {
+                LayRing(boxGroundFrom);
+            }
+            else if (shift)
+            {
+                ClearRingsIn(box, ringKind);
+            }
+            else if (laid != null)
+            {
+                LayBox(laid);
+            }
+        }
+        else if (!dragged)
         {
             LayMark();
         }
-        else if (clearing)
+        else if (shift)
         {
-            ClearMarksIn(BoxOf(boxFrom, to));
+            ClearMarksIn(box);
         }
         else
         {
-            MarkIn(BoxOf(boxFrom, to));
+            MarkIn(box);
         }
     }
+
+    private static float Flat(Vector3 apart)
+    {
+        apart.y = 0f;
+        return apart.magnitude;
+    }
+
+    // The ground box from one corner to the other, square to the view (the camera's turn), as a ring of kind.
+    private RingOrder GroundBox(Vector3 a, Vector3 b, RingKind kind)
+    {
+        Quaternion turn = Quaternion.Euler(0f, yawNow, 0f);
+        Vector3 local = Quaternion.Inverse(turn) * (b - a);
+        Vector3 middle = (a + b) * 0.5f;
+        return RingOrder.Box(Ground(middle), Mathf.Abs(local.x) * 0.5f, Mathf.Abs(local.z) * 0.5f, yawNow, kind);
+    }
+
+    // "14 trees" beside a box being drawn, with the ring cap's word when it is full; "..." before the first count.
+    private static string BoxCountWords(RingOrder ring, int count)
+    {
+        string what = ring.Kind == RingKind.Quarry ? (count == 1 ? "rock" : "rocks") : (count == 1 ? "tree" : "trees");
+        return count < 0 ? "Counting" : $"{count} {what}";
+    }
+
+    // A box-shaped ring laid, as a round one is (marks inside taken in, never over another of its kind, something in it to work).
+    private void LayBox(RingOrder ring)
+    {
+        ringPlacing = false;
+        TryLay(ring);
+    }
+
+    // The rings of kind (not marks) whose middles fall inside the screen box taken away (Shift-drag with Fell or Quarry).
+    private void ClearRingsIn(Rect box, RingKind kind)
+    {
+        Camera camera = Camera.main;
+        if (camera == null || HavenVisit.IsVisiting)
+        {
+            return;
+        }
+
+        var gone = new System.Collections.Generic.List<RingOrder>();
+        foreach (RingOrder ring in GameSession.Home.Rings)
+        {
+            Vector3 screen = camera.WorldToScreenPoint(ring.Centre);
+            if (ring.Kind == kind && !ring.IsMark && screen.z > 0f && box.Contains(new Vector2(screen.x, screen.y)))
+            {
+                gone.Add(ring);
+            }
+        }
+
+        foreach (RingOrder ring in gone)
+        {
+            GameSession.Home.RemoveRing(ring);
+        }
+
+        if (selected.Ring != null && gone.Contains(selected.Ring))
+        {
+            Deselect();
+        }
+
+        string what = kind == RingKind.Quarry ? "quarry" : "felling";
+        GameMessages.Post(gone.Count > 0 ? $"Cleared {gone.Count} {what} {(gone.Count == 1 ? "ring" : "rings")}." : $"No {what} rings in the box.",
+            gone.Count > 0 ? MessageKind.Info : MessageKind.Warning);
+    }
+
+    // ----- Clear Area (6): rings, marks and posts taken away by box or one by one -----
+
+    /// <summary>True while Clear Area is on.</summary>
+    public bool IsClearing => open && clearPlacing;
+
+    /// <summary>Why nothing can be cleared now, or null.</summary>
+    public static string WhyNoClear() =>
+        HavenVisit.IsVisiting ? "Rings, marks and posts are cleared in your own Haven."
+        : GameSession.Here.Rings.Count == 0 && GameSession.Here.Posts.Count == 0 ? "No rings, marks or posts to clear." : null;
+
+    /// <summary>Starts clearing an area (a drag takes away the rings, marks and posts in the box, a click the one under it), or stops.</summary>
+    public void ToggleClearArea()
+    {
+        if (!open)
+        {
+            return;
+        }
+
+        if (clearPlacing)
+        {
+            StopPlacing();
+            return;
+        }
+
+        string why = WhyNoClear();
+        if (why != null)
+        {
+            GameMessages.Post(why, MessageKind.Warning);
+            return;
+        }
+
+        StopPlacing();
+        clearPlacing = true;
+        GameMessages.Post(InputDevices.UsingGamepad
+            ? $"{GameInput.KeyLabel(GameInput.KeeperSelect)} clears the ring, mark or post at the middle; hold {GameInput.KeyLabel(GameInput.KeeperBox)} " +
+              $"and pan to clear everything in a box. {GameInput.KeyLabel(GameInput.Back)} stops."
+            : "Click a ring, mark or post to take it away, or drag a box over many. Right-click stops.");
+    }
+
+    // The ring, mark or post under the pointer (the middle on a pad) taken away.
+    private void ClearOneAt()
+    {
+        if (HavenVisit.IsVisiting || !RingSpot(out Vector3 at))
+        {
+            return;
+        }
+
+        KeeperTarget target = TargetAt(at);
+        if (target.IsPost)
+        {
+            RemovePost(target.PostIndex);
+        }
+        else if (target.Ring != null)
+        {
+            RemoveRing(target.Ring);
+        }
+        else
+        {
+            GameMessages.Post("No ring, mark or post there.", MessageKind.Warning);
+        }
+    }
+
+    // Every ring and mark whose middle, and every post, inside the screen box taken away.
+    private void ClearIn(Rect box)
+    {
+        Camera camera = Camera.main;
+        if (camera == null || HavenVisit.IsVisiting)
+        {
+            return;
+        }
+
+        bool Inside(Vector3 at)
+        {
+            Vector3 screen = camera.WorldToScreenPoint(at);
+            return screen.z > 0f && box.Contains(new Vector2(screen.x, screen.y));
+        }
+
+        var rings = new System.Collections.Generic.List<RingOrder>();
+        foreach (RingOrder ring in GameSession.Home.Rings)
+        {
+            if (Inside(ring.Centre))
+            {
+                rings.Add(ring);
+            }
+        }
+
+        foreach (RingOrder ring in rings)
+        {
+            GameSession.Home.RemoveRing(ring);
+        }
+
+        int posts = 0;
+        for (int i = GameSession.Home.Posts.Count - 1; i >= 0; i--)
+        {
+            if (Inside(GameSession.Home.Posts[i]))
+            {
+                GameSession.Home.RemovePost(i);
+                posts++;
+            }
+        }
+
+        if ((selected.Ring != null && rings.Contains(selected.Ring)) || (selected.IsPost && posts > 0))
+        {
+            Deselect();
+        }
+
+        int marks = rings.FindAll(ring => ring.IsMark).Count;
+        var said = new System.Collections.Generic.List<string>();
+        if (rings.Count - marks > 0)
+        {
+            said.Add($"{rings.Count - marks} {(rings.Count - marks == 1 ? "ring" : "rings")}");
+        }
+
+        if (marks > 0)
+        {
+            said.Add($"{marks} {(marks == 1 ? "mark" : "marks")}");
+        }
+
+        if (posts > 0)
+        {
+            said.Add($"{posts} {(posts == 1 ? "post" : "posts")}");
+        }
+
+        GameMessages.Post(said.Count > 0 ? $"Cleared {string.Join(", ", said)}." : "Nothing to clear in the box.",
+            said.Count > 0 ? MessageKind.Info : MessageKind.Warning);
+        if (WhyNoClear() != null)
+        {
+            StopPlacing();
+        }
+    }
+
+    // ----- The pad's context: RT (Docs/KeepersViewUX_2026-11-30.md step 8) -----
+
+    private const float ContextHoldSeconds = 0.25f;
+    private float contextDownAt = -1f;
+    private bool contextWheel;
+
+    // True when RT did something this frame (so nothing else reads the frame).
+    private bool ReadContextPad()
+    {
+        InputAction context = GameInput.KeeperContext;
+        if (context == null)
+        {
+            return false;
+        }
+
+        if (context.WasPressedThisFrame())
+        {
+            contextDownAt = Time.unscaledTime;
+            return true;
+        }
+
+        if (contextDownAt < 0f)
+        {
+            return false;
+        }
+
+        if (context.IsPressed() && Time.unscaledTime - contextDownAt >= ContextHoldSeconds)
+        {
+            contextDownAt = -1f;
+            OpenContextWheel();
+            return true;
+        }
+
+        if (!context.IsPressed())
+        {
+            contextDownAt = -1f;
+            // In Mark the tap marks at the reticle, as A does; else the default command on what the reticle holds.
+            if (markPlacing)
+            {
+                LayMark();
+            }
+            else if (!ringPlacing && !postPlacing && !clearPlacing && !orderPlacing && !priorityPlacing)
+            {
+                ContextTap(hoveredTarget.IsSet ? hoveredTarget : selected);
+            }
+
+            return true;
+        }
+
+        return false;
+    }
+
+    // The radial: in Mark, what it takes; else the commands of what the reticle holds (or what is selected), a pick's own page turned
+    // to when hovered a moment.
+    private void OpenContextWheel()
+    {
+        if (player == null || !player.TryGetComponent(out CommandWheel wheel))
+        {
+            return;
+        }
+
+        var entries = new System.Collections.Generic.List<CommandWheel.Entry>();
+        string title;
+        if (markPlacing)
+        {
+            title = "Mark";
+            foreach (MarkFilter filter in new[] { MarkFilter.Both, MarkFilter.Trees, MarkFilter.Rocks })
+            {
+                MarkFilter chosen = filter;
+                entries.Add(new CommandWheel.Entry { Label = FilterWords(chosen), Select = () => SetMarkFilter(chosen), Dimmed = markFilter == chosen });
+            }
+        }
+        else
+        {
+            KeeperTarget target = hoveredTarget.IsSet ? hoveredTarget : selected;
+            if (!target.IsSet)
+            {
+                return;
+            }
+
+            if (!selected.Same(target))
+            {
+                Select(target);
+            }
+
+            title = KeeperHud.NameOf(target);
+            foreach (KeeperAction action in KeeperActions.For(target, this))
+            {
+                entries.Add(WheelEntry(action, wheel));
+            }
+        }
+
+        if (entries.Count == 0)
+        {
+            return;
+        }
+
+        contextWheel = true;
+        wheel.OpenEntries(title, entries);
+    }
+
+    private CommandWheel.Entry WheelEntry(KeeperAction action, CommandWheel wheel)
+    {
+        KeeperAction given = action;
+        if (given.Choices == null)
+        {
+            return new CommandWheel.Entry
+            {
+                Label = given.Word,
+                Dimmed = given.Why != null,
+                Select = () =>
+                {
+                    if (given.Why != null)
+                    {
+                        GameMessages.Post(given.Why, MessageKind.Warning);
+                        return;
+                    }
+
+                    given.Run?.Invoke();
+                },
+            };
+        }
+
+        // A pick: its page of people or work opens when it is pointed at a moment (CommandWheel's Opens).
+        return new CommandWheel.Entry
+        {
+            Label = given.Word,
+            Dimmed = given.Why != null,
+            Opens = given.Why != null ? null : (System.Action)(() =>
+            {
+                var picks = new System.Collections.Generic.List<CommandWheel.Entry>();
+                foreach (KeeperChoice choice in given.Choices)
+                {
+                    KeeperChoice picked = choice;
+                    picks.Add(new CommandWheel.Entry
+                    {
+                        Label = picked.Name,
+                        Dimmed = picked.Why != null,
+                        Select = () =>
+                        {
+                            if (picked.Why != null)
+                            {
+                                GameMessages.Post(picked.Why, MessageKind.Warning);
+                                return;
+                            }
+
+                            picked.Run?.Invoke();
+                        },
+                    });
+                }
+
+                wheel.OpenEntries(given.Word.TrimEnd('…'), picks);
+            }),
+            Select = given.Why != null ? () => GameMessages.Post(given.Why, MessageKind.Warning) : (System.Action)null,
+        };
+    }
+
+    // ----- The Mark tool's filter -----
+
+    /// <summary>What the Mark tool takes now.</summary>
+    public MarkFilter Filter => markFilter;
+
+    /// <summary>Sets what the Mark tool takes (its hint's three choices; the pad's radial in Mark).</summary>
+    public void SetMarkFilter(MarkFilter filter)
+    {
+        markFilter = filter;
+        GameMessages.Post($"Marking {FilterWords(filter).ToLowerInvariant()}.", MessageKind.Info);
+    }
+
+    /// <summary>"Trees and rocks", "Only trees", "Only rocks".</summary>
+    public static string FilterWords(MarkFilter filter) => filter == MarkFilter.Trees ? "Only trees" : filter == MarkFilter.Rocks ? "Only rocks" : "Trees and rocks";
+
+    private RingKind? FilterKind => markFilter == MarkFilter.Trees ? RingKind.Fell : markFilter == MarkFilter.Rocks ? RingKind.Quarry : (RingKind?)null;
 
     private static Rect BoxOf(Vector2 a, Vector2 b) => Rect.MinMaxRect(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Max(a.x, b.x), Mathf.Max(a.y, b.y));
 
@@ -1125,7 +1737,7 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
                 }
 
                 if (!TryGround(camera.ScreenPointToRay(new Vector3(x, y, 0f)), out Vector3 ground)
-                    || !RingWork.NearestTarget(ground, step * GroundPerPixel(camera, ground), out RingTarget target, out RingKind kind)
+                    || !RingWork.NearestTarget(ground, step * GroundPerPixel(camera, ground), FilterKind, out RingTarget target, out RingKind kind)
                     || !seen.Add(Vector3Int.RoundToInt(target.Foot * 2f)))
                 {
                     continue;
@@ -1235,10 +1847,10 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
             gone.Count > 0 ? MessageKind.Info : MessageKind.Warning);
     }
 
-    // The tree or rock nearest at marked, as a click of the Mark tool does.
-    private void LayMarkAt(Vector3 at)
+    // The tree or rock nearest at marked (of only that kind, when given), as a click of the Mark tool does.
+    private void LayMarkAt(Vector3 at, RingKind? only = null)
     {
-        string why = MarkAt(at, out RingOrder mark, out _);
+        string why = MarkAt(at, out RingOrder mark, out _, only);
         if (why != null)
         {
             GameMessages.Post(why, MessageKind.Warning);
@@ -1262,7 +1874,7 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
 
     // The mark for the tree or rock nearest at (made and added, or the one already there); null, or why not. inRing: the ring it
     // already stands in, if it does (an order then sends someone to that ring).
-    private static string MarkAt(Vector3 at, out RingOrder mark, out RingOrder inRing)
+    private static string MarkAt(Vector3 at, out RingOrder mark, out RingOrder inRing, RingKind? only = null)
     {
         mark = null;
         inRing = null;
@@ -1271,9 +1883,11 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
             return "Marks are made in your own Haven.";
         }
 
-        if (!RingWork.NearestTarget(at, MarkReach, out RingTarget target, out RingKind kind))
+        if (!RingWork.NearestTarget(at, MarkReach, only, out RingTarget target, out RingKind kind))
         {
-            return "No tree or rock a woodcutter or mason can take stands there (or someone is at it already).";
+            return only == RingKind.Fell ? "No tree a woodcutter can take stands there (or someone is at it already)."
+                : only == RingKind.Quarry ? "No rock a mason can break stands there (or someone is at it already)."
+                : "No tree or rock a woodcutter or mason can take stands there (or someone is at it already).";
         }
 
         foreach (RingOrder ring in GameSession.Home.Rings)
@@ -1635,9 +2249,9 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         ringRadius = WorkerSettings.Current.RingRadius;
         string what = kind == RingKind.Quarry ? "the masons should break stone" : "the woodcutters should fell";
         GameMessages.Post(InputDevices.UsingGamepad
-            ? $"{GameInput.KeyLabel(GameInput.KeeperSelect)} lays the ring where {what}; zooming makes it larger or smaller. " +
-              $"{GameInput.KeyLabel(GameInput.Back)} stops."
-            : $"Click where {what}; the wheel makes the ring larger or smaller. Right-click to stop.");
+            ? $"{GameInput.KeyLabel(GameInput.KeeperSelect)} lays the ring where {what}; zooming makes it larger or smaller. Hold " +
+              $"{GameInput.KeyLabel(GameInput.KeeperBox)} and pan for a box instead. {GameInput.KeyLabel(GameInput.Back)} stops."
+            : $"Click where {what}, or drag a box over the ground; the wheel makes the round ring larger or smaller. Shift-drag clears rings in a box. Right-click to stop.");
     }
 
     /// <summary>Takes every ring away (the woodcutters go back to their own work).</summary>
@@ -1703,7 +2317,12 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
     private void LayRing(Vector3 at)
     {
         ringPlacing = false;
-        var ring = new RingOrder(at, ringRadius, ringKind);
+        TryLay(new RingOrder(at, ringRadius, ringKind));
+    }
+
+    // A ring (round, or a box drawn by dragging) laid if it can be.
+    private void TryLay(RingOrder ring)
+    {
         // Rings of a kind never share ground: a tree or rock in two would be worked twice over while away. Marks it covers are taken
         // into it (no longer counted on their own).
         var absorbed = new System.Collections.Generic.List<RingOrder>();
@@ -1723,7 +2342,8 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
             if (other.Kind == ring.Kind && other.Overlaps(ring))
             {
 
-                GameMessages.Post("That ring would cross another of its kind: draw it beside it, or clear the rings first.", MessageKind.Warning);
+                GameMessages.Post(ring.IsBox ? "That box would cross a ring of its kind: draw it beside it, or clear the ring first."
+                    : "That ring would cross another of its kind: draw it beside it, or clear the rings first.", MessageKind.Warning);
                 return;
             }
         }
@@ -1733,8 +2353,8 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         if (found == 0 && !(ring.Kind == RingKind.Quarry && RingWork.Regrows(ring)))
         {
             GameMessages.Post(ring.Kind == RingKind.Quarry
-                ? $"No rock a mason can break stands in that ring (boulders and stone, a Tier {Tiers.ToRoman(WorkerSettings.Current.QuarryPickTier)} pickaxe's)."
-                : "No grown trees stand in that ring.", MessageKind.Warning);
+                ? $"No rock a mason can break stands in that {(ring.IsBox ? "box" : "ring")} (boulders and stone, a Tier {Tiers.ToRoman(WorkerSettings.Current.QuarryPickTier)} pickaxe's)."
+                : $"No grown trees stand in that {(ring.IsBox ? "box" : "ring")}.", MessageKind.Warning);
             return;
         }
 
@@ -1764,7 +2384,8 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
 
         Vector3 ghost = default;
         bool ghostShown = (ringPlacing || postPlacing) && !hidden && RingSpot(out ghost);
-        ringLines.Show(GameSession.Here.Rings, ghost, ghostShown && ringPlacing ? ringRadius : 0f, ringKind);
+        // While a box is dragged its ground box is the ghost; while only pressed, the round ring stays under the pointer.
+        ringLines.Show(GameSession.Here.Rings, ghost, ghostShown && ringPlacing && !boxing ? ringRadius : 0f, ringKind, hidden ? null : ringBoxGhost);
         postLines.ShowPoints(GameSession.Here.Posts, PostMarkRadius, ghost, ghostShown && postPlacing);
         // A ward breach coming or under way: the roads its creatures will take (WardBreachDirector's lanes), so posts can be set on them.
         laneRoads.Clear();
@@ -1955,6 +2576,18 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
     // A tree or rock near the ground point (as a mark takes it), else the ring or mark the point lies in.
     private static KeeperTarget TargetAt(Vector3 at)
     {
+        // A guard post's mark first: it stands on open ground, nothing else is clicked there.
+        System.Collections.Generic.IReadOnlyList<Vector3> posts = GameSession.Here.Posts;
+        for (int i = 0; i < posts.Count; i++)
+        {
+            Vector3 apart = posts[i] - at;
+            apart.y = 0f;
+            if (apart.sqrMagnitude <= PostMarkRadius * PostMarkRadius)
+            {
+                return KeeperTarget.OfPost(i, posts[i]);
+            }
+        }
+
         RingOrder ring = RingAt(at);
         if (RingWork.NearestTarget(at, MarkReach, out RingTarget node, out RingKind kind))
         {
@@ -1999,7 +2632,7 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
     {
         if (target.IsNode)
         {
-            LayMarkAt(target.At);
+            LayMarkAt(target.At, target.NodeKind);
         }
     }
 
@@ -2204,7 +2837,9 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         }
 
         // A selection whose thing went (felled, taken down, gone home): let go.
-        if (selected.IsThing ? selected.Thing == null : selected.IsNode ? !selected.Node.Stands && selected.Ring == null
+        if (selected.IsThing ? selected.Thing == null || (selected.Thing is ILootSource loot && loot.IsGone)
+            : selected.IsNode ? !selected.Node.Stands && selected.Ring == null
+            : selected.IsPost ? selected.PostIndex >= GameSession.Here.Posts.Count
             : selected.IsRing && !Contains(GameSession.Here.Rings, selected.Ring))
         {
             Deselect();
@@ -2327,9 +2962,16 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
 
     // ----- The ground -----
 
+    // The pointer's ray; on a pad the middle of the screen's, where the reticle is (a mark, a ring or a post is laid there).
     private bool TryPointer(out Ray ray)
     {
         Camera camera = Camera.main;
+        if (camera != null && InputDevices.UsingGamepad)
+        {
+            ray = camera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+            return true;
+        }
+
         if (camera == null || Mouse.current == null)
         {
             ray = default;

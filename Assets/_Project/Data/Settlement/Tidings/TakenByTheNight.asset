@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fc8a7da30b86b464198fc8ce3b80e846, type: 3}
+  m_Name: TakenByTheNight
+  m_EditorClassIdentifier: SafeHaven::HavenTidingDefinition
+  id: tiding.takenbynight
+  displayName: Taken by the Night
+  icon: Skull
+  tone: 1
+  told: They came over the dark ground while the torches guttered, and went back with sacks. Black thread was caught on a chest lid. What they carried off lies somewhere out in the woods now.
+  trigger: 1
+  weight: 1
+  hours: 0
+  earliestDay: 0
+  cooldownDays: 0
+  once: 0
+  needsBuilding: {fileID: 0}
+  needsItem: {fileID: 0}
+  needsCrops: 0
+  needsPeople: 0
+  afterQuest: {fileID: 0}
+  effects:
+  - kind: 1
+    item: {fileID: 0}
+    amount: 2
+    share: 0.25
+    steps: 0
+    days: 1
+    mostEach: 20
+  choices: []

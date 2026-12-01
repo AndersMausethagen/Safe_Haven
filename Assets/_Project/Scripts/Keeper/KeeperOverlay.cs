@@ -12,6 +12,9 @@ public enum KeeperOverlayMode
     /// <summary>How far each workplace's worker walks to a chest: green with one in reach, red with none (benches stall for it); each
     /// Farmer's tending reach (the feature research of 2026-11-30: Banished's, Timberborn's ranges).</summary>
     Reach,
+    /// <summary>A chip over each person with something to see: idle or stalled at work, in low spirits, inspired (Timberborn's status
+    /// icons; Docs/KeepersViewUX_2026-11-30.md step 15).</summary>
+    People,
 }
 
 /// <summary>
@@ -38,15 +41,16 @@ public sealed class KeeperOverlay
     public static void Next()
     {
         Mode = Mode == KeeperOverlayMode.Off ? KeeperOverlayMode.Light : Mode == KeeperOverlayMode.Light ? KeeperOverlayMode.Homes
-            : Mode == KeeperOverlayMode.Homes ? KeeperOverlayMode.Reach : KeeperOverlayMode.Off;
+            : Mode == KeeperOverlayMode.Homes ? KeeperOverlayMode.Reach : Mode == KeeperOverlayMode.Reach ? KeeperOverlayMode.People : KeeperOverlayMode.Off;
         GameMessages.Post(Mode == KeeperOverlayMode.Light ? "Light: the gold is lit ground, red a torch with nothing to burn."
             : Mode == KeeperOverlayMode.Homes ? "Homes: each house's level and quality."
             : Mode == KeeperOverlayMode.Reach ? "Reach: each workplace's walk to its nearest chest: green short, amber long, red very long or none; blue, a Farmer's fields."
+            : Mode == KeeperOverlayMode.People ? "People: a mark over anyone idle or stalled at work, in low spirits, or inspired."
             : "Overlays off.", MessageKind.Info);
     }
 
     public static string NameOf(KeeperOverlayMode mode) => mode == KeeperOverlayMode.Light ? "Light" : mode == KeeperOverlayMode.Homes ? "Homes"
-        : mode == KeeperOverlayMode.Reach ? "Reach" : "Off";
+        : mode == KeeperOverlayMode.Reach ? "Reach" : mode == KeeperOverlayMode.People ? "People" : "Off";
 
     /// <summary>Draws the light overlay (twice a second is enough), or hides it.</summary>
     public void Draw(bool hidden)

@@ -117,6 +117,32 @@ public sealed class RingWorkTests
     }
 
     [Test]
+    public void ABox_HoldsItsOwnGround_AndMeetsOtherRingsOnlyWhereItReaches()
+    {
+        // A box drawn by dragging (Docs/KeepersViewUX_2026-11-30.md step 5), turned 30 degrees: 10 m across, 4 m deep.
+        RingOrder box = RingOrder.Box(new Vector3(20f, 3f, 20f), 5f, 2f, 30f);
+        Assert.IsTrue(box.IsBox);
+        Assert.IsFalse(box.IsMark, "a box is never a mark, however small");
+        Vector3 along = Quaternion.Euler(0f, 30f, 0f) * Vector3.right;
+        Vector3 across = Quaternion.Euler(0f, 30f, 0f) * Vector3.forward;
+        Assert.IsTrue(box.Contains(box.Centre + along * 4.9f), "near its long end, inside");
+        Assert.IsFalse(box.Contains(box.Centre + across * 2.5f), "past its short side, outside (a round ring of its radius would hold it)");
+        Assert.IsTrue(box.Contains(box.Centre + across * 1.9f + Vector3.up * 40f), "height doesn't matter");
+        Assert.AreEqual(Mathf.Sqrt(29f), box.Radius, 1e-3f, "its radius is the circle round it, where to look");
+        Assert.AreEqual(4, box.Corners().Length);
+        Assert.IsEmpty(new RingOrder(Vector3.zero, 5f).Corners(), "a round ring has none");
+
+        // A circle beside the short side, inside the box's circle but clear of the box: no overlap.
+        Assert.IsFalse(box.Overlaps(new RingOrder(box.Centre + across * 4.5f, 2f)), "a circle clear of the box");
+        Assert.IsTrue(box.Overlaps(new RingOrder(box.Centre + across * 3.5f, 2f)), "a circle reaching the box");
+        Assert.IsTrue(new RingOrder(box.Centre + across * 3.5f, 2f).Overlaps(box), "either way round");
+        Assert.IsTrue(box.Overlaps(RingOrder.Box(box.Centre + along * 8f, 4f, 1f, 30f)), "boxes end to end, sharing a strip");
+        Assert.IsFalse(box.Overlaps(RingOrder.Box(box.Centre + along * 10f, 4f, 1f, 30f)), "boxes end to end with a gap");
+        Assert.IsFalse(box.Overlaps(RingOrder.Box(box.Centre + across * 3.6f, 5f, 1.5f, 30f)), "side by side with a gap");
+        Assert.AreEqual(1.5f, RingOrder.Box(Vector3.zero, 5f, 0.2f, 0f).HalfDepth, 1e-3f, "never thinner than a mark and a half");
+    }
+
+    [Test]
     public void Rings_AreSaved()
     {
         var content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
@@ -139,6 +165,18 @@ public sealed class RingWorkTests
         back = SaveMapper.SettlementFrom(JsonUtility.FromJson<SettlementSaveData>(JsonUtility.ToJson(SaveMapper.ToData(home))), content);
         Assert.IsTrue(back.Rings[2].IsMark, "a mark stays a mark");
         Assert.IsFalse(back.Rings[0].IsMark, "a ring stays a ring");
+        Assert.IsFalse(back.Rings[0].IsBox, "a round ring stays round");
+
+        // A box keeps its sides and turn.
+        home.AddRing(RingOrder.Box(new Vector3(-30f, 0f, 12f), 7f, 3f, 45f, RingKind.Quarry));
+        back = SaveMapper.SettlementFrom(JsonUtility.FromJson<SettlementSaveData>(JsonUtility.ToJson(SaveMapper.ToData(home))), content);
+        RingOrder box = back.Rings[3];
+        Assert.IsTrue(box.IsBox, "a box comes back a box");
+        Assert.AreEqual(7f, box.HalfWidth, 1e-3f);
+        Assert.AreEqual(3f, box.HalfDepth, 1e-3f);
+        Assert.AreEqual(45f, box.Yaw, 1e-3f);
+        Assert.AreEqual(RingKind.Quarry, box.Kind);
+        Assert.IsFalse(box.Contains(new Vector3(-30f, 0f, 12f) + Quaternion.Euler(0f, 45f, 0f) * Vector3.forward * 4f), "and holds only its box");
     }
 
     [Test]

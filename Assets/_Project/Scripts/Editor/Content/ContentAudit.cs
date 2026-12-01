@@ -52,6 +52,8 @@ public static class ContentAudit
         "HavenHappenings.happenings[].item",
         // What holding off a breach gives (Life Orbs: items since 2026-11-28).
         "WardBreachDefinition.rewardItems[].item",
+        // What a tiding puts in the chests (HavenTidings: the troll's sack, the pedlar's honey; a few take, such as the quern's gnome).
+        "HavenTidingDefinition.effects[].item", "HavenTidingDefinition.choices[].effects[].item",
     };
 
     private static readonly string[] ItemUses =
@@ -86,6 +88,8 @@ public static class ContentAudit
         "HavenPlaceVerbs.finds[].costItem",
         // Bracing the Haven's walls with Hardwood (WallBracing; Docs/WoodEconomy_2026-11-30.md).
         "WardBreachSettings.bracingCost[].item",
+        // A tiding's answer paid from the chests (HavenTidings: porridge for the gardvord, barley for the folk beneath).
+        "HavenTidingDefinition.choices[].cost[].item",
     };
 
     private static readonly string[] ItemNeither =
@@ -102,6 +106,8 @@ public static class ContentAudit
         "BuildingModuleDefinition.oneFewer", "HomeLifeSettings.uneaten",
         // A raid choice open only to whoever carries one of these (CarriesItem: a pickaxe to break the stone head): carried, not spent.
         "RaidEventDefinition.choices[].requires[].anyOf",
+        // A tiding comes only while the chests hold this; what the night may carry off (HavenTidings): neither made nor asked for.
+        "HavenTidingDefinition.needsItem", "HavenTidingSettings.nightTakes",
     };
 
     private static readonly string[] RecipeTeachers =
@@ -122,6 +128,8 @@ public static class ContentAudit
     {
         "BuildingDefinition.requires", "BuildingDefinition.upgrades[].requires", "BuildingObject.definition", "JobDefinition.workplace",
         "ProficiencyDefinition.mentor", "PrologueDefinition.campfire", "QuestDefinition.objectives", "RaidRumourDefinition.needsBuilding",
+        // A tiding comes only once this stands (HavenTidings: the wild ride needs a stable).
+        "HavenTidingDefinition.needsBuilding",
         "RecipeBook.buildings", "SettlementSettings.residentGatheringPlace", "SettlementSettings.wardLevels[].requires",
         // Where the Haven's asks are posted (the Notice Board): needs it standing, teaches nothing.
         "HavenRequestSettings.postedAt",

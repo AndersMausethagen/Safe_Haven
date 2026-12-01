@@ -62,8 +62,11 @@ public sealed class RaidRumourDefinition : ScriptableObject
     [Tooltip("Only while this quest is under way (started, not yet done): a rumour that leads the quest on, such as the hollow it asks " +
              "for. In co-op the host's quests decide, so friends hear the same rumours. Empty: whatever the quests.")]
     [SerializeField] private QuestDefinition whileQuest;
+    [Tooltip("Only while goods the night carried off from the Haven lie out there (HavenTidings' Taken by the Night).")]
+    [SerializeField] private bool takenByNight;
 
     public string Id => string.IsNullOrWhiteSpace(id) ? name : id;
+    public bool TakenByNight => takenByNight;
     public QuestDefinition WhileQuest => whileQuest;
     /// <summary>0: there from the start; else the danger stage (1 the first) whose start it appears at.</summary>
     public int AppearsAtStage => appearsAtStage;
@@ -129,6 +132,11 @@ public sealed class RaidRumourDefinition : ScriptableObject
         }
 
         if (forestPushing && settlement.Territory.Incursion == null)
+        {
+            return false;
+        }
+
+        if (takenByNight && settlement.TakenByNight.Count == 0)
         {
             return false;
         }

@@ -156,6 +156,39 @@ public sealed class CommandWheel : MonoBehaviour
         ShowPage("Windows");
     }
 
+    /// <summary>One choice of a wheel opened by another system (the Keeper's view's context radial): its words, what choosing it does,
+    /// a page it turns to when hovered a moment instead (<see cref="Opens"/>), and whether it shows greyed.</summary>
+    public sealed class Entry
+    {
+        public string Label;
+        public Action Select;
+        public Action Opens;
+        public bool Dimmed;
+    }
+
+    /// <summary>Opens a wheel of <paramref name="entries"/> under <paramref name="pageTitle"/> (at most eight are shown); chosen when its
+    /// button is let go (<see cref="CloseAndExecute"/>), as the other wheels are. A page that opens from one of them calls this again.</summary>
+    public void OpenEntries(string pageTitle, IReadOnlyList<Entry> entries)
+    {
+        if (GamePause.IsPaused || BuildPlacer.IsBusy || DialogueBox.IsSpeaking ||
+            (UIStateManager.Current != null && UIStateManager.Current.IsAnyWindowOpen))
+        {
+            return;
+        }
+
+        choices.Clear();
+        for (int i = 0; entries != null && i < entries.Count && choices.Count < MaxChoices; i++)
+        {
+            Entry entry = entries[i];
+            if (entry != null)
+            {
+                choices.Add(new Choice(entry.Label, entry.Select, entry.Opens, entry.Dimmed));
+            }
+        }
+
+        ShowPage(pageTitle);
+    }
+
     private static void Request(UIWindowId window)
     {
         if (UIStateManager.Current != null)

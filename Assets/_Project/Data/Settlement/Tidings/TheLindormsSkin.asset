@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fc8a7da30b86b464198fc8ce3b80e846, type: 3}
+  m_Name: TheLindormsSkin
+  m_EditorClassIdentifier: SafeHaven::HavenTidingDefinition
+  id: tiding.lindormskin
+  displayName: The Lindorm's Old Skin
+  icon: Bags
+  tone: 0
+  told: Something as long as a longhouse shed its skin in the reeds by the water and went back down into the dark. The skin is tough as boot leather.
+  trigger: 0
+  weight: 1
+  hours: 1
+  earliestDay: 8
+  cooldownDays: 8
+  once: 1
+  needsBuilding: {fileID: 0}
+  needsItem: {fileID: 0}
+  needsCrops: 0
+  needsPeople: 0
+  afterQuest: {fileID: 0}
+  effects:
+  - kind: 0
+    item: {fileID: 11400000, guid: 5022422f3d793b34dab4ad85e9581321, type: 2}
+    amount: 6
+    share: 0
+    steps: 0
+    days: 1
+    mostEach: 20
+  - kind: 0
+    item: {fileID: 11400000, guid: 8f121a970bae6f54dbcc8ff5e2c2a48e, type: 2}
+    amount: 2
+    share: 0
+    steps: 0
+    days: 1
+    mostEach: 20
+  choices: []

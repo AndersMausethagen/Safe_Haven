@@ -414,6 +414,11 @@ public static class RaidLauncher
         RaidSession session = Build(raid, modifiers, loadout, SceneManager.GetActiveScene().name, runSeed, difficulty, sparks, large,
             extraSeconds, extractionCut, foretoldEvents, companion, elapsed, questsUnderWay);
         session.GearScoreAtEntry = GearScore.Of(player);
+        // A tiding's rumours (a vardøger at the gate, the ravens on the portal stone: HavenTidings), told on this raid and so spent.
+        if (!HavenVisit.IsVisiting)
+        {
+            session.ExtraRumours += GameSession.Home.TakeTidingRumours();
+        }
 
         if (raid.LayoutRules != null)
         {

@@ -34,6 +34,7 @@ public sealed class KeeperHud : MonoBehaviour
     private KeeperReadiness readiness;
     private KeeperLogCard log;
     private KeeperCustomsCard customs;
+    private KeeperTidingCard tiding;
     private TMP_Text title;
     private float openedAt = -100f;
     private RectTransform tagBox;
@@ -67,8 +68,25 @@ public sealed class KeeperHud : MonoBehaviour
             yield return readiness.Root;
             yield return log.Root;
             yield return customs.Root;
+            yield return tiding.Root;
         }
     }
+
+    /// <summary>The waiting tiding's card shown or hidden (KeeperTidingCard); the other cards make way.</summary>
+    public void ToggleTiding()
+    {
+        if (!tiding.IsShown)
+        {
+            readiness.Hide();
+            log.Hide();
+            customs.Hide();
+        }
+
+        tiding.Toggle();
+    }
+
+    /// <summary>True while the tiding's card is shown.</summary>
+    public bool TidingShown => tiding != null && tiding.IsShown;
 
     /// <summary>The customs card shown or hidden (KeeperCustomsCard); the other cards make way.</summary>
     public void ToggleCustoms()
@@ -77,6 +95,7 @@ public sealed class KeeperHud : MonoBehaviour
         {
             readiness.Hide();
             log.Hide();
+            tiding.Hide();
         }
 
         customs.Toggle();
@@ -92,6 +111,7 @@ public sealed class KeeperHud : MonoBehaviour
         {
             readiness.Hide();
             customs.Hide();
+            tiding.Hide();
         }
 
         log.Toggle();
@@ -107,6 +127,7 @@ public sealed class KeeperHud : MonoBehaviour
         {
             log.Hide();
             customs.Hide();
+            tiding.Hide();
         }
 
         readiness.Toggle();
@@ -244,7 +265,16 @@ public sealed class KeeperHud : MonoBehaviour
     // A portrait or a building's icon; else the icon's name for a target with none (a tree, a rock, a ring).
     private static Sprite PictureOf(KeeperTarget target, out string icon)
     {
-        icon = target.IsThing ? (target.Thing is HomePortal ? "Spark" : "Info") : target.Icon;
+        icon = target.IsThing ? target.Thing switch
+        {
+            HomePortal _ => "Spark",
+            Horse _ => "HorseHead",
+            Haulable _ => "Wheel",
+            ResourceNode _ => "Wheat",
+            BoundaryStone _ => "Flag",
+            ILootSource _ => "Bags",
+            _ => "Info",
+        } : target.Icon;
         return target.Thing is ResidentNpc person && person.Resident != null ? person.Resident.Portrait
             : target.Thing is BuildingObject building && building.Definition != null ? building.Definition.Icon : null;
     }
@@ -278,6 +308,12 @@ public sealed class KeeperHud : MonoBehaviour
             return $"{left} {(ring.Kind == RingKind.Quarry ? (left == 1 ? "rock" : "rocks") : (left == 1 ? "tree" : "trees"))} left · {WorkRules.NameOf(ring.Priority)} priority";
         }
 
+        if (target.IsPost)
+        {
+            string guard = GuardPosts.GuardFor(GameSession.Here, target.PostIndex);
+            return guard != null ? $"{guard} stands here when called out" : "A guard stands here when called out, once there are enough";
+        }
+
         return "";
     }
 
@@ -290,15 +326,19 @@ public sealed class KeeperHud : MonoBehaviour
             return "";
         }
 
-        string click = InputDevices.UsingGamepad ? $"{GameInput.KeyLabel(GameInput.KeeperSelect)}: commands" : "Click: commands";
+        bool pad = InputDevices.UsingGamepad;
+        string click = pad ? $"{GameInput.KeyLabel(GameInput.KeeperSelect)}: commands" : "Click: commands";
+        // A pad's RT gives what a right-click gives; held, all of the commands as a radial.
+        string tap = pad ? GameInput.KeyLabel(GameInput.KeeperContext) : "Right-click";
+        string more = pad ? $" · hold {GameInput.KeyLabel(GameInput.KeeperContext)}: all" : "";
         ResidentNpc person = view.PickedPerson;
-        if (person != null && person.Resident != null && !(target.Thing is ResidentNpc) && view.WhyNoOrder() == null && !InputDevices.UsingGamepad)
+        if (person != null && person.Resident != null && !(target.Thing is ResidentNpc) && view.WhyNoOrder() == null)
         {
-            return $"Right-click: send {person.Resident.DisplayName} · {click}";
+            return $"{tap}: send {person.Resident.DisplayName}{more} · {click}";
         }
 
         KeeperAction action = KeeperActions.Default(target, view);
-        return action != null && !InputDevices.UsingGamepad ? $"Right-click: {action.Word} · {click}" : click;
+        return action != null ? $"{tap}: {action.Word}{more} · {click}" : click;
     }
 
     private KeeperTarget shownSelection;
@@ -349,6 +389,7 @@ public sealed class KeeperHud : MonoBehaviour
     {
         ShowScene(camera, show);
         ShowLands(camera, show);
+        ShowPeople(camera, show);
         if (!show || camera == null)
         {
             foreach (Mark mark in marks)
@@ -457,6 +498,149 @@ public sealed class KeeperHud : MonoBehaviour
                 landMarks[i].Rect.gameObject.SetActive(shownHere);
             }
         }
+    }
+
+    // ----- The People overlay: a chip over each person with something to see (idle, stalled, low, inspired) -----
+
+    private const float PersonLift = 2.6f;
+    private readonly List<Mark> personMarks = new List<Mark>();
+    private readonly List<Transform> personAt = new List<Transform>();
+    private readonly List<(string title, string words)> personTips = new List<(string, string)>();
+    private float nextPeople;
+
+    private void ShowPeople(Camera camera, bool show)
+    {
+        if (!show || camera == null || KeeperOverlay.Mode != KeeperOverlayMode.People)
+        {
+            foreach (Mark mark in personMarks)
+            {
+                mark.Rect.gameObject.SetActive(false);
+            }
+
+            personAt.Clear();
+            return;
+        }
+
+        if (Time.unscaledTime >= nextPeople)
+        {
+            nextPeople = Time.unscaledTime + 0.5f;
+            personAt.Clear();
+            personTips.Clear();
+            foreach (ResidentLife life in ResidentLife.All)
+            {
+                if (life == null || !life.isActiveAndEnabled || !life.TryGetComponent(out ResidentNpc npc) || npc.Resident == null)
+                {
+                    continue;
+                }
+
+                ResidentRecord record = GameSession.Here.Find(npc.Resident);
+                if (record == null || !PersonMark(record, life, out string icon, out string word, out string why, out bool warn))
+                {
+                    continue;
+                }
+
+                SetMark(PersonMarkAt(personAt.Count), icon, $"{npc.Resident.DisplayName} · {word}", warn);
+                personAt.Add(life.transform);
+                personTips.Add((npc.Resident.DisplayName, why));
+            }
+
+            for (int i = personAt.Count; i < personMarks.Count; i++)
+            {
+                personMarks[i].Rect.gameObject.SetActive(false);
+            }
+        }
+
+        // Every frame, so a chip keeps over its person as they walk and the view pans.
+        for (int i = 0; i < personAt.Count && i < personMarks.Count; i++)
+        {
+            bool shownHere = false;
+            if (personAt[i] != null)
+            {
+                Vector3 viewport = camera.WorldToViewportPoint(personAt[i].position + Vector3.up * PersonLift);
+                if (viewport.z > 0f && viewport.x >= 0f && viewport.x <= 1f && viewport.y >= 0f && viewport.y <= 1f
+                    && RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, camera.ViewportToScreenPoint(viewport), null, out Vector2 local))
+                {
+                    personMarks[i].Rect.anchoredPosition = local;
+                    shownHere = true;
+                }
+            }
+
+            if (personMarks[i].Rect.gameObject.activeSelf != shownHere)
+            {
+                personMarks[i].Rect.gameObject.SetActive(shownHere);
+            }
+        }
+    }
+
+    /// <summary>What a person's chip says in the People overlay: idle or stalled at work (and why), in low spirits (the top reason), or
+    /// inspired; false when there is nothing to see.</summary>
+    public static bool PersonMark(ResidentRecord record, ResidentLife life, out string icon, out string word, out string why, out bool warn)
+    {
+        icon = word = why = null;
+        warn = false;
+        string work = KeeperReadouts.PersonWhy(record, life, out BenchStall stall);
+        if (work != null && KeeperReadouts.IsStalled(stall))
+        {
+            (icon, word, why, warn) = ("Cross", "Stalled", work, true);
+            return true;
+        }
+
+        if (work != null && KeeperReadouts.IsIdle(stall))
+        {
+            (icon, word, why, warn) = ("Hourglass", "Idle", work, false);
+            return true;
+        }
+
+        Spirits spirits = ResidentSpirits.Cached(record);
+        if (spirits == Spirits.Low)
+        {
+            List<SpiritReason> reasons = ResidentSpirits.ReasonsOf(record);
+            SpiritReason low = reasons.Count > 0 ? reasons[reasons.Count - 1] : default;
+            (icon, word, why, warn) = ("Drop", "Low spirits", low.Steps < 0 ? low.Words : "In low spirits", true);
+            return true;
+        }
+
+        if (record.Inspiration != Inspiration.None)
+        {
+            (icon, word, why, warn) = ("Spark", "Inspired", "An inspired day: their work goes better.", false);
+            return true;
+        }
+
+        return false;
+    }
+
+    private Mark PersonMarkAt(int index)
+    {
+        while (personMarks.Count <= index)
+        {
+            UIStyle style = UIStyle.Current;
+            int mine = personMarks.Count;
+            var mark = new Mark();
+            mark.Rect = HearthKit.Card(worldLayer, "Person", 0f, 0f, 160f, 30f, 0.6f, style.Panel, 2f);
+            mark.Rect.anchorMin = mark.Rect.anchorMax = new Vector2(0.5f, 0.5f);
+            mark.Rect.pivot = new Vector2(0.5f, 0f);
+            mark.Rim = mark.Rect.Find("Rim").GetComponent<Image>();
+            mark.Icon = HearthKit.Icon(mark.Rect, "Hourglass", 8f, 5f, 20f);
+            mark.Words = Label("Words", mark.Rect, 32f, 0f, 120f, 30f, 15f, style.Text, TextAlignmentOptions.MidlineLeft);
+            mark.Words.overflowMode = TextOverflowModes.Overflow;
+            // Hovered: why (the words on hover, the chip itself kept short).
+            Image face = mark.Rect.GetComponent<Image>();
+            face.raycastTarget = true;
+            var hover = mark.Rect.gameObject.AddComponent<UIHover>();
+            RectTransform rect = mark.Rect;
+            hover.Entered = () =>
+            {
+                if (mine < personTips.Count && !string.IsNullOrEmpty(personTips[mine].words))
+                {
+                    tip.Show(personTips[mine].title, personTips[mine].words, rect);
+                }
+            };
+            hover.Exited = () => tip.HideFor(rect);
+            personMarks.Add(mark);
+        }
+
+        personMarks[index].Rect.gameObject.SetActive(true);
+        return personMarks[index];
     }
 
     private Mark LandMarkAt(int index)
@@ -700,8 +884,44 @@ public sealed class KeeperHud : MonoBehaviour
         ResidentNpc person when person.Resident != null => person.Resident.DisplayName,
         BuildingObject building when building.Definition != null => building.Definition.DisplayName,
         HomePortal _ => "The Portal",
+        Horse horse => horse.HorseName,
+        Haulable cart => cart.TryGetComponent(out IInteractionName named) && !string.IsNullOrEmpty(named.InteractionName) ? named.InteractionName : "A cart",
+        ResourceNode node when node.Definition != null => node.Definition.DisplayName,
+        BoundaryStone stone => $"Stone of {stone.Region}",
+        ILootSource loot => loot.Title,
         _ => thing != null ? thing.name : "",
     };
+
+    /// <summary>A horse at a glance: tamed or wild, its bond, what it is doing.</summary>
+    public static string HorseFact(Horse horse)
+    {
+        if (!horse.IsTamed)
+        {
+            return horse.State == Horse.Mode.Wild ? "A wild horse: tamed in person, with a rope and patience" : "Being tamed";
+        }
+
+        string doing = horse.Rider != null ? "ridden" : horse.IsStabled ? "in the stable" : horse.Order switch
+        {
+            Horse.Orders.Follow => "following its rider",
+            Horse.Orders.Stay => "waiting where it was left",
+            Horse.Orders.Work => "at work",
+            _ => "grazing",
+        };
+        string owner = !horse.IsMine && !string.IsNullOrEmpty(horse.OwnerName) ? $"{horse.OwnerName}'s · " : "";
+        return $"{owner}Bond {Mathf.RoundToInt(horse.CurrentBond())} of 100 · {doing}";
+    }
+
+    /// <summary>A cart at a glance: who has its shafts, or that it stands free.</summary>
+    public static string CartFact(Haulable cart)
+    {
+        if (!cart.InUse)
+        {
+            return "Standing free: a worker near it takes it to carry more";
+        }
+
+        return cart.Hauler is Component holder && holder.TryGetComponent(out ResidentNpc person) && person.Resident != null
+            ? $"{person.Resident.DisplayName} has it" : cart.Hauler is Component someone && someone.TryGetComponent(out Player _) ? "In a player's hands" : "In use";
+    }
 
     /// <summary>A chest at a glance: its slots used of its room and the three things it holds most of; whether the Store key skips it.</summary>
     public static string ChestFact(StashChest chest)
@@ -736,6 +956,22 @@ public sealed class KeeperHud : MonoBehaviour
         }
 
         return $"{used} of {room} slots · {string.Join(", ", names)}" + (chest.SkipsStore ? " · Store skips it" : "");
+    }
+
+    /// <summary>The notice board at a glance: the asks posted now, each the thing wanted and how many ("Asks: Flour 6, Rough Hide 4").</summary>
+    public static string BoardFact(HavenRequestSettings settings)
+    {
+        var asks = new List<string>();
+        foreach (string id in GameSession.Here.Requests)
+        {
+            HavenRequestDefinition request = settings.Find(id);
+            if (request != null && request.Wanted != null)
+            {
+                asks.Add($"{request.Wanted.DisplayName} {request.Count}");
+            }
+        }
+
+        return asks.Count == 0 ? "No asks posted now: new ones come with a homecoming" : $"Asks: {string.Join(", ", asks)} · handed in in person";
     }
 
     /// <summary>What repairing <paramref name="construction"/> costs, each material as held/needed, green when there is enough and red
@@ -827,6 +1063,13 @@ public sealed class KeeperHud : MonoBehaviour
                     return ChestFact(chest);
                 }
 
+                // The notice board: what the Haven's people ask for now (HavenRequestSettings; handed in in person).
+                HavenRequestSettings requests = HavenRequestSettings.Current;
+                if (requests.PostedAt != null && building.Definition == requests.PostedAt)
+                {
+                    return BoardFact(requests);
+                }
+
                 // Kept for someone lost on a raid (EmptyHouses): dark until a rumour leads to them.
                 if (EmptyHouses.StandsEmpty(building))
                 {
@@ -853,6 +1096,42 @@ public sealed class KeeperHud : MonoBehaviour
         if (thing is HomePortal)
         {
             return "Raids, the ward and the portal's tier";
+        }
+
+        if (thing is Horse horse)
+        {
+            return HorseFact(horse);
+        }
+
+        if (thing is Haulable cart)
+        {
+            return CartFact(cart);
+        }
+
+        if (thing is ResourceNode node)
+        {
+            GatheringNodeDefinition kind = node.Definition;
+            string by = kind == null ? "" : kind.GatherTool == ToolType.Sickle ? "cut with a sickle" : kind.GatherTool == ToolType.Pickaxe
+                ? "your pick's work, too hard for the masons" : "gathered by hand";
+            return $"Wild · {by}";
+        }
+
+        if (thing is BoundaryStone stone)
+        {
+            return LandWords(stone.Region);
+        }
+
+        if (thing is ILootSource loot)
+        {
+            int stacks = 0;
+            ItemContainer items = loot.Items;
+            for (int i = 0; items != null && i < items.SlotCount; i++)
+            {
+                stacks += items.GetSlot(i).IsEmpty ? 0 : 1;
+            }
+
+            int kinds = stacks + (loot.Resources != null ? loot.Resources.Count : 0);
+            return kinds > 0 ? $"{kinds} {(kinds == 1 ? "thing" : "things")} to take, in person" : "Nothing left to take";
         }
 
         return "";
@@ -930,6 +1209,121 @@ public sealed class KeeperHud : MonoBehaviour
         box.gameObject.SetActive(true);
     }
 
+    /// <summary>Puts a pick's portraits over the selection card away; false when none were shown.</summary>
+    public bool CloseChoices()
+    {
+        if (selection == null || !selection.IsChoosing)
+        {
+            return false;
+        }
+
+        selection.CloseChoices();
+        return true;
+    }
+
+    // ----- A box being dragged for a ring: how many it takes, beside the pointer -----
+
+    private RectTransform boxCount;
+    private TMP_Text boxCountLabel;
+
+    /// <summary>The count beside a ring's box being drawn ("14 trees"), at <paramref name="screen"/>; hidden for null.</summary>
+    public void ShowBoxCount(Vector2? screen, string words)
+    {
+        if (!screen.HasValue || string.IsNullOrEmpty(words))
+        {
+            if (boxCount != null)
+            {
+                boxCount.gameObject.SetActive(false);
+            }
+
+            return;
+        }
+
+        if (boxCount == null)
+        {
+            boxCount = HearthKit.Card(canvasRect, "Box Count", 0f, 0f, 120f, 30f, 0.6f, Ground);
+            boxCount.anchorMin = boxCount.anchorMax = new Vector2(0.5f, 0.5f);
+            boxCount.pivot = new Vector2(0f, 1f);
+            boxCountLabel = Label("Count", boxCount, 10f, 4f, 100f, 22f, 15f, UIStyle.Current.AccentBright);
+            boxCountLabel.overflowMode = TextOverflowModes.Overflow;
+            boxCount.GetComponent<Image>().raycastTarget = false;
+        }
+
+        boxCountLabel.text = words;
+        boxCount.sizeDelta = new Vector2(Mathf.Ceil(boxCountLabel.GetPreferredValues(words).x) + 20f, 30f);
+        if (RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, screen.Value, null, out Vector2 local))
+        {
+            boxCount.anchoredPosition = local + new Vector2(16f, -16f);
+        }
+
+        boxCount.gameObject.SetActive(true);
+    }
+
+    // ----- The Mark tool's filter: trees and rocks, only trees, only rocks (a mouse's; a pad picks it from the RT radial) -----
+
+    private RectTransform filterCard;
+    private readonly List<(KeeperView.MarkFilter filter, Image fill, Image rim, Image icon)> filterButtons =
+        new List<(KeeperView.MarkFilter, Image, Image, Image)>();
+
+    private void BuildFilter()
+    {
+        UIStyle style = UIStyle.Current;
+        const float size = 34f;
+        const float gap = 4f;
+        filterCard = HearthKit.Card(canvasRect, "Mark Filter", 0f, 0f, 8f * 2f + 3f * size + 2f * gap, size + 12f, 0.6f, Ground);
+        filterCard.anchorMin = filterCard.anchorMax = new Vector2(0.5f, 0f);
+        filterCard.pivot = new Vector2(1f, 0f);
+        RectTransform barRect = bar.Root;
+        float right = barRect.anchoredPosition.x + barRect.sizeDelta.x * (1f - barRect.pivot.x);
+        filterCard.anchoredPosition = new Vector2(right, barRect.anchoredPosition.y + barRect.sizeDelta.y + 6f);
+        (KeeperView.MarkFilter filter, string icon)[] kinds =
+        {
+            (KeeperView.MarkFilter.Both, "Pencil"), (KeeperView.MarkFilter.Trees, "Axe"), (KeeperView.MarkFilter.Rocks, "Pickaxe"),
+        };
+        for (int i = 0; i < kinds.Length; i++)
+        {
+            KeeperView.MarkFilter filter = kinds[i].filter;
+            RectTransform rect = At(kinds[i].icon, filterCard, 8f + i * (size + gap), 6f, size, size);
+            Image fill = HearthKit.Sliced(rect.gameObject.AddComponent<Image>(), style.Card, 1.6f);
+            Image rim = HearthKit.Rim(rect, 0.5f, 1.6f);
+            var press = rect.gameObject.AddComponent<Button>();
+            press.targetGraphic = fill;
+            HearthKit.Tint(press);
+            UIHighlight.On(rect.gameObject);
+            press.onClick.AddListener(() => KeeperView.Current?.SetMarkFilter(filter));
+            var hover = rect.gameObject.AddComponent<UIHover>();
+            hover.Entered = () => tip.Show(KeeperView.FilterWords(filter), "What a click or a box marks.", rect);
+            hover.Exited = tip.Hide;
+            Image icon = HearthKit.Icon(rect, kinds[i].icon, 5f, 5f, size - 10f);
+            filterButtons.Add((filter, fill, rim, icon));
+        }
+
+        filterCard.gameObject.SetActive(false);
+    }
+
+    private void RefreshFilter()
+    {
+        KeeperView view = KeeperView.Current;
+        bool shown = view != null && view.IsMarking && !InputDevices.UsingGamepad;
+        if (filterCard.gameObject.activeSelf != shown)
+        {
+            filterCard.gameObject.SetActive(shown);
+        }
+
+        if (!shown)
+        {
+            return;
+        }
+
+        UIStyle style = UIStyle.Current;
+        foreach ((KeeperView.MarkFilter filter, Image fill, Image rim, Image icon) in filterButtons)
+        {
+            bool lit = view.Filter == filter;
+            fill.color = lit ? style.ControlOn : style.Control;
+            rim.color = HearthKit.Faded(lit ? style.AccentBright : style.Accent, lit ? 0.95f : 0.5f);
+        }
+    }
+
     // ----- Building it -----
 
     private void Build(Transform root)
@@ -958,6 +1352,7 @@ public sealed class KeeperHud : MonoBehaviour
         log = new KeeperLogCard(canvasRect, tip);
         people = new KeeperPeople(canvasRect, tip);
         customs = new KeeperCustomsCard(canvasRect);
+        tiding = new KeeperTidingCard(canvasRect);
         bar = new KeeperCommandBar(canvasRect, tip, Commands());
 
         // The keys, small, over the bar.
@@ -996,6 +1391,7 @@ public sealed class KeeperHud : MonoBehaviour
         // The selection card: what is picked and its commands, over the bar's left end.
         selection = new KeeperSelectionCard(canvasRect, tip);
         selection.DockAbove(bar.Root);
+        BuildFilter();
 
         // A small scene's chip over the two, clicked to hear them (SmallScenes).
         sceneChip = HearthKit.Card(worldLayer, "Scene Mark", 0f, 0f, 160f, 34f, 0.8f, style.ControlOn, 2f);
@@ -1071,10 +1467,19 @@ public sealed class KeeperHud : MonoBehaviour
                     Icon = "Pencil", Caption = "Mark", Title = () => "Mark one tree or rock",
                     Why = KeeperView.WhyNoMark, Lit = () => View() != null && View().IsMarking,
                     Count = () => KeeperView.MarksOf(RingKind.Fell) + KeeperView.MarksOf(RingKind.Quarry),
-                    Words = () => "Click single trees and rocks: a woodcutter or mason takes each when their bench has nothing to do, and the " +
-                                  "logs or stone go to the chests. Give someone the order to send them at once.",
+                    Words = () => "Click single trees and rocks, or drag a box over many (Shift-drag clears marks): a woodcutter or mason takes " +
+                                  "each when their bench has nothing to do, and the logs or stone go to the chests. The three buttons over the bar " +
+                                  "mark trees and rocks, only trees or only rocks.",
                     Run = () => View()?.ToggleMark(),
                     Key = () => GameInput.KeeperMark,
+                },
+                new KeeperCommandBar.Command
+                {
+                    Icon = "Cross", Caption = "Area", Title = () => "Clear an area",
+                    Why = KeeperView.WhyNoClear, Lit = () => View() != null && View().IsClearing,
+                    Words = () => "Drag a box: the rings, marks and guard posts in it go. A click takes away the one under it.",
+                    Run = () => View()?.ToggleClearArea(),
+                    Key = () => GameInput.KeeperClearArea,
                 },
                 new KeeperCommandBar.Command
                 {
@@ -1154,7 +1559,8 @@ public sealed class KeeperHud : MonoBehaviour
                     Icon = "Eye", Caption = "Overlay", Title = () => $"Overlay: {KeeperOverlay.NameOf(KeeperOverlay.Mode)}",
                     Lit = () => KeeperOverlay.Mode != KeeperOverlayMode.Off,
                     Words = () => "Each press shows the next: the light (lit ground in gold, torches with nothing to burn in red), the homes " +
-                                  "(each house's level and quality), then none.",
+                                  "(each house's level and quality), the reach (each workplace's walk to a chest), the people (a mark over anyone idle, " +
+                                  "stalled, low or inspired), then none.",
                     Run = KeeperOverlay.Next,
                     Key = () => GameInput.KeeperOverlay,
                 },
@@ -1262,6 +1668,7 @@ public sealed class KeeperHud : MonoBehaviour
         {
             nextBarRead = Time.unscaledTime + 0.25f;
             bar.Refresh();
+            RefreshFilter();
         }
 
         if (Time.unscaledTime >= nextSideRead)
@@ -1273,6 +1680,7 @@ public sealed class KeeperHud : MonoBehaviour
             readiness.Refresh();
             log.Refresh();
             customs.Refresh();
+            tiding.Refresh();
         }
 
         // Key names follow a rebind and the device in hand.

@@ -37,7 +37,7 @@ public sealed class RingOrder
     public const float MarkRadius = 1f;
 
     /// <summary>True for a mark (one tree or rock), not a ring drawn round many.</summary>
-    public bool IsMark => Radius <= MarkRadius + 0.001f;
+    public bool IsMark => !IsBox && Radius <= MarkRadius + 0.001f;
 
     /// <summary>Trees felled (or rocks broken) while the player was away, still to be laid down at home when the Haven is next the scene.</summary>
     public int PendingFells { get; set; }
@@ -51,19 +51,130 @@ public sealed class RingOrder
     /// <summary>Where a sapling didn't take (a tree still too near it): tried again when the ring is done. Not saved.</summary>
     public List<Vector3> Unplanted { get; } = new List<Vector3>();
 
+    /// <summary>
+    /// A box drawn by dragging in the Keeper's view (Docs/KeepersViewUX_2026-11-30.md step 5: Banished's and Farthest Frontier's
+    /// rectangles): <paramref name="halfWidth"/> along its own right, <paramref name="halfDepth"/> along its own forward, turned
+    /// <paramref name="yaw"/> degrees about the up axis. Its <see cref="Radius"/> is the circle round it (where to look for trees), and
+    /// <see cref="Contains"/> the box itself. Worked, saved and drawn as any ring; never a mark.
+    /// </summary>
+    public static RingOrder Box(Vector3 centre, float halfWidth, float halfDepth, float yaw, RingKind kind = RingKind.Fell)
+    {
+        halfWidth = Mathf.Max(MarkRadius + 0.5f, halfWidth);
+        halfDepth = Mathf.Max(MarkRadius + 0.5f, halfDepth);
+        return new RingOrder(centre, Mathf.Sqrt(halfWidth * halfWidth + halfDepth * halfDepth), kind)
+        {
+            HalfWidth = halfWidth,
+            HalfDepth = halfDepth,
+            Yaw = yaw,
+        };
+    }
+
+    /// <summary>Half the box's width along its own right (0 for a round ring).</summary>
+    public float HalfWidth { get; private set; }
+
+    /// <summary>Half the box's depth along its own forward (0 for a round ring).</summary>
+    public float HalfDepth { get; private set; }
+
+    /// <summary>The box's turn about the up axis, in degrees.</summary>
+    public float Yaw { get; private set; }
+
+    /// <summary>True for a box drawn by dragging; false for a round ring or a mark.</summary>
+    public bool IsBox => HalfWidth > 0f && HalfDepth > 0f;
+
     public bool Contains(Vector3 point)
     {
         Vector3 apart = point - Centre;
         apart.y = 0f;
+        if (IsBox)
+        {
+            Vector3 local = Quaternion.Euler(0f, -Yaw, 0f) * apart;
+            return Mathf.Abs(local.x) <= HalfWidth && Mathf.Abs(local.z) <= HalfDepth;
+        }
+
         return apart.sqrMagnitude <= Radius * Radius;
     }
 
-    /// <summary>Whether the two rings share ground (a tree in both would be counted twice away).</summary>
+    /// <summary>The box's four corners on the ground, round its edge in turn (a round ring has none: an empty array).</summary>
+    public Vector3[] Corners()
+    {
+        if (!IsBox)
+        {
+            return System.Array.Empty<Vector3>();
+        }
+
+        Quaternion turn = Quaternion.Euler(0f, Yaw, 0f);
+        Vector3 right = turn * Vector3.right * HalfWidth;
+        Vector3 forward = turn * Vector3.forward * HalfDepth;
+        return new[] { Centre - right - forward, Centre + right - forward, Centre + right + forward, Centre - right + forward };
+    }
+
+    /// <summary>Whether the two rings share ground (a tree in both would be counted twice away). Boxes against circles by the nearest
+    /// point of the box; boxes against boxes by their edges (the separating axis test).</summary>
     public bool Overlaps(RingOrder other)
     {
-        Vector3 apart = other.Centre - Centre;
-        apart.y = 0f;
-        return apart.magnitude < Radius + other.Radius;
+        if (!IsBox && !other.IsBox)
+        {
+            Vector3 apart = other.Centre - Centre;
+            apart.y = 0f;
+            return apart.magnitude < Radius + other.Radius;
+        }
+
+        if (IsBox && !other.IsBox)
+        {
+            return BoxMeetsCircle(this, other.Centre, other.Radius);
+        }
+
+        if (!IsBox)
+        {
+            return BoxMeetsCircle(other, Centre, Radius);
+        }
+
+        return BoxesMeet(this, other);
+    }
+
+    private static bool BoxMeetsCircle(RingOrder box, Vector3 centre, float radius)
+    {
+        Vector3 local = Quaternion.Euler(0f, -box.Yaw, 0f) * (centre - box.Centre);
+        float x = Mathf.Clamp(local.x, -box.HalfWidth, box.HalfWidth);
+        float z = Mathf.Clamp(local.z, -box.HalfDepth, box.HalfDepth);
+        float dx = local.x - x;
+        float dz = local.z - z;
+        return dx * dx + dz * dz < radius * radius;
+    }
+
+    // Two boxes on the ground share ground unless some edge's direction separates them (four axes to try).
+    private static bool BoxesMeet(RingOrder a, RingOrder b)
+    {
+        Vector3[] ca = a.Corners();
+        Vector3[] cb = b.Corners();
+        foreach (Vector3[] corners in new[] { ca, cb })
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                Vector3 edge = corners[i + 1] - corners[i];
+                var axis = new Vector2(-edge.z, edge.x);
+                Project(ca, axis, out float aMin, out float aMax);
+                Project(cb, axis, out float bMin, out float bMax);
+                if (aMax <= bMin || bMax <= aMin)
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    private static void Project(Vector3[] corners, Vector2 axis, out float min, out float max)
+    {
+        min = float.MaxValue;
+        max = float.MinValue;
+        foreach (Vector3 corner in corners)
+        {
+            float along = corner.x * axis.x + corner.z * axis.y;
+            min = Mathf.Min(min, along);
+            max = Mathf.Max(max, along);
+        }
     }
 }
 
@@ -417,7 +528,8 @@ public static class RingWork
         foreach (NodeStreaming.Entry grove in NearGroves)
         {
             float apart = Flat(grove.Foot - ring.Centre);
-            if (apart < best && !ClaimedGroves.Contains(grove) && Fells(grove))
+            // A box ring looks within the circle round it, then keeps what the box holds (a round ring holds all of its circle).
+            if (apart < best && !ClaimedGroves.Contains(grove) && Fells(grove) && ring.Contains(grove.Foot))
             {
                 best = apart;
                 target = new RingTarget(grove);
@@ -455,7 +567,7 @@ public static class RingWork
 
             foreach (TerrainTreeFelling.Standing standing in candidate.StandingNear(ring.Centre, ring.Radius, 0f))
             {
-                if (Growing(candidate, standing.Index) || Claimed.Contains((candidate, standing.Index)))
+                if (Growing(candidate, standing.Index) || Claimed.Contains((candidate, standing.Index)) || !ring.Contains(standing.Foot))
                 {
                     continue;
                 }
@@ -506,7 +618,7 @@ public static class RingWork
             painted.PresentNear(ring.Centre, ring.Radius, Near);
             foreach (int index in Near)
             {
-                if (ClaimedPainted.Contains((painted, index)) || !QuarriesPainted(painted, index, settings))
+                if (ClaimedPainted.Contains((painted, index)) || !QuarriesPainted(painted, index, settings) || !ring.Contains(painted.PositionOf(index)))
                 {
                     continue;
                 }
@@ -547,7 +659,7 @@ public static class RingWork
                 painted.PresentNear(ring.Centre, ring.Radius, Near);
                 foreach (int index in Near)
                 {
-                    count += QuarriesPainted(painted, index, settings) ? 1 : 0;
+                    count += QuarriesPainted(painted, index, settings) && ring.Contains(painted.PositionOf(index)) ? 1 : 0;
                 }
             }
 
@@ -563,14 +675,14 @@ public static class RingWork
 
             foreach (TerrainTreeFelling.Standing standing in candidate.StandingNear(ring.Centre, ring.Radius, 0f))
             {
-                count += Growing(candidate, standing.Index) ? 0 : 1;
+                count += Growing(candidate, standing.Index) || !ring.Contains(standing.Foot) ? 0 : 1;
             }
         }
 
         NodeStreaming.StandingNear(ring.Centre, ring.Radius, NearGroves);
         foreach (NodeStreaming.Entry grove in NearGroves)
         {
-            count += Fells(grove) ? 1 : 0;
+            count += Fells(grove) && ring.Contains(grove.Foot) ? 1 : 0;
         }
 
         return count;
@@ -580,11 +692,17 @@ public static class RingWork
     /// The tree or rock nearest <paramref name="point"/> within <paramref name="reach"/> that a woodcutter or mason can take and nobody is
     /// at (a mark or an order clicked on the ground: painted trees far from the player have nothing to click). False when none.
     /// </summary>
-    public static bool NearestTarget(Vector3 point, float reach, out RingTarget target, out RingKind kind)
+    public static bool NearestTarget(Vector3 point, float reach, out RingTarget target, out RingKind kind) =>
+        NearestTarget(point, reach, null, out target, out kind);
+
+    /// <summary>The same, of <paramref name="only"/> one kind when given (the Keeper's view's mark filter: trees, or rocks).</summary>
+    public static bool NearestTarget(Vector3 point, float reach, RingKind? only, out RingTarget target, out RingKind kind)
     {
         kind = RingKind.Fell;
-        bool tree = NextTarget(new RingOrder(point, reach, RingKind.Fell), out RingTarget felled);
-        bool rock = NextTarget(new RingOrder(point, reach, RingKind.Quarry), out RingTarget broken);
+        RingTarget felled = default;
+        RingTarget broken = default;
+        bool tree = only != RingKind.Quarry && NextTarget(new RingOrder(point, reach, RingKind.Fell), out felled);
+        bool rock = only != RingKind.Fell && NextTarget(new RingOrder(point, reach, RingKind.Quarry), out broken);
         target = tree ? felled : broken;
         if (rock && (!tree || Flat(broken.Foot - point) < Flat(felled.Foot - point)))
         {
