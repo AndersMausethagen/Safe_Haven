@@ -45,6 +45,19 @@ public sealed class KeeperViewTests : InputTestFixture
     // ----- Rules -----
 
     [Test]
+    public void ANotePutAway_StaysAwayAsItsNumbersMove_ButANewMatterShows()
+    {
+        Assert.AreEqual(KeeperAlerts.AwayKey("Field", "3 fields dry", 1), KeeperAlerts.AwayKey("Field", "12 fields dry", 1),
+            "a count moving on keeps it put away");
+        Assert.AreEqual(KeeperAlerts.AwayKey("Breach", "Breach in 2:00", 0), KeeperAlerts.AwayKey("Breach", "Breach in 1:59", 0),
+            "so does a countdown");
+        Assert.AreNotEqual(KeeperAlerts.AwayKey("Field", "3 fields dry", 1), KeeperAlerts.AwayKey("Field", "3 fields burning", 1),
+            "other words: a new matter, shown");
+        Assert.AreNotEqual(KeeperAlerts.AwayKey("Field", "3 fields dry", 1), KeeperAlerts.AwayKey("Field", "3 fields dry", 0),
+            "grown more urgent: shown again");
+    }
+
+    [Test]
     public void Opens_OnlyAtHome_OnceTheStoryHasOpenedIt()
     {
         Assert.IsNull(KeeperViewRules.WhyNot(Calm()), "at home, unlocked and calm: it opens");

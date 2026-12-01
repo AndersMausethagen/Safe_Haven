@@ -21,6 +21,7 @@ public sealed class KeeperAlerts
     private const float Width = 300f;
     private const float WordsLeft = 30f;
     private const float ChevronWidth = 14f;
+    private const float DismissWidth = 18f;
 
     private enum Tone
     {
@@ -114,7 +115,28 @@ public sealed class KeeperAlerts
         };
 
         row.Icon = HearthKit.Icon(row.Rect, "Alert", 4f, (RowHeight - 20f) * 0.5f, 20f);
-        float wordsWidth = rowWidth - WordsLeft - ChevronWidth - 6f;
+        float wordsWidth = rowWidth - WordsLeft - ChevronWidth - DismissWidth - 6f;
+        // A small x before the chevron: put the note away while it stays as it is (the user, 2026-12-01: "allow us to remove
+        // notifications ... which are no longer relevant"). It comes back once its matter has passed and comes up again.
+        RectTransform away = CodeUI.At("Dismiss", row.Rect, rowWidth - ChevronWidth - DismissWidth, (RowHeight - DismissWidth) * 0.5f,
+            DismissWidth, DismissWidth);
+        Image awayHit = away.gameObject.AddComponent<Image>();
+        awayHit.color = Color.clear;
+        var awayButton = away.gameObject.AddComponent<Button>();
+        awayButton.targetGraphic = awayHit;
+        HearthKit.Tint(awayButton);
+        UIHighlight.On(away.gameObject);
+        TMP_Text cross = CodeUI.Label("Cross", away, 0f, 0f, DismissWidth, DismissWidth, 15f, HearthKit.Faded(style.Text, 0.55f),
+            TextAlignmentOptions.Center);
+        cross.text = "×";
+        cross.raycastTarget = false;
+        awayButton.onClick.AddListener(() =>
+        {
+            if (row.Alert != null)
+            {
+                PutAway(row.Alert);
+            }
+        });
         row.Words = CodeUI.Label("Words", row.Rect, WordsLeft, 1f, wordsWidth, RowHeight - 2f, 14f, style.Text, TextAlignmentOptions.MidlineLeft);
         row.Words.textWrappingMode = TextWrappingModes.Normal;
         row.Words.enableAutoSizing = true;
@@ -137,7 +159,9 @@ public sealed class KeeperAlerts
     /// <summary>Reads what needs attention now and shows the most urgent.</summary>
     public void Refresh()
     {
+        raised.Clear();
         Gather();
+        ForgetPassed();
         UIStyle style = UIStyle.Current;
         int count = Mathf.Min(alerts.Count, rows.Count);
         if (count != shownCount)
@@ -622,8 +646,70 @@ public sealed class KeeperAlerts
         return portal;
     }
 
+    // ----- Put away (the x on a note) -----
+
+    // Notes put away, by what they say with the numbers left out: a countdown or a count moving on keeps it away, a new matter
+    // (other words) shows. Kept while the note keeps coming up; forgotten as soon as it doesn't, so the same trouble shows again
+    // when it next comes.
+    private readonly HashSet<string> putAway = new HashSet<string>();
+    private readonly HashSet<string> raised = new HashSet<string>();
+    private readonly List<string> passed = new List<string>();
+
+    /// <summary>How a note is known when put away: its icon, tone and words without their numbers.</summary>
+    public static string AwayKey(string icon, string words, int tone)
+    {
+        var key = new System.Text.StringBuilder(icon).Append('|').Append(tone).Append('|');
+        foreach (char c in words ?? "")
+        {
+            if (!char.IsDigit(c))
+            {
+                key.Append(c);
+            }
+        }
+
+        return key.ToString();
+    }
+
+    private void PutAway(Alert alert)
+    {
+        putAway.Add(AwayKey(alert.Icon, alert.Words, (int)alert.Tone));
+        pointed = null;
+        tip.Hide();
+        shownCount = -1;
+        Refresh();
+    }
+
+    private void ForgetPassed()
+    {
+        if (putAway.Count == 0)
+        {
+            return;
+        }
+
+        passed.Clear();
+        foreach (string key in putAway)
+        {
+            if (!raised.Contains(key))
+            {
+                passed.Add(key);
+            }
+        }
+
+        foreach (string key in passed)
+        {
+            putAway.Remove(key);
+        }
+    }
+
     private void Add(string icon, string words, Tone tone, Vector3 at, string tipTitle, string tipWords, Action then = null)
     {
+        string key = AwayKey(icon, words, (int)tone);
+        raised.Add(key);
+        if (putAway.Contains(key))
+        {
+            return;
+        }
+
         if (alerts.Count < MostShown)
         {
             alerts.Add(new Alert { Icon = icon, Words = words, Tone = tone, At = at, TipTitle = tipTitle, TipWords = tipWords, Then = then });
