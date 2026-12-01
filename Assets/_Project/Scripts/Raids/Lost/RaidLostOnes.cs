@@ -179,7 +179,7 @@ public sealed class RaidLostOnes
 
         // The kill's credit (a friend's finishing blow on one the host struck counts for the host: Damageable.KillCredit).
         Damageable health = body != null ? body.GetComponent<Damageable>() : null;
-        Combatant taker = LootOnDeath.TakerOf(health != null ? health.KillerOf(blow) : blow.Source);
+        Combatant taker = health != null ? LootOnDeath.TakerOf(health.KillerOf(blow)) : null;
         if (taker != null && Player.IsPlayer(taker.gameObject))
         {
             Reward(taker.gameObject, settings);

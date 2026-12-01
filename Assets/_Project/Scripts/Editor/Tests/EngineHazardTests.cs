@@ -609,6 +609,35 @@ public sealed class Example
         Assert.IsEmpty(offenders, "Made while the component is constructed (Unity refuses it): make it in Awake or when first used:\n" + string.Join("\n", offenders));
     }
 
+    // ---------------------------------------------------------------- 6c. a kill's credit is read as one, never as the striker
+
+    // Kill and loot credit is Damageable.KillerOf (the striker, else KillCredit: a friend's killing blow on what the host struck counts for
+    // the host). Read off the blow's Source, a friend's kill paid nobody; and the credit put in the Source made the host's own feedback,
+    // relics and stealth take a friend's blow as theirs (bug hunt 2026-12-01). Only CreatureHost gives credit.
+    private static readonly Regex CreditFromSource = new Regex(@"\b(?:TakerOf|GrantTo)\s*\([^;]*?\.Source\b");
+    private static readonly Regex CreditGiven = new Regex(@"\bKillCredit\s*=(?!=)");
+
+    [Test]
+    public void AKillsCredit_IsReadAsTheKillers_AndGivenOnlyByTheHost()
+    {
+        var offenders = new List<string>();
+        foreach ((string path, string source) in Scripts())
+        {
+            string file = Path.GetFileName(path);
+            foreach (Match read in CreditFromSource.Matches(source))
+            {
+                offenders.Add($"{file}: {read.Value} (use victim.KillerOf(blow))");
+            }
+
+            if (file != "CreatureHost.cs" && CreditGiven.IsMatch(source))
+            {
+                offenders.Add($"{file}: sets KillCredit (only CreatureHost credits a friend's killing blow)");
+            }
+        }
+
+        Assert.IsEmpty(offenders, "A kill's credit read off the striker, or given elsewhere:\n" + string.Join("\n", offenders));
+    }
+
     // ---------------------------------------------------------------- 7. names in strings name something that exists
 
     private static readonly Regex ResourcePath = new Regex(@"\bResources\.Load(?:Async|All)?\s*(?:<\w+>)?\s*\(\s*""([^""]+)""");

@@ -42,6 +42,11 @@ public sealed class PlayerSneakTechniques : MonoBehaviour
         combat = GetComponent<PlayerCombat>();
         skills = GetComponent<PlayerSkills>();
         movement = GetComponent<PlayerMovement>();
+        // The mist as the player sees it from above: a veil at the screen's edges and a ring at their feet (goes with the player).
+        if (stealth != null)
+        {
+            MistVeil.For(stealth);
+        }
     }
 
     private void OnEnable()

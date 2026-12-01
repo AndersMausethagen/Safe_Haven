@@ -196,7 +196,10 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
             interactor.CancelInteraction();
         }
 
-        // Where it was left (the user's pick of 2026-12-01: re-open where you left it), else over the player.
+        // Where it was left (the user's pick of 2026-12-01: re-open where you left it), else over the player. The spot is one's own
+        // Haven's: in a friend's, it opens over the player and isn't kept (bug hunt 2026-12-01: the home spot was used there, and the
+        // friend's taken home).
+        bool remembered = KeeperView.remembered && !HavenVisit.IsVisiting;
         Vector3 start = remembered ? Ground(lastFocus) : Ground(player.transform.position);
         float zoomStart = remembered ? lastZoom : Settings.StartZoom;
         float yawStart = remembered ? lastYaw : view.ViewYaw;
@@ -247,7 +250,7 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         open = false;
         // Kept for the next opening, the session through; not while a scene is on its way out (the Haven being left: its spot
         // belongs to it, and the next game's view starts fresh).
-        if (rig != null && !SceneTransition.IsBusy)
+        if (rig != null && !SceneTransition.IsBusy && !HavenVisit.IsVisiting)
         {
             remembered = true;
             lastFocus = rig.Target;

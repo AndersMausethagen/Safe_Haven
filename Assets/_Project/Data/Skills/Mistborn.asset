@@ -47,7 +47,7 @@ MonoBehaviour:
   cloakSeconds: 6
   needsMistOrNight: 1
   playAttackAnimation: 1
-  animationState: 1H Spin
+  animationState: Mistborn Cast
   animationSpeed: 1
   look:
     showArea: 0

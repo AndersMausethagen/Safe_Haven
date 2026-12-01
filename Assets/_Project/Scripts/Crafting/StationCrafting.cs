@@ -193,7 +193,43 @@ public static class StationCrafting
         }
 
         string gives = HandOver(queue, wanted, out int taken);
+        // Their own crafts finished here go with it, for their game to count (quests, practice): the host's counts none of them.
+        if (taken > 0)
+        {
+            gives += CraftsCredited(queue.TakeFriendCrafts(AskerId()));
+        }
+
         return taken > 0 ? HavenDecisions.Outcome.Made(null, gives) : HavenDecisions.Outcome.Refused("Someone took it first.");
+    }
+
+    // ";c:recipe id" for each of a friend's own crafts finished at the host's station (StationQueue.TakeFriendCrafts).
+    private static string CraftsCredited(List<RecipeDefinition> recipes)
+    {
+        var parts = new System.Text.StringBuilder();
+        foreach (RecipeDefinition recipe in recipes)
+        {
+            if (recipe != null)
+            {
+                parts.Append(";c:").Append(recipe.Id);
+            }
+        }
+
+        return parts.ToString();
+    }
+
+    /// <summary>The friend's own crafts a handover credits them with (CraftsCredited), by recipe id. Pure, for tests.</summary>
+    public static List<string> CraftsIn(string gives)
+    {
+        var ids = new List<string>();
+        foreach (string part in (gives ?? "").Split(new[] { ';' }, System.StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (part.StartsWith("c:", System.StringComparison.Ordinal) && part.Length > 2)
+            {
+                ids.Add(part.Substring(2));
+            }
+        }
+
+        return ids;
     }
 
     // ";w:item id:chance in thousandths" for each finer-wood piece among the first <paramref name="count"/> handed over, taken from the queue.
@@ -309,6 +345,18 @@ public static class StationCrafting
         }
 
         collectAskedAt.Remove(stationId);
+        // Their own crafts that finished at the host's station: counted here, as their own crafts at home are when they finish (quests,
+        // practice; SettlementSystem.OnCrafted). Not the host's workers' goods they collect with them.
+        foreach (string recipeId in CraftsIn(gives))
+        {
+            RecipeDefinition recipe = Content().FindRecipe(recipeId);
+            if (recipe != null && recipe.Output != null)
+            {
+                GameEvents.Raise(new GameEvent(GameEventKind.Crafted, recipe.OutputDefinition, recipe.OutputAmount));
+                ExperienceTracker.PractiseCraft(recipe);
+            }
+        }
+
         var resources = new List<ResourceAmount>();
         var items = new List<ItemAmount>();
         HavenDecisions.ReadPaid(gives, Content(), resources, items);

@@ -86,6 +86,22 @@ public sealed class StationQueue
     /// <summary>What sits in the output slot (an ItemDefinition or a ResourceDefinition), or null when empty.</summary>
     public Object Output { get; private set; }
     public int OutputAmount { get; private set; }
+    // Crafts a friend queued here that finished, by their id, until they collect (co-op): the host's game counts none of them, the
+    // friend's counts them on the collect (quests, practice). For this session: a host's reload forgets them, as it does the friend.
+    private readonly Dictionary<string, List<RecipeDefinition>> friendCrafts = new Dictionary<string, List<RecipeDefinition>>();
+
+    /// <summary>Takes the crafts <paramref name="owner"/> queued here that have finished since they last collected (co-op).</summary>
+    public List<RecipeDefinition> TakeFriendCrafts(string owner)
+    {
+        if (string.IsNullOrEmpty(owner) || !friendCrafts.TryGetValue(owner, out List<RecipeDefinition> theirs))
+        {
+            return new List<RecipeDefinition>();
+        }
+
+        friendCrafts.Remove(owner);
+        return theirs;
+    }
+
     /// <summary>Whose craft the one just finished was, as the finished callback runs: a friend's id (co-op, queued at the host's station),
     /// or empty for the Haven's own. A friend's craft isn't the host's: no quest counts it, no practice, no luck (SettlementSystem).</summary>
     public string FinishedOwner { get; private set; } = "";
@@ -538,6 +554,17 @@ public sealed class StationQueue
             Blocked = false;
             Progress -= recipe.CraftSeconds;
             FinishedOwner = jobs[0].Owner ?? "";
+            if (FinishedOwner.Length > 0)
+            {
+                // A friend's craft is theirs to be credited with when they collect (StationCrafting.HandOver).
+                if (!friendCrafts.TryGetValue(FinishedOwner, out List<RecipeDefinition> theirs))
+                {
+                    friendCrafts[FinishedOwner] = theirs = new List<RecipeDefinition>();
+                }
+
+                theirs.Add(recipe);
+            }
+
             jobs[0].FirstMade();
             if (jobs[0].Count <= 0)
             {

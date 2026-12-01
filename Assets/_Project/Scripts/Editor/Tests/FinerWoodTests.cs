@@ -210,6 +210,23 @@ public sealed class FinerWoodTests
         Assert.AreEqual(1, items.Count, "the lift is no item: a refused handover gives back only the piece");
     }
 
+    // A friend's own craft at the host's station is theirs to be credited with, once, when they collect (2026-12-01: the host's game
+    // counts none of them, and the friend's counted none either).
+    [Test]
+    public void AFriendsOwnCraft_IsCreditedToThemOnce_WhenTheyCollect()
+    {
+        RecipeDefinition recipe = All<RecipeDefinition>().First(r => r.Output != null && r.Station != CraftingStationType.None);
+        var queue = new StationQueue("probe", recipe.Station, 5, 5);
+        Assert.IsTrue(queue.Enqueue(recipe, null, "friend"));
+        queue.Tick(recipe.CraftSeconds + 1f, null);
+        Assert.AreEqual("friend", queue.FinishedOwner, "the host's game knows whose it was");
+        Assert.AreEqual(0, queue.TakeFriendCrafts("someone else").Count);
+        List<RecipeDefinition> credited = queue.TakeFriendCrafts("friend");
+        CollectionAssert.AreEqual(new[] { recipe }, credited);
+        Assert.AreEqual(0, queue.TakeFriendCrafts("friend").Count, "credited once");
+        CollectionAssert.AreEqual(new[] { recipe.Id }, StationCrafting.CraftsIn(";i:x:1;c:" + recipe.Id));
+    }
+
     [Test]
     public void BracingTheWalls_StrengthensEveryWoodenPiece_NotStone_AndIsSaved()
     {

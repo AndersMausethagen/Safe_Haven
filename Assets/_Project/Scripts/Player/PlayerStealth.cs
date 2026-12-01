@@ -89,6 +89,9 @@ public sealed class PlayerStealth : MonoBehaviour
     /// <summary>Seconds of mist left.</summary>
     public float CloakLeft => Mathf.Max(0f, cloakedUntil - Time.time);
 
+    /// <summary>How long the mist under way lasts in all, from when it wrapped the player (MistVeil's ring).</summary>
+    public float CloakLength => IsCloaked ? Mathf.Max(0f, cloakedUntil - cloakedAt) : 0f;
+
     /// <summary>
     /// Whether the mist hides the player from a creature: every one, and an elite's or a boss's (<paramref name="keenEyed"/>) eye for
     /// its first seconds. Still true in the frame a blow broke it, so the blow that ends it is judged as struck from it.

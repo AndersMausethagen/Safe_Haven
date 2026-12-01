@@ -162,6 +162,12 @@ public sealed class PlayerTraining : MonoBehaviour
     // Every spell cast trains Runecraft a little, so healing and warding count as well as hurting.
     private void OnSpellCast(int slot, SkillDefinition spell)
     {
+        // A skill a rank teaches (Sneaking's Mistborn) is that skill's, not a spell: it trains as its skill does (creatures losing you).
+        if (spell != null && Rules.RankTeaching(spell) != null)
+        {
+            return;
+        }
+
         int tier = ExperienceTracker.PlaceTier;
         ExperienceTracker.Practise(ProficiencyTraining.Spells, tier, Rules.TierExperience(tier, Rules.CastExperience));
     }

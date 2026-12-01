@@ -91,6 +91,73 @@ public sealed class CoopMessageTests
             "message struct (INetworkSerializable) and send it whole (WriteNetworkSerializable, ReadNetworkSerializable):\n" + string.Join("\n", found));
     }
 
+    // Fields a message carries that this scan can't see set or read, by "Type.Field", and why. A new one goes here only with its reason.
+    private static readonly Dictionary<string, string> FieldExceptions = new Dictionary<string, string>();
+
+    /// <summary>
+    /// Every field of every message is set by a sender and read by a receiver (outside its NetworkSerialize): a field sent but never set
+    /// arrives as its default, one set but never read is dropped on the floor (bug hunt 2026-12-01: a friend's fire wear and a summoned
+    /// mark each worked on one side of the wire only). Looked for in the scripts that name the message's type: a field set there as
+    /// "Field = ..." (an initializer or "x.Field = ...") and read as ".Field" not followed by "=".
+    /// </summary>
+    [Test]
+    public void EveryMessageField_IsSetBySomeoneAndReadBySomeone()
+    {
+        var sources = new List<(string path, string code)>();
+        foreach (string file in Directory.GetFiles(Path.Combine(Application.dataPath, "_Project/Scripts"), "*.cs", SearchOption.AllDirectories))
+        {
+            string path = file.Replace('\\', '/');
+            if (!path.Contains("/Editor/"))
+            {
+                // Each NetworkSerialize's body blanked: its "ref Field" is the wire, not a sender or a receiver.
+                string code = EngineHazardTests.CodeOnly(File.ReadAllText(path));
+                foreach ((int start, int end) in SerializerBodies(code).OrderByDescending(body => body.start))
+                {
+                    code = code.Substring(0, start) + new string(' ', end - start) + code.Substring(end);
+                }
+
+                sources.Add((path, code));
+            }
+        }
+
+        var problems = new List<string>();
+        int checkedFields = 0;
+        foreach (Type type in typeof(CoopSession).Assembly.GetTypes())
+        {
+            if (!type.IsValueType || type.ContainsGenericParameters || !typeof(INetworkSerializable).IsAssignableFrom(type))
+            {
+                continue;
+            }
+
+            var naming = sources.Where(s => Regex.IsMatch(s.code, $@"\b{type.Name}\b")).ToList();
+            // The file declaring it: its own methods read its fields by bare name (CreatureHitMessage.Blow).
+            var own = naming.Where(s => Regex.IsMatch(s.code, $@"\bstruct\s+{type.Name}\b")).ToList();
+            foreach (FieldInfo field in type.GetFields(BindingFlags.Instance | BindingFlags.Public))
+            {
+                string key = type.Name + "." + field.Name;
+                if (FieldExceptions.ContainsKey(key))
+                {
+                    continue;
+                }
+
+                checkedFields++;
+                // Set: "Field = ..." or an array field filled by element ("Field[i] = ..."). Read: ".Field" not being set, or the bare name
+                // in its own file that isn't its declaration (";") or being set.
+                bool set = naming.Any(s => Regex.IsMatch(s.code, $@"\b{field.Name}\s*(?:\[[^\]]*\])?\s*=(?!=)"));
+                bool read = naming.Any(s => Regex.IsMatch(s.code, $@"\.{field.Name}\b(?!\s*(?:\[[^\]]*\])?\s*=(?!=))"))
+                    || own.Any(s => Regex.IsMatch(s.code, $@"(?<!\.)\b{field.Name}\b(?!\s*(?:=(?!=)|;))"));
+                if (!set || !read)
+                {
+                    problems.Add($"{key}: {(set ? "" : "never set by a sender")}{(!set && !read ? ", " : "")}{(read ? "" : "never read by a receiver")}");
+                }
+            }
+        }
+
+        Assert.Greater(checkedFields, 100, "the messages' fields were found");
+        Assert.IsEmpty(problems, "A message field one side of the wire never touches (set it where the message is made and read it where it " +
+            "arrives, or list it in FieldExceptions with why):\n" + string.Join("\n", problems));
+    }
+
     [Test]
     public void ThePosesHuntingByte_GivesEachFlagItsOwnBit()
     {

@@ -588,5 +588,7 @@ save/co-op/items/UI) over `git log --since=2026-11-28`, and one batched reviewer
 **Engine:** `BuildOverlay` made its `MaterialPropertyBlock` in a field initializer, which Unity refuses (CreateImpl in a MonoBehaviour
 constructor), so the placing circles threw every frame. Guard: `EngineHazardTests.NoComponent_MakesAnEngineObjectInAFieldInitializer`.
 
-**Still open:** a guest's own craft at the host's station isn't counted in the guest's game (quests, practice) when collected: Receive
-can't tell their own job's output from the host's worker's. Opening the Keeper's view in a friend's Haven reuses the home spot.
+**Closed the same day:** a guest's own crafts at the host's station are credited to them on collect (the host keeps them per friend,
+`StationQueue.TakeFriendCrafts`, sent as ";c:" parts); the Keeper's view keeps its spot for one's own Haven only. Two new guards:
+`EngineHazardTests.AKillsCredit_IsReadAsTheKillers_AndGivenOnlyByTheHost` and `CoopMessageTests.EveryMessageField_IsSetBySomeoneAndReadBySomeone`
+(every message field set by a sender and read by a receiver; its first run was right about the scan's blind spots, not bugs).

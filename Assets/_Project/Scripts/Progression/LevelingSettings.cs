@@ -402,6 +402,25 @@ public sealed class LevelingSettings : GameSettings<LevelingSettings>
         return null;
     }
 
+    /// <summary>The skill (proficiency) whose rank teaches <paramref name="ability"/> (PerkDefinition.GrantsSkill: Sneaking's Mistborn), or
+    /// null for an ability learned another way.</summary>
+    public ProficiencyDefinition RankTeaching(SkillDefinition ability)
+    {
+        foreach (ProficiencyDefinition skill in skills)
+        {
+            foreach (ProficiencyDefinition.Milestone milestone in skill != null ? skill.Milestones : System.Array.Empty<ProficiencyDefinition.Milestone>())
+            {
+                if (ability != null && ((milestone.first != null && milestone.first.GrantsSkill == ability)
+                    || (milestone.second != null && milestone.second.GrantsSkill == ability)))
+                {
+                    return skill;
+                }
+            }
+        }
+
+        return null;
+    }
+
     /// <summary>The perk with this id and the skill whose milestone offers it.</summary>
     public PerkDefinition FindPerk(string id, out ProficiencyDefinition offeredBy)
     {
