@@ -89,6 +89,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: b1c56523b0af6fd4ebe99cd806eb27ff, type: 2}
   - {fileID: 11400000, guid: 7c9176c17f7f8644085abfda4ecc4cac, type: 2}
   - {fileID: 11400000, guid: 8e94db9e6609beb419853cd309fcecd4, type: 2}
+  - {fileID: 11400000, guid: f420db056579ed54ba19073fa7c78c73, type: 2}
+  - {fileID: 11400000, guid: 317aa9dbe32f187468a9686a7b0c1835, type: 2}
   speaking:
   - {fileID: 11400000, guid: 1ec4a5e51fc209344a827112c43c6e9e, type: 2}
   - {fileID: 11400000, guid: 7d017e93dbcea6b4596f382a1722bae5, type: 2}
