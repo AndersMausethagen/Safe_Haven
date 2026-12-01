@@ -187,7 +187,14 @@ public sealed class StationQueue
         }
     }
 
-    public int FreeQueueSlots => Mathf.Max(0, MaxQueued - QueuedCount);
+    /// <summary>
+    /// How many more crafts may be queued: as many as the player likes (the user, 2026-12-01: "we should be able to queue up as much as
+    /// we want"). <see cref="MaxQueued"/> (the building's queue length and its upgrades') is still kept and saved, but limits nothing.
+    /// </summary>
+    public int FreeQueueSlots => NoLimit - Mathf.Min(QueuedCount, NoLimit);
+
+    // Room enough never to run out, with headroom so sums of it never overflow an int.
+    private const int NoLimit = 1_000_000;
 
     /// <summary>Seconds left on the craft in progress.</summary>
     public float CurrentRemaining => Current != null ? Mathf.Max(0f, Current.CraftSeconds - Progress) / Mathf.Max(MinSpeed, Speed) : 0f;

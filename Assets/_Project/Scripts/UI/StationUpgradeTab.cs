@@ -631,7 +631,7 @@ public sealed class StationUpgradeTab
             StationQueue queue = station.Queue;
             Add("Output slots", queue.OutputSlots, bonus.extraOutputSlots);
             Add("Room", queue.Capacity, bonus.extraOutput);
-            Add("Queue", queue.MaxQueued, bonus.extraQueue);
+            // No "Queue" line: a station's queue has no limit any more (StationQueue.FreeQueueSlots).
             Add("Luck", queue.ExtraChance * 100f, bonus.extraChance * 100f, "0'%'", BuildingModules.MostLuck * 100f);
             Add("Fine work", queue.FineChance * 100f, bonus.fineChance * 100f, "0'%'", BuildingModules.MostLuck * 100f);
             Add("Speed", (1f + construction.Sum(b => b.craftSpeed)) * 100f, bonus.craftSpeed * 100f, "0'%'");

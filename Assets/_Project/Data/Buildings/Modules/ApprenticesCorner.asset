@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: SafeHaven::BuildingModuleDefinition
   id: module.apprenticescorner
   displayName: Apprentice's Corner
-  description: A bench and a stool for a second pair of hands. While someone works here, the queue is longer and now and then one more comes off it.
+  description: A bench and a stool for a second pair of hands. While someone works here, now and then one more comes off it.
   icon: {fileID: 21300000, guid: c7de1de7807b78f45969265bbf29ef3b, type: 3}
   fits: 1
   buildings: []
@@ -46,6 +46,7 @@ MonoBehaviour:
     turnBackShare: 0
     mendCostShare: 0
     fineChance: 0
+  oneFewer: []
   cost:
   - item: {fileID: 11400000, guid: a370187223419a048b6cebe8f7e345a3, type: 2}
     amount: 10

@@ -191,14 +191,16 @@ public sealed class StationQueueTests
     }
 
     [Test]
-    public void Enqueue_RespectsQueueLength()
+    // The user, 2026-12-01: "we should be able to queue up as much as we want". The building's queue length limits nothing now.
+    public void Enqueue_TakesAsManyAsAsked_PastTheBuildingsQueueLength()
     {
         RecipeDefinition recipe = Recipe("axe_recipe", Create<ItemDefinition>("axe"), null, 1, 1f);
         var queue = new StationQueue("table", CraftingStationType.Workbench, 10, 3);
 
-        Assert.AreEqual(3, queue.Enqueue(recipe, 5));
-        Assert.AreEqual(0, queue.Enqueue(recipe));
-        Assert.AreEqual(0, queue.FreeQueueSlots);
+        Assert.AreEqual(50, queue.Enqueue(recipe, 50));
+        Assert.AreEqual(1, queue.Enqueue(recipe));
+        Assert.AreEqual(51, queue.QueuedCount);
+        Assert.Greater(queue.FreeQueueSlots, 1000);
     }
 
     [Test]

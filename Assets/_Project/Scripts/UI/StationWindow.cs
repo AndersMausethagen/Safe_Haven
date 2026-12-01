@@ -489,13 +489,22 @@ public sealed class StationWindow : MonoBehaviour
 
     // ----- Queue and output -----
 
+    private const int QueueCells = 5;
+
     private void RefreshQueue(StationQueue queue)
     {
         IReadOnlyList<StationQueue.Job> jobs = queue.Jobs;
-        queued.Resize(Mathf.Max(queue.MaxQueued, jobs.Count));
+        // The queue has no limit: a row of five, two rows when more runs wait, and the last cell "+N" for the runs past them.
+        int cells = jobs.Count > QueueCells ? QueueCells * 2 : QueueCells;
+        queued.Resize(cells);
+        int hidden = jobs.Count > cells ? jobs.Count - (cells - 1) : 0;
         for (int i = 0; i < queued.Views.Count; i++)
         {
-            if (i < jobs.Count)
+            if (hidden > 0 && i == cells - 1)
+            {
+                queued.Views[i].Show(null, PlainTint, "", "+" + hidden);
+            }
+            else if (i < jobs.Count)
             {
                 RecipeDefinition recipe = jobs[i].Recipe;
                 string badge = jobs[i].Count > 1 ? "×" + jobs[i].Count : "";
@@ -508,8 +517,8 @@ public sealed class StationWindow : MonoBehaviour
         }
 
         queueLabel.text = queue.Current == null
-            ? $"Queue  <color=#{Muted}>empty (holds {queue.MaxQueued})</color>"
-            : $"Queue  <color=#{Muted}>{queue.QueuedCount}/{queue.MaxQueued}, {ItemTooltipView.FormatSeconds(queue.TotalRemaining)} in all</color>";
+            ? $"Queue  <color=#{Muted}>empty</color>"
+            : $"Queue  <color=#{Muted}>{queue.QueuedCount}, {ItemTooltipView.FormatSeconds(queue.TotalRemaining)} in all</color>";
         if (queue.Current == null)
         {
             progressLabel.text = "Idle: queue a recipe";
@@ -806,7 +815,9 @@ public sealed class StationWindow : MonoBehaviour
         StationQueue queue = station.Queue;
         if (hoveredGrid == queued)
         {
-            if (hoveredIndex < queue.Jobs.Count)
+            // Not over the "+N" cell, which stands for the runs past those shown.
+            bool more = queue.Jobs.Count > queued.Views.Count && hoveredIndex == queued.Views.Count - 1;
+            if (hoveredIndex < queue.Jobs.Count && !more)
             {
                 tooltip.ShowRecipe(queue.Jobs[hoveredIndex].Recipe, crafting, null);
                 return;

@@ -71,7 +71,7 @@ public static class StationMenu
             body.Append(queue.Blocked
                 ? $"<color={ProblemColor}>Stopped: {queue.WaitingFor}.</color>"
                 : $"Making {Makes(current)}: {queue.CurrentRemaining:0}s left ({queue.Progress / current.CraftSeconds:P0})");
-            body.Append($"\nQueue: {queue.QueuedCount}/{queue.MaxQueued}");
+            body.Append($"\nQueue: {queue.QueuedCount}");
             if (queue.Jobs.Count > 1 || queue.Jobs[0].Count > 1)
             {
                 var waiting = new List<string>();

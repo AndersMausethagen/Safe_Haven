@@ -91,7 +91,6 @@ public sealed class BuildingModuleDefinition : ScriptableObject
         var parts = new List<string>();
         if (bonus.extraOutputSlots > 0) parts.Add($"+{bonus.extraOutputSlots} output slot{(bonus.extraOutputSlots == 1 ? "" : "s")}");
         if (bonus.extraOutput > 0) parts.Add($"+{bonus.extraOutput} room");
-        if (bonus.extraQueue > 0) parts.Add($"+{bonus.extraQueue} queue");
         if (bonus.craftSpeed > 0f) parts.Add($"+{bonus.craftSpeed * 100f:0}% speed");
         if (bonus.extraChance > 0f) parts.Add($"{bonus.extraChance * 100f:0}% chance of one more");
         if (bonus.extraStorage > 0) parts.Add($"+{bonus.extraStorage} stash slots");
