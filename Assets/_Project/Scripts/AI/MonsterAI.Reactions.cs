@@ -211,7 +211,9 @@ public sealed partial class MonsterAI
     {
         // Before it reacts: a hit from the shadows is judged by how things stood when it landed. A friend's copy judges no damage of its own
         // (the host's game does), so its multiplier says nothing of a blow out of its player's mist.
-        LastHitAmbushed = (IsRemote || damageable.DamageTakenMultiplier > 1f) && IsUnawareOf(BlowOrigin(damage), damage.Source);
+        // A copy dies only at the host's word (CreaturePuppets: Finish), a blow of nobody's: never an ambush of the player's.
+        LastHitAmbushed = !(IsRemote && result.Killed) && (IsRemote || damageable.DamageTakenMultiplier > 1f)
+            && IsUnawareOf(BlowOrigin(damage), damage.Source);
         NoteToppleBlow(damage);
         // A raised shield taking a blow: the arm jolts and the body is shoved back a little.
         if (result.Blocked && ShieldArcNow > 0f && !IsWeaponGuarding)

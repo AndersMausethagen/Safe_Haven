@@ -268,9 +268,17 @@ public sealed class QuestLog
                 continue;
             }
 
+            // The steps open as the event came: one it completes opens the next of an ordered quest, which counts what is owned then
+            // (QuestManager.RecountOwned) but never this same event again (review 2026-12-01: one pickup of 5 counted twice).
+            bool[] open = new bool[entry.Counts.Length];
+            for (int i = 0; i < open.Length; i++)
+            {
+                open[i] = entry.IsObjectiveOpen(i);
+            }
+
             for (int i = 0; i < entry.Counts.Length; i++)
             {
-                if (entry.IsObjectiveOpen(i))
+                if (open[i])
                 {
                     int amount = entry.Quest.Objectives[i].Progress(gameEvent);
                     if (amount > 0)

@@ -110,7 +110,16 @@ public sealed class RaidCreatures
             ai.Relentless = true;
             // It comes all the way, but once it has found the player it can be shaken off (the user, 2026-11-27).
             ai.ShakenOffAfterFound = true;
-            ai.Engage(hunted);
+            // What a creature summons beside a player in Mistborn's mist doesn't find them through it (review 2026-12-01); a raid's own
+            // hunt is an order, wherever they are.
+            if (mayBeElite)
+            {
+                ai.Engage(hunted);
+            }
+            else
+            {
+                ai.EngageIfSeen(hunted);
+            }
         }
     }
 

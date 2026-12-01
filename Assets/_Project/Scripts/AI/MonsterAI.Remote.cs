@@ -341,7 +341,10 @@ public sealed partial class MonsterAI
 
         if (!CanTarget(target))
         {
+            // Their blow shows where they are, as anyone's does (OnDamaged): its pack too, mist or not.
+            spottingByBlow = true;
             SetTarget(friend, null);
+            spottingByBlow = false;
         }
 
         if (target == friend)

@@ -978,7 +978,9 @@ public sealed class CreatureHost
             }
         }
 
-        if (striker != null)
+        // A bleed or burn the friend laid ticks on out of their mist: it shows nothing of where they are (as OnDamaged has it for the
+        // host's own ticks). Their blow does.
+        if (striker != null && !(landed.IsOverTime && unseen))
         {
             hosted.Ai.ProvokedBy(striker);
         }

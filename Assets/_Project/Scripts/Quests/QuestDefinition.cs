@@ -274,7 +274,7 @@ public sealed class QuestDefinition : ScriptableObject
     }
 
     /// <summary>Gives something besides Insight (things, recipes, abilities, a person's reward): what waits for home when done away.</summary>
-    public bool HasRewardsToHold => DescribeRewards(false).Length > 0;
+    public bool HasRewardsToHold => DescribeRewards(false).Length > 0 || (rewardWorkFor != null && rewardWork > 0);
 
     /// <summary>Things wrong with the quest, in plain language.</summary>
     public List<string> FindProblems()

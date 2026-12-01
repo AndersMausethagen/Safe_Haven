@@ -485,7 +485,8 @@ public sealed class QuestManager : MonoBehaviour, IGameSystem
     // ordered quest's later "Collect 5" counted at the start, so things spent on the first step still showed it done, 2026-12-01).
     private void RecountOwned(QuestDefinition quest)
     {
-        QuestLog.Entry entry = quest != null && Player.Current != null ? Log.Get(quest) : null;
+        // No player between scenes: steps the log alone answers (talked, reached, built) still count; things owned wait for the scene.
+        QuestLog.Entry entry = quest != null ? Log.Get(quest) : null;
         if (entry == null || entry.Status != QuestStatus.Active)
         {
             return;

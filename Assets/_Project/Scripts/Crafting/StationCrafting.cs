@@ -194,7 +194,7 @@ public static class StationCrafting
             return HavenDecisions.Outcome.Refused("Someone took it first.");
         }
 
-        string gives = HandOver(queue, wanted, out int taken);
+        string gives = HandOver(queue, wanted, AskerId(), out int taken);
         // Their own crafts finished here go with it, for their game to count (quests, practice): the host's counts none of them.
         if (taken > 0)
         {
@@ -311,12 +311,16 @@ public static class StationCrafting
     /// queue: the friend's copy is the host's to change (Docs/BugPatterns.md, guard 9), and taken there the host's next collect had the
     /// same chance again.
     /// </summary>
-    public static string HandOver(StationQueue queue, int wanted, out int taken)
+    public static string HandOver(StationQueue queue, int wanted, out int taken) => HandOver(queue, wanted, null, out taken);
+
+    /// <summary>As <see cref="HandOver(StationQueue, int, out int)"/>, by <paramref name="friend"/> (their journey id): their own crafts'
+    /// pieces go first (StationQueue.TakeOutput).</summary>
+    public static string HandOver(StationQueue queue, int wanted, string friend, out int taken)
     {
         Object output = queue.Output;
         int handed = Mathf.Min(wanted, queue.OutputAmount);
         string finer = output is ItemDefinition made ? FinerWoodGiven(queue, made, handed) + LiftsGiven(queue, made, handed) : "";
-        taken = queue.TakeOutput(handed, byFriend: true);
+        taken = queue.TakeOutput(handed, friend);
         return output is ItemDefinition item ? HavenDecisions.Paid(null, new[] { new ItemAmount(item, taken) }) + finer
             : output is ResourceDefinition resource ? HavenDecisions.Paid(new[] { new ResourceAmount(resource, taken) }, null) : "";
     }

@@ -104,14 +104,50 @@ public sealed class StationQueue
 
     // Pieces a friend's crafts put in the output slots and nobody has collected yet, by what they are (co-op). The output is the players'
     // to share (whoever collects has it), but the Haven's own hands carry only the Haven's: a Smith hauled a guest's paid-for Iron Bars
-    // to the host's stash, and their collect found nothing (bug hunt 2026-12-01). For this session, as friendCrafts.
-    private readonly Dictionary<Object, int> friendsPieces = new Dictionary<Object, int>();
+    // to the host's stash, and their collect found nothing (bug hunt 2026-12-01). By owner, for this session, as friendCrafts: a friend who
+    // leaves lets go of theirs (LetGoOf), or their pieces would be kept from the Haven's hands for good and block the station.
+    private readonly Dictionary<string, Dictionary<Object, int>> friendsPieces = new Dictionary<string, Dictionary<Object, int>>();
 
     /// <summary>How many of the first output slot's pieces the Haven's own hands (workers, haulers) may carry off: all but a friend's
     /// crafts' still waiting for them.</summary>
     public int HavensOutput => Mathf.Max(0, OutputAmount - FriendsPiecesOf(Output));
 
-    private int FriendsPiecesOf(Object made) => made != null && friendsPieces.TryGetValue(made, out int count) ? count : 0;
+    private int FriendsPiecesOf(Object made)
+    {
+        int count = 0;
+        if (made != null)
+        {
+            foreach (Dictionary<Object, int> theirs in friendsPieces.Values)
+            {
+                count += theirs.TryGetValue(made, out int pieces) ? pieces : 0;
+            }
+        }
+
+        return count;
+    }
+
+    /// <summary>
+    /// A friend has left (co-op, FriendBelongings.LetGo): what their crafts made here and the crafts they queued are the Haven's now,
+    /// as the shared output always let anyone collect them. Their game can't collect any more of it this visit (the open item of
+    /// Docs/BugPatterns.md's fourteenth round), and kept for them it blocked the station.
+    /// </summary>
+    public void LetGoOf(string owner)
+    {
+        if (string.IsNullOrEmpty(owner))
+        {
+            return;
+        }
+
+        friendsPieces.Remove(owner);
+        friendCrafts.Remove(owner);
+        foreach (Job job in jobs)
+        {
+            if (job.Owner == owner)
+            {
+                job.Owner = "";
+            }
+        }
+    }
 
     /// <summary>Whose craft the one just finished was, as the finished callback runs: a friend's id (co-op, queued at the host's station),
     /// or empty for the Haven's own. A friend's craft isn't the host's: no quest counts it, no practice, no luck (SettlementSystem).</summary>
@@ -577,7 +613,12 @@ public sealed class StationQueue
                 Object made = recipe.OutputDefinition;
                 if (made != null)
                 {
-                    friendsPieces[made] = FriendsPiecesOf(made) + recipe.OutputAmount;
+                    if (!friendsPieces.TryGetValue(FinishedOwner, out Dictionary<Object, int> pieces))
+                    {
+                        friendsPieces[FinishedOwner] = pieces = new Dictionary<Object, int>();
+                    }
+
+                    pieces[made] = (pieces.TryGetValue(made, out int had) ? had : 0) + recipe.OutputAmount;
                 }
             }
 
@@ -698,9 +739,9 @@ public sealed class StationQueue
         return true;
     }
 
-    /// <summary>Takes up to the given amount out of the output slot. Returns how many were taken. <paramref name="byFriend"/>: a friend's
-    /// collect (co-op), which takes their crafts' pieces first; anyone else's takes the Haven's first.</summary>
-    public int TakeOutput(int amount, bool byFriend = false)
+    /// <summary>Takes up to the given amount out of the output slot. Returns how many were taken. <paramref name="friend"/>: a friend's
+    /// collect (co-op, their journey id), which takes their crafts' pieces first; anyone else's takes the Haven's first.</summary>
+    public int TakeOutput(int amount, string friend = null)
     {
         Object was = Output;
         int taken = Mathf.Clamp(amount, 0, OutputAmount);
@@ -721,22 +762,44 @@ public sealed class StationQueue
         {
             Blocked = false;
             TrimFinerWood();
-            int owed = FriendsPiecesOf(was);
-            if (owed > 0)
+            // The collecting friend's own pieces first; then no friend is owed more than is still there (anyone else took the Haven's
+            // first, and past them, the friends' pieces).
+            int left = taken;
+            if (!string.IsNullOrEmpty(friend) && friendsPieces.TryGetValue(friend, out Dictionary<Object, int> mine))
             {
-                owed = Mathf.Min(byFriend ? owed - taken : owed, Waiting(was));
-                if (owed > 0)
+                Owe(mine, was, -left);
+            }
+
+            int over = FriendsPiecesOf(was) - Waiting(was);
+            foreach (Dictionary<Object, int> theirs in friendsPieces.Values)
+            {
+                if (over <= 0)
                 {
-                    friendsPieces[was] = owed;
+                    break;
                 }
-                else
-                {
-                    friendsPieces.Remove(was);
-                }
+
+                int had = theirs.TryGetValue(was, out int pieces) ? pieces : 0;
+                int cut = Mathf.Min(had, over);
+                Owe(theirs, was, -cut);
+                over -= cut;
             }
         }
 
         return taken;
+    }
+
+    // Changes what a friend is owed of a thing by <paramref name="by"/>, never below none.
+    private static void Owe(Dictionary<Object, int> pieces, Object made, int by)
+    {
+        int now = (pieces.TryGetValue(made, out int had) ? had : 0) + by;
+        if (now > 0)
+        {
+            pieces[made] = now;
+        }
+        else
+        {
+            pieces.Remove(made);
+        }
     }
 
     // How many of a thing wait in the output slots (each kind is in one slot only: PutInSlot).

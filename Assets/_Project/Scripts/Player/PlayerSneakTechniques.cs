@@ -120,7 +120,9 @@ public sealed class PlayerSneakTechniques : MonoBehaviour
             return;
         }
 
-        lastAmbushed = monster;
+        // On a copy, only a blow that would have killed it (held at its floor till the host's word) carries Chain on: as at home, where
+        // Chain needs the ambush itself to kill (review 2026-12-01: the host's kill a moment later chained from the guest's scratch).
+        lastAmbushed = !monster.IsRemote || victim.CurrentHealth <= victim.HealthFloor + 0.01f ? monster : null;
         lastAmbushedAt = Time.time;
         TechniqueSettings rules = TechniqueSettings.Current;
         // Out of hiding: sneaking, or out of the mist with this very blow (PlayerStealth.HidesFrom holds through its frame).

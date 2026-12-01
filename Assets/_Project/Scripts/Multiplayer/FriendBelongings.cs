@@ -61,6 +61,12 @@ public static class FriendBelongings
             gone++;
         }
 
+        // What their crafts made at the Haven's stations, and the crafts they queued there, are the Haven's now (StationQueue.LetGoOf).
+        foreach (StationQueue queue in GameSession.Home.Workshops.Queues)
+        {
+            queue.LetGoOf(owner);
+        }
+
         // The scenes not loaded now (the host on a raid as the guest left): their kept state.
         foreach (SceneState scene in GameSession.World.Scenes.Values)
         {

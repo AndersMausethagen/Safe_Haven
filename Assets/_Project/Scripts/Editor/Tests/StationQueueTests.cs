@@ -72,18 +72,26 @@ public sealed class StationQueueTests
         Assert.AreEqual(2, queue.TakeOutput(queue.HavensOutput), "a worker's trip");
         Assert.AreEqual(0, queue.HavensOutput);
         Assert.IsFalse(WorkerProduction.HasWorkToTakeBack(queue), "nothing left for the Haven's hands");
-        Assert.AreEqual(2, queue.TakeOutput(5, byFriend: true), "the friend collects theirs");
+        Assert.AreEqual(2, queue.TakeOutput(5, "friend"), "the friend collects theirs");
         Assert.AreEqual(0, queue.OutputAmount);
 
         // A friend's collect takes theirs first; anyone else's takes the Haven's first.
         queue.Enqueue(recipe);
         queue.Enqueue(recipe, new MaterialPool.Payment(), "friend");
         queue.Tick(5f, null);
-        Assert.AreEqual(1, queue.TakeOutput(1, byFriend: true));
+        Assert.AreEqual(1, queue.TakeOutput(1, "friend"));
         Assert.AreEqual(2, queue.HavensOutput);
         Assert.AreEqual(2, queue.TakeOutput(2));
         Assert.AreEqual(0, queue.HavensOutput, "the friend's last piece still waits");
         Assert.AreEqual(1, queue.OutputAmount);
+
+        // Gone home: what was theirs is the Haven's, and a craft of theirs still queued too (review 2026-12-01: kept for them for good, it
+        // blocked the station).
+        queue.Enqueue(recipe, new MaterialPool.Payment(), "friend");
+        queue.LetGoOf("friend");
+        Assert.AreEqual(1, queue.HavensOutput);
+        queue.Tick(5f, null);
+        Assert.AreEqual(3, queue.HavensOutput, "their craft finished after they left is the Haven's");
     }
 
     [Test]

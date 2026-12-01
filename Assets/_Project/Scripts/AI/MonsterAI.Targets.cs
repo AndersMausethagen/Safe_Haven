@@ -88,7 +88,8 @@ public sealed partial class MonsterAI
         // Raising the alarm, the pack waits for the call: break it and only the suspicion spreads (§8).
         if (alertPack && pack != null && !RaisesAlarm)
         {
-            pack.Alert(newTarget);
+            // Found by their blow, they are found for the pack too, mist or not: the struck one's pack came before the mist (review 2026-12-01).
+            pack.Alert(newTarget, spottingByBlow);
         }
     }
 

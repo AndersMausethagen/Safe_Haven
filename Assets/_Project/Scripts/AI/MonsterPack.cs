@@ -126,14 +126,24 @@ public sealed class MonsterPack : MonoBehaviour
         return true;
     }
 
-    public void Alert(IDamageable target)
+    /// <summary>Sets the pack on <paramref name="target"/>. <paramref name="revealed"/>: by their own blow on one of the pack, which
+    /// shows where they are even out of Mistborn's mist (the blow breaks it); otherwise a member whose eyes the mist hides them from
+    /// stays (MonsterAI.EngageIfSeen).</summary>
+    public void Alert(IDamageable target, bool revealed = false)
     {
         foreach (MonsterAI member in members)
         {
             // One holding a grudge against a companion keeps it (MonsterAI.TakeGrudge).
             if (member != null && member.isActiveAndEnabled && member.Target != target && !member.HoldsGrudgeNow)
             {
-                member.EngageIfSeen(target);
+                if (revealed)
+                {
+                    member.Engage(target);
+                }
+                else
+                {
+                    member.EngageIfSeen(target);
+                }
             }
         }
     }

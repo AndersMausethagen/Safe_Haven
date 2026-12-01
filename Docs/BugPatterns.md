@@ -592,3 +592,61 @@ constructor), so the placing circles threw every frame. Guard: `EngineHazardTest
 `StationQueue.TakeFriendCrafts`, sent as ";c:" parts); the Keeper's view keeps its spot for one's own Haven only. Two new guards:
 `EngineHazardTests.AKillsCredit_IsReadAsTheKillers_AndGivenOnlyByTheHost` and `CoopMessageTests.EveryMessageField_IsSetBySomeoneAndReadBySomeone`
 (every message field set by a sender and read by a receiver; its first run was right about the scan's blind spots, not bugs).
+
+## Fourteenth round (2026-12-01, evening): the parts recent rounds hunted least
+
+The user: "do a bug run, usual practice". Evidence first: no human playtest since the morning build (the evening's CSVs were probes), the
+guards green (EngineHazardTests, SharedStateTests, CoopStructureTests: 33/33), and `SceneSmokeLiveTests` passed. Its warnings held two
+real bugs. Then three read-only hunters over what recent rounds hunted least (the Sneaking redesign of the afternoon; raids and quests;
+the economy: trade, crafting, carts, horses), and one batched reviewer of the fixes (commit 89d830cd8).
+
+**From the evidence:**
+- "MeshCollider is not supported on terrain": the Striding and Sleeping Troll Rocks were painted in Moss Marsh's and Troll Valley's
+  rock lists with their convex mesh colliders. A terrain ignores those, and `RaidMapSurface.TrunkMesh`'s navmesh prisms follow capsules
+  only, so the player and creatures walked through 5 m rocks. Painted variants with a fitted capsule (`… Troll Rock Painted.prefab`);
+  heroes a terrain can't collide with stand as objects wherever they are (`RaidMapSurface.CollidesAsATree` in `TreeHero`, where the
+  tooltip had asked a designer to tick Always Object). Guard: `RaidWorldDesignTests.EveryKindAMapPaints_CollidesAsATree` (every map, as
+  Scatter really lays it out).
+- `TerrainMoss` warned on three raid scenes that still named the Woods' moss layer: set to each map's own (none for the Valley's).
+
+**The pattern: a rule decided where only one side looks.** Most findings were a check that one path made and its twin didn't:
+- *Whose it is, asked on one side only.* A cart's owner was checked in the guest's game, never the host's: the host's crafts paid from a
+  guest's cart, and the host could pack it into their bag (`Transport.CargoNear` takes only `IsMine` carts; the cart's page and
+  `PlayerTransport.LeaveForRaid` too). A friend's finished crafts lay in the shared output slot with nothing saying whose, and the
+  Haven's workers hauled them to the stash (`StationQueue.HavensOutput`: the Haven's hands carry all but a friend's pieces; a friend's
+  collect takes theirs first). A friend's craft queued before the host knew their id became the Haven's own, with their payment.
+- *Held in one place, paid in another.* Quest rewards were held only on a raid, but paid only at home: done in a friend's Haven, they
+  fell into the host's world. Now held whenever not at home (`QuestDefinition.HasRewardsToHold`), and Insight, granted where the quest
+  is done, is never told twice.
+- *A guard of its own beside the choke point's.* The window-close hook skipped `Abandon` once the raid was decided, so a fallen player
+  watching friends who closed the game undid the fall; `Abandon` decides every case itself.
+- *Sight asked by one route only.* Mistborn's mist was enforced in `MonsterSenses`, but a target also comes from a blow, a pack's alert,
+  a howl or a summoner: a bleed ticking in the player's name set the whole pack back on them. `MonsterAI.EngageIfSeen` for every
+  told-of target; an over-time tick from a hidden striker shows nothing.
+- *A mark that outlives its moment, or never reaches the other game.* A friend's unseen blow marked the whole frame (`ForgetFriendsBlow`);
+  a guest's copy never judged its own player's mist blow, so no ambush rewards, and a copy never "dies" of a blow, so Chain never ran
+  (the copy's death from the host now carries on from the ambush that felled it). Blood Crazed healed past the downed check's margin
+  in the frame before it looked (`CoopDowned.StillDown` reads the health the blow left).
+- *A refund that isn't what was paid.* Resources over the carry cap were dropped on a cancel (`ResourceStorage.PutBack`, past the cap);
+  a failed launch kept the horse and cart pending into the next launch, where a second one took their place (`HorseTravel.ComeBack`,
+  `PlayerTransport.ComeBack`, and the co-op invite closed).
+
+**Also fixed:** a tiding's promised side quest refused by its prerequisites (started as a rescue's is, prerequisites aside); ordered
+quests counted owned things for steps not yet open, at the start only (`QuestManager.RecountOwned(quest)`, also as each step opens);
+a guest's "+time" after the host's run was over went nowhere (the host's clock must be live); a given rank's banner said "a perk to
+choose"; an old save's removed perk lit Reset; a piece the bag refused lost its worker's finer hand.
+
+**The review of my own fixes** (one agent) found five wrong or short, as every round's has, and three small ones; all fixed:
+- `EngageIfSeen` in the pack's alert also silenced the blow that breaks the mist (the creature hears it before `EndCloak`), so a struck
+  wolf's pack no longer came: `MonsterPack.Alert(target, revealed)`, revealed when found by a blow (`spottingByBlow`, a friend's too).
+- The reserve for a friend's pieces outlived the friend, and their queued crafts kept adding to it: by owner, let go of in
+  `FriendBelongings.LetGo` (`StationQueue.LetGoOf`: their pieces and queued crafts become the Haven's, as the shared output always let
+  anyone collect them).
+- Summoned kin in a raid went through `RaidCreatures.Prepare`'s `Engage`, not the branch I changed. A friend's bleed ticks still
+  provoked through `CreatureHost.OnHit`'s `ProvokedBy`. A guest's Chain ran from the host's kill after any ambush scratch (now only from
+  a blow that left the copy at its floor). A copy's death at the host's word counted as an ambush and broke a fresh mist.
+- `QuestLog.Handle` counted one event toward the step it had just opened (the open steps are read before the loop); work rewards were
+  missing from `HasRewardsToHold`; the per-quest recount had dropped the log-only steps between scenes.
+
+**Left open:** a guest who leaves with crafts still queued at the host's station loses them (the Haven keeps them; cross-session the
+friend's queue would need saving); a guest's leftover gear pieces that don't fit arrive plain.

@@ -298,6 +298,13 @@ public sealed class PlayerStealth : MonoBehaviour
     // Hits the player lands or takes make them stand out for a while.
     private void OnAnyDamaged(Damageable victim, DamageInfo damage, DamageResult result)
     {
+        // Co-op: a copy of the host's creature dying at the host's word comes in this player's name (CreaturePuppets: Finish) but is no
+        // blow of theirs: it neither breaks a fresh mist nor shows them fighting.
+        if (result.Killed && victim != null && victim != health && victim.TryGetComponent(out MonsterAI copy) && copy.IsRemote)
+        {
+            return;
+        }
+
         if (victim == health || (combatant != null && damage.Source == combatant))
         {
             // The first blow the player lands breaks Mistborn's mist (it is judged as struck from it: HidesFrom, this frame).
