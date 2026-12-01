@@ -427,9 +427,11 @@ public static class RaidLauncher
         // A tiding's rumours (the ravens on the portal stone: HavenTidings), told on this raid and so spent; kept for a raid that
         // has none to tell (a boss's encounter: review 2026-12-01).
         RaidRumoursSystem rumourSystem = raid.GetSystem<RaidRumoursSystem>();
+        int tidingRumours = 0;
         if (!HavenVisit.IsVisiting && rumourSystem != null && rumourSystem.Enabled)
         {
-            session.ExtraRumours += GameSession.Home.TakeTidingRumours();
+            tidingRumours = GameSession.Home.TakeTidingRumours();
+            session.ExtraRumours += tidingRumours;
         }
 
         if (raid.LayoutRules != null)
@@ -454,8 +456,13 @@ public static class RaidLauncher
             GameSession.TakePlayerState();
             HavenReadiness.EndRest(player);
             PlayerControl.Release(player, Launching);
-            // What the launch paid (Portal Sparks, raid modifiers) comes back: the raid it paid for never began.
+            // What the launch paid (Portal Sparks, raid modifiers, a tiding's rumours) comes back: the raid it paid for never began
+            // (bug hunt 2026-12-01: the rumours were spent on a raid that never came).
             giveBackIfItFails?.Invoke();
+            if (tidingRumours > 0)
+            {
+                GameSession.Home.AddTidingRumours(tidingRumours);
+            }
             GameMessages.Post("The way didn't open. Try the portal again.", MessageKind.Warning);
         });
 

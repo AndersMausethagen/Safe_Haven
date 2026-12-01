@@ -114,7 +114,8 @@ public sealed class LootOnDeath : MonoBehaviour
 
     private void OnDied(Damageable victim, DamageInfo killingBlow)
     {
-        Combatant taker = TakerOf(killingBlow.Source);
+        Combatant killer = victim.KillerOf(killingBlow);
+        Combatant taker = TakerOf(killer);
         if (taker == null)
         {
             return;
@@ -131,7 +132,7 @@ public sealed class LootOnDeath : MonoBehaviour
         float multiplier = here != null && here.Session.Difficulty != null ? here.Session.Difficulty.loot : 1f;
         bool atHome = KilledAtHome;
         if (LeavesOnBody(BodyLootSettings.Current.LootFromBodies, TryGetComponent(out MonsterAI creature), taker, Player.Current != null,
-                StruckNearPlayer(killingBlow.Source)))
+                StruckNearPlayer(killer)))
         {
             LeaveOnBody(creature, taker, tier, multiplier, atHome);
             LearnRecipes(taker);

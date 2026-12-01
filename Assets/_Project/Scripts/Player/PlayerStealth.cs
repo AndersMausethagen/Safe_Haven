@@ -176,7 +176,7 @@ public sealed class PlayerStealth : MonoBehaviour
     {
         Player player = Player.Current;
         return striker != null && player != null && player.Stealth != null && striker == player.Combatant
-            && !CreatureHost.IsApplyingFriendsBlow && player.Stealth.HidesFrom(keenEyed);
+            && player.Stealth.HidesFrom(keenEyed);
     }
 
     /// <summary>True while the player sneaks (held, and not dodging). Never in the saddle: the stick click that gallops a horse is the
@@ -297,9 +297,8 @@ public sealed class PlayerStealth : MonoBehaviour
     {
         if (victim == health || (combatant != null && damage.Source == combatant))
         {
-            // The first blow the player lands breaks Mistborn's mist (it is judged as struck from it: HidesFrom, this frame). Not a
-            // friend's killing blow carrying the host's name for the loot (CreatureHost).
-            if (victim != health && !damage.IsOverTime && !CreatureHost.IsApplyingFriendsBlow)
+            // The first blow the player lands breaks Mistborn's mist (it is judged as struck from it: HidesFrom, this frame).
+            if (victim != health && !damage.IsOverTime)
             {
                 EndCloak();
             }

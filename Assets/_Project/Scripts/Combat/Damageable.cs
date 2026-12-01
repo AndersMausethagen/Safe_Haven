@@ -46,6 +46,16 @@ public sealed class Damageable : MonoBehaviour, IDamageable, ISaveable, ISharedS
     public Faction Faction => Owner.Faction;
     public TargetCategory Category => category;
     public float CurrentHealth => currentHealth;
+    /// <summary>
+    /// Who a death counts for when its killing blow names no striker: set by CreatureHost for the one friend's blow (co-op) that kills a
+    /// creature the host struck before, so the kill and its loot count for the host too, while the blow stays the friend's (bug hunt
+    /// 2026-12-01: carried as the blow's Source, the host's hit feedback, streak, relics and stealth took the friend's kill as theirs).
+    /// </summary>
+    public Combatant KillCredit { get; set; }
+
+    /// <summary>Who this death counts for: the killing blow's striker, else <see cref="KillCredit"/>. Kill and loot credit only.</summary>
+    public Combatant KillerOf(in DamageInfo blow) => blow.Source != null ? blow.Source : KillCredit;
+
     public float MaxHealth => Mathf.Max(1f, Owner.Stats.Get(StatType.MaxHealth));
 
     // Looked up on demand too, so inactive objects that haven't run Awake (raid strengthening finds those) can be read.

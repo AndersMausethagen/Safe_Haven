@@ -155,6 +155,8 @@ public struct CreatureSpawn : INetworkSerializable
     public float Yaw;
     public byte Health;
     public string Affixes;
+    /// <summary>Called up by another (MonsterAI.IsSummoned): the copy never calls up more, even once it is handed over.</summary>
+    public bool Summoned;
 
     public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
     {
@@ -164,6 +166,7 @@ public struct CreatureSpawn : INetworkSerializable
         serializer.SerializeValue(ref Yaw);
         serializer.SerializeValue(ref Health);
         serializer.SerializeValue(ref Affixes);
+        serializer.SerializeValue(ref Summoned);
     }
 }
 
@@ -296,6 +299,9 @@ public struct CreatureHitMessage : INetworkSerializable
     public int Technique;
     public byte Strike;
     public byte Guard;
+    /// <summary>How fast the sender's own fire on their copy wears poise (a pitch brazier tipped there: Burning › Poise Wear), 1 for none.
+    /// The host takes the larger of it and its own fire's, never both (bug hunt 2026-12-01: multiplied on both sides, 4x for 2x).</summary>
+    public float PoiseWear;
 
     /// <summary>
     /// The whole blow, as this game struck it (Docs/BugPatterns.md, guard 5): every part of the DamageInfo but who struck it (the host
@@ -314,6 +320,7 @@ public struct CreatureHitMessage : INetworkSerializable
         Technique = (int)damage.Technique,
         Strike = (byte)damage.Strike,
         Guard = (byte)result.Guard,
+        PoiseWear = 1f,
     };
 
     /// <summary>The blow again, in the host's game, struck by <paramref name="striker"/> (or no one).</summary>
@@ -335,6 +342,7 @@ public struct CreatureHitMessage : INetworkSerializable
         serializer.SerializeValue(ref Technique);
         serializer.SerializeValue(ref Strike);
         serializer.SerializeValue(ref Guard);
+        serializer.SerializeValue(ref PoiseWear);
     }
 }
 

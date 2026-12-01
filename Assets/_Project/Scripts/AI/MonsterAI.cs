@@ -309,8 +309,16 @@ public sealed partial class MonsterAI : MonoBehaviour, IEventSubject, IStaggerab
     /// lies: its bark breaks (CreatureWounds), a boss's heart glows and its line goes up (BossEncounter). On a friend's copy too.</summary>
     public event Action<float> Toppled;
 
-    /// <summary>It was called up by another (MonsterAttacks.Summon): it never calls up more itself.</summary>
-    public void MarkSummoned() => attacks?.ForbidSummons();
+    /// <summary>It was called up by another (MonsterAttacks.Summon): it never calls up more itself. Kept as its state, so a copy (co-op)
+    /// knows it too and one handed over to a guest's game still calls none (bug hunt 2026-12-01).</summary>
+    public void MarkSummoned()
+    {
+        IsSummoned = true;
+        attacks?.ForbidSummons();
+    }
+
+    /// <summary>Called up by another: it never calls up more (MarkSummoned).</summary>
+    public bool IsSummoned { get; private set; }
 
     /// <summary>A call of its brought these summons up (MonsterAttacks): BoundSummons ties the bound ones to it.</summary>
     public event Action<MonsterAttack, System.Collections.Generic.List<GameObject>> Summoned;

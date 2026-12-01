@@ -214,6 +214,39 @@ public static class StationCrafting
         return parts.ToString();
     }
 
+    // The workers' finer pieces of what is handed over (ResidentTalents.Lifts), taken here in the host's queue as the finer wood is (bug
+    // hunt 2026-12-01: taken in the guest's copy, the host's queue kept them and the next collect lifted again): ";l:quality|maker|item".
+    // A maker's name is kept clear of the separators.
+    private static string LiftsGiven(StationQueue queue, ItemDefinition item, int count)
+    {
+        var parts = new System.Text.StringBuilder();
+        for (int i = 0; i < count; i++)
+        {
+            string lift = ResidentTalents.TakeLift(queue, item);
+            if (lift != null)
+            {
+                parts.Append(";l:").Append(lift.Replace(';', ' ').Replace(':', ' '));
+            }
+        }
+
+        return parts.ToString();
+    }
+
+    /// <summary>The workers' finer pieces a handover carries for <paramref name="item"/> (LiftsGiven), oldest first. Pure, for tests.</summary>
+    public static Queue<string> LiftsIn(string gives, ItemDefinition item)
+    {
+        var lifts = new Queue<string>();
+        foreach (string part in (gives ?? "").Split(new[] { ';' }, System.StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (item != null && part.StartsWith("l:", System.StringComparison.Ordinal) && part.EndsWith("|" + item.Id, System.StringComparison.Ordinal))
+            {
+                lifts.Enqueue(part.Substring(2));
+            }
+        }
+
+        return lifts;
+    }
+
     /// <summary>The finer-wood chances a handover carries for <paramref name="item"/> (FinerWoodGiven), one per finer piece. Pure, for tests.</summary>
     public static Queue<float> FinerWoodIn(string gives, ItemDefinition item)
     {
@@ -244,7 +277,7 @@ public static class StationCrafting
     {
         Object output = queue.Output;
         int handed = Mathf.Min(wanted, queue.OutputAmount);
-        string finer = output is ItemDefinition made ? FinerWoodGiven(queue, made, handed) : "";
+        string finer = output is ItemDefinition made ? FinerWoodGiven(queue, made, handed) + LiftsGiven(queue, made, handed) : "";
         taken = queue.TakeOutput(handed);
         return output is ItemDefinition item ? HavenDecisions.Paid(null, new[] { new ItemAmount(item, taken) }) + finer
             : output is ResourceDefinition resource ? HavenDecisions.Paid(new[] { new ResourceAmount(resource, taken) }, null) : "";
@@ -300,8 +333,10 @@ public static class StationCrafting
             if (item.Item.HasDurability && bag != null)
             {
                 StatSheet maker = user.TryGetComponent(out Combatant combatant) ? combatant.Stats : null;
+                // The workers' finer pieces came with the handover, taken in the host's queue (LiftsGiven): never from the copy here.
+                Queue<string> lifts = LiftsIn(gives, item.Item);
                 int given = CraftedWork.GiveTo(bag, item.Item, item.Amount, maker, queue != null ? queue.FineChance : 0f, null,
-                    piece => queue != null ? ResidentTalents.Lift(queue, piece) : piece, NextOf(FinerWoodIn(gives, item.Item)));
+                    piece => ResidentTalents.LiftWith(lifts.Count > 0 ? lifts.Dequeue() : null, piece), NextOf(FinerWoodIn(gives, item.Item)));
                 if (given < item.Amount)
                 {
                     ItemDelivery.Give(bag, new ItemStack(item.Item, item.Amount - given), ArrivalCause.Crafted, toStash: false, user.transform);
@@ -427,7 +462,10 @@ public static class StationCrafting
         if (HavenVisit.IsVisiting)
         {
             ItemInventory guestBag = user.GetComponent<ItemInventory>();
-            int room = output is ItemDefinition made ? (guestBag != null ? Mathf.Min(wanted, guestBag.Container.SpaceFor(made)) : 0) : wanted;
+            // As much as they can take: their bag's room for a thing, their carry's for a resource (a friend's Haven has no store of
+            // theirs to overflow into: asked for the whole stack, the rest was lost in Receive: bug hunt 2026-12-01).
+            int room = output is ItemDefinition made ? (guestBag != null ? Mathf.Min(wanted, guestBag.Container.SpaceFor(made)) : 0)
+                : output is ResourceDefinition material ? Mathf.Min(wanted, MaterialPool.For(user).FreeSpaceFor(material)) : 0;
             if (room <= 0)
             {
                 GameMessages.Post("No room to take any of it.", MessageKind.Warning);

@@ -46,6 +46,7 @@ public sealed class ResidentRecord
     private string home = "";
     private string homeChosen = "";
     private string workplace = "";
+    private string workplaceChosen = "";
     private string workQueue = "";
     private float haulDone;
     private ItemDefinition workGear;
@@ -100,6 +101,9 @@ public sealed class ResidentRecord
     public string HomeChosen { get => homeChosen; set => Change(ref homeChosen, value); }
     /// <summary>The building of their job's kind they work at (nearest their home), by its save id; empty before it is known.</summary>
     public string Workplace { get => workplace; set => Change(ref workplace, value); }
+    /// <summary>The workplace the keeper gave them (the Keeper's view's Assign or Swap), by its building's save id: HavenHomes keeps them
+    /// there before sharing the rest out by distance. Empty to work at the nearest free one; cleared when their job changes.</summary>
+    public string WorkplaceChosen { get => workplaceChosen; set => Change(ref workplaceChosen, value); }
     /// <summary>That building's station queue (StationQueue.StationId), so their work goes on there during raids.</summary>
     public string WorkQueue { get => workQueue; set => Change(ref workQueue, value); }
     /// <summary>Weight carried for their work, all told: their Strength (WorkerSettings), with the raids they went along on.</summary>
@@ -613,6 +617,20 @@ public sealed class SettlementState : IHavenView
         record.Workplace = workplace;
         record.WorkQueue = workQueue;
         return true;
+    }
+
+    /// <summary>The keeper gave someone a workplace (empty: the nearest free one). Raises Changed so their work is worked out again.</summary>
+    public void ChooseWorkplace(ResidentRecord record, string building)
+    {
+        building ??= "";
+        if (record == null || record.WorkplaceChosen == building)
+        {
+            return;
+        }
+
+        Borrowed();
+        record.WorkplaceChosen = building;
+        Changed?.Invoke();
     }
 
     /// <summary>The player chose a house for someone (empty: let them choose). Raises Changed so their home is worked out again.</summary>
@@ -1943,6 +1961,8 @@ public sealed class SettlementState : IHavenView
         {
             JobDefinition before = record.Job;
             record.Job = job;
+            // A workplace chosen was for the job they had.
+            record.WorkplaceChosen = "";
             vacantJobs.Remove(job);
             // A vacant job they took and now leave goes back to waiting for someone: a lost person's trade that nobody living here has as theirs
             // (any known trade is open to anyone now, so a job not in their list needn't have been vacant).

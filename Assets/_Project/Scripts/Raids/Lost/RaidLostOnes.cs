@@ -177,7 +177,9 @@ public sealed class RaidLostOnes
             GameMessages.Post("What it took from you lies where it fell.", MessageKind.Gain);
         }
 
-        Combatant taker = LootOnDeath.TakerOf(blow.Source);
+        // The kill's credit (a friend's finishing blow on one the host struck counts for the host: Damageable.KillCredit).
+        Damageable health = body != null ? body.GetComponent<Damageable>() : null;
+        Combatant taker = LootOnDeath.TakerOf(health != null ? health.KillerOf(blow) : blow.Source);
         if (taker != null && Player.IsPlayer(taker.gameObject))
         {
             Reward(taker.gameObject, settings);

@@ -291,7 +291,9 @@ public sealed class KeeperAlerts
         int charcoal = TorchFuel.NightsLeft(out int burning, out ItemDefinition fuel);
         if (fuel != null && burning > 0 && charcoal <= 2)
         {
-            Add("Flame", charcoal == 0 ? $"No {fuel.DisplayName} for tonight" : $"{fuel.DisplayName} for {charcoal} night{(charcoal == 1 ? "" : "s")}", Tone.Warning, portal,
+            // Out of it is a danger, as no food is: a note put away while it ran low shows again when it runs out.
+            Add("Flame", charcoal == 0 ? $"No {fuel.DisplayName} for tonight" : $"{fuel.DisplayName} for {charcoal} night{(charcoal == 1 ? "" : "s")}",
+                charcoal == 0 ? Tone.Danger : Tone.Warning, portal,
                 $"{fuel.DisplayName} for the torches", $"The torches take {burning} a night at dusk. A dark torch lets the night closer. Leave oak in the campfire, or " +
                 $"raise the stock target where {fuel.DisplayName} is made.");
         }
@@ -347,7 +349,8 @@ public sealed class KeeperAlerts
         var later = new List<Alert>();
         foreach (BuildingObject building in BuildingObject.Active)
         {
-            if (alerts.Count >= MostShown || building == null || !building.TryGetComponent(out Construction construction))
+            // Every note is raised even past the five shown (Add keeps the count): one never raised is forgotten as put away.
+            if (building == null || !building.TryGetComponent(out Construction construction))
             {
                 continue;
             }
@@ -412,7 +415,7 @@ public sealed class KeeperAlerts
 
         foreach (ResidentRecord record in GameSession.Here.Residents)
         {
-            string wish = alerts.Count < MostShown ? HomeWishes.WishOf(record) : null;
+            string wish = HomeWishes.WishOf(record);
             ResidentLife life = wish != null ? ResidentLife.Of(record.Resident) : null;
             if (life != null)
             {
@@ -426,10 +429,6 @@ public sealed class KeeperAlerts
     // Buildings broken by a breach or a night (a floor of health left), else badly hurt: one named, more counted.
     private void AddBuildingsHurt()
     {
-        if (alerts.Count >= MostShown)
-        {
-            return;
-        }
 
         int broken = 0, hurt = 0;
         BuildingObject first = null;
@@ -473,10 +472,6 @@ public sealed class KeeperAlerts
     // Who stands still at their work (KeeperReadouts): stalled benches first (short of an input, output full), then the idle.
     private void AddPeopleAtWork()
     {
-        if (alerts.Count >= MostShown)
-        {
-            return;
-        }
 
         var stalled = new List<string>();
         var stalledWhy = new List<string>();
@@ -524,7 +519,7 @@ public sealed class KeeperAlerts
     // Kit broken or nearly worn through on those who fight beside the player (CompanionKit.Warning): broken first; clicked, their kit opens.
     private void AddKitWorn()
     {
-        if (alerts.Count >= MostShown || HavenVisit.IsVisiting)
+        if (HavenVisit.IsVisiting)
         {
             return;
         }
@@ -563,10 +558,13 @@ public sealed class KeeperAlerts
         Vector3 portal = HomePortal.Current != null ? HomePortal.Current.transform.position : Vector3.zero;
         string words = lines.Count == 1 ? lines[0] : $"{lines.Count} with worn kit";
         // Broken as broken buildings are (it gives nothing), nearly worn through a warning.
-        Add("Sword", words, firstBroken ? Tone.Danger : Tone.Warning, life != null ? life.transform.position : portal, "Kit to mend",
+        // Only a note shown is marked to open its window (the review of 2026-12-01: past five, or put away, the last one shown was).
+        if (Add("Sword", words, firstBroken ? Tone.Danger : Tone.Warning, life != null ? life.transform.position : portal, "Kit to mend",
             string.Join("\n", lines) + "\nA broken piece gives nothing until it is mended. Click to open their kit: take it back to mend, or give the best.",
-            () => PeopleKitWindow.Show(who));
-        alerts[alerts.Count - 1].OpensWindow = true;
+            () => PeopleKitWindow.Show(who)))
+        {
+            alerts[alerts.Count - 1].OpensWindow = true;
+        }
     }
 
     // Someone inspired today, then someone in low spirits and why (ResidentSpirits): the people's state, quietest last.
@@ -596,7 +594,7 @@ public sealed class KeeperAlerts
             // Spoiling for a fight is for the next raid: clicked, the Ready card opens.
             bool forTheRaid = inspired.Inspiration == Inspiration.FightingHeart;
             Add("Spark", $"{inspired.Resident.DisplayName} inspired", Tone.Plain, ResidentLife.Of(inspired.Resident).transform.position,
-                Inspirations.NameOf(inspired.Inspiration), Inspirations.News(inspired) ?? "", forTheRaid ? ShowReady : null);
+                $"{inspired.Resident.DisplayName}: {Inspirations.NameOf(inspired.Inspiration)}", Inspirations.News(inspired) ?? "", forTheRaid ? ShowReady : null);
         }
 
         if (low != null)
@@ -651,8 +649,9 @@ public sealed class KeeperAlerts
 
     // ----- Put away (the x on a note) -----
 
-    // Notes put away, by what they say with the numbers left out: a countdown or a count moving on keeps it away, a new matter
-    // (other words) shows. Kept while the note keeps coming up; forgotten as soon as it doesn't, so the same trouble shows again
+    // Notes put away, by their matter: icon, tone and tip title (the title names the matter without its count: "Dark torches", not
+    // "2 torches dark"), numbers left out: a countdown or a count moving on keeps it away, a new matter shows (bug hunt 2026-12-01:
+    // keyed by the words, "Food for 2 days" and "Food for 1 day" were two matters, and the note came back as the days ran down). Kept while the note keeps coming up; forgotten as soon as it doesn't, so the same trouble shows again
     // when it next comes.
     private readonly HashSet<string> putAway = new HashSet<string>();
     private readonly HashSet<string> raised = new HashSet<string>();
@@ -673,9 +672,11 @@ public sealed class KeeperAlerts
         return key.ToString();
     }
 
+    private static string MatterOf(string tipTitle, string words) => string.IsNullOrEmpty(tipTitle) ? words : tipTitle;
+
     private void PutAway(Alert alert)
     {
-        putAway.Add(AwayKey(alert.Icon, alert.Words, (int)alert.Tone));
+        putAway.Add(AwayKey(alert.Icon, MatterOf(alert.TipTitle, alert.Words), (int)alert.Tone));
         pointed = null;
         tip.Hide();
         shownCount = -1;
@@ -704,18 +705,17 @@ public sealed class KeeperAlerts
         }
     }
 
-    private void Add(string icon, string words, Tone tone, Vector3 at, string tipTitle, string tipWords, Action then = null)
+    // True when the note was shown (not put away, and one of the first five).
+    private bool Add(string icon, string words, Tone tone, Vector3 at, string tipTitle, string tipWords, Action then = null)
     {
-        string key = AwayKey(icon, words, (int)tone);
+        string key = AwayKey(icon, MatterOf(tipTitle, words), (int)tone);
         raised.Add(key);
-        if (putAway.Contains(key))
+        if (putAway.Contains(key) || alerts.Count >= MostShown)
         {
-            return;
+            return false;
         }
 
-        if (alerts.Count < MostShown)
-        {
-            alerts.Add(new Alert { Icon = icon, Words = words, Tone = tone, At = at, TipTitle = tipTitle, TipWords = tipWords, Then = then });
-        }
+        alerts.Add(new Alert { Icon = icon, Words = words, Tone = tone, At = at, TipTitle = tipTitle, TipWords = tipWords, Then = then });
+        return true;
     }
 }

@@ -260,7 +260,8 @@ public static class GameEvents
 
     private static void OnAnyDied(Damageable victim, DamageInfo killingBlow)
     {
-        GameObject killer = killingBlow.Source != null ? killingBlow.Source.gameObject : null;
+        Combatant by = victim.KillerOf(killingBlow);
+        GameObject killer = by != null ? by.gameObject : null;
         GameEventKind kind = victim.Category == TargetCategory.Structure ? GameEventKind.Destroyed : GameEventKind.Killed;
         Object subject = victim.TryGetComponent(out IEventSubject known) ? known.EventSubject : null;
         Raise(new GameEvent(kind, subject, 1, killer, origin: victim.gameObject, victimFaction: victim.Faction));

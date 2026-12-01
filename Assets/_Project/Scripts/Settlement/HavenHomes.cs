@@ -94,6 +94,17 @@ public sealed class HavenHomes : MonoBehaviour
         // One worker a workplace while there are enough (the systems review of 2026-11-30: two smiths shared the nearest forge and its
         // queue while the second stood unworked); the nearest one taken or not once there are more workers than places.
         takenWork.Clear();
+        // The workplace the keeper gave someone is theirs first (bug hunt 2026-12-01: by list order and distance alone, a Swap left both
+        // at one forge and an Assign moved the one already working there).
+        for (int i = 0; i < residents.Count; i++)
+        {
+            BuildingObject chosen = ChosenWork(residents[i]);
+            if (chosen != null)
+            {
+                takenWork.Add(chosen.Id);
+            }
+        }
+
         for (int i = 0; i < residents.Count; i++)
         {
             ResidentRecord record = residents[i];
@@ -101,7 +112,16 @@ public sealed class HavenHomes : MonoBehaviour
             BuildingObject home = BuildingObject.WithId(homes[i]);
             Vector3 from = home != null ? home.Door(out _) : middle;
             BuildingDefinition kind = record.Job != null ? record.Job.Workplace : null;
-            BuildingObject work = kind != null ? BuildingObject.Nearest(kind, from, takenWork) ?? BuildingObject.Nearest(kind, from) : null;
+            BuildingObject work = ChosenWork(record);
+            if (work == null && kind != null)
+            {
+                work = BuildingObject.Nearest(kind, from, takenWork);
+                if (work == null)
+                {
+                    work = BuildingObject.Nearest(kind, from);
+                }
+            }
+
             if (work != null && work.Id != null)
             {
                 takenWork.Add(work.Id);
@@ -112,6 +132,18 @@ public sealed class HavenHomes : MonoBehaviour
         }
 
         return changed;
+    }
+
+    // The workplace the keeper gave them, while it stands and is of their job's kind.
+    private static BuildingObject ChosenWork(ResidentRecord record)
+    {
+        if (record == null || record.Job == null || string.IsNullOrEmpty(record.WorkplaceChosen))
+        {
+            return null;
+        }
+
+        BuildingObject chosen = BuildingObject.WithId(record.WorkplaceChosen);
+        return chosen != null && chosen.Definition == record.Job.Workplace && chosen.Id != null ? chosen : null;
     }
 
     // The houses with beds and the people to share them among; returns the middle of the Haven.

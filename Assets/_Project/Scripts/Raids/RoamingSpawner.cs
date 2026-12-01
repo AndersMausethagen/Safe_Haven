@@ -86,7 +86,8 @@ public sealed class RoamingSpawner : MonoBehaviour
 
     private void OnAnyDied(Damageable victim, DamageInfo blow)
     {
-        if (victim != null && victim.TryGetComponent(out MonsterAI _) && blow.Source != null && blow.Source.Faction.IsPlayerSide())
+        Combatant by = victim != null ? victim.KillerOf(blow) : null;
+        if (victim != null && victim.TryGetComponent(out MonsterAI _) && by != null && by.Faction.IsPlayerSide())
         {
             intensity.Kill();
         }

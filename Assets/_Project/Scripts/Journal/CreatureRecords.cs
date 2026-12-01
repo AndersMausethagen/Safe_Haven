@@ -96,14 +96,15 @@ public static class CreatureRecords
             lastKillerName = null;
         }
 
-        if (blow.Source == null)
+        Combatant by = victim.KillerOf(blow);
+        if (by == null)
         {
             return;
         }
 
         if (Player.Current != null && victim == Player.Current.Health)
         {
-            if (blow.Source.TryGetComponent(out MonsterAI killer) && killer.Definition != null)
+            if (blow.Source != null && blow.Source.TryGetComponent(out MonsterAI killer) && killer.Definition != null)
             {
                 lastKiller = killer.Definition;
                 // One of the Lost is named, on the host's game and on a friend's copy alike (both carry its name on the elite).
@@ -123,7 +124,7 @@ public static class CreatureRecords
             return;
         }
 
-        if (victim.TryGetComponent(out MonsterAI fallen) && fallen.Definition != null && blow.Source.Faction.IsPlayerSide())
+        if (victim.TryGetComponent(out MonsterAI fallen) && fallen.Definition != null && by.Faction.IsPlayerSide())
         {
             bool first = !GameSession.Progress.HasMet(fallen.Definition.Id);
             int before = JournalContent.KnowledgeOf(fallen.Definition, GameSession.Progress);

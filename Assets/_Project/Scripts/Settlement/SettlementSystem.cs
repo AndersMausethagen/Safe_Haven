@@ -160,6 +160,13 @@ public sealed class SettlementSystem : MonoBehaviour, IGameSystem
     // Quests count crafts when they finish, not when they are queued.
     private static void OnCrafted(StationQueue station, RecipeDefinition recipe)
     {
+        // A friend's craft at this station (co-op) is theirs, waiting for them to collect: not the host's quests, practice or luck (bug
+        // hunt 2026-12-01: ten of a guest's axes filled the host's "craft" steps and gave the host smithing).
+        if (station.FinishedOwner.Length > 0)
+        {
+            return;
+        }
+
         GameEvents.Raise(new GameEvent(GameEventKind.Crafted, recipe.OutputDefinition, recipe.OutputAmount));
         if (station.WorkerCrafts > 0)
         {

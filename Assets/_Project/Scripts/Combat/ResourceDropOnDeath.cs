@@ -31,9 +31,11 @@ public sealed class ResourceDropOnDeath : MonoBehaviour
 
     private void OnDied(Damageable victim, DamageInfo killingBlow)
     {
-        if (killingBlow.Source != null && killingBlow.Source.GetComponentInParent<ResourceInventory>() != null)
+        // The kill's credit (a friend's killing blow on what the host struck counts for the host: Damageable.KillCredit).
+        Combatant killer = victim.KillerOf(killingBlow);
+        if (killer != null && killer.GetComponentInParent<ResourceInventory>() != null)
         {
-            source.GrantTo(killingBlow.Source.gameObject);
+            source.GrantTo(killer.gameObject);
         }
     }
 }

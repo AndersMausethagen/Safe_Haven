@@ -272,6 +272,11 @@ public sealed class CreaturePuppets : IRaidCreatureSource
             }
 
             ai.MakeRemote();
+            if (spawn.Summoned)
+            {
+                ai.MarkSummoned();
+            }
+
             // As strong as this raid makes its creatures, at its stage: the strikes play out here, so what they do to this
             // player is worked out from this copy's stats. Unreadied, a tier IV creature hit a friend as a tier I one does.
             if (Place.InRaidScene)
@@ -630,10 +635,11 @@ public sealed class CreaturePuppets : IRaidCreatureSource
         puppet.HitByMe = true;
         CreatureHitMessage hit = CreatureHitMessage.Of(puppet.Id, damage, result);
         // This player's fire on their copy (a pitch brazier tipped here: Burning lives on the copy, the host never sees it) wears the
-        // host's poise as it would here (tenth round: a friend's brazier never doubled it).
+        // host's poise as it would here (tenth round: a friend's brazier never doubled it); sent apart, so the host takes the larger of it
+        // and its own fire's (MonsterAI.FriendPoiseWear), never both.
         if (creature.TryGetComponent(out Burning burning))
         {
-            hit.Poise *= burning.PoiseWear;
+            hit.PoiseWear = burning.PoiseWear;
         }
 
         using var writer = new FastBufferWriter(96, Allocator.Temp);

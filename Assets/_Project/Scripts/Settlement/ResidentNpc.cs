@@ -715,7 +715,36 @@ public sealed class ResidentNpc : MonoBehaviour, IConversationTopics, IQuestPers
         // What the job teaches, and the quests it counts for, are the player's own, and only in their own Haven.
         // Refused (it says why), nothing else happens: the job's recipes and the quests counting it came even when it wasn't given.
         bool made = HavenDecisions.Do("resident.job", resident.Id + "|" + (job != null ? job.Id : ""));
-        if (!made || HavenVisit.IsVisiting || job == null)
+        if (made)
+        {
+            LearnFromJob(resident, job, user);
+        }
+    }
+
+    /// <summary>
+    /// Gives someone the work at one building (the Keeper's view's Assign and Swap): whoever works there is freed first, then the job is
+    /// theirs and that building their workplace (ResidentRecord.WorkplaceChosen), in one decision. False when refused (it says why).
+    /// </summary>
+    public static bool GiveWorkAt(ResidentDefinition resident, JobDefinition job, string buildingId, GameObject user)
+    {
+        if (resident == null || job == null || string.IsNullOrEmpty(buildingId))
+        {
+            return false;
+        }
+
+        bool made = HavenDecisions.Do("resident.workplace", resident.Id + "|" + job.Id + "|" + buildingId);
+        if (made)
+        {
+            LearnFromJob(resident, job, user);
+        }
+
+        return made;
+    }
+
+    // What a job given teaches the player, and the quests counting it: only in their own Haven.
+    private static void LearnFromJob(ResidentDefinition resident, JobDefinition job, GameObject user)
+    {
+        if (HavenVisit.IsVisiting || job == null)
         {
             return;
         }
@@ -756,6 +785,57 @@ public sealed class ResidentNpc : MonoBehaviour, IConversationTopics, IQuestPers
 
         // Quietly, as ever: the Haven window shows it (and a visitor sees it there when the mirror comes).
         GameSession.Home.AssignJob(resident, job);
+        return HavenDecisions.Outcome.Made();
+    }
+
+    [HavenDecision("resident.workplace")]
+    private static HavenDecisions.Outcome AssignWorkplace(string args)
+    {
+        string[] parts = (args ?? "").Split('|');
+        ResidentRecord record = parts.Length == 3 ? HavenPeople.RecordOf(parts[0]) : null;
+        BuildingObject building = record != null ? BuildingObject.WithId(parts[2]) : null;
+        if (record == null || record.Resident == null || building == null || building.Definition == null)
+        {
+            return HavenDecisions.Outcome.Refused("That person or workplace isn't here now.");
+        }
+
+        SettlementState home = GameSession.Home;
+        // Whoever works there now gives the place up: free hands (the card's Swap), so the place is open to the one chosen. Refused after
+        // all, they have it back as it was (the review of 2026-12-01: a stale card cost the worker their trade).
+        var freed = new List<(ResidentRecord who, JobDefinition job, string chosen)>();
+        foreach (ResidentRecord other in home.Residents)
+        {
+            if (other != record && other.Resident != null && other.Job != null && other.Workplace == building.Id
+                && other.Job.Workplace == building.Definition)
+            {
+                freed.Add((other, other.Job, other.WorkplaceChosen));
+            }
+        }
+
+        foreach ((ResidentRecord who, JobDefinition _, string _) in freed)
+        {
+            home.AssignJob(who.Resident, null);
+        }
+
+        JobDefinition job = null;
+        foreach (JobDefinition can in home.JobsOpenTo(record.Resident))
+        {
+            job = can != null && can.Id == parts[1] && can.Workplace == building.Definition ? can : job;
+        }
+
+        if (job == null)
+        {
+            foreach ((ResidentRecord who, JobDefinition had, string chosen) in freed)
+            {
+                home.AssignJob(who.Resident, had);
+                home.ChooseWorkplace(who, chosen);
+            }
+
+            return HavenDecisions.Outcome.Refused($"{record.Resident.DisplayName} can't do the work there.");
+        }
+
+        home.AssignJob(record.Resident, job);
+        home.ChooseWorkplace(record, building.Id);
         return HavenDecisions.Outcome.Made();
     }
 }

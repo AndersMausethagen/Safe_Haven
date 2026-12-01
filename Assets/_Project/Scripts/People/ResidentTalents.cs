@@ -402,32 +402,44 @@ public static class ResidentTalents
 
     /// <summary>A collected piece of gear from <paramref name="queue"/>: the oldest finer piece its worker made of that same item
     /// ("quality|maker|item id") lifts it (never lower) and signs it with their name; another item is left as it is.</summary>
-    public static ItemStack Lift(StationQueue queue, ItemStack piece)
+    public static ItemStack Lift(StationQueue queue, ItemStack piece) =>
+        piece.IsEmpty ? piece : LiftWith(TakeLift(queue, piece.Item), piece);
+
+    /// <summary>Takes the oldest finer piece of <paramref name="item"/> off <paramref name="queue"/>'s Lifts ("quality|maker|item id"), or
+    /// null for none. Taken where the queue is kept (a friend's collect: the host's game, StationCrafting.HandOver).</summary>
+    public static string TakeLift(StationQueue queue, ItemDefinition item)
     {
-        if (queue == null || queue.Lifts.Count == 0 || piece.IsEmpty)
+        if (queue == null || item == null)
         {
-            return piece;
+            return null;
         }
 
         for (int i = 0; i < queue.Lifts.Count; i++)
         {
             string[] parts = queue.Lifts[i].Split('|');
-            if (parts.Length < 3 || parts[2] != piece.Item.Id)
+            if (parts.Length >= 3 && parts[2] == item.Id)
             {
-                continue;
+                string lift = queue.Lifts[i];
+                queue.Lifts.RemoveAt(i);
+                return lift;
             }
-
-            queue.Lifts.RemoveAt(i);
-            if (!int.TryParse(parts[0], out int made) || !System.Enum.IsDefined(typeof(ItemQuality), made))
-            {
-                return piece;
-            }
-
-            ItemQuality quality = (ItemQuality)made;
-            return quality > piece.Quality ? piece.WithQuality(quality).WithMaker(parts[1]) : piece;
         }
 
-        return piece;
+        return null;
+    }
+
+    /// <summary>A piece lifted by a finer piece taken (TakeLift): its quality (never lower) and its maker's name; as it is for none.</summary>
+    public static ItemStack LiftWith(string lift, ItemStack piece)
+    {
+        string[] parts = (lift ?? "").Split('|');
+        if (piece.IsEmpty || parts.Length < 3 || parts[2] != piece.Item.Id || !int.TryParse(parts[0], out int made)
+            || !System.Enum.IsDefined(typeof(ItemQuality), made))
+        {
+            return piece;
+        }
+
+        ItemQuality quality = (ItemQuality)made;
+        return quality > piece.Quality ? piece.WithQuality(quality).WithMaker(parts[1]) : piece;
     }
 
     // ----- Passions the player helps grow (§3.2: at bond ranks Trusted and Sworn) -----

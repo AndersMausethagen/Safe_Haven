@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -830,6 +831,10 @@ public static class RingWork
             return;
         }
 
+        // The rings in the order they are worked, as at home (ResidentLife.RingToWork): a marked tree or rock first, then the keeper's
+        // priority, then as they were set (bug hunt 2026-12-01: away, the first ring in the list took all the work, past marks and a High
+        // ring).
+        List<RingOrder> order = AwayOrder(home, kind);
         float speed = 0f;
         foreach (ResidentRecord record in home.Residents)
         {
@@ -838,9 +843,10 @@ public static class RingWork
                 continue;
             }
 
-            // Their own bench first, and a scaffold waiting, as at home.
+            // Their own bench first, and a scaffold waiting. Away a busy bench goes on making (WorkerProduction) whatever the rings do, so
+            // its worker is never counted at a ring too (the review of 2026-12-01: both at once).
             StationQueue bench = WorkerProduction.QueueOf(home, record);
-            if ((bench != null && !bench.IsIdle && !bench.Blocked) || (home.ScaffoldsWantHands && ResidentBuilders.Builds(record, along)))
+            if (BenchBusy(bench) || (home.ScaffoldsWantHands && ResidentBuilders.Builds(record, along)))
             {
                 continue;
             }
@@ -866,7 +872,7 @@ public static class RingWork
                 }
 
                 StationQueue bench = WorkerProduction.QueueOf(home, record);
-                if ((bench != null && !bench.IsIdle && !bench.Blocked) || (home.ScaffoldsWantHands && (ResidentBuilders.Builds(record, along)
+                if (BenchBusy(bench) || (home.ScaffoldsWantHands && (ResidentBuilders.Builds(record, along)
                     || ResidentBuilders.Helps(record, along))))
                 {
                     continue;
@@ -885,14 +891,9 @@ public static class RingWork
             return;
         }
 
-        // The first ring with something left takes the work, as at home; one never looked at waits to be seen.
-        foreach (RingOrder ring in home.Rings)
+        // The first ring in that order takes the work; one never looked at waits to be seen (AwayOrder leaves it out).
+        foreach (RingOrder ring in order)
         {
-            if (ring.Kind != kind || ring.StandingSeen < 0 || ring.StandingSeen - ring.PendingFells <= 0)
-            {
-                continue;
-            }
-
             AwayClock.TryGetValue(ring, out float clock);
             // Faster on the Haven's remembered lands, as at home (Territory.WorkPaceAt).
             clock += seconds * speed * Territory.WorkPaceAt(ring.Centre);
@@ -926,6 +927,13 @@ public static class RingWork
 
         awayWorkers?.Clear();
     }
+
+    // The rings of a kind with work left, in the order they are worked away: marks, then priority, then as set (a stable sort).
+    private static List<RingOrder> AwayOrder(SettlementState home, RingKind kind) => home.Rings
+        .Where(ring => ring.Kind == kind && ring.StandingSeen >= 0 && ring.StandingSeen - ring.PendingFells > 0)
+        .OrderByDescending(ring => ring.IsMark ? 1 : 0).ThenByDescending(ring => (int)ring.Priority).ToList();
+
+    private static bool BenchBusy(StationQueue bench) => bench != null && !bench.IsIdle && !bench.Blocked;
 
     // Who worked the rings this stretch away, for their practice; cleared after each.
     private static List<ResidentRecord> awayWorkers;

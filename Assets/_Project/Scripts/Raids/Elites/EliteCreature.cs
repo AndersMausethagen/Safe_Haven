@@ -263,7 +263,8 @@ public sealed class EliteCreature : MonoBehaviour
         }
 
         // A companion's finishing blow pays the player, as an ordinary creature's drop does (LootOnDeath.TakerOf).
-        Combatant taker = LootOnDeath.TakerOf(blow.Source);
+        Combatant credited = victim.KillerOf(blow);
+        Combatant taker = LootOnDeath.TakerOf(credited);
         if (difficulty == null || taker == null || !Player.IsPlayer(taker.gameObject))
         {
             return;
@@ -271,7 +272,7 @@ public sealed class EliteCreature : MonoBehaviour
 
         GameObject killer = taker.gameObject;
         // As its creature's own loot does: on the body, with its title, when the kill was made near the player (LootOnDeath.LeavesOnBody).
-        if (LootOnDeath.LeavesOnBody(BodyLootSettings.Current.LootFromBodies, true, taker, true, LootOnDeath.StruckNearPlayer(blow.Source)))
+        if (LootOnDeath.LeavesOnBody(BodyLootSettings.Current.LootFromBodies, true, taker, true, LootOnDeath.StruckNearPlayer(credited)))
         {
             List<ItemAmount> rolled = EliteLoot(difficulty).Roll(difficulty.tier, 1f);
             rolled.RemoveAll(drop => !difficulty.Allows(drop.Item));

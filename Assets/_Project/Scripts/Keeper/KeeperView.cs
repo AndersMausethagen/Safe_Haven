@@ -849,15 +849,27 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
             return;
         }
 
-        ResidentNpc.GiveJob(who, job, player.gameObject);
-        ResidentLife life = ResidentLife.Of(who);
-        if (life != null)
+        // Whoever works there is freed and the place is theirs, in one decision (bug hunt 2026-12-01: the job alone left the workplace
+        // to distance and list order, and a refusal still said it was done). Refused, it says why.
+        ResidentNpc working = WorkerAt(building);
+        if (!ResidentNpc.GiveWorkAt(who, job, building.Id, player.gameObject))
         {
-            life.Refresh();
+            return;
+        }
+
+        foreach (ResidentDefinition moved in new[] { who, working != null ? working.Resident : null })
+        {
+            ResidentLife life = moved != null ? ResidentLife.Of(moved) : null;
+            if (life != null)
+            {
+                life.Refresh();
+            }
         }
 
         Raise(Settings.OrderedEvent);
-        GameMessages.Post($"{who.DisplayName} is the {job.DisplayName} now, at the {building.Definition.DisplayName}.", MessageKind.Info);
+        GameMessages.Post(working != null && working.Resident != null && working.Resident != who
+            ? $"{who.DisplayName} is the {job.DisplayName} now, at the {building.Definition.DisplayName}. {working.Resident.DisplayName} has free hands."
+            : $"{who.DisplayName} is the {job.DisplayName} now, at the {building.Definition.DisplayName}.", MessageKind.Info);
     }
 
     /// <summary>Takes <paramref name="who"/> off the work at <paramref name="building"/> (the card's "Free the place"): no job, so they help

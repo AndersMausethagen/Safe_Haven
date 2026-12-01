@@ -403,6 +403,7 @@ public sealed class CreatureHost
                     Yaw = hosted.Ai.transform.eulerAngles.y,
                     Health = HealthByte(hosted),
                     Affixes = AffixesOf(hosted.Ai),
+                    Summoned = hosted.Ai.IsSummoned,
                 });
             }
 
@@ -914,13 +915,6 @@ public sealed class CreatureHost
     }
 
 
-    /// <summary>True while a friend's blow is applied in the host's game (OnHit): it may carry the host's name for the loot, but it isn't
-    /// the host's own blow.</summary>
-    public static bool IsApplyingFriendsBlow { get; private set; }
-
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetFriendsBlow() => IsApplyingFriendsBlow = false;
-
     private static FriendHitbox HitboxOf(ulong sender)
     {
         foreach (NetworkPlayerAvatar friend in NetworkPlayerAvatar.All)
@@ -946,9 +940,9 @@ public sealed class CreatureHost
             return;
         }
 
-        // Struck by the host before: should this blow kill it, the kill and its loot count for the host too. Only that blow
-        // carries the host's name. Every other is the friend's alone: named as the host's, each showed in the host's game as
-        // a blow of their own (its hit feedback, their stealth and their relics all listen for those).
+        // Struck by the host before: should this blow kill it, the kill and its loot count for the host too (Damageable.KillCredit). The
+        // blow itself is the friend's: named as the host's, it showed in the host's game as a blow of their own (hit feedback, streak,
+        // relics, stealth: bug hunt 2026-12-01).
         Fights(hosted, sender);
         DamageInfo blow = hit.Blow(null);
         Combatant host = hosted.HitByHost && Player.Current != null && WouldKill(hosted, blow.Amount, blow.Type, blow.Strike) ? Player.Current.Combatant : null;
@@ -961,10 +955,9 @@ public sealed class CreatureHost
         hosted.Ai.JudgeAmbushFrom(blow.HitPoint - blow.Direction * 2f, unseen);
         // With how it lands (a hammer against a creature weak to blunt) and how its shield there took it (poise broken through a raised
         // shield breaks the guard here, toward the splinter).
-        DamageInfo landed = hit.Blow(host);
-        // A killing blow carries the host's name for the loot: it is still the friend's, not the host's own (their mist, their
-        // ambush rewards: PlayerStealth, PlayerSneakTechniques ask IsApplyingFriendsBlow).
-        IsApplyingFriendsBlow = true;
+        DamageInfo landed = hit.Blow(null);
+        hosted.Health.KillCredit = host;
+        hosted.Ai.FriendPoiseWear = Mathf.Max(1f, hit.PoiseWear);
         try
         {
             DamageResult result = hosted.Health.ApplyJudged(landed, hit.JudgedGuard);
@@ -973,7 +966,15 @@ public sealed class CreatureHost
         }
         finally
         {
-            IsApplyingFriendsBlow = false;
+            if (hosted.Health != null)
+            {
+                hosted.Health.KillCredit = null;
+            }
+
+            if (hosted.Ai != null)
+            {
+                hosted.Ai.FriendPoiseWear = 1f;
+            }
         }
 
         if (striker != null)

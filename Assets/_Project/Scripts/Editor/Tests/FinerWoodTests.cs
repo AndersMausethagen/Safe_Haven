@@ -184,6 +184,32 @@ public sealed class FinerWoodTests
         Assert.AreEqual(1, items[0].Amount);
     }
 
+    // A worker's finer piece goes with a friend's collect, taken in the host's queue (bug hunt 2026-12-01: lifted from the guest's copy,
+    // the host's queue kept it and lifted the next collect again).
+    [Test]
+    public void AFriendsCollect_CarriesTheWorkersFinerPiece_AndTheHostKeepsNoneForThem()
+    {
+        RecipeDefinition recipe = All<RecipeDefinition>().First(r => r.Output != null && r.Output.HasDurability && r.Station != CraftingStationType.None);
+        var queue = new StationQueue("probe", recipe.Station, 5, 5);
+        queue.Enqueue(recipe);
+        queue.Tick(recipe.CraftSeconds + 1f, null);
+        queue.Lifts.Add((int)ItemQuality.Masterwork + "|Ingrid|" + recipe.Output.Id);
+
+        string gives = StationCrafting.HandOver(queue, 1, out int taken);
+        Assert.AreEqual(1, taken);
+        Assert.AreEqual(0, queue.Lifts.Count, "taken in the host's queue: none left to lift a second time");
+        Queue<string> lifts = StationCrafting.LiftsIn(gives, recipe.Output);
+        Assert.AreEqual(1, lifts.Count, "the finer piece went with the handover");
+        ItemStack piece = ResidentTalents.LiftWith(lifts.Dequeue(), new ItemStack(recipe.Output, 1));
+        Assert.AreEqual(ItemQuality.Masterwork, piece.Quality);
+        Assert.AreEqual("Ingrid", piece.Maker);
+
+        var resources = new List<ResourceAmount>();
+        var items = new List<ItemAmount>();
+        HavenDecisions.ReadPaid(gives, Resources.Load<ContentDatabase>(ContentDatabase.ResourceName), resources, items);
+        Assert.AreEqual(1, items.Count, "the lift is no item: a refused handover gives back only the piece");
+    }
+
     [Test]
     public void BracingTheWalls_StrengthensEveryWoodenPiece_NotStone_AndIsSaved()
     {

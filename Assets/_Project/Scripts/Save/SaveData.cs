@@ -324,6 +324,8 @@ public sealed class ResidentSaveData
     /// <summary>Which of the buildings of their job's kind they work at (a building's save id), and its station's queue.</summary>
     public string workplace;
     public string workQueue;
+    /// <summary>The workplace the keeper gave them (ResidentRecord.WorkplaceChosen), or empty. Missing in older saves.</summary>
+    public string workplaceChosen;
     /// <summary>Weight carried for their work (Strength). Missing in older saves: none yet.</summary>
     public float haulDone;
     /// <summary>The id of the worker gear given to them, or empty. Missing in older saves: none.</summary>

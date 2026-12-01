@@ -561,3 +561,32 @@ no behaviour test sets a carried burden down on death (only `PlayerInterruptsTes
 - Rounds 10-11: `CoopLink.Relay`, the stash race, "Always allow", a join code.
 - The tests' own: `CoopWireTests` fingerprints field names (a reordered `NetworkSerialize` passes); the made-in-code rule's file-wide
   `Destroy(`; `CliCommandTests.HealthRunsEveryPage`; a friend's copy not ticking its status is untested.
+
+## Thirteenth round (2026-12-01): three hunters over three days' work, and the pattern behind them
+
+The user: "do a general bug hunt, fix them". Evidence first: no human playtest since the morning (today's CSVs were probes); the Editor
+console held 87 NullReferenceExceptions, all one cause. Then three read-only hunters (combat/AI/skills; Haven/Keeper/people;
+save/co-op/items/UI) over `git log --since=2026-11-28`, and one batched reviewer of the fixes.
+
+**The pattern, again: one fact carried where another means something else.** Most of the eleven were a thing meaning two things:
+- `DamageInfo.Source` carried kill credit (a friend's killing blow named the host for the loot), and every listener read it as "who
+  struck": the host's hit feedback, streak, relics, Mistborn and ambush rewards took a friend's kill as their own. Now the blow keeps
+  its striker (none, for a friend's) and the credit travels apart: `Damageable.KillCredit` / `KillerOf`, read by the kill and loot
+  paths only (GameEvents, LootOnDeath, CreatureRecords, ResourceDropOnDeath, EliteCreature).
+- A worker's quality lift and a friend's poise wear were each applied on both sides of the wire (`ResidentTalents.TakeLift` in
+  `StationCrafting.HandOver`, the host's queue only; `CreatureHitMessage.PoiseWear`, the larger taken, wire format 38).
+- "Summoned" was a moment, not a state, so a copy couldn't carry it (`MonsterAI.IsSummoned`, in `CreatureSpawn`).
+- Where someone works was decided only by distance and list order, so the Keeper's pick was lost (`ResidentRecord.WorkplaceChosen`,
+  saved; one `resident.workplace` decision frees the place and gives it).
+- A note's display words were its identity, so a countdown made a new note (keyed by its tip title now), and early exits past the
+  five shown skipped the raising that keeps a put-away note away.
+- Away ring work had its own order (list order, bench first) beside the home rule (marks, priority, `WorkRules.BenchBeforeRing`).
+- The blow that toppled a boss counted as one on it lying toppled (`ToppledThisFrame`, the rule NoteToppleBlow already had).
+- A friend's craft at the host's station counted as the host's (`StationQueue.FinishedOwner`).
+- Paid, not given back: a tiding's rumours on a failed launch.
+
+**Engine:** `BuildOverlay` made its `MaterialPropertyBlock` in a field initializer, which Unity refuses (CreateImpl in a MonoBehaviour
+constructor), so the placing circles threw every frame. Guard: `EngineHazardTests.NoComponent_MakesAnEngineObjectInAFieldInitializer`.
+
+**Still open:** a guest's own craft at the host's station isn't counted in the guest's game (quests, practice) when collected: Receive
+can't tell their own job's output from the host's worker's. Opening the Keeper's view in a friend's Haven reuses the home spot.

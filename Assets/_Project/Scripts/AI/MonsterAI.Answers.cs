@@ -140,6 +140,10 @@ public sealed partial class MonsterAI
     // The raid's tier, for what creatures only learn higher up.
     private static int RaidTierNow => GameSession.ActiveRaid != null ? GameSession.ActiveRaid.Tier : 0;
 
+    /// <summary>The poise wear a friend's blow brings from their fire on their copy (CreatureHitMessage.PoiseWear), set by CreatureHost
+    /// for that one blow; 1 otherwise.</summary>
+    public float FriendPoiseWear { get; set; } = 1f;
+
     // A blow wore its poise down: a stagger when it breaks; felled when a weighty blow catches it reeling (that breaks what is left) or a
     // charged or crushing blow breaks it; a longer stagger when it breaks through a raised shield; toppled, for one that topples.
     private void TakeBlowOnPoise(in DamageInfo damage, DamageResult result)
@@ -152,7 +156,8 @@ public sealed partial class MonsterAI
         bool reeling = IsReeling;
         bool weighty = GuardRules.FellsReeling(damage.Technique);
         // A fire that says so (a pitch brazier's spill, P4: Burning › Poise Wear) wears its poise faster; an ordinary fire doesn't.
-        float hit = damage.Poise * MarkScale * (TryGetComponent(out Burning burning) ? burning.PoiseWear : 1f);
+        // A friend's blow brings their own fire's wear (FriendPoiseWear): the larger of the two, never both.
+        float hit = damage.Poise * MarkScale * Mathf.Max(TryGetComponent(out Burning burning) ? burning.PoiseWear : 1f, FriendPoiseWear);
         bool broke = poise.Hit(hit, Time.time);
         if (!broke && reeling && weighty)
         {
@@ -345,7 +350,10 @@ public sealed partial class MonsterAI
     /// </summary>
     public void HeartStrike(Combatant by, Vector3 point, Vector3 direction)
     {
-        if (!IsToppled || !heartStrikeDue || definition.ToppleStrike <= 0f || damageable == null || !damageable.IsAlive || combatant == null)
+        // The blow that brought it down isn't one on it lying there (NoteToppleBlow's rule too): it opens the heart to the next (bug hunt
+        // 2026-12-01: a backstab that floored the Heartroot spent the heart strike at once, at single strength).
+        if (!IsToppled || ToppledThisFrame || !heartStrikeDue || definition.ToppleStrike <= 0f || damageable == null || !damageable.IsAlive
+            || combatant == null)
         {
             return;
         }

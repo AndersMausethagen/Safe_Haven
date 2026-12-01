@@ -152,6 +152,12 @@ public sealed partial class MonsterAI
 
         IsRemote = false;
         remoteHunt = RemoteHunt.None;
+        // Its own now: called up by another, it still calls none.
+        if (IsSummoned)
+        {
+            attacks?.ForbidSummons();
+        }
+
         if (movement != null)
         {
             movement.Detached = false;

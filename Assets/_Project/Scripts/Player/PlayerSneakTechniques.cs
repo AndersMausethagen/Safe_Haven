@@ -82,8 +82,7 @@ public sealed class PlayerSneakTechniques : MonoBehaviour
     // A blow of the player's that caught a creature unaware (it knows, as the blow lands: MonsterAI.LastHitAmbushed).
     private void OnAnyDamaged(Damageable victim, DamageInfo damage, DamageResult result)
     {
-        // A friend's killing blow carries the host's name for the loot (CreatureHost): not the host's ambush.
-        if (combatant == null || damage.Source != combatant || damage.IsOverTime || victim == null || CreatureHost.IsApplyingFriendsBlow
+        if (combatant == null || damage.Source != combatant || damage.IsOverTime || victim == null
             || !victim.TryGetComponent(out MonsterAI monster) || !monster.LastHitAmbushed)
         {
             return;

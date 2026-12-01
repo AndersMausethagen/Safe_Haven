@@ -86,6 +86,10 @@ public sealed class StationQueue
     /// <summary>What sits in the output slot (an ItemDefinition or a ResourceDefinition), or null when empty.</summary>
     public Object Output { get; private set; }
     public int OutputAmount { get; private set; }
+    /// <summary>Whose craft the one just finished was, as the finished callback runs: a friend's id (co-op, queued at the host's station),
+    /// or empty for the Haven's own. A friend's craft isn't the host's: no quest counts it, no practice, no luck (SettlementSystem).</summary>
+    public string FinishedOwner { get; private set; } = "";
+
     /// <summary>True when the last finished craft couldn't be delivered: the station waits for the slot to be emptied.</summary>
     public bool Blocked { get; private set; }
 
@@ -533,6 +537,7 @@ public sealed class StationQueue
 
             Blocked = false;
             Progress -= recipe.CraftSeconds;
+            FinishedOwner = jobs[0].Owner ?? "";
             jobs[0].FirstMade();
             if (jobs[0].Count <= 0)
             {
