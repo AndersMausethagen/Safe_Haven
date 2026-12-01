@@ -119,8 +119,12 @@ public sealed class CreaturePuppets : IRaidCreatureSource
         // On the host's run (followed in from its start) or in their Haven, the host's game makes the creatures; unless it
         // handed them over here when the host left.
         SetFromHost((raid ? following : HavenVisit.IsVisiting) && !handedBack);
-        // Only once the place is set up (the raid running, the Haven loaded), not while its scene is still coming in.
+        // Only once the place is set up (the raid running, the Haven loaded), not while its scene is still coming in. Not while the
+        // transition is busy either: this game's place reads as nowhere until it ends (CoopPlace), so the host can't be here yet. A
+        // raid's director stands from the scene's start, and a friend's slower setup (2.4 s on a 4090) passed HostGoneSeconds: their
+        // game took the host for gone, made its own creatures and showed none of the host's for the whole run (playtest 2026-12-01).
         bool settled = raid ? RaidDirector.Current != null : HavenVisit.IsVisiting && PersistentScene.For(scene) != null;
+        settled &= !SceneTransition.IsBusy;
         if (!settled)
         {
             hostGoneSince = -1f;
