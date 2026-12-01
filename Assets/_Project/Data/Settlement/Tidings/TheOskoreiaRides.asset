@@ -28,6 +28,8 @@ MonoBehaviour:
   needsCrops: 0
   needsPeople: 0
   afterQuest: {fileID: 0}
+  untilQuest: {fileID: 11400000, guid: 22a8da57e5e86144d823262706200623, type: 2}
+  startsQuest: {fileID: 11400000, guid: 22a8da57e5e86144d823262706200623, type: 2}
   effects:
   - kind: 4
     item: {fileID: 0}

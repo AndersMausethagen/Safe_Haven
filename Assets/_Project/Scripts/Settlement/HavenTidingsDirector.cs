@@ -13,6 +13,7 @@ public sealed class HavenTidingsDirector : MonoBehaviour
 {
     private const float LookSeconds = 4f;
     private float nextLook;
+    private int passedDay = -1;
 
     /// <summary>The Haven's, while it is the scene.</summary>
     public static HavenTidingsDirector Current { get; private set; }
@@ -44,8 +45,9 @@ public sealed class HavenTidingsDirector : MonoBehaviour
     /// <summary>The hour of the Haven's day: past midnight, before dawn, counts on from 24 (a day turns at dawn: HavenDawn).</summary>
     public static float DayHour(float hour) => hour < HavenDawn.Hour ? hour + 24f : hour;
 
+    // Nothing drawn in a breach's fight, a corruption night's (the review of 2026-12-01: a wedding told mid-fight), or a cinematic.
     private static bool Quiet => HavenVisit.IsVisiting || WardBreachDirector.UnderWay || CinematicScreen.IsPlaying || InGameCinematic.IsPlaying
-                                 || GameSession.Home == null;
+                                 || GameSession.Home == null || (CorruptionNights.Current != null && CorruptionNights.Current.IsActive);
 
     private void Look()
     {
@@ -68,9 +70,13 @@ public sealed class HavenTidingsDirector : MonoBehaviour
             return;
         }
 
-        if (HavenTidings.DayBrings(home.DaysPassed, home.LastTidingDay, settings, out float at, out bool night) && hour >= at)
+        // A drawn day whose hour came with nothing possible is let go (not drawn again every few seconds until something is).
+        if (home.DaysPassed != passedDay && HavenTidings.DayBrings(home.DaysPassed, home.LastTidingDay, settings, out float at, out bool night) && hour >= at)
         {
-            Bring(HavenTidingTrigger.Rolled, night, settings);
+            if (!Bring(HavenTidingTrigger.Rolled, night, settings))
+            {
+                passedDay = home.DaysPassed;
+            }
         }
     }
 
@@ -87,7 +93,7 @@ public sealed class HavenTidingsDirector : MonoBehaviour
     }
 
     // The tiding drawn among those possible now, done and told.
-    private static void Bring(HavenTidingTrigger trigger, bool night, HavenTidingSettings settings)
+    private static bool Bring(HavenTidingTrigger trigger, bool night, HavenTidingSettings settings)
     {
         SettlementState home = GameSession.Home;
         StashStorage stash = GameSession.Stash;
@@ -110,11 +116,12 @@ public sealed class HavenTidingsDirector : MonoBehaviour
         HavenTidingDefinition chosen = HavenTidings.Pick(possible, HavenTidings.Roll(day, 20 + (ulong)trigger));
         if (chosen == null)
         {
-            return;
+            return false;
         }
 
         string line = HavenTidings.Come(chosen, home, stash, day * 97 + (int)trigger, DayHour(AtmosphereConditions.Hour), trigger == HavenTidingTrigger.Rolled);
         Tell(chosen, line);
+        return true;
     }
 
     // A line on the screen and in the keeper's log; one that asks says where to answer it.
@@ -131,7 +138,7 @@ public sealed class HavenTidingsDirector : MonoBehaviour
     {
         HavenTidingDefinition tiding = settings.Find(home.TidingWaiting);
         string said = tiding != null && tiding.Choices.Count > 0 && HavenTidings.WhyNot(tiding.Choices[0], GameSession.Stash) == null
-            ? HavenTidings.Answer(home, GameSession.Stash, settings, 0, home.DaysPassed * 31)
+            ? HavenTidings.Answer(home, GameSession.Stash, settings, 0, home.DaysPassed * 31, DayHour(AtmosphereConditions.Hour))
             : null;
         if (said == null)
         {

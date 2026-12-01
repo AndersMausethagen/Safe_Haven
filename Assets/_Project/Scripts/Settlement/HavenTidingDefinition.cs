@@ -87,6 +87,8 @@ public sealed class HavenTidingChoice
     public List<HavenTidingEffect> effects = new List<HavenTidingEffect>();
     [Tooltip("Said as it is chosen.")]
     [TextArea(1, 3)] public string result;
+    [Tooltip("A side quest this answer starts (the troll's kin to be taught manners), or none.")]
+    public QuestDefinition startsQuest;
 }
 
 /// <summary>
@@ -128,6 +130,10 @@ public sealed class HavenTidingDefinition : ScriptableObject
     [SerializeField, Min(0)] private int needsPeople;
     [Tooltip("Only once this quest has started.")]
     [SerializeField] private QuestDefinition afterQuest;
+    [Tooltip("Never again once this quest is done: the tale's own remedy (hot tar for the kvernknurren, a charm against the mara).")]
+    [SerializeField] private QuestDefinition untilQuest;
+    [Tooltip("A side quest it starts as it comes (most often the remedy that keeps it away, Until Quest), or none.")]
+    [SerializeField] private QuestDefinition startsQuest;
 
     [Header("What it does")]
     [SerializeField] private List<HavenTidingEffect> effects = new List<HavenTidingEffect>();
@@ -150,9 +156,30 @@ public sealed class HavenTidingDefinition : ScriptableObject
     public bool NeedsCrops => needsCrops;
     public int NeedsPeople => needsPeople;
     public QuestDefinition AfterQuest => afterQuest;
+    public QuestDefinition UntilQuest => untilQuest;
+    public QuestDefinition StartsQuest => startsQuest;
     public IReadOnlyList<HavenTidingEffect> Effects => effects;
     public IReadOnlyList<HavenTidingChoice> Choices => choices;
     public bool Asks => choices.Count > 0;
+
+    // The spirits feelings' keys, made once ("tiding:id", "tiding:id#n"): spirits are counted every couple of seconds for everyone.
+    [System.NonSerialized] private string[] feelingKeys;
+
+    /// <summary>The feeling its spirits effect leaves: its own (-1), or its answer <paramref name="choice"/>'s (HavenTidings.FeelingOf).</summary>
+    public string FeelingKey(int choice)
+    {
+        if (feelingKeys == null || feelingKeys.Length != choices.Count + 1)
+        {
+            feelingKeys = new string[choices.Count + 1];
+            feelingKeys[0] = HavenTidings.FeelingPrefix + Id;
+            for (int i = 0; i < choices.Count; i++)
+            {
+                feelingKeys[i + 1] = $"{HavenTidings.FeelingPrefix}{Id}#{i}";
+            }
+        }
+
+        return feelingKeys[Mathf.Clamp(choice + 1, 0, feelingKeys.Length - 1)];
+    }
 
     /// <summary>The steps its spirits effect moves (its own, or a choice's), for the reason it gives on a person's card; 0 for none.</summary>
     public int SpiritStepsOf(int choice)

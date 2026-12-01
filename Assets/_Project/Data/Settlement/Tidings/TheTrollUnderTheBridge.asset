@@ -28,6 +28,8 @@ MonoBehaviour:
   needsCrops: 0
   needsPeople: 0
   afterQuest: {fileID: 0}
+  untilQuest: {fileID: 0}
+  startsQuest: {fileID: 0}
   effects: []
   choices:
   - label: Send the biggest across
@@ -42,6 +44,7 @@ MonoBehaviour:
       days: 1
       mostEach: 20
     result: '{name} went over first and came back bruised, but the troll has gone back under the hill.'
+    startsQuest: {fileID: 11400000, guid: 225954b33148a434a978d4e00b299661, type: 2}
   - label: Pay his toll
     detail: Ten logs, and he moves on
     cost:
@@ -49,3 +52,4 @@ MonoBehaviour:
       amount: 10
     effects: []
     result: He took his wood and went off grumbling under the hill.
+    startsQuest: {fileID: 0}

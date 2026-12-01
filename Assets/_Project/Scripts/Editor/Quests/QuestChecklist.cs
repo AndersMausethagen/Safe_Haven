@@ -123,6 +123,12 @@ public static class QuestChecklist
                         by = string.IsNullOrEmpty(by) ? $"{resident.DisplayName}'s quest line at home" : $"{by}, {resident.DisplayName}'s quest line at home";
                     }
 
+                    HavenTidingDefinition tiding = QuestSceneIndex.StartingTiding(quest);
+                    if (tiding != null)
+                    {
+                        by = string.IsNullOrEmpty(by) ? $"the tiding {tiding.DisplayName}" : $"{by}, the tiding {tiding.DisplayName}";
+                    }
+
                     checks.Add(new QuestCheck(QuestCheck.State.Done, $"Offered by {by}."));
                 }
                 else

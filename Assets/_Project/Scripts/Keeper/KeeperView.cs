@@ -203,8 +203,15 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         }
 
         AudioManager.HearFrom = null;
-        // Every placing mode let go, the marking box with it.
+        // Every placing mode let go, the marking box with it; the pad's radial too (closed by danger with RT held, nothing else would).
         StopPlacing();
+        if (contextWheel && player != null && player.TryGetComponent(out CommandWheel wheel) && wheel.IsOpen)
+        {
+            wheel.Cancel();
+        }
+
+        contextWheel = false;
+        contextDownAt = -1f;
         if (ringLines != null)
         {
             ringLines.Hide();
@@ -570,7 +577,12 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
 
         // The pad's RT: a tap gives the default command on what the reticle holds, a hold opens a radial of its commands (Frostpunk 2's
         // quick radial); in Mark, the radial picks what it takes.
-        if (InputDevices.UsingGamepad && ReadContextPad())
+        // Placing a building, RT is the build map's place: never a tap of the context too.
+        if (placing)
+        {
+            contextDownAt = -1f;
+        }
+        else if (InputDevices.UsingGamepad && ReadContextPad())
         {
             return;
         }
@@ -1261,6 +1273,8 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         {
             boxing = false;
             ringBoxGhost = null;
+            hud?.ShowBox(boxFrom, boxFrom, false, false);
+            hud?.ShowBoxCount(null, null);
             return;
         }
 
@@ -1323,6 +1337,10 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
             else if (laid != null)
             {
                 LayBox(laid);
+            }
+            else
+            {
+                GameMessages.Post("Let go over the ground to lay the box.", MessageKind.Warning);
             }
         }
         else if (!dragged)
@@ -1631,7 +1649,23 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         }
 
         contextWheel = true;
-        wheel.OpenEntries(title, entries);
+        OpenPaged(wheel, title, entries);
+    }
+
+    // A wheel holds eight: past that, seven and a "More" that turns to the rest (a workplace's whole set, a long list of people).
+    private static void OpenPaged(CommandWheel wheel, string title, System.Collections.Generic.List<CommandWheel.Entry> entries)
+    {
+        const int most = 8;
+        if (entries.Count <= most)
+        {
+            wheel.OpenEntries(title, entries);
+            return;
+        }
+
+        var page = entries.GetRange(0, most - 1);
+        var rest = entries.GetRange(most - 1, entries.Count - (most - 1));
+        page.Add(new CommandWheel.Entry { Label = "More", Opens = () => OpenPaged(wheel, title, rest) });
+        wheel.OpenEntries(title, page);
     }
 
     private CommandWheel.Entry WheelEntry(KeeperAction action, CommandWheel wheel)
@@ -1684,7 +1718,7 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
                     });
                 }
 
-                wheel.OpenEntries(given.Word.TrimEnd('…'), picks);
+                OpenPaged(wheel, given.Word.TrimEnd('…'), picks);
             }),
             Select = given.Why != null ? () => GameMessages.Post(given.Why, MessageKind.Warning) : (System.Action)null,
         };
@@ -2610,6 +2644,12 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
     /// <summary>Selects <paramref name="target"/>: outlined, its card with its commands shown (none: deselects).</summary>
     public void Select(KeeperTarget target)
     {
+        // A pick's portraits belong to what was selected: another target puts them away (they would act on the old one).
+        if (!selected.Same(target))
+        {
+            hud?.CloseChoices();
+        }
+
         selected = target;
         picker.Picked = target.Thing;
         if (target.Thing is ResidentNpc)
@@ -2714,6 +2754,7 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
     /// <summary>Lets go of the selection (Esc, a click on empty ground).</summary>
     public void Deselect()
     {
+        hud?.CloseChoices();
         selected = KeeperTarget.None;
         picker.Picked = null;
     }

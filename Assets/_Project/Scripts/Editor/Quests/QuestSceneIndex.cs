@@ -197,7 +197,40 @@ public static class QuestSceneIndex
             }
         }
 
-        return GivingResident(quest) != null;
+        return GivingResident(quest) != null || StartingTiding(quest) != null;
+    }
+
+    /// <summary>The tiding that starts it as it comes or by one of its answers (HavenTidings: the kvernknurren's hot tar), or null.</summary>
+    public static HavenTidingDefinition StartingTiding(QuestDefinition quest)
+    {
+        if (quest == null)
+        {
+            return null;
+        }
+
+        foreach (string guid in AssetDatabase.FindAssets("t:HavenTidingDefinition"))
+        {
+            var tiding = AssetDatabase.LoadAssetAtPath<HavenTidingDefinition>(AssetDatabase.GUIDToAssetPath(guid));
+            if (tiding == null)
+            {
+                continue;
+            }
+
+            if (tiding.StartsQuest == quest)
+            {
+                return tiding;
+            }
+
+            foreach (HavenTidingChoice choice in tiding.Choices)
+            {
+                if (choice != null && choice.startsQuest == quest)
+                {
+                    return tiding;
+                }
+            }
+        }
+
+        return null;
     }
 
     /// <summary>The resident whose quests at home offer it (ResidentDefinition › Quest Line or Side Quests: a QuestGiver made on them),

@@ -119,6 +119,12 @@ public static class HavenTidings
             return false;
         }
 
+        // Its remedy done (the side quest it started, as the tales tell): it comes no more.
+        if (tiding.UntilQuest != null && GameSession.Quests.StatusOf(tiding.UntilQuest) == QuestStatus.Completed)
+        {
+            return false;
+        }
+
         // Taken by the night needs something in the chests to take.
         foreach (HavenTidingEffect effect in tiding.Effects)
         {
@@ -186,11 +192,18 @@ public static class HavenTidings
     /// Charcoal −4"), empty for nothing to say.
     /// </summary>
     public static string Apply(HavenTidingDefinition tiding, IReadOnlyList<HavenTidingEffect> effects, SettlementState home, StashStorage stash,
-        ResidentRecord who, int seed) => Apply(tiding, effects, home, stash, who, seed, -1);
+        ResidentRecord who, int seed, float dayHour = 12f) => Apply(tiding, effects, home, stash, who, seed, -1, dayHour);
+
+    /// <summary>The hour of the Haven's day (HavenTidingsDirector.DayHour) from which a tiding's days count from tomorrow: one that comes in
+    /// the night ("in the morning the horses stood shaking") lasts through the next day, not only until dawn (the review of 2026-12-01).</summary>
+    public const float NightFrom = 20f;
+
+    /// <summary>The first day a tiding's days count from, for one coming at <paramref name="dayHour"/> on <paramref name="today"/>.</summary>
+    public static int FirstDay(int today, float dayHour) => dayHour >= NightFrom ? today + 1 : today;
 
     // choice: the answer whose effects these are (-1: the tiding's own), so a spirits feeling says which (FeelingOf).
     private static string Apply(HavenTidingDefinition tiding, IReadOnlyList<HavenTidingEffect> effects, SettlementState home, StashStorage stash,
-        ResidentRecord who, int seed, int choice)
+        ResidentRecord who, int seed, int choice, float dayHour)
     {
         var said = new List<string>();
         if (tiding == null || effects == null || home == null)
@@ -198,7 +211,7 @@ public static class HavenTidings
             return "";
         }
 
-        int today = home.DaysPassed;
+        int today = FirstDay(home.DaysPassed, dayHour);
         string feeling = FeelingOf(tiding, choice);
         foreach (HavenTidingEffect effect in effects)
         {
@@ -368,6 +381,8 @@ public static class HavenTidings
             }
         }
 
+        // In a steady order (the same building for the same seed after a load), whatever order the scene hands them in.
+        standing.Sort((a, b) => string.CompareOrdinal(a.GetComponent<BuildingObject>().Id, b.GetComponent<BuildingObject>().Id));
         if (standing.Count == 0)
         {
             return null;
@@ -382,8 +397,7 @@ public static class HavenTidings
     // ----- Read by the systems a tiding moves -----
 
     /// <summary>The feeling a tiding's spirits effect leaves: "tiding:id" for its own, "tiding:id#n" for its answer n.</summary>
-    public static string FeelingOf(HavenTidingDefinition tiding, int choice) =>
-        choice < 0 ? FeelingPrefix + tiding.Id : $"{FeelingPrefix}{tiding.Id}#{choice}";
+    public static string FeelingOf(HavenTidingDefinition tiding, int choice) => tiding.FeelingKey(choice);
 
     /// <summary>The tidings moving <paramref name="record"/>'s spirits today, as reasons (its name, its icon, its step).</summary>
     public static IEnumerable<SpiritReason> Reasons(ResidentRecord record, int today)
@@ -443,7 +457,7 @@ public static class HavenTidings
 
     /// <summary>The waiting tiding answered with <paramref name="index"/>: its cost paid, its effects done, the waiting cleared. Returns what is
     /// said, or null when it can't be.</summary>
-    public static string Answer(SettlementState home, StashStorage stash, HavenTidingSettings settings, int index, int seed)
+    public static string Answer(SettlementState home, StashStorage stash, HavenTidingSettings settings, int index, int seed, float dayHour = 12f)
     {
         HavenTidingDefinition tiding = settings != null ? settings.Find(home.TidingWaiting) : null;
         if (tiding == null || index < 0 || index >= tiding.Choices.Count)
@@ -466,7 +480,7 @@ public static class HavenTidings
         }
 
         ResidentRecord who = OneOf(home, seed);
-        string came = Apply(tiding, choice.effects, home, stash, who, seed, index);
+        string came = Join(Apply(tiding, choice.effects, home, stash, who, seed, index, dayHour), StartQuest(choice.startsQuest));
         home.SetTidingWaiting(null, 0f);
         string result = Words(string.IsNullOrWhiteSpace(choice.result) ? choice.label : choice.result, who);
         return string.IsNullOrEmpty(came) ? result : $"{result} ({came})";
@@ -497,7 +511,7 @@ public static class HavenTidings
         ResidentRecord who = OneOf(home, seed);
         home.NoteTiding(tiding.Id, home.DaysPassed, drawn);
         string told = Words(tiding.Told, who);
-        string came = Apply(tiding, tiding.Effects, home, stash, who, seed);
+        string came = Join(Apply(tiding, tiding.Effects, home, stash, who, seed, -1, hourNow), StartQuest(tiding.StartsQuest));
         if (tiding.Asks)
         {
             home.SetTidingWaiting(tiding.Id, HoursSince(home.DaysPassed, hourNow));
@@ -506,6 +520,22 @@ public static class HavenTidings
         string line = string.IsNullOrEmpty(came) ? told : $"{told} ({came})";
         return line;
     }
+
+    /// <summary>
+    /// Starts <paramref name="quest"/> (a tiding's side quest) when it can start now: "a side quest: name", or empty (none, already under
+    /// way or done, no quest manager in tests). The quest log's own start line and tracker show it from there.
+    /// </summary>
+    public static string StartQuest(QuestDefinition quest)
+    {
+        if (quest == null || QuestManager.Current == null || GameSession.Quests.StatusOf(quest) != QuestStatus.NotStarted)
+        {
+            return "";
+        }
+
+        return QuestManager.Current.TryStartQuest(quest, out _) ? $"a side quest: {quest.DisplayName}" : "";
+    }
+
+    private static string Join(string a, string b) => string.IsNullOrEmpty(a) ? b ?? "" : string.IsNullOrEmpty(b) ? a : $"{a}, {b}";
 
     // ----- The decision (co-op: made where the Haven is kept) -----
 
@@ -529,7 +559,7 @@ public static class HavenTidings
             return HavenDecisions.Outcome.Refused(why);
         }
 
-        string said = Answer(home, GameSession.Stash, settings, index, home.DaysPassed * 31 + index);
+        string said = Answer(home, GameSession.Stash, settings, index, home.DaysPassed * 31 + index, HavenTidingsDirector.DayHour(AtmosphereConditions.Hour));
         if (said == null)
         {
             return HavenDecisions.Outcome.Refused("That has passed.");

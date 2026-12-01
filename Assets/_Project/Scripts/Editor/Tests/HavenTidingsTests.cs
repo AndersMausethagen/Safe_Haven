@@ -179,6 +179,72 @@ public sealed class HavenTidingsTests
     }
 
     [Test]
+    public void ANightTiding_LastsThroughTheNextDay_NotOnlyToDawn()
+    {
+        // The review of 2026-12-01: the day turns at dawn, so a one-day effect from 23:00 ran out while everyone slept.
+        (SettlementState home, ResidentRecord tor) = WithTor();
+        HavenTidingDefinition oskoreia = Tiding("tiding.oskoreia");
+        HavenTidingDefinition wedding = Tiding("tiding.hillwedding");
+        Assume.That(oskoreia != null && wedding != null);
+        HavenTidings.Apply(oskoreia, oskoreia.Effects, home, new StashStorage(), null, 1, 23f);
+        HavenTidings.Apply(wedding, wedding.Effects, home, new StashStorage(), null, 1, 23f);
+        home.PassDay();
+        Assert.Less(home.TidingWorkNow, 0f, "the morning after the wild ride, the work is still slow");
+        Assert.IsTrue(ResidentSpirits.ReasonsOf(tor, home).Any(r => r.Words == wedding.DisplayName), "and they still smile from the wedding");
+        home.PassDay();
+        Assert.AreEqual(0f, home.TidingWorkNow, "one day, then over");
+
+        (SettlementState day, _) = WithTor();
+        HavenTidings.Apply(oskoreia, oskoreia.Effects, day, new StashStorage(), null, 1, 10f);
+        day.PassDay();
+        Assert.AreEqual(0f, day.TidingWorkNow, "by day, today only");
+    }
+
+    [Test]
+    public void ARemedyQuest_KeepsItsTidingAway_OnceDone()
+    {
+        // The user, 2026-12-01: "some of the haven events could start sidequests as well". The tale's remedy (hot tar for the
+        // kvernknurren) is a side quest the tiding starts; done, the tiding comes no more.
+        (SettlementState home, _) = WithTor();
+        var stash = new StashStorage();
+        stash.Items.Add(Item("Flour"), 10);
+        HavenTidingDefinition kvern = Tiding("tiding.kvernknurren");
+        Assume.That(kvern != null && kvern.StartsQuest != null && kvern.UntilQuest == kvern.StartsQuest);
+        for (int i = 0; i < kvern.EarliestDay; i++)
+        {
+            home.PassDay();
+        }
+
+        GameSession.StartNewGame();
+        try
+        {
+            Assert.IsTrue(HavenTidings.Possible(kvern, HavenTidingTrigger.Rolled, true, home, stash, _ => true, false), "before its remedy");
+            GameSession.Quests.ForceComplete(kvern.UntilQuest);
+            Assert.IsFalse(HavenTidings.Possible(kvern, HavenTidingTrigger.Rolled, true, home, stash, _ => true, false), "never again once done");
+        }
+        finally
+        {
+            GameSession.StartNewGame();
+        }
+    }
+
+    [Test]
+    public void EveryTidingsQuest_IsASideQuest_ThatSavesCanFind()
+    {
+        HavenTidingSettings settings = HavenTidingSettings.Current;
+        var quests = settings.Tidings.Select(t => t.StartsQuest).Concat(settings.Tidings.SelectMany(t => t.Choices).Select(c => c.startsQuest))
+            .Where(q => q != null).Distinct().ToList();
+        Assert.GreaterOrEqual(quests.Count, 4, "some tidings start side quests (the user)");
+        foreach (QuestDefinition quest in quests)
+        {
+            Assert.AreEqual(QuestRank.SideQuest, quest.Rank, $"{quest.name} is a side quest");
+            Assert.AreEqual(QuestStart.ByQuestGiver, quest.Start, $"{quest.name} is started by its tiding, not by itself");
+            Assert.AreSame(quest, Content.FindQuest(quest.Id), $"{quest.name} is in the content database, so a save finds it");
+            Assert.IsNotEmpty(quest.Objectives, $"{quest.name} has something to do");
+        }
+    }
+
+    [Test]
     public void TheirStateIsSaved()
     {
         (SettlementState home, _) = WithTor();

@@ -101,6 +101,23 @@ What would work against it, and the answer to each:
 | Ratatoskr's Gossip | Ratatoskr | One person low for a day |
 | A Storm in the Night | | A building loses a quarter of its health |
 
+## Side quests from tidings
+
+The user added on 2026-12-01: "some of the haven events could start sidequests as well". A bad tiding can start the tale's own
+remedy as a side quest (`startsQuest` on the tiding or on an answer). Doing it keeps that tiding away for good (`untilQuest`).
+The quests are side quests (silver), started by their tiding.
+
+| Tiding | Side quest | What to do | Reward | Keeps it away |
+|---|---|---|---|---|
+| The Kvernknurren | A Ladle of Hot Tar | Make Ember Pitch at a campfire (taught as it starts) | 8 Flour | Yes |
+| The Mara | A Charm Against the Mara | Make a Bone Charm at the Workshop | 3 Healing Herb | Yes |
+| The Oskoreia Rides | Light Over the Stable Door | Raise a Lantern Post | Experience | Yes |
+| Frost-Giant's Breath | Warmth Against the Frost | Lay in 20 Charcoal in the chests | 4 Honey | No |
+| The Troll Under the Bridge, "Send the biggest across" | The Troll's Big Brother | Defeat a Stone Troll | 12 Oak Wood | — |
+
+Each needs The Keeper's Eye done, plus the quest that teaches its station. The quest audit knows tidings start quests
+(`QuestSceneIndex.StartingTiding`).
+
 ## As built
 
 - **Data.** `HavenTidingDefinition` assets in `Data/Settlement/Tidings`, listed in `Resources/HavenTidingSettings`, along with the
