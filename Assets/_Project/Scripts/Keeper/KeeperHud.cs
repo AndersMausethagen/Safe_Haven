@@ -1741,6 +1741,31 @@ public sealed class KeeperHud : MonoBehaviour
         return picked != null && picked.TryGetComponent(out Construction construction) && construction.CanOrderRepair ? construction : null;
     }
 
+    /// <summary>Orders a repair (the bar's button and its key): the picked damaged building, or with none, every damaged one.</summary>
+    public static void OrderRepair()
+    {
+        if (HavenVisit.IsVisiting)
+        {
+            GameMessages.Post("Repairs are your own Haven's, not a friend's.", MessageKind.Warning);
+            return;
+        }
+
+        GameObject player = Player.Current != null ? Player.Current.gameObject : null;
+        Construction picked = RepairPick();
+        if (picked != null)
+        {
+            picked.TryOrderRepair(player);
+        }
+        else if (BuildingRepairs.NeedingRepair().Count == 0)
+        {
+            GameMessages.Post("Nothing needs repair.", MessageKind.Info);
+        }
+        else
+        {
+            BuildingRepairs.OrderAll(player);
+        }
+    }
+
     // The orders, in their groups: the Haven's work, its defence, and the Haven itself.
     private static List<(string, KeeperCommandBar.Command[])> Commands()
     {
@@ -1796,6 +1821,7 @@ public sealed class KeeperHud : MonoBehaviour
                     Count = () => GameSession.Here.Rings.Count,
                     Words = () => "Every ring and mark goes; the woodcutters and masons go back to their own work.",
                     Run = () => View()?.ClearRings(),
+                    Key = () => GameInput.KeeperClearRings,
                 },
             }),
             ("People", new[]
@@ -1848,6 +1874,7 @@ public sealed class KeeperHud : MonoBehaviour
                     Count = () => GameSession.Here.Posts.Count,
                     Words = () => "Every post goes; called out, the guards stand where they did before posts.",
                     Run = () => View()?.ClearPosts(),
+                    Key = () => GameInput.KeeperClearPosts,
                 },
             }),
             // What to look at (Docs/KeepersViewResearch_2026-11-30.md Steps 3, 5 and 8): read only, nothing to manage.
@@ -1909,19 +1936,8 @@ public sealed class KeeperHud : MonoBehaviour
                     Count = () => BuildingRepairs.NeedingRepair().Count,
                     Words = () => "Order a repair, paid now from the chests: the builders mend it over time, longer the more it is hurt. With " +
                                   "a damaged building picked, that one; with none, every one, broken first, as far as the materials go.",
-                    Run = () =>
-                    {
-                        GameObject player = Player.Current != null ? Player.Current.gameObject : null;
-                        Construction picked = RepairPick();
-                        if (picked != null)
-                        {
-                            picked.TryOrderRepair(player);
-                        }
-                        else
-                        {
-                            BuildingRepairs.OrderAll(player);
-                        }
-                    },
+                    Run = OrderRepair,
+                    Key = () => GameInput.KeeperRepair,
                 },
                 new KeeperCommandBar.Command
                 {
@@ -1944,7 +1960,7 @@ public sealed class KeeperHud : MonoBehaviour
                 new KeeperCommandBar.Command
                 {
                     Icon = "House", Caption = "Haven", Title = () => "The Haven",
-                    Words = () => $"Its people, buildings, lands and stores ({GameInput.KeyLabel(GameInput.Haven)}).",
+                    Words = () => "Its people, buildings, lands and stores.",
                     Run = () =>
                     {
                         if (HavenWindow.Current != null)
@@ -1952,12 +1968,14 @@ public sealed class KeeperHud : MonoBehaviour
                             HavenWindow.Current.Open();
                         }
                     },
+                    Key = () => GameInput.Haven,
                 },
                 new KeeperCommandBar.Command
                 {
                     Icon = "Return", Caption = "Back", Title = () => "Back to your feet",
                     Words = () => $"The camera comes back down to your character ({GameInput.KeyLabel(InputDevices.UsingGamepad ? GameInput.Back : GameInput.KeeperView)}).",
                     Run = () => View()?.Close(null),
+                    Key = () => GameInput.KeeperView,
                 },
             }),
         };
@@ -2012,7 +2030,8 @@ public sealed class KeeperHud : MonoBehaviour
                   $"{Pair(GameInput.KeeperCommand)} orders   ·   {Pair(GameInput.KeeperPerson)} people   ·   {Pair(GameInput.KeeperAlert)} alerts   ·   " +
                   $"{Key(GameInput.KeeperFindMe)} your character   ·   {Key(GameInput.Back)} back"
                 : $"{Key(GameInput.KeeperPan)} pan   ·   {Key(GameInput.KeeperTurn)} turn   ·   wheel zoom   ·   {Key(GameInput.KeeperSelect)} pick   ·   " +
-                  $"{Key(GameInput.KeeperFollow)} follow   ·   {Key(GameInput.KeeperFindMe)} your character";
+                  $"{Key(GameInput.KeeperFollow)} follow   ·   {Key(GameInput.KeeperPerson)} people   ·   {Key(GameInput.KeeperAlert)} alerts   ·   " +
+                  $"{Key(GameInput.KeeperFindMe)} your character";
         }
 
         // The key line a reminder as the view opens, then gone (the review of 2026-11-30: the world is the main thing).

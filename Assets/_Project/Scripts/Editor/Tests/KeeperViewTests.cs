@@ -224,13 +224,54 @@ public sealed class KeeperViewTests : InputTestFixture
         Assert.IsTrue(GameInput.KeeperBox.IsPressed(), "LT holds a box");
         Release(pad.leftTrigger);
 
-        // The keyboard and mouse don't reach them: their HUD is clicked (and the mouse's right-click is the context).
-        foreach (InputAction action in new[] { GameInput.KeeperCommand, GameInput.KeeperPerson, GameInput.KeeperAlert, GameInput.KeeperContext, GameInput.KeeperBox })
+        // The keyboard steps through the people (, and .) and the alerts ([ and ]) too (the user, 2026-12-01: "still a lot of buttons to
+        // press"); the orders' axis, the context and the box stay the pad's (the bar is clicked or has its own keys, the right-click is the
+        // context).
+        var keyboard = InputSystem.AddDevice<Keyboard>();
+        (UnityEngine.InputSystem.Controls.KeyControl key, InputAction action, float sign)[] keys =
+        {
+            (keyboard.commaKey, GameInput.KeeperPerson, -1f), (keyboard.periodKey, GameInput.KeeperPerson, 1f),
+            (keyboard.leftBracketKey, GameInput.KeeperAlert, -1f), (keyboard.rightBracketKey, GameInput.KeeperAlert, 1f),
+        };
+
+        foreach (var (key, action, sign) in keys)
+        {
+            Press(key);
+            Assert.IsTrue(action.WasPressedThisFrame(), $"{key.name} presses {action.name}");
+            Assert.AreEqual(sign, Mathf.Sign(action.ReadValue<float>()), $"{key.name} goes the right way along {action.name}");
+            Release(key);
+        }
+
+        foreach (InputAction action in new[] { GameInput.KeeperCommand, GameInput.KeeperContext, GameInput.KeeperBox })
         {
             foreach (InputBinding binding in action.bindings)
             {
                 StringAssert.DoesNotStartWith("<Keyboard>", binding.path);
             }
+        }
+    }
+
+    // The bar's last click-only orders on keys (the user, 2026-12-01): repair on U, clearing every ring or post on Ctrl beside the
+    // number that draws them (6 clears an area, 4 sets a post: KeeperView.Shortcuts asks the Ctrl ones first).
+    [Test]
+    public void TheBarsLastOrders_HaveKeys()
+    {
+        var keyboard = InputSystem.AddDevice<Keyboard>();
+        Press(keyboard.uKey);
+        Assert.IsTrue(GameInput.KeeperRepair.WasPressedThisFrame(), "U orders a repair");
+        Release(keyboard.uKey);
+
+        foreach (var (key, action) in new[] { (keyboard.digit6Key, GameInput.KeeperClearRings), (keyboard.digit4Key, GameInput.KeeperClearPosts) })
+        {
+            Press(key);
+            Assert.IsFalse(action.WasPressedThisFrame(), $"{key.name} alone doesn't clear");
+            Release(key);
+            Press(keyboard.leftCtrlKey);
+            Press(key);
+            Assert.IsTrue(action.WasPressedThisFrame(), $"Ctrl+{key.name} clears");
+            Release(key);
+            Release(keyboard.leftCtrlKey);
+            Assert.AreEqual($"Ctrl+{key.displayName}", GameInput.KeyLabel(action, GameInput.KeyboardMouse), "named whole on the bar");
         }
     }
 

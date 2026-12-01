@@ -18,6 +18,9 @@ using UnityEngine.InputSystem;
 /// conversation begins. On the HomePortal, added by it, so only in the Haven.</para>
 /// </summary>
 [DisallowMultipleComponent]
+// After the player's camera (default order): its LateUpdate draws what is on the ground under the pointer once the camera has moved
+// this frame (drawn in Update, against last frame's camera, the box trailed the view as it panned: the user, 2026-12-01).
+[DefaultExecutionOrder(100)]
 public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
 {
     // Escape closes a building being placed (300) and windows (200) first, then the view.
@@ -543,9 +546,30 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
             RingWork.ClearSpentMarks(GameSession.Home);
         }
 
-        DrawRings(windowUp || placing || overUI);
+        drawHidden = windowUp || placing || overUI;
+        drawn = true;
         // Giving an order, what is under the pointer is what it is for: a building is outlined as anything picked.
         Point(windowUp || placing || ringPlacing || postPlacing || markPlacing || clearPlacing, overUI);
+    }
+
+    // What Update found for the drawing, drawn in LateUpdate once the camera stands where it will be seen from.
+    private bool drawHidden;
+    private bool drawn;
+
+    private void LateUpdate()
+    {
+        if (!open || !drawn)
+        {
+            return;
+        }
+
+        drawn = false;
+        if (boxing)
+        {
+            BoxNow(out _, out _, out _, out _);
+        }
+
+        DrawRings(drawHidden);
     }
 
     // The fog of war is a flat plane at the player's height: from above it lay in bands over the hills. It fades as the camera rises,
@@ -1062,7 +1086,20 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
     // The orders' own keys (GameInput.Keeper*): true when one was pressed this frame.
     private bool Shortcuts()
     {
-        if (Tapped(GameInput.KeeperFell))
+        // The Ctrl ones first: Ctrl+6 and Ctrl+4 press 6 and 4 too, which are Clear an area and the post.
+        if (Tapped(GameInput.KeeperClearRings))
+        {
+            Give(HavenVisit.IsVisiting ? "Rings are your own Haven's, not a friend's." : GameSession.Here.Rings.Count == 0 ? "No rings are drawn." : null, ClearRings);
+        }
+        else if (Tapped(GameInput.KeeperClearPosts))
+        {
+            Give(HavenVisit.IsVisiting ? "Posts are your own Haven's, not a friend's." : GameSession.Here.Posts.Count == 0 ? "No posts are set." : null, ClearPosts);
+        }
+        else if (Tapped(GameInput.KeeperRepair))
+        {
+            KeeperHud.OrderRepair();
+        }
+        else if (Tapped(GameInput.KeeperFell))
         {
             Give(WhyNoRing(RingKind.Fell), () => ToggleRing(RingKind.Fell));
         }
@@ -1072,7 +1109,7 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         }
         else if (Tapped(GameInput.KeeperMark))
         {
-            ToggleMark();
+            StepMark();
         }
         else if (Tapped(GameInput.KeeperPost))
         {
@@ -1173,8 +1210,35 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
             ? $"{GameInput.KeyLabel(GameInput.KeeperSelect)} marks the tree or rock nearest the middle: a woodcutter or mason takes it, or anyone " +
               $"free. Hold {GameInput.KeyLabel(GameInput.KeeperBox)} and pan to mark a box; hold {GameInput.KeyLabel(GameInput.KeeperContext)} for trees or rocks only. " +
               $"{GameInput.KeyLabel(GameInput.Back)} stops."
-            : "Click a tree or rock to mark it, or drag a box over many: a woodcutter or mason takes them, or anyone free. Shift-drag clears marks; " +
-              "right-click stops.");
+            : $"Click a tree or rock to mark it, or drag a box over many: a woodcutter or mason takes them, or anyone free. Shift-drag clears marks; " +
+              $"{GameInput.KeyLabel(GameInput.KeeperMark)} again for only trees, then only rocks; right-click stops.");
+    }
+
+    /// <summary>
+    /// The Mark key: starts marking (trees and rocks), and each press after it steps the filter, only trees, only rocks, then stops (as the
+    /// overlay key walks its overlays). The three buttons over the bar do the same by click.
+    /// </summary>
+    public void StepMark()
+    {
+        if (!markPlacing)
+        {
+            ToggleMark();
+            if (markPlacing)
+            {
+                SetMarkFilter(MarkFilter.Both);
+            }
+
+            return;
+        }
+
+        if (markFilter == MarkFilter.Rocks)
+        {
+            StopPlacing();
+            return;
+        }
+
+        SetMarkFilter(markFilter == MarkFilter.Both ? MarkFilter.Trees : MarkFilter.Rocks);
+        GameMessages.Post(FilterWords(markFilter), MessageKind.Info);
     }
 
     /// <summary>Why no tree or rock can be marked now, or null.</summary>
@@ -1396,63 +1460,42 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         return true;
     }
 
-    // The box's two corners on the screen now: a pad's start follows the ground it began on as the view pans.
+    // The box's two corners on the screen now. Its start follows the ground it began on as the view pans, for the mouse as for a pad:
+    // kept where it was pressed on the screen, it slid off that ground under a moving view (the user, 2026-12-01).
     private bool BoxCorners(out Vector2 from, out Vector2 to)
     {
         Camera camera = Camera.main;
         from = boxFrom;
         to = GameInput.PointerPosition;
-        if (!boxByPad)
-        {
-            return true;
-        }
-
         if (camera == null)
         {
-            return false;
+            return !boxByPad;
         }
 
         Vector3 start = camera.WorldToScreenPoint(boxGroundFrom);
         from = start;
-        to = camera.ViewportToScreenPoint(new Vector3(0.5f, 0.5f, 0f));
+        if (boxByPad)
+        {
+            to = camera.ViewportToScreenPoint(new Vector3(0.5f, 0.5f, 0f));
+        }
+
         return start.z > 0f;
     }
 
     // While the button (or LT) is held: the box drawn once it is dragged; let go, the deed done. A press without a drag is a click.
     private void ReadBox()
     {
-        if (!BoxCorners(out Vector2 from, out Vector2 to))
+        if (!BoxNow(out Vector2 from, out Vector2 to, out bool dragged, out bool shift))
         {
             boxing = false;
             ringBoxGhost = null;
             if (hud != null)
             {
                 hud.ShowBox(boxFrom, boxFrom, false, false);
-            }
-            if (hud != null)
-            {
                 hud.ShowBoxCount(null, null);
             }
+
             return;
-        }
-
-        bool shift = GameInput.KeeperQueue != null && GameInput.KeeperQueue.IsPressed();
-        Vector3 groundTo = default;
-        bool overGround = RingSpot(out groundTo);
-        bool dragged = boxByPad ? overGround && Flat(groundTo - boxGroundFrom) > PadBoxFrom : (to - from).sqrMagnitude > BoxFrom * BoxFrom;
-        // A ring tool draws its box on the ground (what it will be), unless Shift clears rings in a box on the screen.
-        bool ringBox = ringPlacing && !shift;
-        ringBoxGhost = ringBox && dragged && overGround ? GroundBox(boxGroundFrom, groundTo, ringKind) : null;
-        if (ringBoxGhost != null && Time.unscaledTime >= ringBoxCountedAt)
-        {
-            ringBoxCountedAt = Time.unscaledTime + 0.25f;
-            ringBoxCount = RingWork.Standing(ringBoxGhost);
-        }
-
-        if (hud != null)
-        {
-            hud.ShowBox(from, to, dragged && !ringBox, shift || clearPlacing);
-            hud.ShowBoxCount(ringBoxGhost != null ? to : (Vector2?)null, ringBoxGhost != null ? BoxCountWords(ringBoxGhost, ringBoxCount) : null);
         }
 
         InputAction held = boxByPad ? GameInput.KeeperBox : GameInput.KeeperSelect;
@@ -1470,6 +1513,43 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
             hud.ShowBoxCount(null, null);
         }
 
+        Release(from, to, dragged, shift, laid);
+    }
+
+    // The box as it stands now: its corners, whether it is dragged yet, its ground ghost and its picture on the screen. Asked in Update for
+    // the deed and again in LateUpdate, once the camera has moved, for the picture. False when its start is behind the view.
+    private bool BoxNow(out Vector2 from, out Vector2 to, out bool dragged, out bool shift)
+    {
+        shift = GameInput.KeeperQueue != null && GameInput.KeeperQueue.IsPressed();
+        dragged = false;
+        if (!BoxCorners(out from, out to))
+        {
+            return false;
+        }
+        Vector3 groundTo = default;
+        bool overGround = RingSpot(out groundTo);
+        dragged = boxByPad ? overGround && Flat(groundTo - boxGroundFrom) > PadBoxFrom : (to - from).sqrMagnitude > BoxFrom * BoxFrom;
+        // A ring tool draws its box on the ground (what it will be), unless Shift clears rings in a box on the screen.
+        bool ringBox = ringPlacing && !shift;
+        ringBoxGhost = ringBox && dragged && overGround ? GroundBox(boxGroundFrom, groundTo, ringKind) : null;
+        if (ringBoxGhost != null && Time.unscaledTime >= ringBoxCountedAt)
+        {
+            ringBoxCountedAt = Time.unscaledTime + 0.25f;
+            ringBoxCount = RingWork.Standing(ringBoxGhost);
+        }
+
+        if (hud != null)
+        {
+            hud.ShowBox(from, to, dragged && !ringBox, shift || clearPlacing);
+            hud.ShowBoxCount(ringBoxGhost != null ? to : (Vector2?)null, ringBoxGhost != null ? BoxCountWords(ringBoxGhost, ringBoxCount) : null);
+        }
+
+        return true;
+    }
+
+    // The button let go: the deed for the box (or the click).
+    private void Release(Vector2 from, Vector2 to, bool dragged, bool shift, RingOrder laid)
+    {
         Rect box = BoxOf(from, to);
         if (clearPlacing)
         {
@@ -2513,11 +2593,16 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         return TryPointer(out Ray ray) && TryGround(ray, out at);
     }
 
+    // A click with a ring tool: the square under the pointer, as its preview shows (the user, 2026-12-01: a circle that turned into a
+    // square on dragging was "inconsistent and weird"; a square to begin with). The wheel still sizes it.
     private void LayRing(Vector3 at)
     {
         ringPlacing = false;
-        TryLay(new RingOrder(at, ringRadius, ringKind));
+        TryLay(SquareAt(at));
     }
+
+    // The square a ring tool lays at a spot: as wide as the ring was, square to the view.
+    private RingOrder SquareAt(Vector3 at) => RingOrder.Box(Ground(at), ringRadius, ringRadius, yawNow, ringKind);
 
     // A ring (round, or a box drawn by dragging) laid if it can be.
     private void TryLay(RingOrder ring)
@@ -2583,8 +2668,14 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
 
         Vector3 ghost = default;
         bool ghostShown = (ringPlacing || postPlacing) && !hidden && RingSpot(out ghost);
-        // While a box is dragged its ground box is the ghost; while only pressed, the round ring stays under the pointer.
-        ringLines.Show(GameSession.Here.Rings, ghost, ghostShown && ringPlacing && !boxing ? ringRadius : 0f, ringKind, hidden ? null : ringBoxGhost);
+        // While a box is dragged its ground box is the ghost; before that, the square a click would lay stays under the pointer.
+        RingOrder shown = ringBoxGhost;
+        if (shown == null && ghostShown && ringPlacing && !boxing)
+        {
+            shown = SquareAt(ghost);
+        }
+
+        ringLines.Show(GameSession.Here.Rings, ghost, 0f, ringKind, hidden ? null : shown);
         postLines.ShowPoints(GameSession.Here.Posts, PostMarkRadius, ghost, ghostShown && postPlacing);
         // A ward breach coming or under way: the roads its creatures will take (WardBreachDirector's lanes), so posts can be set on them.
         laneRoads.Clear();

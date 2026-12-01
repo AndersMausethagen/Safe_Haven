@@ -131,6 +131,13 @@ public static class GameInput
     public static InputAction KeeperBox => Find("Keeper/Box");
     /// <summary>Up to the map, or back down to the usual view (Z, the right stick's click).</summary>
     public static InputAction KeeperMap => Find("Keeper/Map");
+    // More of the bar's buttons on keys (the user, 2026-12-01: "still a lot of buttons to press while navigating the Keeper's view").
+    /// <summary>Orders a repair: the picked building, or every damaged one (U).</summary>
+    public static InputAction KeeperRepair => Find("Keeper/Repair");
+    /// <summary>Clears every ring and mark (Ctrl+6, beside Clear an area's 6).</summary>
+    public static InputAction KeeperClearRings => Find("Keeper/ClearRings");
+    /// <summary>Clears every guard post (Ctrl+4, beside the post's 4).</summary>
+    public static InputAction KeeperClearPosts => Find("Keeper/ClearPosts");
 
     // System
     public static InputAction Pause => Find("System/Pause");
@@ -570,6 +577,21 @@ public static class GameInput
             {
                 return action.GetBindingDisplayString(i, InputBinding.DisplayStringOptions.DontIncludeInteractions
                                                           | (asShipped ? InputBinding.DisplayStringOptions.IgnoreBindingOverrides : 0));
+            }
+        }
+
+        // No single key: a key with a modifier ("Ctrl+6", the Keeper's Clear the rings), named whole. Axes and sticks (WASD, Q/E) are
+        // named by their callers, part by part.
+        for (int i = 0; i < action.bindings.Count; i++)
+        {
+            InputBinding binding = action.bindings[i];
+            if (binding.isComposite && (binding.path == "OneModifier" || binding.path == "ButtonWithOneModifier")
+                && i + 1 < action.bindings.Count && group.Matches(action.bindings[i + 1]))
+            {
+                // "Ctrl+6", short enough for a button's corner (the Input System says "Control+6").
+                return action.GetBindingDisplayString(i, InputBinding.DisplayStringOptions.DontIncludeInteractions
+                                                          | (asShipped ? InputBinding.DisplayStringOptions.IgnoreBindingOverrides : 0))
+                    .Replace("Control", "Ctrl");
             }
         }
 
