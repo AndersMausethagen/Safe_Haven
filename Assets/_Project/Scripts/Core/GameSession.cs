@@ -269,6 +269,7 @@ public static class GameSession
         StoreFlows.ForgetGame();
         HavenLog.ForgetGame();
         KeeperView.ForgetGame();
+        HavenTidings.ForgetGame();
         RingWork.ForgetGame();
         HavenHorn.ForgetGame();
         SmallScenes.ForgetGame();

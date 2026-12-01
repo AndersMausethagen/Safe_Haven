@@ -48,6 +48,7 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
     private readonly KeeperPicker picker = new KeeperPicker();
     private readonly KeeperLook look = new KeeperLook();
     private readonly KeeperLands lands = new KeeperLands();
+    private readonly Vector3[] nightLane = new Vector3[24];
 
     /// <summary>True while the view is at the strategic step (the map: buildings as icons, bigger chips, lower detail).</summary>
     public bool IsStrategic => open && look.IsStrategic;
@@ -85,11 +86,11 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
             return;
         }
 
-        rig.Zoom = rig.Zoom >= 1f ? Settings.StartZoom : KeeperCameraRig.ZoomFor(Settings, Mathf.Lerp(Settings.StrategicFrom, Settings.StrategicDistance, 0.5f));
+        rig.Zoom = IsAtMap ? Settings.StartZoom : KeeperCameraRig.ZoomFor(Settings, Mathf.Lerp(Settings.StrategicFrom, Settings.StrategicDistance, 0.5f));
     }
 
-    /// <summary>True while the view is up at the map.</summary>
-    public bool IsAtMap => open && rig != null && rig.Zoom >= 1f;
+    /// <summary>True while the view is up at the map (its step, as KeeperLook keeps it: the Map button and key agree with it).</summary>
+    public bool IsAtMap => IsStrategic;
     private KeeperViewSettings settings;
     private KeeperCameraRig rig;
     private KeeperHud hud;
@@ -1167,6 +1168,15 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
 
     /// <summary>True while the tiding's card is shown.</summary>
     public bool TidingShown => open && hud != null && hud.TidingShown;
+
+    /// <summary>The waiting tiding's card, shown (or switched to from a story being read).</summary>
+    public void ShowWaitingTiding()
+    {
+        if (open && hud != null)
+        {
+            hud.ShowWaitingTiding();
+        }
+    }
 
     /// <summary>True while clicks set priorities on workplaces, scaffolds and rings.</summary>
     public bool IsSettingPriority => open && priorityPlacing;
@@ -2513,17 +2523,18 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         }
 
         // A corruption night foretold: the way it will come, from its side to the portal (the user's pick of 2026-12-01).
-        if (CorruptionNights.IsForetold && HomePortal.Current != null)
+        // One's own night only (a guest's foretold night isn't the host's Haven's).
+        if (CorruptionNights.IsForetold && HomePortal.Current != null && !HavenVisit.IsVisiting)
         {
             Vector3 portal = HomePortal.Current.transform.position;
             Vector3 from = portal + CorruptionNights.DirectionOf(CorruptionNights.ForetoldBearing) * CorruptionSettings.Current.Distance.x;
-            var road = new Vector3[16];
-            for (int i = 0; i < road.Length; i++)
+            for (int i = 0; i < nightLane.Length; i++)
             {
-                road[i] = Vector3.Lerp(from, portal, i / (road.Length - 1f) * 0.85f);
+                // On the ground at every point, over hills and dips.
+                nightLane[i] = Ground(Vector3.Lerp(from, portal, i / (nightLane.Length - 1f) * 0.85f));
             }
 
-            laneRoads.Add(road);
+            laneRoads.Add(nightLane);
         }
 
         laneLines.ShowRoads(laneRoads);

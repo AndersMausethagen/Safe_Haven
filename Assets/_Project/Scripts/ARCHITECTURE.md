@@ -904,6 +904,35 @@ saved in `ProgressSaveData.lostOnes`; older saves load with none). Tuning, names
   as hard-hitting as its rank, under its name (`CreaturePuppets.MakeElite`). Each character's Lost are their own: a friend's death to
   it changes no roster, and a friend's raid end only brings their own homecoming.
 
+## God rays over raid places (2026-12-01)
+
+The user replaced the solid coloured beams over ways home and event sites with god rays (their `Beam` / beacon `Cylinder`
+meshes and the old point lights are gone from every prefab; `SiteLightTests.TheSolidBeamsStayGone`). `SiteLight` is added by
+`ExtractionPoint.Start` and `RaidEventSite.Bind` and builds, from `Resources/SiteLightSettings`:
+
+- **Colour by kind** (`SiteLightKind`): way home warm yellow-white, rescue teal, find pale gold, legend silver, danger ember
+  (`RaidEventSite.LightKindOf`). **Strength** is asked each frame: a way home faint before it opens, louder as the clock runs
+  down (`ExtractionPoint.SiteLightCall`), out once done; a site faint until found, out once resolved.
+- **The pool:** a spot light 26 m up through a dappled cookie, a darker decal ring round it, slow motes.
+- **The beam:** an additive cone (`Shaders/GodRays.shader`) leaning 35° toward the camera like low sunlight. It is clear over
+  the place (fades in above Clear Above). It is drawn by `AtmosphereFeature`'s God Rays pass *after* the fog composite: anything
+  see-through drawn the usual way lies under the fog, and the beams were lost in the Misty Woods' mist.
+- **The air:** the spot is an `AtmosphereLight` shaft (cone only, its glow ending 4 m over the place) and clears fog and ground
+  mist round the place (`SetShaftClearing`, centred `ClearingDepth` down the shaft; the user: "thin out the mist almost
+  completely on the object itself"). An ordinary spot light still clears nothing. The fog picks its 8 lights by where a shaft
+  lands (`RankPosition`) and skips lights that do nothing, or torches crowd the shafts out.
+- **Near and far:** beam and shaft are full from 24 m and drop to 30% within 8 m, so up close the place shows, not a glare (the
+  user: "too strong, making it hard to see the object").
+- **Off the screen:** the gameplay view shows only ~±14 m sideways and 12-20 m ahead (pitch 50°, 14-28 m away), and a vertical
+  beam always leans out of a view from above, so a place off the screen glows in its colour at the screen's edge toward it
+  (`SiteEdgeGlow`, under the HUD, out past Edge Glow Reach).
+- **Subtle by design** (the user: "more subtle hints that there is something there", not "God pointing a giant flash light"):
+  a Look's Intensity is the light *on the ground* (the spot is set to Intensity × Height², punctual lights fall off with the
+  square), the beam is wispy and drops to 30% seen from level (the action camera), and fades out within 10 m of the camera.
+- **Rumours stay rough:** an unfound rumour place is dark (Unfound 0), and once found it stays lit (`RaidEventSite.LightFor`).
+  Site spots never take a fire's shadow slot (`LightShadowBudget.Counts`), and their mist patch shows only from afar, so it
+  doesn't crowd out the 8 fog areas near the player.
+
 ## Raid events: warnings, sites and choices
 
 GDD §9.3. A raid opts in with the **Raid Events** system (`RaidEventsSystem`, Systems Editor › Raids & Portal › Raid Systems):
@@ -915,7 +944,7 @@ a pool of `RaidEventDefinition`s, first delay, interval, a budget per raid and a
 - **Place:** `RaidSpots.TryFindSpot` finds ground out of sight with a path to the player. An event without a site prefab
   happens around the player at once (the Oskorei).
 - **Warning and finding it:** the warning goes to the message feed, and `RaidHudView` lists open sites under the exits with
-  distance and which way they lie as the player sees it. Sites carry a pale beacon of light.
+  distance and which way they lie as the player sees it. Sites and ways home carry god rays (see "God rays over raid places").
 - **Choices:** `RaidEventSite` opens them in the `ActionMenuWindow`. The clock keeps running while the player thinks. A choice
   has a label, a plainly stated price, an item cost, a result line and `RaidEventOutcome`s. Walking away leaves the site open.
 - **Outcomes** (`[SerializeReference]`, `RaidEventOutcomes.cs`): Give Loot, Heal or Wound (a wound never kills), Change Raid Time

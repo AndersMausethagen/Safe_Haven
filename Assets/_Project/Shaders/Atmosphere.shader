@@ -78,7 +78,9 @@ Shader "Hidden/Safe Haven/Atmosphere"
         float _FogLightCount;
         float4 _FogLightPositions[MAX_FOG_LIGHTS];   // xyz, range
         float4 _FogLightColors[MAX_FOG_LIGHTS];      // linear rgb × intensity
-        float4 _FogLightClearings[MAX_FOG_LIGHTS];   // radius, strength, edge softness
+        float4 _FogLightClearings[MAX_FOG_LIGHTS];   // radius, strength, edge softness, metres along its direction to the centre
+        float4 _FogLightCones[MAX_FOG_LIGHTS];       // spot: cos inner, cos outer, falloff along it, 1 (0: a point light)
+        float4 _FogLightDirections[MAX_FOG_LIGHTS];  // spot: the way it shines, w how far down its glow reaches (0: all the way)
         float _SourceCount;
         float4 _Sources[MAX_SOURCES];                // x, z, radius, softness
         #define MAX_FOG_AREAS 8
@@ -493,7 +495,23 @@ Shader "Hidden/Safe Haven/Atmosphere"
                     if (d2 < range2)
                     {
                         float fade = 1.0 - d2 / range2;
-                        light += _FogLightColors[i].rgb * (fade * fade / (1.0 + d2 * 0.35));
+                        float4 cone = _FogLightCones[i];
+                        if (cone.w > 0.5)
+                        {
+                            // A shaft (a spot light from above: SiteLight's god rays): lit inside its cone only, fading slowly along it.
+                            // Its glow ends short of the ground (w: how far down it reaches, 0 all the way), fading over the lower
+                            // half: seen from above, the air just over the place stays clear and the place itself shows.
+                            float4 way = _FogLightDirections[i];
+                            float along = dot(-offset * rsqrt(max(d2, 1e-4)), way.xyz);
+                            float inside = smoothstep(cone.y, cone.x, along);
+                            float down = dot(-offset, way.xyz);
+                            float reach = way.w > 0.0 ? 1.0 - smoothstep(way.w * 0.5, way.w, down) : 1.0;
+                            light += _FogLightColors[i].rgb * (inside * reach * fade / (1.0 + d2 * cone.z));
+                        }
+                        else
+                        {
+                            light += _FogLightColors[i].rgb * (fade * fade / (1.0 + d2 * 0.35));
+                        }
                     }
                 }
                 return light;
@@ -504,12 +522,14 @@ Shader "Hidden/Safe Haven/Atmosphere"
                 float clearing = 0.0;
                 for (int i = 0; i < (int)_FogLightCount; i++)
                 {
-                    float3 settings = _FogLightClearings[i].xyz;
+                    float4 settings = _FogLightClearings[i];
                     if (settings.x > 0.0 && settings.y > 0.0)
                     {
                         float radius = settings.x;
                         float inner = radius * (1.0 - settings.z);
-                        float amount = 1.0 - smoothstep(inner, radius, distance(p, _FogLightPositions[i].xyz));
+                        // Round the flame, or a shaft's down where it lands (w metres along it: SiteLight's place).
+                        float3 centre = _FogLightPositions[i].xyz + _FogLightDirections[i].xyz * settings.w;
+                        float amount = 1.0 - smoothstep(inner, radius, distance(p, centre));
                         clearing = max(clearing, amount * settings.y);
                     }
                 }

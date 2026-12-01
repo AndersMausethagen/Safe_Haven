@@ -368,7 +368,11 @@ public static class GraphicsOptions
             }
 
             terrain.detailObjectDensity = authoredGrass.density * grass;
-            terrain.detailObjectDistance = authoredGrass.distance * Mathf.Lerp(0.6f, 1f, grass);
+            // Up at the Keeper's view's map the grass is off on purpose (KeeperLook): it comes back with these options on the way down.
+            if (KeeperView.Current == null || !KeeperView.Current.IsStrategic)
+            {
+                terrain.detailObjectDistance = authoredGrass.distance * Mathf.Lerp(0.6f, 1f, grass);
+            }
         }
     }
 

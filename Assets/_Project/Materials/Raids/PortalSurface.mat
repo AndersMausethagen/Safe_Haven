@@ -50,7 +50,7 @@ Material:
     - _AddPrecomputedVelocity: 0
     - _AlphaClip: 0
     - _AlphaToMask: 0
-    - _Aspect: 0.635
+    - _Aspect: 0.5053191
     - _Blend: 0
     - _BlendOp: 0
     - _Breath: 0.12

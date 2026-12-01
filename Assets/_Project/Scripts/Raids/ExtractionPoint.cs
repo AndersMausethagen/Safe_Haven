@@ -108,6 +108,43 @@ public sealed class ExtractionPoint : MonoBehaviour, IInteractionCondition, IInt
         return copy;
     }
 
+    // God rays over it (SiteLight; the user, 2026-12-01, replacing the solid beam): warm yellow-white, faint before it opens, out once
+    // closed, and calling louder as the raid's clock runs down.
+    private void Start()
+    {
+        if (!TryGetComponent(out SiteLight light))
+        {
+            light = gameObject.AddComponent<SiteLight>();
+        }
+
+        light.Configure(SiteLightKind.Extraction, LightNow);
+    }
+
+    /// <summary>How strongly its light shines now (SiteLight): 0 closed, faint before it opens, full open, louder late in the raid.</summary>
+    public float LightNow()
+    {
+        SiteLightSettings settings = SiteLightSettings.Current;
+        ExtractionStatus status = Status;
+        if (status == ExtractionStatus.Closed || extracted)
+        {
+            return 0f;
+        }
+
+        if (status == ExtractionStatus.NotYetOpen)
+        {
+            return settings.NotYetOpen;
+        }
+
+        RaidSession session = RaidDirector.Current != null ? RaidDirector.Current.Session : null;
+        float share = session != null && session.TotalSeconds > 0f ? session.TimeRemaining / session.TotalSeconds : 1f;
+        return SiteLightCall(share, settings.CallFrom, settings.CallingHome) * (IsLit ? 1.25f : 1f);
+    }
+
+    /// <summary>The way home's call: 1 until the clock's share left falls to <paramref name="from"/>, growing to <paramref name="most"/>
+    /// at the end. Pure, for tests.</summary>
+    public static float SiteLightCall(float shareLeft, float from, float most) =>
+        shareLeft >= from || from <= 0f ? 1f : Mathf.Lerp(most, 1f, Mathf.Clamp01(shareLeft / from));
+
     public bool HasAlarm => alarm != null;
     public SpawnGroup Alarm => alarm;
     public float HoldRadius => holdRadius;

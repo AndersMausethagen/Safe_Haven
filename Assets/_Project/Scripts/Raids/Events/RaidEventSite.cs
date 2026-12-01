@@ -78,6 +78,13 @@ public sealed class RaidEventSite : MonoBehaviour, IInteractionName, IInteractio
     {
         definition = eventDefinition;
         context = eventContext;
+        // God rays over it (SiteLight; the user, 2026-12-01, replacing the solid beam), coloured by what it is.
+        if (!TryGetComponent(out SiteLight light))
+        {
+            light = gameObject.AddComponent<SiteLight>();
+        }
+
+        light.Configure(LightKindOf(definition), LightNow);
         BegunAt = context?.Session != null ? context.Session.Elapsed : 0f;
         if (context?.Player != null)
         {
@@ -94,6 +101,50 @@ public sealed class RaidEventSite : MonoBehaviour, IInteractionName, IInteractio
         {
             mark.SetActive(shown);
         }
+    }
+
+    /// <summary>How strongly its light shines now (SiteLight): out once done, Unfound until found (a rumour's, dark by default), full once
+    /// found, and it stays found when the player walks off and its beacon hides again (review 2026-12-01).</summary>
+    public float LightNow()
+    {
+        if (IsResolved)
+        {
+            return 0f;
+        }
+
+        bool foundHere = Player.Current != null ? IsFoundFrom(Player.Current.transform.position) : found || beaconShowsWithin < 0f;
+        return LightFor(foundHere, SiteLightSettings.Current.Unfound);
+    }
+
+    /// <summary>A site's light: full once found, else <paramref name="unfound"/> of it.</summary>
+    public static float LightFor(bool foundHere, float unfound) => foundHere ? 1f : unfound;
+
+    /// <summary>What colour of light an event's place gets, from its choices' outcomes: a legend's silver, a rescue's teal, danger's
+    /// ember (what gathers against the Haven: a breach's source, an incursion), else a find's pale gold. Outcomes inside a chance and an
+    /// event's start aren't read.</summary>
+    public static SiteLightKind LightKindOf(RaidEventDefinition definition)
+    {
+        if (definition == null)
+        {
+            return SiteLightKind.Find;
+        }
+
+        if (definition.OncePerSave)
+        {
+            return SiteLightKind.Legend;
+        }
+
+        bool rescue = false, danger = false;
+        foreach (RaidEventChoice choice in definition.Choices)
+        {
+            foreach (RaidEventOutcome outcome in choice?.outcomes ?? new System.Collections.Generic.List<RaidEventOutcome>())
+            {
+                rescue |= outcome is RescueResidentOutcome;
+                danger |= outcome is WeakenBreachOutcome || outcome is WeakenIncursionOutcome;
+            }
+        }
+
+        return rescue ? SiteLightKind.Rescue : danger ? SiteLightKind.Danger : SiteLightKind.Find;
     }
 
     /// <summary>The event this site is for.</summary>

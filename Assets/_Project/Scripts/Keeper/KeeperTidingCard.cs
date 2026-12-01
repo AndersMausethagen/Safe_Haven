@@ -69,6 +69,18 @@ public sealed class KeeperTidingCard
     private HavenTidingDefinition story;
     private int storyDay;
 
+    /// <summary>Shows the tiding that waits for an answer (its alert), in place of a story being read.</summary>
+    public void ShowWaiting()
+    {
+        story = null;
+        root.gameObject.SetActive(true);
+        shownKey = "-";
+        Refresh();
+    }
+
+    /// <summary>True while a story is being read (a pin's), not the waiting tiding.</summary>
+    public bool IsReading => IsShown && story != null;
+
     /// <summary>Shows <paramref name="tiding"/> to read again (a pin on the map), from day <paramref name="day"/>; the same again hides it.</summary>
     public void ShowStory(HavenTidingDefinition tiding, int day)
     {
@@ -94,7 +106,7 @@ public sealed class KeeperTidingCard
         }
 
         HavenTidingSettings settings = HavenTidingSettings.Current;
-        HavenTidingDefinition tiding = story ?? (HavenVisit.IsVisiting ? null : settings.Find(GameSession.Home.TidingWaiting));
+        HavenTidingDefinition tiding = story != null ? story : HavenVisit.IsVisiting ? null : settings.Find(GameSession.Home.TidingWaiting);
         if (tiding == null)
         {
             Hide();

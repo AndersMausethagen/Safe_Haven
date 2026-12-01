@@ -38,11 +38,13 @@ public sealed class LightShadowBudget : MonoBehaviour
         nearer = (a, b) => (a.transform.position - sortFrom).sqrMagnitude.CompareTo((b.transform.position - sortFrom).sqrMagnitude);
     }
 
-    /// <summary>Whether a light counts: a world fire or lamp of some reach, not carried by anyone.</summary>
+    /// <summary>Whether a light counts: a world fire or lamp of some reach, not carried by anyone, and not a raid place's god rays
+    /// (SiteLight: shadowless by design, 26 m up; a shadow would put the canopy over its pool and cost a 40 m shadow map).</summary>
     public static bool Counts(Light light, float leastRange) =>
         light != null && light.isActiveAndEnabled && (light.type == LightType.Point || light.type == LightType.Spot)
         && light.range >= leastRange && light.intensity > 0.05f && light.GetComponentInParent<Animator>() == null
-        && light.GetComponentInParent<UnityEngine.AI.NavMeshAgent>() == null && light.GetComponentInParent<Player>() == null;
+        && light.GetComponentInParent<UnityEngine.AI.NavMeshAgent>() == null && light.GetComponentInParent<Player>() == null
+        && light.GetComponentInParent<SiteLight>() == null;
 
     private void Update()
     {

@@ -645,8 +645,11 @@ public static class HavenTidings
         }
     }
 
-    // Who has said their word about which tiding (once each, the session through).
+    // Who has said their word about which tiding (once each, the game through).
     private static readonly HashSet<string> Said = new HashSet<string>();
+
+    /// <summary>Forgets who has spoken of which tiding (a new game, a load: GameSession.Reset).</summary>
+    public static void ForgetGame() => Said.Clear();
 
     /// <summary>
     /// What <paramref name="who"/> says in passing about a tiding of the last couple of days (its Spoken lines: the fiddle last night, the

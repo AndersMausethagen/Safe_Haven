@@ -113,8 +113,7 @@ public sealed class ResidentNpc : MonoBehaviour, IConversationTopics, IQuestPers
             return null;
         }
 
-        // A tiding of the last days (the fiddle at the falls, the troll at the bridge: HavenTidings), once each.
-        string news = Grief() ?? BossTalk() ?? HavenTidings.SpokenBy(resident);
+        string news = Grief() ?? BossTalk();
         if (news != null)
         {
             return news;

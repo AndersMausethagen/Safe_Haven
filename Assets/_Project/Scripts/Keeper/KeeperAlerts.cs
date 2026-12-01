@@ -298,10 +298,8 @@ public sealed class KeeperAlerts
             Add(asking.Icon, asking.DisplayName, asking.Tone == HavenTidingTone.Bad ? Tone.Warning : Tone.Plain, portal, asking.DisplayName,
                 $"{HavenTidings.Words(asking.Told, null)}{answers}\nClick to answer.", () =>
                 {
-                    if (KeeperView.Current != null && !KeeperView.Current.TidingShown)
-                    {
-                        KeeperView.Current.ToggleTiding();
-                    }
+                    // Its answers, also over a pin's story being read (the review of 2026-12-01: the alert did nothing then).
+                    KeeperView.Current?.ShowWaitingTiding();
                 });
         }
 

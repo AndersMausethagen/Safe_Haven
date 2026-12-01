@@ -21,6 +21,14 @@ public sealed class KeeperLands
     private Texture2D picture;
     private float drawnAt = float.NegativeInfinity;
     private string drawnKey;
+    // The ground's regions (looked up once), each land's tint, and the buffers the picture is made in (kept).
+    private string[] names;
+    private Vector3 namesCentre;
+    private float namesRadius;
+    private readonly System.Collections.Generic.Dictionary<string, Color> tints = new System.Collections.Generic.Dictionary<string, Color>();
+    private Color[] colours;
+    private Color[] spare;
+    private Color32[] pixels;
 
     /// <summary>Shows the lands (<paramref name="shown"/>: at the map step), fading with <paramref name="weight"/>.</summary>
     public void Update(Transform owner, bool shown, float weight)
@@ -122,24 +130,40 @@ public sealed class KeeperLands
     {
         UIStyle style = UIStyle.Current;
         string home = Territory.HomeRegion;
-        var names = new string[Size * Size];
-        float step = radius * 2f / Size;
-        for (int y = 0; y < Size; y++)
+        // The regions never move: looked up once for this ground (the review of 2026-12-01: 65 thousand lookups each redraw).
+        if (names == null || namesCentre != centre || !Mathf.Approximately(namesRadius, radius))
         {
-            for (int x = 0; x < Size; x++)
+            names ??= new string[Size * Size];
+            namesCentre = centre;
+            namesRadius = radius;
+            float step = radius * 2f / Size;
+            for (int y = 0; y < Size; y++)
             {
-                Vector3 at = centre + new Vector3(-radius + (x + 0.5f) * step, 0f, -radius + (y + 0.5f) * step);
-                names[y * Size + x] = Territory.RegionAt(at)?.name;
+                for (int x = 0; x < Size; x++)
+                {
+                    Vector3 at = centre + new Vector3(-radius + (x + 0.5f) * step, 0f, -radius + (y + 0.5f) * step);
+                    WorldAtlas.Region region = Territory.RegionAt(at);
+                    names[y * Size + x] = region != null ? region.name : null;
+                }
             }
         }
 
-        var colours = new Color[Size * Size];
+        // Each land's tint once, not once a pixel.
+        tints.Clear();
+        colours ??= new Color[Size * Size];
+        spare ??= new Color[Size * Size];
+        pixels ??= new Color32[Size * Size];
         for (int y = 0; y < Size; y++)
         {
             for (int x = 0; x < Size; x++)
             {
                 string name = names[y * Size + x];
-                Color tint = name == null ? Color.clear : TintOf(name, home, style);
+                Color tint = Color.clear;
+                if (name != null && !tints.TryGetValue(name, out tint))
+                {
+                    tint = TintOf(name, home, style);
+                    tints[name] = tint;
+                }
                 // Where two lands meet, a darker, firmer line.
                 bool edge = name != null && ((x > 0 && names[y * Size + x - 1] != name) || (x < Size - 1 && names[y * Size + x + 1] != name)
                                              || (y > 0 && names[(y - 1) * Size + x] != name) || (y < Size - 1 && names[(y + 1) * Size + x] != name));
@@ -164,11 +188,10 @@ public sealed class KeeperLands
 
         for (int pass = 0; pass < Blur; pass++)
         {
-            colours = BoxBlur(colours, true);
-            colours = BoxBlur(colours, false);
+            BoxBlur(colours, spare, true);
+            BoxBlur(spare, colours, false);
         }
 
-        var pixels = new Color32[Size * Size];
         for (int i = 0; i < pixels.Length; i++)
         {
             Color c = colours[i];
@@ -179,11 +202,10 @@ public sealed class KeeperLands
         picture.Apply(false);
     }
 
-    // One pass of a 5-wide box blur, along rows or along columns.
-    private static Color[] BoxBlur(Color[] from, bool rows)
+    // One pass of a 5-wide box blur, along rows or along columns, from one buffer into the other.
+    private static void BoxBlur(Color[] from, Color[] to, bool rows)
     {
         const int reach = 2;
-        var to = new Color[from.Length];
         for (int a = 0; a < Size; a++)
         {
             for (int b = 0; b < Size; b++)
@@ -205,8 +227,6 @@ public sealed class KeeperLands
                 to[rows ? a * Size + b : b * Size + a] = sum / count;
             }
         }
-
-        return to;
     }
 
     private static Color TintOf(string region, string home, UIStyle style)

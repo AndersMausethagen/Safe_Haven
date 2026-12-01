@@ -54,6 +54,7 @@ public sealed class AtmosphereFeature : ScriptableRendererFeature
     private Material material;
     private AtmospherePass pass;
     private HazePass hazePass;
+    private GodRaysPass godRaysPass;
 
     public override void Create()
     {
@@ -118,12 +119,78 @@ public sealed class AtmosphereFeature : ScriptableRendererFeature
         if (!fogOn && !warOn && !landOn)
         {
             AtmosphereConditions.FogDensity = 0f;
-            return;
+        }
+        else
+        {
+            pass.Setup(fog, fogOn, fogOfWar, warOn, Mathf.Max(0.25f, fogResolution * QualityScale), historyWeight);
+            pass.ConfigureInput(ScriptableRenderPassInput.Depth);
+            renderer.EnqueuePass(pass);
         }
 
-        pass.Setup(fog, fogOn, fogOfWar, warOn, Mathf.Max(0.25f, fogResolution * QualityScale), historyWeight);
-        pass.ConfigureInput(ScriptableRenderPassInput.Depth);
-        renderer.EnqueuePass(pass);
+        // The raid's god rays over the mist, after the fog is laid (same event, queued after it), on the main view only.
+        if (SiteLight.All.Count > 0 && renderingData.cameraData.renderType == CameraRenderType.Base)
+        {
+            godRaysPass ??= new GodRaysPass { renderPassEvent = RenderPassEvent.BeforeRenderingPostProcessing };
+            renderer.EnqueuePass(godRaysPass);
+        }
+    }
+
+    // A raid's god rays (SiteLight's beams), drawn after the fog so they shine over the mist, not lie under it; tested against the
+    // depth, so trees in front still hide them.
+    private sealed class GodRaysPass : ScriptableRenderPass
+    {
+        private readonly List<SiteLight> shown = new List<SiteLight>();
+
+        public GodRaysPass()
+        {
+            profilingSampler = new ProfilingSampler("Safe Haven God Rays");
+            // Drawn into the camera's own colour, never straight to the screen (it would be skipped there).
+            requiresIntermediateTexture = true;
+        }
+
+        private class PassData
+        {
+            public List<SiteLight> lights;
+        }
+
+        public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)
+        {
+            var resources = frameData.Get<UniversalResourceData>();
+            if (resources.isActiveTargetBackBuffer)
+            {
+                return;
+            }
+
+            shown.Clear();
+            IReadOnlyList<SiteLight> all = SiteLight.All;
+            for (int i = 0; i < all.Count; i++)
+            {
+                SiteLight light = all[i];
+                if (light != null && light.BeamShown && light.BeamShape != null && light.BeamMaterial != null)
+                {
+                    shown.Add(light);
+                }
+            }
+
+            if (shown.Count == 0)
+            {
+                return;
+            }
+
+            using (var builder = renderGraph.AddRasterRenderPass<PassData>("God Rays", out var data, profilingSampler))
+            {
+                data.lights = shown;
+                builder.SetRenderAttachment(resources.activeColorTexture, 0, AccessFlags.ReadWrite);
+                builder.SetRenderAttachmentDepth(resources.activeDepthTexture, AccessFlags.Read);
+                builder.SetRenderFunc(static (PassData d, RasterGraphContext context) =>
+                {
+                    foreach (SiteLight light in d.lights)
+                    {
+                        context.cmd.DrawMesh(light.BeamShape, light.BeamMatrix, light.BeamMaterial, 0, 0, light.BeamLook);
+                    }
+                });
+            }
+        }
     }
 
     protected override void Dispose(bool disposing)
@@ -133,6 +200,7 @@ public sealed class AtmosphereFeature : ScriptableRendererFeature
         material = null;
         pass = null;
         hazePass = null;
+        godRaysPass = null;
     }
 
     // The action view's distance haze over the opaque world and the sky (Haze pass of Shaders/Atmosphere.shader), before
@@ -275,6 +343,8 @@ public sealed class AtmosphereFeature : ScriptableRendererFeature
         private static readonly int LightCount = Shader.PropertyToID("_FogLightCount");
         private static readonly int LightPositions = Shader.PropertyToID("_FogLightPositions");
         private static readonly int LightColors = Shader.PropertyToID("_FogLightColors");
+        private static readonly int LightCones = Shader.PropertyToID("_FogLightCones");
+        private static readonly int LightDirections = Shader.PropertyToID("_FogLightDirections");
         private static readonly int LightClearings = Shader.PropertyToID("_FogLightClearings");
         private static readonly int FogViewClear = Shader.PropertyToID("_FogViewClear");
         private static readonly int FogViewClearRadius = Shader.PropertyToID("_FogViewClearRadius");
@@ -312,6 +382,9 @@ public sealed class AtmosphereFeature : ScriptableRendererFeature
         private readonly Vector4[] lightPositions = new Vector4[MaxLights];
         private readonly Vector4[] lightColors = new Vector4[MaxLights];
         private readonly Vector4[] lightClearings = new Vector4[MaxLights];
+        // Spot lights' shafts (SiteLight's god rays): cone (cos inner, cos outer, falloff, 1) and the way each shines.
+        private readonly Vector4[] lightCones = new Vector4[MaxLights];
+        private readonly Vector4[] lightDirections = new Vector4[MaxLights];
         private readonly Vector4[] sources = new Vector4[MaxSources];
         private readonly Vector4[] areas = new Vector4[MaxAreas];
         private readonly Vector4[] areaShapes = new Vector4[MaxAreas];
@@ -749,7 +822,7 @@ public sealed class AtmosphereFeature : ScriptableRendererFeature
                 material.SetVectorArray(AreaShapes, areaShapes);
             }
 
-            int lights = Nearest(AtmosphereLight.Active, lightOrder, cameraPosition, MaxLights);
+            int lights = NearestLights(lightOrder, cameraPosition);
             for (int i = 0; i < lights; i++)
             {
                 AtmosphereLight light = lightOrder[i];
@@ -757,10 +830,15 @@ public sealed class AtmosphereFeature : ScriptableRendererFeature
                 lightPositions[i] = new Vector4(p.x, p.y, p.z, Mathf.Max(0.01f, light.Range));
                 Color c = light.FogColor;
                 lightColors[i] = new Vector4(c.r, c.g, c.b, 0f);
-                lightClearings[i] = new Vector4(light.ClearingRadius, light.ClearingStrength, light.ClearingSoftness, 0f);
+                lightClearings[i] = new Vector4(light.ClearingRadius, light.ClearingStrength, light.ClearingSoftness, light.ClearingDepth);
+                lightCones[i] = light.Cone;
+                Vector3 d = light.Direction;
+                lightDirections[i] = new Vector4(d.x, d.y, d.z, light.ShaftReach);
             }
 
             material.SetFloat(LightCount, lights);
+            material.SetVectorArray(LightCones, lightCones);
+            material.SetVectorArray(LightDirections, lightDirections);
             material.SetVectorArray(LightPositions, lightPositions);
             material.SetVectorArray(LightColors, lightColors);
             material.SetVectorArray(LightClearings, lightClearings);
@@ -832,6 +910,40 @@ public sealed class AtmosphereFeature : ScriptableRendererFeature
             }
 
             return Mathf.Min(max, order.Count);
+        }
+
+        // The fog lights that do something (lit, or clearing), nearest the camera first: a shaft by where it lands, not by its light
+        // high above (SiteLight's god rays lost their place to torches nearer the camera, and their shafts went out).
+        private int NearestLights(List<AtmosphereLight> order, Vector3 from)
+        {
+            order.Clear();
+            IReadOnlyList<AtmosphereLight> all = AtmosphereLight.Active;
+            for (int i = 0; i < all.Count; i++)
+            {
+                AtmosphereLight light = all[i];
+                if (light != null && (light.FogColor.maxColorComponent > 0f || light.ClearingStrength > 0f))
+                {
+                    order.Add(light);
+                }
+            }
+
+            if (order.Count > MaxLights)
+            {
+                lightDistance.From = from;
+                order.Sort(lightDistance);
+            }
+
+            return Mathf.Min(MaxLights, order.Count);
+        }
+
+        private readonly ByLightDistance lightDistance = new ByLightDistance();
+
+        private sealed class ByLightDistance : IComparer<AtmosphereLight>
+        {
+            public Vector3 From;
+
+            public int Compare(AtmosphereLight a, AtmosphereLight b) =>
+                (a.RankPosition - From).sqrMagnitude.CompareTo((b.RankPosition - From).sqrMagnitude);
         }
 
         // Apart from Nearest: a lambda there captured `from`, which made a new closure on every call, sorted or not.

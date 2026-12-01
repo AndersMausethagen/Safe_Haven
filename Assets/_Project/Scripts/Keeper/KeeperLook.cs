@@ -187,6 +187,11 @@ public sealed class KeeperLook
             data.renderShadows = false;
             data.requiresDepthTexture = false;
             data.requiresColorTexture = false;
+            // The main camera's depth kept: the lines stay behind buildings, trees and hills as they were without the blur. URP shows
+            // Clear Depth on the camera but gives no setter for it.
+            System.Reflection.FieldInfo clearDepth = typeof(UniversalAdditionalCameraData).GetField("m_ClearDepth",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            clearDepth?.SetValue(data, false);
             linesCamera.cullingMask = 1 << LineLayer;
             linesCamera.clearFlags = CameraClearFlags.Nothing;
         }
@@ -224,9 +229,10 @@ public sealed class KeeperLook
                 main.cameraStack.Remove(linesCamera);
             }
 
-            if (maskBefore != -1)
+            // Only the lines' layer given back: anything else changed meanwhile is left as it is.
+            if (maskBefore != -1 && (maskBefore & (1 << LineLayer)) != 0)
             {
-                stackedOn.cullingMask = maskBefore;
+                stackedOn.cullingMask |= 1 << LineLayer;
             }
         }
 
@@ -287,6 +293,8 @@ public sealed class KeeperLook
         }
 
         terrainsBefore.Clear();
+        // The grass as the options say now (one changed at the map is the player's: the review of 2026-12-01).
+        GraphicsOptions.ApplyToScene();
     }
 
     /// <summary>The view's helper destroyed: its volume profile with it.</summary>

@@ -88,6 +88,18 @@ public sealed class KeeperHud : MonoBehaviour
     /// <summary>True while the tiding's card is shown.</summary>
     public bool TidingShown => tiding != null && tiding.IsShown;
 
+    /// <summary>The waiting tiding's card (its alert): shown, or switched to from a story being read.</summary>
+    public void ShowWaitingTiding()
+    {
+        if (!tiding.IsShown || tiding.IsReading)
+        {
+            readiness.Hide();
+            log.Hide();
+            customs.Hide();
+            tiding.ShowWaiting();
+        }
+    }
+
     /// <summary>A tiding to read again (its pin clicked): its card with its painting and tale, the other cards making way.</summary>
     public void ShowTidingStory(HavenTidingDefinition story, int day)
     {
@@ -562,7 +574,9 @@ public sealed class KeeperHud : MonoBehaviour
             iconed.Clear();
             iconAt.Clear();
             iconMany.Clear();
-            float near = IconChip * chipScale;
+            // In screen pixels, as the points compared are (the canvas scales its units to the screen).
+            Canvas canvas = canvasRect.GetComponent<Canvas>();
+            float near = IconChip * chipScale * (canvas != null ? canvas.scaleFactor : 1f);
             foreach (BuildingObject building in BuildingObject.Active)
             {
                 if (iconed.Count >= MostIcons)
@@ -643,7 +657,10 @@ public sealed class KeeperHud : MonoBehaviour
     // ----- Tidings' pins on the map: where something happened of late (the user's pick of 2026-12-01) -----
 
     private const int PinDays = 8;
+    private RectTransform pinLayer;
     private readonly List<Mark> pinMarks = new List<Mark>();
+    // What each pin last said (its tiding and how many days ago), so its words are only made again when they change.
+    private readonly List<(HavenTidingDefinition tiding, int ago)> pinSaid = new List<(HavenTidingDefinition, int)>();
     private readonly List<(HavenTidingDefinition tiding, Vector3 at, int day)> pins = new List<(HavenTidingDefinition, Vector3, int)>();
 
     private void ShowPins(Camera camera, bool map)
@@ -670,14 +687,22 @@ public sealed class KeeperHud : MonoBehaviour
             {
                 (HavenTidingDefinition tiding, Vector3 at, int day) = pins[i];
                 int ago = GameSession.Home.DaysPassed - day;
-                SetMark(mark, tiding.Icon, ago == 0 ? tiding.DisplayName : $"{tiding.DisplayName} · {ago}d", tiding.Tone == HavenTidingTone.Bad);
+                while (pinSaid.Count <= i)
+                {
+                    pinSaid.Add((null, -1));
+                }
+
+                if (pinSaid[i].tiding != tiding || pinSaid[i].ago != ago)
+                {
+                    pinSaid[i] = (tiding, ago);
+                    SetMark(mark, tiding.Icon, ago == 0 ? tiding.DisplayName : $"{tiding.DisplayName} · {ago}d", tiding.Tone == HavenTidingTone.Bad);
+                    mark.Rect.localScale = Vector3.one * chipScale;
+                }
                 Vector3 viewport = camera.WorldToViewportPoint(KeeperView.Ground(at) + Vector3.up * 3f);
                 if (viewport.z > 0f && viewport.x >= 0f && viewport.x <= 1f && viewport.y >= 0f && viewport.y <= 1f
                     && RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, camera.ViewportToScreenPoint(viewport), null, out Vector2 local))
                 {
                     mark.Rect.anchoredPosition = local;
-                    // Over the map's icons: what happened there is the news.
-                    mark.Rect.SetAsLastSibling();
                     shownHere = true;
                 }
             }
@@ -696,7 +721,7 @@ public sealed class KeeperHud : MonoBehaviour
             UIStyle style = UIStyle.Current;
             int mine = pinMarks.Count;
             var mark = new Mark();
-            mark.Rect = HearthKit.Card(worldLayer, "Tiding Pin", 0f, 0f, 160f, 30f, 0.6f, style.Panel, 2f);
+            mark.Rect = HearthKit.Card(pinLayer, "Tiding Pin", 0f, 0f, 160f, 30f, 0.6f, style.Panel, 2f);
             mark.Rect.anchorMin = mark.Rect.anchorMax = new Vector2(0.5f, 0.5f);
             mark.Rect.pivot = new Vector2(0.5f, 0f);
             mark.Rim = mark.Rect.Find("Rim").GetComponent<Image>();
@@ -1615,6 +1640,8 @@ public sealed class KeeperHud : MonoBehaviour
         group.alpha = 0f;
         group.blocksRaycasts = false;
         worldLayer = Stretch("World Marks", root);
+        // The tidings' pins over every other chip (made once, its own layer: re-ordering chips each frame re-batched the canvas).
+        pinLayer = Stretch("Tiding Pins", root);
         tip = new KeeperTip(canvasRect);
 
         // The view's name, carved over the ground for a moment as it opens (the display face, as a window's title).

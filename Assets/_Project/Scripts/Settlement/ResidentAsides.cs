@@ -51,6 +51,10 @@ public sealed class ResidentAsides : MonoBehaviour
             newsToldAt = homecoming;
         }
 
+        // A tiding of the last days, once each (HavenTidings.SpokenBy): not held to the homecoming's one word, or a tiding that came
+        // while the player was home would never be spoken of (the review of 2026-12-01).
+        line ??= HavenTidings.SpokenBy(npc.Resident);
+
         if (line == null && Time.time >= nextAside)
         {
             FestivalDefinition festival = Festivals.Now;
