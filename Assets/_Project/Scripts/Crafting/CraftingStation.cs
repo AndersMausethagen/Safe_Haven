@@ -158,7 +158,10 @@ public sealed class CraftingStation : MonoBehaviour
     public int OutputCapacity => (building != null && building.Definition != null ? building.Definition.OutputCapacity : DefaultOutputCapacity)
         + Mathf.RoundToInt(Upgrades(level => level.extraOutput)) + Mathf.RoundToInt(Extensions(extension => extension.extraOutput));
     public int QueueLength => (building != null && building.Definition != null ? building.Definition.QueueLength : DefaultQueueLength)
-        + Mathf.RoundToInt(Upgrades(level => level.extraQueue)) + Mathf.RoundToInt(Extensions(extension => extension.extraQueue));
+        + RestockAhead;
+
+    /// <summary>Crafts' worth its worker restocks ahead (StationQueue.RestockAhead): its upgrades', modules' and extensions' extra queue.</summary>
+    public int RestockAhead => Mathf.RoundToInt(Upgrades(level => level.extraQueue)) + Mathf.RoundToInt(Extensions(extension => extension.extraQueue));
 
     // What the extensions standing by it add (a tool rack's queue, a log rack's output).
     private float Extensions(System.Func<ExtensionBonus, float> bonus) => building != null ? StationExtensions.Bonus(building, bonus) : 0f;
@@ -276,6 +279,7 @@ public sealed class CraftingStation : MonoBehaviour
                 queue.WorkerCheer = WorkerCheerFor(worker);
                 queue.WorkerHere = WorkerIsHereFor(worker);
                 queue.HorseHelps = horse > 0f;
+                queue.RestockAhead = RestockAhead;
                 queue.PlayerSpeed = WorkerSettings.Current.PlayerSpeedFor(type);
                 queue.PlayerHere = PlayerIsHere;
                 queue.Tier = Tier;

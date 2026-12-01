@@ -18,6 +18,21 @@ public sealed class HavenBuildingTests
         if (definition != null) Object.DestroyImmediate(definition);
     }
 
+    // 2026-12-01: the Notice Board's prefab (copied from the Signpost's) still named the Signpost, so every board built was one; the
+    // Heartroot Trophy's named the Rune Stone. A placed building is what its prefab says (BuildPlacer instantiates the prefab).
+    [Test]
+    public void EveryBuildingsPrefab_SaysItIsThatBuilding()
+    {
+        var wrong = AssetDatabase.FindAssets("t:BuildingDefinition")
+            .Select(guid => AssetDatabase.LoadAssetAtPath<BuildingDefinition>(AssetDatabase.GUIDToAssetPath(guid)))
+            .Where(building => building != null && building.Prefab != null)
+            .SelectMany(building => building.Prefab.GetComponentsInChildren<BuildingObject>(true)
+                .Where(part => part.Definition != building)
+                .Select(part => $"{building.name}'s prefab says {(part.Definition != null ? part.Definition.name : "nothing")}"))
+            .ToList();
+        CollectionAssert.IsEmpty(wrong);
+    }
+
     [Test]
     public void Construction_RisesToLevelOne_ThenUpgradesAddTheirBonuses()
     {

@@ -196,6 +196,13 @@ public sealed class StationQueue
     // Room enough never to run out, with headroom so sums of it never overflow an int.
     private const int NoLimit = 1_000_000;
 
+    /// <summary>
+    /// How many crafts' worth its worker restocks ahead: they set off for more while that much is still at the bench, so it keeps
+    /// working through their trip instead of standing empty until they're back (WorkerProduction.PlanFetch). What "+1 in the queue"
+    /// upgrades, modules and extensions give now that the queue has no limit (the user, 2026-12-01). Set by its CraftingStation; 0 none.
+    /// </summary>
+    public int RestockAhead { get; set; }
+
     /// <summary>Seconds left on the craft in progress.</summary>
     public float CurrentRemaining => Current != null ? Mathf.Max(0f, Current.CraftSeconds - Progress) / Mathf.Max(MinSpeed, Speed) : 0f;
 

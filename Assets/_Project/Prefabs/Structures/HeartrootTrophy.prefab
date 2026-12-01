@@ -155,7 +155,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c70925106f44c564eaac598fa53b2428, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SafeHaven::BuildingObject
-  definition: {fileID: 11400000, guid: d779b7446302cdf44916eb69ef648cf9, type: 2}
+  definition: {fileID: 11400000, guid: 3264dbf1bdabd3848a1a146242b4d087, type: 2}
 --- !u!114 &4509936518079571462
 MonoBehaviour:
   m_ObjectHideFlags: 0

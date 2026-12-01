@@ -413,6 +413,7 @@ public static class HavenBuildings
     {
         var parts = new List<string>();
         if (level.craftSpeed > 0f) parts.Add($"{Mathf.RoundToInt(level.craftSpeed * 100f)}% faster");
+        if (level.extraQueue > 0) parts.Add(ExtensionBonus.RestockText(level.extraQueue));
         if (level.extraOutput > 0) parts.Add($"{level.extraOutput} more output");
         if (level.extraStorage > 0) parts.Add($"{level.extraStorage} more stash slots");
         if (level.raidSeconds > 0f) parts.Add($"{RaidStats.FormatTime(level.raidSeconds)} more in every raid");

@@ -143,18 +143,22 @@ public sealed class ExtensionBonus
     [Range(0f, 0.5f)] public float extraChance;
 
     /// <summary>True when it does something besides speed.</summary>
-    // Extra queue is kept in the data but promised nowhere: a station's queue has no limit (StationQueue.FreeQueueSlots, 2026-12-01).
-    public bool DoesMoreThanSpeed => extraOutput > 0 || extraChance > 0f;
+    // Extra queue is how far ahead its worker restocks (StationQueue.RestockAhead): the queue itself has no limit since 2026-12-01.
+    public bool DoesMoreThanSpeed => extraQueue > 0 || extraOutput > 0 || extraChance > 0f;
 
-    /// <summary>In words: "+20% speed, +5 in the output".</summary>
+    /// <summary>In words: "+20% speed, restocks 1 craft ahead".</summary>
     public string Describe()
     {
         var parts = new List<string>();
         if (craftSpeed > 0f) parts.Add($"+{craftSpeed * 100f:0}% speed");
+        if (extraQueue > 0) parts.Add(RestockText(extraQueue));
         if (extraOutput > 0) parts.Add($"+{extraOutput} in the output");
         if (extraChance > 0f) parts.Add($"{extraChance * 100f:0}% chance of one more");
         return string.Join(", ", parts);
     }
+
+    /// <summary>"restocks 2 crafts ahead": its worker sets off for more while that much is still at the bench (StationQueue.RestockAhead).</summary>
+    public static string RestockText(int crafts) => $"restocks {crafts} craft{(crafts == 1 ? "" : "s")} ahead";
 }
 
 [CreateAssetMenu(fileName = "NewBuilding", menuName = "Safe Haven/Buildings/Building Definition")]

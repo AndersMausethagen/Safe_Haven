@@ -81,6 +81,25 @@ public sealed class KeeperRulesTests
         Object.DestroyImmediate(job);
     }
 
+    // The user, 2026-12-01: the queue has no limit, so "+1 in the queue" became restocking ahead (StationQueue.RestockAhead).
+    [Test]
+    public void AWorkerRestocksAhead_WhileTheBenchStillHasWork()
+    {
+        int cost = order0Cost();
+        (WorkOrder order, StationQueue queue, StashStorage stash, ItemDefinition input) = Bench(cost * 10, target: 500);
+        JobDefinition job = JobWith(order);
+        queue.AddSupply(input, cost);
+        var limits = new CarryLimits(100000f, 10);
+
+        Assert.IsEmpty(WorkerProduction.PlanFetch(job, queue, stash, limits), "one craft's worth at the bench: no trip yet");
+        queue.RestockAhead = 2;
+        int fetched = WorkerProduction.PlanFetch(job, queue, stash, limits).Where(a => a.Item == input).Sum(a => a.Amount);
+        Assert.GreaterOrEqual(fetched, cost * 2, "restocking two ahead: off for more while one craft's worth is still there");
+        queue.AddSupply(input, fetched);
+        Assert.IsEmpty(WorkerProduction.PlanFetch(job, queue, stash, limits), "three crafts' worth there: no trip");
+        Object.DestroyImmediate(job);
+    }
+
     [Test]
     public void AllNormal_KeepsTheOldOrder_AndAPriorityAboveWins()
     {

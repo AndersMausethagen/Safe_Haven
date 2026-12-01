@@ -352,14 +352,17 @@ public static class WorkerProduction
             }
 
             RecipeDefinition recipe = RecipeVariants.OpenAt(order.recipe, queue);
-            // The first order that can be worked has what it needs: it starts next, so nothing is fetched for a later one.
-            if (HasSupplies(recipe, queue))
+            // The first order that can be worked has what it needs, and what its restocking ahead asks (StationQueue.RestockAhead): it
+            // starts next, so nothing is fetched for a later one.
+            int ahead = 1 + Mathf.Max(0, queue.RestockAhead);
+            if (HasSupplies(recipe, queue, ahead))
             {
                 return new List<ItemAmount>();
             }
 
             int each = Mathf.Max(1, recipe.OutputAmount);
             int crafts = Mathf.Clamp(Mathf.CeilToInt((queue.Rules.TargetOf(order) - StockOf(recipe, queue, stash)) / (float)each), 1, MostCraftsPerTrip);
+            crafts = Mathf.Max(crafts, Mathf.Min(ahead, MostCraftsPerTrip));
             int keep = queue.Rules.KeepOf(order);
             List<ItemAmount> load = WorkerCarry.PlanFetch(recipe.ItemCost, crafts, queue.Supplied,
                 item => Mathf.Max(0, stash.Items.Count(item) - keep), limits);
@@ -479,11 +482,12 @@ public static class WorkerProduction
         return need;
     }
 
-    private static bool HasSupplies(RecipeDefinition recipe, StationQueue queue)
+    // Enough at the station for <paramref name="crafts"/> of the recipe.
+    private static bool HasSupplies(RecipeDefinition recipe, StationQueue queue, int crafts = 1)
     {
         foreach (ItemAmount cost in recipe.ItemCost)
         {
-            if (cost.Item != null && queue.Supplied(cost.Item) < NeedOf(recipe, cost.Item))
+            if (cost.Item != null && queue.Supplied(cost.Item) < NeedOf(recipe, cost.Item) * Mathf.Max(1, crafts))
             {
                 return false;
             }

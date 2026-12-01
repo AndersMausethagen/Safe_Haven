@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: SafeHaven::BuildingModuleDefinition
   id: module.apprenticescorner
   displayName: Apprentice's Corner
-  description: A bench and a stool for a second pair of hands. While someone works here, now and then one more comes off it.
+  description: A bench and a stool for a second pair of hands. While someone works here, they restock before the bench runs dry, and now and then one more comes off it.
   icon: {fileID: 21300000, guid: c7de1de7807b78f45969265bbf29ef3b, type: 3}
   fits: 1
   buildings: []

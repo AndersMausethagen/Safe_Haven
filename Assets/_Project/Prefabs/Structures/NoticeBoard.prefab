@@ -462,7 +462,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c70925106f44c564eaac598fa53b2428, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SafeHaven::BuildingObject
-  definition: {fileID: 11400000, guid: 055174549a28d854cb9d4b83bfd0a136, type: 2}
+  definition: {fileID: 11400000, guid: eb5a9b8a5cce3aa4cbd184ea9922eedd, type: 2}
 --- !u!114 &418242929617884405
 MonoBehaviour:
   m_ObjectHideFlags: 0

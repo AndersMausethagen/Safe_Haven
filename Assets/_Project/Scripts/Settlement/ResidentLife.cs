@@ -1447,7 +1447,8 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
 
         bool back = WorkerProduction.HasWorkToTakeBack(queue) && CanTakeBack(queue)
                     && WorkerProduction.WorthATrip(queue.HavensOutput, FullLoad(queue), queue.IsIdle, queue.Blocked);
-        bool fetch = queue.IsIdle && WorkerProduction.PlanFetch(record.Job, queue, GameSession.Stash, Limits(queue)).Count > 0;
+        // Restocking ahead (StationQueue.RestockAhead): they set off while the bench still works, so it never stands empty for the trip.
+        bool fetch = (queue.IsIdle || queue.RestockAhead > 0) && WorkerProduction.PlanFetch(record.Job, queue, GameSession.Stash, Limits(queue)).Count > 0;
         if (!back && !fetch)
         {
             return false;
