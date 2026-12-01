@@ -35,7 +35,7 @@ MonoBehaviour:
   followsAnswer: -1
   followsAfterDays: 3
   place: 5
-  picture: {fileID: 0}
+  picture: {fileID: 21300000, guid: c7c0a3ccc3090fb41ae3e188aec2638b, type: 3}
   spoken:
   - Mind the plank bridge. He's not a small troll.
   - Big, slow and greedy. Like most tolls.

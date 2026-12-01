@@ -35,7 +35,7 @@ MonoBehaviour:
   followsAnswer: -1
   followsAfterDays: 3
   place: 0
-  picture: {fileID: 0}
+  picture: {fileID: 21300000, guid: 23408c5ceb3ddfb41ad0e15bb1681695, type: 3}
   spoken:
   - Black thread on the chest lid. I keep thinking about it.
   - They'll have dragged it off toward the woods. Bring it back, keeper.

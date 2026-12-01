@@ -35,7 +35,7 @@ MonoBehaviour:
   followsAnswer: -1
   followsAfterDays: 3
   place: 4
-  picture: {fileID: 0}
+  picture: {fileID: 21300000, guid: 4e44e50a5467e0543a93bb368ce183d1, type: 3}
   spoken:
   - Bad dreams last night. Heavy ones.
   effects:

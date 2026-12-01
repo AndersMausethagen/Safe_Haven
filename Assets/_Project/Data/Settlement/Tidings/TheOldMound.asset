@@ -35,7 +35,7 @@ MonoBehaviour:
   followsAnswer: -1
   followsAfterDays: 3
   place: 5
-  picture: {fileID: 0}
+  picture: {fileID: 21300000, guid: fe3c7588a9468534bbbd3840aa14b6a1, type: 3}
   spoken:
   - Nobody's poured for the mound in years. That can't be good.
   effects: []

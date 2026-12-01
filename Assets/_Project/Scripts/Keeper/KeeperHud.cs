@@ -88,6 +88,15 @@ public sealed class KeeperHud : MonoBehaviour
     /// <summary>True while the tiding's card is shown.</summary>
     public bool TidingShown => tiding != null && tiding.IsShown;
 
+    /// <summary>A tiding to read again (its pin clicked): its card with its painting and tale, the other cards making way.</summary>
+    public void ShowTidingStory(HavenTidingDefinition story, int day)
+    {
+        readiness.Hide();
+        log.Hide();
+        customs.Hide();
+        tiding.ShowStory(story, day);
+    }
+
     /// <summary>The customs card shown or hidden (KeeperCustomsCard); the other cards make way.</summary>
     public void ToggleCustoms()
     {
@@ -696,6 +705,17 @@ public sealed class KeeperHud : MonoBehaviour
             mark.Words.overflowMode = TextOverflowModes.Overflow;
             Image face = mark.Rect.GetComponent<Image>();
             face.raycastTarget = true;
+            // Clicked: its card, with its painting, to read again.
+            var press = mark.Rect.gameObject.AddComponent<Button>();
+            press.targetGraphic = face;
+            HearthKit.Tint(press);
+            press.onClick.AddListener(() =>
+            {
+                if (mine < pins.Count)
+                {
+                    ShowTidingStory(pins[mine].tiding, pins[mine].day);
+                }
+            });
             var hover = mark.Rect.gameObject.AddComponent<UIHover>();
             RectTransform rect = mark.Rect;
             // Hovered: what happened there, in the tale's voice.
@@ -703,7 +723,7 @@ public sealed class KeeperHud : MonoBehaviour
             {
                 if (mine < pins.Count)
                 {
-                    tip.Show(pins[mine].tiding.DisplayName, HavenTidings.Words(pins[mine].tiding.Told, null), rect);
+                    tip.Show(pins[mine].tiding.DisplayName, HavenTidings.Words(pins[mine].tiding.Told, null) + "\nClick to see it.", rect);
                 }
             };
             hover.Exited = () => tip.HideFor(rect);

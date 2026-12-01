@@ -35,7 +35,7 @@ MonoBehaviour:
   followsAnswer: 0
   followsAfterDays: 6
   place: 5
-  picture: {fileID: 0}
+  picture: {fileID: 21300000, guid: 55b643f6cb1fd18479052b1326ac8542, type: 3}
   spoken:
   - Lights over the mound. We should have poured for it.
   effects:

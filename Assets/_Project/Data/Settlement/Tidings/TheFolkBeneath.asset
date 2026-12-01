@@ -35,7 +35,7 @@ MonoBehaviour:
   followsAnswer: -1
   followsAfterDays: 3
   place: 5
-  picture: {fileID: 0}
+  picture: {fileID: 21300000, guid: 52deed0511791034ba95f95e7f59e125, type: 3}
   spoken:
   - Don't throw hot water out by the flat stone. Just don't.
   - There's a wedding under the meadow, if you believe it.

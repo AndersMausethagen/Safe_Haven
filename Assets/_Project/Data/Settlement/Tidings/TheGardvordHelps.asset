@@ -35,7 +35,7 @@ MonoBehaviour:
   followsAnswer: 1
   followsAfterDays: 4
   place: 3
-  picture: {fileID: 0}
+  picture: {fileID: 21300000, guid: d41c1b48f43fac44fb486c3684c79db3, type: 3}
   spoken:
   - Tiny footprints all over the fields. He's paying back the porridge.
   effects:

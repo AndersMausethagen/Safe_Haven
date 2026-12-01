@@ -38,7 +38,7 @@ MonoBehaviour:
   followsAnswer: -1
   followsAfterDays: 3
   place: 3
-  picture: {fileID: 0}
+  picture: {fileID: 21300000, guid: df1c2377479cee940bfd9d6f6e643484, type: 3}
   spoken:
   - The mist sat on the fields like it was looking for something.
   effects:

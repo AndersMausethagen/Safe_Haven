@@ -38,7 +38,7 @@ MonoBehaviour:
   followsAnswer: -1
   followsAfterDays: 3
   place: 0
-  picture: {fileID: 0}
+  picture: {fileID: 21300000, guid: 0eecad5f01215c648a1fcc116fea8095, type: 3}
   spoken:
   - Something under the quern again. Flour everywhere.
   - Hot tar, the old millers said. Hot tar.

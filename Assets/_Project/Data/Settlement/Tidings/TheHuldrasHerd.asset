@@ -37,7 +37,7 @@ MonoBehaviour:
   followsAnswer: -1
   followsAfterDays: 3
   place: 3
-  picture: {fileID: 0}
+  picture: {fileID: 21300000, guid: 12133bdd943fbaf4eb48e3e93e9f979e, type: 3}
   spoken:
   - Did you hear the bells this morning? Her cattle, in the mist.
   - The ground's soaked where they walked. Good for the crops.

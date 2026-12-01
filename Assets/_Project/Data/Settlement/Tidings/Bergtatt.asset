@@ -35,7 +35,7 @@ MonoBehaviour:
   followsAnswer: -1
   followsAfterDays: 3
   place: 4
-  picture: {fileID: 0}
+  picture: {fileID: 21300000, guid: de5f8375b07865841b1ff465858b9617, type: 3}
   spoken:
   - Music inside the hill, and a day gone. I don't like it.
   effects:

@@ -35,7 +35,7 @@ MonoBehaviour:
   followsAnswer: -1
   followsAfterDays: 3
   place: 5
-  picture: {fileID: 0}
+  picture: {fileID: 21300000, guid: 319330efa1d3c744fa6e47503824080d, type: 3}
   spoken:
   - They ran so fast they dropped half of what they carried.
   - Good flour, in a bag of theirs. Strange world.

@@ -37,7 +37,7 @@ MonoBehaviour:
   followsAnswer: -1
   followsAfterDays: 3
   place: 0
-  picture: {fileID: 0}
+  picture: {fileID: 21300000, guid: 2a70a4c7a63b6c9479ae33a7cec348cf, type: 3}
   spoken:
   - Did you see him on the woodpile? Grey as ash, red cap.
   - My grandmother always left him porridge. Always with butter.

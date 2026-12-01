@@ -18,6 +18,9 @@ public sealed class KeeperTidingCard
     private readonly TMP_Text told;
     private readonly TMP_Text later;
     private readonly UnityEngine.UI.Image titleIcon;
+    private readonly UnityEngine.UI.RawImage banner;
+    private readonly RectTransform bannerFrame;
+    private const float BannerHeight = 190f;
     private readonly List<KitButton> rows = new List<KitButton>();
     private string shownKey = "-";
 
@@ -32,6 +35,12 @@ public sealed class KeeperTidingCard
         // The tiding's own picture beside its name (the section's heading drawn without one of its own).
         titleIcon = HearthKit.Icon(root, "Spark", Pad, 15f, 24f);
         title = HearthKit.Section(root, "A tiding", "", Pad + 34f, 12f, Width - Pad * 2f - 34f);
+        // The tiding's painting across the top, as the raid events show theirs (cropped to a band; none: the words move up).
+        RectTransform frame = HearthKit.Card(root, "Picture", Pad, 50f, Width - Pad * 2f, BannerHeight, 0.6f, style.Inset);
+        banner = CodeUI.At("Painting", frame, 2f, 2f, Width - Pad * 2f - 4f, BannerHeight - 4f).gameObject.AddComponent<UnityEngine.UI.RawImage>();
+        banner.raycastTarget = false;
+        frame.Find("Rim").SetAsLastSibling();
+        bannerFrame = frame;
         told = CodeUI.Paragraph("Told", root, Pad + 4f, 50f, Width - Pad * 2f - 8f, 60f, 16f, style.Text);
         later = CodeUI.Paragraph("Later", root, Pad + 4f, 0f, Width - Pad * 2f - 8f, 22f, 13f, style.Muted);
         root.gameObject.SetActive(false);
@@ -44,12 +53,37 @@ public sealed class KeeperTidingCard
 
     public void Toggle()
     {
+        story = null;
         root.gameObject.SetActive(!IsShown);
         shownKey = "-";
         Refresh();
     }
 
-    public void Hide() => root.gameObject.SetActive(false);
+    public void Hide()
+    {
+        story = null;
+        root.gameObject.SetActive(false);
+    }
+
+    // A tiding shown to read again (its pin clicked on the map), not to answer: its painting and its tale, no rows.
+    private HavenTidingDefinition story;
+    private int storyDay;
+
+    /// <summary>Shows <paramref name="tiding"/> to read again (a pin on the map), from day <paramref name="day"/>; the same again hides it.</summary>
+    public void ShowStory(HavenTidingDefinition tiding, int day)
+    {
+        if (IsShown && story == tiding)
+        {
+            Hide();
+            return;
+        }
+
+        story = tiding;
+        storyDay = day;
+        root.gameObject.SetActive(tiding != null);
+        shownKey = "-";
+        Refresh();
+    }
 
     /// <summary>The waiting tiding read again when it changed; hidden once nothing waits.</summary>
     public void Refresh()
@@ -60,15 +94,16 @@ public sealed class KeeperTidingCard
         }
 
         HavenTidingSettings settings = HavenTidingSettings.Current;
-        HavenTidingDefinition tiding = HavenVisit.IsVisiting ? null : settings.Find(GameSession.Home.TidingWaiting);
+        HavenTidingDefinition tiding = story ?? (HavenVisit.IsVisiting ? null : settings.Find(GameSession.Home.TidingWaiting));
         if (tiding == null)
         {
             Hide();
             return;
         }
 
-        // Its answers' costs against the chests change the rows (greyed while short).
-        string key = tiding.Id + "|" + string.Join(",", Whys(tiding));
+        // Its answers' costs against the chests change the rows (greyed while short); a story to read has none.
+        bool reading = story != null;
+        string key = tiding.Id + "|" + reading + "|" + string.Join(",", Whys(tiding));
         if (key == shownKey)
         {
             return;
@@ -79,17 +114,31 @@ public sealed class KeeperTidingCard
         titleIcon.sprite = UIStyle.Current.Icon(tiding.Icon);
         titleIcon.color = HearthKit.IconColour(tiding.Icon);
         told.text = tiding.Told.Replace("{name}", "one of yours");
+        bool painted = tiding.Picture != null;
+        bannerFrame.gameObject.SetActive(painted);
+        float wordsAt = 50f;
+        if (painted)
+        {
+            banner.texture = tiding.Picture.texture;
+            // The middle band of a 16:9 painting, as wide as the card.
+            float shown = Mathf.Clamp01((tiding.Picture.rect.width / tiding.Picture.rect.height) / ((Width - Pad * 2f) / BannerHeight));
+            banner.uvRect = new Rect(0f, (1f - shown) * 0.5f, 1f, shown);
+            wordsAt = 50f + BannerHeight + 10f;
+        }
+
+        told.rectTransform.anchoredPosition = new Vector2(Pad + 4f, -wordsAt);
         float toldHeight = Mathf.Ceil(told.GetPreferredValues(told.text, told.rectTransform.rect.width, 0f).y) + 6f;
         told.rectTransform.sizeDelta = new Vector2(told.rectTransform.sizeDelta.x, toldHeight);
-        float top = 50f + toldHeight + 12f;
-        while (rows.Count < tiding.Choices.Count)
+        float top = wordsAt + toldHeight + 12f;
+        int answers = reading ? 0 : tiding.Choices.Count;
+        while (rows.Count < answers)
         {
             rows.Add(new KitButton(root, Pad, 0f, Width - Pad * 2f, RowHeight, Choose, KitButtonShape.Row));
         }
 
         for (int i = 0; i < rows.Count; i++)
         {
-            HavenTidingChoice choice = i < tiding.Choices.Count ? tiding.Choices[i] : null;
+            HavenTidingChoice choice = i < answers ? tiding.Choices[i] : null;
             rows[i].Rect.anchoredPosition = new Vector2(Pad, -(top + i * (RowHeight + 8f)));
             if (choice == null)
             {
@@ -107,9 +156,11 @@ public sealed class KeeperTidingCard
             });
         }
 
-        float bottom = top + tiding.Choices.Count * (RowHeight + 8f) + 4f;
+        float bottom = top + answers * (RowHeight + 8f) + 4f;
         later.rectTransform.anchoredPosition = new Vector2(Pad + 4f, -bottom);
-        later.text = "Leave it, and the first answer is given by itself in a day or so.";
+        int ago = reading ? GameSession.Here.DaysPassed - storyDay : 0;
+        later.text = reading ? (ago <= 0 ? "Today." : ago == 1 ? "Yesterday." : $"{ago} days ago.")
+            : "Leave it, and the first answer is given by itself in a day or so.";
         root.sizeDelta = new Vector2(Width, bottom + 26f + Pad);
     }
 

@@ -38,7 +38,7 @@ MonoBehaviour:
   followsAnswer: -1
   followsAfterDays: 3
   place: 3
-  picture: {fileID: 0}
+  picture: {fileID: 21300000, guid: de1afb4b23ee6b44cbcc35f925bad47c, type: 3}
   spoken:
   - "Soft rain. \xC6gir must be brewing."
   effects:

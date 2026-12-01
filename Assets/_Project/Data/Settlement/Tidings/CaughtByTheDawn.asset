@@ -35,7 +35,7 @@ MonoBehaviour:
   followsAnswer: -1
   followsAfterDays: 3
   place: 5
-  picture: {fileID: 0}
+  picture: {fileID: 21300000, guid: 9775a3b5761eef544ac4593e57826b4d, type: 3}
   spoken:
   - There's a new heap of stone on the ridge. It used to have a nose.
   effects:

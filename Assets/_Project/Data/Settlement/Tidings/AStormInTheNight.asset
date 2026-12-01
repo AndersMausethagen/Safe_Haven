@@ -35,7 +35,7 @@ MonoBehaviour:
   followsAnswer: -1
   followsAfterDays: 3
   place: 2
-  picture: {fileID: 0}
+  picture: {fileID: 21300000, guid: 8ce8333cb8941e34abca07c70bfea7f9, type: 3}
   spoken:
   - A branch came through a roof last night. Could have been worse.
   effects:

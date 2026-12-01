@@ -37,7 +37,7 @@ MonoBehaviour:
   followsAnswer: -1
   followsAfterDays: 3
   place: 0
-  picture: {fileID: 0}
+  picture: {fileID: 21300000, guid: 59c94298ccf52f949b1e705597727662, type: 3}
   spoken:
   - Cold enough to crack stones last night.
   - We burned through the charcoal by dawn.

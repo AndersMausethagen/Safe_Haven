@@ -35,7 +35,7 @@ MonoBehaviour:
   followsAnswer: -1
   followsAfterDays: 3
   place: 5
-  picture: {fileID: 0}
+  picture: {fileID: 21300000, guid: 962157b6af619304a87a6c5b672f642a, type: 3}
   spoken:
   - That skin in the reeds is as long as the longhouse. I won't swim there again.
   effects:

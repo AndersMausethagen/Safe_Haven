@@ -35,7 +35,7 @@ MonoBehaviour:
   followsAnswer: 1
   followsAfterDays: 5
   place: 5
-  picture: {fileID: 0}
+  picture: {fileID: 21300000, guid: 32cad5763be1f5448a81866bf3a0bb71, type: 3}
   spoken:
   - Twice the barley back. The folk beneath keep their accounts.
   effects:

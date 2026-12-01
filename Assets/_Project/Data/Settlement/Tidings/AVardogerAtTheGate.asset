@@ -35,7 +35,7 @@ MonoBehaviour:
   followsAnswer: -1
   followsAfterDays: 3
   place: 0
-  picture: {fileID: 0}
+  picture: {fileID: 21300000, guid: 70248ca80b72fac4389fbf8444ac13b5, type: 3}
   spoken:
   - Someone's coming. The gate knew before we did.
   effects:

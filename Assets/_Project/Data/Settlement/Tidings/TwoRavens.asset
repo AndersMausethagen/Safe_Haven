@@ -35,7 +35,7 @@ MonoBehaviour:
   followsAnswer: -1
   followsAfterDays: 3
   place: 0
-  picture: {fileID: 0}
+  picture: {fileID: 21300000, guid: 5f00c68b0bb5cbe44b8b47f587e42967, type: 3}
   spoken:
   - Two ravens on the portal stone. Watching everything.
   - One flew west and came back croaking. Something's out there.

@@ -35,7 +35,7 @@ MonoBehaviour:
   followsAnswer: 1
   followsAfterDays: 5
   place: 4
-  picture: {fileID: 0}
+  picture: {fileID: 21300000, guid: 7373ad6793c56a14bb18b6d31a069677, type: 3}
   spoken:
   - Three tunes from the falls. I can't get the second one out of my head.
   effects:

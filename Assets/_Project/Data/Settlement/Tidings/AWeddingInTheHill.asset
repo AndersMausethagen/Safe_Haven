@@ -37,7 +37,7 @@ MonoBehaviour:
   followsAnswer: -1
   followsAfterDays: 3
   place: 5
-  picture: {fileID: 0}
+  picture: {fileID: 21300000, guid: 502698c1f1f677e4aa9a2c09d6ff415d, type: 3}
   spoken:
   - Fiddles in the hill all night. I dreamt I was dancing.
   effects:

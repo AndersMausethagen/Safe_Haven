@@ -35,7 +35,7 @@ MonoBehaviour:
   followsAnswer: -1
   followsAfterDays: 3
   place: 5
-  picture: {fileID: 0}
+  picture: {fileID: 21300000, guid: 2e1f19494a77ec84a8c9bddcfca13332, type: 3}
   spoken:
   - You heard the fiddle at the falls last night? I couldn't sleep for it.
   - They say if you go too close you play until your fingers bleed.

@@ -35,7 +35,7 @@ MonoBehaviour:
   followsAnswer: -1
   followsAfterDays: 3
   place: 0
-  picture: {fileID: 0}
+  picture: {fileID: 21300000, guid: ffa7e63124408ef489835c700b8f5156, type: 3}
   spoken:
   - The portal sang last night, low. Like the old tree used to.
   effects:

@@ -35,7 +35,7 @@ MonoBehaviour:
   followsAnswer: -1
   followsAfterDays: 3
   place: 0
-  picture: {fileID: 0}
+  picture: {fileID: 21300000, guid: 4f9c7e74cf6ef064890d5bd7df59cc0a, type: 3}
   spoken:
   - That pedlar had news from three valleys and believed half of it.
   effects: []
