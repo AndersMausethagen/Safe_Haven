@@ -531,6 +531,7 @@ internal static class RaidWorldEditor
 
                 GrowthSlider(entry, "shortGrass", "Short grass");
                 GrowthSlider(entry, "tallGrass", "Tall grass");
+                GrowthSlider(entry, "tallCover", "Tall grass cover");
                 GrowthSlider(entry, "bushes", "Bushes");
                 GrowthSlider(entry, "plants", "Plants");
                 GrowthSlider(entry, "bareAt", "Bare at");

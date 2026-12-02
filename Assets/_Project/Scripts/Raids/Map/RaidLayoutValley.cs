@@ -133,4 +133,9 @@ public sealed class RaidLayoutCrossing
     public int Trail;
     /// <summary>True when a bridge carries the trail over (the river stays deep under it); false at a ford.</summary>
     public bool Bridge;
+    /// <summary>
+    /// A bridge's landing height, in the field's metres above the map's lowest point: both banks are levelled to it where the deck meets
+    /// them (RaidLayoutField.Bridges). NaN until the field is built, and at a ford.
+    /// </summary>
+    public float Landing = float.NaN;
 }

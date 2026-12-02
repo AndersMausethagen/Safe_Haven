@@ -155,8 +155,15 @@ public sealed class RaidValleyRule
     public GameObject bridgePrefab;
     [Tooltip("Metres the bridge prefab spans along its local Z at scale 1.")]
     [Min(1f)] public float bridgeLength = 14f;
-    [Tooltip("Metres from the bridge prefab's pivot up to its deck.")]
+    [Tooltip("Metres from the bridge prefab's pivot up to its deck's top at the middle (where the guards of a boss bridge wait when no ray finds the deck).")]
     public float bridgeDeck = 2f;
+    [Tooltip("Where the deck meets each bank at scale 1 (RaidBridgeFit): x, metres in from each end of the deck; y, the deck's height there " +
+             "above the pivot. The ground at both banks is levelled to the landing (RaidLayoutField), so the deck is walked onto flush. " +
+             "Read off the prefab's collider (RaidValleyTests checks it).")]
+    public Vector2 bridgeLanding = new Vector2(2f, 2f);
+    [Tooltip("Metres the deck's walking surface is wide at scale 1, between its parapets: the ground is levelled this wide and a little " +
+             "more at each landing.")]
+    [Min(1f)] public float bridgeWidth = 2.4f;
     [Tooltip("What the bridge nearest the valley's head becomes (Troll Valley: the Brukam's bridge, GDD §10.7): its guards come out " +
              "there when the raid begins, and its prefab (a camp, a hoard) stands on the far bank. Empty: every bridge is only a bridge.")]
     public RaidSetPieceDefinition bossBridge;

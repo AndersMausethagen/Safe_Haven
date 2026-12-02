@@ -255,4 +255,101 @@ public sealed class RaidLookTests
             Object.DestroyImmediate(data);
         }
     }
+
+    [Test]
+    public void TallCover_GrowsAMeadow_AndTheLawnGivesWayUnderIt()
+    {
+        // Troll Valley (the user, 2026-12-02): "covered in swaying grass". A ground's Tall Cover spreads the tall grass's patches and
+        // thickens them; the short lawn under a clump gives way, so the meadow costs little more than the lawn.
+        var source = AssetDatabase.LoadAssetAtPath<TerrainData>("Assets/_Project/Data/Raids/Maps/MistyWoods Map Terrain.asset");
+        TerrainData data = Object.Instantiate(source);
+        var holder = new GameObject("Terrain", typeof(Terrain));
+        try
+        {
+            var terrain = holder.GetComponent<Terrain>();
+            terrain.terrainData = data;
+            var weights = new float[data.alphamapHeight, data.alphamapWidth, data.terrainLayers.Length];
+            for (int z = 0; z < data.alphamapHeight; z++)
+            {
+                for (int x = 0; x < data.alphamapWidth; x++)
+                {
+                    weights[z, x, 0] = 1f;
+                }
+            }
+
+            data.SetAlphamaps(0, 0, weights);
+            int tallLayer = System.Array.FindIndex(data.detailPrototypes, prototype => prototype.prototype.name == "Tall Grass");
+            int shortLayer = System.Array.FindIndex(data.detailPrototypes, prototype => prototype.prototype.name == "Short Grass");
+            (int tallCells, int tall, int shortUnderTall) Grow(float cover)
+            {
+                var ground = new TerrainGrowth.Ground { layer = data.terrainLayers[0], shortGrass = 0.6f, tallGrass = 0.9f, tallCover = cover };
+                TerrainGrowth.Fill(terrain, new[] { ground }, 5, null, System.Array.Empty<TerrainGrowth.Plant>());
+                int[,] tallCells = data.GetDetailLayer(0, 0, data.detailWidth, data.detailHeight, tallLayer);
+                int[,] shortCells = data.GetDetailLayer(0, 0, data.detailWidth, data.detailHeight, shortLayer);
+                int cells = 0, clumps = 0, lawn = 0;
+                for (int z = 0; z < data.detailHeight; z++)
+                {
+                    for (int x = 0; x < data.detailWidth; x++)
+                    {
+                        if (tallCells[z, x] > 0)
+                        {
+                            cells++;
+                            clumps += tallCells[z, x];
+                            lawn += shortCells[z, x];
+                        }
+                    }
+                }
+
+                return (cells, clumps, lawn);
+            }
+
+            (int cells, int clumps, int lawn) lawnOnly = Grow(0f);
+            (int cells, int clumps, int lawn) meadow = Grow(1f);
+            Assert.Greater(meadow.cells, lawnOnly.cells * 2, "a meadow's tall grass covers far more of the ground");
+            Assert.Greater(meadow.clumps / (float)meadow.cells, lawnOnly.clumps / (float)Mathf.Max(1, lawnOnly.cells), "and grows thicker");
+            Assert.Less(meadow.lawn / (float)meadow.cells, lawnOnly.lawn / (float)Mathf.Max(1, lawnOnly.cells), "the lawn under it gives way");
+        }
+        finally
+        {
+            Object.DestroyImmediate(holder);
+            Object.DestroyImmediate(data);
+        }
+    }
+
+    [Test]
+    public void OnlySolidThings_KeepGrassOff()
+    {
+        // Pebbles, twigs and patches of floor (no collider, walked through) kept a metre and a half bare round each: a third of Troll
+        // Valley (2026-12-02). A trunk or a boulder still keeps grass out.
+        var source = AssetDatabase.LoadAssetAtPath<TerrainData>("Assets/_Project/Data/Raids/Maps/TrollValley Map Terrain.asset");
+        TerrainData data = Object.Instantiate(source);
+        var holder = new GameObject("Terrain", typeof(Terrain));
+        try
+        {
+            var terrain = holder.GetComponent<Terrain>();
+            terrain.terrainData = data;
+            // What a raid scatters there: a patch of pebbles, and a tree.
+            var pebbles = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Art/Vegetation/Misty Woods/Undergrowth/Pebbles A.prefab");
+            var tree = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Art/Vegetation/Misty Woods/Trees/Cedar Spire.prefab");
+            Assert.AreEqual(0, PaintedColliders.Source(pebbles).GetComponentsInChildren<Collider>(true).Length, "pebbles are walked through");
+            Assert.IsNotNull(PaintedColliders.Source(tree).GetComponent<CapsuleCollider>(), "a trunk is solid");
+            data.SetTreeInstances(System.Array.Empty<TreeInstance>(), false);
+            data.treePrototypes = new[] { new TreePrototype { prefab = pebbles }, new TreePrototype { prefab = tree } };
+            const int loose = 0, solid = 1;
+            data.SetTreeInstances(new[]
+            {
+                new TreeInstance { prototypeIndex = loose, position = new Vector3(0.25f, 0f, 0.5f), widthScale = 1f, heightScale = 1f },
+                new TreeInstance { prototypeIndex = solid, position = new Vector3(0.75f, 0f, 0.5f), widthScale = 1f, heightScale = 1f },
+            }, true);
+            System.Func<Vector3, bool> blocked = TerrainGrowth.UnderTrees(terrain);
+            Vector3 At(float u, float v) => new Vector3(u * data.size.x, 0f, v * data.size.z);
+            Assert.IsFalse(blocked(At(0.25f, 0.5f)), $"{data.treePrototypes[loose].prefab.name} keeps no grass off");
+            Assert.IsTrue(blocked(At(0.75f, 0.5f)), $"{data.treePrototypes[solid].prefab.name} does");
+        }
+        finally
+        {
+            Object.DestroyImmediate(holder);
+            Object.DestroyImmediate(data);
+        }
+    }
 }

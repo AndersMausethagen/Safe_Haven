@@ -138,6 +138,7 @@ public sealed partial class RaidLayoutField
         clock.Restart();
         field.BuildRavines();
         field.BuildRivers();
+        field.BuildBridges();
         field.timings.Append($"ravines and rivers {clock.ElapsedMilliseconds} ms");
         foreach (RaidLayoutSpire spire in plan.Spires)
         {

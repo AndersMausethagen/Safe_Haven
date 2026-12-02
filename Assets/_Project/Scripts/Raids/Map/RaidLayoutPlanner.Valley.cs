@@ -566,6 +566,14 @@ public static partial class RaidLayoutPlanner
             }
 
             RaidLayoutCrossing crossing = plan.Crossings[index];
+            // Water too wide for the bridge to reach dry bank at both ends: a ford there (RaidBridgeFit.Spans).
+            plan.Rivers[0].Nearest(crossing.Position, out int segment, out float share, out _);
+            // (Not Unity's ==: the planner runs on a worker thread.)
+            if (!ReferenceEquals(rule.bridgePrefab, null) && !RaidBridgeFit.Spans(rule, RaidLayoutRavine.At(plan.Rivers[0].HalfWidths, segment, share)))
+            {
+                continue;
+            }
+
             bool tooClose = false;
             foreach (RaidLayoutCrossing other in plan.Crossings)
             {

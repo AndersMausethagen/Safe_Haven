@@ -16,6 +16,11 @@ public static class TerrainGrowth
         public TerrainLayer layer;
         [Range(0f, 1f)] public float shortGrass;
         [Range(0f, 1f)] public float tallGrass;
+        [Tooltip("How much of this ground the tall grass's patches cover: 0, the patches a lawn has always had (about half of it); 1, a " +
+                 "meadow nearly everywhere, its patches only thicker and thinner (Troll Valley, the user 2026-12-02: \"the valley should " +
+                 "be covered in swaying grass\"). Where tall grass stands the short lawn under it gives way, as it can't be seen there, " +
+                 "so a meadow costs little more than a lawn.")]
+        [Range(0f, 1f)] public float tallCover;
         [Range(0f, 1f)] public float bushes;
         [Tooltip("Ferns, berry shrubs, heather and wild flowers, in patches.")]
         [Range(0f, 1f)] public float plants;
@@ -89,6 +94,10 @@ public static class TerrainGrowth
     private const int SeedRange = 10007;
     private const float BareFrom = 0.7f;
     private const float StrayChance = 0.0015f;
+    // How far Ground.tallCover moves the start of the tall grass's patches down the noise (0.5 at none, 0.05 at whole cover).
+    private const float TallCoverReach = 0.45f;
+    // How many more tall clumps a cell grows at whole Tall Cover.
+    private const float TallCoverThickening = 0.6f;
     private const float WetSpread = 0.3f;
     private const float WetThickening = 2.5f;
     // The share of a water band at each end over which a plant thins out, so a band reads as a ragged margin rather than a contour line.
@@ -174,7 +183,7 @@ public static class TerrainGrowth
                 float u = (x + 0.5f) / resolution, v = (z + 0.5f) / resolution;
                 int ax = Mathf.Min((int)(u * alphaWidth), alphaWidth - 1), az = Mathf.Min((int)(v * alphaHeight), alphaHeight - 1);
                 var point = new Vector3(origin.x + u * data.size.x, 0f, origin.z + v * data.size.z);
-                float shortAmount = 0f, tallAmount = 0f, bushAmount = 0f, plantAmount = 0f, room = 1f;
+                float shortAmount = 0f, tallAmount = 0f, bushAmount = 0f, plantAmount = 0f, room = 1f, cover = 0f;
                 // Asked once, and only where a ground has a verge.
                 float edge = -1f;
                 // Where two grounds meet, as a quarter of the verge term (4w(1-w) at its most): for the plants that crowd edges.
@@ -185,6 +194,7 @@ public static class TerrainGrowth
                     seam = Mathf.Max(seam, w * (1f - w));
                     shortAmount += w * amounts[l].shortGrass;
                     tallAmount += w * amounts[l].tallGrass;
+                    cover += w * amounts[l].tallCover;
                     if (amounts[l].verge > 0f)
                     {
                         if (edge < 0f)
@@ -236,7 +246,17 @@ public static class TerrainGrowth
                 if (!underWater)
                 {
                     shortCells[z, x] = Mathf.FloorToInt(2f * shortAmount * Mathf.Lerp(0.45f, 1f, lawn) + jitter);
-                    tallCells[z, x] = Mathf.FloorToInt(tallAmount * Mathf.SmoothStep(0f, 1f, (tall - 0.5f) * 3.5f) + jitter);
+                    // Tall Cover lowers where the patches start, from the middle of the noise down to nearly its bottom.
+                    float patchFrom = 0.5f - TallCoverReach * cover;
+                    // A meadow grows thicker too: up to half again as many clumps a cell.
+                    float thick = 1f + TallCoverThickening * cover;
+                    tallCells[z, x] = Mathf.FloorToInt(tallAmount * thick * Mathf.SmoothStep(0f, 1f, (tall - patchFrom) * 3.5f) + jitter);
+                    // In a meadow the lawn under the tall grass gives way: hidden by it, it would only cost.
+                    if (cover > 0f && tallCells[z, x] > 0)
+                    {
+                        shortCells[z, x] = Mathf.Max(0, shortCells[z, x] - Mathf.CeilToInt(cover * tallCells[z, x]));
+                    }
+
                     bushCells[z, x] = bush > 1f - 0.12f * bushAmount && jitter < 0.15f ? 1 : 0;
                 }
 
@@ -400,6 +420,25 @@ public static class TerrainGrowth
         };
     }
 
+    // True when the prefab has a collider one can't walk through (a trigger is walked through).
+    private static bool Solid(GameObject prefab)
+    {
+        if (prefab == null)
+        {
+            return false;
+        }
+
+        foreach (Collider collider in prefab.GetComponentsInChildren<Collider>(true))
+        {
+            if (!collider.isTrigger)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static void ClearGrassAroundPlants(IReadOnlyList<Plant> plants, int[][,] plantCells, int[,] shortCells, int[,] tallCells, int resolution)
     {
         for (int k = 0; k < plants.Count; k++)
@@ -482,7 +521,12 @@ public static class TerrainGrowth
         return pixels;
     }
 
-    /// <summary>Where trees and rocks stand, as a test for Fill: nothing grows through a trunk or a boulder. Far cheaper than a raycast per cell.</summary>
+    /// <summary>
+    /// Where trees and rocks stand, as a test for Fill: nothing grows through a trunk or a boulder. Far cheaper than a raycast per cell.
+    /// What has no collider (pebbles, twigs, a patch of forest floor: walked through) keeps no grass off: it used to keep a metre and a half
+    /// round each bare, a third of Troll Valley's ground with its hundreds of pebble patches (the user, 2026-12-02: "the valley should be
+    /// covered in swaying grass").
+    /// </summary>
     public static Func<Vector3, bool> UnderTrees(Terrain terrain)
     {
         TerrainData data = terrain.terrainData;
@@ -492,13 +536,20 @@ public static class TerrainGrowth
         var radii = new float[prototypes.Length];
         for (int i = 0; i < prototypes.Length; i++)
         {
-            CapsuleCollider shape = prototypes[i].prefab != null ? PaintedColliders.Source(prototypes[i].prefab).GetComponent<CapsuleCollider>() : null;
-            radii[i] = shape == null ? 0.5f : shape.direction == 1 ? shape.radius : shape.height * 0.5f;
+            GameObject source = prototypes[i].prefab != null ? PaintedColliders.Source(prototypes[i].prefab) : null;
+            CapsuleCollider shape = source != null ? source.GetComponent<CapsuleCollider>() : null;
+            // (No prefab at all: kept off as before, 0.5 m.)
+            radii[i] = shape != null ? (shape.direction == 1 ? shape.radius : shape.height * 0.5f) : source == null || Solid(source) ? 0.5f : -1f;
         }
 
         float cellsPerMetreX = resolution / data.size.x, cellsPerMetreZ = resolution / data.size.z;
         foreach (TreeInstance tree in data.treeInstances)
         {
+            if (radii[tree.prototypeIndex] < 0f)
+            {
+                continue;
+            }
+
             float radius = radii[tree.prototypeIndex] * tree.widthScale + 0.2f;
             int cx = (int)(tree.position.x * resolution), cz = (int)(tree.position.z * resolution);
             int reachX = Mathf.CeilToInt(radius * cellsPerMetreX), reachZ = Mathf.CeilToInt(radius * cellsPerMetreZ);

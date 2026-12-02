@@ -11,12 +11,6 @@ public static partial class RaidMapGenerator
 {
     public const string BridgesName = "Bridges";
 
-    /// <summary>Metres a bridge reaches past the water's edge onto each bank.</summary>
-    private const float BridgeOntoBank = 4f;
-
-    private const float BridgeScaleLeast = 0.8f;
-    private const float BridgeScaleMost = 1.4f;
-
     public static void PlaceBridges(RaidMap map, RaidLayoutPlan plan, RaidLayoutRules rules)
     {
         RemoveOld(map.transform, BridgesName);
@@ -50,18 +44,21 @@ public static partial class RaidMapGenerator
             }
 
             river.Nearest(crossing.Position, out int segment, out float along, out _);
-            float span = 2f * (RaidLayoutRavine.At(river.HalfWidths, segment, along) + BridgeOntoBank);
-            float scale = Mathf.Clamp(span / Mathf.Max(1f, rule.bridgeLength), BridgeScaleLeast, BridgeScaleMost);
-            float half = rule.bridgeLength * scale * 0.5f;
+            float scale = RaidBridgeFit.Scale(rule, RaidLayoutRavine.At(river.HalfWidths, segment, along));
+            float half = RaidBridgeFit.HalfLength(rule, scale);
+            // The deck meets both banks at their landing, which the field levelled to one height (RaidLayoutField.Bridges): read off the
+            // terrain there, so the deck is walked onto flush. It used to sit by the higher bank's ground at its very ends, the arch's
+            // ends buried in one bank and hanging over the other (the user, 2026-12-02).
+            // Read a little out on the level pad, not on the landing line itself, where the heightmap blends in the bank under the deck.
+            float landing = RaidBridgeFit.Landing(rule, scale);
+            float onPad = landing + (half - landing) * 0.5f;
             Vector3 Ground(Vector2 point) => RaidMapSurface.Ground(terrain, origin + new Vector3(point.x, 0f, point.y));
-            Vector3 near = Ground(crossing.Position - crossing.Direction * half);
-            Vector3 far = Ground(crossing.Position + crossing.Direction * half);
-            float deck = Mathf.Max(near.y, far.y);
+            float deck = (Ground(crossing.Position - crossing.Direction * onPad).y + Ground(crossing.Position + crossing.Direction * onPad).y) * 0.5f;
 
             GameObject bridge = Object.Instantiate(rule.bridgePrefab, holder);
             bridge.name = $"Bridge {++index}";
             bridge.transform.SetPositionAndRotation(
-                new Vector3(origin.x + crossing.Position.x, deck - rule.bridgeDeck * scale, origin.z + crossing.Position.y),
+                new Vector3(origin.x + crossing.Position.x, deck - RaidBridgeFit.LandingAbovePivot(rule, scale), origin.z + crossing.Position.y),
                 Quaternion.LookRotation(new Vector3(crossing.Direction.x, 0f, crossing.Direction.y), Vector3.up));
             bridge.transform.localScale = Vector3.one * scale;
             // Every bridge asks its toll, the head's too: since the Brukam left for his own bridge (2026-11-17) the head keeps only his

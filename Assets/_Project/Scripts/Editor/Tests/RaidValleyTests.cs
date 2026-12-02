@@ -248,6 +248,144 @@ public sealed class RaidValleyTests
     }
 
     [Test]
+    public void TheBridgeRule_MatchesTheBridgesOwnDeck()
+    {
+        // The landing the ground is levelled to must be where the prefab's deck really is, or the bridge floats or sinks again.
+        RaidValleyRule rule = Rules.Valley;
+        var bridge = (GameObject)PrefabUtility.InstantiatePrefab(rule.bridgePrefab);
+        try
+        {
+            bridge.transform.position = new Vector3(0f, -500f, 0f);
+            Physics.SyncTransforms();
+            MeshCollider deck = bridge.GetComponentInChildren<MeshCollider>();
+            Assert.AreEqual(rule.bridgeLength, deck.sharedMesh.bounds.size.z, 0.2f, "the deck's length");
+            float TopAt(float x, float z)
+            {
+                // A miss is a failure, not a NaN that every tolerance lets through.
+                Assert.IsTrue(deck.Raycast(new Ray(new Vector3(x, -480f, z), Vector3.down), out RaycastHit hit, 50f), $"no deck at x {x:0.0}, z {z:0.0}");
+                return hit.point.y + 500f;
+            }
+
+            float landing = rule.bridgeLength * 0.5f - rule.bridgeLanding.x;
+            Assert.AreEqual(rule.bridgeLanding.y, TopAt(0f, -landing), 0.15f, "the deck's height at the near landing");
+            Assert.AreEqual(rule.bridgeLanding.y, TopAt(0f, landing), 0.15f, "the deck's height at the far landing");
+            Assert.AreEqual(rule.bridgeDeck, TopAt(0f, 0f), 0.15f, "the deck's top at the middle");
+            // Walkable across the width it says (the deck, not its parapets), and parapet just beyond.
+            float half = rule.bridgeWidth * 0.5f;
+            foreach (float z in new[] { -landing + 0.5f, 0f, landing - 0.5f })
+            {
+                foreach (float x in new[] { -half, half })
+                {
+                    Assert.AreEqual(TopAt(0f, z), TopAt(x * 0.9f, z), 0.15f, $"deck at x {x * 0.9f:0.0}, z {z:0.0}");
+                    Assert.Greater(TopAt(x * 1.3f, z), TopAt(0f, z) + 0.3f, $"parapet at x {x * 1.3f:0.0}, z {z:0.0}");
+                }
+            }
+        }
+        finally
+        {
+            Object.DestroyImmediate(bridge);
+        }
+    }
+
+    [Test]
+    public void EveryBridge_MeetsLevelBanks_AndNothingRisesThroughIt()
+    {
+        // The user, 2026-12-02: bridges ended in a cliff or could not be walked onto. The ground fits the bridge now (RaidLayoutField.Bridges).
+        RaidValleyRule rule = Rules.Valley;
+        int checkedBridges = 0;
+        foreach ((int seed, RaidLayoutPlan plan) in Plans())
+        {
+            RaidLayoutField field = RaidLayoutField.Build(plan, Rules);
+            RaidLayoutRiver river = plan.Rivers[0];
+            foreach (RaidLayoutCrossing crossing in plan.Crossings)
+            {
+                if (!crossing.Bridge)
+                {
+                    Assert.IsTrue(float.IsNaN(crossing.Landing), $"seed {seed}: a ford has no landing");
+                    continue;
+                }
+
+                checkedBridges++;
+                river.Nearest(crossing.Position, out int segment, out float share, out _);
+                float water = RaidLayoutRavine.At(river.HalfWidths, segment, share);
+                Assert.IsTrue(RaidBridgeFit.Spans(rule, water), $"seed {seed}: a bridge over water it can't span");
+                float scale = RaidBridgeFit.Scale(rule, water);
+                float landing = RaidBridgeFit.Landing(rule, scale), end = RaidBridgeFit.HalfLength(rule, scale);
+                Vector2 along = crossing.Direction.normalized, across = new Vector2(-along.y, along.x);
+                float deckHalf = RaidBridgeFit.DeckHalfWidth(rule, scale);
+                foreach (float side in new[] { -1f, 1f })
+                {
+                    // Level where the deck meets the bank, over its sunk end and the pad, across the deck's width.
+                    // (Just past the landing line: on it, rounding may read the river's cut bank under the deck's end, as it should be.)
+                    foreach (float out_ in new[] { 0.05f, end - landing, end - landing + 1.4f })
+                    {
+                        foreach (float wide in new[] { -deckHalf, 0f, deckHalf })
+                        {
+                            Vector2 at = crossing.Position + along * (side * (landing + out_)) + across * wide;
+                            Assert.AreEqual(crossing.Landing, Height(field, at), 0.12f, $"seed {seed}: the bank at {out_:0.0} m past the landing, {wide:0.0} m aside");
+                        }
+                    }
+
+                    // Across the landing line, by the deck and beside it: no step (review 2026-12-02: the line had been a cliff up to 1.5 m
+                    // high beside the deck, and under it on the lower bank). A steep bank down to the water is allowed; a step is not.
+                    foreach (float wide in new[] { 0f, deckHalf + 0.5f, deckHalf + 2f, deckHalf + 4f })
+                    {
+                        // (Right at the line: further in, the ground falls to the water's bank, steeply where the water is near.)
+                        for (float t = -0.2f; t < 0.2f; t += 0.1f)
+                        {
+                            Vector2 a = crossing.Position + along * (side * (landing + t)) + across * wide;
+                            Vector2 b = crossing.Position + along * (side * (landing + t + 0.1f)) + across * wide;
+                            Assert.Less(Mathf.Abs(Height(field, b) - Height(field, a)), 0.25f, $"seed {seed}: a step at the landing line {t:0.0} m, {wide:0.0} m aside");
+                        }
+                    }
+
+                    // The way off the bridge: no step and nothing steeper than a trail allows, over the pad and its first ramp (further
+                    // out the trail has turned away from the bridge's line: Trails_StayWalkable walks it).
+                    for (float out_ = 0.05f; out_ < 10f; out_ += 1f)
+                    {
+                        Vector2 a = crossing.Position + along * (side * (landing + out_)), b = crossing.Position + along * (side * (landing + out_ + 1f));
+                        float slope = Mathf.Atan(Mathf.Abs(Height(field, b) - Height(field, a))) * Mathf.Rad2Deg;
+                        Assert.Less(slope, SteepestTrail, $"seed {seed}: walking off the bridge {out_:0} m past its landing");
+                    }
+                }
+
+                // The river beside the bridge keeps its bed: the levelled banks never reach into the water (at a bend it lies beside the pads).
+                for (float aside = deckHalf + 2f; aside <= 16f; aside += 2f)
+                {
+                    foreach (float sign in new[] { -1f, 1f })
+                    {
+                        for (float t = -landing; t <= landing; t += 1f)
+                        {
+                            Vector2 at = crossing.Position + across * (sign * aside) + along * t;
+                            // A metre into the water at least: its very edge is bank, eased as a bank is.
+                            // (Measured against the water's own surface there: the river falls along the valley, so upstream it lies
+                            // higher than this bridge's landing.)
+                            if (plan.InRiver(at, -1f) && field.WaterNear(at, 2f, out float surface, out _))
+                            {
+                                Assert.Less(Height(field, at), surface, $"seed {seed}: the river's bed {aside:0} m beside the bridge stays under its water");
+                            }
+                        }
+                    }
+                }
+
+                // Under the deck, between the landings: never above it (the deck climbs from its landings; the ground sinks away from
+                // them over a metre, so there is no step).
+                for (float t = -landing + 0.25f; t <= landing - 0.25f; t += 0.25f)
+                {
+                    bool fullyIn = Mathf.Abs(t) <= landing - 1f;
+                    foreach (float wide in new[] { -deckHalf, 0f, deckHalf })
+                    {
+                        Assert.LessOrEqual(Height(field, crossing.Position + along * t + across * wide), crossing.Landing - (fullyIn ? 0.2f : -0.01f),
+                            $"seed {seed}: ground under the deck {t:0.0} m from its middle");
+                    }
+                }
+            }
+        }
+
+        Assert.Greater(checkedBridges, 12, "the seeds' bridges were checked");
+    }
+
+    [Test]
     public void TheSameSeed_MakesTheSameValley()
     {
         foreach (int seed in new[] { 3, 9 })

@@ -100,6 +100,12 @@ public sealed partial class RaidLayoutField
             height = RiverCut(u, v, height);
         }
 
+        // A bridge's banks levelled to its landing (RaidLayoutField.Bridges), once the river has cut its bed.
+        if (bridges.Count > 0)
+        {
+            height = Bridges(point, u, v, height);
+        }
+
         if (plan.Spires.Count > 0)
         {
             height = Spires(point, height);
