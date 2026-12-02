@@ -77,7 +77,7 @@ public sealed class PlayerNoise : MonoBehaviour
 
     /// <summary>How much louder the Sneaking skill makes the quiet work, sneaking footsteps and picking locks, as a
     /// multiplier: above 1 for a beginner, below for a master.</summary>
-    public float SneakSkillScale => combatant != null ? Mathf.Max(0.1f, 1f + combatant.Stats.Get(StatType.SneakNoise)) : 1f;
+    public float SneakSkillScale => combatant != null ? PlayerStealth.SneakScale(combatant.Stats.Get(StatType.SneakNoise)) : 1f;
 
     /// <summary>How far every sound the player makes carries, as a share of normal. Relics change it.</summary>
     public float Reach { get; set; } = 1f;

@@ -71,6 +71,9 @@ MonoBehaviour:
   - stat: 10
     op: 0
     value: 0.08
+  - stat: 16
+    op: 0
+    value: 0.02
   breaksInto: []
   teachesBuildings: []
   teachesRecipes: []

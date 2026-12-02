@@ -46,7 +46,9 @@ public sealed class FinerWoodTests
             for (int i = 0; i < plain.ItemCost.Count; i++)
             {
                 ItemAmount was = plain.ItemCost[i], now = recipe.ItemCost[i];
-                Assert.AreEqual(was.Amount, now.Amount, $"{recipe.name}: one finer wood for each plank");
+                // One finer wood for each plank; one Thick Hide for every two Cured Leather (it cures into two or three).
+                int expected = was.Item != now.Item && now.Item == Item("thick_hide") ? Mathf.CeilToInt(was.Amount / 2f) : was.Amount;
+                Assert.AreEqual(expected, now.Amount, $"{recipe.name}: one finer wood for each plank, a Thick Hide for two Cured Leather");
                 if (was.Item != now.Item)
                 {
                     bool hide = was.Item == Item("curedleather");

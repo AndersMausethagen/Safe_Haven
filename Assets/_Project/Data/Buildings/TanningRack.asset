@@ -14,7 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: SafeHaven::BuildingDefinition
   id: tanningrack
   displayName: Hunter's Lodge
-  description: Where hides are cured and bows are strung. Hunters know how to make more of a kill, and where to find the next.
+  description: 'Where hides are cured, bows are strung and the hunter''s leathers are cut: light armour for the sneak and the bow. Hunters know how to make more of a kill, and where to find the next.'
+  whatItDoes: []
   icon: {fileID: 21300000, guid: 19944e81ab793f040b6d581ffccee3b9, type: 3}
   faction: 0
   combatStats: {fileID: 11400000, guid: 01155c9e2dd7c27468c1a359f747e1a1, type: 2}
@@ -89,7 +90,7 @@ MonoBehaviour:
     mendCostShare: 0
     fineChance: 0
     title: Drying Racks
-    description: 'Racks in the yard and a place to hang a bow: Hunter''s Bows, better leather from the same hide, and more game at home.'
+    description: 'Racks in the yard and a place to hang a bow: Hunter''s Bows, the Stalker''s leathers, better leather from the same hide, and more game at home.'
     cost:
     - item: {fileID: 11400000, guid: a370187223419a048b6cebe8f7e345a3, type: 2}
       amount: 16
@@ -133,7 +134,7 @@ MonoBehaviour:
     mendCostShare: 0
     fineChance: 0
     title: Smokehouse
-    description: 'It keeps the flies off and the deer coming: Elderwood Longbows and more leather from thick hide.'
+    description: 'It keeps the flies off and the deer coming: Elderwood Longbows, the Silkshadow leathers and more leather from thick hide.'
     cost:
     - item: {fileID: 11400000, guid: 8865a285b55516842a98bac1e1e53ef6, type: 2}
       amount: 12
@@ -178,7 +179,7 @@ MonoBehaviour:
     mendCostShare: 0
     fineChance: 0
     title: Moon Racks
-    description: 'Moonsilver wire on the racks: Moonstrung Bows, and game wanders close.'
+    description: 'Moonsilver wire on the racks: Moonstrung Bows, the Veilwalker leathers, and game wanders close.'
     cost:
     - item: {fileID: 11400000, guid: 50d6dfa982b3a264980eaec31b4aae11, type: 2}
       amount: 12

@@ -81,6 +81,46 @@ public sealed class LeatherSetsTests
     }
 
     [Test]
+    public void EachLeatherTier_IsAtLeastAsQuickAsTheOneBefore_AndNoneGuardsAgainstFire()
+    {
+        float before = 0f;
+        foreach (string set in new[] { "CuredLeather", "Stalker", "Silkshadow", "Veilwalker" })
+        {
+            List<ItemDefinition> pieces = Set(set);
+            float speed = Total(pieces, StatType.MoveSpeed);
+            Assert.GreaterOrEqual(speed, before, $"{set}: not slower than the tier before");
+            before = speed;
+            // No metal chest guards against fire: a leather one that did would be everyone's chest for a fire raid.
+            Assert.AreEqual(0f, Total(pieces, StatType.FireResistance), set);
+        }
+    }
+
+    [Test]
+    public void SneakBonuses_KeepCounting_PastHalf_WithoutHittingTheFloor()
+    {
+        // Unchanged up to half off, and for a penalty.
+        Assert.AreEqual(1.3f, PlayerStealth.SneakScale(0.3f), 1e-4f);
+        Assert.AreEqual(0.8f, PlayerStealth.SneakScale(-0.2f), 1e-4f);
+        Assert.AreEqual(0.5f, PlayerStealth.SneakScale(-0.5f), 1e-4f);
+        // A master sneak in Veilwalker with jerky (-1.02), and two inscriptions more (-1.47): still above the floor, and each step helps.
+        float master = PlayerStealth.SneakScale(-1.02f), more = PlayerStealth.SneakScale(-1.47f);
+        Assert.Greater(master, 0.1f);
+        Assert.Greater(more, 0.1f);
+        Assert.Less(more, master, "a further source still helps");
+        Assert.Greater(master, 0.15f, "but less than the plain sum would");
+    }
+
+    [Test]
+    public void TheReadyPage_SaysWhenALightKitCarriesABlade()
+    {
+        Assert.IsTrue(RaidReadiness.LightKitWithBlade(4.6f, 6f, bowInHand: false, armourPieces: 5, tier: 3));
+        Assert.IsFalse(RaidReadiness.LightKitWithBlade(4.6f, 6f, bowInHand: true, armourPieces: 5, tier: 3), "a bow is what leather is for");
+        Assert.IsFalse(RaidReadiness.LightKitWithBlade(17f, 6f, bowInHand: false, armourPieces: 5, tier: 3), "metal");
+        Assert.IsFalse(RaidReadiness.LightKitWithBlade(3f, 6f, bowInHand: false, armourPieces: 5, tier: 1), "tier I has no metal to wear instead");
+        Assert.IsFalse(RaidReadiness.LightKitWithBlade(1f, 6f, bowInHand: false, armourPieces: 1, tier: 3), "hardly any armour is another matter");
+    }
+
+    [Test]
     public void SpinningAndCuring_AddWorth()
     {
         foreach (RecipeDefinition recipe in All<RecipeDefinition>().Where(r => r.Output != null

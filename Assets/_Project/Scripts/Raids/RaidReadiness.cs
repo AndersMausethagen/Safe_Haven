@@ -64,6 +64,16 @@ public static class RaidReadiness
         }
 
         PlayerEquipment equipment = player.GetComponent<PlayerEquipment>();
+        PlayerMovement movement = player.GetComponent<PlayerMovement>();
+        if (tier != null && equipment != null && movement != null && movement.Settings != null
+            && LightKitWithBlade(equipment.EquipLoad, movement.Settings.LightLoad, BowInHand(equipment), ArmourWorn(equipment), tier.tier))
+        {
+            // The gear score counts leather as the tier's gear, and it is, for the bow and the sneak: said so a blade-in-hand player
+            // doesn't take the score as the armour of metal (Docs/FabricLeatherEconomy_2026-12-02.md).
+            notes.Add(new ReadinessNote("Eye", "Light kit, blade in hand", "Leather turns about two-thirds of what metal does. You dodge quicker " +
+                "and go unheard, so fight from range or from hiding, or wear metal for a stand-up fight.", false));
+        }
+
         ItemStack backpack = equipment != null ? equipment.Gear.Get(GearSlot.Backpack) : ItemStack.Empty;
         if (equipment != null && backpack.IsEmpty)
         {
@@ -107,6 +117,31 @@ public static class RaidReadiness
 
         notes.Sort((a, b) => b.Serious.CompareTo(a.Serious));
         return notes;
+    }
+
+    /// <summary>A light armour kit (worn weight at most <paramref name="lightLoad"/>, three or more pieces) with a blade, not a bow, on a
+    /// tier where metal is to be had (II on): the kit that scores as the tier's but takes hits worse. Pure over its inputs.</summary>
+    public static bool LightKitWithBlade(float load, float lightLoad, bool bowInHand, int armourPieces, int tier) =>
+        tier >= 2 && armourPieces >= 3 && !bowInHand && load <= lightLoad;
+
+    private static bool BowInHand(PlayerEquipment equipment)
+    {
+        ItemStack hand = equipment.MainHand;
+        return !hand.IsEmpty && hand.Item.IsWeapon && hand.Item.Weapon.IsBow;
+    }
+
+    private static int ArmourWorn(PlayerEquipment equipment)
+    {
+        int worn = 0;
+        foreach (GearSlot slot in new[] { GearSlot.Head, GearSlot.Chest, GearSlot.Hands, GearSlot.Waist, GearSlot.Feet })
+        {
+            if (!equipment.Gear.Get(slot).IsEmpty)
+            {
+                worn++;
+            }
+        }
+
+        return worn;
     }
 
     /// <summary>True when one of <paramref name="notes"/> is worth asking about at Enter Raid.</summary>

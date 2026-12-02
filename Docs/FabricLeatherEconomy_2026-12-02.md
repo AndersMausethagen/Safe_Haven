@@ -130,3 +130,16 @@ Nettle Fiber, Rough Hide, Cured Leather and Huldra Silk are in good shape: they 
 
 - Linen bedding for home quality, and leather work for residents' kits.
 - A Bog-troll Hide piece for the Marsh, if wet ground is ever made to slow or chill the player.
+
+## Improvements (2026-12-02, "do 1-6 now")
+
+1. **The Silkshadow Jerkin** gives +2% speed. The leather sets now get quicker with each tier: Cured +5%, Stalker +5%,
+   Silkshadow +6%, Veilwalker +7%.
+2. **The Veilwalker Coat** has no fire resistance. No metal chest has one, so it would have been everyone's chest for a fire raid.
+3. **Thick-hide makes** take one Thick Hide for every two Cured Leather (rounded up), since a Thick Hide cures into two or three.
+4. **Sneak bonuses** count as the plain sum up to half off, then each further source still helps, less and less
+   (`PlayerStealth.SneakScale`). A master sneak in Veilwalker with jerky is at about ×0.25, where before it hit the ×0.1 floor and
+   made every further source pointless.
+5. **The Ready page** says "Light kit, blade in hand" when you go to tier II or higher in light armour with a melee weapon. It is
+   informational, not a "go anyway?" (`RaidReadiness.LightKitWithBlade`).
+6. **The Hunter's Lodge** and its upgrades now name the leather sets they make.

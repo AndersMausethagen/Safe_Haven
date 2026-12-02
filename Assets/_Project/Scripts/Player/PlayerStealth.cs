@@ -211,6 +211,18 @@ public sealed class PlayerStealth : MonoBehaviour
     /// higher it is.</summary>
     public float Visibility => IsCloaked ? 0f : UncloakedVisibility;
 
+    /// <summary>
+    /// What the summed Sneak Noise or Sneak Visibility stat (-0.2: 20% less) does, as a multiplier. Up to half off it is the plain sum,
+    /// as before. Past that each more source still helps, but less (a curve that meets the line at -0.5 with the same slope), so the
+    /// skill, a leather set, a jerky and two inscriptions together don't hit the floor and make each other pointless
+    /// (Docs/FabricLeatherEconomy_2026-12-02.md). A penalty (above 0) stays the plain sum. Pure.
+    /// </summary>
+    public static float SneakScale(float stat)
+    {
+        float scale = stat >= -0.5f ? 1f + stat : 0.5f / (1f - 2f * (stat + 0.5f));
+        return Mathf.Max(0.1f, scale);
+    }
+
     /// <summary>How visible the player would be without the mist: what an elite's eye sees once it has seen through it.</summary>
     public float UncloakedVisibility
     {
@@ -230,7 +242,7 @@ public sealed class PlayerStealth : MonoBehaviour
             if (IsSneaking)
             {
                 // The Sneaking skill: a beginner crouches badly, a master hardly shows.
-                float skill = combatant != null ? Mathf.Max(0.1f, 1f + combatant.Stats.Get(StatType.SneakVisibility)) : 1f;
+                float skill = combatant != null ? SneakScale(combatant.Stats.Get(StatType.SneakVisibility)) : 1f;
                 return rules.SneakingVisibility * skill * Cover;
             }
 
