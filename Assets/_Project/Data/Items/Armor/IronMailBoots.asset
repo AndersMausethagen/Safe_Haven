@@ -18,7 +18,10 @@ MonoBehaviour:
   category: 0
   tier: 3
   rarity: 1
-  value: 40
+  value: 58
+  gearScoreOverride: 0
+  maxDurability: 0
+  raidOnly: 0
   icon: {fileID: 21300000, guid: 5201914d9ba142343bfb4c268364f2bf, type: 3}
   prefab: {fileID: 0}
   heldModel: {fileID: 0}
@@ -33,14 +36,26 @@ MonoBehaviour:
   weapon: {fileID: 0}
   arrow: {fileID: 0}
   healAmount: 0
+  healAtOnce: 0
+  healSeconds: 0
+  healAsShare: 0
   hungerRestore: 0
   thirstRestore: 0
+  waterCapacity: 0
+  waterMeasure: 0
   boonBonuses: []
   boonSeconds: 300
   tonic: 0
+  coating: 0
   cures: []
+  gearRepair: 0
+  repairsEdgesOnly: 0
+  placesInRaid: {fileID: 0}
   carryCapacityBonus: 0
   bagSlotBonus: 0
+  carryNoise: 0
+  carrySpeedScale: 1
+  carrySound: {fileID: 0}
   armorSlot: 10
   wornLook: {fileID: 11400000, guid: 55eb8af56c75c6a4c9ed59cde4fcc8d3, type: 2}
   statBonuses:
@@ -50,9 +65,24 @@ MonoBehaviour:
   - stat: 0
     op: 0
     value: 15
+  breaksInto: []
   teachesBuildings: []
   teachesRecipes: []
   experience: 0
   learnedAtHome: 0
+  inscription: 0
+  teachesSkill: {fileID: 0}
   transport: {fileID: 0}
+  sapling: {fileID: 0}
+  lantern: {fileID: 0}
+  lasso: 0
+  saddleSlots: 0
+  horseArmour: 0
+  bardingLook: 0
+  horseTreat: 0
+  runeArt: {fileID: 0}
+  runeFor: 0
   raidModifier: {fileID: 0}
+  workerCarryWeight: 0
+  workerCarrySlots: 0
+  workerSpeed: 0

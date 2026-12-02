@@ -3920,6 +3920,14 @@ From the user's list after their 72-minute run.
   - **`CompanionKit.Score`** breaks a gear-score tie on armour.
   - **Water.** `WaterSource.ContainersHeld` counts water containers by what they hold. `Fields.PlotShareOf` takes the same water from
     any container.
+  - **Light and heavy armour:**
+    - Chest pieces carry Blunt, Slash and Stab Resistance.
+    - `RaidHarms.BlowsFor` and `Leading` name the raid's main kind of blow on the planner.
+    - Heavy armour holds its ground through `CombatTechniqueSettings.Footing`, from `PlayerCombat.ArmourLoad`: worn armour only, not
+      weapons. It raises the flinch and knockdown thresholds in `PlayerCombat.OnHurt`.
+    - `GearSlots.IsLightPiece` labels pieces in tooltips and steers archer companions (`CompanionKit.Score`).
+  - **More finer makes:** Grave Iron for the Iron Mail, and Nykk's Mane for the Hunter's Bow and the Fishing Rod (`FinerWoodTests` pairs)
+    (Docs/MetalsAndParts_2026-12-02.md).
 - **Stone** (2026-12-02, Docs/StoneEconomy_2026-12-02.md):
   - **Mortared stone** is `WallBracing`'s second kind: Granite Blocks once at the portal, and `MortaredWalls` (stone walls, gates,
     dry-stone) get `MortaredHealthShare` (`SettlementState.WallsMortared`, saved).

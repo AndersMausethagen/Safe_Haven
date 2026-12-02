@@ -184,7 +184,15 @@ public static class CompanionKit
     /// </summary>
     public static float Score(ResidentRecord record, ItemStack stack, bool weapon) =>
         stack.IsEmpty || stack.IsBroken || !Fits(record, stack.Item, weapon) ? -1f
-            : GearScore.Of(stack) + Mathf.Min(0.8f, ArmourOf(stack.Item) * 0.005f) + stack.Durability * 0.1f;
+            : GearScore.Of(stack) + (!weapon && IsArcher(record) ? LightTiebreak(stack.Item) : Mathf.Min(0.8f, ArmourOf(stack.Item) * 0.005f))
+              + stack.Durability * 0.1f;
+
+    // An archer companion (a hunter) keeps to the bow and the edge of the fight: between pieces of a score, the light one, then the
+    // lighter. A fighter takes the one with more armour (Docs/FabricLeatherEconomy_2026-12-02.md).
+    private static bool IsArcher(ResidentRecord record) => record?.Resident?.RaidCompanion != null && record.Resident.RaidCompanion.IsRanged;
+
+    private static float LightTiebreak(ItemDefinition item) =>
+        (GearSlots.IsLightPiece(item, GearSlots.DefaultLightLoad) ? 0.5f : 0f) + Mathf.Clamp(0.3f - item.Weight * 0.05f, 0f, 0.3f);
 
     private static float ArmourOf(ItemDefinition item)
     {

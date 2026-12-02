@@ -18,7 +18,7 @@ MonoBehaviour:
   category: 0
   tier: 2
   rarity: 0
-  value: 44
+  value: 76
   gearScoreOverride: 0
   maxDurability: 0
   raidOnly: 0
@@ -49,6 +49,7 @@ MonoBehaviour:
   coating: 0
   cures: []
   gearRepair: 0
+  repairsEdgesOnly: 0
   placesInRaid: {fileID: 0}
   carryCapacityBonus: 0
   bagSlotBonus: 0
@@ -64,6 +65,15 @@ MonoBehaviour:
   - stat: 0
     op: 0
     value: 30
+  - stat: 56
+    op: 0
+    value: -0.1
+  - stat: 57
+    op: 0
+    value: 0.15
+  - stat: 58
+    op: 0
+    value: 0.05
   breaksInto: []
   teachesBuildings: []
   teachesRecipes: []

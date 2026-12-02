@@ -679,6 +679,19 @@ public sealed class ItemTooltipView : MonoBehaviour
             builder.Append($"\n<color={UIStyle.Current.MutedHex}>Weight {item.Weight:0.##}{(count > 1 ? $"  ({item.Weight * count:0.#} for the stack)" : "")}</color>");
         }
 
+        // Light or heavy: what the piece does to the dodge, and to holding ground (Docs/FabricLeatherEconomy_2026-12-02.md).
+        if (GearSlots.IsKitArmour(item))
+        {
+            PlayerMovement movement = Player.Current != null ? Player.Current.GetComponent<PlayerMovement>() : null;
+            float lightLoad = movement != null && movement.Settings != null ? movement.Settings.LightLoad : GearSlots.DefaultLightLoad;
+            bool light = GearSlots.IsLightPiece(item, lightLoad);
+            PlayerEquipment worn = Player.Current != null ? Player.Current.GetComponent<PlayerEquipment>() : null;
+            string now = worn != null ? $" (worn now {worn.EquipLoad:0.#} of {lightLoad:0.#})" : $" (a quickstep under {lightLoad:0.#} worn)";
+            builder.Append(light
+                ? $"\n<color={UIStyle.Current.AccentHex}>Light piece</color><color={UIStyle.Current.MutedHex}>: a kit of these quicksteps with a bow{now}</color>"
+                : $"\n<color={UIStyle.Current.AccentHex}>Heavy piece</color><color={UIStyle.Current.MutedHex}>: a kit of these rolls, and a heavy kit holds its ground against small blows{now}</color>");
+        }
+
         if (item.Value > 0 && held)
         {
             builder.Append($"\n<color={UIStyle.Current.AccentHex}>Value {item.Value}{(count > 1 ? $"  ({item.Value * count} for the stack)" : "")}</color>");

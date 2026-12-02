@@ -268,6 +268,13 @@ MonoBehaviour:
   - {fileID: 11400000, guid: ea1c2a18291f623488894a38ccf65916, type: 2}
   - {fileID: 11400000, guid: 30e976f4f42693d4f86a12b2d75d4bee, type: 2}
   - {fileID: 11400000, guid: 21b85ede07d307a4f9f7e23ff3712d93, type: 2}
+  - {fileID: 11400000, guid: e4086c6880dc8f04d933f4f3f861633c, type: 2}
+  - {fileID: 11400000, guid: c7eb5d0374435a54499cb10f69e7186e, type: 2}
+  - {fileID: 11400000, guid: 38b89e9838ca7454393c3e93f3751fe5, type: 2}
+  - {fileID: 11400000, guid: 58c43333ed1af4f47aea15162e7b614f, type: 2}
+  - {fileID: 11400000, guid: 3d4bddc3e395fff43be448e1e8254d21, type: 2}
+  - {fileID: 11400000, guid: de10a484515dcfa41a9c637da5d74afa, type: 2}
+  - {fileID: 11400000, guid: 8da408d9b38fed9498a25bca5ef965e7, type: 2}
   buildings:
   - {fileID: 11400000, guid: a10bf06ba7306584f8632f492a16fdac, type: 2}
   - {fileID: 11400000, guid: 25c95a1289ab72b4ea0bb96e2ec3f020, type: 2}

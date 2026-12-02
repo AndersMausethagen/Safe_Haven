@@ -41,6 +41,8 @@ MonoBehaviour:
   flinchGrace: 1
   knockdownShare: 0.35
   knockdownSeconds: 1
+  footingFlinchScale: 2.5
+  footingKnockdownScale: 1.3
   heavyHitShare: 0.2
   heavyHitInvulnerable: 0.3
   showComboHud: 0

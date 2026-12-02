@@ -67,6 +67,41 @@ public static class GearSlots
     /// <summary>How many gear slots there are, retired ones included.</summary>
     public const int Count = 19;
 
+    /// <summary>What a light kit leaves of the Light Load for the bow (at 0.4 of its weight) and the jewellery.</summary>
+    public const float BowAndJewelleryAllowance = 1.2f;
+
+    /// <summary>The Light Load (PlayerMovementSettings) where no player's settings are to hand: a companion's kit, a tooltip off-player.</summary>
+    public const float DefaultLightLoad = 6f;
+
+    /// <summary>
+    /// A worn armour piece is light when a whole kit of pieces like it still quicksteps with a bow (Docs/FabricLeatherEconomy_2026-12-02.md):
+    /// its weight within its slot's share of the Light Load less <see cref="BowAndJewelleryAllowance"/>. The shares (head 0.18, body 0.5,
+    /// hands 0.1, waist 0.11, feet 0.2) come to a little over one, so a kit of pieces each just light rounds to a quickstep. False for
+    /// anything not worn armour. Pure.
+    /// </summary>
+    public static bool IsLightPiece(ItemDefinition item, float lightLoad)
+    {
+        if (item == null)
+        {
+            return false;
+        }
+
+        float share = item.ArmorSlot switch
+        {
+            ArmorSlot.Head => 0.18f,
+            ArmorSlot.Chest => 0.5f,
+            ArmorSlot.Hands => 0.1f,
+            ArmorSlot.Waist => 0.11f,
+            ArmorSlot.Feet => 0.2f,
+            _ => 0f,
+        };
+        return share > 0f && item.Weight <= share * Mathf.Max(0f, lightLoad - BowAndJewelleryAllowance) + 0.001f;
+    }
+
+    /// <summary>True for the armour slots a light or heavy kit is made of (not jewellery).</summary>
+    public static bool IsKitArmour(ItemDefinition item) => item != null && (item.ArmorSlot == ArmorSlot.Head || item.ArmorSlot == ArmorSlot.Chest
+        || item.ArmorSlot == ArmorSlot.Hands || item.ArmorSlot == ArmorSlot.Waist || item.ArmorSlot == ArmorSlot.Feet);
+
     /// <summary>Slots that no longer take anything.</summary>
     public static bool IsRetired(GearSlot slot) =>
         slot == GearSlot.Shoulders || slot == GearSlot.Back || slot == GearSlot.Wrists || slot == GearSlot.Legs || slot == GearSlot.Finger2;

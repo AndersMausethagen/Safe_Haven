@@ -74,6 +74,16 @@ public readonly struct FightCard
             _ => $"Roll <color={muted}>quickstep under {settings.LightLoad:0.#} worn weight (now {load:0.#})</color>",
         };
 
+        // What the weight buys back: heavy armour holds its ground (CombatTechniqueSettings › footing).
+        CombatTechniqueSettings technique = CombatTechniqueSettings.Current;
+        float footing = settings != null && equipment != null
+            ? CombatTechniqueSettings.Footing(PlayerCombat.ArmourLoad(equipment), settings.LightLoad - GearSlots.BowAndJewelleryAllowance, settings.HeavyLoad) : 0f;
+        if (technique != null && footing > 0.01f)
+        {
+            dodgeText += $"\nHolds ground <color={muted}>staggered by blows of {technique.FlinchShareAt(footing) * 100f:0}% of health or more " +
+                         $"(light kit: {technique.FlinchShare * 100f:0}%)</color>";
+        }
+
         return new FightCard(damage, blows, staminaText, dodgeText);
     }
 

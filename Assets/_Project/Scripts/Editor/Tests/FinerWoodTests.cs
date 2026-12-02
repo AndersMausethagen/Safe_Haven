@@ -28,8 +28,13 @@ public sealed class FinerWoodTests
         ContentDatabase content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
         // The finer materials and what each stands in for: a finer wood for a plank, Thick Hide for Cured Leather
         // (Docs/FabricLeatherEconomy_2026-12-02.md).
-        var woods = new HashSet<ItemDefinition> { Item("hardwood"), Item("greatwood"), Item("thick_hide") };
-        var planks = new HashSet<ItemDefinition> { Item("rough_plank"), Item("planks"), Item("hardwood_planks"), Item("curedleather") };
+        // Grave Iron for an Iron Ingot and Nykk's Mane for Nettle Cord (the metals and parts pass, same day).
+        var woods = new HashSet<ItemDefinition> { Item("hardwood"), Item("greatwood"), Item("thick_hide"), Item("graveiron"), Item("nykks_mane") };
+        var planks = new HashSet<ItemDefinition> { Item("rough_plank"), Item("planks"), Item("hardwood_planks"), Item("curedleather"), Item("iron_ingot"), Item("plant_rope") };
+        var pairs = new Dictionary<ItemDefinition, ItemDefinition>
+        {
+            { Item("curedleather"), Item("thick_hide") }, { Item("iron_ingot"), Item("graveiron") }, { Item("plant_rope"), Item("nykks_mane") },
+        };
         int finer = 0;
         // The stored value, not FineChance (which is 0 for anything but gear): a chance set on a recipe that makes no gear does nothing.
         foreach (RecipeDefinition recipe in recipes.Where(r => new SerializedObject(r).FindProperty("fineChance").floatValue > 0f))
@@ -51,9 +56,9 @@ public sealed class FinerWoodTests
                 Assert.AreEqual(expected, now.Amount, $"{recipe.name}: one finer wood for each plank, a Thick Hide for two Cured Leather");
                 if (was.Item != now.Item)
                 {
-                    bool hide = was.Item == Item("curedleather");
-                    Assert.IsTrue(planks.Contains(was.Item) && woods.Contains(now.Item) && hide == (now.Item == Item("thick_hide")),
-                        $"{recipe.name}: only a plank becomes a finer wood, and only Cured Leather becomes Thick Hide");
+                    bool paired = pairs.TryGetValue(was.Item, out ItemDefinition finerOf);
+                    Assert.IsTrue(planks.Contains(was.Item) && woods.Contains(now.Item) && (paired ? now.Item == finerOf : !pairs.ContainsValue(now.Item)),
+                        $"{recipe.name}: a plank becomes a finer wood, Cured Leather Thick Hide, an Iron Ingot Grave Iron, Nettle Cord Nykk's Mane");
                     swapped++;
                 }
             }

@@ -353,6 +353,39 @@ public sealed partial class RaidPreparationWindow
             });
         }
 
+        // The kind of blow most of the creatures deal, when one leads: what a piece's Blunt, Slash or Stab Resistance answers, so the
+        // run decides between mail and leather (Docs/FabricLeatherEconomy_2026-12-02.md). Mixed blows say so once instead.
+        List<RaidHarms.Blow> blows = RaidHarms.BlowsFor(raid, tier);
+        StrikeKind leading = RaidHarms.Leading(blows);
+        if (leading != StrikeKind.None)
+        {
+            RaidHarms.Blow blow = blows[0];
+            string name = $"{RaidHarms.NameOf(leading)} blows";
+            string icon = leading == StrikeKind.Blunt ? "Hammer" : leading == StrikeKind.Slash ? "Sword" : "Crit";
+            leading.TryResistanceStat(out StatType resist);
+            dangerFaces.Add(new CardFace
+            {
+                Name = name, Icon = icon, IconTint = style.Text, Rim = style.Muted,
+                TipTitle = name, TipColour = style.Text,
+                TipBody = $"Most blows here are {RaidHarms.NameOf(leading).ToLowerInvariant()}: {string.Join(", ", blow.From)}.\nAnswered by {StatNames.Of(resist)}: each armour piece says how much it has.",
+            });
+        }
+        else if (blows.Count > 1)
+        {
+            var kinds = new List<string>();
+            foreach (RaidHarms.Blow blow in blows)
+            {
+                kinds.Add($"{RaidHarms.NameOf(blow.Kind).ToLowerInvariant()} ({string.Join(", ", blow.From)})");
+            }
+
+            dangerFaces.Add(new CardFace
+            {
+                Name = "Mixed blows", Icon = "Sword", IconTint = style.Text, Rim = style.Muted,
+                TipTitle = "Mixed blows", TipColour = style.Text,
+                TipBody = $"Blows of every kind: {string.Join("; ", kinds)}.\nNo one armour answers them all: wear what suits how you fight.",
+            });
+        }
+
         if (RaidHarms.IsCold(PlayerWarmth.ColdNow()))
         {
             Color frost = HarmColour(DamageType.Frost, style);

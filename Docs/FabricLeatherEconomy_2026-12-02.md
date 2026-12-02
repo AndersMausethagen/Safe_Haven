@@ -143,3 +143,31 @@ Nettle Fiber, Rough Hide, Cured Leather and Huldra Silk are in good shape: they 
 5. **The Ready page** says "Light kit, blade in hand" when you go to tier II or higher in light armour with a melee weapon. It is
    informational, not a "go anyway?" (`RaidReadiness.LightKitWithBlade`).
 6. **The Hunter's Lodge** and its upgrades now name the leather sets they make.
+
+## Armour, round two (2026-12-02: "do 1,2,3,5 and 7,8 10")
+
+1. **How each chest takes a blow** (Blunt/Slash/Stab Resistance):
+
+   | Chest | Crushing | Cutting | Piercing |
+   |---|---|---|---|
+   | Bronze and Iron mail | -10% | +15% | +5% |
+   | Moonsilver | -5% | +10% | 0 |
+   | Trollstone | +15% | +5% | -5% |
+   | Leather from tier II | +10% | 0 | -10% |
+
+   Woven Hide is left alone, since tier I has nothing to choose instead.
+
+   The raid planner shows the kind of blow most of the raid's creatures deal as a danger card ("Blunt blows", in the resistance's own
+   word), or one "Mixed blows" card when no kind leads (`RaidHarms.BlowsFor`, `Leading`).
+2. **Metal holds its ground.**
+   - Footing rises from 0 to 1 with the weight of the worn armour alone, not weapons or shields
+     (`CombatTechniqueSettings.Footing`, `PlayerCombat.ArmourLoad`).
+   - It starts at a light kit's armour (light load 6 less 1.2 for the bow and jewellery) and is full at the heavy load (13.5).
+   - Full Iron Mail has full footing, Bronze about 0.6, Trollstone 0.7, Moonsilver 0.16, and leather none.
+   - At full footing a blow must be 2.5× the usual share of health to stagger, and 1.3× to floor.
+   - The Fight card says so ("Holds ground").
+   - Metal gauntlets make blocking cheaper: Bronze 6%, Iron 8%, Moonsilver 10%, Trollstone 12%.
+3. **"Light piece" / "Heavy piece"** in every armour tooltip, with the worn weight now against the quickstep limit
+   (`GearSlots.IsLightPiece`).
+5. **Archer companions** take the light chest between pieces of a score, and fighters the armoured one (`CompanionKit.Score`).
+7, 8, 10. **Metals, traders and creature parts:** see Docs/MetalsAndParts_2026-12-02.md.

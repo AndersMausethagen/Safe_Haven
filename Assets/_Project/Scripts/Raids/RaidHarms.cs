@@ -91,6 +91,81 @@ public static class RaidHarms
         return harms;
     }
 
+    /// <summary>One kind of blow (crushing, cutting, piercing) and the creatures that deal it.</summary>
+    public readonly struct Blow
+    {
+        public readonly StrikeKind Kind;
+        public readonly IReadOnlyList<string> From;
+
+        public Blow(StrikeKind kind, IReadOnlyList<string> from)
+        {
+            Kind = kind;
+            From = from;
+        }
+    }
+
+    /// <summary>
+    /// The kinds of blow the creatures of <paramref name="raid"/> deal at <paramref name="tier"/>, the most widely dealt first
+    /// (Docs/FabricLeatherEconomy_2026-12-02.md: mail turns cuts, leather softens crushing blows, so the run decides the armour).
+    /// </summary>
+    public static List<Blow> BlowsFor(RaidDefinition raid, int tier)
+    {
+        var from = new Dictionary<StrikeKind, List<string>>();
+        if (raid != null && raid.KnownEnemies != null)
+        {
+            foreach (MonsterDefinition monster in raid.KnownEnemies)
+            {
+                if (monster == null || !raid.CanMeet(monster, tier))
+                {
+                    continue;
+                }
+
+                foreach (MonsterAttack attack in monster.Attacks)
+                {
+                    StrikeKind kind = attack != null && attack.attack != null && attack.fromTier <= tier ? attack.attack.Strike : StrikeKind.None;
+                    if (kind == StrikeKind.None)
+                    {
+                        continue;
+                    }
+
+                    if (!from.TryGetValue(kind, out List<string> names))
+                    {
+                        from[kind] = names = new List<string>();
+                    }
+
+                    if (!names.Contains(monster.DisplayName))
+                    {
+                        names.Add(monster.DisplayName);
+                    }
+                }
+            }
+        }
+
+        var blows = new List<Blow>();
+        foreach (KeyValuePair<StrikeKind, List<string>> pair in from)
+        {
+            blows.Add(new Blow(pair.Key, pair.Value));
+        }
+
+        blows.Sort((a, b) => b.From.Count != a.From.Count ? b.From.Count.CompareTo(a.From.Count) : a.Kind.CompareTo(b.Kind));
+        return blows;
+    }
+
+    /// <summary>A kind of blow as the player reads it, in the words of its resistance: "Blunt", "Slash", "Stab".</summary>
+    public static string NameOf(StrikeKind kind) => kind switch
+    {
+        StrikeKind.Blunt => "Blunt",
+        StrikeKind.Slash => "Slash",
+        StrikeKind.Stab => "Stab",
+        _ => "",
+    };
+
+    /// <summary>The kind of blow most of a raid's creatures deal, when one leads (dealt by more of them than the next kind); None when
+    /// the blows are mixed or there are none. Pure over its input.</summary>
+    public static StrikeKind Leading(IReadOnlyList<Blow> blows) =>
+        blows == null || blows.Count == 0 ? StrikeKind.None
+        : blows.Count == 1 || blows[0].From.Count > blows[1].From.Count ? blows[0].Kind : StrikeKind.None;
+
     /// <summary>Whether the season is cold enough out of doors that the chill (PlayerWarmth) is worth packing for.</summary>
     public static bool IsCold(float coldNow) => coldNow >= NotableCold;
 

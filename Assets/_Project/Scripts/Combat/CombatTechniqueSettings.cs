@@ -86,6 +86,12 @@ public sealed class CombatTechniqueSettings : GameSettings<CombatTechniqueSettin
              "untouchable while down so the blow isn't followed by a free combo. 1: never.")]
     [SerializeField, Range(0.05f, 1f)] private float knockdownShare = 0.35f;
     [SerializeField, Min(0f)] private float knockdownSeconds = 1f;
+    [Tooltip("Heavy armour holds its ground (Docs/FabricLeatherEconomy_2026-12-02.md): at full footing (worn armour weighing the Heavy " +
+             "Load, PlayerMovementSettings) a blow must be this many times Flinch Share to flinch the player. Footing rises from 0 at a " +
+             "light kit's armour (Light Load less the bow and jewellery). Weapons and shields don't count. 1: armour makes no difference.")]
+    [SerializeField, Range(1f, 4f)] private float footingFlinchScale = 2.5f;
+    [Tooltip("And this many times Knockdown Share to floor them, at full footing.")]
+    [SerializeField, Range(1f, 2f)] private float footingKnockdownScale = 1.3f;
     [Tooltip("A hit worth at least this share of the player's max health also gives a moment of invulnerability...")]
     [SerializeField, Range(0.05f, 1f)] private float heavyHitShare = 0.2f;
     [Tooltip("...this many seconds: one chance to answer before the next blow lands.")]
@@ -435,6 +441,19 @@ public sealed class CombatTechniqueSettings : GameSettings<CombatTechniqueSettin
     public float CancelLockout => cancelLockout;
     public float FlinchShare => flinchShare;
     public float KnockdownShare => knockdownShare;
+    public float FootingFlinchScale => footingFlinchScale;
+    public float FootingKnockdownScale => footingKnockdownScale;
+
+    /// <summary>How firmly worn weight <paramref name="load"/> plants the player, 0 (at or under <paramref name="lightLoad"/>, a
+    /// quickstep) to 1 (at <paramref name="heavyLoad"/>). Pure.</summary>
+    public static float Footing(float load, float lightLoad, float heavyLoad) =>
+        heavyLoad > lightLoad ? Mathf.Clamp01((load - lightLoad) / (heavyLoad - lightLoad)) : 0f;
+
+    /// <summary>The share of max health a blow must be to flinch a player with <paramref name="footing"/> (0-1).</summary>
+    public float FlinchShareAt(float footing) => flinchShare * Mathf.Lerp(1f, footingFlinchScale, Mathf.Clamp01(footing));
+
+    /// <summary>The share of max health a blow must be to floor a player with <paramref name="footing"/> (0-1); 1 or more never.</summary>
+    public float KnockdownShareAt(float footing) => knockdownShare >= 1f ? knockdownShare : knockdownShare * Mathf.Lerp(1f, footingKnockdownScale, Mathf.Clamp01(footing));
     public float KnockdownSeconds => knockdownSeconds;
     public float FlinchSeconds => flinchSeconds;
     public float FlinchGrace => flinchGrace;

@@ -59,7 +59,8 @@ public sealed partial class PlayerCombat
         }
 
         // Inside the grace after a flinch the hit still hurts, but doesn't stagger again.
-        if (result.Damage < health.MaxHealth * Rules.FlinchShare || IsPushingThrough || Time.time < flinchGraceUntil)
+        // Heavy armour holds its ground: the heavier the kit past a quickstep's, the bigger a blow must be to stagger (Footing).
+        if (result.Damage < health.MaxHealth * Rules.FlinchShareAt(Footing) || IsPushingThrough || Time.time < flinchGraceUntil)
         {
             return;
         }
@@ -101,7 +102,44 @@ public sealed partial class PlayerCombat
         Flinched?.Invoke(seconds, lostSwing);
     }
 
-    private bool Floors(DamageResult result) => Rules.KnockdownShare < 1f && result.Damage >= health.MaxHealth * Rules.KnockdownShare;
+    private bool Floors(DamageResult result) => Rules.KnockdownShare < 1f && result.Damage >= health.MaxHealth * Rules.KnockdownShareAt(Footing);
+
+    /// <summary>How firmly the worn armour plants the player, 0 (a light kit) to 1 (a heavy one): CombatTechniqueSettings.Footing.</summary>
+    public float Footing
+    {
+        get
+        {
+            if (footingEquipment == null)
+            {
+                footingEquipment = GetComponent<PlayerEquipment>();
+            }
+
+            PlayerMovementSettings settings = movement != null ? movement.Settings : null;
+            return footingEquipment == null || settings == null ? 0f
+                : CombatTechniqueSettings.Footing(ArmourLoad(footingEquipment), settings.LightLoad - GearSlots.BowAndJewelleryAllowance, settings.HeavyLoad);
+        }
+    }
+
+    private PlayerEquipment footingEquipment;
+
+    /// <summary>The weight of the worn armour alone (head, body, hands, waist, feet): what plants the player, not a heavy shield or
+    /// a greatsword carried with a light kit (review 2026-12-02).</summary>
+    public static float ArmourLoad(PlayerEquipment equipment)
+    {
+        float load = 0f;
+        foreach (GearSlot slot in KitSlots)
+        {
+            ItemStack stack = equipment.Gear.Get(slot);
+            if (!stack.IsEmpty)
+            {
+                load += stack.Item.Weight;
+            }
+        }
+
+        return load;
+    }
+
+    private static readonly GearSlot[] KitSlots = { GearSlot.Head, GearSlot.Chest, GearSlot.Hands, GearSlot.Waist, GearSlot.Feet };
 
     /// <summary>Raised when a huge blow floors the player, with how long they are down.</summary>
     public event System.Action<float> KnockedDown;

@@ -120,6 +120,109 @@ public sealed class LeatherSetsTests
         Assert.IsFalse(RaidReadiness.LightKitWithBlade(1f, 6f, bowInHand: false, armourPieces: 1, tier: 3), "hardly any armour is another matter");
     }
 
+    [TestCase("CopperScale", StatType.SlashResistance, StatType.BluntResistance)]
+    [TestCase("IronMail", StatType.SlashResistance, StatType.BluntResistance)]
+    [TestCase("Trollstone", StatType.BluntResistance, StatType.StabResistance)]
+    [TestCase("Stalker", StatType.BluntResistance, StatType.StabResistance)]
+    [TestCase("Veilwalker", StatType.BluntResistance, StatType.StabResistance)]
+    public void EachSet_TakesSomeBlowsBetter_AndSomeWorse(string set, StatType strong, StatType weak)
+    {
+        List<ItemDefinition> pieces = Worn.Select(slot => All<ItemDefinition>().Single(i => i.name.StartsWith(set) && i.ArmorSlot == slot)).ToList();
+        Assert.Greater(Total(pieces, strong), 0f, $"{set}: {strong}");
+        Assert.Less(Total(pieces, weak), 0f, $"{set}: {weak} is its weakness");
+    }
+
+    [Test]
+    public void HeavyArmour_HoldsItsGround_AndLightDoesNot()
+    {
+        var rules = Resources.Load<CombatTechniqueSettings>("CombatTechniqueSettings");
+        Assert.IsNotNull(rules);
+        Assert.AreEqual(0f, CombatTechniqueSettings.Footing(4.6f, 6f, 13.5f), "a leather kit: no footing");
+        Assert.AreEqual(1f, CombatTechniqueSettings.Footing(17f, 6f, 13.5f), "iron mail: full footing");
+        Assert.AreEqual(rules.FlinchShare, rules.FlinchShareAt(0f), 1e-5f, "light kits flinch as before");
+        Assert.Greater(rules.FlinchShareAt(1f), rules.FlinchShare * 1.5f, "a heavy kit shrugs off the small blows");
+        Assert.Greater(rules.KnockdownShareAt(1f), rules.KnockdownShare, "and takes more to floor");
+        foreach (string hands in new[] { "CopperScaleGauntlets", "IronMailGauntlets", "MoonsilverGloves", "TrollstoneGauntlets" })
+        {
+            Assert.Less(Total(new[] { All<ItemDefinition>().Single(i => i.name == hands) }, StatType.BlockStaminaCost), 0f, $"{hands}: cheaper blocking");
+        }
+    }
+
+    [Test]
+    public void LightAndHeavyPieces_AreTold_ByWhatAKitOfThemDoesToTheDodge()
+    {
+        foreach (string set in new[] { "CuredLeather", "Stalker", "Silkshadow", "Veilwalker" })
+        {
+            foreach (ItemDefinition piece in Set(set))
+            {
+                Assert.IsTrue(GearSlots.IsLightPiece(piece, GearSlots.DefaultLightLoad), $"{piece.name} is a light piece");
+            }
+        }
+
+        foreach (string heavy in new[] { "IronMailHauberk", "IronMailHelm", "CopperScaleHauberk", "TrollstoneHauberk" })
+        {
+            Assert.IsFalse(GearSlots.IsLightPiece(All<ItemDefinition>().Single(i => i.name == heavy), GearSlots.DefaultLightLoad), $"{heavy} is heavy");
+        }
+
+        Assert.IsFalse(GearSlots.IsKitArmour(Item("whetstone")));
+    }
+
+    [Test]
+    public void ArcherCompanions_TakeTheLightChest_FightersTheMetalOne()
+    {
+        ItemDefinition leather = All<ItemDefinition>().Single(i => i.name == "StalkerJerkin");
+        ItemDefinition metal = All<ItemDefinition>().Single(i => i.name == "IronMailHauberk");
+        Assert.AreEqual(GearScore.Of(leather), GearScore.Of(metal), "a tie on score, so the tiebreak decides");
+
+        ResidentDefinition archer = All<ResidentDefinition>().FirstOrDefault(r => r.RaidCompanion != null && r.RaidCompanion.IsRanged);
+        ResidentDefinition fighter = All<ResidentDefinition>().FirstOrDefault(r => r.RaidCompanion != null && !r.RaidCompanion.IsRanged);
+        Assert.IsNotNull(archer, "an archer companion to test with");
+        Assert.IsNotNull(fighter, "a fighting companion to test with");
+        var a = new ResidentRecord(archer); var f = new ResidentRecord(fighter);
+        Assert.Greater(CompanionKit.Score(a, new ItemStack(leather, 1), false), CompanionKit.Score(a, new ItemStack(metal, 1), false), "the archer goes light");
+        Assert.Greater(CompanionKit.Score(f, new ItemStack(metal, 1), false), CompanionKit.Score(f, new ItemStack(leather, 1), false), "the fighter goes metal");
+    }
+
+    [Test]
+    public void IngotsAreWorthTheirMakings_AndTheTradersBuyWhatPiledUp()
+    {
+        foreach (RecipeDefinition smelt in All<RecipeDefinition>().Where(r => r.Output != null && r.Output.name.EndsWith("Ingot") && r.FineChance <= 0f))
+        {
+            int makings = smelt.ItemCost.Sum(c => c.Item.Value * c.Amount);
+            Assert.GreaterOrEqual(smelt.Output.Value * smelt.OutputAmount, makings, $"{smelt.name}: the bar is worth its ore and charcoal");
+        }
+
+        var tinker = AssetDatabase.LoadAssetAtPath<TraderDefinition>("Assets/_Project/Data/Trade/Tinker.asset");
+        var folk = AssetDatabase.LoadAssetAtPath<TraderDefinition>("Assets/_Project/Data/Trade/HiddenFolk.asset");
+        bool Buys(TraderDefinition trader, string id) => TradeRules.Buys(trader, new ItemStack(Item(id), 1), TradeSettings.Current, out _);
+        Assert.IsTrue(Buys(tinker, "tin_ingot") && Buys(tinker, "tin_ore"), "the Tinker buys tin, as she does copper and iron");
+        Assert.IsTrue(Buys(folk, "silkweed") && Buys(folk, "greatwood") && Buys(folk, "bog_troll_hide"), "the Hidden Folk buy the old and deep things");
+    }
+
+    [Test]
+    public void EachFinerMaterial_IsWorthMoreThanWhatItStandsFor()
+    {
+        // A finer make that cost less than the plain one would replace it (Grave Iron at 12 against a 15 Iron Ingot, review 2026-12-02).
+        foreach (var (plain, finer) in new[] { ("rough_plank", "hardwood"), ("hardwood_planks", "greatwood"), ("iron_ingot", "graveiron"), ("plant_rope", "nykks_mane") })
+        {
+            Assert.Greater(Item(finer).Value, Item(plain).Value, $"{finer} over {plain}");
+        }
+
+        // Thick Hide stands in for two Cured Leather.
+        Assert.Greater(Item("thick_hide").Value, Item("curedleather").Value);
+    }
+
+    [Test]
+    public void ThePlanner_NamesTheLeadingBlow_OrSaysTheyAreMixed()
+    {
+        var two = new List<string> { "Troll", "Bog Troll" };
+        var one = new List<string> { "Wolf" };
+        Assert.AreEqual(StrikeKind.Blunt, RaidHarms.Leading(new[] { new RaidHarms.Blow(StrikeKind.Blunt, two), new RaidHarms.Blow(StrikeKind.Stab, one) }));
+        Assert.AreEqual(StrikeKind.None, RaidHarms.Leading(new[] { new RaidHarms.Blow(StrikeKind.Blunt, one), new RaidHarms.Blow(StrikeKind.Slash, one) }), "a tie is mixed");
+        Assert.AreEqual(StrikeKind.Stab, RaidHarms.Leading(new[] { new RaidHarms.Blow(StrikeKind.Stab, one) }));
+        Assert.AreEqual("Blunt", RaidHarms.NameOf(StrikeKind.Blunt), "the resistance's own word");
+    }
+
     [Test]
     public void SpinningAndCuring_AddWorth()
     {

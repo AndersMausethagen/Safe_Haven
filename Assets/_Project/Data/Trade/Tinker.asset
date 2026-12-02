@@ -37,6 +37,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: ae2b31c30cd17f44297a7cf3ef8c35df, type: 2}
   - {fileID: 11400000, guid: 8e4b25b050fb23840a86f61b5a5b074c, type: 2}
   - {fileID: 11400000, guid: 96459a8d9566ae74cb04ee74d08a597b, type: 2}
+  - {fileID: 11400000, guid: 81d36920ad8dc9f41a715a2ee729bf28, type: 2}
+  - {fileID: 11400000, guid: 51adf9f7cd7fde54db19d09bb7fff4f5, type: 2}
   refuses: []
   refusesWord: 
   refusalLine: She has no use for food or finery.
