@@ -290,6 +290,24 @@ MonoBehaviour:
     when: 0
     costItem: {fileID: 0}
     costAmount: 1
+  - placeId: haven.old_quarry.0
+    name: A granite seam
+    verb: Split
+    item: {fileID: 11400000, guid: 4c7e3b0b4de138843be249872ebf3393, type: 2}
+    amount: 3
+    taken: The wedges open the speckled seam the old masons found. It gives a little more each time the quarry is worked.
+    offset: {x: -12.5, y: 2.5}
+    marker: {fileID: 231233657689741705, guid: 58a01be98be75814faad36567695cb27, type: 3}
+    markerScale: 1
+    markerTurn: 0
+    questTarget: {fileID: 0}
+    gate: 2
+    quest: {fileID: 11400000, guid: e4198f41e072322478873d87c9852ccc, type: 2}
+    everyDays: 4
+    keepsSpans: 3
+    when: 0
+    costItem: {fileID: 0}
+    costAmount: 1
   - placeId: haven.burnt_farmstead.0
     name: The cracked hearthstone
     verb: Lift

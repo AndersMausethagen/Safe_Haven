@@ -447,6 +447,7 @@ public static class SaveMapper
 
         into.ringHeld = settlement.RingHeld;
         into.wallsBraced = settlement.WallsBraced;
+        into.wallsMortared = settlement.WallsMortared;
         if (settlement.Foray != null)
         {
             ForayRecord foray = settlement.Foray;
@@ -733,6 +734,7 @@ public static class SaveMapper
 
         settlement.RestoreRing(saved.ringHeld);
         settlement.RestoreWallsBraced(saved.wallsBraced);
+        settlement.RestoreWallsMortared(saved.wallsMortared);
         // After the residents (above): who is on it is marked away.
         if (saved.foray != null && !string.IsNullOrEmpty(saved.foray.destination) && saved.foray.members != null && saved.foray.members.Count > 0)
         {

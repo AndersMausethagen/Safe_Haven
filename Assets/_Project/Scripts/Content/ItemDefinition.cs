@@ -126,6 +126,9 @@ public sealed class ItemDefinition : ScriptableObject, IStackDefinition
     [SerializeField] private List<StatusEffectDefinition> cures = new List<StatusEffectDefinition>();
     [Tooltip("A repair kit: share of full durability every worn piece gets back. 0.3 means 30%.")]
     [SerializeField, Range(0f, 1f)] private float gearRepair;
+    [Tooltip("A whetstone (Docs/StoneEconomy_2026-12-02.md): Gear Repair mends only edges, the weapon in hand and the axe, pickaxe and " +
+             "sickle on the belt, not armour.")]
+    [SerializeField] private bool repairsEdgesOnly;
     [Tooltip("A field kit: what it sets down where the player stands, in a raid only (a camp, a way out).")]
     [SerializeField] private GameObject placesInRaid;
 
@@ -303,6 +306,25 @@ public sealed class ItemDefinition : ScriptableObject, IStackDefinition
     /// <summary>True for consumables: something restores health, hunger or thirst, gives a boon or cures when used.</summary>
     public bool IsConsumable => healAmount > 0f || healAtOnce > 0f || hungerRestore > 0f || thirstRestore > 0f || waterCapacity > 0f || HasBoon || cures.Count > 0 || gearRepair > 0f || placesInRaid != null;
     public float GearRepair => gearRepair;
+    public bool RepairsEdgesOnly => repairsEdgesOnly;
+
+    /// <summary>Whether this repair item mends <paramref name="piece"/> worn in gear slot <paramref name="slot"/>: a whetstone only edges,
+    /// the belt tools and a weapon in either hand that has one (not a shield, bow or rod).</summary>
+    public bool Mends(GearSlot slot, ItemDefinition piece)
+    {
+        if (gearRepair <= 0f)
+        {
+            return false;
+        }
+
+        if (!repairsEdgesOnly || slot == GearSlot.AxeTool || slot == GearSlot.PickaxeTool || slot == GearSlot.SickleTool)
+        {
+            return true;
+        }
+
+        return (slot == GearSlot.MainHand || slot == GearSlot.OffHand) && piece != null && piece.IsWeapon
+               && !piece.Weapon.IsShield && !piece.Weapon.IsBow && !piece.Weapon.IsFishingRod;
+    }
     public GameObject PlacesInRaid => placesInRaid;
     /// <summary>True when right-clicking does something: eat, drink, heal, equip or read.</summary>
     public bool IsUsable => IsConsumable || IsEquippable || IsBlueprint || experience > 0 || transport != null || IsSapling || lasso || IsArtRune || inscription || teachesSkill != null;

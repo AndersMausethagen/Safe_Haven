@@ -246,6 +246,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 1d0bca01c566d5b4e875e6b28b3afea9, type: 2}
   - {fileID: 11400000, guid: 960f052407598eb44a796a56ddbb843a, type: 2}
   - {fileID: 11400000, guid: ab56b120a3706574abbc49624816e91d, type: 2}
+  - {fileID: 11400000, guid: bdfcbb059199ceb44a0110deb6ab98a4, type: 2}
   buildings:
   - {fileID: 11400000, guid: a10bf06ba7306584f8632f492a16fdac, type: 2}
   - {fileID: 11400000, guid: 25c95a1289ab72b4ea0bb96e2ec3f020, type: 2}

@@ -58,6 +58,18 @@ public sealed class WardBreachSettings : GameSettings<WardBreachSettings>
     public IReadOnlyList<ItemAmount> BracingCost => bracingCost;
     public float BracedHealthShare => bracedHealthShare;
 
+    [Header("Mortared stone (Docs/StoneEconomy_2026-12-02.md)")]
+    [Tooltip("The stone walls and gates mortar strengthens: bought once at the portal, as Hardwood bracing is for the wooden ones.")]
+    [SerializeField] private List<BuildingDefinition> mortaredWalls = new List<BuildingDefinition>();
+    [Tooltip("What mortaring the stone walls costs, once for the whole Haven.")]
+    [SerializeField] private List<ItemAmount> mortarCost = new List<ItemAmount>();
+    [Tooltip("How much more health a mortared piece has (0.5 = +50%), on top of its own upgrades and modules.")]
+    [SerializeField, Range(0f, 2f)] private float mortaredHealthShare = 0.5f;
+
+    public IReadOnlyList<BuildingDefinition> MortaredWalls => mortaredWalls;
+    public IReadOnlyList<ItemAmount> MortarCost => mortarCost;
+    public float MortaredHealthShare => mortaredHealthShare;
+
     [Header("Numbers and mood (the user, 2026-11-22: breaches felt underwhelming)")]
     [Tooltip("Each wave fields its roster times this (the roster comes round again to fill it).")]
     [SerializeField, Min(0.5f)] private float enemyCountScale = 1.6f;

@@ -39,6 +39,15 @@ MonoBehaviour:
   - item: {fileID: 11400000, guid: 183fddc5567e8b8479fcb1618e73496c, type: 2}
     amount: 40
   bracedHealthShare: 0.5
+  mortaredWalls:
+  - {fileID: 11400000, guid: d076d5d9f032fc14ea227d5d823100fc, type: 2}
+  - {fileID: 11400000, guid: f95077b113b9b6b4da74567fe88aa3ec, type: 2}
+  - {fileID: 11400000, guid: a9473f89b12bffa40b09fe525086a539, type: 2}
+  - {fileID: 11400000, guid: efbac1e6791cbb44b995b01f43d37856, type: 2}
+  mortarCost:
+  - item: {fileID: 11400000, guid: 3b6626518ea9eb040b7d45591fac015b, type: 2}
+    amount: 12
+  mortaredHealthShare: 0.5
   enemyCountScale: 1.6
   enemiesPerDefender: 0.12
   mostPerWave: 24

@@ -79,6 +79,8 @@ public interface IHavenView
     bool RingHeld { get; }
     /// <summary>True once the Haven's wooden walls are braced with Hardwood (WallBracing).</summary>
     bool WallsBraced { get; }
+    /// <summary>True once the Haven's stone walls are mortared with Granite (WallBracing).</summary>
+    bool WallsMortared { get; }
     ResidentRecord Find(ResidentDefinition resident);
     bool HasResident(ResidentDefinition resident);
     ResidentRecord WorkerAt(CraftingStationType station);

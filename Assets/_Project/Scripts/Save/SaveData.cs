@@ -188,6 +188,8 @@ public sealed class SettlementSaveData
     public bool ringHeld;
     /// <summary>The wooden walls are braced with Hardwood (SettlementState.WallsBraced). Missing in older saves: not yet.</summary>
     public bool wallsBraced;
+    /// <summary>The stone walls are mortared with Granite (SettlementState.WallsMortared). Missing in older saves: not yet.</summary>
+    public bool wallsMortared;
     /// <summary>The foray under way (Forays), or none (an empty destination, also in older saves).</summary>
     public ForaySaveData foray;
     public int purificationQueued;

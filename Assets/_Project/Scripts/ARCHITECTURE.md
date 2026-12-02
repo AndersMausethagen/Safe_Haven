@@ -3910,6 +3910,14 @@ From the user's list after their 72-minute run.
   - **Hardwood bracing** (`WallBracing`) is one Haven-wide purchase at the portal (`SettlementState.WallsBraced`, saved).
     `Construction.ApplyHealthShare` adds `WardBreachSettings.BracedHealthShare` for every piece of `BracedWalls`, standing or built
     later. `FinerWoodTests` covers both.
+- **Stone** (2026-12-02, Docs/StoneEconomy_2026-12-02.md):
+  - **Mortared stone** is `WallBracing`'s second kind: Granite Blocks once at the portal, and `MortaredWalls` (stone walls, gates,
+    dry-stone) get `MortaredHealthShare` (`SettlementState.WallsMortared`, saved).
+  - **The Whetstone** is a repair item with `ItemDefinition.RepairsEdgesOnly`. `ItemInventory.MendWorn` asks `item.Mends(GearSlot)`,
+    so only the main hand and the belt tools are mended.
+  - **Masons' Granite:** `RingWork.AddQuarryFind` adds `WorkerSettings.QuarryFind` to a broken rock, at home or away, once
+    `QuarryFindAfter` (Ravenwood Remembered) is done.
+  - `StoneEconomyTests` covers all three.
 - **Upgrade tab and window** (2026-11-21, the user's UX pass: "proper art work, not just boxes of text"): `StationUpgradeTab` draws a
   building's next tier (medal, lines with pictures, cost chips held/needed, the button) and its modules (slot cards, rows with each
   module's painting, Fit) from the kit; `StationWindow` shows it as its Upgrade tab, `BuildingUpgradeWindow` (UIWindowId 23) for any

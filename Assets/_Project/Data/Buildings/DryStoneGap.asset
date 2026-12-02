@@ -15,9 +15,10 @@ MonoBehaviour:
   id: dry_stone_gap
   displayName: Dry-stone Gap
   description: 'An opening in a dry-stone wall between two upright gate stones: the way into a yard, with nothing to open.'
+  whatItDoes: []
   icon: {fileID: 21300000, guid: 51e3330426ecc9047b665c9ab3c255ee, type: 3}
   faction: 0
-  combatStats: {fileID: 11400000, guid: 39f9817b68eb59f43ac012be7715f000, type: 2}
+  combatStats: {fileID: 11400000, guid: e88a8c216818a1d4bb48e91b5a1196fe, type: 2}
   prefab: {fileID: 5723684251509998500, guid: 766cfb1b44698e242b66d8ba121ab20c, type: 3}
   constructionCost: []
   constructionItems:
@@ -30,6 +31,7 @@ MonoBehaviour:
   - building: {fileID: 11400000, guid: cfa8f019a4062c84f8e9b8cd432080e0, type: 2}
     tier: 2
   requiredRank: 0
+  limitByRank: 
   modelScale: 1
   modelHeight: 1
   yardDepth: 0

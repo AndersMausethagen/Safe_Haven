@@ -1224,6 +1224,22 @@ public sealed class SettlementState : IHavenView
 
     public void RestoreWallsBraced(bool braced) => WallsBraced = braced;
 
+    /// <summary>True once the Haven's stone walls are mortared with Granite (WallBracing): every piece of them, now and later, has more
+    /// health. Bought once, kept.</summary>
+    public bool WallsMortared { get; private set; }
+
+    public void MortarWalls()
+    {
+        if (!WallsMortared)
+        {
+            Borrowed();
+            WallsMortared = true;
+            Changed?.Invoke();
+        }
+    }
+
+    public void RestoreWallsMortared(bool mortared) => WallsMortared = mortared;
+
     [NotSaved("the plans standing at home, noted again by BuildPlans every few seconds there")]
     private readonly List<BuildingDefinition> plans = new List<BuildingDefinition>();
 

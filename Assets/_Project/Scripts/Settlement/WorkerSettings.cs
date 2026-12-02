@@ -147,6 +147,19 @@ public sealed class WorkerSettings : GameSettings<WorkerSettings>
     public float AwayQuarryShare => awayQuarryShare;
     public ItemDefinition QuarryTool => quarryTool;
 
+    [Header("Granite from the quarry (Docs/StoneEconomy_2026-12-02.md)")]
+    [Tooltip("What a quarrier sometimes finds in a rock they break, at home or while the player is away, once Quarry Find After is done " +
+             "(Granite, once Ravenwood is remembered and the Old Quarry works again). Empty: nothing.")]
+    [SerializeField] private ItemDefinition quarryFind;
+    [Tooltip("The chance of one Quarry Find in each rock broken.")]
+    [SerializeField, Range(0f, 1f)] private float quarryFindChance = 0.1f;
+    [Tooltip("The quest that opens Quarry Find (Ravenwood Remembered). Empty: always open.")]
+    [SerializeField] private QuestDefinition quarryFindAfter;
+
+    public ItemDefinition QuarryFind => quarryFind;
+    public float QuarryFindChance => quarryFindChance;
+    public QuestDefinition QuarryFindAfter => quarryFindAfter;
+
     public System.Collections.Generic.IReadOnlyList<JobDefinition> Fellers => fellers;
     public float ChopSeconds => chopSeconds;
     public float FellWalkSeconds => fellWalkSeconds;

@@ -499,8 +499,33 @@ public static class RingWork
             rock.Definition.BurstYields.Roll(0, 1f, stone);
         }
 
+        AddQuarryFind(stone, WorkerSettings.Current, Random.value, QuarryFindOpen(WorkerSettings.Current));
         stone.RemoveAll(amount => amount.Item == null || amount.Amount <= 0);
         return stone;
+    }
+
+    /// <summary>A rock broken while the player is away: the average one (Away Rock Yield), and a Quarry Find when <paramref name="roll"/>
+    /// (0-1) falls under its chance and the quarry is open.</summary>
+    public static List<ItemAmount> AwayStone(WorkerSettings settings, float roll)
+    {
+        var stone = new List<ItemAmount>(settings.AwayRockYield);
+        AddQuarryFind(stone, settings, roll, QuarryFindOpen(settings));
+        return stone;
+    }
+
+    /// <summary>Whether quarriers find <see cref="WorkerSettings.QuarryFind"/> yet: once its quest is done (the Old Quarry remembered).</summary>
+    public static bool QuarryFindOpen(WorkerSettings settings) =>
+        settings != null && settings.QuarryFind != null
+        && (settings.QuarryFindAfter == null || GameSession.Quests.StatusOf(settings.QuarryFindAfter) == QuestStatus.Completed);
+
+    /// <summary>Adds one Quarry Find to <paramref name="into"/> when <paramref name="open"/> and <paramref name="roll"/> (0-1) falls under its
+    /// chance (Docs/StoneEconomy_2026-12-02.md: a slow Granite trickle at home). Pure over its inputs.</summary>
+    public static void AddQuarryFind(List<ItemAmount> into, WorkerSettings settings, float roll, bool open)
+    {
+        if (open && into != null && settings != null && settings.QuarryFind != null && roll < settings.QuarryFindChance)
+        {
+            into.Add(new ItemAmount(settings.QuarryFind, 1));
+        }
     }
 
     /// <summary>The next tree or rock in <paramref name="ring"/>, nearest its centre, that nobody else is at; false when none is left.</summary>
@@ -909,7 +934,7 @@ public static class RingWork
                         LevelingSettings.Current.TierExperience(1) * PeopleSettings.Current.RingPractice / awayWorkers.Count);
                 }
 
-                IEnumerable<ItemAmount> gives = kind == RingKind.Quarry ? settings.AwayRockYield : Logs(settings.AverageTreeHeight, settings, () => Random.value);
+                IEnumerable<ItemAmount> gives = kind == RingKind.Quarry ? AwayStone(settings, Random.value) : Logs(settings.AverageTreeHeight, settings, () => Random.value);
                 foreach (ItemAmount given in gives)
                 {
                     if (given.Item != null && given.Amount > 0)

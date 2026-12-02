@@ -42,6 +42,8 @@ public static class ContentAudit
         // What a party to a held land brings home from a raid (LandParties), and a rock a mason broke while the player was away
         // (RingWork's quarry rings).
         "TerritorySettings.parties[].yields[].item", "WorkerSettings.awayRockYield[].item",
+        // The Granite a mason now and then finds in a rock, once the Old Quarry is remembered (RingWork.AddQuarryFind).
+        "WorkerSettings.quarryFind",
         // What an outpost at a Secure land sends home each raid (Outposts).
         "TerritorySettings.regions[].outpost[].item",
         // What a foray may bring home (Forays): residents raiding on their own.
@@ -88,6 +90,8 @@ public static class ContentAudit
         "HavenPlaceVerbs.finds[].costItem",
         // Bracing the Haven's walls with Hardwood (WallBracing; Docs/WoodEconomy_2026-11-30.md).
         "WardBreachSettings.bracingCost[].item",
+        // Mortaring the Haven's stone walls with Granite (WallBracing; Docs/StoneEconomy_2026-12-02.md).
+        "WardBreachSettings.mortarCost[].item",
         // A tiding's answer paid from the chests (HavenTidings: porridge for the gardvord, barley for the folk beneath).
         "HavenTidingDefinition.choices[].cost[].item",
     };
@@ -146,7 +150,7 @@ public static class ContentAudit
         // Once it stands the Haven's people eat from the chests (ResidentMeals): needs it standing, teaches nothing.
         "HomeLifeSettings.mealsFrom",
         // The wall pieces Hardwood bracing strengthens (WallBracing): neither needs nor teaches them.
-        "WardBreachSettings.bracedWalls[]",
+        "WardBreachSettings.bracedWalls[]", "WardBreachSettings.mortaredWalls[]",
     };
 
     private static readonly string[] MonsterAsks = { "QuestDefinition.objectives", "JournalSettings.", "RaidDefinition.knownEnemies" };

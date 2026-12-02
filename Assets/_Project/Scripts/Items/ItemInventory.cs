@@ -616,22 +616,10 @@ public sealed class ItemInventory : MonoBehaviour
     private bool MendWorn(ItemContainer from, int slot, ItemDefinition item)
     {
         var equipment = GetComponent<PlayerEquipment>();
-        ItemContainer worn = equipment != null ? equipment.Gear.Slots : null;
-        int mended = 0;
-        for (int i = 0; worn != null && i < worn.SlotCount; i++)
-        {
-            ItemStack stack = worn.GetSlot(i);
-            if (stack.IsDamaged)
-            {
-                worn.SetDurability(i, stack.Durability + item.GearRepair);
-                mended++;
-                GameEvents.Raise(new GameEvent(GameEventKind.Repaired, stack.Item, 1, gameObject));
-            }
-        }
-
+        int mended = Mend(equipment != null ? equipment.Gear.Slots : null, item, gameObject);
         if (mended == 0)
         {
-            GameMessages.Post("Nothing you wear needs mending.", MessageKind.Warning);
+            GameMessages.Post(item.RepairsEdgesOnly ? "No blade or tool of yours needs the stone." : "Nothing you wear needs mending.", MessageKind.Warning);
             return false;
         }
 
@@ -639,6 +627,25 @@ public sealed class ItemInventory : MonoBehaviour
         GameMessages.Post($"{item.DisplayName}: {mended} piece{(mended == 1 ? "" : "s")} mended.", MessageKind.Gain);
         GameEvents.Raise(new GameEvent(GameEventKind.Consumed, item, 1, gameObject));
         return true;
+    }
+
+    /// <summary>Gives <paramref name="kit"/>'s Gear Repair back to each damaged piece in <paramref name="worn"/> (the gear slots, indexed
+    /// by GearSlot) that it mends (ItemDefinition.Mends: a whetstone only edges); returns how many it mended.</summary>
+    public static int Mend(ItemContainer worn, ItemDefinition kit, GameObject by)
+    {
+        int mended = 0;
+        for (int i = 0; worn != null && kit != null && i < worn.SlotCount; i++)
+        {
+            ItemStack stack = worn.GetSlot(i);
+            if (stack.IsDamaged && kit.Mends((GearSlot)i, stack.Item))
+            {
+                worn.SetDurability(i, stack.Durability + kit.GearRepair);
+                mended++;
+                GameEvents.Raise(new GameEvent(GameEventKind.Repaired, stack.Item, 1, by));
+            }
+        }
+
+        return mended;
     }
 
     // A field kit: set down where the player stands. Only out there, where it is worth carrying.

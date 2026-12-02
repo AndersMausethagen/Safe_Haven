@@ -19,7 +19,7 @@ MonoBehaviour:
   - Stands up to more than a wooden fence does
   icon: {fileID: 21300000, guid: 04ecab79183fde546b6c3690c53aa6f0, type: 3}
   faction: 0
-  combatStats: {fileID: 11400000, guid: 39f9817b68eb59f43ac012be7715f000, type: 2}
+  combatStats: {fileID: 11400000, guid: e88a8c216818a1d4bb48e91b5a1196fe, type: 2}
   prefab: {fileID: 5723684251509998500, guid: ae6dc48a0a2fe5642a7473591eaae0d6, type: 3}
   constructionCost: []
   constructionItems:
