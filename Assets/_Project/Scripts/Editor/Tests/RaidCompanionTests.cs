@@ -46,6 +46,30 @@ public sealed class RaidCompanionTests
     }
 
     [Test]
+    public void Eirik_FightsWhenFreed_AndKeepsWhatHeWasFoundWith()
+    {
+        // The user, 2026-12-02: freed, Eirik should be fully equipped with an iron sword and armour and help fight, not keep back.
+        var eirik = AssetDatabase.LoadAssetAtPath<ResidentDefinition>("Assets/_Project/Data/Prologue/Residents/Eirik.asset");
+        Assert.IsTrue(eirik.FightsWhenFreed);
+        Assert.IsFalse(eirik.RaidCompanion.IsRanged, "a soldier, in the thick of it");
+
+        var record = new ResidentRecord(eirik);
+        RescuableTraveler.GiveFoundKit(record);
+        Assert.AreEqual("Iron Sword", record.KitWeapon.Item.DisplayName);
+        Assert.IsTrue(record.KitBody.Item.IsArmor && record.KitBody.Item.ArmorSlot == ArmorSlot.Chest);
+        StringAssert.Contains("Iron", record.KitBody.Item.DisplayName);
+        Assert.AreEqual(1f, record.KitWeapon.Durability, 0.001f, "as good as new");
+
+        // A piece already given stays theirs; an empty hand is filled.
+        var greatsword = AssetDatabase.LoadAssetAtPath<ItemDefinition>("Assets/_Project/Data/Items/Weapons/IronGreatsword.asset");
+        record.KitWeapon = new ItemStack(greatsword, 1);
+        record.KitBody = ItemStack.Empty;
+        RescuableTraveler.GiveFoundKit(record);
+        Assert.AreEqual(greatsword, record.KitWeapon.Item);
+        Assert.IsFalse(record.KitBody.IsEmpty, "an empty hand is filled");
+    }
+
+    [Test]
     public void SomeoneLostIsGoneFromTheHavenAndCantBeRescued()
     {
         var settlement = new SettlementState();

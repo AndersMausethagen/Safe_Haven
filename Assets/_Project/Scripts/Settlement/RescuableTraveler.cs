@@ -39,7 +39,7 @@ public sealed class RescuableTraveler : MonoBehaviour, IInteractionName
     [SerializeField] private string speedParameter = "Speed";
 
     [Tooltip("The player's answer to the rescue line. Empty: the freed person speaks alone.")]
-    [SerializeField, TextArea] private string playerReply = "Stay close to me. We're getting out of here.";
+    [SerializeField, TextArea] private string playerReply = DefaultReply;
 
     private Interactable interactable;
     private NavMeshAgent agent;
@@ -72,9 +72,12 @@ public sealed class RescuableTraveler : MonoBehaviour, IInteractionName
     // Hidden until freed: the player doesn't know who it is yet.
     public string InteractionName => resident == null ? null : IsFollowing ? resident.DisplayName : "Someone hiding";
 
+    /// <summary>The player's answer to a rescue line, unless a traveller says otherwise.</summary>
+    public const string DefaultReply = "Stay close to me. We're getting out of here.";
+
     /// <summary>
     /// Brings someone out of a raid event already following the player, whoever the prefab was made for. The copy starts
-    /// under an inactive parent so that it doesn't wake as the prefab's own person.
+    /// under an inactive parent so that it doesn't wake as the prefab's own person, and wears their own model.
     /// </summary>
     public static RescuableTraveler Spawn(RescuableTraveler prefab, ResidentDefinition who, Vector3 position, Transform parent)
     {
@@ -82,11 +85,39 @@ public sealed class RescuableTraveler : MonoBehaviour, IInteractionName
         holder.SetActive(false);
         RescuableTraveler traveler = Instantiate(prefab, position, Quaternion.identity, holder.transform);
         traveler.resident = who;
+        traveler.name = who != null ? who.DisplayName : traveler.name;
+        Dress(traveler.transform, who);
         traveler.transform.SetParent(parent, true);
         Destroy(holder);
         traveler.OnFreed();
         traveler.interactable.enabled = false;
         return traveler;
+    }
+
+    // Their own model in place of the prefab's (the user, 2026-12-02: every rescued person came out as the prefab's woman, Ingrid). The
+    // prefab's is put away before Awake looks for the Animator, so it finds theirs.
+    private static void Dress(Transform traveler, ResidentDefinition who)
+    {
+        if (who == null || who.Model == null)
+        {
+            return;
+        }
+
+        Animator had = traveler.GetComponentInChildren<Animator>(true);
+        if (had != null && had.transform != traveler)
+        {
+            // The whole model under the traveller, wherever on it the Animator sits.
+            Transform model = had.transform;
+            while (model.parent != traveler)
+            {
+                model = model.parent;
+            }
+
+            model.gameObject.SetActive(false);
+            Destroy(model.gameObject);
+        }
+
+        Instantiate(who.Model, traveler, false);
     }
 
     private void Awake()
@@ -208,7 +239,10 @@ public sealed class RescuableTraveler : MonoBehaviour, IInteractionName
 
     // A rescue is spoken, face to face, with the player's answer (DialogueBox.Say keeps it to a subtitle with the controls
     // left free while creatures are hunting). Only without a dialogue box does it fall back to a message.
-    private void Thank()
+    private void Thank() => Thank(resident, transform, playerReply);
+
+    /// <summary>The freed person's rescue line, spoken from <paramref name="speaker"/>, and the player's <paramref name="reply"/>.</summary>
+    public static void Thank(ResidentDefinition resident, Transform speaker, string reply)
     {
         if (DialogueBox.Current == null)
         {
@@ -216,12 +250,12 @@ public sealed class RescuableTraveler : MonoBehaviour, IInteractionName
             return;
         }
 
-        var speaker = new DialogueSpeaker(resident.DisplayName, transform, resident.Portrait);
-        DialogueBox.Current.Say(speaker, resident.RescueLine, () =>
+        var who = new DialogueSpeaker(resident.DisplayName, speaker, resident.Portrait);
+        DialogueBox.Current.Say(who, resident.RescueLine, () =>
         {
-            if (!string.IsNullOrWhiteSpace(playerReply) && DialogueBox.Current != null)
+            if (!string.IsNullOrWhiteSpace(reply) && DialogueBox.Current != null)
             {
-                DialogueBox.Current.Say(DialogueSpeaker.Player(), playerReply);
+                DialogueBox.Current.Say(DialogueSpeaker.Player(), reply);
             }
         });
     }
@@ -421,7 +455,7 @@ public sealed class RescuableTraveler : MonoBehaviour, IInteractionName
 
     // The deed first, so a quest bringing them home is waiting for its hand-in before their own line is asked to start: StartFirst
     // then refuses, and it starts in their conversation at home (ResidentQuests.HandInRescue). Rescued without such a quest, it starts now.
-    private void BringHome(GameObject player)
+    private static void BringHome(ResidentDefinition resident, GameObject player)
     {
         QuestDeeds.Raise(GameEventKind.PersonRescued, resident, player);
         ResidentQuests.StartFirst(resident, player);
@@ -446,34 +480,63 @@ public sealed class RescuableTraveler : MonoBehaviour, IInteractionName
         }
     }
 
-    private void NoteRescue(string what)
+    private void NoteRescue(string what) => NoteRescue(resident, what);
+
+    /// <summary>A rescue's step in the playtest log ("freed", "fell", "extracted", "sent home").</summary>
+    public static void NoteRescue(ResidentDefinition resident, string what)
     {
         float left = RaidDirector.Current != null ? RaidDirector.Current.Session.TimeRemaining : 0f;
-        PlaytestLogger.Note(PlaytestLog.Rescue, resident != null ? resident.Id : name, Mathf.RoundToInt(left), what);
+        PlaytestLogger.Note(PlaytestLog.Rescue, resident != null ? resident.Id : "someone", Mathf.RoundToInt(left), what);
     }
 
-    // They move into the player's own Haven (on a friend's raid too: GameSession.Home is the guest's own), are listed with the raid's
-    // rescued, and their deed and quest line start: at the extraction, or sent home ahead through a stone.
-    private bool ArriveHome(GameObject player, string line)
+    private bool ArriveHome(GameObject player, string line) => ArriveHome(resident, raid, player, line, rescuedEvent);
+
+    /// <summary>
+    /// They move into the player's own Haven (on a friend's raid too: GameSession.Home is the guest's own), are listed with the raid's
+    /// rescued, and their deed and quest line start: at the extraction, or sent home ahead through a stone. What they were found with
+    /// (ResidentDefinition › Found With) is their kit. False when they can't move in (already there).
+    /// </summary>
+    public static bool ArriveHome(ResidentDefinition resident, RaidDirector raid, GameObject player, string line, GameEventDefinition rescuedEvent)
     {
-        if (!GameSession.Home.AddResident(resident))
+        if (resident == null || !GameSession.Home.AddResident(resident))
         {
             return false;
         }
 
-        if (raid != null && raid.Report != null)
+        GiveFoundKit(GameSession.Home.Find(resident));
+        if (raid != null && raid.Report != null && !raid.Report.Rescued.Contains(resident))
         {
             raid.Report.Rescued.Add(resident);
         }
 
         // Rescued on a friend's raid (co-op): they make their home in this player's own Haven, not the friend's.
         GameMessages.Post(HavenVisit.IsVisiting ? line + " They will be waiting in your own Haven." : line, MessageKind.Gain);
-        BringHome(player);
+        BringHome(resident, player);
         if (rescuedEvent != null)
         {
             GameEvents.Raise(rescuedEvent, player);
         }
 
         return true;
+    }
+
+    /// <summary>What they were found with (a weapon that suits them, a chest piece) as their kit, where that hand is empty.</summary>
+    public static void GiveFoundKit(ResidentRecord record)
+    {
+        ResidentDefinition who = record?.Resident;
+        if (who == null)
+        {
+            return;
+        }
+
+        if (record.KitWeapon.IsEmpty && who.FoundWithWeapon != null && CompanionKit.Fits(record, who.FoundWithWeapon, true))
+        {
+            record.KitWeapon = new ItemStack(who.FoundWithWeapon, 1);
+        }
+
+        if (record.KitBody.IsEmpty && who.FoundWithArmour != null && CompanionKit.Fits(record, who.FoundWithArmour, false))
+        {
+            record.KitBody = new ItemStack(who.FoundWithArmour, 1);
+        }
     }
 }

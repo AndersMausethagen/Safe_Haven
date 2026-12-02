@@ -311,6 +311,14 @@ public sealed class Companion : MonoBehaviour, IConversationTopics, IQuestPerson
             return;
         }
 
+        // Getting up: on their feet before they move (CompanionBody.IsRising).
+        if (body.IsRising)
+        {
+            Halt();
+            body.SetSpeed(0f);
+            return;
+        }
+
         weapon.LandDue();
         // Companions wait out an in-game cinematic where they stand (2026-11-14: they had run off to the stones before the
         // old troll's cinematic was over), then go on with what they were doing.

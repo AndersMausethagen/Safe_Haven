@@ -50,6 +50,9 @@ MonoBehaviour:
     lines:
     - That many, and I'm still here. Don't tell the young ones. They'll want to try it.
   returningLines: []
+  fightsWhenFreed: 1
+  foundWithWeapon: {fileID: 11400000, guid: 5b62859d111deea49b045373b4d1ae83, type: 2}
+  foundWithArmour: {fileID: 11400000, guid: 30d16cb0aadf68d4e8181a6d2f7e2abe, type: 2}
   talents:
   - skill: {fileID: 11400000, guid: 98481e79d59499846a4c2d233cfe5948, type: 2}
     level: 24

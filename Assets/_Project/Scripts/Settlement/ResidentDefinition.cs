@@ -42,6 +42,16 @@ public sealed class ResidentDefinition : ScriptableObject, IQuestTarget
     [Tooltip("What they say when a memory the forest took comes back, in their own words. A kind left out uses Settlement Settings' general lines.")]
     [SerializeField] private System.Collections.Generic.List<CompanionMemoryLines> returningLines = new System.Collections.Generic.List<CompanionMemoryLines>();
 
+    [Header("Found on a raid")]
+    [Tooltip("Freed on a raid (Rescue Someone), they fight beside the player as their Raid Companion until they are home, instead of keeping " +
+             "clear of the fight: a soldier (Eirik). Needs a Raid Companion.")]
+    [SerializeField] private bool fightsWhenFreed;
+    [Tooltip("The weapon they carry when found: in their hand while they fight, and their kit once home. It must suit their Raid Companion " +
+             "(a blade or maul for a fighter, a bow for an archer: CompanionKit).")]
+    [SerializeField] private ItemDefinition foundWithWeapon;
+    [Tooltip("The chest piece they wear when found: its stats count while they fight, and it is their kit once home.")]
+    [SerializeField] private ItemDefinition foundWithArmour;
+
     [Header("Who they are")]
     [Tooltip("Where they start in the skills they had before the forest (the player's scale: 10 is ordinary), and what they love. " +
              "Every skill left out starts at People Settings › Unlisted Level (Docs/PeopleResearch_2026-11-23.md §3.1).")]
@@ -90,6 +100,10 @@ public sealed class ResidentDefinition : ScriptableObject, IQuestTarget
     public FightLines FightLines => fightLines;
     public GameObject Model => model;
     public CompanionDefinition RaidCompanion => raidCompanion;
+    /// <summary>Freed on a raid they fight beside the player (as their Raid Companion), rather than keep clear.</summary>
+    public bool FightsWhenFreed => fightsWhenFreed && raidCompanion != null;
+    public ItemDefinition FoundWithWeapon => foundWithWeapon;
+    public ItemDefinition FoundWithArmour => foundWithArmour;
     public System.Collections.Generic.IReadOnlyList<QuestOffer> QuestLine => questLine;
     public string QuestLineDone => questLineDone;
     public System.Collections.Generic.IReadOnlyList<QuestOffer> SideQuests => sideQuests;

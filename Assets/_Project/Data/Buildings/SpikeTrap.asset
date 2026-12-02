@@ -14,9 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: SafeHaven::BuildingDefinition
   id: spiketrap
   displayName: Spike Trap
-  description: Sharpened stakes under a thin cover. Enemies that walk over it get hurt; your people know where to step.
+  description: 'Sharpened stakes under a thin cover. Enemies never see it and walk straight over it; your people know where to step. Five bites wear it out: repair it to set it again.'
   whatItDoes:
-  - Hurts creatures that walk over it; your people know where to step
+  - Hurts creatures that walk over it; they never see it
+  - 'Worn out after 5 bites: repair it to set it again'
   icon: {fileID: 21300000, guid: 6081aff030b4d4441a840b14469f8ff5, type: 3}
   faction: 0
   combatStats: {fileID: 11400000, guid: 01155c9e2dd7c27468c1a359f747e1a1, type: 2}

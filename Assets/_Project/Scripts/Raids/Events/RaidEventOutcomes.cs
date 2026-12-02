@@ -386,7 +386,11 @@ public sealed class GiveLoreOutcome : RaidEventOutcome
     }
 }
 
-/// <summary>Someone is freed and follows the player: they come home if they are alive and still with the player when they extract (RescuableTraveler).</summary>
+/// <summary>
+/// Someone is freed and follows the player: they come home if they are alive and still with the player when they extract (RescuableTraveler).
+/// One who fights when freed (ResidentDefinition › Fights When Freed: Eirik) comes out as a companion and fights their way out beside the
+/// player (RaidCompanions.FreeFighter).
+/// </summary>
 [Serializable]
 public sealed class RescueResidentOutcome : RaidEventOutcome
 {
@@ -398,7 +402,9 @@ public sealed class RescueResidentOutcome : RaidEventOutcome
 
     public override void Apply(RaidEventContext context)
     {
-        if (resident == null || traveler == null || GameSession.Home.HasResident(resident))
+        // Already freed on this raid as one who fights (an event run twice): not a second of them.
+        if (resident == null || traveler == null || GameSession.Home.HasResident(resident)
+            || (context.Director != null && context.Director.Companions.Freed != null && context.Director.Companions.Freed.Resident == resident))
         {
             return;
         }
@@ -407,6 +413,11 @@ public sealed class RescueResidentOutcome : RaidEventOutcome
         if (NavMesh.SamplePosition(spot, out NavMeshHit hit, 4f, NavMesh.AllAreas))
         {
             spot = hit.position;
+        }
+
+        if (resident.FightsWhenFreed && context.Director != null && context.Director.Companions.FreeFighter(resident, spot))
+        {
+            return;
         }
 
         RescuableTraveler freed = RescuableTraveler.Spawn(traveler, resident, spot, null);

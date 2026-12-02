@@ -71,6 +71,12 @@ public sealed class MonsterTargeting
             return false;
         }
 
+        // A trap is hidden from creatures: they walk onto it, and its bite doesn't turn them on it (SpikeTrap).
+        if (SpikeTrap.HiddenFromCreatures(component))
+        {
+            return false;
+        }
+
         // A building worn to its floor is broken (BuildingObject: nothing the player built is destroyed): there is nothing left to break, so
         // it is let go (the user, 2026-11-29: creatures kept hitting buildings at 0 health).
         if (candidate is Damageable structure && structure.IsBroken)

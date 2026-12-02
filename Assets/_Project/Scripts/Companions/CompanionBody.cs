@@ -102,6 +102,44 @@ public sealed class CompanionBody
         {
             animator.SetBool(DeadHash, down);
         }
+
+        risingSince = down ? -1f : Time.time;
+    }
+
+    // The controller's states it lies in and gets up through (Villager: Death, then Get Up, then Locomotion).
+    private static readonly int DeathState = Animator.StringToHash("Death");
+    private static readonly int GetUpState = Animator.StringToHash("Get Up");
+    // Longest it holds still getting up, whatever the controller does (one without a Get Up would keep it in Death).
+    private const float MostRiseSeconds = 3f;
+    // The Animator moves on at its next update: until then it is still in Death, which is what rising looks like anyway.
+    private const float FirstStep = 0.15f;
+    private float risingSince = -1f;
+
+    /// <summary>
+    /// True while it gets back on its feet after being down: lying or in its Get Up, at most a few seconds. It stands still meanwhile
+    /// (the user, 2026-12-02: a revived person slid along the ground lying down before standing up).
+    /// </summary>
+    public bool IsRising
+    {
+        get
+        {
+            if (risingSince < 0f || !hasDead)
+            {
+                return false;
+            }
+
+            float since = Time.time - risingSince;
+            AnimatorStateInfo now = animator.GetCurrentAnimatorStateInfo(0);
+            bool lying = now.shortNameHash == DeathState || now.shortNameHash == GetUpState
+                         || (animator.IsInTransition(0) && animator.GetNextAnimatorStateInfo(0).shortNameHash == GetUpState);
+            if (since > MostRiseSeconds || (since > FirstStep && !lying))
+            {
+                risingSince = -1f;
+                return false;
+            }
+
+            return true;
+        }
     }
 
     /// <summary>Puts the definition's weapon in the hand at its grip (a bow in the left hand), or <paramref name="given"/>, the one the

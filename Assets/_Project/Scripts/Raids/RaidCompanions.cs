@@ -29,6 +29,43 @@ public sealed class RaidCompanions
     /// <summary>The player has found them, and they are coming along.</summary>
     public bool LostOneFollows { get; private set; }
 
+    /// <summary>
+    /// Someone freed on this raid who fights beside the player on the way out (ResidentDefinition › Fights When Freed: Eirik), rather
+    /// than keeping clear as a rescued traveller does. Null when nobody such was freed.
+    /// </summary>
+    public Companion Freed { get; private set; }
+
+    /// <summary>
+    /// Frees <paramref name="who"/> at <paramref name="position"/> as a companion who fights (their Raid Companion), armed with what they
+    /// were found with, and follows the player. They come home if they are up and with the player at the extraction (Settle). False when
+    /// they can't (no fighting kind, no companion prefab, nowhere to stand, or someone is already freed so): a rescued traveller instead.
+    /// </summary>
+    public bool FreeFighter(ResidentDefinition who, Vector3 position)
+    {
+        Companion prefab = SettlementSettings.Current.RaidCompanionPrefab;
+        if (who == null || !who.FightsWhenFreed || prefab == null || Freed != null
+            || !NavMesh.SamplePosition(position, out NavMeshHit hit, 4f, NavMesh.AllAreas))
+        {
+            return false;
+        }
+
+        Freed = Companion.SpawnForRaid(prefab, who, hit.position);
+        // Behind the player, clear of the companion (2, -3) and a lost one found (-2, -3).
+        Freed.FormationOffset = new Vector3(0f, 0f, -4f);
+        // Who they are, before they live in the Haven: their talents, traits and what they were found with (CompanionPeople), on a record
+        // of their own that the Haven's takes over when they move in (RescuableTraveler.ArriveHome).
+        var record = new ResidentRecord(who);
+        ResidentTalents.Seed(record.Talents, who);
+        RescuableTraveler.GiveFoundKit(record);
+        Freed.KitWeapon = CompanionKit.ShownWeapon(record);
+        CompanionPeople.Apply(Freed, record, false, true);
+        Toughen(Freed, null);
+        RescuableTraveler.Thank(who, Freed.transform, RescuableTraveler.DefaultReply);
+        RescuableTraveler.NoteRescue(who, "freed");
+        QuestDeeds.Raise(GameEventKind.PersonFreed, who, raid.Player);
+        return true;
+    }
+
     /// <summary>The raid's companion walks in beside the player, if one came.</summary>
     public void BringCompanion()
     {
@@ -126,6 +163,29 @@ public sealed class RaidCompanions
         }
 
         SettleTheLost(report, extracted);
+        SettleTheFreed(extracted);
+    }
+
+    // Home with the player when they get out, up and still with them, as a rescued traveller is (RescuableTraveler.ArriveHome). Down
+    // or gone when the raid ends, they stay out there, to be found again on a later raid.
+    private void SettleTheFreed(bool extracted)
+    {
+        if (Freed == null)
+        {
+            return;
+        }
+
+        ResidentDefinition who = Freed.Resident;
+        if (!extracted || Freed.IsLost || Freed.IsDowned)
+        {
+            RescuableTraveler.NoteRescue(who, Freed.IsLost || Freed.IsDowned ? "fell" : "left");
+            return;
+        }
+
+        if (RescuableTraveler.ArriveHome(who, raid, raid.Player, $"{who.DisplayName} steps through the portal with you.", null))
+        {
+            RescuableTraveler.NoteRescue(who, "extracted");
+        }
     }
 
     // What the raid made of the person (Docs/PeopleResearch_2026-11-23.md): their fighting skill grew, it may have left a mark (said in
@@ -205,6 +265,7 @@ public sealed class RaidCompanions
     {
         Retoughen(Companion, companionRank);
         Retoughen(LostOne, null);
+        Retoughen(Freed, null);
     }
 
     private void Retoughen(Companion who, CompanionBondRank rank)

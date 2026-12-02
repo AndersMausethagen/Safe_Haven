@@ -1615,8 +1615,13 @@ filled in when it is saved (`SaveableEntityTools`). Safe Haven > Scene > Assign 
 - **The portal** (`HomePortal`) is the hub: talking, starting the pending breach, strengthening the ward (which grows
   `BuildPlacer`'s radius). `WardBreachDirector` spawns the breach's enemies along its marked path and makes buildings
   invulnerable while it runs.
-- **Residents:** `RescuableTraveler` follows the player in a raid; extracting with her adds a `ResidentRecord` to
-  `SettlementState`. `ResidentSpawner` places residents in Safe Haven; `ResidentNpc` offers their jobs in conversation (`Talkable`).
+- **Residents:** `RescuableTraveler` follows the player in a raid (wearing the freed person's own model, swapped in by `Spawn`); extracting
+  with her adds a `ResidentRecord` to `SettlementState`. One whose `ResidentDefinition` › Fights When Freed is set (Eirik) comes out as a
+  fighting `Companion` instead (`RaidCompanions.FreeFighter`, settled home with the lost one), armed with Found With Weapon/Armour, which
+  become their kit once home (`RescuableTraveler.GiveFoundKit`). `ResidentSpawner` places residents in Safe Haven; `ResidentNpc` offers
+  their jobs in conversation (`Talkable`).
+- **Spike traps** are hidden from creatures (`SpikeTrap.HiddenFromCreatures`: `MonsterTargeting.CanTarget`, `HomeAssault`), and each bite
+  wears a fifth of their health until broken (repaired like any building).
 - **Purification:** `PurificationAltar` queues batches in `SettlementState`; `SettlementSystem` ticks them everywhere
   (also during raids) while someone holds the Alchemist job.
 

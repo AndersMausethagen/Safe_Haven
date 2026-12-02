@@ -145,6 +145,68 @@ public sealed class HavenBuildingTests
     }
 
     [Test]
+    public void ATrap_IsHiddenFromCreatures()
+    {
+        // Creatures stopped to break traps instead of walking onto them (the user, 2026-12-02). The same thing without the trap is a target.
+        var monster = new GameObject("Monster");
+        var thing = new GameObject("Stakes");
+        try
+        {
+            Combatant side = monster.AddComponent<Combatant>();
+            var sideData = new SerializedObject(side);
+            sideData.FindProperty("faction").enumValueIndex = (int)Faction.Enemy;
+            sideData.ApplyModifiedPropertiesWithoutUndo();
+            var thingData = new SerializedObject(thing.AddComponent<Combatant>());
+            thingData.FindProperty("faction").enumValueIndex = (int)Faction.Player;
+            thingData.ApplyModifiedPropertiesWithoutUndo();
+            Damageable health = thing.AddComponent<Damageable>();
+            var targeting = new MonsterTargeting();
+            targeting.Bind(monster.transform, null, side, null, null, default);
+
+            Assert.IsTrue(targeting.CanTarget(health), "a player's building is a target");
+            thing.AddComponent<SpikeTrap>();
+            Assert.IsFalse(targeting.CanTarget(health), "a trap is not");
+        }
+        finally
+        {
+            Object.DestroyImmediate(monster);
+            Object.DestroyImmediate(thing);
+        }
+    }
+
+    [Test]
+    public void ATrap_WearsOutAfterItsUses_AndIsBroken()
+    {
+        var definition = AssetDatabase.LoadAssetAtPath<BuildingDefinition>("Assets/_Project/Data/Buildings/SpikeTrap.asset");
+        GameObject made = Object.Instantiate(definition.Prefab);
+        try
+        {
+            var trap = made.GetComponent<SpikeTrap>();
+            var health = made.GetComponent<Damageable>();
+            // As BuildingObject and Awake leave a standing building: whole, floored at 1.
+            typeof(SpikeTrap).GetMethod("Awake", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(trap, null);
+            typeof(Damageable).GetField("currentHealth", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(health, health.MaxHealth);
+            health.HealthFloor = 1f;
+            Assert.Greater(trap.Uses, 1);
+
+            for (int bite = 1; bite < trap.Uses; bite++)
+            {
+                trap.Wear();
+                Assert.IsFalse(health.IsBroken, $"still sharp after bite {bite}");
+            }
+
+            float before = health.CurrentHealth;
+            trap.Wear();
+            Assert.Less(health.CurrentHealth, before);
+            Assert.IsTrue(health.IsBroken, "worn out on its last use");
+        }
+        finally
+        {
+            Object.DestroyImmediate(made);
+        }
+    }
+
+    [Test]
     public void EveryItem_HasAWorldPrefabOfItsOwn()
     {
         var seen = new System.Collections.Generic.Dictionary<GameObject, string>();

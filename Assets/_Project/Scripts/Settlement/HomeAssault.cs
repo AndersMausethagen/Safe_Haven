@@ -65,8 +65,9 @@ public static class HomeAssault
         float nearestDistance = float.MaxValue;
         foreach (BuildingObject building in BuildingObject.Active)
         {
-            // A plan is only a mark on the ground: nothing there to break, and no free decoy.
-            if (building != null && building.TryGetComponent(out Damageable health) && health.IsAlive && !health.IsBroken && !Construction.IsPlanned(building))
+            // A plan is only a mark on the ground: nothing there to break, and no free decoy. A trap is hidden from them (SpikeTrap).
+            if (building != null && building.TryGetComponent(out Damageable health) && health.IsAlive && !health.IsBroken && !Construction.IsPlanned(building)
+                && !SpikeTrap.HiddenFromCreatures(building))
             {
                 float distance = (building.transform.position - from).sqrMagnitude;
                 if (wallPreference > 1f && building.Definition != null && building.Definition.PlaceInLines)
