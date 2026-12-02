@@ -7,7 +7,7 @@ using UnityEngine;
 /// <summary>
 /// The altar's choices for abilities (Docs/SkillsImprovementResearch_2026-11-24.md 3, 4, 12): each ability that has them offers three at
 /// rank I, three at rank II and two at rank III, never has two options using up the same status (they would fight over it), and a choice only counts once the
-/// ability holds its rank. Choices and casts survive a save; a rank is free once practised.
+/// ability holds its rank. Choices and casts survive a save; a rank always costs essence, however often the ability was cast.
 /// </summary>
 public sealed class SkillChoiceTests
 {
@@ -79,14 +79,13 @@ public sealed class SkillChoiceTests
         Assert.AreEqual(2, copy.UsesOf(rune));
     }
 
+    // The practised discount was removed (the user, 2026-12-02): however often an ability is cast, a rank costs essence.
     [Test]
-    public void APractisedAbility_DeepensWithoutEssence()
+    public void AMuchCastAbility_StillCostsEssenceToDeepen()
     {
         var progress = new CharacterProgress();
         GameSession.UseProgressForTests(progress);
         SkillDefinition rune = Skill("FrostRune");
-        int needed = EssenceSettings.Current.SkillRanks[0].practisedUses;
-        Assert.Greater(needed, 0, "rank I can be earned by use");
 
         var player = new GameObject("A test's player");
         try
@@ -94,13 +93,12 @@ public sealed class SkillChoiceTests
             var skills = player.AddComponent<PlayerSkills>();
             skills.Learn(rune, false);
             AltarOffer RankOne() => AltarWork.Deepening(player).First(s => s.Title == rune.DisplayName).Offers.First(o => o.Title == "Rank I");
-            Assert.IsTrue(RankOne().Cost.Resources.Count > 0, "unpractised: it costs essence");
-            for (int i = 0; i < needed; i++)
+            for (int i = 0; i < 500; i++)
             {
                 progress.CountUse(rune);
             }
 
-            Assert.AreEqual(0, RankOne().Cost.Resources.Count, "practised: no essence");
+            Assert.AreEqual(EssenceSettings.Current.SkillRanks[0].purified, RankOne().Cost.Resources.Sum(r => r.Amount), "cast 500 times: still its essence");
         }
         finally
         {

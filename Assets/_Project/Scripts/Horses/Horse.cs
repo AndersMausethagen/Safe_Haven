@@ -725,10 +725,11 @@ public sealed class Horse : MonoBehaviour, ISaveable, ICargoHold, IStatusImmunit
     /// none or it isn't hungry yet.</summary>
     public bool Feed(ItemInventory from)
     {
-        ItemDefinition treat = TreatIn(from);
+        ItemDefinition treat = TreatFor(from, out bool fromStores);
         if (treat == null)
         {
-            GameMessages.Post("You have nothing it would eat: barley, a turnip or bread.", MessageKind.Warning);
+            GameMessages.Post(Place.AtHome ? "Nothing it would eat in your bag or the stores: barley, a turnip or bread."
+                : "You have nothing it would eat: barley, a turnip or bread.", MessageKind.Warning);
             return false;
         }
 
@@ -738,7 +739,8 @@ public sealed class Horse : MonoBehaviour, ISaveable, ICargoHold, IStatusImmunit
             return false;
         }
 
-        if (from.Container.Remove(treat, 1) < 1 && (from.SafePocket == null || from.SafePocket.Remove(treat, 1) < 1))
+        if (fromStores ? GameSession.Stash.Items.Remove(treat, 1) < 1
+                : from.Container.Remove(treat, 1) < 1 && (from.SafePocket == null || from.SafePocket.Remove(treat, 1) < 1))
         {
             return false;
         }
@@ -749,33 +751,49 @@ public sealed class Horse : MonoBehaviour, ISaveable, ICargoHold, IStatusImmunit
         health.Heal(health.MaxHealth * 0.05f);
         Motion.PlayEat();
         PlayerHorsemanship.Practise(HorseWork.Feed);
-        GameMessages.Post($"{HorseName} eats the {treat.DisplayName.ToLowerInvariant()} from your hand.", MessageKind.Gain);
+        GameMessages.Post($"{HorseName} eats the {treat.DisplayName.ToLowerInvariant()} {(fromStores ? "you fetched from the stores" : "from your hand")}.", MessageKind.Gain);
         return true;
     }
 
     /// <summary>The food in a bag a horse likes best (bread before barley), or null.</summary>
-    public static ItemDefinition TreatIn(ItemInventory from)
+    public static ItemDefinition TreatIn(ItemInventory from) =>
+        from == null ? null : Better(BestTreat(from.Container), BestTreat(from.SafePocket));
+
+    /// <summary>
+    /// What feeding by hand gives: the best treat in the bag, else at home the best in the Haven's stores (the user, 2026-12-02: "feed
+    /// barley to the horse if we are inside the haven and we have barley in any storage"). Never a friend's stores (co-op).
+    /// </summary>
+    public static ItemDefinition TreatFor(ItemInventory from, out bool fromStores)
     {
-        ItemDefinition best = null;
-        if (from == null)
+        ItemDefinition treat = TreatIn(from);
+        fromStores = false;
+        if (treat != null || !Place.AtHome || GameSession.Stash == null)
         {
-            return null;
+            return treat;
         }
 
-        foreach (ItemContainer container in new[] { from.Container, from.SafePocket })
+        treat = BestTreat(GameSession.Stash.Items);
+        fromStores = treat != null;
+        return treat;
+    }
+
+    private static ItemDefinition BestTreat(ItemContainer container)
+    {
+        ItemDefinition best = null;
+        for (int i = 0; container != null && i < container.SlotCount; i++)
         {
-            for (int i = 0; container != null && i < container.SlotCount; i++)
+            ItemStack stack = container.GetSlot(i);
+            if (!stack.IsEmpty && stack.Item.IsHorseTreat)
             {
-                ItemStack stack = container.GetSlot(i);
-                if (!stack.IsEmpty && stack.Item.IsHorseTreat && (best == null || stack.Item.HorseTreat > best.HorseTreat))
-                {
-                    best = stack.Item;
-                }
+                best = Better(best, stack.Item);
             }
         }
 
         return best;
     }
+
+    private static ItemDefinition Better(ItemDefinition a, ItemDefinition b) =>
+        a == null ? b : b == null ? a : b.HorseTreat > a.HorseTreat ? b : a;
 
     /// <summary>A morning's care from a stablehand (Stablehands): its bond grows by <paramref name="amount"/>, and the days since it was
     /// last cared for don't wear it (it was cared for every one of them).</summary>
@@ -1097,8 +1115,9 @@ public sealed class Horse : MonoBehaviour, ISaveable, ICargoHold, IStatusImmunit
         Add("Main", "HorseHead", new MenuAction("Ride", !IsGrown ? "Too young to ride" : IsStabled ? "Lead it out first" : $"Tap {GameInput.KeyLabel(GameInput.HorseGallop)} to canter, hold it to gallop; {GameInput.KeyLabel(GameInput.Dodge)} jumps. {GameInput.KeyLabel(GameInput.Whistle)} gets you down.",
             riding != null && Rider == null && IsGrown && !IsStabled, () => riding.Mount(this), closesMenu: true));
         // Short: the window's half-width care cards cut the longer lines ("Barley, a turnip or br"); the Care tab says what it eats.
-        ItemDefinition treat = TreatIn(items);
-        Add("Care", "Wheat", new MenuAction("Feed it", treat != null ? $"A {treat.DisplayName.ToLowerInvariant()}, for health" : "No treat in your bag", items != null, () => Feed(items)));
+        ItemDefinition treat = TreatFor(items, out bool fromStores);
+        Add("Care", "Wheat", new MenuAction("Feed it", treat == null ? (Place.AtHome ? "No treat in bag or stores" : "No treat in your bag")
+            : fromStores ? $"A {treat.DisplayName.ToLowerInvariant()} from the stores" : $"A {treat.DisplayName.ToLowerInvariant()}, for health", items != null, () => Feed(items)));
         Add("Care", "Brush", new MenuAction("Groom it", GroomedToday ? "Done today" : "Once a day, for bond", true, Groom));
         // A friend's bags are theirs; a visitor uses the host's horses' bags as they would the stash, with the host's yes.
         bool bags = mine || (visiting && HavenVisit.StashAllowed);

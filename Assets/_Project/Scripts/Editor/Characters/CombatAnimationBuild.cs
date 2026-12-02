@@ -398,7 +398,9 @@ public static partial class CombatAnimationSetup
     private static (string, AnimationClip)[] DodgeClips()
     {
         Dictionary<string, AnimationClip> ual = Clips();
-        return new[] { ("Quickstep", ual["Slide_Start"]), ("Roll", Ual1("Roll")), ("Heavy Roll", ual["Shield_Dash"]) };
+        // The heavy roll is the roll played slower (the user, 2026-12-02: Shield_Dash "makes the player glide" — it holds a planted
+        // crouch for its first half while the body travels 3.4 m; the library has no other roll).
+        return new[] { ("Quickstep", ual["Slide_Start"]), ("Roll", Ual1("Roll")), ("Heavy Roll", Ual1("Roll")) };
     }
 
     // A roll that reads as a roll: half a second, not a blink.
@@ -407,7 +409,7 @@ public static partial class CombatAnimationSetup
     // How much of each dodge clip is the dodge itself (the rest is getting back up), to fit it to the dash's time.
     private static readonly Dictionary<string, float> DodgeShare = new Dictionary<string, float>
     {
-        ["Quickstep"] = 0.9f, ["Roll"] = 0.6f, ["Heavy Roll"] = 0.5f,
+        ["Quickstep"] = 0.9f, ["Roll"] = 0.6f, ["Heavy Roll"] = 0.6f,
     };
 
     /// <summary>Fits the dodge animations to the dodges (speed so the clip's dodge part lasts the dash). Returns a line per style.</summary>

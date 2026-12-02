@@ -860,7 +860,6 @@ public sealed class PlayerSkills : MonoBehaviour, IPlayerActivity
         }
 
         GameSession.Progress.CountUse(skill);
-        TellPractised(skill);
         lastCast = skill;
         lastCastAt = now;
         float optionHeal = SkillChoices.For(skill).Heal;
@@ -1207,17 +1206,6 @@ public sealed class PlayerSkills : MonoBehaviour, IPlayerActivity
         {
             activeBuffs.Remove(skill);
             combatant.Stats.RemoveModifiersFrom(skill);
-        }
-    }
-
-    // The cast that makes an ability practised enough for its next rank says so once (the altar was the only place to find out).
-    private static void TellPractised(SkillDefinition skill)
-    {
-        int rank = GameSession.Progress.RankOf(skill);
-        IReadOnlyList<EssenceSettings.SkillRank> ranks = EssenceSettings.Current.SkillRanks;
-        if (rank < ranks.Count && ranks[rank].practisedUses > 0 && GameSession.Progress.UsesOf(skill) == ranks[rank].practisedUses)
-        {
-            GameMessages.Post($"{skill.DisplayName} is practised: rank {AltarWork.Roman(rank + 1)} is free at the altar.", MessageKind.Gain);
         }
     }
 

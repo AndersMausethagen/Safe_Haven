@@ -6,8 +6,8 @@ using UnityEngine.AI;
 /// <summary>
 /// A stack lying in the world, dropped from the bag (ItemInventory.Drop) and waiting to be picked up. It keeps the whole
 /// ItemStack, wear and essence work included, in a one-slot container, so it is saved the way any other slot is. At home a
-/// drop stays until it is picked up, through saves and raids. A raid scene isn't persistent, so what is dropped there stays
-/// behind with the raid.
+/// drop stays through saves and raids until it is picked up or has lain an hour of play (DroppedItemSettings; a reward or find
+/// that fell from a full bag stays). A raid scene isn't persistent, so what is dropped there stays behind with the raid.
 /// <para>
 /// Shows the item's own model, or a sack for the many items that have none. It has no collider on purpose: nobody trips on
 /// it, nothing lands on it, and Interactable measures its reach from the object when there are no colliders.
@@ -32,6 +32,8 @@ public sealed class DroppedItem : MonoBehaviour, ISaveable, IInteractionName, II
         public bool unclaimed;
         /// <summary>Its ArrivalCause, when unclaimed.</summary>
         public int cause;
+        /// <summary>Seconds of play it has lain there. Missing in older saves: 0.</summary>
+        public float lying;
     }
 
     private static readonly List<DroppedItem> all = new List<DroppedItem>();
@@ -45,10 +47,15 @@ public sealed class DroppedItem : MonoBehaviour, ISaveable, IInteractionName, II
     private ItemContainer held;
     private Transform model;
     private Vector3 thrownFrom;
-    private float thrown;
+    private float thrown = 1f;
     // Why it came, while it is newly had and not yet counted (ItemDelivery: a reward or a find that fell for want of room). Picked up,
     // it is counted then, once; a drop put down by a player has none, so dropping and picking up again counts for nothing.
     private ArrivalCause? unclaimed;
+    // Seconds of play it has lain (the user, 2026-12-02: "Tossed items on the ground should disappear after 1 hour").
+    private float lying;
+
+    /// <summary>Seconds of play this stack has lain on the ground.</summary>
+    public float LyingSeconds => lying;
 
     /// <summary>Newly had and not yet counted: picking it up raises ItemObtained with this cause.</summary>
     public ArrivalCause? Unclaimed => unclaimed;
@@ -152,7 +159,6 @@ public sealed class DroppedItem : MonoBehaviour, ISaveable, IInteractionName, II
         interactable = GetComponent<Interactable>();
         interactable.Completed.AddListener(OnPickedUp);
         all.Add(this);
-        enabled = false;
     }
 
     private void OnDestroy()
@@ -171,17 +177,37 @@ public sealed class DroppedItem : MonoBehaviour, ISaveable, IInteractionName, II
 
     private void Update()
     {
-        thrown = Mathf.Min(1f, thrown + Time.deltaTime / ThrowSeconds);
-        Vector3 offset = Vector3.Lerp(thrownFrom, Vector3.zero, thrown) + Vector3.up * (4f * ThrowArc * thrown * (1f - thrown));
-        visual.localPosition = Quaternion.Inverse(transform.rotation) * offset;
-        enabled = thrown < 1f;
+        if (thrown < 1f)
+        {
+            thrown = Mathf.Min(1f, thrown + Time.deltaTime / ThrowSeconds);
+            Vector3 offset = Vector3.Lerp(thrownFrom, Vector3.zero, thrown) + Vector3.up * (4f * ThrowArc * thrown * (1f - thrown));
+            visual.localPosition = Quaternion.Inverse(transform.rotation) * offset;
+        }
+
+        if (Age(Time.deltaTime))
+        {
+            Remove();
+        }
+    }
+
+    /// <summary>Lies <paramref name="seconds"/> longer. True once it has lain DroppedItemSettings' time and should be gone. A reward
+    /// or find that fell from a full bag (unclaimed) is never lost this way.</summary>
+    public bool Age(float seconds)
+    {
+        if (unclaimed.HasValue)
+        {
+            return false;
+        }
+
+        lying += seconds;
+        float after = DroppedItemSettings.Current != null ? DroppedItemSettings.Current.VanishAfterSeconds : 0f;
+        return after > 0f && lying >= after;
     }
 
     private void ThrowFrom(Vector3 position)
     {
         thrownFrom = position - transform.position;
         thrown = 0f;
-        enabled = true;
     }
 
     private void OnPickedUp()
@@ -361,12 +387,14 @@ public sealed class DroppedItem : MonoBehaviour, ISaveable, IInteractionName, II
         slots = SaveMapper.ToSlots(Held),
         unclaimed = unclaimed.HasValue,
         cause = unclaimed.HasValue ? (int)unclaimed.Value : 0,
+        lying = lying,
     });
 
     public void RestoreState(string state)
     {
         Saved saved = JsonUtility.FromJson<Saved>(state);
         unclaimed = saved.unclaimed ? (ArrivalCause)saved.cause : (ArrivalCause?)null;
+        lying = saved.lying;
         var content = ContentDatabase.Current;
         if (saved.slots != null && content != null)
         {

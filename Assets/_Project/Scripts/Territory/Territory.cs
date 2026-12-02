@@ -220,6 +220,40 @@ public static class Territory
         return words;
     }
 
+    /// <summary>
+    /// How a remembered land is made Secure, with its own numbers, or null for home and a land not remembered (the user, 2026-12-02:
+    /// "there's no way to make a land secure atm, not that I've found": the ways were there, but nowhere said).
+    /// </summary>
+    public static string HowToSecure(string region)
+    {
+        TerritorySettings settings = Settings;
+        if (region == HomeRegion || !State.IsClaimed(region))
+        {
+            return null;
+        }
+
+        float hold = State.HoldOf(region);
+        if (hold >= settings.SecureFrom)
+        {
+            return $"Secure (hold {hold:0}, Secure from {settings.SecureFrom:0}). A hold wears a little each turn, and a push the forest wins takes more: answer it at the stone or burn its Rot's Heart.";
+        }
+
+        var ways = new List<string> { $"a Pact Rune offered at its stone +{settings.RuneHold:0} (burning a Rot's Heart on a raid gives one)" };
+        ways.Add(State.TaskOpen(region) ? $"do what it asks +{settings.TaskHold:0}" : $"do what it asks, once it asks again +{settings.TaskHold:0}");
+        int unfound = PlacesIn(region).Count - PlacesFound(region);
+        if (unfound > 0)
+        {
+            ways.Add($"find its places +{settings.FindHold:0} each ({unfound} left)");
+        }
+
+        if (State.Incursion != null && State.Incursion.Region == region)
+        {
+            ways.Add($"stand watch at its stone to break the forest's push +{settings.DefenceHold:0}");
+        }
+
+        return $"Hold {hold:0} of {settings.SecureFrom:0}; it wears a little each turn. Raise it: {string.Join(" · ", ways)}.";
+    }
+
     // ----- At a stone -----
 
     public static bool CanClaim(string region, GameObject user, out string reason)

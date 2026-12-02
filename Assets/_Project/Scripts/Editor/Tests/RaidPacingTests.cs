@@ -221,4 +221,17 @@ public sealed class RaidPacingTests
         StringAssert.Contains(misty.Stages[0].DisplayName, rescues[0].AppearsWhen(misty), "the briefing names the stage");
         Assert.IsNull(rumours.First(rumour => rumour.AppearsAtStage == 0).AppearsWhen(misty), "the canary: one from the start says nothing");
     }
+
+    // The user, 2026-12-02: The Forest Answers never finished. The Rot's Heart only showed at the second stage, 570 s in and 73 m off,
+    // and the raid had moved on ("EventSkipped RotsHeart"). The forest's answers are the raid's errand, so they are there from the start.
+    [Test]
+    public void TheForestsAnswers_AreThereFromTheRaidsStart()
+    {
+        foreach (string name in new[] { "RotsHeart", "BreachSource" })
+        {
+            var rumour = AssetDatabase.LoadAssetAtPath<RaidRumourDefinition>($"Assets/_Project/Data/Raids/Rumours/{name}.asset");
+            Assert.IsNotNull(rumour, name);
+            Assert.AreEqual(0, rumour.AppearsAtStage, $"{name} can't be skipped by a raid that has moved on");
+        }
+    }
 }

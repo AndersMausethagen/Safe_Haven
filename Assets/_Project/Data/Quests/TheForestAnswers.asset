@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: SafeHaven::QuestDefinition
   id: theforestanswers
   displayName: The Forest Answers
-  description: 'The forest is gathering against one of your lands. Answer it before it pushes in: stand watch at that land''s stone, or burn the rot''s heart on a raid.'
+  description: 'The forest is gathering against one of your lands. Answer it before it pushes in: stand watch at that land''s boundary stone, or find the Rot''s Heart on a raid and burn it out. (A breach on the Haven''s ward is another fight.)'
   chain: The Haven's Reach
   journalNotes: 'The forest doesn''t give land up quietly. It has gathered against the weakest of your lands, and when the warning runs out it will push in and take a good share of the hold.
 
@@ -54,13 +54,22 @@ MonoBehaviour:
     tier: 2
     bringHome: 0
     countAlreadyOwned: 0
+    enchantment: {fileID: 0}
+    greatOnly: 0
+    onlySource: 0
+    source: 2
+    otherPerson: {fileID: 0}
+    mark: {fileID: 0}
   closedBy: {fileID: 0}
   startDelay: 0
+  startsInAFight: 0
+  startsWithoutWaiting: 0
   onStarted: []
   objectivesInOrder: 0
+  formerStepCount: 0
   objectives:
   - type: 6
-    description: 'Answer the forest: stand watch at its stone, or burn the rot''s heart on a raid'
+    description: 'Answer the forest: stand watch at the land''s stone, or burn out the Rot''s Heart on a raid'
     amount: 1
     item: {fileID: 0}
     resource: {fileID: 0}
@@ -79,6 +88,14 @@ MonoBehaviour:
     tier: 2
     bringHome: 0
     countAlreadyOwned: 1
+    enchantment: {fileID: 0}
+    greatOnly: 0
+    onlySource: 0
+    source: 2
+    otherPerson: {fileID: 0}
+    mark: {fileID: 0}
+  unlocksBuildings: []
+  unlocksModules: []
   turnInToGiver: 0
   turnInTo: 
   rewardItems:
@@ -86,6 +103,13 @@ MonoBehaviour:
     amount: 1
   rewardResources: []
   rewardRecipes: []
+  rewardSkills: []
+  teachesAtStart: []
+  rewardEnchantments: []
+  rewardWorkFor: {fileID: 0}
+  rewardWork: 0
+  rewardPassion: 0
+  rewardMark: {fileID: 0}
   experience: 0
   completionEvent: {fileID: 0}
   onCompleted: []

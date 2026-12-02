@@ -154,6 +154,12 @@ public sealed class BoundaryStone : MonoBehaviour, IInteractionName
             body.Append('\n').Append(task);
         }
 
+        string secure = Territory.HowToSecure(region);
+        if (secure != null)
+        {
+            body.Append($"\n<color={style.MutedHex}>{secure}</color>");
+        }
+
         var page = new MenuPage { Title = $"The Boundary Stone of {region}", Body = body.ToString() };
         int runes = Territory.RunesHeld(user);
         if (!state.IsClaimed(region))

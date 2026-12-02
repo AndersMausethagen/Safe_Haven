@@ -442,25 +442,8 @@ public static class AltarWork
                         $"Cooldown {skill.Cooldown * (1f - step.cooldownCut):0.#} s ({step.cooldownCut * 100f:0}% less)",
                     Lore = "<size=85%>Power counts for its damage, healing and buffs.</size>",
                 };
-                // Mastery: an ability cast often enough earns the rank without essence.
-                int uses = GameSession.Progress.UsesOf(skill);
-                bool practised = step.practisedUses > 0 && uses >= step.practisedUses;
-                if (practised)
-                {
-                    // Short, as the row is one line: what it gives is on the right when it is picked.
-                    offer.Detail = "Practised: free";
-                    offer.Effect += $"\n<color=#{Hex(UIStyle.Current.Good)}>Practised: cast {uses} times, so no essence is needed.</color>";
-                    offer.Lore += $"\n<color=#{Hex(UIStyle.Current.Good)}>Practised: cast {uses} times, so no essence is needed.</color>";
-                }
-                else
-                {
-                    offer.Cost.Resources.Add(new ResourceAmount(purified, step.purified));
-                    if (step.practisedUses > 0)
-                    {
-                        offer.Effect += $"\n<color=#{Hex(UIStyle.Current.Muted)}>Or free once cast {step.practisedUses} times ({uses} so far).</color>";
-                        offer.Lore += $"\n<size=85%><color=#{Hex(UIStyle.Current.Muted)}>Or free once cast {step.practisedUses} times ({uses} so far).</color></size>";
-                    }
-                }
+                // Always essence: the practised discount (free once cast often enough) was removed (the user, 2026-12-02).
+                offer.Cost.Resources.Add(new ResourceAmount(purified, step.purified));
 
                 offer.Problem = offer.Done ? "It already holds this." : target > rank + 1 ? $"Reach rank {Roman(rank + 1)} first." : Missing(user, offer.Cost);
                 offer.Apply = () => Deepen(user, skill, target, offer.Cost);

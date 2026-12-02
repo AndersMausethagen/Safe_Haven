@@ -59,7 +59,7 @@ MonoBehaviour:
     cooldown: 1.25
     moveSpeed: 0.9
     animationState: Heavy Roll
-    animationSpeed: 0.8148148
+    animationSpeed: 1.3037038
   heavyFromShare: 0.8
   speedAtFullBag: 0.8
   staminaAtFullBag: 1.4

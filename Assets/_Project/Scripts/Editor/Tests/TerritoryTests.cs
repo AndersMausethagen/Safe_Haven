@@ -419,6 +419,11 @@ public sealed class TerritoryTests
             Territory.Offer(Region, user);
             CollectionAssert.Contains(heard, Settings.RuneOffered);
             CollectionAssert.DoesNotContain(heard, Settings.LandSecure, "65 is not Secure yet");
+            // The way there is said where the land is shown (the user, 2026-12-02: "there's no way to make a land secure", not that they'd found).
+            string how = Territory.HowToSecure(Region);
+            StringAssert.Contains($"of {Settings.SecureFrom:0}", how);
+            StringAssert.Contains($"Pact Rune offered at its stone +{Settings.RuneHold:0}", how);
+            StringAssert.Contains($"+{Settings.TaskHold:0}", how);
 
             RegionTaskKind kind = Settings.Info(Region).task;
             for (int i = 0; i < Settings.Info(Region).taskCount; i++)

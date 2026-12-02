@@ -222,6 +222,12 @@ public static class HavenLands
             entry.Details.Add(new HavenDetail("What it asks", task));
         }
 
+        string secure = Territory.HowToSecure(region);
+        if (secure != null)
+        {
+            entry.Details.Add(new HavenDetail(standing == RegionStanding.Secure ? "Secure" : "To make it Secure", secure));
+        }
+
         if (info != null && info.tithe.Count > 0)
         {
             // The same thing listed twice reads as one, added up ("1 Rough Hide, 2 Rough Hide").

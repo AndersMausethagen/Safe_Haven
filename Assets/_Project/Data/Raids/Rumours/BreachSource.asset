@@ -13,11 +13,22 @@ MonoBehaviour:
   m_Name: BreachSource
   m_EditorClassIdentifier: SafeHaven::RaidRumourDefinition
   id: rumour.breachsource
-  briefing: Something is gathering in the woods against the Haven. Strike it first and it will come weaker.
+  briefing: Something is gathering in the woods to break the Haven's ward. Tear its gathering place down and the next breach comes weaker.
   site: {fileID: 11400000, guid: c4c2d44a84b8f19418724758bbcde220, type: 2}
+  setPiece: {fileID: 0}
   weight: 3
+  appearsAtStage: 0
   hour: 0
   seeks: {fileID: 0}
+  afterHome: {fileID: 0}
   teaches: {fileID: 0}
   breachComing: 1
   afterExtractions: 0
+  needsBuilding: {fileID: 0}
+  needsTier: 1
+  untilBeaten: {fileID: 0}
+  urgent: 0
+  seeksLost: 0
+  forestPushing: 0
+  whileQuest: {fileID: 0}
+  takenByNight: 0

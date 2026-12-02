@@ -454,10 +454,10 @@ public sealed class HorsePanelWindow : MonoBehaviour
         chips.Show(shown);
 
         bool groomed = horse.GroomedToday;
-        ItemDefinition treat = Horse.TreatIn(user != null ? user.GetComponent<ItemInventory>() : null);
+        ItemDefinition treat = Horse.TreatFor(user != null ? user.GetComponent<ItemInventory>() : null, out bool fromStores);
         todayRows[0].Set("Where", Doing(horse));
         todayRows[1].Set("Groomed", groomed ? "Yes, it is content" : "Not yet today");
-        todayRows[2].Set("Next treat", treat != null ? $"{treat.DisplayName} from your bag" : "None in your bag");
+        todayRows[2].Set("Next treat", treat != null ? $"{treat.DisplayName} from {(fromStores ? "the stores" : "your bag")}" : Place.AtHome ? "None in bag or stores" : "None in your bag");
         feedButton.Bind(Find("Care", "Feed it"));
         groomButton.Bind(Find("Care", "Groom it"));
         groomedLine.text = groomed ? "Groomed today: it is content." : "Not groomed today: a brush once a day grows its bond.";

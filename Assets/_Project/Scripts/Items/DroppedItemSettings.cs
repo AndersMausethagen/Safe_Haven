@@ -11,7 +11,11 @@ public sealed class DroppedItemSettings : GameSettings<DroppedItemSettings>
     [Tooltip("How far from that spot it can land, so several drops don't lie in one heap.")]
     [SerializeField, Min(0f)] private float scatter = 0.45f;
 
+    [Tooltip("Minutes of play a stack a player put down lies before it is gone (0: never). A reward or find that fell from a full bag stays.")]
+    [SerializeField, Min(0f)] private float vanishAfterMinutes = 60f;
+
     public SaveableEntity Prefab => prefab;
+    public float VanishAfterSeconds => vanishAfterMinutes * 60f;
     public float Reach => reach;
     public float Scatter => scatter;
 }

@@ -63,6 +63,52 @@ public sealed class DroppedItemTests
         }
     }
 
+    // The user, 2026-12-02: "Tossed items on the ground should disappear after 1 hour". The hour is play time and goes on through a save.
+    [Test]
+    public void ATossedStack_IsGoneAfterAnHourOfPlay_ThroughASave_ButAFallenRewardStays()
+    {
+        Assert.AreEqual(3600f, DroppedItemSettings.Current.VanishAfterSeconds, 1f, "an hour");
+        DroppedItem drop = NewDrop(new ItemStack(Material, 3));
+        DroppedItem loaded = Object.Instantiate(DroppedItemSettings.Current.Prefab).GetComponent<DroppedItem>();
+        DroppedItem reward = Object.Instantiate(DroppedItemSettings.Current.Prefab).GetComponent<DroppedItem>();
+        try
+        {
+            Assert.IsFalse(drop.Age(3000f), "50 minutes: still there");
+            loaded.RestoreState(drop.CaptureState());
+            Assert.AreEqual(3000f, loaded.LyingSeconds, 0.01f, "the time it has lain is saved");
+            Assert.IsTrue(loaded.Age(601f), "past the hour: gone");
+
+            // A find that fell from a full bag is the player's, not tossed: it waits.
+            ArrivalCause found = System.Enum.GetValues(typeof(ArrivalCause)).Cast<ArrivalCause>().First(ArrivalCauses.IsNewlyHad);
+            string state = JsonUtility.ToJson(new FallenReward { slots = SaveMapper.ToSlots(Single(new ItemStack(Material, 2))), unclaimed = true, cause = (int)found });
+            reward.RestoreState(state);
+            Assert.AreEqual(found, reward.Unclaimed);
+            Assert.IsFalse(reward.Age(100000f), "a fallen reward never vanishes");
+        }
+        finally
+        {
+            Object.DestroyImmediate(drop.gameObject);
+            Object.DestroyImmediate(loaded.gameObject);
+            Object.DestroyImmediate(reward.gameObject);
+        }
+    }
+
+    // DroppedItem's saved form, as its save writes it.
+    [System.Serializable]
+    private struct FallenReward
+    {
+        public System.Collections.Generic.List<SlotSaveData> slots;
+        public bool unclaimed;
+        public int cause;
+    }
+
+    private static ItemContainer Single(ItemStack stack)
+    {
+        var container = new ItemContainer(1, 1);
+        container.SetSlot(0, stack);
+        return container;
+    }
+
     [Test]
     public void ASavedDrop_KeepsWearAndEssenceWork()
     {
