@@ -179,6 +179,9 @@ public sealed class RaidMapDefinition : ScriptableObject
     [Tooltip("How much soil shows on open ground away from the trails, where the forest is thin (times how open it is). 0.35 the " +
              "Woods' gravelly openings; low keeps an open valley a meadow, soil only on trails and trodden clearings.")]
     [SerializeField, Range(0f, 1f)] private float openSoil = 0.35f;
+    [Tooltip("How much of a clearing is bare soil (the path layer) at its middle: 0.55 the Woods' trodden camps; lower leaves a clearing " +
+             "worn grass (Troll Valley, the user 2026-12-02), as far as the path layer grows grass (Growth).")]
+    [SerializeField, Range(0f, 1f)] private float clearingSoil = 0.55f;
     [Tooltip("The layer TerrainMoss's skin and fronds grow on, on a generated map. Empty: the Forest Layer. The Litter Layer keeps moss " +
              "to the densest trees. Must be one of this map's layers.")]
     [SerializeField] private TerrainLayer mossLayer;
@@ -328,6 +331,7 @@ public sealed class RaidMapDefinition : ScriptableObject
     public float EdgeBlend => edgeBlend;
     public float ShoreMud => shoreMud;
     public float OpenSoil => openSoil;
+    public float ClearingSoil => clearingSoil;
     public bool NoMoss => noMoss;
 
     /// <summary>

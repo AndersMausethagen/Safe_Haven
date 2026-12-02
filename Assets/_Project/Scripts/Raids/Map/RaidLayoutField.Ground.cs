@@ -153,9 +153,7 @@ public sealed partial class RaidLayoutField
             }
         }
 
-        float variety = 1f + (Noise(x, y, RidgeVarietyScale, 31f) - 0.5f) * 2f * RidgeVariety;
-        float ridges = plan.Regions.Count > 1 ? plan.Blend(new Vector2(x, y), mood => mood.ridges) : plan.Mood.ridges;
-        float ridge = Mathf.SmoothStep(0f, 1f, open / rules.RidgeWidth) * rules.RidgeHeight * ridges * variety;
+        float ridge = RidgeAt(x, y, open);
         float rough = (Noise(x, y, RoughnessScale, 67f) - 0.5f) * 2f * rules.Roughness * Mathf.Clamp01(open / RoughFrom);
         float edge = Mathf.Min(x, Mathf.Min(y, Mathf.Min(plan.Size - x, plan.Size - y)));
         float rim = Mathf.SmoothStep(0f, 1f, 1f - edge / rules.RimWidth) * rules.RimHeight;
@@ -168,6 +166,14 @@ public sealed partial class RaidLayoutField
         }
 
         return ground + ridge + rough + rim + level + valley + lift;
+    }
+
+    // The wild ground's ridge at a point (metres from the map's corner) that lies <paramref name="open"/> metres from open ground.
+    private float RidgeAt(float x, float y, float open)
+    {
+        float variety = 1f + (Noise(x, y, RidgeVarietyScale, 31f) - 0.5f) * 2f * RidgeVariety;
+        float ridges = plan.Regions.Count > 1 ? plan.Blend(new Vector2(x, y), mood => mood.ridges) : plan.Mood.ridges;
+        return Mathf.SmoothStep(0f, 1f, open / rules.RidgeWidth) * rules.RidgeHeight * ridges * variety;
     }
 
     /// <summary>The heights as a terrain takes them (rows from the south, 0–1 of the map's height).</summary>

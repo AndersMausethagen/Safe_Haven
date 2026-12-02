@@ -314,6 +314,8 @@ public sealed class RaidMap : MonoBehaviour, ISceneSetup
             RaidMapGenerator.PlaceRavines(this, Layout, rules, pondMeshes);
             RaidMapGenerator.PlaceRivers(this, Layout, rules, pondMeshes);
             RaidMapGenerator.PlaceBridges(this, Layout, rules);
+            // The walls' waterfalls, the head falls, the fords' stones and the stone trolls, once the water stands (Valley maps only).
+            RaidMapGenerator.PlaceValleyDressing(this, Layout, rules, pondMeshes);
             // Once every water stands, so a lean-to never stands in a pond or the fen (before the navmesh, which goes round it).
             RaidMapGenerator.PlaceCampDressing(this, Layout, rules);
             // On the still water, once the ground and the water are where they will stay (their meshes go with the ponds').

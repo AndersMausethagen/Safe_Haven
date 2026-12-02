@@ -228,13 +228,14 @@ MonoBehaviour:
   edgeBlend: 0.4
   shoreMud: 0.6
   openSoil: 0.08
+  clearingSoil: 0.3
   mossLayer: {fileID: 8574412962073106934, guid: a400704fa4dd8ab429ab87933ed8a2bc, type: 2}
   noMoss: 1
   roadLayer: {fileID: 0}
   roadPaint: 0.85
   growth:
   - layer: {fileID: 8574412962073106934, guid: 2fb57ea72bc32794bb6fd218883deb3f, type: 2}
-    shortGrass: 0.6
+    shortGrass: 0
     tallGrass: 0.95
     tallCover: 0.85
     bushes: 0.08
@@ -261,7 +262,7 @@ MonoBehaviour:
     colour: {r: 0.52, g: 0.5, b: 0.43, a: 1}
     verge: 0
   - layer: {fileID: 8574412962073106934, guid: a400704fa4dd8ab429ab87933ed8a2bc, type: 2}
-    shortGrass: 0.35
+    shortGrass: 0
     tallGrass: 0.6
     tallCover: 0.6
     bushes: 0.05
@@ -274,68 +275,68 @@ MonoBehaviour:
     enabled: 1
     patchSize: 9
     rarity: 0.93
-    thickness: 0.55
+    thickness: 0.18
     clearing: 1
     loveOfWet: 0.3
     byWater: 0
     aboveWater: {x: 0, y: 0.5}
     atEdges: 0.6
-    nearRocks: 0.7
+    nearRocks: 0.45
   - prototype: Eagle Fern
     enabled: 1
     patchSize: 8
     rarity: 0.93
-    thickness: 0.5
+    thickness: 0.16
     clearing: 1
     loveOfWet: 0.2
     byWater: 0
     aboveWater: {x: 0, y: 0.5}
     atEdges: 0.6
-    nearRocks: 0.7
+    nearRocks: 0.45
   - prototype: Wild Fern
     enabled: 1
     patchSize: 7
     rarity: 0.93
-    thickness: 0.5
+    thickness: 0.16
     clearing: 1
     loveOfWet: 0.4
     byWater: 0
     aboveWater: {x: 0, y: 0.5}
     atEdges: 0.6
-    nearRocks: 0.7
+    nearRocks: 0.45
   - prototype: Brake Fern
     enabled: 1
     patchSize: 6
     rarity: 0.93
-    thickness: 0.45
+    thickness: 0.14
     clearing: 1
     loveOfWet: 0.6
     byWater: 0
     aboveWater: {x: 0, y: 0.5}
     atEdges: 0.6
-    nearRocks: 0.7
+    nearRocks: 0.45
   - prototype: Lake Fern
     enabled: 1
     patchSize: 7
     rarity: 0.93
-    thickness: 0.4
+    thickness: 0.13
     clearing: 1
     loveOfWet: 0.5
     byWater: 0
     aboveWater: {x: 0, y: 0.5}
     atEdges: 0.6
-    nearRocks: 0.7
+    nearRocks: 0.45
   - prototype: Small Fern
     enabled: 1
     patchSize: 5
     rarity: 0.93
-    thickness: 0.5
+    thickness: 0.16
     clearing: 0
     loveOfWet: 0.3
     byWater: 0
     aboveWater: {x: 0, y: 0.5}
     atEdges: 0.6
-    nearRocks: 0.7
+    nearRocks: 0.45
   - prototype: Forest Clover
     enabled: 1
     patchSize: 5
@@ -494,35 +495,35 @@ MonoBehaviour:
     enabled: 1
     patchSize: 9
     rarity: 0.93
-    thickness: 0.55
+    thickness: 0.18
     clearing: 1
     loveOfWet: 0.3
     byWater: 0
     aboveWater: {x: 0, y: 0.5}
     atEdges: 0.6
-    nearRocks: 0.7
+    nearRocks: 0.45
   - prototype: Eagle Fern B
     enabled: 1
     patchSize: 8
     rarity: 0.93
-    thickness: 0.5
+    thickness: 0.16
     clearing: 1
     loveOfWet: 0.2
     byWater: 0
     aboveWater: {x: 0, y: 0.5}
     atEdges: 0.6
-    nearRocks: 0.7
+    nearRocks: 0.45
   - prototype: Wild Fern B
     enabled: 1
     patchSize: 7
     rarity: 0.93
-    thickness: 0.5
+    thickness: 0.16
     clearing: 1
     loveOfWet: 0.4
     byWater: 0
     aboveWater: {x: 0, y: 0.5}
     atEdges: 0.6
-    nearRocks: 0.7
+    nearRocks: 0.45
   - prototype: Forest Clover B
     enabled: 1
     patchSize: 5
@@ -548,7 +549,7 @@ MonoBehaviour:
   - prototype: Heather
     enabled: 1
     patchSize: 6
-    rarity: 0.66
+    rarity: 0.78000003
     thickness: 0.6
     clearing: 0
     loveOfWet: 0
@@ -559,7 +560,7 @@ MonoBehaviour:
   - prototype: Blueberry
     enabled: 1
     patchSize: 7
-    rarity: 0.7
+    rarity: 0.82
     thickness: 0.5
     clearing: 1
     loveOfWet: 0
@@ -570,7 +571,7 @@ MonoBehaviour:
   - prototype: Lingonberry
     enabled: 1
     patchSize: 6
-    rarity: 0.72
+    rarity: 0.84000003
     thickness: 0.5
     clearing: 0
     loveOfWet: 0

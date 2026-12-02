@@ -134,7 +134,9 @@ public sealed class RaidLookTests
                 Assert.Greater(ground.colour.maxColorComponent, 0f, $"{map.name}: {layer.name}");
             }
 
-            Assert.Greater(map.Growth.First(entry => entry.layer == map.ForestLayer).shortGrass, 0.5f, $"{map.name}: the floor is thick");
+            // Thick with a lawn, or with a meadow's tall grass (Troll Valley, 2026-12-02: the Woods' short grass read as dark specks there).
+            TerrainGrowth.Ground floor = map.Growth.First(entry => entry.layer == map.ForestLayer);
+            Assert.IsTrue(floor.shortGrass > 0.5f || (floor.tallGrass > 0.5f && floor.tallCover > 0.5f), $"{map.name}: the floor is thick");
             Assert.AreEqual(0f, map.Growth.First(entry => entry.layer == map.CliffLayer).shortGrass, $"{map.name}: cliffs are bare");
         }
     }

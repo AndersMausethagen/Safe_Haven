@@ -588,6 +588,195 @@ public static partial class RaidLayoutPlanner
         }
     }
 
+    // Set pieces in the walls (2026-12-02): metres they keep from clearings and sites, from each other, and from the map's ends; a ledge
+    // route's lookout cache's clearing.
+    private const float FeatureFromRooms = 3f;
+    private const float FallFromRooms = 6f;
+    private const float FeatureFromSites = 6f;
+    private const float FeaturesApart = 14f;
+    private const float LookoutClearing = 2.5f;
+    // A ledge route needs some 30 m of wall clear of clearings, which stand near the walls: plenty of tries (plain arithmetic, cheap).
+    private const int FeatureTries = 60;
+
+    /// <summary>
+    /// Waterfalls off the walls' first ledges and ledge routes up to them (Valley › Waterfalls, Ledge Routes; the user, 2026-12-02). Each
+    /// stands where the wall is clear of clearings, sites and the others. A waterfall's pool is its alcove's own (its water laid by the
+    /// map); a ledge route gets a supply cache on its lookout and a side trail from the nearest trail on its bank up
+    /// the ramp, so it reads as a way, keeps trees and rocks off and stays smooth. Own stream ("Valley Features"): nothing else moves.
+    /// </summary>
+    private static void PlaceValleyFeatures(RaidLayoutPlan plan, RaidLayoutRules rules, int attempt)
+    {
+        RaidLayoutValley valley = plan.Valley;
+        RaidValleyRule rule = rules.Valley;
+        if (valley == null)
+        {
+            return;
+        }
+
+        var random = new System.Random(RaidLayout.SeedFor(plan.Seed, "Valley Features " + attempt));
+        int ledges = rule.ledgeRoutes.y > 0 ? random.Next(rule.ledgeRoutes.x, Mathf.Max(rule.ledgeRoutes.x, rule.ledgeRoutes.y) + 1) : 0;
+        int falls = rule.waterfalls.y > 0 ? random.Next(rule.waterfalls.x, Mathf.Max(rule.waterfalls.x, rule.waterfalls.y) + 1) : 0;
+        float low = rules.EdgeMargin, high = valley.Length - rules.EdgeMargin;
+        for (int i = 0; i < ledges; i++)
+        {
+            for (int tries = 0; tries < FeatureTries; tries++)
+            {
+                int bank = random.Next(2) == 0 ? 1 : -1;
+                int direction = random.Next(2) == 0 ? 1 : -1;
+                // Long enough for the ledge's rise and the most the field may lift its top by (LiftLedges).
+                float ramp = (valley.FirstLedgeRise(bank) + LedgeLiftAllowance(plan, rules)) / Mathf.Tan(rule.ledgeRampSlope * Mathf.Deg2Rad);
+                float length = ramp + rule.ledgeLookout;
+                if (high - low < length)
+                {
+                    break;
+                }
+
+                float start = direction > 0 ? Range(random, low, high - length) : Range(random, low + length, high);
+                var ledge = new RaidValleyFeature
+                {
+                    Kind = RaidValleyFeatureKind.LedgeRoute, Bank = bank, Start = start, Direction = direction, Ramp = ramp,
+                    From = Mathf.Min(start, start + direction * length), To = Mathf.Max(start, start + direction * length),
+                };
+                if (FeatureFits(plan, rules, ledge))
+                {
+                    valley.Features.Add(ledge);
+                    LeadUpTheLedge(plan, ledge);
+                    break;
+                }
+            }
+        }
+
+        for (int i = 0; i < falls; i++)
+        {
+            for (int tries = 0; tries < FeatureTries; tries++)
+            {
+                int bank = random.Next(2) == 0 ? 1 : -1;
+                float centre = Range(random, low + RaidLayoutValley.FallHalfWidth, high - RaidLayoutValley.FallHalfWidth);
+                var fall = new RaidValleyFeature
+                {
+                    Kind = RaidValleyFeatureKind.Waterfall, Bank = bank,
+                    From = centre - RaidLayoutValley.FallHalfWidth, To = centre + RaidLayoutValley.FallHalfWidth,
+                };
+                // Its pool is the alcove's own (RaidLayoutValley.ShapeFeatures): a pond's banks would drag the back wall down to it. The alcove
+                // is open ground (a pocket), so the wild ground's ridges and roughness keep out of its floor and pool, and trees out of it.
+                if (FeatureFits(plan, rules, fall))
+                {
+                    valley.Features.Add(fall);
+                    plan.Pockets.Add((FeaturePoint(valley, centre, bank, valley.FallPoolMiddle - 0.5f), RaidLayoutValley.FallHalfWidth + 1f));
+                    break;
+                }
+            }
+        }
+    }
+
+    /// <summary>The most a ledge route's top may be lifted to meet its ledge's ridge (RaidLayoutField.LiftLedges): most of the mood's ridge.</summary>
+    public static float LedgeLiftAllowance(RaidLayoutPlan plan, RaidLayoutRules rules) =>
+        rules.RidgeHeight * (plan.Mood != null ? plan.Mood.ridges : 0f) * 0.75f;
+
+    /// <summary>The point at <paramref name="along"/> metres along the valley, <paramref name="beyond"/> metres beyond the floor's edge on a bank.</summary>
+    public static Vector2 FeaturePoint(RaidLayoutValley valley, float along, int bank, float beyond)
+    {
+        valley.CentreAt(along, out float half);
+        return valley.At(along, bank * (half + beyond));
+    }
+
+    // Clear of clearings and sites, of the other features on its wall, and on the map, along its whole span from the floor to its ledge.
+    private static bool FeatureFits(RaidLayoutPlan plan, RaidLayoutRules rules, RaidValleyFeature feature)
+    {
+        RaidLayoutValley valley = plan.Valley;
+        foreach (RaidValleyFeature other in valley.Features)
+        {
+            if (other.Bank == feature.Bank && feature.From < other.To + FeaturesApart && other.From < feature.To + FeaturesApart)
+            {
+                return false;
+            }
+        }
+
+        // A ledge route only cuts into the wall from its foot, so a clearing may come up to the foot beside it; a waterfall's alcove and
+        // pool reach out onto the floor, where a clearing's own level would fill the pool (seed 9), so it keeps further off.
+        bool fall = feature.Kind == RaidValleyFeatureKind.Waterfall;
+        float fromRooms = fall ? FallFromRooms : FeatureFromRooms;
+        float nearest = fall ? -1.5f : 0.5f;
+        for (float along = feature.From; along <= feature.To + 0.01f; along += 3f)
+        {
+            foreach (float beyond in new[] { nearest, valley.FirstLedgeEnd * 0.5f, valley.FirstLedgeEnd + 1f })
+            {
+                Vector2 point = FeaturePoint(valley, along, feature.Bank, beyond);
+                if (point.x < rules.EdgeMargin * 0.5f || point.y < rules.EdgeMargin * 0.5f || point.x > plan.Size - rules.EdgeMargin * 0.5f
+                    || point.y > plan.Size - rules.EdgeMargin * 0.5f)
+                {
+                    return false;
+                }
+
+                foreach (RaidLayoutRoom room in plan.Rooms)
+                {
+                    if (Vector2.Distance(point, room.Position) < room.Radius + fromRooms)
+                    {
+                        return false;
+                    }
+                }
+
+                foreach (RaidSite site in plan.Sites)
+                {
+                    if (Vector2.Distance(point, site.Position * plan.Size) < FeatureFromSites)
+                    {
+                        return false;
+                    }
+                }
+            }
+        }
+
+        return true;
+    }
+
+    // A ledge route's way: a side trail from the nearest point of a trail on its bank to the foot of the ramp, then up the middle of its
+    // path to the end of the lookout; its supply cache on the lookout.
+    private static void LeadUpTheLedge(RaidLayoutPlan plan, RaidValleyFeature ledge)
+    {
+        RaidLayoutValley valley = plan.Valley;
+        float pathMiddle = valley.FirstLedgeEnd - RaidLayoutValley.LedgePathWidth * 0.5f;
+        float end = ledge.Start + ledge.Direction * (ledge.To - ledge.From);
+        Vector2 foot = FeaturePoint(valley, ledge.Start - ledge.Direction * 2f, ledge.Bank, -1f);
+        Vector2? nearest = null;
+        float best = float.MaxValue;
+        foreach (List<Vector2> trail in plan.Trails)
+        {
+            for (int i = 0; i + 1 < trail.Count; i++)
+            {
+                Vector2 a = trail[i], b = trail[i + 1];
+                Vector2 step = b - a;
+                float t = Mathf.Clamp01(Vector2.Dot(foot - a, step) / Mathf.Max(0.0001f, step.sqrMagnitude));
+                Vector2 point = a + step * t;
+                float distance = Vector2.Distance(point, foot);
+                if (distance < best && valley.BankOf(point) == ledge.Bank)
+                {
+                    best = distance;
+                    nearest = point;
+                }
+            }
+        }
+
+        var way = new List<Vector2>();
+        if (nearest.HasValue)
+        {
+            way.Add(nearest.Value);
+        }
+
+        way.Add(foot);
+        // Into the ramp's cut mouth along the floor's edge first: straight from the foot to the path's middle crossed the uncut face.
+        way.Add(FeaturePoint(valley, ledge.Start + ledge.Direction * 2f, ledge.Bank, -1f));
+        for (float up = 4f; up < ledge.To - ledge.From; up += 4f)
+        {
+            way.Add(FeaturePoint(valley, ledge.Start + ledge.Direction * up, ledge.Bank, pathMiddle));
+        }
+
+        way.Add(FeaturePoint(valley, end, ledge.Bank, pathMiddle));
+        plan.Spurs.Add(way);
+        Vector2 lookout = FeaturePoint(valley, ledge.Start + ledge.Direction * (ledge.Ramp + (ledge.To - ledge.From - ledge.Ramp) * 0.5f), ledge.Bank, pathMiddle);
+        plan.Sites.Add(new RaidSite(RaidSiteKind.SupplyCache, lookout / plan.Size));
+        plan.Pockets.Add((lookout, LookoutClearing));
+    }
+
     // On a Valley map a pocket stands on the floor, clear of the river.
     private static bool ValleyHolds(RaidLayoutPlan plan, Vector2 spot, float radius)
     {

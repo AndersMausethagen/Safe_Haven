@@ -439,6 +439,19 @@ MonoBehaviour:
     wallCragSlope: 38
     wallBlocks: 0.1
     maxCrossings: 3
+    waterfalls: {x: 2, y: 3}
+    ledgeRoutes: {x: 1, y: 2}
+    ledgeRampSlope: 20
+    ledgeLookout: 8
+    headFall: 1.2
+    fordStones:
+    - {fileID: 5279008320936984375, guid: beb9b14454a02834e9de5e490fde784c, type: 3}
+    - {fileID: 6226507181307509843, guid: 69e4bbaf9cc54504595bee4572a21fa0, type: 3}
+    skylineTrolls: {x: 3, y: 4}
+    skylineTrollPrefabs:
+    - {fileID: 3901671662659996261, guid: 1df4ec5ac9df56d4c8570a4713f36e05, type: 3}
+    - {fileID: 6415127989851454794, guid: 3dc6d4df4fa13f94b98af6603be2f386, type: 3}
+    skylineTrollHeight: {x: 8, y: 12}
   fen:
     enabled: 0
     aboveWater: 0.6

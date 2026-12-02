@@ -83,6 +83,9 @@ public static partial class RaidLayoutPlanner
             }
         }
 
+        // The walls' waterfalls and ledge routes, once the clearings and sites stand (they keep clear of both); their caches and pools are
+        // the plan's own sites and ponds.
+        PlaceValleyFeatures(plan, rules, attempt);
         RaidMapMarkers.Sort(plan.Sites);
         PlaceSetPieces(plan, rules, seed, attempt);
         PlacePonds(plan, rules, attempt);

@@ -220,6 +220,31 @@ public static partial class RaidMapGenerator
         }
     }
 
+    /// <summary>
+    /// A waterfall sheet (Waterfall: the rules' Waterfall Material, its Plunge of foam and spray where it lands) standing on its pool at
+    /// <paramref name="foot"/>, falling the way of <paramref name="forward"/> from <paramref name="height"/> metres up, its lip running back
+    /// from the edge. Used by ravines' heads and a valley's walls and head falls.
+    /// </summary>
+    public static GameObject MakeWaterfall(Transform holder, RaidLayoutRules rules, Vector3 foot, Vector3 forward, float width, float height, float lip, float throwSpeed)
+    {
+        var fall = new GameObject("Waterfall", typeof(MeshFilter), typeof(MeshRenderer));
+        fall.transform.SetParent(holder, false);
+        fall.transform.SetPositionAndRotation(foot, Quaternion.LookRotation(forward));
+        var renderer = fall.GetComponent<MeshRenderer>();
+        renderer.sharedMaterial = rules.WaterfallMaterial;
+        renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        Waterfall sheet = fall.AddComponent<Waterfall>();
+        if (rules.WaterfallPlunge != null)
+        {
+            GameObject plunge = Object.Instantiate(rules.WaterfallPlunge, fall.transform);
+            sheet.Plunge = plunge.transform;
+            FitPlunge(plunge, width);
+        }
+
+        sheet.Configure(width, height, lip, throwSpeed);
+        return fall;
+    }
+
     // A waterfall pours over the ravine's closed head into the river, and foam churns at the foot of every drop along it.
     private static void AddFalls(Transform holder, RaidLayoutRavine ravine, RaidLayoutRules rules, Terrain terrain)
     {
@@ -250,21 +275,7 @@ public static partial class RaidMapGenerator
             {
                 float width = Mathf.Min(FallWidest, (half - RaidLayoutRavine.WallRun(half)) * 1.4f);
                 var forward = new Vector3(down.x, 0f, down.y);
-                var fall = new GameObject("Waterfall", typeof(MeshFilter), typeof(MeshRenderer));
-                fall.transform.SetParent(holder, false);
-                fall.transform.SetPositionAndRotation(lip + forward * FallLip - Vector3.up * height, Quaternion.LookRotation(forward));
-                var renderer = fall.GetComponent<MeshRenderer>();
-                renderer.sharedMaterial = rules.WaterfallMaterial;
-                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                Waterfall sheet = fall.AddComponent<Waterfall>();
-                if (rules.WaterfallPlunge != null)
-                {
-                    GameObject plunge = Object.Instantiate(rules.WaterfallPlunge, fall.transform);
-                    sheet.Plunge = plunge.transform;
-                    FitPlunge(plunge, width);
-                }
-
-                sheet.Configure(width, height, FallLip, FallThrow);
+                MakeWaterfall(holder, rules, lip + forward * FallLip - Vector3.up * height, forward, width, height, FallLip, FallThrow);
             }
         }
 

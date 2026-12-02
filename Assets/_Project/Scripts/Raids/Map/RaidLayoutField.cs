@@ -135,6 +135,9 @@ public sealed partial class RaidLayoutField
             pond.Level = field.PondLevel(pond);
         }
 
+        // Once the open ground is final (the ponds above): how high each ledge route's top must climb to meet its ledge.
+        field.LiftLedges();
+
         clock.Restart();
         field.BuildRavines();
         field.BuildRivers();

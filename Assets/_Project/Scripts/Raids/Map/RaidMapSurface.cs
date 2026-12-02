@@ -72,7 +72,7 @@ public static class RaidMapSurface
                 float forest = definition.Strength(RaidZoneRole.Forest, u, v);
                 float clearing = definition.Strength(RaidZoneRole.Clearing, u, v);
                 float wet = wetness != null ? wetness(new Vector2(u * size, v * size)) : 0f;
-                float soil = Mathf.Clamp01(Mathf.Max(path, clearing * 0.55f, (1f - forest) * definition.OpenSoil));
+                float soil = Mathf.Clamp01(Mathf.Max(path, clearing * definition.ClearingSoil, (1f - forest) * definition.OpenSoil));
                 soils[row, column] = soil * (1f - 0.6f * wet * (1f - path));
                 if (trails != null)
                 {

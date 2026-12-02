@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -94,6 +95,15 @@ public sealed class RaidValleyTests
             foreach (RaidSite site in plan.Sites)
             {
                 Vector2 spot = site.Position * Size;
+                // A ledge route's cache stands on its lookout, up the wall by design (2026-12-02): on its path, never above the ledge.
+                RaidValleyFeature ledge = plan.Valley.Features.Find(feature => feature.Kind == RaidValleyFeatureKind.LedgeRoute
+                    && feature.Bank == plan.Valley.BankOf(spot) && plan.Valley.AlongOf(spot) >= feature.From && plan.Valley.AlongOf(spot) <= feature.To);
+                if (site.Kind == RaidSiteKind.SupplyCache && ledge != null)
+                {
+                    Assert.LessOrEqual(plan.Valley.FloorEdge(spot), plan.Valley.FirstLedgeEnd, $"seed {seed}: a lookout cache beyond its ledge");
+                    continue;
+                }
+
                 Assert.LessOrEqual(plan.Valley.FloorEdge(spot), 0f, $"seed {seed}: a {site.Kind} up a wall");
                 Assert.IsFalse(plan.InRiver(spot, 1f), $"seed {seed}: a {site.Kind} in the river");
             }
@@ -383,6 +393,93 @@ public sealed class RaidValleyTests
         }
 
         Assert.Greater(checkedBridges, 12, "the seeds' bridges were checked");
+    }
+
+    [Test]
+    public void TheWalls_HoldWaterfallsAndLedgeRoutes_ThatWork()
+    {
+        // The user, 2026-12-02: waterfalls down the walls, and the ledges used (a ramp up to a lookout with a cache).
+        int falls = 0, ledges = 0;
+        foreach ((int seed, RaidLayoutPlan plan) in Plans())
+        {
+            RaidLayoutField field = RaidLayoutField.Build(plan, Rules);
+            RaidLayoutValley valley = plan.Valley;
+            foreach (RaidValleyFeature feature in valley.Features)
+            {
+                if (feature.Kind == RaidValleyFeatureKind.Waterfall)
+                {
+                    falls++;
+                    // A drop from the ledge into the pool sunk at the back wall's foot, the alcove's floor in front of it higher than its water.
+                    Vector2 lip = RaidLayoutPlanner.FeaturePoint(valley, feature.Centre, feature.Bank, valley.FallBackWall + 0.8f);
+                    Vector2 front = RaidLayoutPlanner.FeaturePoint(valley, feature.Centre, feature.Bank, valley.FallPoolMiddle - RaidLayoutValley.FallPoolRadii.y - 0.6f);
+                    Vector2 pool = RaidLayoutPlanner.FeaturePoint(valley, feature.Centre, feature.Bank, valley.FallPoolMiddle);
+                    Assert.Greater(Height(field, lip) - Height(field, front), 4f, $"seed {seed}: the waterfall's drop");
+                    Assert.Less(Height(field, pool), Height(field, front) - 0.3f, $"seed {seed}: the pool is sunk below the alcove's floor");
+                    continue;
+                }
+
+                ledges++;
+                // Up the path from the floor to the ledge no steeper than a trail, ending on the level lookout at the ledge's height.
+                float middle = valley.FirstLedgeEnd - RaidLayoutValley.LedgePathWidth * 0.5f;
+                float length = feature.To - feature.From;
+                float steepest = 0f;
+                for (float up = 0f; up + 1f <= length; up += 1f)
+                {
+                    Vector2 a = RaidLayoutPlanner.FeaturePoint(valley, feature.Start + feature.Direction * up, feature.Bank, middle);
+                    Vector2 b = RaidLayoutPlanner.FeaturePoint(valley, feature.Start + feature.Direction * (up + 1f), feature.Bank, middle);
+                    steepest = Mathf.Max(steepest, Mathf.Atan(Mathf.Abs(Height(field, b) - Height(field, a)) / Vector2.Distance(a, b)) * Mathf.Rad2Deg);
+                }
+
+                Assert.Less(steepest, SteepestTrail, $"seed {seed}: the ledge route's ramp");
+                Vector2 foot = RaidLayoutPlanner.FeaturePoint(valley, feature.Start, feature.Bank, middle);
+                Vector2 floor = RaidLayoutPlanner.FeaturePoint(valley, feature.Start, feature.Bank, -3f);
+                // Walked onto from the floor: no steeper than a trail from the floor beside the wall to the path's foot.
+                float onto = Mathf.Atan(Mathf.Abs(Height(field, foot) - Height(field, floor)) / Vector2.Distance(foot, floor)) * Mathf.Rad2Deg;
+                Assert.Less(onto, SteepestTrail, $"seed {seed}: the ramp starts on the floor");
+                // (Climbed from the ramp's foot along its own path: the open floor beside it rolls with the wild ground's ridges.)
+                Vector2 lookout = RaidLayoutPlanner.FeaturePoint(valley, feature.Start + feature.Direction * (length - 2f), feature.Bank, middle);
+                // (The floor near a wall rolls with the wild ground's ridges, so the wall's first ledge stands 3 to 7 m over it: the lookout
+                // joins that ledge, and stands well over the floor beside it.)
+                Vector2 below = RaidLayoutPlanner.FeaturePoint(valley, feature.Start + feature.Direction * (length - 2f), feature.Bank, -3f);
+                Assert.Greater(Height(field, lookout) - Height(field, below), 2f, $"seed {seed}: the lookout is up on the ledge");
+                Vector2 bench = RaidLayoutPlanner.FeaturePoint(valley, feature.Start + feature.Direction * (length - 2f), feature.Bank, valley.FirstLedgeEnd - 0.3f);
+                Assert.AreEqual(Height(field, bench), Height(field, lookout), 1f, $"seed {seed}: the lookout meets the ledge");
+                Assert.IsTrue(plan.Sites.Exists(site => site.Kind == RaidSiteKind.SupplyCache && Vector2.Distance(site.Position * Size, lookout) < length),
+                    $"seed {seed}: the lookout's cache");
+            }
+        }
+
+        Assert.GreaterOrEqual(falls, Seeds.Length, "waterfalls in the valleys");
+        Assert.GreaterOrEqual(ledges, Seeds.Length * 2 / 3, "ledge routes in the valleys");
+    }
+
+    [Test]
+    public void TheRiver_FallsBelowTheHeadBridge_AndStillOnlyRunsDownhill()
+    {
+        int found = 0;
+        foreach ((int seed, RaidLayoutPlan plan) in Plans())
+        {
+            RaidLayoutField.Build(plan, Rules);
+            RaidLayoutRiver river = plan.Rivers[0];
+            for (int i = 1; i < river.Level.Length; i++)
+            {
+                Assert.LessOrEqual(river.Level[i], river.Level[i - 1] + 1e-4f, $"seed {seed}: the river runs uphill at {i}");
+            }
+
+            if (river.FallAt < 0)
+            {
+                continue;
+            }
+
+            found++;
+            // Never more than the rule gathers from the river's own descent (a natural step there may add to it), and enough to see.
+            Assert.GreaterOrEqual(river.FallDrop, 0.3f, $"seed {seed}: the head falls' drop");
+            Assert.LessOrEqual(river.FallDrop, Rules.Valley.headFall + 1f, $"seed {seed}: the head falls' drop");
+            RaidLayoutCrossing head = plan.Crossings.FindAll(c => c.Bridge).OrderByDescending(c => plan.Valley.ShareOf(c.Position)).First();
+            Assert.Less(Vector2.Distance(river.Line[river.FallAt], head.Position), 12f, $"seed {seed}: the falls are just below the head bridge");
+        }
+
+        Assert.Greater(found, Seeds.Length / 2, "most valleys have their head falls");
     }
 
     [Test]

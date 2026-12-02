@@ -185,6 +185,29 @@ public sealed class RaidValleyRule
              "long way's, then the rest; a trail beyond it is dropped unless it is the only way somewhere. Few crossings make the river an " +
              "edge and each bridge's toll count. 0: no limit (as before).")]
     [Min(0)] public int maxCrossings;
+
+    [Header("Set pieces in the walls (2026-12-02)")]
+    [Tooltip("How many waterfalls spill off a wall's first ledge, least and most: an alcove cut into the face, the water falling from the " +
+             "ledge into a pool at its foot (RaidLayoutValley.Features; the sheet is the rules' Waterfall Material and Plunge). 0: none.")]
+    public Vector2Int waterfalls;
+    [Tooltip("How many ledge routes climb a wall, least and most: a ramp cut along the face up to its first ledge, a lookout platform at " +
+             "the top with a supply cache, and a side trail to it. 0: none.")]
+    public Vector2Int ledgeRoutes;
+    [Tooltip("Average slope of a ledge route's ramp, in degrees.")]
+    [Range(8f, 28f)] public float ledgeRampSlope = 18f;
+    [Tooltip("Metres of level lookout at the top of a ledge route.")]
+    [Min(4f)] public float ledgeLookout = 9f;
+    [Tooltip("Metres the river drops in a small falls just below the bridge nearest the valley's head (the gorge's rapids; the rules' " +
+             "Waterfall Material and Plunge). 0: none.")]
+    [Min(0f)] public float headFall;
+    [Tooltip("Stones set across each ford, their tops just above the water, so a ford reads as a way over. Empty: none.")]
+    public GameObject[] fordStones = new GameObject[0];
+    [Tooltip("Great trolls turned to stone, standing on the walls' first ledges looking down into the valley, least and most. 0: none.")]
+    public Vector2Int skylineTrolls;
+    [Tooltip("The stone trolls to choose from (only to look at: their colliders are taken off).")]
+    public GameObject[] skylineTrollPrefabs = new GameObject[0];
+    [Tooltip("How tall a stone troll stands, in metres, least and most.")]
+    public Vector2 skylineTrollHeight = new Vector2(8f, 12f);
 }
 
 /// <summary>How many sites of one kind a generated map holds, and where they go.</summary>

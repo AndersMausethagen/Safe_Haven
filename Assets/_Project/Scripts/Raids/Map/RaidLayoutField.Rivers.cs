@@ -57,12 +57,124 @@ public sealed partial class RaidLayoutField
                 surface[i] = Mathf.Max(RavineFloorLowest + river.Depth, Mathf.Min(surface[i], surface[i - 1]));
             }
 
+            if (river == plan.Rivers[0])
+            {
+                surface = HeadFall(river, surface);
+                count = surface.Length;
+            }
+
             river.Level = surface;
             for (int i = 0; i + 1 < count; i++)
             {
                 StampRiver(river.Line[i], river.Line[i + 1], river.HalfWidths[i], river.HalfWidths[i + 1], surface[i], surface[i + 1], river.Depth);
             }
         }
+    }
+
+    // Metres below the head bridge's middle where the falls drop, and the run below it whose own descent the falls gather into one step
+    // (a pool lies under the falls, the bed cut deeper with the water, until the river's own surface meets it again).
+    private const float HeadFallBelow = 3f;
+    private const float HeadFallGathers = 60f;
+    private const float HeadFallLeast = 0.3f;
+    // How long the step itself is: a point is set this far above the falls' point, the water level down to it (the line's points lie
+    // about 4 m apart, and the surface between two points is a straight slope: without it the drop was a 17° ramp starting under the deck).
+    private const float HeadFallStep = 0.35f;
+
+    // A valley's head rapids (Valley › Head Fall, 2026-12-02): just below the bridge nearest the head, the river's descent over the next
+    // stretch is gathered into one step of at most the rule's metres, the water below it lying level until its own surface meets it again.
+    // Below that stretch the river is as it was (lowering all of it, where it ran level, cut every bank below steeper: seed 9). Where the
+    // river runs level there is nothing to gather and no falls. The surface still only ever falls. Returns the surface, a point longer
+    // when the step's top was added to the line.
+    private float[] HeadFall(RaidLayoutRiver river, float[] surface)
+    {
+        river.FallAt = -1;
+        river.FallDrop = 0f;
+        float drop = rules.Valley.headFall;
+        if (plan.Valley == null || drop <= 0f)
+        {
+            return surface;
+        }
+
+        RaidLayoutCrossing head = null;
+        foreach (RaidLayoutCrossing crossing in plan.Crossings)
+        {
+            if (crossing.Bridge && (head == null || plan.Valley.ShareOf(crossing.Position) > plan.Valley.ShareOf(head.Position)))
+            {
+                head = crossing;
+            }
+        }
+
+        if (head == null)
+        {
+            return surface;
+        }
+
+        // Downstream is the way the line runs (it was turned to run from its higher end).
+        river.Nearest(head.Position, out int segment, out float share, out _);
+        int at = -1;
+        float run = -share * Vector2.Distance(river.Line[segment], river.Line[Mathf.Min(segment + 1, river.Line.Count - 1)]);
+        for (int i = segment + 1; i < river.Line.Count; i++)
+        {
+            run += Vector2.Distance(river.Line[i - 1], river.Line[i]);
+            if (run >= HeadFallBelow)
+            {
+                at = i;
+                break;
+            }
+        }
+
+        if (at <= 0 || at >= river.Line.Count - 1)
+        {
+            return surface;
+        }
+
+        // The field built again from the same plan: the step's top is in the line already (just above at, or at itself).
+        bool stepThere = Vector2.Distance(river.Line[at - 1], river.Line[at]) <= HeadFallStep * 1.01f;
+        if (!stepThere && at + 2 < river.Line.Count && Vector2.Distance(river.Line[at], river.Line[at + 1]) <= HeadFallStep * 1.01f)
+        {
+            at++;
+            stepThere = true;
+        }
+
+        // The descent there is to gather: from just above the falls to the end of the stretch below.
+        int end = at;
+        for (float below = 0f; end + 1 < surface.Length && below < HeadFallGathers; end++)
+        {
+            below += Vector2.Distance(river.Line[end], river.Line[end + 1]);
+        }
+
+        drop = Mathf.Min(drop, surface[at - 1] - surface[end]);
+        if (drop < HeadFallLeast)
+        {
+            return surface;
+        }
+
+        // The step's top, a short way above the falls' point, the water level from the point before down to it.
+        Vector2 into = river.Line[at] - river.Line[at - 1];
+        if (!stepThere && into.magnitude > HeadFallStep * 2f)
+        {
+            float stepShare = 1f - HeadFallStep / into.magnitude;
+            river.Line.Insert(at, river.Line[at] - into.normalized * HeadFallStep);
+            river.HalfWidths.Insert(at, Mathf.Lerp(river.HalfWidths[at - 1], river.HalfWidths[at], stepShare));
+            var longer = new float[surface.Length + 1];
+            System.Array.Copy(surface, 0, longer, 0, at);
+            longer[at] = surface[at - 1];
+            System.Array.Copy(surface, at, longer, at + 1, surface.Length - at);
+            surface = longer;
+            at++;
+            end++;
+        }
+
+        // The pool below the falls: the water level until the river's own surface comes down to it.
+        float pool = Mathf.Max(RavineFloorLowest + river.Depth, surface[at - 1] - drop);
+        for (int i = at; i <= end; i++)
+        {
+            surface[i] = Mathf.Min(surface[i], pool);
+        }
+
+        river.FallAt = at;
+        river.FallDrop = surface[at - 1] - surface[at];
+        return surface;
     }
 
     private void StampRiver(Vector2 from, Vector2 to, float halfFrom, float halfTo, float levelFrom, float levelTo, float depth)

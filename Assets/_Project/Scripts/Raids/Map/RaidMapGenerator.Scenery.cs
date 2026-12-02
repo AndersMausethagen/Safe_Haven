@@ -121,8 +121,11 @@ public static partial class RaidMapGenerator
                 for (int tries = 0; tries < WallCragTries; tries++)
                 {
                     Vector2 spot = foot + outward * Range(random, 0f, rule.wallCragReach);
+                    // Not in a waterfall's alcove or on a ledge route (RaidLayoutValley.Features): a crag would stand in front of the water or
+                    // on the way up.
                     if (spot.x < 1f || spot.y < 1f || spot.x > plan.Size - 1f || spot.y > plan.Size - 1f
-                        || data.GetSteepness(spot.x / plan.Size, spot.y / plan.Size) < steepEnough)
+                        || data.GetSteepness(spot.x / plan.Size, spot.y / plan.Size) < steepEnough
+                        || valley.FeatureMask(spot, valley.FloorEdge(spot)) > 0.05f)
                     {
                         continue;
                     }
@@ -157,7 +160,7 @@ public static partial class RaidMapGenerator
                     Vector2 block = foot + outward * Range(random, 0f, WallBlockOut);
                     CliffKit.Piece blockPiece = kit.Pick(random);
                     float turn = Range(random, 0f, 360f);
-                    if (blockPiece != null && RaidLayoutPlanner.BoulderFits(plan, block, halfWidth))
+                    if (blockPiece != null && RaidLayoutPlanner.BoulderFits(plan, block, halfWidth) && valley.FeatureMask(block, valley.FloorEdge(block)) <= 0.05f)
                     {
                         Boulder(holder, blockPiece, origin + new Vector3(block.x, 0f, block.y), turn,
                             Mathf.Min(Range(random, 0.7f, 1.2f), Widest(blockPiece, WallBlockWidest)), terrain, shapes).name = "Wall Block";

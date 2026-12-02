@@ -451,6 +451,10 @@ public sealed class RaidLayoutRiver
     public float Depth;
     /// <summary>The height of its surface at each point, above the map's lowest point. RaidLayoutField works it out.</summary>
     public float[] Level = System.Array.Empty<float>();
+    /// <summary>A small falls (a valley's head rapids, Valley › Head Fall): the line's point it drops at (-1: none) and by how much; the
+    /// surface drops between this point and the one before it. RaidLayoutField works it out.</summary>
+    public int FallAt = -1;
+    public float FallDrop;
 
     public void Nearest(Vector2 point, out int segment, out float along, out float distance)
     {
