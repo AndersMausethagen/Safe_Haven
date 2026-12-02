@@ -554,7 +554,7 @@ public static class StationCrafting
                     int asked = 0;
                     string lift = null;
                     taken = CraftedWork.GiveTo(bag, item, taken, maker, queue.FineChance,
-                        () => ModuleCues.Fire(queue, wood > 0f ? "Fine work: the finer wood" : "Fine work: the building's skill"),
+                        () => ModuleCues.Fire(queue, wood > 0f ? "Fine work: the finer material" : "Fine work: the building's skill"),
                         piece => ResidentTalents.LiftWith(lift = ResidentTalents.TakeLift(queue, item), piece), () =>
                         {
                             asked++;

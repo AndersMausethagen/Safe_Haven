@@ -138,7 +138,9 @@ public sealed class WaterSource : MonoBehaviour, IInteractionName
             // in the pocket, and at home the stash. Counting the bag alone, three waterskins put in a chest came back as three new full
             // ones, again and again (review 2026-11-27). Away (a raid pond, a friend's Haven, whose stash is the host's) the stash
             // can't be reached, so it doesn't count: one left at home mustn't keep a raid without water.
-            int owned = bag.CountCarried(fillItem) + (Place.AtHome && GameSession.Stash != null ? GameSession.Stash.Items.Count(fillItem) : 0);
+            // Every water container counts, by how many plain ones it holds: a Bog-hide Waterskin is two (FabricLeatherEconomy).
+            int owned = ContainersHeld(bag.Container, fillItem) + ContainersHeld(bag.SafePocket, fillItem)
+                        + (Place.AtHome && GameSession.Stash != null ? ContainersHeld(GameSession.Stash.Items, fillItem) : 0);
             int missing = fillUpTo - owned;
             if (missing > 0)
             {
@@ -175,5 +177,27 @@ public sealed class WaterSource : MonoBehaviour, IInteractionName
         }
 
         return filled;
+    }
+
+    /// <summary>The water containers in <paramref name="container"/>, counted as plain <paramref name="plain"/> ones by what they hold
+    /// (a Bog-hide Waterskin holds two), rounded down. Pure over its inputs.</summary>
+    public static int ContainersHeld(ItemContainer container, ItemDefinition plain)
+    {
+        if (container == null || plain == null || !plain.HoldsWater)
+        {
+            return 0;
+        }
+
+        float held = 0f;
+        for (int i = 0; i < container.SlotCount; i++)
+        {
+            ItemStack stack = container.GetSlot(i);
+            if (!stack.IsEmpty && stack.Item.HoldsWater)
+            {
+                held += stack.Count * stack.Item.WaterCapacity / plain.WaterCapacity;
+            }
+        }
+
+        return Mathf.FloorToInt(held + 0.001f);
     }
 }

@@ -117,9 +117,10 @@ public static class Fields
         for (int i = 0; i < bag.SlotCount; i++)
         {
             ItemStack stack = bag.GetSlot(i);
-            if (!stack.IsEmpty && stack.Item.HoldsWater && stack.Durability >= settings.WaterPerPlot - 0.001f)
+            float share = stack.IsEmpty ? 0f : PlotShareOf(stack.Item, settings);
+            if (!stack.IsEmpty && stack.Item.HoldsWater && stack.Durability >= share - 0.001f)
             {
-                bag.SetDurability(i, Mathf.Max(0f, stack.Durability - settings.WaterPerPlot));
+                bag.SetDurability(i, Mathf.Max(0f, stack.Durability - share));
                 Fill(queue, settings);
                 return true;
             }
@@ -129,6 +130,19 @@ public static class Fields
         why = queue.Water <= 0f && !queue.IsIdle
             ? "The soil is dry: fill a Waterskin at a well or stream to water it, or let the rain or a Farmer see to it." : null;
         return false;
+    }
+
+    /// <summary>The share of <paramref name="container"/> one plot takes: Water Per Plot of a plain Waterskin (Water Carried) in water, so
+    /// a bigger container (the Bog-hide Waterskin) waters more plots. Pure over its inputs.</summary>
+    public static float PlotShareOf(ItemDefinition container, FarmSettings settings)
+    {
+        if (container == null || !container.HoldsWater)
+        {
+            return settings.WaterPerPlot;
+        }
+
+        float plain = settings.WaterCarried != null && settings.WaterCarried.HoldsWater ? settings.WaterCarried.WaterCapacity : container.WaterCapacity;
+        return Mathf.Clamp01(settings.WaterPerPlot * plain / container.WaterCapacity);
     }
 
     /// <summary>A short line on the plot's water, for its window; empty for anything else.</summary>

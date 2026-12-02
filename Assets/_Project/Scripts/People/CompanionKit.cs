@@ -178,10 +178,27 @@ public static class CompanionKit
 
     /// <summary>
     /// How good <paramref name="stack"/> is for them in that hand, to pick the best (the kit window's "Give the best", the resident
-    /// page's offer): its gear score (GearScore: tier, quality, its stats), wear as a tiebreak; -1 when it is broken or doesn't suit them.
+    /// page's offer): its gear score (GearScore: tier, quality, its stats), then its armour, then wear as tiebreaks; -1 when it is broken
+    /// or doesn't suit them. Armour before wear: a light leather piece scores as its metal twin, and a companion doesn't sneak, so between
+    /// the two the metal one is the better gift (Docs/FabricLeatherEconomy_2026-12-02.md).
     /// </summary>
     public static float Score(ResidentRecord record, ItemStack stack, bool weapon) =>
-        stack.IsEmpty || stack.IsBroken || !Fits(record, stack.Item, weapon) ? -1f : GearScore.Of(stack) + stack.Durability * 0.1f;
+        stack.IsEmpty || stack.IsBroken || !Fits(record, stack.Item, weapon) ? -1f
+            : GearScore.Of(stack) + Mathf.Min(0.8f, ArmourOf(stack.Item) * 0.005f) + stack.Durability * 0.1f;
+
+    private static float ArmourOf(ItemDefinition item)
+    {
+        float armour = 0f;
+        foreach (StatBonus bonus in item.StatBonuses)
+        {
+            if (bonus.stat == StatType.Armor)
+            {
+                armour += bonus.value;
+            }
+        }
+
+        return armour;
+    }
 
     /// <summary>The best piece for that hand in <paramref name="container"/> (its slot, -1 for none) and its score.</summary>
     public static int Best(ResidentRecord record, ItemContainer container, bool weapon, out float score)

@@ -57,9 +57,10 @@ public sealed class BaseProgressionTests
         Assert.AreEqual(1, sword.RequiredStationTier, "made at a Tier I Smithy");
         Assert.AreEqual(1, ingot.RequiredStationTier);
 
-        // Gear anywhere else still at its own tier.
+        // Gear anywhere else still at its own tier (but the Hunter's Lodge's leather armour, which comes with its metal twin).
         RecipeDefinition elsewhere = All<RecipeDefinition>().First(recipe => recipe.Station != CraftingStationType.Anvil && !recipe.IsHandcrafted
-            && recipe.Output != null && recipe.Output.Category == ItemCategory.Equipment && recipe.Tier >= 2);
+            && recipe.Output != null && recipe.Output.Category == ItemCategory.Equipment && recipe.Tier >= 2
+            && !(recipe.Station == CraftingStationType.Tannery && recipe.Output.ArmorSlot != ArmorSlot.None));
         Assert.GreaterOrEqual(elsewhere.RequiredStationTier, elsewhere.Tier, elsewhere.name);
     }
 

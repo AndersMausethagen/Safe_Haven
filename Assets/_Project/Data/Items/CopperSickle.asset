@@ -18,7 +18,7 @@ MonoBehaviour:
   category: 4
   tier: 2
   rarity: 0
-  value: 10
+  value: 15
   gearScoreOverride: 0
   maxDurability: 0
   raidOnly: 0
@@ -49,6 +49,7 @@ MonoBehaviour:
   coating: 0
   cures: []
   gearRepair: 0
+  repairsEdgesOnly: 0
   placesInRaid: {fileID: 0}
   carryCapacityBonus: 0
   bagSlotBonus: 0

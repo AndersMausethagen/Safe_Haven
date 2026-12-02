@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0bd5de173f8b0034e9693a7839275431, type: 3}
+  m_Name: Stalker_Body
+  m_EditorClassIdentifier: SafeHaven::GearLookDefinition
+  male:
+  - prefab: {fileID: 4117312617034622360, guid: eacf862bddcaf6644915b135a66def2a, type: 3}
+    covers: 1
+    skinOverlay: {fileID: 0}
+  - prefab: {fileID: 0}
+    covers: 0
+    skinOverlay: {fileID: 2100000, guid: ebe558c94d52dcc4699dc6fa3caa9ab6, type: 2}
+  - prefab: {fileID: 4289323267664665964, guid: fe86c3e50f9c42a459bd08a15d072a4e, type: 3}
+    covers: 0
+    skinOverlay: {fileID: 0}
+  female:
+  - prefab: {fileID: 381996595710518875, guid: 51d4343c164e79048896646d265cc3df, type: 3}
+    covers: 1
+    skinOverlay: {fileID: 0}
+  - prefab: {fileID: 0}
+    covers: 0
+    skinOverlay: {fileID: 2100000, guid: ebe558c94d52dcc4699dc6fa3caa9ab6, type: 2}
+  - prefab: {fileID: 7142650956796924313, guid: abf823586e3cf9045900646bca1cf144, type: 3}
+    covers: 0
+    skinOverlay: {fileID: 0}

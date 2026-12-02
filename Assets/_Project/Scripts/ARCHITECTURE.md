@@ -3910,6 +3910,16 @@ From the user's list after their 72-minute run.
   - **Hardwood bracing** (`WallBracing`) is one Haven-wide purchase at the portal (`SettlementState.WallsBraced`, saved).
     `Construction.ApplyHealthShare` adds `WardBreachSettings.BracedHealthShare` for every piece of `BracedWalls`, standing or built
     later. `FinerWoodTests` covers both.
+- **Leather and fabric** (2026-12-02, Docs/FabricLeatherEconomy_2026-12-02.md):
+  - **Light leather sets** at tiers II-V beside the metal ones: Cured Leather, Stalker's, Silkshadow and Veilwalker. They are made
+    at the Hunter's Lodge, and `RecipeDefinition.RequiredStationTier` makes the Lodge's armour a station tier early, as the Smithy's
+    is.
+  - **Score and kit.** Each piece shares its metal twin's tier and rarity, so its GearScore is the same, and the asset names sort after
+    the metal set's, so `GearBalance.KitOf` stays metal. `LeatherSetsTests` covers this.
+  - **Thick-hide makes** use the finer-wood mechanism (`FineChance`, `StationQueue.FinerWood`).
+  - **`CompanionKit.Score`** breaks a gear-score tie on armour.
+  - **Water.** `WaterSource.ContainersHeld` counts water containers by what they hold. `Fields.PlotShareOf` takes the same water from
+    any container.
 - **Stone** (2026-12-02, Docs/StoneEconomy_2026-12-02.md):
   - **Mortared stone** is `WallBracing`'s second kind: Granite Blocks once at the portal, and `MortaredWalls` (stone walls, gates,
     dry-stone) get `MortaredHealthShare` (`SettlementState.WallsMortared`, saved).

@@ -26,8 +26,10 @@ public sealed class FinerWoodTests
     {
         List<RecipeDefinition> recipes = All<RecipeDefinition>();
         ContentDatabase content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
-        var woods = new HashSet<ItemDefinition> { Item("hardwood"), Item("greatwood") };
-        var planks = new HashSet<ItemDefinition> { Item("rough_plank"), Item("planks"), Item("hardwood_planks") };
+        // The finer materials and what each stands in for: a finer wood for a plank, Thick Hide for Cured Leather
+        // (Docs/FabricLeatherEconomy_2026-12-02.md).
+        var woods = new HashSet<ItemDefinition> { Item("hardwood"), Item("greatwood"), Item("thick_hide") };
+        var planks = new HashSet<ItemDefinition> { Item("rough_plank"), Item("planks"), Item("hardwood_planks"), Item("curedleather") };
         int finer = 0;
         // The stored value, not FineChance (which is 0 for anything but gear): a chance set on a recipe that makes no gear does nothing.
         foreach (RecipeDefinition recipe in recipes.Where(r => new SerializedObject(r).FindProperty("fineChance").floatValue > 0f))
@@ -47,7 +49,9 @@ public sealed class FinerWoodTests
                 Assert.AreEqual(was.Amount, now.Amount, $"{recipe.name}: one finer wood for each plank");
                 if (was.Item != now.Item)
                 {
-                    Assert.IsTrue(planks.Contains(was.Item) && woods.Contains(now.Item), $"{recipe.name}: only a plank becomes a finer wood");
+                    bool hide = was.Item == Item("curedleather");
+                    Assert.IsTrue(planks.Contains(was.Item) && woods.Contains(now.Item) && hide == (now.Item == Item("thick_hide")),
+                        $"{recipe.name}: only a plank becomes a finer wood, and only Cured Leather becomes Thick Hide");
                     swapped++;
                 }
             }

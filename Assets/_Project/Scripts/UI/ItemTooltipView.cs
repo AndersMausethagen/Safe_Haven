@@ -133,11 +133,11 @@ public sealed class ItemTooltipView : MonoBehaviour
         return recipe.OutputResource != null ? DescribeResource(recipe.OutputResource) : "";
     }
 
-    /// <summary>"Finer wood: +25% Fine or better" in the accent colour, for a finer-wood make (it adds to the quality roll, Masterwork's
-    /// share of it too); empty for a plain recipe.</summary>
+    /// <summary>"Finer make: +25% Fine or better" in the accent colour, for a finer-wood or thick-hide make (it adds to the quality roll,
+    /// Masterwork's share of it too); empty for a plain recipe.</summary>
     public static string FinerWoodWords(RecipeDefinition recipe) =>
         recipe == null || recipe.FineChance <= 0f ? ""
-            : $"<color=#{ColorUtility.ToHtmlStringRGB(UIStyle.Current.Accent)}>Finer wood: +{Mathf.RoundToInt(recipe.FineChance * 100f)}% Fine or better</color>";
+            : $"<color=#{ColorUtility.ToHtmlStringRGB(UIStyle.Current.Accent)}>Finer make: +{Mathf.RoundToInt(recipe.FineChance * 100f)}% Fine or better</color>";
 
     public static string DescribeRecipe(RecipeDefinition recipe, PlayerCrafting crafting, string problem)
     {

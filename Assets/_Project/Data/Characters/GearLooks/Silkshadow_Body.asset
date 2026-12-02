@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0bd5de173f8b0034e9693a7839275431, type: 3}
+  m_Name: Silkshadow_Body
+  m_EditorClassIdentifier: SafeHaven::GearLookDefinition
+  male:
+  - prefab: {fileID: 5628577696573492177, guid: 779cdeb9444229649a1378619b0edbdb, type: 3}
+    covers: 1
+    skinOverlay: {fileID: 0}
+  - prefab: {fileID: 0}
+    covers: 0
+    skinOverlay: {fileID: 2100000, guid: cd7f71ba7feb0bd43a5692911bca74d8, type: 2}
+  - prefab: {fileID: 9124854579899465275, guid: 96b0106d0cb20b142b9766760d6a0deb, type: 3}
+    covers: 0
+    skinOverlay: {fileID: 0}
+  female:
+  - prefab: {fileID: 3051649328877788455, guid: 15487e7ce03669e41a47c556876ed9fd, type: 3}
+    covers: 1
+    skinOverlay: {fileID: 0}
+  - prefab: {fileID: 0}
+    covers: 0
+    skinOverlay: {fileID: 2100000, guid: cd7f71ba7feb0bd43a5692911bca74d8, type: 2}
+  - prefab: {fileID: 6502655834657164548, guid: 2f16d7672cce2f44f93c94a246186e6d, type: 3}
+    covers: 0
+    skinOverlay: {fileID: 0}

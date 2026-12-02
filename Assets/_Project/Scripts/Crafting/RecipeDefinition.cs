@@ -201,13 +201,18 @@ public sealed class RecipeDefinition : ScriptableObject
     /// The Smithy's gear is made a tier earlier too, with its metal: bronze gear at a Tier I Smithy, iron at Tier II (the user,
     /// 2026-11-29: building a Smithy and then having to upgrade it to make anything useful made no sense).
     /// </para>
+    /// <para>
+    /// The Hunter's Lodge's leather armour is made a tier earlier too, so each light set comes with its metal twin and not a station
+    /// upgrade after it (Docs/FabricLeatherEconomy_2026-12-02.md: leather is the alternative at each tier). Its bows keep their own tier.
+    /// </para>
     /// </summary>
     public int RequiredStationTier
     {
         get
         {
             bool isGear = output != null && (output.Category == ItemCategory.Equipment || output.Category == ItemCategory.Tool);
-            bool atOwnTier = isGear && station != CraftingStationType.Anvil;
+            bool lodgeArmour = station == CraftingStationType.Tannery && output != null && output.ArmorSlot != ArmorSlot.None;
+            bool atOwnTier = isGear && station != CraftingStationType.Anvil && !lodgeArmour;
             return Mathf.Clamp(Mathf.Max(atOwnTier ? Tier : Tier - 1, minimumStationTier), 1, Tiers.Max);
         }
     }
