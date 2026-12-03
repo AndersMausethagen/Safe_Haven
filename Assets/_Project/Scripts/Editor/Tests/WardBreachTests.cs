@@ -173,4 +173,74 @@ public sealed class WardBreachTests
             Object.DestroyImmediate(wall);
         }
     }
+
+    // The user, 2026-12-02: breach attackers at the walls, "and I have no way to damage them from inside the walls". The Haven's own wall
+    // pieces don't stop a defender's blow (struck between the stakes); they still stop the attackers'.
+    [Test]
+    public void ADefendersBlow_ReachesOverTheHavensOwnWall_ButAnAttackersDoesNot()
+    {
+        var palisade = AssetDatabase.LoadAssetAtPath<BuildingDefinition>("Assets/_Project/Data/Buildings/Palisade.asset");
+        Assert.IsTrue(palisade.PlaceInLines, "the canary: a wall piece");
+        var wall = (GameObject)PrefabUtility.InstantiatePrefab(palisade.Prefab);
+        var attack = ScriptableObject.CreateInstance<AttackDefinition>();
+        GameObject defender = null, attacker = null;
+        try
+        {
+            wall.transform.position = new Vector3(500f, 0f, 500f);
+            Physics.SyncTransforms();
+            Bounds bounds = wall.GetComponentsInChildren<Collider>().Where(c => !c.isTrigger).Select(c => c.bounds)
+                .Aggregate((a, b) => { a.Encapsulate(b); return a; });
+            // Across its thin side, one either side of it, at body height's feet.
+            Vector3 across = bounds.size.x < bounds.size.z ? Vector3.right : Vector3.forward;
+            float half = Vector3.Dot(bounds.extents, across) + 0.7f;
+            Vector3 inside = bounds.center - across * half, outside = bounds.center + across * half;
+            inside.y = outside.y = bounds.min.y;
+            defender = Body("Defender", Faction.Player, inside);
+            attacker = Body("Attacker", Faction.Enemy, outside);
+            var shape = new SerializedObject(attack);
+            shape.FindProperty("range").floatValue = half * 2f + 0.6f;
+            shape.FindProperty("arc").floatValue = 60f;
+            shape.ApplyModifiedPropertiesWithoutUndo();
+            Physics.SyncTransforms();
+
+            var hits = new System.Collections.Generic.List<HitDetector.Hit>();
+            HitDetector.FindTargets(inside, across, attack, Faction.Player, Physics.DefaultRaycastLayers, hits);
+            Assert.IsTrue(hits.Any(h => ReferenceEquals(h.Target, attacker.GetComponent<Damageable>())), "the defender reaches over their own wall");
+            HitDetector.FindTargets(outside, -across, attack, Faction.Enemy, Physics.DefaultRaycastLayers, hits);
+            Assert.IsFalse(hits.Any(h => ReferenceEquals(h.Target, defender.GetComponent<Damageable>())), "the wall stops the attacker's blow");
+        }
+        finally
+        {
+            Object.DestroyImmediate(wall);
+            Object.DestroyImmediate(attack);
+            if (defender != null) Object.DestroyImmediate(defender);
+            if (attacker != null) Object.DestroyImmediate(attacker);
+        }
+    }
+
+    private static GameObject Body(string name, Faction faction, Vector3 at)
+    {
+        var body = new GameObject(name);
+        body.transform.position = at;
+        var capsule = body.AddComponent<CapsuleCollider>();
+        capsule.center = Vector3.up;
+        capsule.height = 1.8f;
+        capsule.radius = 0.3f;
+        var side = new SerializedObject(body.AddComponent<Combatant>());
+        side.FindProperty("faction").enumValueIndex = (int)faction;
+        side.ApplyModifiedPropertiesWithoutUndo();
+        body.AddComponent<Damageable>();
+        return body;
+    }
+
+    // The portal fights back harder as the ward is raised (WardBreachSettings › The portal fights back).
+    [Test]
+    public void TheWardsBolts_StrikeHarderWithTheWardsLevel()
+    {
+        WardBreachSettings settings = WardBreachSettings.Current;
+        Assert.Greater(settings.WardBoltSeconds, 0f, "the portal fights back");
+        Assert.Greater(settings.WardBoltDamage(0), 0f);
+        Assert.Greater(settings.WardBoltDamage(3), settings.WardBoltDamage(0), "a raised ward strikes harder");
+        Assert.Greater(settings.GatherSeconds, 0f, "a band gathers before it comes on");
+    }
 }

@@ -82,8 +82,31 @@ public sealed class WardBreachSettings : GameSettings<WardBreachSettings>
     [Tooltip("Seconds the look takes to come and go.")]
     [SerializeField, Min(0.1f)] private float lookFadeSeconds = 2.5f;
 
+    [Header("The war band (2026-12-02: one front, one breach point)")]
+    [Tooltip("Seconds a wave waits at its gathering place, once all of it is there, before it comes on together.")]
+    [SerializeField, Min(0f)] private float gatherSeconds = 6f;
+    [Tooltip("Metres from where the way to the portal is shut that a wall piece or gate may be to be the breach point.")]
+    [SerializeField, Min(1f)] private float breachPointReach = 9f;
+
+    [Header("The portal fights back")]
+    [Tooltip("Seconds between the portal's ward bolts at the nearest attacker in reach while a breach is under way (0: none).")]
+    [SerializeField, Min(0f)] private float wardBoltSeconds = 5f;
+    [Tooltip("Holy damage of a ward bolt at ward level 0.")]
+    [SerializeField, Min(0f)] private float wardBoltDamage = 22f;
+    [Tooltip("More damage for each level of the ward (0.25 = +25% a level).")]
+    [SerializeField, Min(0f)] private float wardBoltPerLevel = 0.25f;
+    [Tooltip("How far from the portal a ward bolt reaches, in metres.")]
+    [SerializeField, Min(5f)] private float wardBoltRange = 45f;
+
     public VolumeProfile BreachLook => breachLook;
     public float LookFadeSeconds => lookFadeSeconds;
+    public float GatherSeconds => gatherSeconds;
+    public float BreachPointReach => breachPointReach;
+    public float WardBoltSeconds => wardBoltSeconds;
+    public float WardBoltRange => wardBoltRange;
+
+    /// <summary>A ward bolt's damage with the ward at <paramref name="wardLevel"/>.</summary>
+    public float WardBoltDamage(int wardLevel) => wardBoltDamage * (1f + wardBoltPerLevel * Mathf.Max(0, wardLevel));
 
     /// <summary>How many of a wave's <paramref name="roster"/> come with <paramref name="defenders"/> of the Haven's people fighting, and the
     /// breach's source weakened by <paramref name="weakening"/> (0-1). At least one, at most Most Per Wave.</summary>

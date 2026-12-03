@@ -81,7 +81,7 @@ public static class HitDetector
                 continue;
             }
 
-            if (distance > 0.05f && Walled(center, point, target))
+            if (distance > 0.05f && Walled(center, point, target, attackerFaction))
             {
                 continue;
             }
@@ -94,9 +94,12 @@ public static class HitDetector
 
     // Scenery between the blow and the target (a palisade, a gate, an arena's root wall, a hill) takes it: a blow was a sphere and a
     // cone, and trolls and the player hit each other through walls. Creatures and players in between don't stop it (a sweep through a
-    // crowd), nor does the target's own body.
-    private static bool Walled(Vector3 from, Vector3 to, IDamageable target)
+    // crowd), nor does the target's own body. The Haven's own wall pieces and gates don't stop its defenders' blows (the user, 2026-12-02:
+    // breach attackers at the walls "and I have no way to damage them from inside the walls"): struck between the stakes, over the
+    // top, as a defender on a wall does. They still stop the attackers' blows.
+    private static bool Walled(Vector3 from, Vector3 to, IDamageable target, Faction attackerFaction = Faction.Enemy)
     {
+        bool defender = attackerFaction.AreAllies(Faction.Player);
         Vector3 way = to - from;
         float length = way.magnitude;
         if (length < 0.05f)
@@ -111,7 +114,10 @@ public static class HitDetector
             // The living (creatures, companions, villagers, horses, players) walk on agents or controllers.
             if (wall == null || wall.GetComponentInParent<IDamageable>() == target || wall.GetComponentInParent<MonsterAI>() != null
                 || wall.GetComponentInParent<UnityEngine.AI.NavMeshAgent>() != null || wall.GetComponentInParent<CharacterController>() != null
-                || wall.GetComponentInParent<NetworkPlayerAvatar>() != null)
+                || wall.GetComponentInParent<NetworkPlayerAvatar>() != null || (defender && OwnWall(wall))
+                // The portal's arch: a breach's ward stands inside it, and its stones took every blow at the ward (found 2026-12-02: a
+                // wolf "attacking" the ward from 3 m left it whole all breach, since this check came in on 2026-11-18).
+                || wall.GetComponentInParent<HomePortal>() != null)
             {
                 continue;
             }
@@ -120,6 +126,13 @@ public static class HitDetector
         }
 
         return false;
+    }
+
+    // A wall piece or gate of the Haven's (a building placed in lines, or a gate), not a house: a defender reaches over it.
+    private static bool OwnWall(Collider wall)
+    {
+        BuildingObject piece = wall.GetComponentInParent<BuildingObject>();
+        return piece != null && piece.Definition != null && (piece.Definition.PlaceInLines || piece.Definition.IsGate);
     }
 
     /// <summary>Fills results with the living, hostile targets within <paramref name="radius"/> of the path from <paramref name="start"/> to

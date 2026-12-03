@@ -11,9 +11,9 @@ using UnityEngine.AI;
 /// long.
 /// <para>
 /// The first breach is scripted and forgiving: enemies come along one marked path, hunt only the player, buildings are
-/// shielded and falling just ends it. Later ones (Threatens Home) come in waves down several lanes and go for the home:
-/// half for the ward, half for the nearest building, turning on anyone who gets close and giving up on anyone who runs
-/// too far. Buildings can be broken but never lost (Damageable.HealthFloor). The player falling doesn't end it, as they
+/// shielded and falling just ends it. Later ones (Threatens Home) come in waves, each a war band down one lane that gathers, comes on
+/// together for the ward and breaks one breach point where the walls stop it, while the portal's ward bolts strike back
+/// (WardBreachDirector.Band, 2026-12-02); they turn on anyone close who hurts them and give up on anyone who runs too far. Buildings can be broken but never lost (Damageable.HealthFloor). The player falling doesn't end it, as they
 /// wake at the portal and can go on. It ends when every attacker is dead, or when the ward falls: the attackers leave,
 /// the ward is strained for a while and the breach can be tried again.
 /// </para>
@@ -23,7 +23,7 @@ using UnityEngine.AI;
 /// </para>
 /// </summary>
 [DisallowMultipleComponent]
-public sealed class WardBreachDirector : MonoBehaviour
+public sealed partial class WardBreachDirector : MonoBehaviour
 {
     private const float CheckSeconds = 1f;
     private const float NextWaveAfter = 35f;
@@ -229,6 +229,13 @@ public sealed class WardBreachDirector : MonoBehaviour
 
     private void Update()
     {
+        // Every frame: the portal's bolts and their flash, and a gathered band let loose (WardBreachDirector.Band).
+        WardBolts();
+        if (IsActive)
+        {
+            CheckBand();
+        }
+
         if (Time.time < nextCheck)
         {
             return;
@@ -322,6 +329,9 @@ public sealed class WardBreachDirector : MonoBehaviour
                 AudioManager.Play(AudioManager.Sounds?.BreachBegins, transform.position);
             }
 
+            // One war band from one side (WardBreachDirector.Band).
+            BeginWave(wave);
+
             // What was done to the breach's source in a raid leaves it short of fighters, though never of all of them.
             List<GameObject> roster = running.Roster(wave, GameSession.Here.BreachesWon);
             roster.RemoveAll(prefab => prefab == null);
@@ -345,6 +355,8 @@ public sealed class WardBreachDirector : MonoBehaviour
                 }
             }
 
+            WaveOut();
+
             // The next wave comes when this one is nearly done, or when it has had its time.
             float waitUntil = Time.time + NextWaveAfter;
             while (wave < running.WaveCount - 1 && IsActive && AttackersLeft > FewLeft && Time.time < waitUntil)
@@ -363,7 +375,7 @@ public sealed class WardBreachDirector : MonoBehaviour
         facing = spawnPoint != null ? spawnPoint.rotation : Quaternion.identity;
         if (lanes.Count > 0)
         {
-            BreachLane lane = lanes[nextLane++ % lanes.Count];
+            BreachLane lane = waveLane >= 0 && waveLane < lanes.Count ? lanes[waveLane] : lanes[nextLane++ % lanes.Count];
             origin = lane.Start;
             if (HomePortal.Current != null)
             {
@@ -408,7 +420,11 @@ public sealed class WardBreachDirector : MonoBehaviour
             hunters.Add(ai);
             if (running.ThreatensHome)
             {
-                Direct(ai, hunters.Count - 1);
+                // A band waits at its gathering place until all of it is out (CheckBand lets it loose).
+                if (!IsGathering)
+                {
+                    Direct(ai, hunters.Count - 1);
+                }
             }
             else
             {
@@ -438,19 +454,26 @@ public sealed class WardBreachDirector : MonoBehaviour
     // building a creature doesn't by itself), and a fight with someone close is left alone (HomeAssault). Otherwise: on to the next.
     private void Direct(MonsterAI ai, int index)
     {
+        // Gathering: only a blow turns one of them (on whoever struck it).
+        if (IsGathering && !ai.HurtLately(out _))
+        {
+            return;
+        }
+
         bool atWard = ward != null && ReferenceEquals(ai.Target, ward);
         if (atWard && AtTheWard(index) < WardBreachSettings.Current.MostAtTheWard)
         {
             return;
         }
 
-        bool atBuilding = !atWard && ai.Target is Damageable structure && structure != null && structure.Category == TargetCategory.Structure;
-        if (!atWard && HomeAssault.StaysOnFight(ai, WardBreachSettings.Current.ChaseLimit) && !(atBuilding && ai.HurtLately(out _)))
+        // A fight with someone close is kept; a building only while it is the band's way in (BandObjective decides).
+        bool atCreature = ai.Target is Damageable fought && fought != null && fought.Category == TargetCategory.Creature;
+        if (!atWard && atCreature && HomeAssault.StaysOnFight(ai, WardBreachSettings.Current.ChaseLimit))
         {
             return;
         }
 
-        IDamageable objective = Objective(ai, index);
+        IDamageable objective = BandObjective(ai);
         if (objective != null && !ReferenceEquals(objective, ai.Target))
         {
             ai.Engage(objective);
@@ -471,45 +494,6 @@ public sealed class WardBreachDirector : MonoBehaviour
         }
 
         return at;
-    }
-
-    // Every other attacker makes for the ward while fewer than Most At The Ward are at it and a way to it is open; the rest take the
-    // nearest building. Those left over (the ward full, no building standing) and anyone hurt lately go for whoever hurt them, else the
-    // player: not all of them stand at the portal (the user, 2026-11-28). A wall-breaker goes for the walls first, and for the ward only
-    // when nothing is left standing.
-    private IDamageable Objective(MonsterAI ai, int index)
-    {
-        Vector3 from = ai.transform.position;
-        // Hurt where it stands (not one of the ward's few): it turns on whoever did it before anything else (review 2026-11-29).
-        if (!ReferenceEquals(ai.Target, ward) && ai.HurtLately(out IDamageable struck))
-        {
-            return struck;
-        }
-
-        int atWard = AtTheWard(hunters.Count) - (ReferenceEquals(ai.Target, ward) ? 1 : 0);
-        bool wardHasRoom = ward != null && atWard < WardBreachSettings.Current.MostAtTheWard;
-        if (wardHasRoom && index % 2 == 0 && !HomeAssault.BreaksWalls(ai) && CanWalkTo(from, ward.transform.position))
-        {
-            return ward;
-        }
-
-        if (ai.HurtLately(out IDamageable hurtBy))
-        {
-            return hurtBy;
-        }
-
-        Damageable building = HomeAssault.Objective(ai, from);
-        if (building != null && (index % 2 == 1 || HomeAssault.BreaksWalls(ai)))
-        {
-            return building;
-        }
-
-        if (playerHealth != null && playerHealth.IsAlive)
-        {
-            return playerHealth;
-        }
-
-        return building != null ? building : wardHasRoom ? ward : null;
     }
 
     private bool CanWalkTo(Vector3 from, Vector3 to)

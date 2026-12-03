@@ -19,8 +19,8 @@ public sealed class BreachHud : MonoBehaviour
     private RectTransform bar;
     private RectTransform fill;
     private Image fillImage;
-    // The progress line as written (wave, waves, left, ward %): written again only when one changes.
-    private (int wave, int waves, int left, int ward) written = (-1, -1, -1, -1);
+    // The progress line as written (wave, waves, left, ward %, gathering, the breach point): written again only when one changes.
+    private (int wave, int waves, int left, int ward, bool gathering, Damageable point) written = (-1, -1, -1, -1, false, null);
 
     public static BreachHud Current { get; private set; }
 
@@ -66,7 +66,9 @@ public sealed class BreachHud : MonoBehaviour
         bar.gameObject.AddComponent<Image>().color = style.Track;
         fill = Stretch("Fill", bar);
         fillImage = fill.gameObject.AddComponent<Image>();
-        progress = Label("Progress", box, 0f, 35f, Width, 24f, 17f, style.Text, TextAlignmentOptions.Center);
+        // Two lines: the count, and where the band is (gathering, or the wall it breaks).
+        progress = Label("Progress", box, 0f, 35f, Width, 46f, 17f, style.Text, TextAlignmentOptions.Top);
+        progress.richText = true;
         style.OnWorld(progress);
     }
 
@@ -85,12 +87,20 @@ public sealed class BreachHud : MonoBehaviour
         title.text = breach.Definition.DisplayName;
         int left = breach.AttackersLeft;
         int wardShare = breach.WardAtRisk ? Mathf.CeilToInt(breach.WardHealth * 100f) : -1;
-        var now = (breach.Wave, breach.WaveCount, left, wardShare);
+        // Where the band is: gathering on one side, or breaking one place in the walls (WardBreachDirector.Band).
+        bool gathering = breach.IsGathering;
+        Damageable point = breach.BreachPoint;
+        var now = (breach.Wave, breach.WaveCount, left, wardShare, gathering, point);
         if (now != written)
         {
             written = now;
             string ward = wardShare >= 0 ? $"  ·  Ward {wardShare}%" : "";
-            progress.text = $"Wave {breach.Wave} of {breach.WaveCount}  ·  {left} left{ward}";
+            string front = breach.Front;
+            string where = gathering && front != null ? $"\n<color={style.WarningHex}>Gathering to the {front}</color>"
+                : point != null && point.TryGetComponent(out BuildingObject piece) && piece.Definition != null
+                    ? $"\n<color={style.WarningHex}>Breaking the {piece.Definition.DisplayName.ToLowerInvariant()}{(front != null ? $" to the {front}" : "")}</color>"
+                    : "";
+            progress.text = $"Wave {breach.Wave} of {breach.WaveCount}  ·  {left} left{ward}{where}";
         }
         bar.gameObject.SetActive(breach.WardAtRisk);
         KitBar.Drive(fill, breach.WardHealth);
