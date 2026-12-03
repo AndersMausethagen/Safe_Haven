@@ -118,7 +118,7 @@ public sealed class PlayerAudio : MonoBehaviour
         }
 
         airborne = 0f;
-        bool walking = movement.HorizontalSpeed >= MinimumMovingSpeed && !movement.IsDashing;
+        bool walking = movement.MovedSpeed >= MinimumMovingSpeed && !movement.IsDashing;
         bool eventsDrive = Time.time - lastEventStep < EventTimeout;
         if (left.Bone != null && right.Bone != null)
         {
@@ -133,7 +133,7 @@ public sealed class PlayerAudio : MonoBehaviour
             return;
         }
 
-        distanceSinceStep += movement.HorizontalSpeed * Time.deltaTime;
+        distanceSinceStep += movement.MovedSpeed * Time.deltaTime;
         if (distanceSinceStep >= StrideLength)
         {
             distanceSinceStep = 0f;
@@ -164,7 +164,7 @@ public sealed class PlayerAudio : MonoBehaviour
 
     private void Swim()
     {
-        distanceSinceStep += movement.HorizontalSpeed * Time.deltaTime;
+        distanceSinceStep += movement.MovedSpeed * Time.deltaTime;
         if (distanceSinceStep >= StrokeLength)
         {
             distanceSinceStep = 0f;
@@ -186,7 +186,7 @@ public sealed class PlayerAudio : MonoBehaviour
         }
 
         Rustle(position);
-        if (movement != null && movement.IsGrounded && !movement.IsDashing && movement.HorizontalSpeed >= MinimumMovingSpeed)
+        if (movement != null && movement.IsGrounded && !movement.IsDashing && movement.MovedSpeed >= MinimumMovingSpeed)
         {
             fallbackLeft = !fallbackLeft;
             Vector3 plantedAt = foot != null ? position : position + transform.right * (fallbackLeft ? -0.1f : 0.1f);
@@ -198,7 +198,7 @@ public sealed class PlayerAudio : MonoBehaviour
     private void Rustle(Vector3 position)
     {
         AudioSettingsDefinition sounds = AudioManager.Sounds;
-        if (sounds == null || sounds.PlantRustle == null || (movement != null && movement.HorizontalSpeed < MinimumMovingSpeed))
+        if (sounds == null || sounds.PlantRustle == null || (movement != null && movement.MovedSpeed < MinimumMovingSpeed))
         {
             return;
         }

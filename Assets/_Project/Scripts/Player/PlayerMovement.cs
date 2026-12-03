@@ -65,10 +65,21 @@ public sealed class PlayerMovement : MonoBehaviour
 
     public void SetMoveKeys(Vector2 keys) => MoveKeys = keys;
     public Vector3 HorizontalVelocity => horizontalVelocity;
+    private Vector3 movedVelocity;
     public float HorizontalSpeed => horizontalVelocity.magnitude;
     /// <summary>Horizontal velocity relative to the character's facing (x = strafe, z = forward), for strafe blend trees.</summary>
     public Vector3 LocalVelocity => transform.InverseTransformDirection(horizontalVelocity);
     public float VerticalVelocity => verticalVelocity;
+
+    /// <summary>
+    /// The ground the body actually covered last frame, never more than it meant to (a teleport or a shove isn't walked): what the
+    /// legs play. The velocity meant (Horizontal Velocity) kept walking them on the spot against a wall, a rock or a body (combat
+    /// animation analysis 2026-12-03: most of the "feet slide while the body stands" frames).
+    /// </summary>
+    public Vector3 MovedVelocity => movedVelocity;
+    public float MovedSpeed => movedVelocity.magnitude;
+    /// <summary>Moved Velocity relative to the character's facing (x = strafe, z = forward).</summary>
+    public Vector3 MovedLocalVelocity => transform.InverseTransformDirection(movedVelocity);
     public bool IsMoving => HorizontalSpeed > MovingSpeedThreshold;
     public bool IsGrounded { get; private set; } = true;
 
@@ -145,6 +156,7 @@ public sealed class PlayerMovement : MonoBehaviour
         }
 
         horizontalVelocity = Vector3.zero;
+        movedVelocity = Vector3.zero;
         hasAimDirection = false;
         hasFocus = false;
         dashUntil = -1f;
@@ -283,6 +295,7 @@ public sealed class PlayerMovement : MonoBehaviour
         seatOffset = offset;
         seatTurn = turn;
         horizontalVelocity = Vector3.zero;
+        movedVelocity = Vector3.zero;
         verticalVelocity = 0f;
         floating = false;
         characterController.enabled = false;
@@ -458,7 +471,14 @@ public sealed class PlayerMovement : MonoBehaviour
     {
         Vector3 velocity = horizontalVelocity;
         velocity.y = verticalVelocity;
+        Vector3 before = transform.position;
         characterController.Move(velocity * Time.deltaTime);
         IsGrounded = characterController.isGrounded;
+        if (Time.deltaTime > 0f)
+        {
+            Vector3 moved = transform.position - before;
+            moved.y = 0f;
+            movedVelocity = Vector3.ClampMagnitude(moved / Time.deltaTime, horizontalVelocity.magnitude);
+        }
     }
 }

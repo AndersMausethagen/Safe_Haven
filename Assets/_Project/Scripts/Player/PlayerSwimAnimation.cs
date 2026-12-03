@@ -104,7 +104,7 @@ public sealed class PlayerSwimAnimation : MonoBehaviour
             return;
         }
 
-        float wanted = Mathf.Clamp01(movement.HorizontalSpeed / Mathf.Max(0.1f, swimming.SwimSpeed));
+        float wanted = Mathf.Clamp01(movement.MovedSpeed / Mathf.Max(0.1f, swimming.SwimSpeed));
         pace = Mathf.MoveTowards(pace, wanted, 2f * deltaTime);
         if (clips != null && clips.HasSwimState)
         {
@@ -150,7 +150,7 @@ public sealed class PlayerSwimAnimation : MonoBehaviour
     // The standing hips' height over the feet, learnt while on land, for treading water.
     private void Update()
     {
-        if (hips != null && swimming != null && !swimming.IsSwimming && movement != null && movement.IsGrounded && movement.HorizontalSpeed < 0.2f)
+        if (hips != null && swimming != null && !swimming.IsSwimming && movement != null && movement.IsGrounded && movement.MovedSpeed < 0.2f)
         {
             float height = hips.position.y - transform.position.y;
             standingHips = standingHips < 0f ? height : Mathf.Lerp(standingHips, height, 0.05f);

@@ -73,6 +73,27 @@ public static class AttackPose
         return new Pose(16f * left * strength, -0.2f * left * strength, 1f - 0.1f * left * strength, 0f);
     }
 
+    public const float CarrySeconds = 0.15f;
+
+    /// <summary>
+    /// <paramref name="now"/> with what is left, <paramref name="elapsed"/> seconds on, of a pose it replaced (<paramref name="carried"/>):
+    /// a new blow, a broken-off attack or a stagger took over from a body still lunging or coiled, and starting from rest dropped it
+    /// in one frame (combat animation analysis 2026-12-03: 36-43 cm at the Huldra's claw and the Lost's sword in a quick combo,
+    /// where the next blow came before the last one's lunge had settled). The carried pose eases out over Carry Seconds.
+    /// </summary>
+    public static Pose WithCarry(Pose now, Pose carried, float elapsed)
+    {
+        float t = Mathf.Clamp01(elapsed / CarrySeconds);
+        float left = (1f - t) * (1f - t);
+        if (left <= 0f)
+        {
+            return now;
+        }
+
+        return new Pose(now.Lean + carried.Lean * left, now.Shift + carried.Shift * left, now.Height + (carried.Height - 1f) * left,
+            now.Sway + carried.Sway * left);
+    }
+
     /// <summary>The pose <paramref name="elapsed"/> seconds into a stagger lasting <paramref name="seconds"/>.</summary>
     public static Pose Stagger(float elapsed, float seconds)
     {

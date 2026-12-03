@@ -17,11 +17,12 @@ public sealed partial class PlayerAnimationController
         // water; on a controller without it, PlayerSwimAnimation poses the swimmer over the standing idle. The legs don't walk.
         bool swim = IsSwimming;
         bool swimClips = swim && HasSwimState;
-        SetFloat(SpeedHash, swim ? 0f : movement.HorizontalSpeed, speedDampTime, deltaTime);
+        // What the body covers, not what it means to: against a wall the legs stand (PlayerMovement.MovedVelocity).
+        SetFloat(SpeedHash, swim ? 0f : movement.MovedSpeed, speedDampTime, deltaTime);
         SetBool(SwimmingHash, swim);
         UpdateArmsInWater(swim, deltaTime);
 
-        Vector3 local = swim && !swimClips ? Vector3.zero : movement.LocalVelocity;
+        Vector3 local = swim && !swimClips ? Vector3.zero : movement.MovedLocalVelocity;
         SetFloat(MoveXHash, local.x, speedDampTime, deltaTime);
         SetFloat(MoveZHash, local.z, speedDampTime, deltaTime);
 

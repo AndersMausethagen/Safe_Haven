@@ -168,6 +168,24 @@ public sealed class CombatTechniqueTests
     }
 
     [Test]
+    public void MonsterPose_ANewBlowTakesOverFromTheLungeShowing_NotFromRest()
+    {
+        // The last blow landed 0.2 s ago: still lunged forward and leaning in.
+        AttackPose.Pose lunging = AttackPose.Attack(0.6f + 0.2f, 0.6f);
+        Assert.Greater(lunging.Shift, 0.1f);
+        AttackPose.Pose next = AttackPose.Attack(0f, 0.6f);
+        AttackPose.Pose atOnce = AttackPose.WithCarry(next, lunging, 0f);
+        Assert.AreEqual(lunging.Shift, atOnce.Shift, 1e-4f, "the frame the next blow starts shows the lunge it had");
+        Assert.AreEqual(lunging.Lean, atOnce.Lean, 1e-4f);
+        Assert.AreEqual(lunging.Height, atOnce.Height, 1e-4f);
+        AttackPose.Pose aFrame = AttackPose.WithCarry(AttackPose.Attack(1f / 60f, 0.6f), lunging, 1f / 60f);
+        Assert.Less(Mathf.Abs(aFrame.Shift - lunging.Shift), 0.1f, "and lets go of it over frames, not in one");
+        AttackPose.Pose later = AttackPose.WithCarry(next, lunging, AttackPose.CarrySeconds);
+        Assert.AreEqual(next.Shift, later.Shift, 1e-5f, "gone after Carry Seconds");
+        Assert.AreEqual(next.Lean, later.Lean, 1e-5f);
+    }
+
+    [Test]
     public void Focus_IsEarnedByLandingHits_MoreForFinishersHeavySwingsAndCounters()
     {
         var light = new SwingInfo(SwingKind.Light, null, 0, 3, 0, 1f, HitTechnique.None, Vector3.forward);

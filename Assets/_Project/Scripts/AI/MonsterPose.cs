@@ -25,6 +25,10 @@ public sealed class MonsterPose
     private float recoilStrength;
     private float recoilStart = -1f;
     private float restNow;
+    // The attack or stagger pose last shown, and one a new one took over from while it eases out (AttackPose.WithCarry).
+    private AttackPose.Pose shown = AttackPose.Pose.Rest;
+    private AttackPose.Pose carried;
+    private float carriedAt = -1f;
 
     private const float RestEaseSpeed = 1.2f;
     private const float GrazeLean = 16f;
@@ -50,8 +54,15 @@ public sealed class MonsterPose
 
     public void Attack(AttackDefinition attack, float start)
     {
+        Carry();
         posedAttack = attack;
         posedAttackStart = start;
+    }
+
+    private void Carry()
+    {
+        carried = shown;
+        carriedAt = Time.time;
     }
 
     /// <summary>The attack's wind-up stands still for <paramref name="seconds"/> more.</summary>
@@ -63,11 +74,13 @@ public sealed class MonsterPose
     /// <summary>An attack broken off before it struck: no follow-through.</summary>
     public void CancelAttack()
     {
+        Carry();
         posedAttack = null;
     }
 
     public void Stagger(float start, float length)
     {
+        Carry();
         staggerStart = start;
         staggerLength = length;
         posedAttack = null;
@@ -131,6 +144,19 @@ public sealed class MonsterPose
             }
         }
 
+        if (carriedAt >= 0f)
+        {
+            if (dead || Time.time - carriedAt >= AttackPose.CarrySeconds)
+            {
+                carriedAt = -1f;
+            }
+            else
+            {
+                pose = AttackPose.WithCarry(pose, carried, Time.time - carriedAt);
+            }
+        }
+
+        shown = pose;
         float recoil = 0f;
         if (recoilStart >= 0f)
         {

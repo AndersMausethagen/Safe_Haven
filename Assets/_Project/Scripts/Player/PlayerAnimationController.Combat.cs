@@ -108,7 +108,7 @@ public sealed partial class PlayerAnimationController
     // is the legs' own.
     private void WalkOutOfSwing()
     {
-        if (combat == null || movement.HorizontalSpeed <= ArmsOnlySpeed || fullBodyLayer < 0 || attackArmsLayer < 0)
+        if (combat == null || movement.MovedSpeed <= ArmsOnlySpeed || fullBodyLayer < 0 || attackArmsLayer < 0)
         {
             return;
         }
@@ -215,7 +215,7 @@ public sealed partial class PlayerAnimationController
         shownSwing = swing;
         string stateName = swing.Attack != null ? swing.Attack.AnimationState : null;
         int standing = fullBodyLayer >= 0 ? fullBodyLayer : upperBodyLayer;
-        bool onTheRun = combat != null && combat.WindupMoveShare > 0f && movement.HorizontalSpeed > ArmsOnlySpeed
+        bool onTheRun = combat != null && combat.WindupMoveShare > 0f && movement.MovedSpeed > ArmsOnlySpeed
             && movement.MovementInput.sqrMagnitude >= 0.01f;
         int hash = string.IsNullOrEmpty(stateName) ? 0 : Animator.StringToHash(stateName);
         int layer = onTheRun && attackArmsLayer >= 0 ? MovingSwingLayer(hash) : standing;
