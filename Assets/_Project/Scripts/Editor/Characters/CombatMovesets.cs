@@ -117,7 +117,8 @@ public static partial class CombatAnimationSetup
             Rush("Chop Rush", "1H Stab", StylizedState("1H Stab"), 1.2f, 2.2f, 90f, 0.26f, 0.6f, 1.9f, 1.15f, BladeLag),
             Rush("Axe Rush", "2H Sweep", StylizedState("2H Sweep"), 1.2f, 2.7f, 130f, 0.36f, 0.88f, 1.9f, 1.35f, BladeLag),
             Rush("Greatsword Rush", "2H Drive", StylizedState("2H Drive"), 1.2f, 2.9f, 70f, 0.36f, 0.88f, 2.3f, 1.3f, BladeLag),
-            Rush("Hammer Rush", "2H Cleave", StylizedState("2H Cleave"), 1.2f, 2.6f, 100f, 0.38f, 0.92f, 1.8f, 1.5f, BladeLag),
+            // The axe's sweep on the run: timed by the weapon head, the cleave's blow came at 0.58 s, too slow for a rush (2026-12-03).
+            Rush("Hammer Rush", "2H Sweep", StylizedState("2H Sweep"), 1.2f, 2.6f, 100f, 0.36f, 0.88f, 1.8f, 1.5f, BladeLag),
             Rush("Spear Rush", "Pole Lunge", StylizedState("Pole Lunge"), 1.2f, 3.3f, 45f, 0.32f, 0.78f, 2.4f, 1f, BladeLag),
             Rush("Fists Rush", "Punch Cross", Ual1("Punch_Cross"), 1.2f, 1.6f, 90f, 0.18f, 0.44f, 1.6f, 0.75f, 0f),
         };

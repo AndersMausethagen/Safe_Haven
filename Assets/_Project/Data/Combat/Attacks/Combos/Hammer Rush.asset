@@ -24,8 +24,8 @@ MonoBehaviour:
   range: 2.6
   arc: 100
   maxTargets: 2
-  hitDelay: 0.583
-  recoveryTime: 1.133
+  hitDelay: 0.317
+  recoveryTime: 0.993
   poiseDamage: 14
   impact: 1.5
   lunge: 1.8
@@ -86,10 +86,10 @@ MonoBehaviour:
   castRadius: 0.3
   castRange: 16
   castHazard: {fileID: 0}
-  animationState: 2H Cleave
+  animationState: 2H Sweep
   animationSpeed: 1
   strikeSpeed: 1
-  strikeLead: 0.233
+  strikeLead: 0.083
   followThroughSpeed: 1
   growsFromLight: 1
   blendIn: 0
@@ -101,4 +101,4 @@ MonoBehaviour:
   hitSound: {fileID: 0}
   slashColor: {r: 1, g: 0.95, b: 0.85, a: 0.75}
   slashSweep: 0
-  slashTilt: -20.03157
+  slashTilt: -29.277985
