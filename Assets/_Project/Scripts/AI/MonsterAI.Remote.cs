@@ -52,6 +52,8 @@ public sealed partial class MonsterAI
         Parry = 1,
         /// <summary>A hammer's Crush on a creature that topples: its poise broken outright.</summary>
         Crush = 2,
+        /// <summary>A finisher's cleave (PlayerCombat.Crowd) reaching it: Friend Cleave Poise Share of its poise.</summary>
+        Cleave = 3,
     }
 
     /// <summary>

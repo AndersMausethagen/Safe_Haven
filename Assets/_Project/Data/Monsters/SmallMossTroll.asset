@@ -115,7 +115,7 @@ MonoBehaviour:
     weight: 0
     whenFoe: 0
     heavy: 0
-    cooldown: 2
+    cooldown: 3
     interruptible: 0
     reelWhenBroken: 0
     sound: {fileID: 0}
@@ -140,7 +140,7 @@ MonoBehaviour:
     projectilePrefab: {fileID: 4774033439812504928, guid: f88eca45a0f3397429ff4fa29af1b9ae, type: 3}
     burstCount: 1
     burstInterval: 0.22
-    projectileSpeed: 18.199999
+    projectileSpeed: 13
     projectileRadius: 0.15
     chargeSpeed: 12
     chargeDistance: 8

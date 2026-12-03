@@ -455,6 +455,7 @@ public sealed partial class PlayerCombat : MonoBehaviour
 
     private void OnEnable()
     {
+        Damageable.AnyDied += OnAnyDied;
         stateMachine.AttackRequested += OnAttackPressed;
         stateMachine.AttackReleased += OnAttackReleased;
         stateMachine.AttackKeyTaken += OnAttackKeyTaken;
@@ -493,6 +494,7 @@ public sealed partial class PlayerCombat : MonoBehaviour
 
     private void OnDisable()
     {
+        Damageable.AnyDied -= OnAnyDied;
         EndFinish();
         if (heavyHitSafe && health != null)
         {

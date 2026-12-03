@@ -65,7 +65,7 @@ MonoBehaviour:
     loot: 1
     dropsUpToTier: 0
     briefing: Wolves, boars and bog things. Copper and hardwood for those who can carry them.
-    eliteCount: {x: 1, y: 1}
+    eliteCount: {x: 1, y: 2}
     eliteAffixes: 1
     hunterEliteChance: 0
     eliteRelicChance: 0

@@ -32,11 +32,10 @@ MonoBehaviour:
   heavyFollowUp: {fileID: 11400000, guid: 865edbaa2fc50604eb802518cae1cde6, type: 2}
   chargedAttack: {fileID: 11400000, guid: 13f2513b47f39fa438436d23a253e1a6, type: 2}
   secondHandDistance: 0.24
-  heavySwingArmor: 0
+  heavySwingArmor: 0.2
   signature: 1
   signaturePower: 2
   weaponArt: {fileID: 11400000, guid: 4398173f027e9ad46aadd2cfb8461b4c, type: 2}
-  weaponArtFocus: 30
   guardLetThrough: 0.35
   blockPoise: 0
   drawSeconds: 1
@@ -48,7 +47,7 @@ MonoBehaviour:
   perfectReleaseSeconds: 0.2
   perfectReleaseDamage: 1.25
   drawWeight: 1
-  escapeShotFocus: 0
+  escapeShot: 0
   aimSpread: 0.5
   counterShotDamage: 0.6
   shotAttack: {fileID: 0}

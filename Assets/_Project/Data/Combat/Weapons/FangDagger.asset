@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::WeaponDefinition
   displayName: Venom Fang
   stance: 1
+  readyPose: 0
   kind: 0
   strikeOverride: 0
   damage: 11
@@ -31,11 +32,10 @@ MonoBehaviour:
   heavyFollowUp: {fileID: 0}
   chargedAttack: {fileID: 11400000, guid: 6338be01dacc29b408f77e8911767a3b, type: 2}
   secondHandDistance: 0.24
-  heavySwingArmor: 0
+  heavySwingArmor: 0.2
   signature: 2
   signaturePower: 2
   weaponArt: {fileID: 11400000, guid: 50662c3cc7d4d5442a4ed5e095173243, type: 2}
-  weaponArtFocus: 25
   guardLetThrough: 0.35
   blockPoise: 0
   drawSeconds: 1
@@ -47,7 +47,7 @@ MonoBehaviour:
   perfectReleaseSeconds: 0.2
   perfectReleaseDamage: 1.25
   drawWeight: 1
-  escapeShotFocus: 0
+  escapeShot: 0
   aimSpread: 0.5
   counterShotDamage: 0.6
   shotAttack: {fileID: 0}

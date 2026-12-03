@@ -67,6 +67,14 @@ public sealed class MonsterAttacks
     /// <summary>Multiplies how long it waits between strikes (a frenzied elite). Wind-ups stay as they are, so they can still be read.</summary>
     public float CooldownScale { get; set; } = 1f;
 
+    /// <summary>
+    /// Few are on the target: this strike presses (combat review 2026-12-03, B3): Pressing Combo Bonus more combo chance, at least
+    /// Pressing Hold Chance to hold a close wind-up, and Pressing Cooldown of its cooldown. Set by MonsterAI before each Begin.
+    /// </summary>
+    public bool Pressing { get; set; }
+
+    private float PressScale => Pressing ? CombatTechniqueSettings.Current.PressingCooldown : 1f;
+
     /// <summary>The action of the current strike, or null for the definition's plain attack.</summary>
     public MonsterAttack Action => action;
 
@@ -429,8 +437,11 @@ public sealed class MonsterAttacks
         chargeHit = false;
         Blow = 0;
         bool melee = action != null && action.kind == MonsterAttackKind.Melee;
-        blowsLeft = melee && action.followUps != null && (AlwaysPresses || (RaidTier >= action.comboFromTier && Random.value < action.comboChance)) ? action.followUps.Length : 0;
-        holdLeft = melee && action.holdChance > 0f && (AlwaysPresses || Random.value < action.holdChance) ? action.holdSeconds : 0f;
+        CombatTechniqueSettings pressRules = Pressing ? CombatTechniqueSettings.Current : null;
+        float comboChance = action != null ? action.comboChance + (pressRules != null ? pressRules.PressingComboBonus : 0f) : 0f;
+        float holdChance = action != null ? Mathf.Max(action.holdChance, pressRules != null ? pressRules.PressingHoldChance : 0f) : 0f;
+        blowsLeft = melee && action.followUps != null && (AlwaysPresses || (RaidTier >= action.comboFromTier && Random.value < comboChance)) ? action.followUps.Length : 0;
+        holdLeft = melee && holdChance > 0f && (AlwaysPresses || Random.value < holdChance) ? action.holdSeconds : 0f;
         holdFrom = action != null && action.attack != null ? action.attack.HitDelay * HoldAtShare : 0f;
         PlannedFollowUps = blowsLeft;
         PlannedHold = holdLeft;
@@ -488,7 +499,7 @@ public sealed class MonsterAttacks
 
         if (elapsed >= attack.RecoveryTime)
         {
-            nextAttackTime = Time.time + definition.AttackCooldown * CooldownScale;
+            nextAttackTime = Time.time + definition.AttackCooldown * CooldownScale * PressScale;
             return false;
         }
 
@@ -500,7 +511,7 @@ public sealed class MonsterAttacks
     {
         if (action != null && actionIndex >= 0)
         {
-            readyAt[actionIndex] = action.ReadyAfter(Time.time, CooldownScale);
+            readyAt[actionIndex] = action.ReadyAfter(Time.time, CooldownScale * PressScale);
         }
 
         action = null;
@@ -997,7 +1008,7 @@ public sealed class MonsterAttacks
     // The action is over: its cooldown starts and the next strike may follow shortly. Always false (the strike ended).
     private bool Finish()
     {
-        readyAt[actionIndex] = action.ReadyAfter(Time.time, CooldownScale);
+        readyAt[actionIndex] = action.ReadyAfter(Time.time, CooldownScale * PressScale);
         nextAttackTime = Time.time + 0.15f;
         action = null;
         actionIndex = -1;

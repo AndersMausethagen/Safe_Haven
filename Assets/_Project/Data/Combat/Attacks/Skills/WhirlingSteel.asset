@@ -23,11 +23,11 @@ MonoBehaviour:
   canCrit: 1
   range: 2.8
   arc: 360
-  maxTargets: 6
+  maxTargets: 4
   hitDelay: 0.3
   recoveryTime: 0.6
-  poiseDamage: 10
-  impact: 1.8
+  poiseDamage: 45
+  impact: 2.4
   lunge: 0
   hop: 0
   staminaCost: -1

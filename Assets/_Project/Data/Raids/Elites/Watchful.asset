@@ -15,7 +15,7 @@ MonoBehaviour:
   displayName: Watchful
   description: 'Knows every trick from behind and never forgets. Answer: beat it from the front, or catch it striking.'
   colour: {r: 0.55, g: 0.8, b: 1, a: 1}
-  fromTier: 2
+  fromTier: 1
   weight: 1
   health: 1.2
   damage: 1

@@ -292,6 +292,7 @@ public sealed partial class MonsterAI
             return;
         }
 
+        topplesTaken += EarnedTopple(cause) ? 1 : 0;
         felling = true;
         toppling = true;
         toppleForStrike = forStrike;
@@ -506,6 +507,10 @@ public sealed partial class MonsterAI
     /// Co-op, in the host's game: what a friend's game did to its copy's poise, which it can't work out there (the copy keeps none), done
     /// to the real creature: a parry's share of its poise (and its reel back), a crush's break. Its state then shows everyone the outcome.
     /// </summary>
+    /// <summary>A topple the player earned (worn poise, a parry, a crush), not a stage's or a strike's own: the later-topple
+    /// discount counts only these (review 2026-12-03: the Hollow's finale kill window was being halved).</summary>
+    public static bool EarnedTopple(ToppleCause cause) => cause == ToppleCause.Blows || cause == ToppleCause.Parry || cause == ToppleCause.Crush;
+
     public void TakeFriendsPoiseBlow(PoiseBlow blow)
     {
         if (IsRemote || definition == null || CurrentState == State.Dead)
@@ -522,6 +527,13 @@ public sealed partial class MonsterAI
                 if (CurrentState != State.Staggered)
                 {
                     Crushed(-transform.forward, CombatTechniqueSettings.Current.StaggerSeconds);
+                }
+
+                break;
+            case PoiseBlow.Cleave:
+                if (poise != null)
+                {
+                    TakePoise(poise.BaseMax * CombatTechniqueSettings.Current.FriendCleavePoiseShare);
                 }
 
                 break;

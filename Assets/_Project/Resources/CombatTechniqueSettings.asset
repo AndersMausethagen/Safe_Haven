@@ -87,7 +87,7 @@ MonoBehaviour:
   offScreenWait: 0.6
   attackTurnSpacing: 0.35
   circleSeconds: {x: 0.8, y: 1.6}
-  circleDistance: 3.5
+  circleDistance: 2.8
   frontBonus: 0.6
   frontHalfArc: 70
   onScreenBonus: 0.3

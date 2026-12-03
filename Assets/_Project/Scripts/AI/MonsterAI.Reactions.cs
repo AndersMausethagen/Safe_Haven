@@ -116,6 +116,42 @@ public sealed partial class MonsterAI
         RockBody(-transform.forward, 0.8f);
     }
 
+    /// <summary>
+    /// Wears <paramref name="amount"/> of poise from every creature fighting <paramref name="foe"/> within <paramref name="range"/>
+    /// metres of <paramref name="origin"/> and inside <paramref name="arc"/> degrees about <paramref name="direction"/>, but the
+    /// <paramref name="spared"/> (a finisher's cleave, PlayerCombat: those it struck take its blow instead).
+    /// </summary>
+    public static void WearPoiseInArc(IDamageable foe, Vector3 origin, Vector3 direction, float range, float arc, float amount,
+        System.Collections.Generic.List<MonsterAI> spared)
+    {
+        direction.y = 0f;
+        for (int i = active.Count - 1; i >= 0; i--)
+        {
+            MonsterAI monster = i < active.Count ? active[i] : null;
+            if (monster == null || spared.Contains(monster) || !monster.IsEngaging(foe))
+            {
+                continue;
+            }
+
+            Vector3 to = monster.transform.position - origin;
+            to.y = 0f;
+            if (to.sqrMagnitude > range * range || (arc < 360f && direction.sqrMagnitude > 0.0001f && Vector3.Angle(direction, to) > arc * 0.5f))
+            {
+                continue;
+            }
+
+            if (monster.IsRemote)
+            {
+                // A friend's copy keeps no poise: the host's game wears the real one's (CreatureHost).
+                RemotePoiseBlow?.Invoke(monster, PoiseBlow.Cleave);
+            }
+            else
+            {
+                monster.TakePoise(amount);
+            }
+        }
+    }
+
     /// <summary>Wears its poise down without a blow (a shield block knocking it back); a break staggers it as a blow's would.</summary>
     public void TakePoise(float amount, ToppleCause cause = ToppleCause.Blows)
     {
@@ -170,7 +206,11 @@ public sealed partial class MonsterAI
         weaponGuardUntil = float.NegativeInfinity;
         // After the state, which clears what the last stagger added.
         SetState(State.Staggered);
-        damageable.DamageTakenMultiplier = CombatTechniqueSettings.Current.StaggeredDamageTaken;
+        CombatTechniqueSettings staggerRules = CombatTechniqueSettings.Current;
+        // A boss's later topples are worth less than its first: backstabs and heart strikes on it lying did most of the Heartroot's
+        // damage and ended the fight in three minutes (combat review 2026-12-03, B8).
+        float later = toppling && isBoss && topplesTaken >= 2 ? staggerRules.LaterBossToppleDamageTaken : 1f;
+        damageable.DamageTakenMultiplier = staggerRules.StaggeredDamageTaken * later;
         Staggered?.Invoke(seconds);
         AnyStaggered?.Invoke(this, seconds);
     }

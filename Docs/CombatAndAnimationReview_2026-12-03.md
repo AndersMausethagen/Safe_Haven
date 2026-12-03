@@ -10,16 +10,17 @@ Ranked by visible gain against effort.
 
 | # | Finding | Change | Status |
 |---|---|---|---|
-| A1 | Only the player has dead blending (PoseInertializer). Every monster hand-over is a plain crossfade: strike 0.1 s, flinches 0.06 s, strike tail 0.25 s, stumble 0.25 s [V] | Give humanoid monsters a PoseInertializer and blend combo follow-ups, flinches over a strike, the strike tail, the run-up and the stumble through it | |
-| A2 | The player's Blend only dead-blends when the caller says the old pose is moving [V] | Count a layer that is already in a transition as moving (Unity freezes an interrupted transition's source) | |
-| A3 | Every monster strike stacks MonsterPose's procedural lunge (28° lean swing, 0.5 m shift) on top of its own clip's; the snap starts at its top speed against the coil's backward motion [V] | Strength 0.35 on bodies that play their own strike clip; a snap that starts at the coil's speed; StrikeSeconds 0.12 → 0.15 | |
-| A4 | Legs step on the spot when a swing stops the walk | See section C | |
-| A5 | The two leg sets under Combat Locomotion (Stylized strafes, Kevin Iglesias swing legs) may put their feet down at different phases [I] | Measure each clip's foot-down phase and set cycle offsets to agree; a test keeps them agreeing | |
-| A6 | Monster flinch fade 0.06 s | 0.10 s through dead blending | |
-| A7 | SwingTorsoAim's weight and HitJolt's carry ramp linearly (a velocity step at both ends) [V] | Smoothstep both; HitJolt carry 0.08 → 0.12 s | |
+| A1 | Only the player has dead blending (PoseInertializer). Every monster hand-over is a plain crossfade: strike 0.1 s, flinches 0.06 s, strike tail 0.25 s, stumble 0.25 s [V] | Give humanoid monsters a PoseInertializer and blend combo follow-ups, flinches over a strike, the strike tail, the run-up and the stumble through it | built (31729c9d1): Huldra pops 10 → 1, the Lost's 3 → 1 |
+| A2 | The player's Blend only dead-blends when the caller says the old pose is moving [V] | Count a layer that is already in a transition as moving (Unity freezes an interrupted transition's source) | built |
+| A3 | Every monster strike stacks MonsterPose's procedural lunge (28° lean swing, 0.5 m shift) on top of its own clip's; the snap starts at its top speed against the coil's backward motion [V] | Strength 0.35 on bodies that play their own strike clip; a snap that starts at the coil's speed; StrikeSeconds 0.12 → 0.15 | built |
+| A4 | Legs step on the spot when a swing stops the walk | See section C; swing legs swap only while moving; play no slower than 0.55x at a crawl | built: walking-into-things slide 3320 → 978 cm |
+| A5 | The two leg sets under Combat Locomotion (Stylized strafes, Kevin Iglesias swing legs) may put their feet down at different phases [I] | Measure each clip's foot-down phase and set cycle offsets to agree; a test keeps them agreeing | not yet |
+| A6 | Monster flinch fade 0.06 s | 0.10 s through dead blending | built |
+| A7 | SwingTorsoAim's weight and HitJolt's carry ramp linearly (a velocity step at both ends) [V] | Smoothstep both; HitJolt carry 0.08 → 0.12 s | built |
 | A8 | Dead blending is whole-body only | A legs-only mask (M) | later |
 
-Rules and tests suggested: fades below 0.08 s only on an allowlist of reactions (source scan); every humanoid monster gets dead
+Built of the rules: the execution-order test (HitJoltTests). Dead blending is added to every humanoid creature by its driver, so
+it needs no prefab audit. Rules and tests suggested: fades below 0.08 s only on an allowlist of reactions (source scan); every humanoid monster gets dead
 blending; a combo whose follow-up repeats its state must blend through it; the procedural execution order is pinned by a test
 (SwingTorsoAim -210, PoseInertializer -200, drivers and HitJolt 0, FootGrounding 50, PlayerFootLock 90); probes report m/s, not cm per
 frame (the Editor's 20-27 ms frame at each blow inflates per-frame steps).
@@ -74,6 +75,22 @@ Evidence: 7 long runs (11-19 to 11-29, 30+ min, cheat sessions dropped): 550 Hur
 11. **Momentum for killing** (S): a kill in a crowd of 3+ gives back 25% stamina, 4% health and 1 s of flinch resistance.
 12. **A cleaving finisher** (S): a chain's last blow deals 60% of its poise damage to everything in its arc.
 13. **Heavy swing armour on one-handers** (S): swords, axes, daggers 0.2.
+
+### What was built (2026-12-03, unplayed)
+- **B1 pressure budget**: PressureBudget, checked first in MonsterAI.HoldsBack for every creature at the player (a boss is counted,
+  never held); while the budget is on its way the next strike waits ready. 30/35/40% by tier over 3 s. The first rule (hold a strike
+  that would go past it) let six wolves bite less often than one; now "under budget, a strike may start". Probe (six wolves, 100
+  health): 53 bites a minute against one wolf's 24, never more than 47% booked in any 3 s, at most 2 closing in at once.
+- **B2**: circle distance 2.8 m (waiting wolves at 1.7-2.3 m); no break-away with 3 or more on the player.
+- **B3 pressing**: 2 or fewer on the player: cooldowns x0.6, combo +0.25, holds at least 20%.
+- **B4** (wolf only): its bite has itself as a follow-up at 30% and holds 20%; the Lost guard from tier I.
+- **B5**: Watchful and Relentless from tier I; Misty Woods tier I 1-2 elites.
+- **Balance table**: all six, except Whirling Steel keeps its 2.1x (the skill rule: an ability's blow is at least 2.5 light swings
+  per foe, SkillPayoffTests) and goes from 6 targets to 4 with poise 45 and a bigger push.
+- **B8** (part): the Heartroot's topple poise grows 50% per topple; from a boss's second topple, what it takes lying there is halved.
+- **B11 momentum**, **B12 cleaving finisher**, **B13** one-handed heavy armour 0.2.
+- Not built: B6 mixed groups, B7 Omens, B8's new stage moves and the enrage on the shown timer, B9 co-op boss turning (needs a
+  co-op session to test), A5 foot-phase sync, A8 legs-only dead blending.
 
 How to tell it worked: Hurt rows at crowd 4+ never above 45% of health in any 5 s; deaths at crowd 5+ fall; whiffs with no target
 drop; heavies' share rises above 6.7%; in 1-2 creature fights Hurt rows per kill rise 30-50% at about the same kill time; boss tries

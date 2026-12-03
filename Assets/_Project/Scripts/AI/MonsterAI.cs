@@ -77,6 +77,10 @@ public sealed partial class MonsterAI : MonoBehaviour, IEventSubject, IStaggerab
     [SerializeField, Min(0f)] private float turnSpeed = 540f;
 
     private Combatant combatant;
+    // A boss keeps its own pace: the pressure budget counts its blows but never holds it (PressureBudget).
+    private bool isBoss;
+    // How many times it has been toppled this life (a boss's later topples are worth less).
+    private int topplesTaken;
     private Damageable damageable;
     private MonsterMovement movement;
     private MonsterAttacks attacks;
@@ -483,6 +487,7 @@ public sealed partial class MonsterAI : MonoBehaviour, IEventSubject, IStaggerab
         WalkerFootprints.AddTo(gameObject, 0.75f, 0.18f); // tracks, which last in snow
         if (!TryGetComponent(out CreatureWounds _)) gameObject.AddComponent<CreatureWounds>(); // limping, blood trails, armour breaking
         combatant = GetComponent<Combatant>();
+        isBoss = GetComponent<BossEncounter>() != null;
         damageable = GetComponent<Damageable>();
         var agent = GetComponent<NavMeshAgent>();
         // Only swimmers go into deep water (DeepWater): the rest walked the bed under it.

@@ -31,7 +31,7 @@ MonoBehaviour:
   heavyFollowUp: {fileID: 0}
   chargedAttack: {fileID: 11400000, guid: b876c87559bb7794e92ecb8b5fdbfc1b, type: 2}
   secondHandDistance: 0.24
-  heavySwingArmor: 0
+  heavySwingArmor: 0.2
   signature: 3
   signaturePower: 2
   weaponArt: {fileID: 11400000, guid: 2469662c3166a71459278163a6dc0f3a, type: 2}

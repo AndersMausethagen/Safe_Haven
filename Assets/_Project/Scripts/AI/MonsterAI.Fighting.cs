@@ -236,7 +236,7 @@ public sealed partial class MonsterAI
             int chosen = attacks.ChooseAction(distance, IsHowler, ReadFoe(toTarget));
             if (chosen >= 0 && attacks.IsReady)
             {
-                if (HoldsBack(definition.Attacks[chosen].kind, toTarget, distance))
+                if (HoldsBack(definition.Attacks[chosen].kind, toTarget, distance, StrikeCost(definition.Attacks[chosen])))
                 {
                     return;
                 }
@@ -298,7 +298,7 @@ public sealed partial class MonsterAI
 
         if (attack != null && toTarget.magnitude <= attack.Range * AttackReachFactor)
         {
-            if (attacks.IsReady && HoldsBack(MonsterAttackKind.Melee, toTarget, distance))
+            if (attacks.IsReady && HoldsBack(MonsterAttackKind.Melee, toTarget, distance, StrikeCost(null)))
             {
                 return;
             }
@@ -324,10 +324,21 @@ public sealed partial class MonsterAI
         LastAction = action;
         circling = false;
         attacks.Target = CanTarget(target) ? target : null;
+        // One or two on the player press harder (combat review 2026-12-03, B3); a crowd's own numbers are pressure enough.
+        CombatTechniqueSettings pressRules = CombatTechniqueSettings.Current;
+        // Not a boss or a heavyweight (one that doesn't take turns): they fight alone by design, at their own pace (review 2026-12-03).
+        attacks.Pressing = IsAtThePlayer && !isBoss && OpenWhileStriking && targetComponent != null
+            && CountAt(target, targetComponent.transform.position, pressRules.PressingRadius) <= pressRules.PressingAtMost;
         attacks.Begin(action, toTarget);
         if (IsAtThePlayer)
         {
-            nextTurnAt = Time.time + CombatTechniqueSettings.Current.AttackTurnSpacing;
+            nextTurnAt = Time.time + pressRules.AttackTurnSpacing;
+            // A boss's own blows aren't booked: they'd keep the budget full and its adds from ever striking (review 2026-12-03). A friend's
+            // copy decides nothing, so books nothing.
+            if (!isBoss && !IsRemote)
+            {
+                PressureBudget.Book(target, Time.time, StrikeCost(action >= 0 && action < definition.Attacks.Count ? definition.Attacks[action] : null));
+            }
         }
 
         // Its turn is taken: it starts waiting again from nothing, and it is the last to have struck this target.
@@ -381,7 +392,9 @@ public sealed partial class MonsterAI
                 }
             }
 
-            if (doing != null && doing.breakAway > 0f && doing.kind == MonsterAttackKind.Melee && CurrentState == State.Chasing)
+            // In a crowd it stays in its opening: the hit and run of a pack read as something to kite (combat review 2026-12-03, B2).
+            if (doing != null && doing.breakAway > 0f && doing.kind == MonsterAttackKind.Melee && CurrentState == State.Chasing
+                && !InACrowd())
             {
                 StartBreakAway(doing, lastBlow);
             }
@@ -408,8 +421,12 @@ public sealed partial class MonsterAI
     // Only so many close in on the player at once, so a crowd can be read: one crowded out circles until its next try, and one that only
     // has to let another's blow start first stands ready. Ranged and calling actions don't wait, nor do great beasts and elites, though
     // they are counted. True when it held back.
-    private bool HoldsBack(MonsterAttackKind kind, Vector3 toTarget, float distance)
+    private bool HoldsBack(MonsterAttackKind kind, Vector3 toTarget, float distance, float cost)
     {
+        // As much harm already on its way to this target as its pressure budget allows (PressureBudget): every creature waits for it,
+        // heavyweights, elites and shooters too; a boss keeps its own pace. Those that take turns ask for theirs first, so the rank of
+        // who goes next still counts (review 2026-12-03: holding them before asking left the turn to whichever Update ran first).
+        bool overBudget = OverBudget(cost);
         if (MonsterAttacks.IsRanged(kind))
         {
             // A shot from out of frame waits the same beat a blow does, so it comes from where it can be read (research G1).
@@ -429,12 +446,12 @@ public sealed partial class MonsterAI
                 shotOffScreenSince = -1f;
             }
 
-            return IsAtThePlayer && WaitsToShoot(toTarget);
+            return IsAtThePlayer && (overBudget ? StandReadyForBudget(toTarget) : WaitsToShoot(toTarget));
         }
 
         if ((kind != MonsterAttackKind.Melee && kind != MonsterAttackKind.Charge) || !OpenWhileStriking || !IsAtThePlayer)
         {
-            return false;
+            return overBudget && StandReadyForBudget(toTarget);
         }
 
         CombatTechniqueSettings rules = CombatTechniqueSettings.Current;
@@ -469,6 +486,11 @@ public sealed partial class MonsterAI
 
         // Of those ready, the one ranked highest goes; the rest stand ready (Docs/EnemyAIReview_2026-11-19.md §2, fair turns).
         if (turn == AttackTurn.Strike && !punish && !flanking && !HasTheTurn(rules))
+        {
+            turn = AttackTurn.StandReady;
+        }
+
+        if (turn == AttackTurn.Strike && overBudget)
         {
             turn = AttackTurn.StandReady;
         }
@@ -695,6 +717,70 @@ public sealed partial class MonsterAI
     /// promises a wait that doesn't come.</summary>
     private float BreakAwayWaitOf(MonsterAttack action) =>
         action != null && action.breakAway > 0f && action.kind == MonsterAttackKind.Melee && BreaksAwayFromTarget ? action.breakAwayDelay : 0f;
+
+    // True when the target already has its pressure budget on its way and this strike costs something; never for a boss.
+    private bool OverBudget(float cost)
+    {
+        if (!IsAtThePlayer || isBoss || IsRemote || cost <= 0f)
+        {
+            return false;
+        }
+
+        CombatTechniqueSettings rules = CombatTechniqueSettings.Current;
+        return !PressureBudget.Allows(PressureBudget.Spent(target, Time.time, rules.PressureWindow), cost, rules.PressureBudgetAt(RaidTierNow));
+    }
+
+    private bool StandReadyForBudget(Vector3 toTarget)
+    {
+        MarkWaiting();
+        movement.Stop();
+        SetState(State.Chasing);
+        movement.TurnTowards(toTarget);
+        return true;
+    }
+
+    private bool InACrowd() =>
+        targetComponent != null
+        && CountAt(target, targetComponent.transform.position, CombatTechniqueSettings.Current.CrowdRadius) >= CombatTechniqueSettings.Current.StaysInACrowdOf;
+
+    /// <summary>
+    /// What a strike costs of its target's pressure budget (PressureBudget): its blow's damage, with its follow-ups as likely as its
+    /// combo chance and every shot of a burst, as this body deals it, over the target's health. Howls and summons cost nothing.
+    /// </summary>
+    private float StrikeCost(MonsterAttack action)
+    {
+        float damage;
+        if (action == null)
+        {
+            damage = definition.AttackDamage;
+        }
+        else if (action.kind == MonsterAttackKind.Howl || action.kind == MonsterAttackKind.Summon)
+        {
+            return 0f;
+        }
+        else
+        {
+            float chance = attacks.AlwaysPresses ? 1f
+                : Mathf.Min(1f, action.comboChance + (attacks.Pressing ? CombatTechniqueSettings.Current.PressingComboBonus : 0f));
+            float follow = action.followUps != null ? action.followUps.Length * chance : 0f;
+            damage = action.damage * (1f + follow) * Mathf.Max(1, action.burstCount);
+        }
+
+        damage *= combatant != null ? combatant.DamageDealtScale : 1f;
+        return PressureBudget.CostOf(damage, TargetMaxHealth());
+    }
+
+    // The health of what it strikes at: a friend's body in the host's game (co-op) reads as this game's player's.
+    private float TargetMaxHealth()
+    {
+        if (target is Damageable body)
+        {
+            return body.MaxHealth;
+        }
+
+        global::Player local = global::Player.Current;
+        return local != null && local.Health != null ? local.Health.MaxHealth : 0f;
+    }
 
     // At a wall or a building it keeps at it: hit and run is for living foes.
     private bool BreaksAwayFromTarget => targetComponent != null && !(target is Damageable struck && struck.Category == TargetCategory.Structure);

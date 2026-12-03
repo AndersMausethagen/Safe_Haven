@@ -15,7 +15,7 @@ MonoBehaviour:
   displayName: Relentless
   description: 'Every strike comes as a string, held before it lands. Answer: don''t roll on the first blow; wait out the hold.'
   colour: {r: 1, g: 0.4, b: 0.25, a: 1}
-  fromTier: 3
+  fromTier: 1
   weight: 1
   health: 1.2
   damage: 1

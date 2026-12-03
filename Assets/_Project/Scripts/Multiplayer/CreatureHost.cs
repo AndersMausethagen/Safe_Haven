@@ -751,7 +751,8 @@ public sealed class CreatureHost
         reader.ReadNetworkSerializable(out CreaturePoiseMessage worn);
         var blow = (MonsterAI.PoiseBlow)worn.Blow;
         if (!byId.TryGetValue(worn.Id, out Hosted hosted) || hosted.Ai == null || hosted.Health == null || !hosted.Health.IsAlive
-            || (blow != MonsterAI.PoiseBlow.Parry && blow != MonsterAI.PoiseBlow.Crush) || FriendOnThisRun(sender) == null)
+            || (blow != MonsterAI.PoiseBlow.Parry && blow != MonsterAI.PoiseBlow.Crush && blow != MonsterAI.PoiseBlow.Cleave)
+            || FriendOnThisRun(sender) == null)
         {
             return;
         }

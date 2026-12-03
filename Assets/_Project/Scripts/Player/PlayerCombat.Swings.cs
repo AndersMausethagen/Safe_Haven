@@ -859,6 +859,11 @@ public sealed partial class PlayerCombat
             });
         }
 
+        if ((activeTechnique & HitTechnique.Finisher) != 0)
+        {
+            CleaveWithFinisher(origin, activeDirection, activeAttack, activeAttack.PoiseDamage * poise, foundHits);
+        }
+
         ApplyPendingHits();
         return foundHits.Count;
     }

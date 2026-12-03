@@ -204,8 +204,54 @@ public sealed class CombatTechniqueSettings : GameSettings<CombatTechniqueSettin
     [SerializeField, Min(0f)] private float attackTurnSpacing = 0.35f;
     [Tooltip("Seconds one circles before it tries again, least and most.")]
     [SerializeField] private Vector2 circleSeconds = new Vector2(0.8f, 1.6f);
-    [Tooltip("Metres from the player it circles at.")]
-    [SerializeField, Min(0f)] private float circleDistance = 3.5f;
+    [Tooltip("Metres from the player it circles at: inside a long blade's reach, so the ones waiting can be cleaved and the player " +
+             "needn't chase them (combat review 2026-12-03, B2: at 3.5 m they waited outside a sword's 2.2 m).")]
+    [SerializeField, Min(0f)] private float circleDistance = 2.8f;
+    [Tooltip("With at least this many creatures engaging the player within Crowd Radius, a creature that bites stays in its opening " +
+             "instead of breaking away (B2: the hit-and-run of a pack read as kiting).")]
+    [SerializeField, Min(2)] private int staysInACrowdOf = 3;
+
+    [Header("Pressure budget (combat review 2026-12-03, B1)")]
+    [Tooltip("Seconds over which the strikes started at one target are added up (PressureBudget).")]
+    [SerializeField, Min(0.5f)] private float pressureWindow = 3f;
+    [Tooltip("The most of a target's health that may be on its way to it within Pressure Window, by raid tier: I, II, III, and the " +
+             "last for every tier past the list. While this much is on its way, the next strike waits ready; under it, a strike may start " +
+             "whatever its size (so at most this and one strike more arrive in a window). Every creature counts and waits, heavyweights, elites and shooters too; a boss counts but never waits.")]
+    [SerializeField] private float[] pressureBudget = { 0.30f, 0.35f, 0.40f };
+
+    [Header("Momentum (B11): a kill in a crowd")]
+    [Tooltip("A kill with at least this many creatures engaging the player (the one killed counted) gives momentum. 0: never.")]
+    [SerializeField, Min(0)] private int momentumCrowd = 3;
+    [Tooltip("Stamina given back, as a share of the player's most.")]
+    [SerializeField, Range(0f, 1f)] private float momentumStamina = 0.25f;
+    [Tooltip("Health given back, as a share of the player's most.")]
+    [SerializeField, Range(0f, 0.25f)] private float momentumHealth = 0.04f;
+    [Tooltip("Seconds after it in which a blow doesn't flinch the player.")]
+    [SerializeField, Min(0f)] private float momentumFlinchGuard = 1f;
+
+    [Header("Cleaving finisher (B12)")]
+    [Tooltip("A chain's finishing blow wears this share of its poise damage from every creature fighting the player in its reach and " +
+             "arc, besides those it strikes (its Max Targets), so a finisher in a crowd breaks it up. 0: off.")]
+    [SerializeField, Range(0f, 1f)] private float finisherCleavePoise = 0.6f;
+    [Tooltip("In co-op, a friend's cleave reaching a creature wears this share of its poise in the host's game (a friend's copy can't " +
+             "tell the host the blow's size).")]
+    [SerializeField, Range(0f, 1f)] private float friendCleavePoiseShare = 0.2f;
+
+    [Header("Bosses (B8)")]
+    [Tooltip("From a boss's second topple on, what it takes lying there, as a share (times Staggered Damage Taken).")]
+    [SerializeField, Range(0.1f, 1f)] private float laterBossToppleDamageTaken = 0.5f;
+
+    [Header("Pressing when few (B3)")]
+    [Tooltip("With no more than this many creatures engaging the player within Pressing Radius, they press: shorter cooldowns, more " +
+             "combos and held strikes. What a crowd holds back, one or two use.")]
+    [SerializeField, Min(1)] private int pressingAtMost = 2;
+    [SerializeField, Min(1f)] private float pressingRadius = 15f;
+    [Tooltip("Cooldowns while pressing, as a share.")]
+    [SerializeField, Range(0.2f, 1f)] private float pressingCooldown = 0.6f;
+    [Tooltip("Added to a strike's Combo Chance while pressing (only strikes with follow-ups, from their Combo From Tier).")]
+    [SerializeField, Range(0f, 1f)] private float pressingComboBonus = 0.25f;
+    [Tooltip("The least chance a close strike holds its wind-up while pressing (Hold Seconds), to catch a dodge that comes early.")]
+    [SerializeField, Range(0f, 1f)] private float pressingHoldChance = 0.2f;
     [Header("Fair turns (Docs/EnemyAIReview_2026-11-19.md §2)")]
     [Tooltip("Of those ready to strike the player, the one ranked highest goes: seconds waited, plus Front Bonus inside the player's " +
              "guard arc (half of Front Arc either side of where they face), plus On Screen Bonus in view, less Last Striker Penalty for " +
@@ -509,6 +555,31 @@ public sealed class CombatTechniqueSettings : GameSettings<CombatTechniqueSettin
     public float OnScreenBonus => onScreenBonus;
     public float LastStrikerPenalty => lastStrikerPenalty;
     public float CircleDistance => circleDistance;
+    public int StaysInACrowdOf => staysInACrowdOf;
+    public float LaterBossToppleDamageTaken => laterBossToppleDamageTaken;
+    public int MomentumCrowd => momentumCrowd;
+    public float FinisherCleavePoise => finisherCleavePoise;
+    public float FriendCleavePoiseShare => friendCleavePoiseShare;
+    public float MomentumStamina => momentumStamina;
+    public float MomentumHealth => momentumHealth;
+    public float MomentumFlinchGuard => momentumFlinchGuard;
+    public float PressureWindow => pressureWindow;
+    public int PressingAtMost => pressingAtMost;
+    public float PressingRadius => pressingRadius;
+    public float PressingCooldown => pressingCooldown;
+    public float PressingComboBonus => pressingComboBonus;
+    public float PressingHoldChance => pressingHoldChance;
+
+    /// <summary>The pressure budget at raid tier <paramref name="tier"/> (1 for tier I; 0, outside a raid, reads as tier I).</summary>
+    public float PressureBudgetAt(int tier)
+    {
+        if (pressureBudget == null || pressureBudget.Length == 0)
+        {
+            return 0.35f;
+        }
+
+        return pressureBudget[Mathf.Clamp(tier - 1, 0, pressureBudget.Length - 1)];
+    }
     public float CircleSpeed => circleSpeed;
     public float AnswerDelay => answerDelay;
     public float AnswerStrikeChance => answerStrikeChance;

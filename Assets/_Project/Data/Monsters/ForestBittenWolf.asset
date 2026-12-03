@@ -127,11 +127,12 @@ MonoBehaviour:
     hazardEvery: 0
     openAfter: 0
     toppleAfter: 0
-    followUps: []
-    comboChance: 0.5
+    followUps:
+    - {fileID: 11400000, guid: dc3220cad0306084fa0ab8acc5561f48, type: 2}
+    comboChance: 0.3
     comboGap: 0.2
     comboFromTier: 0
-    holdChance: 0
+    holdChance: 0.2
     breakAway: 3.5
     breakAwayDelay: 0.3
     breakAwaySeconds: {x: 0.8, y: 1.4}
@@ -255,6 +256,7 @@ MonoBehaviour:
   stealReach: 1.5
   escapeDistance: 40
   corneredSeconds: 4
+  ladenSpeed: 0.7
   canBeFinished: 0
   flankSpread: 1
   flanksFromTier: 1

@@ -1259,7 +1259,7 @@ MonoBehaviour:
   parryResponse: 0
   poiseRecoveryDelay: 7
   toppleSeconds: 5
-  poiseGrowth: 0.3
+  poiseGrowth: 0.5
   toppleStrike: 0.05
   toppleBreaksArmour: 1
   toppleSound: {fileID: 11400000, guid: bd4c0f66bb9194e408eb044199ed92c1, type: 2}

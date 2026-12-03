@@ -69,6 +69,7 @@ MonoBehaviour:
     comboFromTier: 0
     holdChance: 0.3
     breakAway: 0
+    breakAwayDelay: 0
     breakAwaySeconds: {x: 0.8, y: 1.4}
     holdSeconds: 0.45
     projectilePrefab: {fileID: 0}
@@ -90,6 +91,8 @@ MonoBehaviour:
     hasteBonus: 0
     toughness: 0
     alertsOthers: 0
+    onSpotted: 0
+    alarmRadius: 18
     foeStatus: {fileID: 0}
     foePull: 0
     announce: 
@@ -97,6 +100,9 @@ MonoBehaviour:
     summonCount: 2
     summonRadius: 3
     summonLimit: 4
+    bondPoiseShare: 0
+    bondToppleSeconds: 0
+    bondWithin: 12
     lobSeconds: 1.1
     lobScatter: 2
   - attack: {fileID: 11400000, guid: 3b79044bc9471ea438c5a265fc2b42a4, type: 2}
@@ -130,6 +136,7 @@ MonoBehaviour:
     comboFromTier: 0
     holdChance: 0
     breakAway: 0
+    breakAwayDelay: 0
     breakAwaySeconds: {x: 0.8, y: 1.4}
     holdSeconds: 0.45
     projectilePrefab: {fileID: 0}
@@ -151,6 +158,8 @@ MonoBehaviour:
     hasteBonus: 0
     toughness: 0
     alertsOthers: 0
+    onSpotted: 0
+    alarmRadius: 18
     foeStatus: {fileID: 0}
     foePull: 0
     announce: 
@@ -158,6 +167,9 @@ MonoBehaviour:
     summonCount: 2
     summonRadius: 3
     summonLimit: 4
+    bondPoiseShare: 0
+    bondToppleSeconds: 0
+    bondWithin: 12
     lobSeconds: 1.1
     lobScatter: 2
   - attack: {fileID: 11400000, guid: 6de32dbc497e17e49b175c26b8d7673f, type: 2}
@@ -189,6 +201,7 @@ MonoBehaviour:
     comboFromTier: 0
     holdChance: 0
     breakAway: 0
+    breakAwayDelay: 0
     breakAwaySeconds: {x: 0.8, y: 1.4}
     holdSeconds: 0.45
     projectilePrefab: {fileID: 0}
@@ -210,6 +223,8 @@ MonoBehaviour:
     hasteBonus: 0
     toughness: 0
     alertsOthers: 0
+    onSpotted: 0
+    alarmRadius: 18
     foeStatus: {fileID: 0}
     foePull: 0
     announce: 
@@ -217,6 +232,9 @@ MonoBehaviour:
     summonCount: 2
     summonRadius: 3
     summonLimit: 4
+    bondPoiseShare: 0
+    bondToppleSeconds: 0
+    bondWithin: 12
     lobSeconds: 1.1
     lobScatter: 2
   - attack: {fileID: 11400000, guid: b10452188c668ff4c9c4702d42caa28c, type: 2}
@@ -248,6 +266,7 @@ MonoBehaviour:
     comboFromTier: 0
     holdChance: 0.4
     breakAway: 0
+    breakAwayDelay: 0
     breakAwaySeconds: {x: 0.8, y: 1.4}
     holdSeconds: 0.45
     projectilePrefab: {fileID: 0}
@@ -269,6 +288,8 @@ MonoBehaviour:
     hasteBonus: 0
     toughness: 0
     alertsOthers: 0
+    onSpotted: 0
+    alarmRadius: 18
     foeStatus: {fileID: 0}
     foePull: 0
     announce: 
@@ -276,6 +297,9 @@ MonoBehaviour:
     summonCount: 2
     summonRadius: 3
     summonLimit: 4
+    bondPoiseShare: 0
+    bondToppleSeconds: 0
+    bondWithin: 12
     lobSeconds: 1.1
     lobScatter: 2
   movementTactic: 0
@@ -292,12 +316,14 @@ MonoBehaviour:
   idleGrazeChance: 0
   idleSleepChance: 0
   idleSleepAttention: 0.3
+  swims: 0
   timid: 0
   boltSeconds: 7
   thief: 0
   stealReach: 1.5
   escapeDistance: 40
   corneredSeconds: 4
+  ladenSpeed: 0.7
   canBeFinished: 1
   flankSpread: 0.5
   flanksFromTier: 2
@@ -308,7 +334,7 @@ MonoBehaviour:
   guardWithin: 2
   guardSeconds: 1
   guardLetsThrough: 0.3
-  guardFromTier: 2
+  guardFromTier: 1
   hurtBelow: 0.3
   hurtMood: 2
   arrowDodge: 0
