@@ -49,12 +49,20 @@ public sealed class MonsterPose
     /// <summary>The body has a clip for resting, so the whole of it isn't tipped and pressed down as well.</summary>
     public bool RestsByAnimation { get; set; }
 
+    /// <summary>
+    /// How much of the procedural attack pose the strike under way shows: 1, or less when the body plays a strike clip of its own,
+    /// whose lunge it would otherwise double (technical animation review 2026-12-03, A3: a 28° lean swing and a 0.5 m shift on top of
+    /// the clip's own). Set back to 1 by every new attack.
+    /// </summary>
+    public float AttackStrength { get; set; } = 1f;
+
     /// <summary>How much it reels from worn-down poise, 0-1 (ReelingTell): it sways side to side, a little bent.</summary>
     public float Reeling { get; set; }
 
     public void Attack(AttackDefinition attack, float start)
     {
         Carry();
+        AttackStrength = 1f;
         posedAttack = attack;
         posedAttackStart = start;
     }
@@ -139,8 +147,8 @@ public sealed class MonsterPose
             else
             {
                 pose = charging && elapsed >= posedAttack.HitDelay
-                    ? AttackPose.ChargeRelease(elapsed - posedAttack.HitDelay)
-                    : AttackPose.Attack(elapsed, posedAttack.HitDelay);
+                    ? AttackPose.ChargeRelease(elapsed - posedAttack.HitDelay, AttackStrength)
+                    : AttackPose.Attack(elapsed, posedAttack.HitDelay, AttackStrength);
             }
         }
 

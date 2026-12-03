@@ -108,6 +108,29 @@ public sealed class HitJoltTests
         Assert.AreEqual(1f, MonsterAttacks.ChargePace(3f, 4f, 4f), "a charge with no overrun runs at one pace");
     }
 
+    [Test]
+    public void ThePoseWritersAfterTheAnimator_RunInTheirOrder()
+    {
+        // The torso is aimed, then dead blending records and blends it, then the drivers bend it (HitJolt), then the feet are put
+        // down. Each one's check for a frame the Animator didn't write relies on this order (technical animation review 2026-12-03).
+        int Order(System.Type type)
+        {
+            var attribute = (DefaultExecutionOrder)System.Attribute.GetCustomAttribute(type, typeof(DefaultExecutionOrder));
+            return attribute != null ? attribute.order : 0;
+        }
+
+        System.Type[] stack =
+        {
+            typeof(SwingTorsoAim), typeof(PoseInertializer), typeof(PlayerAnimationController), typeof(FootGrounding), typeof(PlayerFootLock),
+        };
+        for (int i = 1; i < stack.Length; i++)
+        {
+            Assert.Less(Order(stack[i - 1]), Order(stack[i]), $"{stack[i - 1].Name} runs before {stack[i].Name}");
+        }
+
+        Assert.AreEqual(Order(typeof(PlayerAnimationController)), Order(typeof(MonsterAnimationDriver)), "both drivers bend at the same point");
+    }
+
     private static void Restore(Transform[] bones, Quaternion[] rotations)
     {
         for (int i = 0; i < bones.Length; i++)

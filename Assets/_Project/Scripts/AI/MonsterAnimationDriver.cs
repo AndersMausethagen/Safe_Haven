@@ -98,6 +98,14 @@ public sealed class MonsterAnimationDriver : MonoBehaviour
 
     private const float StrikeFade = 0.1f;
     private const float FlinchFade = 0.06f;
+    // Through dead blending (from a moving pose) a hand-over can take longer without lagging: a flinch over a swing, a strike from a
+    // run (technical animation review 2026-12-03, A6).
+    private const float DeadFlinchFade = 0.1f;
+    // How much of MonsterPose's procedural lean and lunge a strike played by its own clip keeps (A3).
+    private const float ClipStrikePoseStrength = 0.35f;
+    private const float MovingStrikeFade = 0.12f;
+    // Faster than this the body is moving in its Locomotion: what it lets go of is moving.
+    private const float MovingLocomotionSpeed = 1.5f;
     private const float HopFade = 0.05f;
     private const float HopPlayback = 1.5f;
     // A held wind-up all but stops the clip, without it looking frozen.
@@ -179,6 +187,9 @@ public sealed class MonsterAnimationDriver : MonoBehaviour
     private bool holding;
     // A humanoid's upper body bent away from each blow (null on other bodies).
     private HitJolt jolt;
+    // Dead blending for a humanoid's hand-overs out of a moving pose (null on other bodies), and how fast it moved last frame.
+    private PoseInertializer inertia;
+    private float movedSpeedNow;
     // A humanoid charge that may yet miss: it overbalances (Stagger) as it ends without its blow.
     private bool stumbleArmed;
     // The stumble is playing: the chase after it hands over to the legs, not waiting out the clip's exit while the body moves.
@@ -196,8 +207,36 @@ public sealed class MonsterAnimationDriver : MonoBehaviour
         {
             var body = new HitJolt(animator);
             jolt = body.Works ? body : null;
+            // The player's measured hand-overs, on every humanoid creature (technical animation review 2026-12-03, A1): its strikes,
+            // combos, flinches over a swing and the strike's tail into the legs were plain crossfades, which drag a moving limb from
+            // the first frame and freeze the pose when one cuts into another. Added here, not on each prefab: it has no settings
+            // a creature needs of its own.
+            inertia = animator.GetComponent<PoseInertializer>();
+            inertia = inertia != null ? inertia : animator.gameObject.AddComponent<PoseInertializer>();
         }
     }
+
+    // A hand-over's blend (as PlayerAnimationController.Blend): out of a moving pose with dead blending ready, the state switches at
+    // once and the pose shown coasts on into the new one over the same time; otherwise the crossfade.
+    private float Blend(float fade, bool fromMotion)
+    {
+        if (fromMotion && fade > 0f && inertia != null && inertia.Ready)
+        {
+            inertia.Begin(fade);
+            return 0f;
+        }
+
+        return fade;
+    }
+
+    // What it lets go of is moving: a hand-over already under way, a one-shot playing (a strike, a flinch), or the legs running.
+    private bool PoseMoving() =>
+        animator.IsInTransition(0) || animator.GetCurrentAnimatorStateInfo(0).shortNameHash != LocomotionStateHash
+        || movedSpeedNow > MovingLocomotionSpeed;
+
+    private float StrikeBlend() => PoseMoving() && inertia != null && inertia.Ready ? Blend(MovingStrikeFade, true) : StrikeFade;
+
+    private float FlinchBlend() => PoseMoving() && inertia != null && inertia.Ready ? Blend(DeadFlinchFade, true) : FlinchFade;
 
     // A humanoid's clips move a human-sized body: its own size scales what they cover. Read in Start, after every Awake has sized
     // the body (a pack leader is made 1.1 times bigger in MonsterPack.Awake, in no set order with this one).
@@ -282,6 +321,7 @@ public sealed class MonsterAnimationDriver : MonoBehaviour
 
         // Story movement owns locomotion while the AI is disabled.
         float speed = MovedSpeed();
+        movedSpeedNow = speed;
         UpdateStrikeTail(speed);
         UpdateBeastFlinch(speed);
         UpdatePounce();
@@ -360,7 +400,7 @@ public sealed class MonsterAnimationDriver : MonoBehaviour
                 releaseAt = -1f;
                 if (ai.CurrentState == MonsterAI.State.Attacking)
                 {
-                    animator.CrossFadeInFixedTime(releaseHash, ReleaseFade, 0, 0f);
+                    animator.CrossFadeInFixedTime(releaseHash, Blend(ReleaseFade, PoseMoving()), 0, 0f);
                 }
             }
         }
@@ -566,8 +606,9 @@ public sealed class MonsterAnimationDriver : MonoBehaviour
             if (name != null && animator.HasState(0, state))
             {
                 animator.SetFloat(ActionSpeedHash, own ? attack.AnimationSpeed : 1f);
-                animator.CrossFadeInFixedTime(state, StrikeFade, 0, 0f);
+                animator.CrossFadeInFixedTime(state, StrikeBlend(), 0, 0f);
                 strikeStateHash = state;
+                ai.StrikeShownByClip(ClipStrikePoseStrength);
                 int release = Animator.StringToHash(name + " Release");
                 if (animator.HasState(0, release))
                 {
@@ -723,7 +764,7 @@ public sealed class MonsterAnimationDriver : MonoBehaviour
         }
 
         animator.SetFloat(ActionSpeedHash, 1f);
-        animator.CrossFadeInFixedTime(flinch, FlinchFade, 0, 0f);
+        animator.CrossFadeInFixedTime(flinch, FlinchBlend(), 0, 0f);
         // Its own hand-over to the legs, on moving only: the strike tail's also ends for a creature waiting its turn, which a standing
         // wolf nearly always is (review 2026-11-26: the flinch showed for a quarter second).
         beastFlinchHash = flinch;
@@ -749,7 +790,7 @@ public sealed class MonsterAnimationDriver : MonoBehaviour
         if (speed > TailMovingSpeed)
         {
             beastFlinchHash = 0;
-            animator.CrossFadeInFixedTime(LocomotionStateHash, StrikeTailFade, 0, 0f);
+            animator.CrossFadeInFixedTime(LocomotionStateHash, Blend(StrikeTailFade, true), 0, 0f);
         }
     }
 
@@ -824,7 +865,7 @@ public sealed class MonsterAnimationDriver : MonoBehaviour
         {
             runUpAt = -1f;
             runningUp = true;
-            animator.CrossFadeInFixedTime(LocomotionStateHash, RunUpFade, 0, 0f);
+            animator.CrossFadeInFixedTime(LocomotionStateHash, Blend(RunUpFade, true), 0, 0f);
         }
 
         if (runUpEndsAt >= 0f && Time.time >= runUpEndsAt)
@@ -833,7 +874,7 @@ public sealed class MonsterAnimationDriver : MonoBehaviour
             runningUp = false;
             // The state's offset runs at its speed (ActionSpeed, the strike's from this frame): clip seconds over that speed.
             animator.SetFloat(ActionSpeedHash, strikePhaseSpeed);
-            animator.CrossFadeInFixedTime(runUpStrike, RunUpFade, 0, runUpClipTime / Mathf.Max(0.01f, strikePhaseSpeed));
+            animator.CrossFadeInFixedTime(runUpStrike, Blend(RunUpFade, true), 0, runUpClipTime / Mathf.Max(0.01f, strikePhaseSpeed));
         }
     }
 
@@ -864,7 +905,7 @@ public sealed class MonsterAnimationDriver : MonoBehaviour
         stumbleArmed = false;
         stumbling = true;
         animator.SetFloat(ActionSpeedHash, 1f);
-        animator.CrossFadeInFixedTime(StaggerStateHash, StumbleFade, 0, 0f);
+        animator.CrossFadeInFixedTime(StaggerStateHash, Blend(StumbleFade, true), 0, 0f);
     }
 
     private bool TryStrikeClip(string state, out MonsterStrikeClip clip)
@@ -958,7 +999,7 @@ public sealed class MonsterAnimationDriver : MonoBehaviour
         int state = animator.HasState(0, HeavyHitStateHash) ? HeavyHitStateHash : HitStateHash;
         if (animator.HasState(0, state))
         {
-            animator.CrossFadeInFixedTime(state, FlinchFade, 0, 0f);
+            animator.CrossFadeInFixedTime(state, FlinchBlend(), 0, 0f);
         }
     }
 
@@ -977,7 +1018,7 @@ public sealed class MonsterAnimationDriver : MonoBehaviour
     {
         if (animator != null && animator.isHuman && animator.enabled && animator.HasState(0, DrawStateHash))
         {
-            animator.CrossFadeInFixedTime(DrawStateHash, StrikeFade, 0, 0f);
+            animator.CrossFadeInFixedTime(DrawStateHash, Blend(StrikeFade, PoseMoving()), 0, 0f);
         }
     }
 
@@ -988,7 +1029,7 @@ public sealed class MonsterAnimationDriver : MonoBehaviour
             && ai.CurrentState != MonsterAI.State.Attacking && ai.CurrentState != MonsterAI.State.Staggered)
         {
             animator.SetFloat(ActionSpeedHash, 1.4f);
-            animator.CrossFadeInFixedTime(RoarStateHash, StrikeFade, 0, 0f);
+            animator.CrossFadeInFixedTime(RoarStateHash, Blend(StrikeFade, PoseMoving()), 0, 0f);
         }
     }
 
@@ -1057,7 +1098,7 @@ public sealed class MonsterAnimationDriver : MonoBehaviour
         int state = weighty && animator.HasState(0, HeavyHitStateHash) ? HeavyHitStateHash : HitStateHash;
         if (animator.HasState(0, state))
         {
-            animator.CrossFadeInFixedTime(state, FlinchFade, 0, 0f);
+            animator.CrossFadeInFixedTime(state, FlinchBlend(), 0, 0f);
         }
     }
 
@@ -1066,7 +1107,7 @@ public sealed class MonsterAnimationDriver : MonoBehaviour
     {
         if (animator != null && animator.isHuman && animator.enabled && animator.HasState(0, KnockdownStateHash))
         {
-            animator.CrossFadeInFixedTime(KnockdownStateHash, FlinchFade, 0, 0f);
+            animator.CrossFadeInFixedTime(KnockdownStateHash, FlinchBlend(), 0, 0f);
             lastBlowFells = false;
             getUpAt = animator.HasState(0, GetUpStateHash) ? Time.time + Mathf.Max(0.5f, seconds - GetUpSeconds) : -1f;
         }
@@ -1077,7 +1118,7 @@ public sealed class MonsterAnimationDriver : MonoBehaviour
     {
         if (animator != null && animator.isHuman && animator.HasState(0, HitStateHash))
         {
-            animator.CrossFadeInFixedTime(HitStateHash, FinishFade, 0, 0f);
+            animator.CrossFadeInFixedTime(HitStateHash, Blend(FinishFade, PoseMoving()), 0, 0f);
             animator.speed = 1f;
             holdSlowsAt = Time.time + FinishFade;
             holdEndsAt = Time.time + bladeIn;
@@ -1142,7 +1183,7 @@ public sealed class MonsterAnimationDriver : MonoBehaviour
         if (speed > TailMovingSpeed || ai.IsWaitingTurn || ai.IsStrafing)
         {
             tailStrikeHash = 0;
-            animator.CrossFadeInFixedTime(LocomotionStateHash, StrikeTailFade, 0, 0f);
+            animator.CrossFadeInFixedTime(LocomotionStateHash, Blend(StrikeTailFade, true), 0, 0f);
         }
     }
 
@@ -1161,7 +1202,7 @@ public sealed class MonsterAnimationDriver : MonoBehaviour
             if (stumbling && body && current == MonsterAI.State.Chasing
                 && animator.GetCurrentAnimatorStateInfo(0).shortNameHash == StaggerStateHash && animator.HasState(0, LocomotionStateHash))
             {
-                animator.CrossFadeInFixedTime(LocomotionStateHash, StumbleFade, 0, 0f);
+                animator.CrossFadeInFixedTime(LocomotionStateHash, Blend(StumbleFade, true), 0, 0f);
             }
 
             stumbling = false;
@@ -1173,7 +1214,7 @@ public sealed class MonsterAnimationDriver : MonoBehaviour
             releaseAt = -1f;
             if (body && current == MonsterAI.State.Chasing && animator.HasState(0, LocomotionStateHash))
             {
-                animator.CrossFadeInFixedTime(LocomotionStateHash, StrikeFade, 0, 0f);
+                animator.CrossFadeInFixedTime(LocomotionStateHash, Blend(StrikeFade, true), 0, 0f);
             }
         }
 

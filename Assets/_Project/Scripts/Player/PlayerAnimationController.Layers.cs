@@ -24,8 +24,11 @@ public sealed partial class PlayerAnimationController
     // A hand-over's blend. Moving into moving (a chain's next swing, walking out of a swing) with the body's PoseInertializer on: the
     // state switches at once and the pose shown coasts on and eases into the new one over the same time, carrying on the way it moved.
     // Otherwise (a start from a still pose measured smoother as a crossfade, PoseInertializer), the crossfade.
-    private float Blend(float fade, bool fromMotion = false)
+    // A layer already in a transition counts as moving: a crossfade cutting into another freezes the pose it was blending from
+    // (Mecanim's interrupted transition), the case dead blending measured best at (technical animation review 2026-12-03, A2).
+    private float Blend(float fade, bool fromMotion = false, int layer = -1)
     {
+        fromMotion |= layer >= 0 && animator.IsInTransition(layer);
         if (fromMotion && fade > 0f && inertia != null && inertia.Ready)
         {
             inertia.Begin(fade);
@@ -43,7 +46,7 @@ public sealed partial class PlayerAnimationController
     /// once it covers them.</summary>
     private void IntoFullBody(int state, float fade, float stateTimeOffset, bool fromMotion = false)
     {
-        animator.CrossFadeInFixedTime(state, Blend(fade, fromMotion), fullBodyLayer, stateTimeOffset);
+        animator.CrossFadeInFixedTime(state, Blend(fade, fromMotion, fullBodyLayer), fullBodyLayer, stateTimeOffset);
         foreach (int other in new[] { upperBodyLayer, attackArmsLayer })
         {
             if (other >= 0 && other != fullBodyLayer && LayerBusy(other) && !clearWhenCovered.Contains(other))
@@ -64,13 +67,13 @@ public sealed partial class PlayerAnimationController
         if (fullBodyLayer >= 0 && layer != fullBodyLayer && LayerBusy(fullBodyLayer))
         {
             animator.PlayInFixedTime(state, layer, stateTimeOffset);
-            animator.CrossFadeInFixedTime(EmptyStateHash, Blend(fullBodyFade, fromMotion), fullBodyLayer);
+            animator.CrossFadeInFixedTime(EmptyStateHash, Blend(fullBodyFade, fromMotion, fullBodyLayer), fullBodyLayer);
             // Full Body is leaving: nothing waits to be covered by it.
             clearWhenCovered.Clear();
             return;
         }
 
-        animator.CrossFadeInFixedTime(state, Blend(fade, fromMotion), layer, stateTimeOffset);
+        animator.CrossFadeInFixedTime(state, Blend(fade, fromMotion, layer), layer, stateTimeOffset);
     }
 
     // Start of LateUpdate (the animator has run this frame's crossfades): the layers under a Full Body action that now covers them

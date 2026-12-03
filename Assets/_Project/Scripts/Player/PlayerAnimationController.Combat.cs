@@ -331,7 +331,7 @@ public sealed partial class PlayerAnimationController
             {
                 if (other >= 0 && other != layer && animator.HasState(other, EmptyStateHash) && LayerBusy(other))
                 {
-                    animator.CrossFadeInFixedTime(EmptyStateHash, Blend(othersFade, chained), other);
+                    animator.CrossFadeInFixedTime(EmptyStateHash, Blend(othersFade, chained, other), other);
                 }
             }
         }

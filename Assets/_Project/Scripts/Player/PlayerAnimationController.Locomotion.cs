@@ -80,6 +80,9 @@ public sealed partial class PlayerAnimationController
     // Seconds the attack pack's legs stay after a swing ends, while its arms finish over them (WalkOutOfSwing), and how fast the
     // legs change over.
     private const float SwingLegsHold = 0.35f;
+    // The combat trees' walk ring (CharacterAnimatorBuilder: walks at 1.6 m/s) and the slowest the legs play inside it.
+    private const float WalkRing = 1.6f;
+    private const float CrawlRate = 0.55f;
     private const float SwingLegsDamp = 0.08f;
     private float swingLegsUntil = float.NegativeInfinity;
 
@@ -88,8 +91,16 @@ public sealed partial class PlayerAnimationController
     // circling a foe locked on (the user, 2026-11-16: "all strafing looks weird while locked on").
     private void UpdateSwingLegs(float deltaTime)
     {
+        // Swapped only while the body moves: a swing begun as the body stops changed leg sets under feet coming to rest, the strides
+        // crossing mid-step (technical animation review 2026-12-03, A4). Standing, the legs keep the set they have.
+        bool moving = movement.MovedSpeed > ArmsOnlySpeed;
         if (combat != null && combat.IsAttacking)
         {
+            if (!moving)
+            {
+                return;
+            }
+
             swingLegsUntil = Time.time + SwingLegsHold;
         }
 
@@ -108,7 +119,10 @@ public sealed partial class PlayerAnimationController
 
         float angle = Mathf.Abs(Mathf.Atan2(local.x, local.z) * Mathf.Rad2Deg);
         float clipSpeed = Mathf.Lerp(runClipSpeed, backRunClipSpeed, Mathf.InverseLerp(90f, 135f, angle));
-        return Mathf.Clamp(speed / clipSpeed, 1f, maxMotionSpeed);
+        // Below the walk ring the tree fades the walk towards the idle but kept its full cadence: at a crawl the feet lifted fast and
+        // low, stepping on the spot. Slower there, down to Crawl Rate (technical animation review 2026-12-03, A4).
+        float least = Mathf.Lerp(CrawlRate, 1f, speed / WalkRing);
+        return Mathf.Clamp(speed / clipSpeed, least, maxMotionSpeed);
     }
 
     private void UpdateTurn(float deltaTime)

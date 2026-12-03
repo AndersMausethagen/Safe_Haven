@@ -29,7 +29,7 @@ public sealed class HitJolt
     // straight in a frame (review 2026-12-03). A vector: the way it leans, times its degrees.
     private Vector3 carry;
     private float carryStart = -1f;
-    private const float CarrySeconds = 0.08f;
+    private const float CarrySeconds = 0.12f;
     // The bones as the bend left them: a frame the Animator didn't write (culled off screen, paused) still shows them, and bending
     // them again would pile up.
     private readonly Quaternion[] left = new Quaternion[Bones.Length];
@@ -129,7 +129,8 @@ public sealed class HitJolt
         Vector3 lean = direction * Now(now);
         if (carryStart >= 0f)
         {
-            float fade = 1f - (now - carryStart) / CarrySeconds;
+            // Eased out, flat at both ends (technical animation review 2026-12-03, A7).
+            float fade = 1f - PoseInertializer.Ease((now - carryStart) / CarrySeconds);
             if (fade <= 0f)
             {
                 carryStart = -1f;

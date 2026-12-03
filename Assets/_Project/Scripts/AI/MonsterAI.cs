@@ -434,6 +434,18 @@ public sealed partial class MonsterAI : MonoBehaviour, IEventSubject, IStaggerab
     public bool AnyBlowBreaksStrike => CurrentState == State.Attacking && !IsUnyielding && attacks.Action != null && attacks.Action.interruptible;
     public bool IsExposed => CurrentState == State.Attacking && attacks.IsExposed;
 
+    /// <summary>
+    /// The strike under way plays the body's own strike clip (MonsterAnimationDriver): the procedural lean and lunge show at
+    /// <paramref name="strength"/> of their size on top of it, not doubling the clip's (MonsterPose.AttackStrength).
+    /// </summary>
+    public void StrikeShownByClip(float strength)
+    {
+        if (pose != null)
+        {
+            pose.AttackStrength = strength;
+        }
+    }
+
     /// <summary>Its charge ended without its blow landing (MonsterAttacks.ChargeMissed).</summary>
     public bool ChargeMissed => CurrentState == State.Attacking && attacks.ChargeMissed;
 

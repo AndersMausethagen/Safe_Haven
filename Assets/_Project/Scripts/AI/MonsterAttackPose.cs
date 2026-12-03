@@ -8,7 +8,7 @@ using UnityEngine;
 /// </summary>
 public static class AttackPose
 {
-    public const float StrikeSeconds = 0.12f;
+    public const float StrikeSeconds = 0.15f;
     public const float SettleSeconds = 0.3f;
 
     public readonly struct Pose
@@ -51,14 +51,17 @@ public static class AttackPose
         float after = elapsed - hitDelay;
         if (after < StrikeSeconds)
         {
-            float snap = Mathf.Sin(after / StrikeSeconds * Mathf.PI * 0.5f);
-            return new Pose(Mathf.Lerp(16f, -12f, snap) * strength, Mathf.Lerp(-0.2f, 0.3f, snap) * strength,
-                Mathf.Lerp(0.9f, 1.06f, snap), 0f);
+            // From the coil at the pace it was coiling (still going back for an instant, the whip's anticipation) to the lunge, arriving
+            // at rest: it started at its fastest the other way, a reversal in one frame (technical animation review 2026-12-03, A3).
+            float u = after / StrikeSeconds;
+            float coiling = StrikeSeconds / hitDelay;
+            return new Pose(Hermite(16f, 32f * coiling, -12f, u) * strength, Hermite(-0.2f, -0.4f * coiling, 0.3f, u) * strength,
+                1f + Hermite(-0.1f, -0.2f * coiling, 0.06f, u) * strength, 0f);
         }
 
         float settle = Mathf.Clamp01((after - StrikeSeconds) / SettleSeconds);
         float ease = 1f - (1f - settle) * (1f - settle);
-        return new Pose(Mathf.Lerp(-12f, 0f, ease) * strength, Mathf.Lerp(0.3f, 0f, ease) * strength, Mathf.Lerp(1.06f, 1f, ease), 0f);
+        return new Pose(Mathf.Lerp(-12f, 0f, ease) * strength, Mathf.Lerp(0.3f, 0f, ease) * strength, 1f + Mathf.Lerp(0.06f, 0f, ease) * strength, 0f);
     }
 
     /// <summary>
@@ -92,6 +95,13 @@ public static class AttackPose
 
         return new Pose(now.Lean + carried.Lean * left, now.Shift + carried.Shift * left, now.Height + (carried.Height - 1f) * left,
             now.Sway + carried.Sway * left);
+    }
+
+    // A cubic from p0, leaving at slope m0 (per unit of u), to p1, arriving flat.
+    private static float Hermite(float p0, float m0, float p1, float u)
+    {
+        float u2 = u * u, u3 = u2 * u;
+        return (2f * u3 - 3f * u2 + 1f) * p0 + (u3 - 2f * u2 + u) * m0 + (-2f * u3 + 3f * u2) * p1;
     }
 
     /// <summary>The pose <paramref name="elapsed"/> seconds into a stagger lasting <paramref name="seconds"/>.</summary>

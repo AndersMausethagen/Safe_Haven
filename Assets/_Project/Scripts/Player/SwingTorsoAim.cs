@@ -147,7 +147,9 @@ public sealed class SwingTorsoAim : MonoBehaviour
             fullTurn = Mathf.Clamp(raw, -mostTurn, mostTurn);
         }
 
-        float turn = fullTurn * weight;
+        // Eased in and out (flat at both ends), not at the weight's straight-line pace: a velocity step at each end (technical animation
+        // review 2026-12-03, A7).
+        float turn = fullTurn * PoseInertializer.Ease(weight);
         LastTurn = turn;
         // Shared up the spine, each bone turning the ones above it: the pieces add up at the shoulders.
         Vector3 up = animator.transform.up;
