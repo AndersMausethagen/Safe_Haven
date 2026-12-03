@@ -470,9 +470,10 @@ public static partial class CombatAnimationSetup
         specs.RemoveAll(spec => movesets.Any(other => other.Asset == spec.Asset));
         specs.AddRange(movesets);
         var made = new Dictionary<string, AttackDefinition>();
+        HashSet<AttackDefinition> twoHandedAttacks = CombatSwingTiming.TwoHandedAttacks();
         foreach (AttackSpec spec in specs)
         {
-            made[System.IO.Path.GetFileNameWithoutExtension(spec.Asset)] = MakeAttack(spec, made);
+            made[System.IO.Path.GetFileNameWithoutExtension(spec.Asset)] = MakeAttack(spec, made, twoHandedAttacks);
         }
 
         ShapeExistingAttacks(made);
@@ -482,6 +483,14 @@ public static partial class CombatAnimationSetup
     }
 
     // Finds an attack by asset name: one made in this run, else in the combos folder, else in the attacks folder.
+    // A fitted swing's contact: the wrist's plus the blade's lag, or a two-handed weapon's head when it comes down later still
+    // (CombatSwingTiming.Contact, which the timing check reads; combat animation analysis 2026-12-03, B1).
+    private static float FittedContact(AnimationClip clip, AttackSpec spec, bool twoHanded)
+    {
+        float wrist = DrivenContact(clip, spec.Hand) + spec.ContactLag;
+        return twoHanded ? Mathf.Max(wrist, CombatSwingTiming.Contact(clip, spec.Hand, CombatSwingTiming.LongHeadReach)) : wrist;
+    }
+
     private static AttackDefinition NamedAttack(string name, Dictionary<string, AttackDefinition> made)
     {
         if (made.TryGetValue(name, out AttackDefinition known))
@@ -493,7 +502,7 @@ public static partial class CombatAnimationSetup
         return combo != null ? combo : AssetDatabase.LoadAssetAtPath<AttackDefinition>($"{AttackFolder}/{name}.asset");
     }
 
-    private static AttackDefinition MakeAttack(AttackSpec spec, Dictionary<string, AttackDefinition> made)
+    private static AttackDefinition MakeAttack(AttackSpec spec, Dictionary<string, AttackDefinition> made, HashSet<AttackDefinition> twoHanded)
     {
         var attack = AssetDatabase.LoadAssetAtPath<AttackDefinition>(spec.Asset);
         bool created = attack == null;
@@ -516,7 +525,7 @@ public static partial class CombatAnimationSetup
         // A clip fitted to a cadence is a big swing from the Stylized pack; the rest set their timing from their own hand's top speed.
         bool fitted = source != null || spec.LandsAt > 0f;
         float length = clip != null ? clip.length : 0.6f;
-        float contact = clip == null ? 0.3f : fitted ? Mathf.Min(DrivenContact(clip, spec.Hand) + spec.ContactLag, length) : Contact(clip, spec.Hand);
+        float contact = clip == null ? 0.3f : fitted ? Mathf.Min(FittedContact(clip, spec, twoHanded.Contains(attack)), length) : Contact(clip, spec.Hand);
         // Nothing about a leap is slowed: a slow build-up in the air is a player hanging there.
         bool leaps = fitted && !spec.Looped && Leaps(clip, out _);
         float hitDelay, recovery, followThrough;

@@ -46,15 +46,31 @@ public sealed partial class PlayerAnimationController
     private void StrikeWithWholeBody()
     {
         int upper = upperBodyLayer;
-        AnimatorStateInfo state = animator.IsInTransition(upper) && animator.GetNextAnimatorStateInfo(upper).shortNameHash == plantedSwing
-            ? animator.GetNextAnimatorStateInfo(upper) : animator.GetCurrentAnimatorStateInfo(upper);
-        AnimatorClipInfo[] clips = animator.IsInTransition(upper) ? animator.GetNextAnimatorClipInfo(upper) : animator.GetCurrentAnimatorClipInfo(upper);
+        bool nextIsSwing = animator.IsInTransition(upper) && animator.GetNextAnimatorStateInfo(upper).shortNameHash == plantedSwing;
+        AnimatorStateInfo state = nextIsSwing ? animator.GetNextAnimatorStateInfo(upper) : animator.GetCurrentAnimatorStateInfo(upper);
+        AnimatorClipInfo[] clips = nextIsSwing ? animator.GetNextAnimatorClipInfo(upper) : animator.GetCurrentAnimatorClipInfo(upper);
         float clipTime = clips.Length > 0 ? state.normalizedTime * clips[0].clip.length : 0f;
+        // The upper body on something else (a reaction put over the wind-up): its clock isn't the swing's, so the swing's own is
+        // worked back from the blow, as the clip is fitted to it (CombatSwingTiming).
+        AttackDefinition attack = combat.ActiveAttack;
+        if (state.shortNameHash != plantedSwing && attack != null)
+        {
+            float lead = Mathf.Min(attack.StrikeLead, attack.HitDelay);
+            float clipAtHit = attack.AnimationSpeed * (attack.HitDelay - lead) + attack.StrikeSpeed * lead;
+            // The time left plays at the strike's pace for its last Strike Lead, at the wind-up's before (the hand-over can come
+            // up to PlantedStrikeLead early, longer than some leads).
+            float tth = Mathf.Max(0f, combat.TimeToHit);
+            float left = Mathf.Min(tth, lead) * attack.StrikeSpeed + Mathf.Max(0f, tth - lead) * attack.AnimationSpeed;
+            clipTime = Mathf.Max(0f, clipAtHit - left * swingSpeed);
+        }
+
         if (fullBodyLayer >= 0 && animator.HasState(fullBodyLayer, plantedSwing))
         {
             // ActionSpeed was just set for this frame (UpdateSwingSpeed), and the offset is read at that speed.
             // The upper body stays on the same swing until the whole body covers it (PlayerAnimationController.Layers).
-            IntoFullBody(plantedSwing, PlantedStrikeFade, StateTime(clipTime, animator.GetFloat(ActionSpeedHash)));
+            // Over by the blow, however late the hand-over came (a charged release lets go just before it).
+            float fade = Mathf.Clamp(combat.TimeToHit, 0.05f, PlantedStrikeFade);
+            IntoFullBody(plantedSwing, fade, StateTime(clipTime, animator.GetFloat(ActionSpeedHash)));
         }
 
         plantedSwing = 0;
@@ -431,6 +447,15 @@ public sealed partial class PlayerAnimationController
     // A blow taken on the guard shows: the arms give with it and come back to the guard (nothing played before, audit 2026-11-20).
     private void OnBlocked(DamageInfo damage)
     {
+        // A guard point (the shield taking a blow mid-swing, PlayerGuard) leaves the swing going on: its reaction on the upper body
+        // took over a planted heavy's wind-up, and the strike then read the reaction's clock and played the blow 0.25 s late
+        // (combat animation analysis 2026-12-03, B3).
+        // Only a planted heavy's: a light swing's or a rush's guard point keeps its arm reaction (review 2026-12-03).
+        if (plantedSwing != 0 && combat != null && combat.IsAttacking && (guard == null || !guard.IsGuarding))
+        {
+            return;
+        }
+
         int hit = combat != null && combat.HasShield ? GuardShieldHitStateHash : GuardHitStateHash;
         if (HasUpperState(hit))
         {
@@ -450,7 +475,11 @@ public sealed partial class PlayerAnimationController
         }
 
         SetFloat(ActionSpeedHash, shape.animationSpeed * (dodge != null ? dodge.AnimationPace : 1f));
-        IntoFullBody(hash, 0.04f, 0f);
+        // Out of a swing, a hit or anything else moving on the action layers, the dodge starts at once and the pose eases into it,
+        // carrying on the way it moved: a 0.04 s crossfade from a fast swing threw a hand or foot 18-46 m/s in one frame (combat
+        // animation analysis 2026-12-03, B2). From standing or running the short crossfade stays.
+        bool fromAction = LayerBusy(fullBodyLayer) || LayerBusy(upperBodyLayer) || LayerBusy(attackArmsLayer);
+        IntoFullBody(hash, fromAction ? DodgeFromActionFade : 0.04f, 0f, fromMotion: fromAction);
     }
 
     // Guard broken: the stagger (Idle_Shield_Break, about 1 s), then dazed (Guard Stunned) for as long as the stun lasts, so

@@ -61,6 +61,18 @@ public static class AttackPose
         return new Pose(Mathf.Lerp(-12f, 0f, ease) * strength, Mathf.Lerp(0.3f, 0f, ease) * strength, Mathf.Lerp(1.06f, 1f, ease), 0f);
     }
 
+    /// <summary>
+    /// A charge's pose <paramref name="after"/> seconds past its Hit Delay: the whole body moves then, so it doesn't snap forward;
+    /// the coil lets go over the strike's time, quickly at first. It used to drop to rest in one frame, a pop of some 50 cm at a
+    /// Draug's or a Shieldbearer's hands as its run began (combat animation analysis 2026-12-03, B6).
+    /// </summary>
+    public static Pose ChargeRelease(float after, float strength = 1f)
+    {
+        float t = Mathf.Clamp01(after / StrikeSeconds);
+        float left = (1f - t) * (1f - t);
+        return new Pose(16f * left * strength, -0.2f * left * strength, 1f - 0.1f * left * strength, 0f);
+    }
+
     /// <summary>The pose <paramref name="elapsed"/> seconds into a stagger lasting <paramref name="seconds"/>.</summary>
     public static Pose Stagger(float elapsed, float seconds)
     {

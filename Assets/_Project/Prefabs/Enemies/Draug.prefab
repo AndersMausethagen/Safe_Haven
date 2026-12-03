@@ -1066,8 +1066,8 @@ MonoBehaviour:
     windupEnd: 0.483
     contact: 0.583
     length: 1.8
-  walkClipSpeed: 0.66
-  runClipSpeed: 3.5
+  walkClipSpeed: 1
+  runClipSpeed: 5.67
   pounceLaunchAt: 0.44
   pounceLandAt: 0.89
 --- !u!114 &165592971757474411

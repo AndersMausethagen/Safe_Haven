@@ -30,6 +30,13 @@ public sealed class PlayerFootLock : MonoBehaviour
     [SerializeField, Min(0.05f)] private float standingSpeed = 0.45f;
     [Tooltip("How fast a foot takes hold and lets go, in full weights a second (10: a tenth of a second).")]
     [SerializeField, Min(1f)] private float fadeRate = 10f;
+    [Tooltip("The clip sliding a held foot this far along the ground while the body stands (a stop blending into the wide stance), in " +
+             "metres: the foot steps there, lifted in an arc, instead of sliding. Below Release Distance.")]
+    [SerializeField, Min(0.02f)] private float stopStepDistance = 0.15f;
+    [Tooltip("How long that step takes, in seconds.")]
+    [SerializeField, Min(0.05f)] private float stopStepSeconds = 0.2f;
+    [Tooltip("How high the foot lifts at the middle of that step, in metres.")]
+    [SerializeField, Min(0f)] private float stopStepHeight = 0.07f;
 
     private sealed class Leg
     {
@@ -49,6 +56,10 @@ public sealed class PlayerFootLock : MonoBehaviour
         // Let go while still down: not taken hold of again until it lifts or is wholly free, else it was grabbed back at nine tenths of
         // the old spot and dragged behind the clip with the leg at full stretch (review 2026-11-20).
         public bool WaitsToLift;
+        // A stop step under way (0 to 1; below 0: none), from where the foot was held.
+        public float StepT = -1f;
+        public Vector3 StepFrom;
+        public Quaternion StepFromTurn;
     }
 
     // Metres a second a foot's floor drifts back up when the foot stays above it.
@@ -61,6 +72,10 @@ public sealed class PlayerFootLock : MonoBehaviour
     private Damageable health;
     private Leg left, right;
     private Vector3 lastPosition;
+    private float lastYaw;
+    // This frame's move of the body (from where, turned how much), to carry feet that are letting go along with it.
+    private Vector3 carryFrom;
+    private Quaternion carryTurn = Quaternion.identity;
     private float bodySpeed;
     private bool started;
 
@@ -112,14 +127,18 @@ public sealed class PlayerFootLock : MonoBehaviour
         {
             left.Held = right.Held = left.Seen = right.Seen = left.WaitsToLift = right.WaitsToLift = false;
             left.Weight = right.Weight = 0f;
+            left.StepT = right.StepT = -1f;
         }
     }
 
-    // On the ground and on its own feet: off them (a dodge, a fall, a seat, a saddle, the water, death) the feet go at once.
-    private bool OnItsFeet =>
+    // On the ground and on its own feet: off them (a fall, a seat, a saddle, the water, death) the feet go at once.
+    private bool Footed =>
         (movement == null || (movement.IsGrounded && !movement.IsSeated && !movement.IsFloating))
-        && (dodge == null || !dodge.IsDodging) && (movement == null || !movement.IsDashing) && (swimming == null || !swimming.IsSwimming) && (riding == null || !riding.IsRiding)
-        && (health == null || health.IsAlive);
+        && (swimming == null || !swimming.IsSwimming) && (riding == null || !riding.IsRiding) && (health == null || health.IsAlive);
+
+    // A dodge or dash: the feet go too, but over the fade, carried along with the body as they were, so they ease into the roll.
+    // Let go in one frame, they jumped to the clip's feet 18-46 m/s when the dodge broke off a swing (analysis 2026-12-03, B2).
+    private bool Rushing => (dodge != null && dodge.IsDodging) || (movement != null && movement.IsDashing);
 
     private void LateUpdate()
     {
@@ -131,17 +150,24 @@ public sealed class PlayerFootLock : MonoBehaviour
 
         Vector3 moved = transform.position - lastPosition;
         moved.y = 0f;
+        carryFrom = started ? lastPosition : transform.position;
         lastPosition = transform.position;
+        float yaw = transform.eulerAngles.y;
+        carryTurn = Quaternion.Euler(0f, started ? Mathf.DeltaAngle(lastYaw, yaw) : 0f, 0f);
+        lastYaw = yaw;
         // Smoothed over a few frames: one long frame mustn't let go of both feet.
         bodySpeed = started ? Mathf.Lerp(bodySpeed, moved.magnitude / dt, 1f - Mathf.Exp(-20f * dt)) : 0f;
         started = true;
-        bool onItsFeet = OnItsFeet;
-        bool standing = onItsFeet && bodySpeed < standingSpeed;
-        Hold(left, standing, !onItsFeet, dt);
-        Hold(right, standing, !onItsFeet, dt);
+        bool footed = Footed;
+        bool rushing = footed && Rushing;
+        bool standing = footed && !rushing && bodySpeed < standingSpeed;
+        Hold(left, standing, !footed, rushing, right.StepT >= 0f, dt);
+        Hold(right, standing, !footed, rushing, left.StepT >= 0f, dt);
     }
 
-    private void Hold(Leg leg, bool standing, bool letGoAtOnce, float dt)
+    // carried: the feet let go over the fade and ride along with the body meanwhile (a dodge). otherStepping: the other foot is taking
+    // a stop step (one foot at a time).
+    private void Hold(Leg leg, bool standing, bool letGoAtOnce, bool carried, bool otherStepping, float dt)
     {
         Vector3 animated = leg.Foot.position;
         Quaternion animatedTurn = leg.Foot.rotation;
@@ -162,8 +188,39 @@ public sealed class PlayerFootLock : MonoBehaviour
             Vector3 away = animated - leg.Spot;
             away.y = 0f;
             float turned = Mathf.Abs(Mathf.DeltaAngle(yaw, leg.HeldYaw));
-            if (!standing || !down || stepping || away.magnitude > releaseDistance || turned > releaseTurn)
+            bool stays = standing && down && !stepping && turned <= releaseTurn;
+            // The stance coming in under a body that has stopped slides the foot over the ground (20-30 cm at every stop, combat
+            // animation analysis 2026-12-03, B5): it steps there instead, lifted, and stands again.
+            if (stays && leg.StepT < 0f && !otherStepping && leg.Weight >= 0.99f && away.magnitude > stopStepDistance)
             {
+                leg.StepT = 0f;
+                leg.StepFrom = leg.Spot;
+                leg.StepFromTurn = leg.Turn;
+            }
+
+            if (stays && leg.StepT >= 0f)
+            {
+                leg.StepT = Mathf.Min(1f, leg.StepT + dt / stopStepSeconds);
+                float eased = Mathf.SmoothStep(0f, 1f, leg.StepT);
+                leg.Spot = Vector3.Lerp(leg.StepFrom, animated, eased) + transform.up * (stopStepHeight * Mathf.Sin(leg.StepT * Mathf.PI));
+                leg.Turn = Quaternion.Slerp(leg.StepFromTurn, animatedTurn, eased);
+                if (leg.StepT >= 1f)
+                {
+                    leg.Spot = animated;
+                    leg.Turn = animatedTurn;
+                    leg.HeldYaw = yaw;
+                    leg.StepT = -1f;
+                }
+            }
+            else if (!stays || away.magnitude > releaseDistance)
+            {
+                // A step cut short lets go from the ground under it, not from its lift (review 2026-12-03).
+                if (leg.StepT >= 0f)
+                {
+                    leg.Spot -= transform.up * (stopStepHeight * Mathf.Sin(leg.StepT * Mathf.PI));
+                }
+
+                leg.StepT = -1f;
                 leg.Held = false;
                 leg.WaitsToLift = down;
                 // Far off (a body moved a long way at once): reaching back for the old spot would stretch the leg after it.
@@ -186,6 +243,16 @@ public sealed class PlayerFootLock : MonoBehaviour
         {
             leg.Held = false;
             leg.Weight = 0f;
+            leg.StepT = -1f;
+        }
+        else if (carried)
+        {
+            leg.Held = false;
+            leg.StepT = -1f;
+            leg.WaitsToLift = false;
+            // Where it was held, kept where it was on the body: moved and turned with it this frame.
+            leg.Spot = transform.position + carryTurn * (leg.Spot - carryFrom);
+            leg.Turn = carryTurn * leg.Turn;
         }
 
         leg.Weight = Mathf.MoveTowards(leg.Weight, leg.Held ? 1f : 0f, fadeRate * dt);

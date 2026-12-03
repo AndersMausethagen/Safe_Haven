@@ -151,6 +151,23 @@ public sealed class CombatTechniqueTests
     }
 
     [Test]
+    public void MonsterPose_AChargesCoil_LetsGoOverTheStrike_NotInOneFrame()
+    {
+        AttackPose.Pose coiled = AttackPose.Attack(0.6f, 0.6f);
+        AttackPose.Pose released = AttackPose.ChargeRelease(0f);
+        Assert.AreEqual(coiled.Lean, released.Lean, 1e-3f, "it starts from the coil it reached");
+        Assert.AreEqual(coiled.Shift, released.Shift, 1e-3f);
+        Assert.AreEqual(coiled.Height, released.Height, 1e-3f);
+        float frame = 1f / 60f;
+        Assert.Less(coiled.Lean - AttackPose.ChargeRelease(frame).Lean, coiled.Lean * 0.3f, "a frame lets go of under a third of the lean");
+        AttackPose.Pose rest = AttackPose.ChargeRelease(AttackPose.StrikeSeconds);
+        Assert.AreEqual(0f, rest.Lean, 1e-4f, "and it is at rest by the strike's end");
+        Assert.AreEqual(0f, rest.Shift, 1e-4f);
+        Assert.AreEqual(1f, rest.Height, 1e-4f);
+        Assert.Greater(AttackPose.ChargeRelease(AttackPose.StrikeSeconds * 0.5f).Lean, 0f, "never past rest");
+    }
+
+    [Test]
     public void Focus_IsEarnedByLandingHits_MoreForFinishersHeavySwingsAndCounters()
     {
         var light = new SwingInfo(SwingKind.Light, null, 0, 3, 0, 1f, HitTechnique.None, Vector3.forward);

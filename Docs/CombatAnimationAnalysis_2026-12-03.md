@@ -227,3 +227,19 @@ as a cue to dodge.
 
 Probes: `AgentScripts/CombatAnimationProbe/` (`PlayerMoves`, `Enemies` and `FilmBlows` evals, and the two analysis scripts). Run them again
 after each fix to compare against the numbers above.
+
+## 6. Fixes built (2026-12-03, "do fix 1-5"): B1-B7, not yet played
+
+Measured with the same probes in isolated Play, before → after.
+
+| Fix | What changed | Measured |
+|---|---|---|
+| B1 two-handed contact | Two-handed attacks are timed by the weapon head, 0.8 m along the grip, not the wrist. 7 combo moves re-timed: hit 0.48 → 0.62 s (Axe Sweep/Backhand, Greatsword Mid/Backhand) and 0.47 → 0.58 s (Axe Finisher, Hammer A, Hammer Rush) | CombatSwingTimingTests pass on the head timing. **Two-handed weapons now swing a little slower.** |
+| B2 dodge out of a swing | A dodge from an action blends over 0.1 s, and the foot lock carries the feet with the body while dodging or dashing | Worst-bone speed at the dodge: median 20.8 → 13.0 m/s, max 46 → 32 |
+| B3 torso snap | Cause: a guard-point block reaction replaced the planted wind-up. While attacking without guarding, the reaction is skipped | No more Guard Shield Hit in a heavy. The strike whip now plays at the blow (+0.09 s), not 0.25 s before it |
+| B4 planted heavy legs | Hand-over 0.12 → 0.2 s, and the strike clip starts where its blow meets the hit | Planted hand-over: median 10.4 → 7.5 m/s, max 50 → 18 |
+| B5 stop slide | A foot far from its spot when standing steps back in (0.2 s, a small lift) instead of sliding | Walk-to-swing slide 30 → 15 m. The total slide over all moves fell from 130 m to 105 m |
+| B6 enemy lunge skate | A charge's wind-up rises to the top of the backswing, the legs run while the body covers the ground, and the strike plays from the top so its blow lands as the run ends. The wind-up's coil lets go over 0.12 s; it used to drop in one frame | Lunge glide: Draug 1.01 → 0.48, Shieldbearer 0.91 → 0.59. Pop when the charge starts: 50-58 cm → none |
+| B7 humanoid walk glide | New tool *Safe Haven › Tools › Fit Humanoid Strides*: each humanoid's walk and run speeds are measured on its own body. 22 enemy prefabs were updated (the Draug's walk was set to 0.66; it measures 1.00) | Troll Runt walk glide 1.00 → 0.22. HumanoidStrideTests checks all of them |
+
+Still left: the Lost's Sword A → Sword B chain moves the hand about 40 cm in one frame at the blow. This was there before (123 cm in the baseline) and is not part of these fixes.

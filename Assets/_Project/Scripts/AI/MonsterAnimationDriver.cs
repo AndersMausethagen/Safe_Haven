@@ -156,6 +156,14 @@ public sealed class MonsterAnimationDriver : MonoBehaviour
     // the top, strikes and follows through as MonsterStrikePhases fits it.
     private float hangPhaseAt = -1f, strikePhaseAt = -1f, followPhaseAt = -1f;
     private float hangPhaseSpeed = 1f, strikePhaseSpeed = 1f, followPhaseSpeed = 1f;
+    // A humanoid's charge runs between its wind-up and its strike (PlanRunUp): when the legs take over, when the strike takes them
+    // back, and where in its clip the strike picks up.
+    private float runUpAt = -1f, runUpEndsAt = -1f, runUpClipTime, runUpLead;
+    private int runUpStrike;
+    // While the legs run: they take the body's speed at once, not damped up from the stand of the wind-up (a run lasts some 0.25 s).
+    private bool runningUp;
+    private const float ShortestRunUp = 0.2f;
+    private const float RunUpFade = 0.15f;
     private Vector3 lastPosition;
 
     private Damageable health;
@@ -223,6 +231,8 @@ public sealed class MonsterAnimationDriver : MonoBehaviour
         }
 
         getUpAt = -1f;
+        runUpAt = runUpEndsAt = -1f;
+        runningUp = false;
     }
 
     private void Update()
@@ -252,7 +262,14 @@ public sealed class MonsterAnimationDriver : MonoBehaviour
 
         if (ai.enabled && hasSpeed)
         {
-            animator.SetFloat(speedHash, speed / bodyScale, speedDampTime, Time.deltaTime);
+            if (runningUp)
+            {
+                animator.SetFloat(speedHash, speed / bodyScale);
+            }
+            else
+            {
+                animator.SetFloat(speedHash, speed / bodyScale, speedDampTime, Time.deltaTime);
+            }
         }
 
         if (hasLocomotionRate && ai.enabled)
@@ -500,6 +517,8 @@ public sealed class MonsterAnimationDriver : MonoBehaviour
         beastFlinchHash = 0;
         releaseAt = -1f;
         hangPhaseAt = strikePhaseAt = followPhaseAt = -1f;
+        runUpAt = runUpEndsAt = -1f;
+        runningUp = false;
         AttackDefinition attack = ai.CurrentAttack;
         if (animator != null && animator.isHuman && attack != null)
         {
@@ -535,6 +554,11 @@ public sealed class MonsterAnimationDriver : MonoBehaviour
                     strikePhaseAt = Time.time + phases.StrikeAt;
                     followPhaseSpeed = phases.Follow;
                     followPhaseAt = Time.time + attack.HitDelay;
+                }
+
+                if (own && ai.ActiveAction != null && ai.ActiveAction.kind == MonsterAttackKind.Charge)
+                {
+                    PlanRunUp(attack, name, state);
                 }
 
                 return;
@@ -688,6 +712,90 @@ public sealed class MonsterAnimationDriver : MonoBehaviour
         }
     }
 
+    // A humanoid's charge (a Draug's or a Shieldbearer's Strike Lunge, the Lost's rush) moves the body for Charge Seconds after its Hit
+    // Delay, at some 8 m/s. Its strike clip played its blow at the Hit Delay and then skated the whole run with its feet still (combat
+    // animation analysis 2026-12-03, B6). So: the wind-up rises to the top of the backswing by the Hit Delay, the legs run (Locomotion,
+    // fed the speed the body covers) while it covers the ground, and the strike plays from the top so its blow meets as the run does.
+    // A run too short for the legs to show leaves the strike as it was.
+    private void PlanRunUp(AttackDefinition attack, string state, int stateHash)
+    {
+        runUpAt = runUpEndsAt = -1f;
+        runningUp = false;
+        float run = ai.ChargeSeconds;
+        if (run <= 0f || !animator.HasState(0, LocomotionStateHash))
+        {
+            return;
+        }
+
+        float top, strike, lead, follow;
+        if (swingsLikeThePlayer && attack.StrikeLead > 0f && attack.StrikeSpeed > 0f)
+        {
+            lead = attack.StrikeLead;
+            strike = attack.StrikeSpeed;
+            top = attack.AnimationSpeed * Mathf.Max(0f, attack.HitDelay - lead);
+            follow = attack.FollowThroughSpeed > 0f ? attack.FollowThroughSpeed : 1f;
+        }
+        else if (TryStrikeClip(state, out MonsterStrikeClip clip) && clip.contact > clip.windupEnd)
+        {
+            top = clip.windupEnd;
+            strike = MonsterStrikePhases.StrikeSpeed;
+            lead = (clip.contact - clip.windupEnd) / strike;
+            follow = MonsterStrikePhases.Fit(clip, attack.HitDelay, attack.RecoveryTime).Follow;
+        }
+        else
+        {
+            return;
+        }
+
+        float meets = attack.HitDelay + run;
+        float strikes = meets - lead;
+        if (strikes - attack.HitDelay < ShortestRunUp)
+        {
+            return;
+        }
+
+        animator.SetFloat(ActionSpeedHash, Mathf.Clamp(top / Mathf.Max(0.05f, attack.HitDelay), 0.05f, MonsterStrikePhases.FastestRaise));
+        hangPhaseAt = -1f;
+        strikePhaseSpeed = strike;
+        strikePhaseAt = Time.time + strikes;
+        followPhaseSpeed = follow;
+        followPhaseAt = Time.time + meets;
+        runUpAt = Time.time + attack.HitDelay;
+        runUpEndsAt = Time.time + strikes;
+        runUpClipTime = top;
+        runUpLead = lead;
+        runUpStrike = stateHash;
+    }
+
+    private void UpdateRunUp()
+    {
+        // The charge ended before a full run would have met (it hit someone who stepped in, was blocked, or lost the ground): the
+        // strike comes now, not with the legs still running or the body standing in Locomotion (review 2026-12-03).
+        if (runUpEndsAt >= 0f && ai.IsExposed)
+        {
+            runUpAt = -1f;
+            runUpEndsAt = Time.time;
+            strikePhaseAt = Time.time;
+            followPhaseAt = Time.time + runUpLead;
+        }
+
+        if (runUpAt >= 0f && Time.time >= runUpAt)
+        {
+            runUpAt = -1f;
+            runningUp = true;
+            animator.CrossFadeInFixedTime(LocomotionStateHash, RunUpFade, 0, 0f);
+        }
+
+        if (runUpEndsAt >= 0f && Time.time >= runUpEndsAt)
+        {
+            runUpEndsAt = -1f;
+            runningUp = false;
+            // The state's offset runs at its speed (ActionSpeed, the strike's from this frame): clip seconds over that speed.
+            animator.SetFloat(ActionSpeedHash, strikePhaseSpeed);
+            animator.CrossFadeInFixedTime(runUpStrike, RunUpFade, 0, runUpClipTime / Mathf.Max(0.01f, strikePhaseSpeed));
+        }
+    }
+
     // A strike left before its blow (cut off, broken, called away) doesn't keep the raise's or the hang's slow pace for the rest of
     // its clip (review 2026-11-20: a hang plays at 0.05-0.2): it plays out at its follow-through's.
     private void LeaveStrikePhases()
@@ -698,6 +806,8 @@ public sealed class MonsterAnimationDriver : MonoBehaviour
         }
 
         hangPhaseAt = strikePhaseAt = followPhaseAt = -1f;
+        runUpAt = runUpEndsAt = -1f;
+        runningUp = false;
     }
 
     private bool TryStrikeClip(string state, out MonsterStrikeClip clip)
@@ -725,6 +835,8 @@ public sealed class MonsterAnimationDriver : MonoBehaviour
         {
             return;
         }
+
+        UpdateRunUp();
 
         if (ai.IsHoldingStrike)
         {

@@ -352,6 +352,8 @@ MonoBehaviour:
   speedDampTime: 0.1
   flinchShare: 0.04
   strideSpeed: 2
+  walkStrideSpeed: 0
+  strideMeasuredScale: 0
   swingsLikeThePlayer: 0
   strikeClips:
   - state: Strike Lunge
@@ -370,8 +372,10 @@ MonoBehaviour:
     windupEnd: 0.2
     contact: 0.3
     length: 0.667
-  walkClipSpeed: 1.86
-  runClipSpeed: 4.08
+  walkClipSpeed: 2.03
+  runClipSpeed: 4.72
+  pounceLaunchAt: 0.44
+  pounceLandAt: 0.89
 --- !u!114 &165592971757474411
 MonoBehaviour:
   m_ObjectHideFlags: 0

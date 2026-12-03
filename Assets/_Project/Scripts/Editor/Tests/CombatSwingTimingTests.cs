@@ -41,11 +41,13 @@ public sealed class CombatSwingTimingTests
     {
         List<(AttackDefinition attack, UnityEngine.AnimationClip clip)> swings = CombatSwingTiming.PlayerSwings();
         Assert.Greater(swings.Count, 40, "the player's swings were found");
+        // A two-handed weapon's blow lands when its head comes through, not when the hands drive (2H Wide landed with the axe overhead).
+        HashSet<AttackDefinition> twoHanded = CombatSwingTiming.TwoHandedAttacks();
         var problems = new List<string>();
         int measuredSwings = 0;
         foreach ((AttackDefinition attack, UnityEngine.AnimationClip clip) in swings)
         {
-            if (!CombatSwingTiming.TryTime(attack, clip, out CombatSwingTiming.Timing measured))
+            if (!CombatSwingTiming.TryTime(attack, clip, twoHanded.Contains(attack), out CombatSwingTiming.Timing measured))
             {
                 continue;
             }

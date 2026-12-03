@@ -30,6 +30,28 @@ public static class CombatSwingTiming
     public const float FastestFollow = 1.3f;
     private const string Controller = "Assets/_Project/Animation/Controllers/PlayerAnimator.controller";
     private const float Step = 1f / 60f;
+    // A two-handed weapon's head, metres from the grip (the greataxe's, measured on its held model).
+    public const float LongHeadReach = 0.8f;
+    // Past this the head trails the hands' drive enough to see: the blow lands when the head comes through instead (B1, 2026-12-03:
+    // 2H Wide and 2H Cleave landed 117-133 ms before the axe came down; every other swing's head trails by 50 ms or less).
+    private const float HeadLagLimit = 0.08f;
+
+    /// <summary>
+    /// Where a swing's clip makes contact: the wrist's driven contact, or with a <paramref name="headReach"/> (a two-handed weapon's
+    /// head, LongHeadReach along the grip) the head's when it comes down more than HeadLagLimit after the wrist (B1). The timing
+    /// check and CombatAnimationBuild both read it, so a rebuild keeps what the check asks for.
+    /// </summary>
+    public static float Contact(AnimationClip clip, HumanBodyBones hand, float headReach)
+    {
+        float contact = CombatAnimationSetup.DrivenContact(clip, hand);
+        if (headReach > 0f && hand == HumanBodyBones.RightHand)
+        {
+            float head = CombatAnimationSetup.HeadContact(clip, headReach, hand);
+            contact = head - contact > HeadLagLimit ? head : contact;
+        }
+
+        return contact;
+    }
 
     /// <summary>A clip's phases (seconds into it) and the speeds that fit them to an attack.</summary>
     public struct Timing
@@ -101,6 +123,31 @@ public static class CombatSwingTiming
         return swings;
     }
 
+    /// <summary>The attacks of two-handed weapons (greataxes, greatswords, hammers): a long head that trails the hands.</summary>
+    public static HashSet<AttackDefinition> TwoHandedAttacks()
+    {
+        var attacks = new HashSet<AttackDefinition>();
+        foreach (string guid in AssetDatabase.FindAssets("t:WeaponDefinition"))
+        {
+            var weapon = AssetDatabase.LoadAssetAtPath<WeaponDefinition>(AssetDatabase.GUIDToAssetPath(guid));
+            if (weapon == null || weapon.Stance != WeaponStance.TwoHanded)
+            {
+                continue;
+            }
+
+            SerializedProperty field = new SerializedObject(weapon).GetIterator();
+            while (field.Next(true))
+            {
+                if (field.propertyType == SerializedPropertyType.ObjectReference && field.objectReferenceValue is AttackDefinition attack)
+                {
+                    attacks.Add(attack);
+                }
+            }
+        }
+
+        return attacks;
+    }
+
     /// <summary>
     /// Clip time at which the attack's standing (Combat Full Body) state starts to blend out by itself: its earliest exit-time
     /// transition, else the clip's end. Past it the character heads back to idle whatever the swing's gameplay is doing.
@@ -135,10 +182,17 @@ public static class CombatSwingTiming
     /// The clip's phases on the player's rig (the faster of the two hands), and the speeds that fit them to the attack's Hit Delay and
     /// Recovery Time. False when the clip has no clear swing.
     /// </summary>
-    public static bool TryTime(AttackDefinition attack, AnimationClip clip, out Timing timing)
+    public static bool TryTime(AttackDefinition attack, AnimationClip clip, out Timing timing) => TryTime(attack, clip, false, out timing);
+
+    /// <summary>
+    /// <see cref="TryTime(AttackDefinition, AnimationClip, out Timing)"/> for a swing of a two-handed weapon when
+    /// <paramref name="longHead"/> (see <see cref="TwoHandedAttacks"/>): its contact is when the weapon's head comes through, where
+    /// that trails the hands' drive.
+    /// </summary>
+    public static bool TryTime(AttackDefinition attack, AnimationClip clip, bool longHead, out Timing timing)
     {
         timing = default;
-        if (attack == null || clip == null || attack.HitDelay < 0.08f || !TryPhases(clip, out float windupEnd, out float contact, out float settle))
+        if (attack == null || clip == null || attack.HitDelay < 0.08f || !TryPhases(clip, longHead ? LongHeadReach : 0f, out float windupEnd, out float contact, out float settle))
         {
             return false;
         }
@@ -225,11 +279,14 @@ public static class CombatSwingTiming
     }
 
     // The player's swings: the weapon hand, the right but for a clip made for the off hand.
-    private static bool TryPhases(AnimationClip clip, out float windupEnd, out float contact, out float settle) =>
+    private static bool TryPhases(AnimationClip clip, float headReach, out float windupEnd, out float contact, out float settle) =>
         TryPhases(clip, clip != null && (clip.name.Contains("_Off") || clip.name.EndsWith("_L")) ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand,
-            out windupEnd, out contact, out settle, out _);
+            out windupEnd, out contact, out settle, out _, headReach);
 
-    private static bool TryPhases(AnimationClip clip, HumanBodyBones hand, out float windupEnd, out float contact, out float settle, out float peak)
+    // headReach > 0: a weapon that long is in the (right) hand's grip, and the blow lands when its head comes through if that is
+    // clearly after the hands' drive.
+    private static bool TryPhases(AnimationClip clip, HumanBodyBones hand, out float windupEnd, out float contact, out float settle, out float peak,
+        float headReach = 0f)
     {
         windupEnd = contact = settle = peak = 0f;
         if (clip == null)
@@ -243,7 +300,8 @@ public static class CombatSwingTiming
             return false;
         }
 
-        contact = CombatAnimationSetup.DrivenContact(clip, hand);
+        contact = Contact(clip, hand, headReach);
+
         int c = Mathf.Clamp(Mathf.RoundToInt(contact / Step), 0, speeds.Length - 1);
         // The swing's own top speed is at or just before the contact.
         for (int i = Mathf.Max(0, c - 4); i <= c; i++)

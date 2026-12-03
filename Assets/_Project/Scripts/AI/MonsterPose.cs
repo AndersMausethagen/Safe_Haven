@@ -125,7 +125,9 @@ public sealed class MonsterPose
             }
             else
             {
-                pose = charging && elapsed >= posedAttack.HitDelay ? AttackPose.Pose.Rest : AttackPose.Attack(elapsed, posedAttack.HitDelay);
+                pose = charging && elapsed >= posedAttack.HitDelay
+                    ? AttackPose.ChargeRelease(elapsed - posedAttack.HitDelay)
+                    : AttackPose.Attack(elapsed, posedAttack.HitDelay);
             }
         }
 

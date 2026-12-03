@@ -77,10 +77,13 @@ public sealed partial class PlayerAnimationController : MonoBehaviour
     private const float GrownLegsFade = 0.18f;
     // Out of a dodge the body is already moving, so a rush attack needn't snap into its first frame.
     private const float RushFade = 0.1f;
+    // Out of a swing, a hit or the guard into a dodge: the pose eases into the roll over this long (through PoseInertializer).
+    private const float DodgeFromActionFade = 0.1f;
     private const float ChainFade = 0.18f;
-    // How long before it lands a planted heavy swing brings the legs in, and how fast.
-    private const float PlantedStrikeLead = 0.12f;
-    private const float PlantedStrikeFade = 0.12f;
+    // How long before it lands a planted heavy swing brings the legs in, and how fast. 0.12 s had a clip that had already stepped or
+    // spun by the strike (the spear's Pole Spin) throw the feet 28-29 m/s to it (combat animation analysis 2026-12-03, B4).
+    private const float PlantedStrikeLead = 0.2f;
+    private const float PlantedStrikeFade = 0.2f;
     // Moving faster than this, a swing belongs on the arms only, so the legs can walk.
     private const float ArmsOnlySpeed = 0.5f;
     private const float WalkOutFade = 0.12f;

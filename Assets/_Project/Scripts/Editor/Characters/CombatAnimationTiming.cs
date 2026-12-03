@@ -117,7 +117,16 @@ public static partial class CombatAnimationSetup
     /// clips with a long wind-up the hand's top speed is often the weapon going up (<see cref="ContactTimes"/> would land the blow
     /// there, with the weapon still over the head), so here rising counts against it and so does being behind the body.
     /// </summary>
-    public static float DrivenContact(AnimationClip clip, HumanBodyBones hand = HumanBodyBones.RightHand)
+    public static float DrivenContact(AnimationClip clip, HumanBodyBones hand = HumanBodyBones.RightHand) => DrivenContact(clip, hand, 0f);
+
+    /// <summary>
+    /// <see cref="DrivenContact"/> for the head of a weapon <paramref name="reach"/> metres long held in the hand's grip (the player's
+    /// Held Item View grip: held models lie along its +Y). On a big swing round the body the hands lead and the head trails them: the
+    /// hands drive forward while the head is still over the shoulder (2H Wide, 2H Cleave; analysis 2026-12-03, B1).
+    /// </summary>
+    public static float HeadContact(AnimationClip clip, float reach, HumanBodyBones hand = HumanBodyBones.RightHand) => DrivenContact(clip, hand, reach);
+
+    private static float DrivenContact(AnimationClip clip, HumanBodyBones hand, float reach)
     {
         var player = AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPrefabPath);
         Animator source = player != null ? player.GetComponentInChildren<Animator>() : null;
@@ -126,6 +135,7 @@ public static partial class CombatAnimationSetup
             return 0.3f;
         }
 
+        Pose grip = player.TryGetComponent(out HeldItemView view) ? view.GripPose : new Pose(Vector3.zero, Quaternion.identity);
         GameObject rig = BareRig(source);
         try
         {
@@ -137,12 +147,13 @@ public static partial class CombatAnimationSetup
                 return clip.length * 0.5f;
             }
 
+            Vector3 head = grip.position + grip.rotation * (Vector3.up * reach);
             float best = -1f, bestTime = clip.length * 0.5f;
             Vector3 previous = Vector3.zero;
             for (float t = 0f; t <= clip.length + 1e-4f; t += SampleStep)
             {
                 clip.SampleAnimation(rig, t);
-                Vector3 position = rig.transform.InverseTransformPoint(bone.position);
+                Vector3 position = rig.transform.InverseTransformPoint(reach > 0f ? bone.TransformPoint(head) : bone.position);
                 // The first frames snap from the ready pose, and the last are the return to it.
                 if (t >= 0.12f && t <= clip.length * 0.8f)
                 {
