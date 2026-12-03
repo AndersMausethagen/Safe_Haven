@@ -7,7 +7,8 @@ using UnityEngine;
 /// laid only where a sapling would take root and never on top of another. Each is worked as the player would: someone free (ResidentLife
 /// .PlantSapling) walks to a chest, carries a sapling to the spot and kneels to set it in, the sapling leaving the stores only then; or the
 /// player's own hands do it in the Keeper's view (PlayerKeeperWork). <see cref="Tick"/> hands waiting ones out, from KeeperView's Update.
-/// For this session at home: a reload forgets the spots not yet planted.
+/// The spots belong to the home (SettlementState.Plantings) and are saved with it (2026-12-03); who has taken one is not, and is found
+/// again. Only in one's own Haven.
 /// </summary>
 public static class PlantingOrders
 {
@@ -16,6 +17,7 @@ public static class PlantingOrders
     {
         public Vector3 Spot;
         public ItemDefinition Sapling;
+        // Not saved: whoever was at it starts again from the spot after a load.
         public object Taker;
         public float TakenAt;
     }
@@ -30,30 +32,29 @@ public static class PlantingOrders
     private const float TickSeconds = 2f;
     private const int SentPerTick = 2;
 
-    private static readonly List<Order> orders = new List<Order>();
+    private static readonly Dictionary<ItemDefinition, int> counted = new Dictionary<ItemDefinition, int>();
+    private static readonly List<Order> none = new List<Order>();
     private static float nextTick;
 
-    /// <summary>Every spot waiting or being planted.</summary>
-    public static IReadOnlyList<Order> All => orders;
+    /// <summary>Every spot waiting or being planted, in one's own Haven (none in a friend's).</summary>
+    public static IReadOnlyList<Order> All => HavenVisit.IsVisiting || GameSession.Home == null ? none : GameSession.Home.Plantings;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetForNewPlaySession() => ForgetGame();
 
-    /// <summary>Forgets every spot (a new game, a load).</summary>
-    public static void ForgetGame()
-    {
-        orders.Clear();
-        nextTick = 0f;
-    }
+    /// <summary>A new game or a load: the spots come with the home's state; only the pacing is forgotten here.</summary>
+    public static void ForgetGame() => nextTick = 0f;
+
+    private static ItemContainer Stores => GameSession.Stash != null ? GameSession.Stash.Items : null;
 
     /// <summary>The sapling the stores hold most of, and how many of it are not yet promised to a spot; null when there are none.</summary>
     public static ItemDefinition SaplingInStores(out int free)
     {
         free = 0;
-        ItemContainer stores = GameSession.Stash != null ? GameSession.Stash.Items : null;
+        ItemContainer stores = Stores;
         ItemDefinition best = null;
         int most = 0;
-        var counted = new Dictionary<ItemDefinition, int>();
+        counted.Clear();
         for (int i = 0; stores != null && i < stores.SlotCount; i++)
         {
             ItemStack stack = stores.GetSlot(i);
@@ -73,6 +74,7 @@ public static class PlantingOrders
             }
         }
 
+        counted.Clear();
         free = most;
         return best;
     }
@@ -81,7 +83,7 @@ public static class PlantingOrders
     public static int Promised(ItemDefinition sapling)
     {
         int count = 0;
-        foreach (Order order in orders)
+        foreach (Order order in All)
         {
             count += order.Sapling == sapling ? 1 : 0;
         }
@@ -103,7 +105,14 @@ public static class PlantingOrders
         }
 
         SaplingInStores(out int free);
-        return free <= 0 ? "No saplings in the stores (a woodcutter's ring leaves some, and the Elder Sapling grows two)." : null;
+        if (free <= 0)
+        {
+            return "No saplings in the stores (a woodcutter's ring leaves some, and the Elder Sapling grows two).";
+        }
+
+        // A sapling is fetched from a chest (ResidentLife.PlantSapling): with none, the spots would wait for ever, saying nothing.
+        Vector3 home = HomePortal.Current != null ? HomePortal.Current.transform.position : Vector3.zero;
+        return StashChest.Nearest(home, float.MaxValue) == null ? "No chest to fetch a sapling from: build a Small Chest or a Storage Shed first." : null;
     }
 
     /// <summary>Lays a spot at <paramref name="at"/> for the sapling the stores hold most of. False, with why, where none can be.</summary>
@@ -121,7 +130,7 @@ public static class PlantingOrders
             return false;
         }
 
-        orders.Add(new Order { Spot = at, Sapling = sapling });
+        GameSession.Home.AddPlanting(new Order { Spot = at, Sapling = sapling });
         return true;
     }
 
@@ -152,7 +161,7 @@ public static class PlantingOrders
                 Vector3 spot = middle + turn * new Vector3(x + nudge.x, 0f, z + nudge.y);
                 if (Fits(spot, sapling, out string not))
                 {
-                    orders.Add(new Order { Spot = spot, Sapling = sapling });
+                    GameSession.Home.AddPlanting(new Order { Spot = spot, Sapling = sapling });
                     laid++;
                 }
                 else
@@ -169,30 +178,55 @@ public static class PlantingOrders
     // Where a sapling would take root, and no other spot is close.
     private static bool Fits(Vector3 at, ItemDefinition sapling, out string why)
     {
-        foreach (Order order in orders)
+        if (Near(at, LeastApart) != null)
         {
-            Vector3 apart = order.Spot - at;
-            apart.y = 0f;
-            if (apart.sqrMagnitude < LeastApart * LeastApart)
-            {
-                why = "Another sapling is to go there.";
-                return false;
-            }
+            why = "Another sapling is to go there.";
+            return false;
         }
 
         return PlantedTrees.Current.CanPlant(at, sapling.Sapling, out why);
+    }
+
+    /// <summary>The spot within <paramref name="radius"/> of <paramref name="at"/> nearest it, or null.</summary>
+    public static Order Near(Vector3 at, float radius)
+    {
+        Order best = null;
+        float nearest = radius * radius;
+        foreach (Order order in All)
+        {
+            Vector3 apart = order.Spot - at;
+            apart.y = 0f;
+            if (apart.sqrMagnitude < nearest)
+            {
+                nearest = apart.sqrMagnitude;
+                best = order;
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>Fills <paramref name="spots"/> with where every spot is (the Keeper's view draws them).</summary>
+    public static void Spots(List<Vector3> spots)
+    {
+        spots.Clear();
+        foreach (Order order in All)
+        {
+            spots.Add(order.Spot);
+        }
     }
 
     /// <summary>Takes the waiting spot nearest <paramref name="near"/> for <paramref name="taker"/>, or null when none waits. Only a spot
     /// whose sapling is to be had: in the stores, or in <paramref name="bag"/> when given (the player's own).</summary>
     public static Order Take(Vector3 near, object taker, ItemContainer bag = null)
     {
+        ItemContainer stores = Stores;
         Order best = null;
         float bestDistance = float.MaxValue;
-        foreach (Order order in orders)
+        foreach (Order order in All)
         {
             float distance = (order.Spot - near).sqrMagnitude;
-            bool toBeHad = order.Sapling != null && (GameSession.Stash.Items.Count(order.Sapling) > 0 || (bag != null && bag.Count(order.Sapling) > 0));
+            bool toBeHad = order.Sapling != null && ((stores != null && stores.Count(order.Sapling) > 0) || (bag != null && bag.Count(order.Sapling) > 0));
             if (order.Taker == null && toBeHad && distance < bestDistance)
             {
                 best = order;
@@ -209,6 +243,26 @@ public static class PlantingOrders
         return best;
     }
 
+    /// <summary>True while <paramref name="order"/> is still to be planted: one taken away meanwhile ("Don't plant here", Clear Area) isn't
+    /// planted by whoever was on the way to it.</summary>
+    public static bool IsLaid(Order order)
+    {
+        if (order == null)
+        {
+            return false;
+        }
+
+        foreach (Order one in All)
+        {
+            if (one == order)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>Puts a taken spot back to wait for someone else.</summary>
     public static void Release(Order order)
     {
@@ -219,18 +273,24 @@ public static class PlantingOrders
     }
 
     /// <summary>The spot is planted, or can't be any more: it goes.</summary>
-    public static void Done(Order order) => orders.Remove(order);
+    public static void Done(Order order)
+    {
+        if (order != null && !HavenVisit.IsVisiting)
+        {
+            GameSession.Home.RemovePlantings(one => one == order);
+        }
+    }
 
     /// <summary>Takes away the spots whose places fall inside <paramref name="box"/> on the screen of <paramref name="camera"/> (Clear Area's
     /// drag). Returns how many.</summary>
     public static int RemoveInScreenBox(Rect box, Camera camera)
     {
-        if (camera == null)
+        if (camera == null || HavenVisit.IsVisiting)
         {
             return 0;
         }
 
-        return orders.RemoveAll(order =>
+        return GameSession.Home.RemovePlantings(order =>
         {
             Vector3 screen = camera.WorldToScreenPoint(order.Spot);
             return screen.z > 0f && box.Contains(new Vector2(screen.x, screen.y));
@@ -240,7 +300,12 @@ public static class PlantingOrders
     /// <summary>Takes away the spots within <paramref name="radius"/> of <paramref name="at"/>. Returns how many.</summary>
     public static int RemoveNear(Vector3 at, float radius)
     {
-        return orders.RemoveAll(order =>
+        if (HavenVisit.IsVisiting)
+        {
+            return 0;
+        }
+
+        return GameSession.Home.RemovePlantings(order =>
         {
             Vector3 apart = order.Spot - at;
             apart.y = 0f;
@@ -254,6 +319,7 @@ public static class PlantingOrders
     /// </summary>
     public static void Tick()
     {
+        IReadOnlyList<Order> orders = All;
         if (orders.Count == 0 || Time.time < nextTick || HavenVisit.IsVisiting)
         {
             return;
@@ -287,6 +353,13 @@ public static class PlantingOrders
     // true and new ones can be laid when saplings come in again. One being planted keeps its sapling.
     private static void DropWhatTheStoresCantFill()
     {
+        ItemContainer stores = Stores;
+        IReadOnlyList<Order> orders = All;
+        if (stores == null)
+        {
+            return;
+        }
+
         int dropped = 0;
         for (int i = orders.Count - 1; i >= 0; i--)
         {
@@ -296,15 +369,9 @@ public static class PlantingOrders
                 continue;
             }
 
-            int waiting = 0;
-            foreach (Order other in orders)
+            if (Promised(order.Sapling) > stores.Count(order.Sapling))
             {
-                waiting += other.Sapling == order.Sapling ? 1 : 0;
-            }
-
-            if (waiting > GameSession.Stash.Items.Count(order.Sapling))
-            {
-                orders.RemoveAt(i);
+                GameSession.Home.RemovePlantings(one => one == order);
                 dropped++;
             }
         }

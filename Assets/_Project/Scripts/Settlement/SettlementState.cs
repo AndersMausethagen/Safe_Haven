@@ -1117,6 +1117,31 @@ public sealed class SettlementState : IHavenView
         }
     }
 
+    private readonly List<PlantingOrders.Order> plantings = new List<PlantingOrders.Order>();
+
+    /// <summary>Saplings the Keeper asked to have planted and not yet planted (PlantingOrders, saved; who has taken one is not).</summary>
+    public IReadOnlyList<PlantingOrders.Order> Plantings => plantings;
+
+    public void AddPlanting(PlantingOrders.Order planting)
+    {
+        Borrowed();
+        plantings.Add(planting);
+        Changed?.Invoke();
+    }
+
+    /// <summary>Takes away the spots <paramref name="which"/> picks. Returns how many.</summary>
+    public int RemovePlantings(Predicate<PlantingOrders.Order> which)
+    {
+        Borrowed();
+        int removed = plantings.RemoveAll(which);
+        if (removed > 0)
+        {
+            Changed?.Invoke();
+        }
+
+        return removed;
+    }
+
     private readonly Dictionary<LandPartyKind, string> parties = new Dictionary<LandPartyKind, string>();
 
     /// <summary>The held land each kind of party goes out to on a raid (LandParties), at most one land a kind.</summary>

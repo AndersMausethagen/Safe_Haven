@@ -45,10 +45,14 @@ public sealed partial class WardBreachDirector
         waveLane = running.ThreatensHome && lanes.Count > 0 ? (wave + Random.Range(0, lanes.Count)) % lanes.Count : -1;
         gatheredUntil = running.ThreatensHome ? float.PositiveInfinity : -1f;
         breachPoint = null;
+        heldGap = null;
         if (Front != null)
         {
             GameMessages.Post($"They gather to the {Front}.", MessageKind.Warning);
         }
+
+        // While they gather, the hurt walls are mended (WardBreachDirector.Guards).
+        OrderWallRepairs();
     }
 
     // All of the wave is out: a breath more, then it comes on.
@@ -81,6 +85,12 @@ public sealed partial class WardBreachDirector
             && (hurter.transform.position - from).sqrMagnitude <= chase * chase)
         {
             return struck;
+        }
+
+        // A shooter goes for whoever defends within its reach, behind the walls or not: it throws over them (WardBreachDirector.Guards).
+        if (ai.Shoots && NearestDefender(from, WardBreachSettings.Current.ShooterReach) is IDamageable defender)
+        {
+            return defender;
         }
 
         if (ward != null && WayOpen(from))

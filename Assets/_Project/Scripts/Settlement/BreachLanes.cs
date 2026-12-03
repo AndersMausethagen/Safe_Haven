@@ -19,8 +19,9 @@ public readonly struct BreachLane
 
 /// <summary>
 /// Finds the ways a breach comes in (GDD §6.9: clearly marked lanes, predictable pathing): spread around the portal beyond
-/// the ward, each with a road that really reaches the portal. A lane is found again from its seed after a load, and it moves
-/// out as the ward grows, so a bigger home is attacked from further off.
+/// the ward, each with a road that reaches the portal, or reaches the Haven's walls where they shut the way (2026-12-03: a closed ring
+/// of walls left no lane at all, and the band came from the scene's fallback spot) and then goes on through them, where the band breaks
+/// in. A lane is found again from its seed after a load, and it moves out as the ward grows, so a bigger home is attacked from further off.
 /// </summary>
 public static class BreachLanes
 {
@@ -39,13 +40,24 @@ public static class BreachLanes
         for (int i = 0; i < count; i++)
         {
             float heading = first + i * 360f / count;
-            for (int turn = 0; turn < Turns; turn++)
+            // A road all the way in first (an open gate); only then one the Haven's walls shut.
+            for (int pass = 0; pass < 2; pass++)
             {
-                // Out from the even spread, either side in turn, until a road is found.
-                float angle = heading + (turn + 1) / 2 * TurnStep * (turn % 2 == 0 ? 1f : -1f);
-                if (TryRoad(centre, angle, distance, path, out BreachLane lane))
+                bool found = false;
+                for (int turn = 0; turn < Turns; turn++)
                 {
-                    lanes.Add(lane);
+                    // Out from the even spread, either side in turn, until a road is found.
+                    float angle = heading + (turn + 1) / 2 * TurnStep * (turn % 2 == 0 ? 1f : -1f);
+                    if (TryRoad(centre, angle, distance, path, pass == 1, out BreachLane lane))
+                    {
+                        lanes.Add(lane);
+                        found = true;
+                        break;
+                    }
+                }
+
+                if (found)
+                {
                     break;
                 }
             }
@@ -89,18 +101,53 @@ public static class BreachLanes
         return "the " + string.Join(", the ", names) + " and " + last;
     }
 
-    private static bool TryRoad(Vector3 centre, float angle, float distance, NavMeshPath path, out BreachLane lane)
+    private static bool TryRoad(Vector3 centre, float angle, float distance, NavMeshPath path, bool shutByWalls, out BreachLane lane)
     {
         lane = default;
         Vector3 direction = Quaternion.Euler(0f, angle, 0f) * Vector3.forward;
         if (!NavMesh.SamplePosition(centre + direction * distance, out NavMeshHit start, SearchReach, NavMesh.AllAreas)
             || !NavMesh.SamplePosition(centre + direction * StopShortOfTree, out NavMeshHit end, SearchReach, NavMesh.AllAreas)
-            || !NavMesh.CalculatePath(start.position, end.position, NavMesh.AllAreas, path) || path.status != NavMeshPathStatus.PathComplete)
+            || !NavMesh.CalculatePath(start.position, end.position, NavMesh.AllAreas, path) || path.status == NavMeshPathStatus.PathInvalid
+            || path.corners.Length == 0)
         {
             return false;
         }
 
-        lane = new BreachLane(start.position, path.corners, Compass(centre, start.position));
+        Vector3[] road = path.corners;
+        if (path.status == NavMeshPathStatus.PathPartial)
+        {
+            // Shut by the Haven's walls: the road goes up to them and on through to the portal (the band breaks in there). One stopped by
+            // anything else (a cliff, the water) is no road in.
+            if (!shutByWalls || !WallNear(road[road.Length - 1], WardBreachSettings.Current.BreachPointReach))
+            {
+                return false;
+            }
+
+            System.Array.Resize(ref road, road.Length + 1);
+            road[road.Length - 1] = end.position;
+        }
+
+        lane = new BreachLane(start.position, road, Compass(centre, start.position));
         return true;
+    }
+
+    private static bool WallNear(Vector3 point, float reach)
+    {
+        foreach (BuildingObject building in BuildingObject.Active)
+        {
+            if (!HavenWalls.IsWall(building))
+            {
+                continue;
+            }
+
+            Vector3 apart = building.transform.position - point;
+            apart.y = 0f;
+            if (apart.sqrMagnitude <= reach * reach)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

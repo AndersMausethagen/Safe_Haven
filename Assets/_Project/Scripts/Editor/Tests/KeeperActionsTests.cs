@@ -119,6 +119,37 @@ public sealed class KeeperActionsTests
         Assert.AreEqual(hands.Words, KeeperHud.FactOf(hands), "the card says what it is about");
     }
 
+    // 2026-12-03: the spots laid were lost at every load. They are the home's now, saved with it; who had taken one is not.
+    [Test]
+    public void SaplingSpots_AreSavedWithTheHome()
+    {
+        var content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
+        ItemDefinition sapling = System.Linq.Enumerable.First(content.Items, item => item != null && item.IsSapling && item.Sapling != null);
+        var spot = new Vector3(12f, 3f, -7f);
+        try
+        {
+            GameSession.Home.AddPlanting(new PlantingOrders.Order { Spot = spot, Sapling = sapling, Taker = "someone" });
+            Assert.AreEqual(1, PlantingOrders.All.Count);
+            Assert.AreSame(PlantingOrders.All[0], PlantingOrders.Near(spot + Vector3.right * 0.5f, 1f), "found where it lies");
+
+            SettlementState back = SaveMapper.SettlementFrom(JsonUtility.FromJson<SettlementSaveData>(JsonUtility.ToJson(SaveMapper.ToData(GameSession.Home))), content);
+            Assert.AreEqual(1, back.Plantings.Count, "the spot came back");
+            Assert.AreEqual(spot, back.Plantings[0].Spot);
+            Assert.AreSame(sapling, back.Plantings[0].Sapling);
+            Assert.IsNull(back.Plantings[0].Taker, "who had it is found again, not saved");
+
+            PlantingOrders.Order laid = PlantingOrders.All[0];
+            Assert.IsTrue(PlantingOrders.IsLaid(laid));
+            Assert.AreEqual(1, PlantingOrders.RemoveNear(spot, 0.5f));
+            Assert.AreEqual(0, PlantingOrders.All.Count, "taken away");
+            Assert.IsFalse(PlantingOrders.IsLaid(laid), "whoever was on the way to it doesn't plant it");
+        }
+        finally
+        {
+            GameSession.Home.RemovePlantings(_ => true);
+        }
+    }
+
     // Spots are taken by one at a time, handed back when let go, and a taker who moved on loses theirs at the next tick.
     [Test]
     public void APlantingSpot_IsTakenByOne_AndWaitsAgainWhenLetGo()

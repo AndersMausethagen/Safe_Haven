@@ -241,7 +241,9 @@ public sealed partial class MonsterAI
                     return;
                 }
 
-                if (definition.Attacks[chosen].kind == MonsterAttackKind.Projectile && !ShotIsClear())
+                // A wall of the Haven's in the way doesn't stop a breach's thrower: it throws over it (MonsterAttacks.ThrowsOverWall).
+                if (definition.Attacks[chosen].kind == MonsterAttackKind.Projectile && !ShotIsClear()
+                    && !attacks.ThrowsOverWall(transform.position + Vector3.up, targetComponent.transform.position + Vector3.up))
                 {
                     FindALine(toTarget, distance);
                     return;

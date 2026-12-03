@@ -866,6 +866,41 @@ public sealed partial class MonsterAI : MonoBehaviour, IEventSubject, IStaggerab
     /// <summary>When set, CreatureSleep never puts it to sleep, however far the player is (a patrolling apex).</summary>
     public bool KeepAwake { get; set; }
 
+    /// <summary>Above 0: its straight shots go high over the Haven's walls, landing in a ring this wide (MonsterAttacks.OverWallsRadius).</summary>
+    public float OverWallsRadius
+    {
+        get => attacks != null ? attacks.OverWallsRadius : 0f;
+        set
+        {
+            if (attacks != null)
+            {
+                attacks.OverWallsRadius = value;
+            }
+        }
+    }
+
+    /// <summary>True when one of its actions shoots or throws (a bog spitter, a stone troll).</summary>
+    public bool Shoots
+    {
+        get
+        {
+            if (definition == null)
+            {
+                return false;
+            }
+
+            foreach (MonsterAttack action in definition.Attacks)
+            {
+                if (action != null && MonsterAttacks.IsRanged(action.kind))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+    }
+
     /// <summary>Movement speed while roaming (<see cref="Roam"/>), as a share of its own: patrols walk, hunts run.</summary>
     public float RoamSpeedScale
     {

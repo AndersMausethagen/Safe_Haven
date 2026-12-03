@@ -309,6 +309,14 @@ public sealed class PlayerKeeperWork : MonoBehaviour
     // To the spot, then kneel and plant it.
     private void WorkPlanting()
     {
+        // Taken away on the way (Don't plant here, Clear Area): not planted after all.
+        if (!PlantingOrders.IsLaid(planting))
+        {
+            planting = null;
+            Stop();
+            return;
+        }
+
         if (!ReferenceEquals(wordsFor, planting))
         {
             Say(planting, $"Off to plant a {planting.Sapling.DisplayName.ToLowerInvariant()}");
@@ -337,7 +345,12 @@ public sealed class PlayerKeeperWork : MonoBehaviour
         PlantingOrders.Order order = planting;
         planting = null;
         PlantedTrees trees = PlantedTrees.Current;
-        if (order == null || trees == null || order.Sapling == null || !trees.CanPlant(order.Spot, order.Sapling.Sapling, out _))
+        if (!PlantingOrders.IsLaid(order))
+        {
+            return;
+        }
+
+        if (trees == null || order.Sapling == null || !trees.CanPlant(order.Spot, order.Sapling.Sapling, out _))
         {
             PlantingOrders.Done(order);
             return;

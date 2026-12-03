@@ -133,6 +133,10 @@ public sealed partial class KeeperView : MonoBehaviour, PlayerCameraController.I
     private bool postPlacing;
     private KeeperRings postLines;
     private KeeperRings laneLines;
+    // Saplings to be planted (PlantingOrders): a small ring on each, and where the Plant tool would lay one.
+    private KeeperRings plantLines;
+    private readonly System.Collections.Generic.List<Vector3> plantSpots = new System.Collections.Generic.List<Vector3>();
+    private const float PlantMarkRadius = 0.7f;
     private readonly System.Collections.Generic.List<Vector3[]> laneRoads = new System.Collections.Generic.List<Vector3[]>();
     // Each person's orders as a line over the ground: from them to the order under way and on through those waiting (ResidentLife.OrderPath).
     private KeeperRings orderLines;
@@ -329,6 +333,8 @@ public sealed partial class KeeperView : MonoBehaviour, PlayerCameraController.I
         {
             laneLines.Hide();
         }
+
+        plantLines?.Hide();
 
         orderLines?.Hide();
         overlay?.Hide();
@@ -2705,10 +2711,11 @@ public sealed partial class KeeperView : MonoBehaviour, PlayerCameraController.I
             ringLines = new KeeperRings(transform);
             postLines = new KeeperRings(transform, UIStyle.Current.Danger, "Keeper's View Posts");
             laneLines = new KeeperRings(transform, UIStyle.Current.Warning, "Keeper's View Lanes");
+            plantLines = new KeeperRings(transform, UIStyle.Current.Good, "Keeper's View Saplings");
         }
 
         Vector3 ghost = default;
-        bool ghostShown = (ringPlacing || postPlacing) && !hidden && RingSpot(out ghost);
+        bool ghostShown = (ringPlacing || postPlacing || plantPlacing) && !hidden && RingSpot(out ghost);
         // While a box is dragged its ground box is the ghost; before that, the square a click would lay stays under the pointer.
         RingOrder shown = ringBoxGhost;
         if (shown == null && ghostShown && ringPlacing && !boxing)
@@ -2718,6 +2725,8 @@ public sealed partial class KeeperView : MonoBehaviour, PlayerCameraController.I
 
         ringLines.Show(GameSession.Here.Rings, ghost, 0f, ringKind, hidden ? null : shown);
         postLines.ShowPoints(GameSession.Here.Posts, PostMarkRadius, ghost, ghostShown && postPlacing);
+        PlantingOrders.Spots(plantSpots);
+        plantLines.ShowPoints(hidden ? null : plantSpots, PlantMarkRadius, ghost, ghostShown && plantPlacing && !boxing);
         // A ward breach coming or under way: the roads its creatures will take (WardBreachDirector's lanes), so posts can be set on them.
         laneRoads.Clear();
         WardBreachDirector breach = WardBreachDirector.Current;

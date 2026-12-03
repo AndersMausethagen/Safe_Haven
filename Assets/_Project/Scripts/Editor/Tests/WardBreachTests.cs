@@ -218,6 +218,47 @@ public sealed class WardBreachTests
         }
     }
 
+    // 2026-12-03: behind the walls was safe from everything. Every wave of a breach that threatens the home brings a shooter, and a shot
+    // that a wall would stop is thrown over it (MonsterAttacks.ThrowsOverWall), only when the wall stands on the line.
+    [Test]
+    public void EveryWaveThatThreatensTheHome_BringsAShooter()
+    {
+        foreach (WardBreachDefinition breach in WardBreachSettings.Current.Breaches.Where(b => b != null && b.ThreatensHome))
+        {
+            for (int wave = 0; wave < breach.WaveCount; wave++)
+            {
+                Assert.IsTrue(breach.Roster(wave, 0).Any(prefab => prefab != null && prefab.TryGetComponent(out MonsterAI ai) && ai.Shoots),
+                    $"{breach.name} wave {wave + 1} has someone to throw over the walls");
+            }
+        }
+    }
+
+    [Test]
+    public void AWallOnTheLine_IsSeen_AndOnlyThen()
+    {
+        var palisade = AssetDatabase.LoadAssetAtPath<BuildingDefinition>("Assets/_Project/Data/Buildings/Palisade.asset");
+        var wall = (GameObject)PrefabUtility.InstantiatePrefab(palisade.Prefab);
+        try
+        {
+            wall.transform.position = new Vector3(500f, 0f, 500f);
+            Physics.SyncTransforms();
+            Bounds bounds = wall.GetComponentsInChildren<Collider>().Where(c => !c.isTrigger).Select(c => c.bounds)
+                .Aggregate((a, b) => { a.Encapsulate(b); return a; });
+            Vector3 across = bounds.size.x < bounds.size.z ? Vector3.right : Vector3.forward;
+            Vector3 along = Vector3.Cross(Vector3.up, across);
+            float half = Vector3.Dot(bounds.extents, across) + 3f;
+            Vector3 middle = new Vector3(bounds.center.x, bounds.min.y + 1f, bounds.center.z);
+            Assert.IsTrue(HavenWalls.IsWall(wall.GetComponentInChildren<Collider>()), "a palisade piece is one of the Haven's walls");
+            Assert.IsTrue(HavenWalls.StandsBetween(middle - across * half, middle + across * half), "across it: the wall is on the line");
+            Vector3 beside = middle + along * (Vector3.Dot(bounds.extents, along) + 4f);
+            Assert.IsFalse(HavenWalls.StandsBetween(beside - across * half, beside + across * half), "past its end: nothing in the way");
+        }
+        finally
+        {
+            Object.DestroyImmediate(wall);
+        }
+    }
+
     private static GameObject Body(string name, Faction faction, Vector3 at)
     {
         var body = new GameObject(name);

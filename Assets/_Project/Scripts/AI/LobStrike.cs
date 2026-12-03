@@ -22,17 +22,23 @@ public sealed class LobStrike : MonoBehaviour
     private Renderer fillRenderer;
     private MaterialPropertyBlock block;
     private Transform thrown;
+    // The ring's radius: the attack's Range, or a thrown shot's own (Throw's radius).
+    private float radius;
+    private bool shot;
+    private static readonly System.Collections.Generic.List<HitDetector.Hit> Struck = new System.Collections.Generic.List<HitDetector.Hit>(8);
 
     /// <summary>Throws one: from <paramref name="origin"/>, landing at <paramref name="point"/> after the action's Lob Seconds. The lob in
-    /// flight (null when it can't be thrown), for a thrower that may call it off.</summary>
-    public static LobStrike Throw(Combatant by, MonsterAttack lob, Vector3 origin, Vector3 point, LayerMask targetLayers)
+    /// flight (null when it can't be thrown), for a thrower that may call it off. <paramref name="shotRadius"/> above 0 throws a straight shot
+    /// high instead (a breach's thrower over the walls: MonsterAttacks): it lands in a ring that wide, whatever its attack's reach.</summary>
+    public static LobStrike Throw(Combatant by, MonsterAttack lob, Vector3 origin, Vector3 point, LayerMask targetLayers, float shotRadius = 0f)
     {
         if (by == null || lob == null || lob.attack == null)
         {
             return null;
         }
 
-        if (NavMesh.SamplePosition(point, out NavMeshHit ground, 4f, NavMesh.AllAreas))
+        // A shot thrown over a wall lands where its foe stands, even up on a Watch Post; a lob comes down on the ground near it.
+        if (shotRadius <= 0f && NavMesh.SamplePosition(point, out NavMeshHit ground, 4f, NavMesh.AllAreas))
         {
             point = ground.position;
         }
@@ -44,6 +50,8 @@ public sealed class LobStrike : MonoBehaviour
         strike.action = lob;
         strike.layers = targetLayers;
         strike.from = origin;
+        strike.shot = shotRadius > 0f;
+        strike.radius = strike.shot ? shotRadius : lob.attack.Range;
         strike.Build();
         return strike;
     }
@@ -52,7 +60,6 @@ public sealed class LobStrike : MonoBehaviour
     {
         startedAt = Time.time;
         CombatFeelSettings feel = CombatFeelSettings.Current;
-        float radius = action.attack.Range;
         if (GroundMarks.MaterialFor(feel) != null)
         {
             Color fillColor = action.attack.Unblockable ? feel.UnblockableColor : feel.TelegraphFillColor;
@@ -105,10 +112,9 @@ public sealed class LobStrike : MonoBehaviour
 
     private void Update()
     {
-        float through = Mathf.Clamp01((Time.time - startedAt) / action.lobSeconds);
+        float through = Mathf.Clamp01((Time.time - startedAt) / Mathf.Max(0.1f, action.lobSeconds));
         if (fill != null)
         {
-            float radius = action.attack.Range;
             fill.localScale = new Vector3(radius * through, 1f, radius * through);
         }
 
@@ -133,7 +139,23 @@ public sealed class LobStrike : MonoBehaviour
         {
             Vector3 toward = transform.position - from;
             toward.y = 0f;
-            AttackResolver.Execute(source, action.attack, action.damage, transform.position, toward.sqrMagnitude > 1e-4f ? toward.normalized : Vector3.forward, layers);
+            Vector3 way = toward.sqrMagnitude > 1e-4f ? toward.normalized : Vector3.forward;
+            if (shot)
+            {
+                // A shot thrown high strikes whoever stands in its small ring, not all down its long reach.
+                HitDetector.FindAround(transform.position, radius, source.Faction, layers, Struck);
+                for (int i = 0; i < Struck.Count && (action.attack.MaxTargets <= 0 || i < action.attack.MaxTargets); i++)
+                {
+                    AttackResolver.Apply(source, action.attack, action.damage, Struck[i], transform.position, way);
+                }
+
+                Struck.Clear();
+            }
+            else
+            {
+                AttackResolver.Execute(source, action.attack, action.damage, transform.position, way, layers);
+            }
+
             GroundImpacts.Strike(action.attack, source, transform.position, toward, false, action.damage);
             if (action.hazardPrefab != null)
             {

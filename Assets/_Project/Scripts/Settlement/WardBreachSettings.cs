@@ -87,6 +87,25 @@ public sealed class WardBreachSettings : GameSettings<WardBreachSettings>
     [SerializeField, Min(0f)] private float gatherSeconds = 6f;
     [Tooltip("Metres from where the way to the portal is shut that a wall piece or gate may be to be the breach point.")]
     [SerializeField, Min(1f)] private float breachPointReach = 9f;
+    [Tooltip("A band's shooters (a bog spitter) throw high over the Haven's walls at whoever stands behind them; the shot lands in a ring " +
+             "this wide, warned on the ground (2026-12-03: behind the walls was safe from everything).")]
+    [SerializeField, Min(0.5f)] private float thrownShotRadius = 1.8f;
+    [Tooltip("Metres from a band's shooter that a defender behind the walls draws its shots, rather than the breach point.")]
+    [SerializeField, Min(5f)] private float shooterReach = 24f;
+
+    [Header("Between waves (2026-12-03)")]
+    [Tooltip("As each wave gathers, repairs are ordered for the hurt wall pieces and gates (paid from the stores as any repair), for the " +
+             "player, their hands in the Keeper's view and the guards to mend before it comes on.")]
+    [SerializeField] private bool mendWhileGathering = true;
+    [Tooltip("Guards without a post of the player's stand just inside the breach point (where the band will break in, worked out while it " +
+             "gathers too), not round the portal; while the band gathers the nearest of them mend the ordered wall repairs there.")]
+    [SerializeField] private bool guardsToTheBreach = true;
+    [Tooltip("Metres from where a guard stands that it walks to mend a wall while the band gathers.")]
+    [SerializeField, Min(5f)] private float guardMendReach = 30f;
+    [Tooltip("Guards at one wall repair at once.")]
+    [SerializeField, Min(1)] private int guardsAtARepair = 2;
+    [Tooltip("What a guard mending a wall plays: the builders' hammering (Forging).")]
+    [SerializeField] private EmoteDefinition mendGesture;
 
     [Header("The portal fights back")]
     [Tooltip("Seconds between the portal's ward bolts at the nearest attacker in reach while a breach is under way (0: none).")]
@@ -102,6 +121,13 @@ public sealed class WardBreachSettings : GameSettings<WardBreachSettings>
     public float LookFadeSeconds => lookFadeSeconds;
     public float GatherSeconds => gatherSeconds;
     public float BreachPointReach => breachPointReach;
+    public float ThrownShotRadius => thrownShotRadius;
+    public float ShooterReach => shooterReach;
+    public bool MendWhileGathering => mendWhileGathering;
+    public bool GuardsToTheBreach => guardsToTheBreach;
+    public float GuardMendReach => guardMendReach;
+    public int GuardsAtARepair => guardsAtARepair;
+    public EmoteDefinition MendGesture => mendGesture;
     public float WardBoltSeconds => wardBoltSeconds;
     public float WardBoltRange => wardBoltRange;
 

@@ -29,6 +29,9 @@ MonoBehaviour:
     - enemy: {fileID: 8653230728158633359, guid: a661dc05d2e43f943a476376f636ef9a, type: 3}
       count: 2
       fromBreachesWon: 0
+    - enemy: {fileID: 4999243170976522981, guid: 07a704aacccfef242886f2875ff4fcdf, type: 3}
+      count: 1
+      fromBreachesWon: 0
   - groups:
     - enemy: {fileID: 9066855856663566298, guid: 97081eb09fb8f7849ae5c54b28b63420, type: 3}
       count: 2

@@ -533,6 +533,13 @@ public sealed class PlantedTrees : MonoBehaviour, ISaveable
                 continue;
             }
 
+            // Anyone walking (a resident kneeling to plant it, a horse passing) moves on: they were "in the way" of their own sapling,
+            // and every spot the Keeper laid was given up unplanted (found 2026-12-03).
+            if (hit.GetComponentInParent<UnityEngine.AI.NavMeshAgent>() != null)
+            {
+                continue;
+            }
+
             // A sapling standing as an object of its own: TreeNear says it is too close, as for any tree.
             if (Current != null && Current.standInHolder != null && hit.transform.IsChildOf(Current.standInHolder))
             {

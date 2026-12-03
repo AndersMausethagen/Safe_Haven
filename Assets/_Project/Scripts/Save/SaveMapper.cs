@@ -434,6 +434,14 @@ public static class SaveMapper
             into.posts.Add(new PostSaveData { x = post.x, y = post.y, z = post.z });
         }
 
+        foreach (PlantingOrders.Order planting in settlement.Plantings)
+        {
+            if (planting != null && planting.Sapling != null)
+            {
+                into.plantings.Add(new PlantingSaveData { x = planting.Spot.x, y = planting.Spot.y, z = planting.Spot.z, item = planting.Sapling.Id });
+            }
+        }
+
         into.wishesSeeded = settlement.WishesSeeded;
         foreach (KeyValuePair<LandPartyKind, string> party in settlement.Parties)
         {
@@ -754,6 +762,14 @@ public static class SaveMapper
             if (post != null)
             {
                 settlement.AddPost(new UnityEngine.Vector3(post.x, post.y, post.z));
+            }
+        }
+
+        foreach (PlantingSaveData planting in saved.plantings ?? new List<PlantingSaveData>())
+        {
+            if (planting != null && content.FindItem(planting.item) is ItemDefinition sapling && sapling.IsSapling)
+            {
+                settlement.AddPlanting(new PlantingOrders.Order { Spot = new UnityEngine.Vector3(planting.x, planting.y, planting.z), Sapling = sapling });
             }
         }
 

@@ -114,7 +114,7 @@ public static class HitDetector
             // The living (creatures, companions, villagers, horses, players) walk on agents or controllers.
             if (wall == null || wall.GetComponentInParent<IDamageable>() == target || wall.GetComponentInParent<MonsterAI>() != null
                 || wall.GetComponentInParent<UnityEngine.AI.NavMeshAgent>() != null || wall.GetComponentInParent<CharacterController>() != null
-                || wall.GetComponentInParent<NetworkPlayerAvatar>() != null || (defender && OwnWall(wall))
+                || wall.GetComponentInParent<NetworkPlayerAvatar>() != null || (defender && HavenWalls.IsWall(wall))
                 // The portal's arch: a breach's ward stands inside it, and its stones took every blow at the ward (found 2026-12-02: a
                 // wolf "attacking" the ward from 3 m left it whole all breach, since this check came in on 2026-11-18).
                 || wall.GetComponentInParent<HomePortal>() != null)
@@ -126,13 +126,6 @@ public static class HitDetector
         }
 
         return false;
-    }
-
-    // A wall piece or gate of the Haven's (a building placed in lines, or a gate), not a house: a defender reaches over it.
-    private static bool OwnWall(Collider wall)
-    {
-        BuildingObject piece = wall.GetComponentInParent<BuildingObject>();
-        return piece != null && piece.Definition != null && (piece.Definition.PlaceInLines || piece.Definition.IsGate);
     }
 
     /// <summary>Fills results with the living, hostile targets within <paramref name="radius"/> of the path from <paramref name="start"/> to

@@ -15,7 +15,7 @@ MonoBehaviour:
   displayName: The Hungry Dark
   warningText: The portal shudders. They have learned where the warmth is, and they are coming for more than you. Mend what you can and set your traps; the marked roads show where they will walk.
   pendingText: They are gathering beyond the ward. When you are ready, I will open it and we will meet them here.
-  startHint: Wolves and rootlings will come
+  startHint: Wolves and rootlings will come, a bog spitter among them
   wonText: The last of them falls. The ward knits itself closed, and the home stands.
   failedText: The ward tears. They scatter with what they came for, and the light gutters. Rest, and meet them again.
   availableAfterExtractions: 1
@@ -26,12 +26,18 @@ MonoBehaviour:
     - enemy: {fileID: 7477446688404098989, guid: 237fc76d161bb114aa2049a864298943, type: 3}
       count: 4
       fromBreachesWon: 0
+    - enemy: {fileID: 4999243170976522981, guid: 07a704aacccfef242886f2875ff4fcdf, type: 3}
+      count: 1
+      fromBreachesWon: 0
   - groups:
     - enemy: {fileID: 7477446688404098989, guid: 237fc76d161bb114aa2049a864298943, type: 3}
       count: 2
       fromBreachesWon: 0
     - enemy: {fileID: 3085881180223279310, guid: 049004d8140885f4db2790503b4ab12d, type: 3}
       count: 4
+      fromBreachesWon: 0
+    - enemy: {fileID: 4999243170976522981, guid: 07a704aacccfef242886f2875ff4fcdf, type: 3}
+      count: 1
       fromBreachesWon: 0
   enemyPrefab: {fileID: 0}
   enemyCount: 3

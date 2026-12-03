@@ -53,3 +53,16 @@ MonoBehaviour:
   mostPerWave: 24
   breachLook: {fileID: 11400000, guid: 0cdadf50d65332944b408f95a5bb32d5, type: 2}
   lookFadeSeconds: 2.5
+  gatherSeconds: 10
+  breachPointReach: 9
+  thrownShotRadius: 1.8
+  shooterReach: 24
+  mendWhileGathering: 1
+  guardsToTheBreach: 1
+  guardMendReach: 30
+  guardsAtARepair: 2
+  mendGesture: {fileID: 11400000, guid: befa690f3a033144da5dc52883dbdb0f, type: 2}
+  wardBoltSeconds: 5
+  wardBoltDamage: 22
+  wardBoltPerLevel: 0.25
+  wardBoltRange: 45

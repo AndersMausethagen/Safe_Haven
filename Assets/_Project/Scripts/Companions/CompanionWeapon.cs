@@ -49,9 +49,11 @@ public sealed class CompanionWeapon
         }
     }
 
-    /// <summary>True when nothing but creatures stands between it and <paramref name="target"/>: arrows pass its friends, not the trees.</summary>
+    /// <summary>True when nothing but creatures stands between it and <paramref name="target"/>: arrows pass its friends, not the trees. The
+    /// Haven's own walls and gates don't count for one of the Haven's side: its arrows fly over them (a guard behind the walls at a breach).</summary>
     public bool HasClearShot(MonsterAI target)
     {
+        bool defender = combatant != null && combatant.Faction.AreAllies(Faction.Player);
         Vector3 origin = self.position + Vector3.up * ShotHeight;
         Vector3 aim = target.TryGetComponent(out Collider targetBody) ? targetBody.bounds.center : target.transform.position + Vector3.up * 0.5f;
         Vector3 line = aim - origin;
@@ -65,7 +67,7 @@ public sealed class CompanionWeapon
         for (int i = 0; i < count; i++)
         {
             Transform hit = ShotHits[i].collider.transform;
-            if (hit.IsChildOf(self) || hit.IsChildOf(target.transform))
+            if (hit.IsChildOf(self) || hit.IsChildOf(target.transform) || (defender && HavenWalls.IsWall(ShotHits[i].collider)))
             {
                 continue;
             }

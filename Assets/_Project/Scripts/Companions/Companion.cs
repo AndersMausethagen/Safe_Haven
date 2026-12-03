@@ -113,6 +113,9 @@ public sealed class Companion : MonoBehaviour, IConversationTopics, IQuestPerson
     /// <summary>Its body (animations, weapon), for a practice duel that borrows it (CompanionSpar).</summary>
     public CompanionBody Body => body;
     public CompanionOrder Order { get; private set; }
+
+    /// <summary>Where Stay holds them.</summary>
+    public Vector3 HoldPoint => holdPoint;
     public bool IsDowned => getUpAt >= 0f;
     public string DisplayName => resident != null ? resident.DisplayName : name;
     public ResidentDefinition Resident => resident;

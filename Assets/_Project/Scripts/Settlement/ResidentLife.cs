@@ -409,6 +409,7 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
     // night, between the portal and the side it comes from; otherwise a ring out from the portal, between it and what comes.
     private Vector3 GuardPost(int rank, bool night)
     {
+        guardOnRing = false;
         // On a corruption night only the posts on its side count (those set for a breach's lanes may face elsewhere).
         bool nightSide = night && CorruptionNights.Current != null && HomePortal.Current != null;
         Vector3 portal = HomePortal.Current != null ? HomePortal.Current.transform.position : home;
@@ -431,11 +432,19 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
         }
 
         Vector3 round = Quaternion.Euler(0f, ringAngle, 0f) * Vector3.forward;
+        guardOnRing = true;
         return (HomePortal.Current != null ? HomePortal.Current.transform.position : home) + round * GuardRadius;
     }
 
+    // Standing on the ring round the portal: no post of the player's and no Watch Post of their own.
+    private bool guardOnRing;
+
     /// <summary>The guard they have become in a breach, or null.</summary>
     public Companion Guard => defender?.Guard;
+
+    /// <summary>True while they stand guard with no post of the player's (nor a Watch Post of their own): free to be sent where the band
+    /// breaks in, and to mend the walls while it gathers (WardBreachDirector.Guards).</summary>
+    public bool GuardsFreely => defender != null && defender.IsOnGuard && guardOnRing;
 
     private void Listen()
     {
@@ -2195,7 +2204,8 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
     private void ArrivedOnPlanting()
     {
         PlantingOrders.Order order = planting;
-        if (order == null || HavenVisit.IsVisiting || PlantedTrees.Current == null)
+        // Taken away on the way (Don't plant here, Clear Area): not planted after all.
+        if (order == null || HavenVisit.IsVisiting || PlantedTrees.Current == null || !PlantingOrders.IsLaid(order))
         {
             EndTrip();
             Rethink();

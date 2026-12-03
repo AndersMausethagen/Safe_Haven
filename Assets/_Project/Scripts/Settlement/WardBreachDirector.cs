@@ -234,6 +234,7 @@ public sealed partial class WardBreachDirector : MonoBehaviour
         if (IsActive)
         {
             CheckBand();
+            MendFrame();
         }
 
         if (Time.time < nextCheck)
@@ -245,6 +246,7 @@ public sealed partial class WardBreachDirector : MonoBehaviour
         if (IsActive)
         {
             DirectAttackers();
+            PlaceGuards();
             if (Time.time >= startedAt + WardBreachSettings.Current.LongestDefense)
             {
                 Win();
@@ -417,6 +419,12 @@ public sealed partial class WardBreachDirector : MonoBehaviour
             ai.PlayerOnly = !running.ThreatensHome;
             ai.Relentless = true;
             ai.KeepAwake = true;
+            // A band's shooters throw over the walls at whoever stands behind them (WardBreachDirector.Guards).
+            if (running.ThreatensHome && ai.Shoots)
+            {
+                ai.OverWallsRadius = WardBreachSettings.Current.ThrownShotRadius;
+            }
+
             hunters.Add(ai);
             if (running.ThreatensHome)
             {
@@ -796,6 +804,7 @@ public sealed partial class WardBreachDirector : MonoBehaviour
 
         attackers.Clear();
         hunters.Clear();
+        ForgetGuards();
         nextLane = 0;
         UpdateMarker();
     }

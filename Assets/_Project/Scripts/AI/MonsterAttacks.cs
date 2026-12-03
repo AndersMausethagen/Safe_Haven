@@ -73,6 +73,13 @@ public sealed class MonsterAttacks
     /// <summary>True while the call being raised is an alarm (Docs/EnemyAIReview_2026-11-19.md §8): only then does it carry Alarm Radius.</summary>
     public bool RaisingAlarm { get; set; }
 
+    /// <summary>Above 0: a straight shot that one of the Haven's walls or gates would stop is thrown high over it instead, landing in a ring
+    /// this wide (a breach's thrower: WardBreachDirector). 0: it shoots as it always does.</summary>
+    public float OverWallsRadius { get; set; }
+
+    /// <summary>True when it throws over the Haven's walls and one stands between <paramref name="from"/> and <paramref name="to"/>.</summary>
+    public bool ThrowsOverWall(Vector3 from, Vector3 to) => OverWallsRadius > 0f && HavenWalls.StandsBetween(from, to);
+
     /// <summary>Whether an action may be used now by its own rules (its tier, phase, health and cooldown), wherever the foe stands: the
     /// alarm call on spotting, which isn't a blow and so has no reach to keep to.</summary>
     public bool CanUse(int index, bool isLeader)
@@ -934,6 +941,14 @@ public sealed class MonsterAttacks
         }
 
         Vector3 origin = self.position + Vector3.up;
+        // A wall in the way of a breach's thrower: thrown high over it, to come down where the foe stands.
+        if (aimPoint.HasValue && ThrowsOverWall(origin, aimPoint.Value + Vector3.up))
+        {
+            Vector3 landing = aimPoint.Value + TargetVelocity * (action.lobSeconds * action.leadTarget);
+            LobStrike.Throw(combatant, action, self.position + Vector3.up * 2f + self.forward * 0.5f, landing, targetLayers, OverWallsRadius);
+            return;
+        }
+
         Vector3 aim = aimPoint.HasValue ? aimPoint.Value + Vector3.up - origin : direction;
         if (aimPoint.HasValue && action.leadTarget > 0f)
         {

@@ -259,8 +259,7 @@ public sealed class ArrowProjectile : MonoBehaviour
             }
 
             // A defender's arrow flies over the Haven's own walls and gates (shot from behind them at a breach: the user, 2026-12-02).
-            if (owner != null && owner.Faction.AreAllies(Faction.Player) && hits[i].collider.GetComponentInParent<BuildingObject>() is BuildingObject piece
-                && piece.Definition != null && (piece.Definition.PlaceInLines || piece.Definition.IsGate))
+            if (owner != null && owner.Faction.AreAllies(Faction.Player) && HavenWalls.IsWall(hits[i].collider))
             {
                 continue;
             }

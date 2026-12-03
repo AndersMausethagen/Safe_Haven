@@ -178,6 +178,8 @@ public sealed class SettlementSaveData
     public List<string> tidingPins = new List<string>();
     /// <summary>Guard posts set in the Keeper's view (GuardPosts). Missing in older saves: none.</summary>
     public List<PostSaveData> posts = new List<PostSaveData>();
+    /// <summary>Saplings the Keeper asked to have planted and not yet planted (PlantingOrders). Missing in older saves: none.</summary>
+    public List<PlantingSaveData> plantings = new List<PlantingSaveData>();
     /// <summary>The wishes already met are marked (HomeWishes). Missing in older saves: not yet, so they are marked quietly.</summary>
     public bool wishesSeeded;
     /// <summary>The held lands the parties go out to (LandParties). Missing in older saves: none.</summary>
@@ -678,7 +680,17 @@ public sealed class RegionHoldSaveData
     public int tasksDone;
 }
 
-/// <summary>A ring drawn for the woodcutters (RingOrder).</summary>
+/// <summary>A sapling to be planted (PlantingOrders).</summary>
+[Serializable]
+public sealed class PlantingSaveData
+{
+    public float x;
+    public float y;
+    public float z;
+    /// <summary>The sapling's item id.</summary>
+    public string item;
+}
+
 [Serializable]
 public sealed class PostSaveData
 {

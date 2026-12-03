@@ -88,6 +88,18 @@ public sealed partial class KeeperView
         }
 
         var choices = new List<MenuAction>();
+        // On a sapling's spot: it can be taken away.
+        PlantingOrders.Order planned = PlantingOrders.Near(ground, PlantMarkRadius * 2f);
+        if (planned != null)
+        {
+            choices.Add(new MenuAction("Don't plant here", "Takes this sapling's spot away", true, () =>
+            {
+                PlantingOrders.Release(planned);
+                PlantingOrders.Done(planned);
+                GameMessages.Post("That sapling won't be planted.", MessageKind.Info);
+            }) { Icon = "Cross" });
+        }
+
         string plantWhy = PlantingOrders.WhyNot();
         ItemDefinition sapling = PlantingOrders.SaplingInStores(out int free);
         if (plantWhy == null && PlantedTrees.Current != null && !PlantedTrees.Current.CanPlant(ground, sapling.Sapling, out string groundWhy))
