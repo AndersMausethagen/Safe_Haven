@@ -78,7 +78,9 @@ public sealed partial class PlayerAnimationController : MonoBehaviour
     // Out of a dodge the body is already moving, so a rush attack needn't snap into its first frame.
     private const float RushFade = 0.1f;
     // Out of a swing, a hit or the guard into a dodge: the pose eases into the roll over this long (through PoseInertializer).
-    private const float DodgeFromActionFade = 0.1f;
+    // As quick as the dodge's own crossfade: dead-blended over 0.1 s the roll came in a third slower in its first 50 ms and the dodge
+    // felt slowed (the user, 2026-12-03). Feel first (feel over numbers); the blend still keeps the pose from jumping.
+    private const float DodgeFromActionFade = 0.04f;
     private const float ChainFade = 0.18f;
     // How long before it lands a planted heavy swing brings the legs in, and how fast. 0.12 s had a clip that had already stepped or
     // spun by the strike (the spear's Pole Spin) throw the feet 28-29 m/s to it (combat animation analysis 2026-12-03, B4).
@@ -387,6 +389,7 @@ public sealed partial class PlayerAnimationController : MonoBehaviour
         UpdateGuardStun();
         UpdateSwingSpeed();
         WalkOutOfSwing();
+        RunOutOfRoll();
         ApplyHitJolt();
     }
 

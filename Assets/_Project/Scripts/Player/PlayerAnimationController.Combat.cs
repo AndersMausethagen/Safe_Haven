@@ -482,6 +482,42 @@ public sealed partial class PlayerAnimationController
         // animation analysis 2026-12-03, B2). From standing or running the short crossfade stays.
         bool fromAction = LayerBusy(fullBodyLayer) || LayerBusy(upperBodyLayer) || LayerBusy(attackArmsLayer);
         IntoFullBody(hash, fromAction ? DodgeFromActionFade : 0.04f, 0f, fromMotion: fromAction);
+        dodgeStateHash = hash;
+        dodgeGetUpHash = Animator.StringToHash(shape.animationState + " Get Up");
+    }
+
+    // The roll playing on the full body, and its get-up, until it hands over to the legs.
+    private int dodgeStateHash;
+    private int dodgeGetUpHash;
+    private const float RunOutOfRollSpeed = 1f;
+    private const float RunOutOfRollFade = 0.12f;
+
+    // A dodge that ends with the player moving on runs out of the roll: the roll's last part and its get-up kept playing while the body
+    // walked off at full speed, a glide (the user, 2026-12-03: "we still glide a lot forward after a dodge"). Standing, the get-up plays.
+    private void RunOutOfRoll()
+    {
+        if (dodgeStateHash == 0 || fullBodyLayer < 0 || (dodge != null && dodge.IsDodging))
+        {
+            return;
+        }
+
+        AnimatorStateInfo now = animator.GetCurrentAnimatorStateInfo(fullBodyLayer);
+        bool rolling = now.shortNameHash == dodgeStateHash || now.shortNameHash == dodgeGetUpHash;
+        if (!rolling)
+        {
+            // Something else took the full body (a rush out of the dodge), or the roll is over.
+            dodgeStateHash = 0;
+            return;
+        }
+
+        if (movement.MovedSpeed < RunOutOfRollSpeed || animator.IsInTransition(fullBodyLayer)
+            && animator.GetNextAnimatorStateInfo(fullBodyLayer).shortNameHash == EmptyStateHash)
+        {
+            return;
+        }
+
+        dodgeStateHash = 0;
+        animator.CrossFadeInFixedTime(EmptyStateHash, Blend(RunOutOfRollFade, true, fullBodyLayer), fullBodyLayer);
     }
 
     // Guard broken: the stagger (Idle_Shield_Break, about 1 s), then dazed (Guard Stunned) for as long as the stun lasts, so

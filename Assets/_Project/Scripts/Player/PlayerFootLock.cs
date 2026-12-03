@@ -33,6 +33,8 @@ public sealed class PlayerFootLock : MonoBehaviour
     [Tooltip("The clip sliding a held foot this far along the ground while the body stands (a stop blending into the wide stance), in " +
              "metres: the foot steps there, lifted in an arc, instead of sliding. Below Release Distance.")]
     [SerializeField, Min(0.02f)] private float stopStepDistance = 0.15f;
+    // How fast a foot carried by a dodge or a dash lets go, in full weights a second.
+    private const float CarriedFadeRate = 30f;
     [Tooltip("How long that step takes, in seconds.")]
     [SerializeField, Min(0.05f)] private float stopStepSeconds = 0.2f;
     [Tooltip("How high the foot lifts at the middle of that step, in metres.")]
@@ -255,7 +257,9 @@ public sealed class PlayerFootLock : MonoBehaviour
             leg.Turn = carryTurn * leg.Turn;
         }
 
-        leg.Weight = Mathf.MoveTowards(leg.Weight, leg.Held ? 1f : 0f, fadeRate * dt);
+        // A dodge lets go within a few frames: over the usual tenth of a second the roll's legs came in late, and the roll read as
+        // slowed (the user, 2026-12-03: "the roll itself feels slowed down").
+        leg.Weight = Mathf.MoveTowards(leg.Weight, leg.Held ? 1f : 0f, (carried ? CarriedFadeRate : fadeRate) * dt);
         if (leg.WaitsToLift && (!down || leg.Weight <= 0f))
         {
             leg.WaitsToLift = false;
