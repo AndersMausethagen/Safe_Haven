@@ -79,6 +79,12 @@ public static class ConstructionUpgradeOffer
                 Body = $"Level {construction.Level + 1} of {building.Definition.MaxLevel}.\n"
                     + HavenBuildings.WhatTierBrings(building.Definition, construction.Level + 1, next, user.GetComponent<PlayerCrafting>()),
             };
+        // A wall or gate says what it can take now (the user, 2026-12-02).
+        string toughness = BuildingToughness.IsDefence(building) ? BuildingToughness.Describe(building) : null;
+        if (toughness != null)
+        {
+            page.Body = $"<color={UIStyle.Current.AccentHex}>{toughness}</color>\n{page.Body}";
+        }
         if (next != null)
         {
             page.Haul = new MenuHaul { Title = "The next tier costs", Icon = "Coin", Items = next.cost, Resources = next.essence };

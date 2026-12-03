@@ -11,7 +11,8 @@ using UnityEngine.UI;
 /// PlayerSkills and arranging skills is the skill window; the one change made here is a consumable dragged from the bag
 /// and dropped on a slot (the user, 2026-11-15). Its size is the Skill Bar Size option (GameOptions.SkillBarSize).
 /// Its slots can also be reordered by dragging one onto another (the user, 2026-11-20), while the bag, the character screen or the
-/// skill book is open (the bar takes no clicks in play): the two swap (SkillLoadout.Move).
+/// skill book is open: the two swap (SkillLoadout.Move). In play a slot pointed at says what it holds (HoverTips) inside a faint gold
+/// ring, and a click uses it as its key would (SkillBarPress; the user, 2026-12-02).
 /// <para>
 /// Where it belongs: the SkillHUD prefab, placed in every gameplay scene. It finds the player through Player.Current /
 /// Player.Spawned, so it needs no scene references.
@@ -36,7 +37,11 @@ public sealed class SkillBarView : MonoBehaviour, IItemSlotHandler
         [NonSerialized] public int shownSeconds = -1;
         [NonSerialized] public int shownCount = -1;
         [NonSerialized] public bool dimmed;
+        // A faint gold ring while the pointer is on it (the user, 2026-12-02: "a faint yellow outline when you hover it").
+        [NonSerialized] public Image hoverRim;
     }
+
+    private static readonly Color HoverRimColour = new Color(1f, 0.86f, 0.42f, 0.55f);
 
     [SerializeField] private Slot[] slots = new Slot[SkillLoadout.SlotCount];
     [SerializeField] private Color castColor = new Color(0.98f, 0.90f, 0.70f, 0.55f);
@@ -74,8 +79,68 @@ public sealed class SkillBarView : MonoBehaviour, IItemSlotHandler
             {
                 frame.raycastTarget = true;
             }
+
+            Fit(i);
         }
     }
+
+    // The hover and the click (the user, 2026-12-02: "Hovering over the skill bar should tell you about the skill or item you're hovering
+    // over. It should also get a faint yellow outline when you hover it. Clicking it should use that skill or item"). Made once per slot.
+    private void Fit(int index)
+    {
+        Slot slot = slots[index];
+        if (slot?.view == null || slot.hoverRim != null)
+        {
+            return;
+        }
+
+        var rect = (RectTransform)slot.view.transform;
+        slot.hoverRim = HearthKit.Rim(rect, 1f, 1.3f);
+        slot.hoverRim.color = HoverRimColour;
+        slot.hoverRim.enabled = false;
+        HoverTips.Add(slot.view.gameObject, () => TipFor(index));
+        slot.view.gameObject.AddComponent<SkillBarPress>().Pressed = down => Press(index, down);
+    }
+
+    private HoverTips.Tip TipFor(int index)
+    {
+        if (skills == null)
+        {
+            return default;
+        }
+
+        ItemDefinition item = skills.Loadout.GetItem(index);
+        if (item != null)
+        {
+            int carried = inventory != null ? inventory.CountCarried(item) : 0;
+            return HoverTips.Describe(item, $"<color={UIStyle.Current.AccentHex}>On the skill bar: {PlayerInputHandler.SkillKeyLabel(index)} or a click uses it ({carried} carried).</color>");
+        }
+
+        SkillDefinition skill = skills.Loadout.Get(index);
+        return skill != null ? HoverTips.Describe(skill, null, index) : default;
+    }
+
+    // In play only: with the bag or the skill book open the bar is being arranged, and a press there starts a drag.
+    private void Press(int index, bool down)
+    {
+        PlayerStateMachine machine = bound != null ? bound.GetComponent<PlayerStateMachine>() : null;
+        if (machine == null || skills == null || Arranging)
+        {
+            return;
+        }
+
+        if (down)
+        {
+            machine.RequestSkill(index);
+        }
+        else
+        {
+            machine.ReleaseSkill(index);
+        }
+    }
+
+    private static bool Arranging => ItemDrag.Active || SkillsWindow.IsOpen
+        || (UIStateManager.Current != null && (UIStateManager.Current.IsOpen(UIWindowId.Items) || UIStateManager.Current.IsOpen(UIWindowId.Skills)));
 
     private void OnDisable()
     {
@@ -219,12 +284,18 @@ public sealed class SkillBarView : MonoBehaviour, IItemSlotHandler
         }
     }
 
-    public void OnSlotHovered(ItemSlotView slot)
-    {
-    }
+    public void OnSlotHovered(ItemSlotView slot) => LightRim(slot, true);
 
-    public void OnSlotUnhovered(ItemSlotView slot)
+    public void OnSlotUnhovered(ItemSlotView slot) => LightRim(slot, false);
+
+    private void LightRim(ItemSlotView view, bool lit)
     {
+        Slot slot = view != null && view.Index >= 0 && view.Index < slots.Length ? slots[view.Index] : null;
+        if (slot?.hoverRim != null)
+        {
+            // An empty slot shows nothing to use: no ring.
+            slot.hoverRim.enabled = lit && skills != null && !skills.Loadout.IsEmpty(view.Index);
+        }
     }
 
     // Each slot shows the key or button that casts it.
@@ -488,11 +559,12 @@ public sealed class SkillBarView : MonoBehaviour, IItemSlotHandler
             group.alpha = Mathf.MoveTowards(group.alpha, target, Time.unscaledDeltaTime * 7f);
         }
 
-        // Catches a stack dragged from the bag; otherwise the pointer goes through to the game.
-        bool catchDrops = bagOpen && group.alpha > 0.5f;
-        if (group.blocksRaycasts != catchDrops)
+        // Takes the pointer while it can be seen: a stack dragged from the bag, and in play a hover tells what a slot holds and a click
+        // uses it (the user, 2026-12-02). A click on the bar is then not a swing (PlayerInputHandler: clicks over the UI don't attack).
+        bool takesPointer = group.alpha > 0.5f;
+        if (group.blocksRaycasts != takesPointer)
         {
-            group.blocksRaycasts = catchDrops;
+            group.blocksRaycasts = takesPointer;
         }
     }
 

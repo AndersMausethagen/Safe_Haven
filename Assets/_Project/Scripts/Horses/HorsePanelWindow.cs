@@ -555,10 +555,12 @@ public sealed class HorsePanelWindow : MonoBehaviour
             treatCards[i].SetName(i == 0 ? $"{treat.DisplayName}\n<color={style.AccentHex}>Next</color>" : treat.DisplayName);
             treatCards[i].SetBadge(items.CountCarried(treat).ToString());
             treatCards[i].SetLook(false, null);
+            HoverTips.AddThing(treatCards[i].Root.gameObject, () => treat);
         }
 
         treatNote.gameObject.SetActive(treats.Count == 0);
-        treatNote.text = "No treats in your bag. Barley, a turnip or bread mends it and grows its bond.";
+        treatNote.text = Place.AtHome ? "No treats in your bag: feeding takes one from the stores. Barley, a turnip or bread mends it and grows its bond."
+            : "No treats in your bag. Barley, a turnip or bread mends it and grows its bond.";
 
         var care = new List<MenuAction>();
         var work = new List<MenuAction>();

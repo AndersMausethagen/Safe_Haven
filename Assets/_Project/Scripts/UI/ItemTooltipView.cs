@@ -199,7 +199,7 @@ public sealed class ItemTooltipView : MonoBehaviour
         builder.Append($"\n<color={(have >= need ? UIStyle.Current.GoodHex : UIStyle.Current.DangerHex)}>{need} {name}</color>  <color={UIStyle.Current.MutedHex}>(have {have})</color>");
     }
 
-    private static string DescribeResource(ResourceDefinition resource)
+    public static string DescribeResource(ResourceDefinition resource)
     {
         var builder = new StringBuilder();
         builder.Append(Tiers.RichLabel(resource.Tier)).Append($"  <color={UIStyle.Current.MutedHex}>")
@@ -607,7 +607,7 @@ public sealed class ItemTooltipView : MonoBehaviour
     // Without a stack (a recipe's output) it describes the item as it comes out new, for someone deciding whether to make
     // it: what it is for comes before its numbers, and there is no wear, stack size, price or use hint.
     // With hints, how to use it (which keys, which clicks) goes there instead, for the tooltip's foot.
-    private static string Describe(ItemDefinition item, ItemStack? stack, StringBuilder hints = null)
+    public static string Describe(ItemDefinition item, ItemStack? stack, StringBuilder hints = null)
     {
         bool held = stack.HasValue;
         int count = held ? stack.Value.Count : 1;

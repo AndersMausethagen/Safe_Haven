@@ -24,6 +24,9 @@ public sealed class KitHaul
     private readonly List<(GameObject root, Image icon, Image rim, TMP_Text count, TMP_Text more)> cards =
         new List<(GameObject, Image, Image, TMP_Text, TMP_Text)>();
     private readonly List<TMP_Text> names = new List<TMP_Text>();
+    // What each card's hover tells (HoverTips): the thing it shows, or for the last card the names of those it stands for.
+    private readonly List<Object> tipThings = new List<Object>();
+    private readonly List<string> tipMore = new List<string>();
     // What each shown card counts, for CountUp: its amount, and the sign and colour it is written in.
     private readonly List<int> amounts = new List<int>();
     private string countSign = "";
@@ -74,12 +77,12 @@ public sealed class KitHaul
         root.gameObject.SetActive(true);
         heading.text = (icon != null ? HearthKit.InlineIcon(icon, tint) + "  " : "") + title;
 
-        var shown = new List<(Sprite picture, Color rim, int amount, string name)>();
+        var shown = new List<(Sprite picture, Color rim, int amount, string name, Object thing)>();
         foreach (ItemAmount item in items)
         {
             if (item.Item != null && item.Amount > 0)
             {
-                shown.Add((item.Item.Icon, item.Item.Rarity > ItemRarity.Common ? Rarity.ColorOf(item.Item.Rarity) : HearthKit.Faded(style.Accent, 0.45f), item.Amount, item.Item.DisplayName));
+                shown.Add((item.Item.Icon, item.Item.Rarity > ItemRarity.Common ? Rarity.ColorOf(item.Item.Rarity) : HearthKit.Faded(style.Accent, 0.45f), item.Amount, item.Item.DisplayName, item.Item));
             }
         }
 
@@ -87,7 +90,7 @@ public sealed class KitHaul
         {
             if (resource.Resource != null && resource.Amount > 0)
             {
-                shown.Add((resource.Resource.Icon, HearthKit.Faded(style.Accent, 0.45f), resource.Amount, resource.Resource.DisplayName));
+                shown.Add((resource.Resource.Icon, HearthKit.Faded(style.Accent, 0.45f), resource.Amount, resource.Resource.DisplayName, resource.Resource));
             }
         }
 
@@ -114,6 +117,8 @@ public sealed class KitHaul
             if (i >= cards.Count)
             {
                 cards.Add(MakeCard(i));
+                tipThings.Add(null);
+                tipMore.Add(null);
             }
 
             var card = cards[i];
@@ -133,6 +138,8 @@ public sealed class KitHaul
             amounts.Add(last ? -1 : shown[i].amount);
             card.more.gameObject.SetActive(last);
             card.more.text = last ? $"+{rest}\n<size=60%>more</size>" : "";
+            tipThings[i] = last ? null : shown[i].thing;
+            tipMore[i] = last ? string.Join("\n", shown.GetRange(i, shown.Count - i).ConvertAll(s => $"{sign}{s.amount} {s.name}")) : null;
         }
 
         HideCards(cardsShown);
@@ -202,6 +209,10 @@ public sealed class KitHaul
         more.fontStyle = FontStyles.Bold;
         more.textWrappingMode = TextWrappingModes.Normal;
         rim.transform.SetAsLastSibling();
+        // What it is, on hover (the user, 2026-12-02: "We got icons, but that's not enough for the player to easily see what that item is").
+        int at = index;
+        HoverTips.Add(card.gameObject, () => tipThings[at] != null ? HoverTips.Describe(tipThings[at])
+            : tipMore[at] != null ? new HoverTips.Tip("And more", tipMore[at]) : default);
         if (named)
         {
             names.Add(NameUnder(card));

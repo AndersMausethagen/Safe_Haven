@@ -42,6 +42,8 @@ public sealed class StationUpgradeTab
     private TMP_Text flavour;
     private readonly List<(GameObject root, Image icon, TMP_Text text)> brings = new List<(GameObject, Image, TMP_Text)>();
     private readonly List<Image[]> bringStrips = new List<Image[]>();
+    // What each strip picture is, for its hover (HoverTips): a recipe's output or a building.
+    private readonly List<UnityEngine.Object[]> stripThings = new List<UnityEngine.Object[]>();
     private const int StripMost = 6;
     private const float StripStep = 32f;
     private GameObject costBox;
@@ -169,13 +171,17 @@ public sealed class StationUpgradeTab
             brings.Add((row.gameObject, icon, text));
             // A row of what it makes or opens, as pictures (the review of 2026-11-28: "Makes X, Y and 12 more" was a sentence).
             var strip = new Image[StripMost];
+            var things = new UnityEngine.Object[StripMost];
             for (int k = 0; k < StripMost; k++)
             {
                 strip[k] = PictureOf(row, 42f + k * StripStep, 2f, 28f);
                 strip[k].gameObject.SetActive(false);
+                int at = k;
+                HoverTips.Add(strip[k].gameObject, () => HoverTips.Describe(things[at]));
             }
 
             bringStrips.Add(strip);
+            stripThings.Add(things);
         }
 
         RectTransform costRect = CodeUI.At("Cost Heading", left, 0f, costTop, LeftWidth, 34f);
@@ -317,6 +323,8 @@ public sealed class StationUpgradeTab
         var lines = new List<(Sprite picture, string icon, string text)>();
         // A line's pictures, by its words: shown as a row of icons with the count after them.
         var strips = new Dictionary<string, List<Sprite>>();
+        // And what each picture is, for its hover.
+        var stripOf = new Dictionary<string, List<UnityEngine.Object>>();
         if (shown != null && (next != null || raising))
         {
             List<RecipeDefinition> makes = crafting != null && definition.Station != CraftingStationType.None
@@ -327,7 +335,9 @@ public sealed class StationUpgradeTab
                 string names = string.Join(", ", makes.Take(2).Select(r => r.DisplayName));
                 string line = $"Makes {names}{(makes.Count > 2 ? $" and {makes.Count - 2} more" : "")}";
                 lines.Add((makes[0].Output != null ? makes[0].Output.Icon : makes[0].OutputResource != null ? makes[0].OutputResource.Icon : null, "Hammer", line));
-                strips[line] = makes.Select(r => r.OutputIcon).Where(icon => icon != null).ToList();
+                List<RecipeDefinition> pictured = makes.Where(r => r.OutputIcon != null).ToList();
+                strips[line] = pictured.Select(r => r.OutputIcon).ToList();
+                stripOf[line] = pictured.Select(r => r.Output != null ? (UnityEngine.Object)r.Output : r.OutputResource).ToList();
             }
 
             List<string> opens = crafting != null ? BuildingUnlocks.OpenedBy(definition, shownTier, crafting.Buildings) : new List<string>();
@@ -336,8 +346,10 @@ public sealed class StationUpgradeTab
                 // Two by name and a count, as "Makes" does: five names ran off the line ("Dry-s").
                 string line = $"Opens {string.Join(", ", opens.Take(2))}{(opens.Count > 2 ? $" and {opens.Count - 2} more" : "")}";
                 lines.Add((null, "House", line));
-                strips[line] = opens.Select(name => crafting.Buildings.FirstOrDefault(b => b != null && b.DisplayName == name))
-                    .Where(b => b != null && b.Icon != null).Select(b => b.Icon).ToList();
+                List<BuildingDefinition> opened = opens.Select(name => crafting.Buildings.FirstOrDefault(b => b != null && b.DisplayName == name))
+                    .Where(b => b != null && b.Icon != null).ToList();
+                strips[line] = opened.Select(b => b.Icon).ToList();
+                stripOf[line] = opened.Cast<UnityEngine.Object>().ToList();
             }
 
             foreach (BuildingModuleDefinition module in shown.unlocksModules.Where(m => m != null))
@@ -394,6 +406,7 @@ public sealed class StationUpgradeTab
                 if (k < count)
                 {
                     strip[k].sprite = icons[k];
+                    stripThings[i][k] = stripOf.TryGetValue(lines[i].text, out List<UnityEngine.Object> things) && k < things.Count ? things[k] : null;
                     strip[k].color = Color.white;
                     strip[k].rectTransform.anchoredPosition = new Vector2(42f + wordsWidth + k * StripStep, strip[k].rectTransform.anchoredPosition.y);
                 }
@@ -417,12 +430,12 @@ public sealed class StationUpgradeTab
         {
             foreach (ItemAmount cost in next.cost.Where(c => c.Item != null))
             {
-                SetChip(chips, chip++, cost.Item.Icon, pool.Have(cost.Item), cost.Amount);
+                SetChip(chips, chip++, cost.Item, cost.Item.Icon, pool.Have(cost.Item), cost.Amount);
             }
 
             foreach (ResourceAmount cost in next.essence.Where(c => c.Resource != null))
             {
-                SetChip(chips, chip++, cost.Resource.Icon, pool.Have(cost.Resource), cost.Amount);
+                SetChip(chips, chip++, cost.Resource, cost.Resource.Icon, pool.Have(cost.Resource), cost.Amount);
             }
         }
 
@@ -453,7 +466,7 @@ public sealed class StationUpgradeTab
         }
     }
 
-    private static void SetChip(List<(GameObject root, Image icon, TMP_Text text)> pool, int index, Sprite picture, int have, int need)
+    private static void SetChip(List<(GameObject root, Image icon, TMP_Text text)> pool, int index, UnityEngine.Object thing, Sprite picture, int have, int need)
     {
         if (index >= pool.Count)
         {
@@ -466,6 +479,9 @@ public sealed class StationUpgradeTab
         pool[index].icon.enabled = picture != null;
         string colour = UIStyle.Hex(have >= need ? style.Good : style.Danger);
         pool[index].text.text = $"<color={colour}>{Mathf.Min(have, 9999)}</color><color={UIStyle.Hex(style.Muted)}>/</color>{need}";
+        // What the picture is, on hover (the user, 2026-12-02: "what's needed to upgrade a building... icons, but that's not enough").
+        string footer = $"<color={colour}>Needs {need}: you have {have} (carried and in the Haven's stores).</color>";
+        HoverTips.Add(pool[index].root, () => HoverTips.Describe(thing, footer));
     }
 
     // ----- The modules -----
@@ -591,7 +607,7 @@ public sealed class StationUpgradeTab
         {
             foreach (ItemAmount cost in module.Cost.Where(c => c.Item != null))
             {
-                SetChip(row.Chips, chip++, cost.Item.Icon, pool.Have(cost.Item), cost.Amount);
+                SetChip(row.Chips, chip++, cost.Item, cost.Item.Icon, pool.Have(cost.Item), cost.Amount);
             }
         }
 

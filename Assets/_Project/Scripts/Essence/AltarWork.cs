@@ -57,6 +57,8 @@ public sealed class AltarSubject
     public string Title = "";
     public string Detail = "";
     public Sprite Icon;
+    /// <summary>What it is, for the hover (HoverTips): the skill, or the piece of gear's item.</summary>
+    public UnityEngine.Object Thing;
     public readonly List<AltarOffer> Offers = new List<AltarOffer>();
 }
 
@@ -418,28 +420,25 @@ public static class AltarWork
             }
 
             int rank = GameSession.Progress.RankOf(skill);
-            var subject = new AltarSubject { Title = skill.DisplayName, Detail = rank > 0 ? $"Rank {Roman(rank)}" : "Not deepened", Icon = skill.Icon };
+            var subject = new AltarSubject { Title = skill.DisplayName, Detail = rank > 0 ? $"Rank {Roman(rank)}" : "Not deepened", Icon = skill.Icon, Thing = skill };
             for (int i = 1; i <= settings.SkillRanks.Count; i++)
             {
                 int target = i;
                 EssenceSettings.SkillRank step = settings.SkillRanks[i - 1];
                 string gives = $"+{step.power * 100f:0}% power, {step.cooldownCut * 100f:0}% less cooldown";
+                // Its own numbers, from the rank before this one to this one, each with an arrow.
+                string numbers = string.Join("\n", RankNumbers(skill, target - 1, target));
                 var offer = new AltarOffer
                 {
                     Title = $"Rank {Roman(target)}",
                     Detail = gives,
-                    Effect = $"<b>{skill.DisplayName}, rank {Roman(target)}</b>\n<color=#{Hex(UIStyle.Current.Good)}>{gives}</color>\n\n" +
-                             $"Cooldown {skill.Cooldown * (1f - step.cooldownCut):0.#} s. Power counts for its damage, healing and buffs.",
+                    Effect = $"<b>{skill.DisplayName}, rank {Roman(target)}</b>\n<color=#{Hex(UIStyle.Current.Good)}>{gives}</color>\n\n{numbers}",
                     Verb = $"Deepen to rank {Roman(target)}",
                     Done = target <= rank,
                     Picture = skill.Icon,
                     Moment = target >= settings.SkillRanks.Count ? AltarMoment.Milestone : AltarMoment.Large,
                     Name = $"{skill.DisplayName}, rank {Roman(target)}",
-                    Summary = (target > 1
-                        ? $"<color=#{Hex(UIStyle.Current.Muted)}>+{settings.SkillRanks[target - 2].power * 100f:0}% power</color>  →  "
-                        : $"<color=#{Hex(UIStyle.Current.Muted)}>rank 0</color>  →  ") +
-                        $"<color=#{Hex(UIStyle.Current.Good)}>+{step.power * 100f:0}% power</color>\n" +
-                        $"Cooldown {skill.Cooldown * (1f - step.cooldownCut):0.#} s ({step.cooldownCut * 100f:0}% less)",
+                    Summary = numbers,
                     Lore = "<size=85%>Power counts for its damage, healing and buffs.</size>",
                 };
                 // Always essence: the practised discount (free once cast often enough) was removed (the user, 2026-12-02).
@@ -455,6 +454,56 @@ public static class AltarWork
         }
 
         return subjects;
+    }
+
+    /// <summary>
+    /// The skill's own numbers now and at rank <paramref name="to"/>, a line each with an arrow to what it becomes (the user, 2026-12-02:
+    /// "the upgraded rank should display the numbers the skill has, with a arrow pointing towards what exactly that number becomes"):
+    /// damage (with the weapon in hand and the player's spell damage), healing, each buff and the cooldown. <paramref name="from"/> is the
+    /// rank it holds now. Its choices count at both ends.
+    /// </summary>
+    public static List<string> RankNumbers(SkillDefinition skill, int from, int to)
+    {
+        var lines = new List<string>();
+        if (skill == null)
+        {
+            return lines;
+        }
+
+        EssenceSettings settings = EssenceSettings.Current;
+        float powerFrom = 1f + settings.PowerAt(from), powerTo = 1f + settings.PowerAt(to);
+        SkillChoices.Totals choices = SkillChoices.For(skill);
+        string good = UIStyle.Current != null ? UIStyle.Current.GoodHex : "#8c8";
+        string Arrow(string name, string now, string then) => $"{name}  {now}  →  <color={good}>{then}</color>";
+
+        AttackDefinition attack = skill.Attack;
+        if (attack != null && (attack.BaseDamage > 0f || attack.WeaponDamageRatio > 0f))
+        {
+            WeaponDefinition weapon = Player.Current != null && Player.Current.TryGetComponent(out PlayerCombat combat) ? combat.Weapon : null;
+            float spell = skill.IsPhysical || Player.Current == null || !Player.Current.TryGetComponent(out Combatant self) ? 1f
+                : Mathf.Max(0f, 1f + self.Stats.Get(StatType.SpellDamage));
+            float hit = (attack.BaseDamage + attack.WeaponDamageRatio * (weapon != null ? weapon.Damage : 0f)) * choices.Damage * skill.WeaponScale(weapon) * spell;
+            lines.Add(Arrow("Damage", $"{hit * powerFrom:0}", $"{hit * powerTo:0}"));
+        }
+
+        if (skill.Heal > 0f)
+        {
+            lines.Add(Arrow("Healing", $"{skill.Heal * powerFrom:0}", $"{skill.Heal * powerTo:0}"));
+        }
+
+        foreach (SkillStatBuff buff in skill.Buffs)
+        {
+            if (buff.value > 0f)
+            {
+                bool fraction = buff.op == StatModifierOp.Percent || StatNames.IsFraction(buff.stat);
+                string Value(float power) => fraction ? $"+{Mathf.RoundToInt(buff.value * power * choices.Buff * 100f)}%" : $"+{buff.value * power * choices.Buff:0.#}";
+                lines.Add(Arrow(StatNames.Of(buff.stat), Value(powerFrom), Value(powerTo)));
+            }
+        }
+
+        float cooldown = skill.Cooldown * choices.Cooldown;
+        lines.Add(Arrow("Cooldown", $"{cooldown * (1f - settings.CooldownCutAt(from)):0.#} s", $"{cooldown * (1f - settings.CooldownCutAt(to)):0.#} s"));
+        return lines;
     }
 
     // The ability's choices, one per rank (Docs/SkillsImprovementResearch_2026-11-24.md 3): free to take or change once it holds that rank.
@@ -566,7 +615,7 @@ public static class AltarWork
         ItemStack stack = held.Stack;
         // What has been done to it, before where it is (review: every row said "Worn"): "+1 · Ashwarded · Worn".
         string done = (stack.Empower > 0 ? $"+{stack.Empower}" : "") + (stack.Enchantment != null ? (stack.Empower > 0 ? " · " : "") + stack.Enchantment.DisplayName : "");
-        return new AltarSubject { Title = stack.DisplayName, Detail = done.Length > 0 ? $"{done} · {held.Place}" : held.Place, Icon = stack.Item.Icon };
+        return new AltarSubject { Title = stack.DisplayName, Detail = done.Length > 0 ? $"{done} · {held.Place}" : held.Place, Icon = stack.Item.Icon, Thing = stack.Item };
     }
 
     private static string Missing(GameObject user, RepairCost cost)

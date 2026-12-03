@@ -1393,7 +1393,9 @@ public sealed class KeeperHud : MonoBehaviour
                     return $"{damaged}Tier {Tiers.ToRoman(construction.Level)} · {making}" + (priority != WorkPriority.Normal ? $" · {WorkRules.NameOf(priority)} priority" : "");
                 }
 
-                return $"{damaged}Tier {Tiers.ToRoman(construction.Level)}";
+                // A wall or gate: what it can take (the user, 2026-12-02).
+                string toughness = BuildingToughness.IsDefence(building) ? BuildingToughness.Describe(building) : null;
+                return $"{damaged}Tier {Tiers.ToRoman(construction.Level)}" + (toughness != null ? $" · {toughness}" : "");
             }
 
             return "Click to look closer";

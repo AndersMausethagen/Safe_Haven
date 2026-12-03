@@ -103,6 +103,10 @@ public sealed class AltarWindow : MonoBehaviour
         private readonly TMP_Text title;
         private readonly TMP_Text detail;
 
+        /// <summary>What the row's hover says (HoverTips), or null for none: a skill or a piece of gear, as the skill window and the bag say
+        /// them (the user, 2026-12-02: "Hovering over the skills should tell us about the skill").</summary>
+        public Func<HoverTips.Tip> Tip;
+
         public Row(int index, Transform parent, float width, Action<int> clicked)
         {
             UIStyle style = UIStyle.Current;
@@ -114,6 +118,7 @@ public sealed class AltarWindow : MonoBehaviour
             HearthKit.Tint(button);
             button.onClick.AddListener(() => clicked(index));
             UIHighlight.On(Root);
+            HoverTips.Add(Root, () => Tip != null ? Tip() : default);
             rim = HearthKit.Rim(rect, 0.2f, 1.5f);
             icon = At("Icon", rect, 12f, 8f, 42f, 42f).gameObject.AddComponent<Image>();
             icon.raycastTarget = false;
@@ -602,11 +607,23 @@ public sealed class AltarWindow : MonoBehaviour
         emptyLine.gameObject.SetActive(subjects.Count == 0);
         emptyLine.text = page == Page.Skills ? "No skills to deepen yet." : "Nothing to work on. Carry or wear the gear you want changed.";
         subjectIndex = Mathf.Clamp(subjectIndex, 0, Mathf.Max(0, subjects.Count - 1));
-        subjectRows.Show(subjects.Count, (row, i) => row.Bind(subjects[i].Title, subjects[i].Detail, subjects[i].Icon, i == subjectIndex, false));
+        subjectRows.Show(subjects.Count, (row, i) =>
+        {
+            row.Bind(subjects[i].Title, subjects[i].Detail, subjects[i].Icon, i == subjectIndex, false);
+            UnityEngine.Object thing = subjects[i].Thing;
+            row.Tip = thing != null ? () => HoverTips.Describe(thing) : (Func<HoverTips.Tip>)null;
+        });
         List<AltarOffer> offers = subjects.Count > 0 ? subjects[subjectIndex].Offers : new List<AltarOffer>();
         offerIndex = Mathf.Clamp(offerIndex, 0, Mathf.Max(0, offers.Count - 1));
-        offerRows.Show(offers.Count, (row, i) => row.Bind(offers[i].Done ? $"{offers[i].Title}  <size=75%>Done</size>" : offers[i].Title, offers[i].Detail,
-            offers[i].Picture, i == offerIndex, offers[i].Done, KindColour(offers[i].Kind), offers[i].Kind == AltarOfferKind.Unknown));
+        offerRows.Show(offers.Count, (row, i) =>
+        {
+            AltarOffer offer = offers[i];
+            row.Bind(offer.Done ? $"{offer.Title}  <size=75%>Done</size>" : offer.Title, offer.Detail,
+                offer.Picture, i == offerIndex, offer.Done, KindColour(offer.Kind), offer.Kind == AltarOfferKind.Unknown);
+            // What it does, before it is picked: the row says only its name.
+            row.Tip = () => new HoverTips.Tip(string.IsNullOrEmpty(offer.Name) ? offer.Title : offer.Name,
+                !string.IsNullOrEmpty(offer.Summary) ? offer.Summary : offer.Effect, offer.Picture);
+        });
         DrawOffer(offers.Count > 0 ? offers[offerIndex] : null, subjects.Count > 0 ? subjects[subjectIndex].Icon : null);
     }
 
@@ -896,12 +913,12 @@ public sealed class AltarWindow : MonoBehaviour
         offerName.enableAutoSizing = true;
         offerName.fontSizeMin = 15f;
         offerName.fontSizeMax = 22f;
-        offerEffect = Paragraph("Effect", page, OfferX, BodyTop + 210f, OfferWidth, 46f, 17f, style.Text);
+        offerEffect = Paragraph("Effect", page, OfferX, BodyTop + 210f, OfferWidth, 62f, 17f, style.Text);
         offerEffect.alignment = TextAlignmentOptions.Top;
         offerEffect.enableAutoSizing = true;
         offerEffect.fontSizeMin = 12f;
         offerEffect.fontSizeMax = 17f;
-        offerLore = Paragraph("Lore", page, OfferX, BodyTop + 258f, OfferWidth, 48f, 15f, style.Muted);
+        offerLore = Paragraph("Lore", page, OfferX, BodyTop + 274f, OfferWidth, 34f, 15f, style.Muted);
         offerLore.alignment = TextAlignmentOptions.Top;
         offerLore.enableAutoSizing = true;
         offerLore.fontSizeMin = 11f;
