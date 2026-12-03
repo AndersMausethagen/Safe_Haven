@@ -183,15 +183,17 @@ public static class PlantingOrders
         return PlantedTrees.Current.CanPlant(at, sapling.Sapling, out why);
     }
 
-    /// <summary>Takes the waiting spot nearest <paramref name="near"/> for <paramref name="taker"/>, or null when none waits.</summary>
-    public static Order Take(Vector3 near, object taker)
+    /// <summary>Takes the waiting spot nearest <paramref name="near"/> for <paramref name="taker"/>, or null when none waits. Only a spot
+    /// whose sapling is to be had: in the stores, or in <paramref name="bag"/> when given (the player's own).</summary>
+    public static Order Take(Vector3 near, object taker, ItemContainer bag = null)
     {
         Order best = null;
         float bestDistance = float.MaxValue;
         foreach (Order order in orders)
         {
             float distance = (order.Spot - near).sqrMagnitude;
-            if (order.Taker == null && distance < bestDistance)
+            bool toBeHad = order.Sapling != null && (GameSession.Stash.Items.Count(order.Sapling) > 0 || (bag != null && bag.Count(order.Sapling) > 0));
+            if (order.Taker == null && toBeHad && distance < bestDistance)
             {
                 best = order;
                 bestDistance = distance;
@@ -219,6 +221,22 @@ public static class PlantingOrders
     /// <summary>The spot is planted, or can't be any more: it goes.</summary>
     public static void Done(Order order) => orders.Remove(order);
 
+    /// <summary>Takes away the spots whose places fall inside <paramref name="box"/> on the screen of <paramref name="camera"/> (Clear Area's
+    /// drag). Returns how many.</summary>
+    public static int RemoveInScreenBox(Rect box, Camera camera)
+    {
+        if (camera == null)
+        {
+            return 0;
+        }
+
+        return orders.RemoveAll(order =>
+        {
+            Vector3 screen = camera.WorldToScreenPoint(order.Spot);
+            return screen.z > 0f && box.Contains(new Vector2(screen.x, screen.y));
+        });
+    }
+
     /// <summary>Takes away the spots within <paramref name="radius"/> of <paramref name="at"/>. Returns how many.</summary>
     public static int RemoveNear(Vector3 at, float radius)
     {
@@ -242,6 +260,7 @@ public static class PlantingOrders
         }
 
         nextTick = Time.time + TickSeconds;
+        DropWhatTheStoresCantFill();
         int sent = 0;
         for (int i = orders.Count - 1; i >= 0; i--)
         {
@@ -261,6 +280,38 @@ public static class PlantingOrders
             {
                 sent++;
             }
+        }
+    }
+
+    // Saplings sold or taken out since the spots were laid: the waiting spots past what the stores hold go (newest first), so the count is
+    // true and new ones can be laid when saplings come in again. One being planted keeps its sapling.
+    private static void DropWhatTheStoresCantFill()
+    {
+        int dropped = 0;
+        for (int i = orders.Count - 1; i >= 0; i--)
+        {
+            Order order = orders[i];
+            if (order.Taker != null || order.Sapling == null)
+            {
+                continue;
+            }
+
+            int waiting = 0;
+            foreach (Order other in orders)
+            {
+                waiting += other.Sapling == order.Sapling ? 1 : 0;
+            }
+
+            if (waiting > GameSession.Stash.Items.Count(order.Sapling))
+            {
+                orders.RemoveAt(i);
+                dropped++;
+            }
+        }
+
+        if (dropped > 0)
+        {
+            GameMessages.Post($"Not enough saplings in the stores: {dropped} {(dropped == 1 ? "spot" : "spots")} left unplanted.", MessageKind.Warning);
         }
     }
 

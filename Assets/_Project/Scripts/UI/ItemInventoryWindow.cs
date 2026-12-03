@@ -337,21 +337,24 @@ public sealed partial class ItemInventoryWindow : MonoBehaviour, IItemSlotHandle
         UIStyle style = UIStyle.Current;
         GameObject user = inventory.gameObject;
         string lost = Salvage.LostWith(stack);
+        // The menu acts on a slot: what it was opened on must still be there when a choice is made (a drink taken, a stack moved).
+        ItemDefinition item = stack.Item;
+        bool Still() => owner.GetSlot(index).Item == item;
         bool gear = stack.Item.HasDurability || stack.Item.ArmorSlot != ArmorSlot.None || stack.Item.Weapon != null;
         var choices = new List<MenuAction>
         {
-            new MenuAction(gear ? "Equip" : "Use", gear ? "Put it on, or take it in hand" : "Use it", true, () => inventory.Use(owner, index)) { Icon = gear ? "Sword" : "Spark" },
+            new MenuAction(gear ? "Equip" : "Use", gear ? "Put it on, or take it in hand" : "Use it", true, () => { if (Still()) inventory.Use(owner, index); }) { Icon = gear ? "Sword" : "Spark" },
             new MenuAction("Break down", "→  " + AmountText.Describe(yield) + (lost != null ? $"   <color={style.DangerHex}>loses {lost}</color>" : ""), true,
-                () => Salvage.TryBreakDown(user, owner, index, 1, crafting.Recipes)) { Icon = "Hammer" },
+                () => { if (Still()) Salvage.TryBreakDown(user, owner, index, 1, crafting.Recipes); }) { Icon = "Hammer" },
         };
         if (stack.Count > 1)
         {
             List<ItemAmount> all = Salvage.YieldOf(stack, stack.Count, crafting.Recipes, DurabilitySettings.Current);
             choices.Add(new MenuAction($"Break down all {stack.Count}", "→  " + AmountText.Describe(all), true,
-                () => Salvage.TryBreakDown(user, owner, index, stack.Count, crafting.Recipes)) { Icon = "Hammer" });
+                () => { if (Still()) Salvage.TryBreakDown(user, owner, index, owner.GetSlot(index).Count, crafting.Recipes); }) { Icon = "Hammer" });
         }
 
-        choices.Add(new MenuAction("Drop", "On the ground, gone in an hour", true, () => inventory.Drop(owner, index)) { Icon = "Drop" });
+        choices.Add(new MenuAction("Drop", "On the ground, gone in an hour", true, () => { if (Still()) inventory.Drop(owner, index); }) { Icon = "Drop" });
         tooltip.Hide();
         ChoiceMenu.Show(stack.DisplayName, choices, from);
         return true;

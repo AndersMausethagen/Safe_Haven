@@ -2217,7 +2217,15 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
             return;
         }
 
-        // At the spot: it leaves the stores as it goes into the ground; where the ground won't take it now, the spot is given up.
+        // At the spot: it leaves the stores as it goes into the ground; where the ground won't take it now, the spot is given up. The
+        // stores emptied on the way (another planter took the last): the spot waits for more (EndTrip lets it go).
+        if (GameSession.Stash.Items.Count(order.Sapling) <= 0)
+        {
+            EndTrip();
+            Rethink();
+            return;
+        }
+
         bool planted = false;
         if (PlantedTrees.Current.CanPlant(order.Spot, order.Sapling.Sapling, out _) && GameSession.Stash.Items.Remove(order.Sapling, 1) >= 1)
         {

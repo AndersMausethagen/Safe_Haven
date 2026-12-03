@@ -37,6 +37,13 @@ public sealed class PlayerKeeperWork : MonoBehaviour
 
     private PlayerMovement movement;
     private PlayerInteractor interactor;
+    private Damageable health;
+    private PlayerRiding riding;
+    private ItemInventory bag;
+    // The path's corners, kept when it is worked out (NavMeshPath.corners makes a new array each time it is read).
+    private Vector3[] corners = System.Array.Empty<Vector3>();
+    // What the card's words were last written for, so they are built only when that changes.
+    private object wordsFor;
     private NavMeshPath path;
     private int corner;
     private float repathAt;
@@ -66,6 +73,9 @@ public sealed class PlayerKeeperWork : MonoBehaviour
     {
         movement = GetComponent<PlayerMovement>();
         interactor = GetComponent<PlayerInteractor>();
+        health = GetComponent<Damageable>();
+        riding = GetComponent<PlayerRiding>();
+        bag = GetComponent<ItemInventory>();
         path = new NavMeshPath();
         enabled = false;
     }
@@ -93,7 +103,7 @@ public sealed class PlayerKeeperWork : MonoBehaviour
     {
         Doing = Mode.Help;
         ordered = null;
-        Words = "Helping about the Haven";
+        Say(null, "Helping about the Haven");
     }
 
     /// <summary>Stands where it is (what it is at is finished).</summary>
@@ -104,7 +114,7 @@ public sealed class PlayerKeeperWork : MonoBehaviour
         site = null;
         LetGoOfPlanting();
         Stop();
-        Words = "Waiting here";
+        Say(null, "Waiting here");
     }
 
     /// <summary>Walks to <paramref name="at"/> and waits there.</summary>
@@ -116,7 +126,7 @@ public sealed class PlayerKeeperWork : MonoBehaviour
         goTo = at;
         Doing = Mode.Go;
         CancelWork();
-        Words = "Walking there";
+        Say(null, "Walking there");
     }
 
     /// <summary>Raises or mends <paramref name="construction"/> now, then goes back to helping out.</summary>
@@ -137,14 +147,25 @@ public sealed class PlayerKeeperWork : MonoBehaviour
             return;
         }
 
+        // Fallen, downed (co-op) or in the saddle: its legs aren't its own to steer; nothing is asked of them.
+        if ((health != null && !health.IsAlive) || CoopDowned.IsDown || (riding != null && riding.IsRiding))
+        {
+            Say(this, "Not able to help now");
+            return;
+        }
+
         // At work (what it was at when the view opened, or a scaffold): the work runs by itself.
         if (interactor.Current != null)
         {
             Stop();
             Interactable at = interactor.Current;
-            Construction working = at != null ? at.GetComponentInParent<Construction>() : null;
-            Words = working != null ? (working.IsRepairing ? $"Mending the {working.Definition.DisplayName}" : $"Raising the {working.Definition.DisplayName}")
-                : $"At the {(at != null && at.TryGetComponent(out IInteractionName named) ? named.InteractionName : "work")}";
+            if (!ReferenceEquals(wordsFor, at))
+            {
+                Construction working = at != null ? at.GetComponentInParent<Construction>() : null;
+                Say(at, working != null ? (working.IsRepairing ? $"Mending the {working.Definition.DisplayName}" : $"Raising the {working.Definition.DisplayName}")
+                    : $"At the {(at != null && at.TryGetComponent(out IInteractionName named) ? named.InteractionName : "work")}");
+            }
+
             return;
         }
 
@@ -170,7 +191,7 @@ public sealed class PlayerKeeperWork : MonoBehaviour
                 {
                     Stop();
                     Doing = Mode.Stay;
-                    Words = "Waiting here";
+                    Say(null, "Waiting here");
                 }
 
                 return;
@@ -196,7 +217,7 @@ public sealed class PlayerKeeperWork : MonoBehaviour
                 site = NextSite();
                 if (site == null)
                 {
-                    planting = PlantingOrders.Take(transform.position, this);
+                    planting = PlantingOrders.Take(transform.position, this, bag != null ? bag.Container : null);
                     if (planting != null)
                     {
                         return;
@@ -208,22 +229,29 @@ public sealed class PlayerKeeperWork : MonoBehaviour
         if (site == null)
         {
             Stop();
-            Words = "Nothing to lend a hand with";
+            Say(null, "Nothing to lend a hand with");
             return;
         }
 
         Interactable hammer = site.Site;
-        Words = site.IsRepairing ? $"Off to mend the {site.Definition.DisplayName}" : $"Off to raise the {site.Definition.DisplayName}";
+        if (!ReferenceEquals(wordsFor, site))
+        {
+            Say(site, site.IsRepairing ? $"Off to mend the {site.Definition.DisplayName}" : $"Off to raise the {site.Definition.DisplayName}");
+        }
+
         if (hammer.DistanceFrom(transform.position) <= hammer.Range * 0.85f)
         {
             Stop();
-            if (!interactor.BeginWith(hammer, out string why))
+            // A window open (the Keeper's own, a station's from afar): it waits by the work until it is closed.
+            if (UIStateManager.Current != null && UIStateManager.Current.IsAnyWindowOpen)
             {
-                // Can't be worked now (a window open, its materials short): left for a while.
-                if (why != PlayerInteractor.TooFar)
-                {
-                    Skip(site);
-                }
+                return;
+            }
+
+            if (!interactor.BeginWith(hammer, out string why) && why != PlayerInteractor.TooFar && why != "Busy.")
+            {
+                // Refused for itself (its materials short, someone else's): left for a while.
+                Skip(site);
             }
 
             return;
@@ -281,7 +309,11 @@ public sealed class PlayerKeeperWork : MonoBehaviour
     // To the spot, then kneel and plant it.
     private void WorkPlanting()
     {
-        Words = $"Off to plant a {planting.Sapling.DisplayName.ToLowerInvariant()}";
+        if (!ReferenceEquals(wordsFor, planting))
+        {
+            Say(planting, $"Off to plant a {planting.Sapling.DisplayName.ToLowerInvariant()}");
+        }
+
         Vector3 apart = planting.Spot - transform.position;
         apart.y = 0f;
         if (apart.magnitude <= PlantReach)
@@ -289,7 +321,7 @@ public sealed class PlayerKeeperWork : MonoBehaviour
             Stop();
             movement.TurnToward(apart);
             kneelUntil = Time.time + KneelSeconds;
-            Words = $"Planting a {planting.Sapling.DisplayName.ToLowerInvariant()}";
+            Say(this, $"Planting a {planting.Sapling.DisplayName.ToLowerInvariant()}");
             return;
         }
 
@@ -311,7 +343,6 @@ public sealed class PlayerKeeperWork : MonoBehaviour
             return;
         }
 
-        ItemInventory bag = GetComponent<ItemInventory>();
         bool fromBag = bag != null && bag.Container.Remove(order.Sapling, 1) >= 1;
         if (!fromBag && (!Place.AtHome || GameSession.Stash.Items.Remove(order.Sapling, 1) < 1))
         {
@@ -329,6 +360,9 @@ public sealed class PlayerKeeperWork : MonoBehaviour
             {
                 GameSession.Stash.Items.Add(order.Sapling, 1);
             }
+
+            PlantingOrders.Done(order);
+            return;
         }
 
         PlantingOrders.Done(order);
@@ -379,16 +413,12 @@ public sealed class PlayerKeeperWork : MonoBehaviour
             bool found = NavMesh.SamplePosition(here, out NavMeshHit from, 2f, NavMesh.AllAreas)
                          && NavMesh.SamplePosition(point, out NavMeshHit to, 3f, NavMesh.AllAreas)
                          && NavMesh.CalculatePath(from.position, to.position, NavMesh.AllAreas, path)
-                         && path.status != NavMeshPathStatus.PathInvalid && path.corners.Length > 1;
-            if (!found)
-            {
-                path.ClearCorners();
-            }
+                         && path.status != NavMeshPathStatus.PathInvalid;
+            corners = found ? path.corners : System.Array.Empty<Vector3>();
         }
 
         // Toward the next corner; straight at the point when there is no path (close by, or off the navmesh).
         Vector3 next = point;
-        Vector3[] corners = path.corners;
         while (corners.Length > 1 && corner < corners.Length)
         {
             Vector3 toCorner = corners[corner] - here;
@@ -414,6 +444,13 @@ public sealed class PlayerKeeperWork : MonoBehaviour
         }
 
         return false;
+    }
+
+    // The card's words, written when what they are about changes.
+    private void Say(object about, string words)
+    {
+        wordsFor = about;
+        Words = words;
     }
 
     // No nearer for a while.

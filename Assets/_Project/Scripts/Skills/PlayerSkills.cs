@@ -1286,6 +1286,17 @@ public sealed class PlayerSkills : MonoBehaviour, IPlayerActivity
         TryCast(slot);
     }
 
+    /// <summary>Stops aiming the skill being aimed, without casting it (a click-aimed skill from the bar let go with a right-click).</summary>
+    public void CancelAim()
+    {
+        if (aimingSlot >= 0)
+        {
+            SetHeld(aimingSlot, false);
+            aimingSlot = -1;
+            SkillAreaMark.Hide();
+        }
+    }
+
     // Every skill key counts as up: nothing is being aimed (its mark goes), and a channel held by its key ends on the next frame.
     private void LetGoOfKeys()
     {

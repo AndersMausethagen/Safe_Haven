@@ -43,6 +43,15 @@ public sealed class SkillBarView : MonoBehaviour, IItemSlotHandler
 
     private static readonly Color HoverRimColour = new Color(1f, 0.86f, 0.42f, 0.55f);
 
+    // A skill that is aimed, clicked on the bar: its area follows the pointer until a click in the world casts it (-1: none), and the
+    // frame that click was used on (it is no swing as well: PlayerInputHandler).
+    private int aimingFrom = -1;
+    private int aimingSince;
+    private static int clickClaimedFrame = -1;
+
+    /// <summary>True on the frame (and the next) a click in the world cast a skill aimed from the bar: that click swings nothing.</summary>
+    public static bool ClaimsClick => clickClaimedFrame >= 0 && Time.frameCount - clickClaimedFrame <= 1;
+
     [SerializeField] private Slot[] slots = new Slot[SkillLoadout.SlotCount];
     [SerializeField] private Color castColor = new Color(0.98f, 0.90f, 0.70f, 0.55f);
     [SerializeField] private Color refusedColor = new Color(0.85f, 0.18f, 0.12f, 0.6f);
@@ -70,6 +79,13 @@ public sealed class SkillBarView : MonoBehaviour, IItemSlotHandler
         GameOption.AnyChanged += OnOptionChanged;
         SetVisible(false);
         ApplySize();
+        // Only the slots take the pointer: the bar's own back and the slots' pictures let it through to the world (a click beside a
+        // slot still swings, a building is still placed there).
+        foreach (Graphic graphic in GetComponentsInChildren<Graphic>(true))
+        {
+            graphic.raycastTarget = false;
+        }
+
         for (int i = 0; i < slots.Length; i++)
         {
             // The skill window is where skills are arranged; here a consumable can only be dropped on from the bag. The
@@ -120,7 +136,9 @@ public sealed class SkillBarView : MonoBehaviour, IItemSlotHandler
         return skill != null ? HoverTips.Describe(skill, null, index) : default;
     }
 
-    // In play only: with the bag or the skill book open the bar is being arranged, and a press there starts a drag.
+    // In play only: with the bag or the skill book open the bar is being arranged, and a press there starts a drag. The key's own checks
+    // hold for a click too (a conversation asking, the bag claiming the number keys, anything else holding the controls). An aimed skill
+    // is aimed (its area follows the pointer) and cast by the next click in the world: cast at once it went toward the bar.
     private void Press(int index, bool down)
     {
         PlayerStateMachine machine = bound != null ? bound.GetComponent<PlayerStateMachine>() : null;
@@ -129,13 +147,66 @@ public sealed class SkillBarView : MonoBehaviour, IItemSlotHandler
             return;
         }
 
-        if (down)
+        if (!down)
         {
-            machine.RequestSkill(index);
+            if (aimingFrom != index)
+            {
+                machine.ReleaseSkill(index);
+            }
+
+            return;
         }
-        else
+
+        if (DialogueBox.IsAsking || ItemInventoryWindow.ClaimsKeys || PlayerControl.HeldOn(bound.gameObject) || !bound.Health.IsAlive)
         {
-            machine.ReleaseSkill(index);
+            return;
+        }
+
+        SkillDefinition skill = skills.Loadout.Get(index);
+        if (skill != null && skill.IsAimed)
+        {
+            if (aimingFrom >= 0)
+            {
+                skills.CancelAim();
+            }
+
+            machine.AimSkill(index);
+            aimingFrom = index;
+            aimingSince = Time.frameCount;
+            return;
+        }
+
+        machine.RequestSkill(index);
+    }
+
+    // A skill aimed from the bar: a left click in the world casts it there; a right click or Escape lets it go.
+    private void UpdateClickAim()
+    {
+        if (aimingFrom < 0 || Time.frameCount == aimingSince)
+        {
+            return;
+        }
+
+        PlayerStateMachine machine = bound != null ? bound.GetComponent<PlayerStateMachine>() : null;
+        UnityEngine.InputSystem.Mouse mouse = UnityEngine.InputSystem.Mouse.current;
+        UnityEngine.InputSystem.Keyboard keys = UnityEngine.InputSystem.Keyboard.current;
+        if (machine == null || skills == null || mouse == null)
+        {
+            aimingFrom = -1;
+            return;
+        }
+
+        bool overUI = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
+        if (mouse.leftButton.wasPressedThisFrame && !overUI)
+        {
+            clickClaimedFrame = Time.frameCount;
+            machine.ReleaseSkill(aimingFrom);
+            aimingFrom = -1;
+        }
+        else if (mouse.rightButton.wasPressedThisFrame || (keys != null && keys.escapeKey.wasPressedThisFrame))
+        {
+            skills.CancelAim();
+            aimingFrom = -1;
         }
     }
 
@@ -229,7 +300,8 @@ public sealed class SkillBarView : MonoBehaviour, IItemSlotHandler
 
     public void OnSlotDragStarted(ItemSlotView slot, PointerEventData eventData)
     {
-        if (skills == null || slot == null || skills.Loadout.IsEmpty(slot.Index))
+        // Arranged only while the bag or the skill book is open: in play a press is a cast (SkillBarPress), never a drag.
+        if (skills == null || slot == null || skills.Loadout.IsEmpty(slot.Index) || !Arranging)
         {
             return;
         }
@@ -438,6 +510,8 @@ public sealed class SkillBarView : MonoBehaviour, IItemSlotHandler
         {
             return;
         }
+
+        UpdateClickAim();
 
         // Empty slots, in a Contextual HUD, only while something could go into them (dragged, or the skills window open): four empty
         // frames sat beside five filled ones all game (the HUD review of 2026-11-18). Faded, not removed, so every key keeps its place.

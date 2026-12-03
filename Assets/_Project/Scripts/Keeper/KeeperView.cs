@@ -1696,7 +1696,7 @@ public sealed partial class KeeperView : MonoBehaviour, PlayerCameraController.I
     /// <summary>Why nothing can be cleared now, or null.</summary>
     public static string WhyNoClear() =>
         HavenVisit.IsVisiting ? "Rings, marks and posts are cleared in your own Haven."
-        : GameSession.Here.Rings.Count == 0 && GameSession.Here.Posts.Count == 0 ? "No rings, marks or posts to clear." : null;
+        : GameSession.Here.Rings.Count == 0 && GameSession.Here.Posts.Count == 0 && PlantingOrders.All.Count == 0 ? "No rings, marks, posts or saplings to clear." : null;
 
     /// <summary>Starts clearing an area (a drag takes away the rings, marks and posts in the box, a click the one under it), or stops.</summary>
     public void ToggleClearArea()
@@ -1736,7 +1736,11 @@ public sealed partial class KeeperView : MonoBehaviour, PlayerCameraController.I
         }
 
         KeeperTarget target = TargetAt(at);
-        if (target.IsPost)
+        if (PlantingOrders.RemoveNear(at, 1.6f) > 0)
+        {
+            GameMessages.Post("That sapling won't be planted.", MessageKind.Info);
+        }
+        else if (target.IsPost)
         {
             RemovePost(target.PostIndex);
         }
@@ -1809,6 +1813,13 @@ public sealed partial class KeeperView : MonoBehaviour, PlayerCameraController.I
         if (posts > 0)
         {
             said.Add($"{posts} {(posts == 1 ? "post" : "posts")}");
+        }
+
+        // Saplings asked for in the box go too (PlantingOrders).
+        int spots = PlantingOrders.RemoveInScreenBox(box, camera);
+        if (spots > 0)
+        {
+            said.Add($"{spots} sapling {(spots == 1 ? "spot" : "spots")}");
         }
 
         GameMessages.Post(said.Count > 0 ? $"Cleared {string.Join(", ", said)}." : "Nothing to clear in the box.",
