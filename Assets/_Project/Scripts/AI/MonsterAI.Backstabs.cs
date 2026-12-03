@@ -122,7 +122,7 @@ public sealed partial class MonsterAI
         hopDirection = direction;
         hopEndsAt = Time.time + rules.HopSeconds;
         damageable.AddInvulnerability(this);
-        pose?.Hit(direction, 0.6f, Time.time);
+        RockBody(direction, 0.6f);
         SetState(State.Hopping);
     }
 

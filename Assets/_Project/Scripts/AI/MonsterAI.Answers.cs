@@ -94,6 +94,19 @@ public sealed partial class MonsterAI
         }
     }
 
+    /// <summary>
+    /// Raised as a blow (or a parry, a backstab, a shove) rocks the body: the way it travelled and how hard, as MonsterPose takes it
+    /// (1 is a strong blow). The animation driver bends a humanoid's upper body with it (HitJolt).
+    /// </summary>
+    public event System.Action<Vector3, float> BodyRocked;
+
+    // The whole body tips away (MonsterPose) and the driver bends the spine with it.
+    private void RockBody(Vector3 worldDirection, float strength)
+    {
+        pose?.Hit(worldDirection, strength, Time.time);
+        BodyRocked?.Invoke(worldDirection, strength);
+    }
+
     /// <summary>Raised when its raised shield takes a blow: the shield arm jolts.</summary>
     public event System.Action ShieldBlocked;
 
@@ -202,7 +215,7 @@ public sealed partial class MonsterAI
         felling = true;
         Stagger(CombatTechniqueSettings.Current.FelledSeconds);
         felling = false;
-        pose?.Hit(blowDirection, 1.2f, Time.time);
+        RockBody(blowDirection, 1.2f);
     }
 
     // ----- Topples (Docs/HeartrootBossReview_2026-11-17.md C2) -----
@@ -296,7 +309,7 @@ public sealed partial class MonsterAI
             poise?.Grow(definition.PoiseGrowth);
         }
 
-        pose?.Hit(blowDirection, 1.2f, Time.time);
+        RockBody(blowDirection, 1.2f);
         LastToppleCause = forStrike ? ToppleCause.Strike : cause;
         BeganTopple(seconds);
     }
@@ -675,7 +688,7 @@ public sealed partial class MonsterAI
     private void CryOut()
     {
         AudioManager.Play(definition.HurtSound != null ? definition.HurtSound : definition.AttackSound, transform.position);
-        pose?.Hit(-transform.forward, 0.5f, Time.time);
+        RockBody(-transform.forward, 0.5f);
     }
 
     // A cowardly creature turning to run cries out as it goes, once.

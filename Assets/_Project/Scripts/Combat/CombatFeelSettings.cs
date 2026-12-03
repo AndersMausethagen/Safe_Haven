@@ -77,6 +77,15 @@ public sealed class CombatFeelSettings : ScriptableObject
     [SerializeField, Range(0f, 0.5f)] private float hitRecoilShove = 0.14f;
     [SerializeField, Min(0.05f)] private float hitRecoilSeconds = 0.28f;
 
+    [Header("Hit jolt (people and humanoid monsters: the upper body bends away from each blow, over whatever plays)")]
+    [Tooltip("Degrees the chest bends away from a flinching or strong blow, the way the blow travelled (HitJolt). Lighter blows " +
+             "bend it less; a blow from behind pitches it forward, from a side bends it over.")]
+    [SerializeField, Range(0f, 40f)] private float hitJoltDegrees = 16f;
+    [Tooltip("A player's hit that plays no flinch (mid-swing, dodging, pushing through), as a share of Hit Jolt Degrees: it shows " +
+             "without cutting the swing.")]
+    [SerializeField, Range(0f, 1f)] private float hitJoltUnflinchedShare = 0.6f;
+    [SerializeField, Min(0.05f)] private float hitJoltSeconds = 0.32f;
+
     [Header("Knockback (monsters on the NavMesh)")]
     [Tooltip("Meters a monster is pushed by a blow of Impact 1 with no technique (a sword's slash). Every blow is pushed by its weight: " +
              "this × Impact^1.5 × its technique (HitReaction.KnockbackFor; Docs/CombatFeelReview_2026-11-19.md §4).")]
@@ -400,6 +409,9 @@ public sealed class CombatFeelSettings : ScriptableObject
     public float HitRecoilDegrees => hitRecoilDegrees;
     public float HitRecoilShove => hitRecoilShove;
     public float HitRecoilSeconds => hitRecoilSeconds;
+    public float HitJoltDegrees => hitJoltDegrees;
+    public float HitJoltUnflinchedShare => hitJoltUnflinchedShare;
+    public float HitJoltSeconds => hitJoltSeconds;
     public float KnockbackDistance => knockbackDistance;
     public float KnockbackCritShare => knockbackCritShare;
     public float KnockbackHeavy => knockbackHeavy;

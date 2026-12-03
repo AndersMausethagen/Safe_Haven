@@ -218,6 +218,8 @@ public sealed partial class PlayerAnimationController : MonoBehaviour
         }
 
         inertia = animator.GetComponent<PoseInertializer>();
+        var body = new HitJolt(animator);
+        jolt = body.Works ? body : null;
 
         CacheParameters();
         upperBodyLayer = animator.GetLayerIndex("Upper Body");
@@ -305,6 +307,7 @@ public sealed partial class PlayerAnimationController : MonoBehaviour
 
     private void OnDisable()
     {
+        jolt?.Clear();
         if (combat != null)
         {
             combat.SwingStarted -= OnSwingStarted;
@@ -384,6 +387,7 @@ public sealed partial class PlayerAnimationController : MonoBehaviour
         UpdateGuardStun();
         UpdateSwingSpeed();
         WalkOutOfSwing();
+        ApplyHitJolt();
     }
 
     private void OnValidate()

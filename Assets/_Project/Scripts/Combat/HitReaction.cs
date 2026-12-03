@@ -38,7 +38,8 @@ public sealed class HitReaction : MonoBehaviour
     private bool initialised;
     private float flashUntil = -1f;
     private float punchStart = -1f;
-    private Vector3 knockbackVelocity;
+    private Vector3 knockbackDirection;
+    private float knockbackDistance, knockbackSeconds, knockbackStart;
     private float knockbackUntil = -1f;
 
     /// <summary>Squash on hits. Monsters turn it off: their MonsterPose owns the model's pose and recoils instead.</summary>
@@ -83,9 +84,11 @@ public sealed class HitReaction : MonoBehaviour
             direction.y = 0f;
             if (direction.sqrMagnitude > 0.0001f)
             {
-                float seconds = KnockbackSecondsFor(distance);
-                knockbackVelocity = direction.normalized * (distance / seconds);
-                knockbackUntil = Time.time + seconds;
+                knockbackSeconds = KnockbackSecondsFor(distance);
+                knockbackDirection = direction.normalized;
+                knockbackDistance = distance;
+                knockbackStart = Time.time;
+                knockbackUntil = Time.time + knockbackSeconds;
             }
         }
 
@@ -137,7 +140,18 @@ public sealed class HitReaction : MonoBehaviour
     }
 
     /// <summary>How long a shove of <paramref name="metres"/> takes: a short shove snaps, a long one carries.</summary>
-    public static float KnockbackSecondsFor(float metres) => 0.10f + 0.05f * metres;
+    public static float KnockbackSecondsFor(float metres) => 0.15f + 0.075f * metres;
+
+    /// <summary>
+    /// Metres of a shove covered <paramref name="elapsed"/> seconds into it: fast at the blow, slowing to a stop, a skid. It moved the
+    /// body at one speed and stopped dead, its feet towed along with it (combat animation analysis 2026-12-03: every shove a humanoid
+    /// took glided at 2.4-4.6 m/s); its time is half as long again, so it starts a third faster and ends at rest.
+    /// </summary>
+    public static float KnockbackTravelled(float elapsed, float seconds, float metres)
+    {
+        float t = Mathf.Clamp01(elapsed / Mathf.Max(0.01f, seconds));
+        return metres * (1f - (1f - t) * (1f - t));
+    }
 
     private void Initialise()
     {
@@ -235,14 +249,18 @@ public sealed class HitReaction : MonoBehaviour
 
         if (knockbackUntil >= 0f)
         {
-            if (Time.time >= knockbackUntil || agent == null || !agent.isActiveAndEnabled || !agent.isOnNavMesh)
+            if (agent == null || !agent.isActiveAndEnabled || !agent.isOnNavMesh)
             {
                 knockbackUntil = -1f;
             }
             else
             {
-                agent.Move(knockbackVelocity * Time.deltaTime);
+                float elapsed = Time.time - knockbackStart;
+                float step = KnockbackTravelled(elapsed, knockbackSeconds, knockbackDistance)
+                             - KnockbackTravelled(elapsed - Time.deltaTime, knockbackSeconds, knockbackDistance);
+                agent.Move(knockbackDirection * step);
                 busy = true;
+                knockbackUntil = Time.time >= knockbackUntil ? -1f : knockbackUntil;
             }
         }
 

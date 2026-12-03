@@ -453,6 +453,8 @@ public sealed partial class PlayerAnimationController
         // Only a planted heavy's: a light swing's or a rush's guard point keeps its arm reaction (review 2026-12-03).
         if (plantedSwing != 0 && combat != null && combat.IsAttacking && (guard == null || !guard.IsGuarding))
         {
+            // Shown as a hit that doesn't flinch: the body takes it and the heavy goes on.
+            jolt?.Hit(damage.Direction, CombatFeelSettings.Current.HitJoltUnflinchedShare, Time.time);
             return;
         }
 
@@ -577,7 +579,10 @@ public sealed partial class PlayerAnimationController
 
     // What a hit asks of the animation, gathered from Damageable.Damaged and PlayerCombat.Flinched (which come in either order
     // from the same blow) and played in LateUpdate (ResolveHitReaction).
+    // The upper body bent away from each blow (null on a rig without a spine).
+    private HitJolt jolt;
     private float pendingHitShare = -1f;
+    private Vector3 pendingHitDirection;
     private bool pendingFlinch;
     private bool pendingFlinchLostSwing;
     private bool pendingKnockdown;
@@ -597,6 +602,7 @@ public sealed partial class PlayerAnimationController
         // The flinch for this blow already played (Flinched came first): a blow heavy enough for the knockback upgrades it.
         if (flinchPlayedFrame == Time.frameCount)
         {
+            jolt?.Hit(damage.Direction, JoltStrength(true, share), Time.time);
             if (share >= KnockbackShare && flinchPlayedShare < KnockbackShare)
             {
                 flinchPlayedShare = share;
@@ -607,6 +613,7 @@ public sealed partial class PlayerAnimationController
         }
 
         pendingHitShare = Mathf.Max(pendingHitShare, share);
+        pendingHitDirection = damage.Direction;
     }
 
     // The gameplay flinch plays at once, in the frame the blow lands: in LateUpdate it came a frame late, into the hit-stop, and
@@ -639,6 +646,11 @@ public sealed partial class PlayerAnimationController
             return;
         }
 
+        // Every blow bends the upper body away from it, the way it came (F1), whether or not a flinch plays: a hit taken mid-swing,
+        // in a dodge or pushing through shows without cutting what plays (F2). A flinch with no blow (a monster's parry throwing the
+        // swing back) came from in front.
+        jolt?.Hit(hit ? pendingHitDirection : -transform.forward, JoltStrength(flinched, share), Time.time);
+
         bool attacking = combat != null && combat.IsAttacking;
         if (combat != null && !flinched)
         {
@@ -651,6 +663,27 @@ public sealed partial class PlayerAnimationController
         // Thrown back by a monster's parry (Rebuff: flinched, unhurt, the swing spent) shows too: the stance's flinch over the
         // swing's tail, so being parried reads.
         PlayHitReaction(share);
+    }
+
+    // How hard a blow bends the body (HitJolt): a flinch fully, one heavy enough for the knockback more, any other a share.
+    private float JoltStrength(bool flinched, float share) =>
+        share >= KnockbackShare ? 1.25f : flinched ? 1f : CombatFeelSettings.Current.HitJoltUnflinchedShare;
+
+    // Last in LateUpdate, over the pose the Animator, PoseInertializer and SwingTorsoAim left, before PlayerFootLock (90).
+    private void ApplyHitJolt()
+    {
+        if (jolt == null)
+        {
+            return;
+        }
+
+        if (!animator.isActiveAndEnabled || (health != null && !health.IsAlive))
+        {
+            jolt.Clear();
+            return;
+        }
+
+        jolt.Apply(Time.time);
     }
 
     private void PlayHitReaction(float share)

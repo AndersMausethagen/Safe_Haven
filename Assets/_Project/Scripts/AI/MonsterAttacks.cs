@@ -119,6 +119,31 @@ public sealed class MonsterAttacks
         ? chargeMeets / action.chargeSpeed : 0f;
     private float chargeMeets;
 
+    /// <summary>A charge that ran out (or into a wall, or off the ground) without its blow landing: it overbalances while exposed.</summary>
+    public bool ChargeMissed => exposedAt >= 0f && action != null && action.kind == MonsterAttackKind.Charge && !chargeHit;
+
+    // The slowest a charge runs at the end of its overrun, as a share of its Charge Speed.
+    private const float OverrunSlowest = 0.3f;
+    // Slower than this its blow is spent: it stops testing for hits. From full pace down to here takes as long as the whole overrun
+    // did at full pace, so the time a dodge has to beat is what it was (review 2026-12-03).
+    public const float SpentPace = 0.5f;
+
+    /// <summary>
+    /// A charge's pace <paramref name="travelled"/> metres in, as a share of its Charge Speed: full until it meets where a standing
+    /// target would be, then slowing over the overrun past it (Range + 0.7 m). A dodged charge ran that at full speed, its body towed
+    /// through the strike's follow-through with its feet still (combat animation analysis 2026-12-03).
+    /// </summary>
+    public static float ChargePace(float travelled, float meets, float length)
+    {
+        if (travelled <= meets || length <= meets)
+        {
+            return 1f;
+        }
+
+        float through = Mathf.Clamp01((travelled - meets) / (length - meets));
+        return Mathf.Lerp(1f, OverrunSlowest, through);
+    }
+
     /// <summary>When its last shot or throw started (Time.time), for the ranged turns at the player.</summary>
     public float RangedStartedAt { get; private set; } = float.NegativeInfinity;
 
@@ -716,7 +741,9 @@ public sealed class MonsterAttacks
             return true;
         }
 
-        float step = Mathf.Min(action.chargeSpeed * Time.deltaTime, chargeLength - chargeTravelled);
+        // A leap keeps its pace: its arc is laid over the whole run (LeapHeight), and slowed it would hang in the air.
+        float pace = action.leapHeight > 0f ? 1f : ChargePace(chargeTravelled, chargeMeets, chargeLength);
+        float step = Mathf.Min(action.chargeSpeed * pace * Time.deltaTime, chargeLength - chargeTravelled);
         bool blocked = movement.Rush(direction, step);
         chargeTravelled += step;
         hazardTravelled += step;
@@ -732,7 +759,7 @@ public sealed class MonsterAttacks
             hazardTravelled = 0f;
             GroundHazard.Spawn(action.hazardPrefab, self.position, combatant);
         }
-        if (!chargeHit)
+        if (!chargeHit && pace >= SpentPace)
         {
             chargeHit = AttackResolver.Execute(combatant, attack, action.damage, self.position, direction, targetLayers) > 0;
             // A charge met by a parry or a shield is broken off as it lands (Cancel): nothing is left to finish.

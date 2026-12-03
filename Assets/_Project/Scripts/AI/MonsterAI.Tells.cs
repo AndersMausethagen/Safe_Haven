@@ -194,7 +194,7 @@ public sealed partial class MonsterAI
         attacks.DelayAtLeast(seconds);
         Vector3 back = transform.position - from;
         back.y = 0f;
-        pose?.Hit(back.sqrMagnitude > 0.0001f ? back.normalized : -transform.forward, 0.5f, Time.time);
+        RockBody(back.sqrMagnitude > 0.0001f ? back.normalized : -transform.forward, 0.5f);
         Wavered?.Invoke();
     }
 

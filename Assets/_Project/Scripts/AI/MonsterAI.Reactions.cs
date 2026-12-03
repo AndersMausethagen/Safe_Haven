@@ -113,7 +113,7 @@ public sealed partial class MonsterAI
         }
 
         attacks.DelayAtLeast(seconds);
-        pose?.Hit(-transform.forward, 0.8f, Time.time);
+        RockBody(-transform.forward, 0.8f);
     }
 
     /// <summary>Wears its poise down without a blow (a shield block knocking it back); a break staggers it as a blow's would.</summary>
@@ -218,7 +218,7 @@ public sealed partial class MonsterAI
         // A raised shield taking a blow: the arm jolts and the body is shoved back a little.
         if (result.Blocked && ShieldArcNow > 0f && !IsWeaponGuarding)
         {
-            pose?.Hit(damage.Direction, 0.35f, Time.time);
+            RockBody(damage.Direction, 0.35f);
             ShieldBlocked?.Invoke();
         }
 
@@ -229,7 +229,7 @@ public sealed partial class MonsterAI
                 || (damage.Technique & (HitTechnique.Heavy | HitTechnique.Finisher | HitTechnique.Counter)) != 0;
             // The recoil grows with the blow's poise damage, so a hammer rocks it more than a dagger (reactions by weight).
             float weight = poise != null ? Mathf.Clamp(0.45f + damage.Poise / poise.Max * 1.5f, 0.45f, 1.2f) : 0.6f;
-            pose.Hit(damage.Direction, strong ? Mathf.Max(1f, weight) : weight, Time.time);
+            RockBody(damage.Direction, strong ? Mathf.Max(1f, weight) : weight);
         }
 
         // Read before the interrupt, which ends the strike and lets its action go.

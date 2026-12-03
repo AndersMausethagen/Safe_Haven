@@ -243,3 +243,17 @@ Measured with the same probes in isolated Play, before → after.
 | B7 humanoid walk glide | New tool *Safe Haven › Tools › Fit Humanoid Strides*: each humanoid's walk and run speeds are measured on its own body. 22 enemy prefabs were updated (the Draug's walk was set to 0.66; it measures 1.00) | Troll Runt walk glide 1.00 → 0.22. HumanoidStrideTests checks all of them |
 
 Still left: the Lost's Sword A → Sword B chain moves the hand about 40 cm in one frame at the blow. This was there before (123 cm in the baseline) and is not part of these fixes.
+
+## 7. Round two (2026-12-03, "do recommended + 1 and 2"), not yet played
+
+| Item | What changed | Measured |
+|---|---|---|
+| Enemy skate when hit | It wasn't the strikes: it was **knockback**, which moved the body at one speed for 0.1-0.15 s and stopped dead. Now it is a skid: fast at the blow, slowing to a stop, over half as long again (the same distance) | Glide while shoved: Draug Hit Heavy 0.90 → 0.60, Lost 0.89 → 0.66, Shieldbearer Strike Wide 2.66 → 1.49, Stone Troll 2.34 → 1.81 (above 1 is the strike clip's own steps on top) |
+| A dodged charge | Past where it should have met its target, a charge slows to 0.3 of its speed over its overrun. A humanoid whose charge missed stumbles (its Stagger clip) during the time it stands exposed. A slowed charge stops testing for hits below half its speed, so the window a dodge must beat is as long as before. Leaping charges (wolves) keep their pace | Staged dodge, Draug, 3 of 3: legs run at 8 m/s, strike, the body slows to about 2 m/s, then a 0.7 s stumble, then Locomotion |
+| F1 hits with a direction, F2 hits that don't flinch | **The "unused directional hit clips" in §3 are the Malbers horse's** (`H_Get Hit_*`); no person in the project has directional hit clips. Instead the spine, chest and head bend away from every blow the way it travelled (HitJolt, 16° for a flinch, 60% of that for a hit that doesn't flinch), on top of whatever plays: from behind the body pitches forward, from a side it bends over. The player gets it for every hit, including mid-swing, mid-dodge and a guard point during a planted heavy. Humanoid monsters get it with every whole-body recoil they already had. A harder blow takes over from the bend already showing, without snapping back to straight | HitJoltTests (on the player's rig) |
+| Foot slide check (item 7) | The rises after round one were noise between runs: walkswing measured 3001, 1483 and 3320 cm in three runs. One real snap: Combat Idle → Combat Turn blended in 0.1 s from the wide stance to the turn clip's narrow one (both feet 8-11 cm in a frame). The idle ↔ turn blends are now 0.25 s | - |
+
+Still open:
+- **Legs stepping on the spot when a swing stops the walk.** For a few frames, combat locomotion keeps stepping while the body has almost stopped (below 0.3 m/s). This is most of "walkswing". It was there in the first measurement, and the legs' Speed is damped by only 0.08 s, so the cause is likely in how the combat strafe tree plays at near-zero speed.
+- **The Huldra's Strike Claw restarting into itself in a combo.** Its finger and head bones jump 36-43 cm on each restart.
+- **The Lost's Sword A → Sword B hand jump** (see §6).

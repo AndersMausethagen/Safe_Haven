@@ -434,6 +434,9 @@ public sealed partial class MonsterAI : MonoBehaviour, IEventSubject, IStaggerab
     public bool AnyBlowBreaksStrike => CurrentState == State.Attacking && !IsUnyielding && attacks.Action != null && attacks.Action.interruptible;
     public bool IsExposed => CurrentState == State.Attacking && attacks.IsExposed;
 
+    /// <summary>Its charge ended without its blow landing (MonsterAttacks.ChargeMissed).</summary>
+    public bool ChargeMissed => CurrentState == State.Attacking && attacks.ChargeMissed;
+
     /// <summary>True while the strike under way still winds up, before its blow (or a charge's run).</summary>
     public bool IsWindingUp => CurrentState == State.Attacking && attacks.IsWindingUp;
 

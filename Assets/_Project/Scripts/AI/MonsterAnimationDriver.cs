@@ -177,6 +177,14 @@ public sealed class MonsterAnimationDriver : MonoBehaviour
     private bool hasAttack;
     private bool hasDead;
     private bool holding;
+    // A humanoid's upper body bent away from each blow (null on other bodies).
+    private HitJolt jolt;
+    // A humanoid charge that may yet miss: it overbalances (Stagger) as it ends without its blow.
+    private bool stumbleArmed;
+    // The stumble is playing: the chase after it hands over to the legs, not waiting out the clip's exit while the body moves.
+    private bool stumbling;
+    private const float StumbleFade = 0.25f;
+    private static readonly int StaggerStateHash = Animator.StringToHash("Stagger");
 
     private void Awake()
     {
@@ -184,6 +192,11 @@ public sealed class MonsterAnimationDriver : MonoBehaviour
         health = GetComponent<Damageable>();
         animator = animator != null ? animator : GetComponentInChildren<Animator>();
         CacheParameters();
+        if (animator != null && animator.isHuman)
+        {
+            var body = new HitJolt(animator);
+            jolt = body.Works ? body : null;
+        }
     }
 
     // A humanoid's clips move a human-sized body: its own size scales what they cover. Read in Start, after every Awake has sized
@@ -205,6 +218,7 @@ public sealed class MonsterAnimationDriver : MonoBehaviour
         ai.GuardTurnedAside += OnGuardTurnedAside;
         ai.TurnedHurt += OnTurnedHurt;
         ai.DrawStarted += PlayDraw;
+        ai.BodyRocked += OnBodyRocked;
         if (health != null)
         {
             health.Damaged += OnDamaged;
@@ -225,6 +239,7 @@ public sealed class MonsterAnimationDriver : MonoBehaviour
         ai.GuardTurnedAside -= OnGuardTurnedAside;
         ai.TurnedHurt -= OnTurnedHurt;
         ai.DrawStarted -= PlayDraw;
+        ai.BodyRocked -= OnBodyRocked;
         if (health != null)
         {
             health.Damaged -= OnDamaged;
@@ -233,6 +248,27 @@ public sealed class MonsterAnimationDriver : MonoBehaviour
         getUpAt = -1f;
         runUpAt = runUpEndsAt = -1f;
         runningUp = false;
+        stumbleArmed = stumbling = false;
+        jolt?.Clear();
+    }
+
+    private void OnBodyRocked(Vector3 worldDirection, float strength) => jolt?.Hit(worldDirection, strength, Time.time);
+
+    // After the Animator has written the pose, before FootGrounding (50) puts the feet down. A dead body is the ragdoll's.
+    private void LateUpdate()
+    {
+        if (jolt == null || animator == null)
+        {
+            return;
+        }
+
+        if (!animator.isActiveAndEnabled || (health != null && !health.IsAlive))
+        {
+            jolt.Clear();
+            return;
+        }
+
+        jolt.Apply(Time.time);
     }
 
     private void Update()
@@ -249,6 +285,7 @@ public sealed class MonsterAnimationDriver : MonoBehaviour
         UpdateStrikeTail(speed);
         UpdateBeastFlinch(speed);
         UpdatePounce();
+        UpdateStumble();
         // Walking and galloping beasts step round as they turn on the spot, and a bigger one takes longer strides (review 2026-11-24: a
         // pack leader at 1.2 over-ran the ground by a fifth).
         if (walkStrideSpeed > 0f)
@@ -519,6 +556,7 @@ public sealed class MonsterAnimationDriver : MonoBehaviour
         hangPhaseAt = strikePhaseAt = followPhaseAt = -1f;
         runUpAt = runUpEndsAt = -1f;
         runningUp = false;
+        stumbleArmed = stumbling = false;
         AttackDefinition attack = ai.CurrentAttack;
         if (animator != null && animator.isHuman && attack != null)
         {
@@ -559,6 +597,9 @@ public sealed class MonsterAnimationDriver : MonoBehaviour
                 if (own && ai.ActiveAction != null && ai.ActiveAction.kind == MonsterAttackKind.Charge)
                 {
                     PlanRunUp(attack, name, state);
+                    // The host's creature only: a friend's copy hits nothing it can feel (another player's body there has no
+                    // health), so its charges would all read as misses (review 2026-12-03).
+                    stumbleArmed = !ai.IsRemote && animator.HasState(0, StaggerStateHash);
                 }
 
                 return;
@@ -808,6 +849,22 @@ public sealed class MonsterAnimationDriver : MonoBehaviour
         hangPhaseAt = strikePhaseAt = followPhaseAt = -1f;
         runUpAt = runUpEndsAt = -1f;
         runningUp = false;
+        stumbleArmed = false;
+    }
+
+    // A humanoid's charge that ran out without its blow landing (dodged, or into a wall) overbalances for part of the time it stands
+    // exposed: it reads as a miss and pays the dodge (combat animation analysis 2026-12-03). After its strike has played its blow.
+    private void UpdateStumble()
+    {
+        if (!stumbleArmed || runUpEndsAt >= 0f || followPhaseAt >= 0f || !ai.ChargeMissed)
+        {
+            return;
+        }
+
+        stumbleArmed = false;
+        stumbling = true;
+        animator.SetFloat(ActionSpeedHash, 1f);
+        animator.CrossFadeInFixedTime(StaggerStateHash, StumbleFade, 0, 0f);
     }
 
     private bool TryStrikeClip(string state, out MonsterStrikeClip clip)
@@ -1101,6 +1158,13 @@ public sealed class MonsterAnimationDriver : MonoBehaviour
         {
             LeaveStrikePhases();
             HandStrikeTailToLegs(animator != null && animator.enabled, current);
+            if (stumbling && body && current == MonsterAI.State.Chasing
+                && animator.GetCurrentAnimatorStateInfo(0).shortNameHash == StaggerStateHash && animator.HasState(0, LocomotionStateHash))
+            {
+                animator.CrossFadeInFixedTime(LocomotionStateHash, StumbleFade, 0, 0f);
+            }
+
+            stumbling = false;
         }
 
         // A channel broken off before it let go (a rout, a recoil) mustn't loop on.
