@@ -17,6 +17,9 @@ public sealed class MonsterAttacks
     private readonly LayerMask targetLayers;
     private readonly float[] readyAt;
     private readonly List<GameObject> summoned = new List<GameObject>();
+    // Which call made each summoned body: each summon action's limit counts its own (review 2026-12-03: the Heartroot's Marsh Light call
+    // shared Call Roots' count, and never came while a root lived).
+    private readonly Dictionary<GameObject, GameObject> summonedFrom = new Dictionary<GameObject, GameObject>();
 
     private float nextAttackTime;
     private float startTime;
@@ -912,10 +915,33 @@ public sealed class MonsterAttacks
         }
 
         summoned.RemoveAll(IsGone);
+        if (summonedFrom.Count > summoned.Count)
+        {
+            var gone = new List<GameObject>();
+            foreach (GameObject body in summonedFrom.Keys)
+            {
+                if (!summoned.Contains(body))
+                {
+                    gone.Add(body);
+                }
+            }
+
+            gone.ForEach(body => summonedFrom.Remove(body));
+        }
+
+        int ofThisCall = 0;
+        foreach (GameObject body in summoned)
+        {
+            if (summonedFrom.TryGetValue(body, out GameObject from) && from == action.summonPrefab)
+            {
+                ofThisCall++;
+            }
+        }
+
         int called = 0;
         var thisCall = new List<GameObject>(action.summonCount);
         Player player = Player.Current;
-        for (int i = 0; i < action.summonCount && summoned.Count < action.summonLimit; i++)
+        for (int i = 0; i < action.summonCount && ofThisCall + called < action.summonLimit; i++)
         {
             Vector2 offset = Random.insideUnitCircle.normalized * action.summonRadius;
             if (!NavMesh.SamplePosition(self.position + new Vector3(offset.x, 0f, offset.y), out NavMeshHit hit, action.summonRadius, DeepWater.MaskFor(NavMesh.AllAreas, false)))
@@ -930,6 +956,7 @@ public sealed class MonsterAttacks
             }
 
             summoned.Add(root);
+            summonedFrom[root] = action.summonPrefab;
             thisCall.Add(root);
             called++;
             if (RaidDirector.Current != null)

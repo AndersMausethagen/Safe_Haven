@@ -962,6 +962,11 @@ public sealed class CreatureHost
         try
         {
             DamageResult result = hosted.Health.ApplyJudged(landed, hit.JudgedGuard);
+            // A friend's blow has no source in this game: a boss is told who struck it, so it can turn to them (BossAttention).
+            if (result.Damage > 0f && striker != null && hosted.Ai.TryGetComponent(out BossEncounter boss))
+            {
+                boss.NoteBlow(striker, result.Damage);
+            }
             // What the blow bursts (a friend's heavy shattering a frozen creature), as AttackResolver does for the host's own.
             StatusEffects.BeforeHitStatuses(hosted.Health, landed, result);
         }

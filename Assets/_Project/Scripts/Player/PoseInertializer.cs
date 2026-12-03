@@ -41,6 +41,11 @@ public sealed class PoseInertializer : MonoBehaviour
     private int[] watched = new int[0];
     private float pending = -1f;
     private float elapsed = -1f;
+    // A blend asked for the legs only (BeginLegs) and the one running: only the legs ease, the hips and upper body show their own
+    // move at once (technical animation review 2026-12-03, A8: a stop or a change of leg set under a swing that goes on).
+    private bool pendingLegsOnly;
+    private bool legsOnly;
+    private bool[] isLeg = new bool[0];
     private float duration;
     private float lastDelta;
     private int recorded;
@@ -58,8 +63,22 @@ public sealed class PoseInertializer : MonoBehaviour
     {
         if (seconds > 0f)
         {
+            // A whole-body blend asked for with a legs-only one in the same frame covers both.
+            pendingLegsOnly = false;
             pending = Mathf.Max(pending, Mathf.Min(seconds, longestBlend));
         }
+    }
+
+    /// <summary>As <see cref="Begin"/>, for the hips and legs only: the upper body is left as the Animator shows it.</summary>
+    public void BeginLegs(float seconds)
+    {
+        if (seconds <= 0f)
+        {
+            return;
+        }
+
+        pendingLegsOnly = pending <= 0f || pendingLegsOnly;
+        pending = Mathf.Max(pending, Mathf.Min(seconds, longestBlend));
     }
 
     private void Awake()
@@ -72,16 +91,19 @@ public sealed class PoseInertializer : MonoBehaviour
         }
 
         var found = new System.Collections.Generic.List<Transform>();
+        var legs = new System.Collections.Generic.List<bool>();
         for (var bone = HumanBodyBones.Hips; bone < HumanBodyBones.LastBone; bone++)
         {
             Transform t = animator.GetBoneTransform(bone);
             if (t != null)
             {
                 found.Add(t);
+                legs.Add(IsLegBone(bone));
             }
         }
 
         bones = found.ToArray();
+        isLeg = legs.ToArray();
         var watch = new System.Collections.Generic.List<int>();
         foreach (HumanBodyBones bone in new[] { HumanBodyBones.Head, HumanBodyBones.Neck, HumanBodyBones.RightShoulder })
         {
@@ -136,10 +158,13 @@ public sealed class PoseInertializer : MonoBehaviour
 
         if (pending > 0f && recorded >= 2)
         {
+            // One that begins inside a whole-body blend stays whole-body: the upper body is still easing.
+            legsOnly = pendingLegsOnly && !(elapsed >= 0f && !legsOnly);
             BeginBlend(pending);
         }
 
         pending = -1f;
+        pendingLegsOnly = false;
         if (elapsed >= 0f)
         {
             elapsed += dt;
@@ -179,6 +204,11 @@ public sealed class PoseInertializer : MonoBehaviour
         float most = longestCoast * Mathf.Deg2Rad;
         for (int i = 0; i < bones.Length; i++)
         {
+            if (legsOnly && !isLeg[i])
+            {
+                continue;
+            }
+
             float speed = turning[i].magnitude;
             Quaternion coasted = speed > 0f
                 ? Quaternion.AngleAxis(Mathf.Min(speed * coast, most) * Mathf.Rad2Deg, turning[i] / speed) * from[i]
@@ -186,7 +216,7 @@ public sealed class PoseInertializer : MonoBehaviour
             bones[i].localRotation = Quaternion.Slerp(coasted, bones[i].localRotation, ease);
         }
 
-        if (hips != null)
+        if (hips != null && !legsOnly)
         {
             hips.localPosition = Vector3.Lerp(hipsFrom + Vector3.ClampMagnitude(hipsMoving * coast, 0.15f), hips.localPosition, ease);
         }
@@ -247,6 +277,12 @@ public sealed class PoseInertializer : MonoBehaviour
 
         return true;
     }
+
+    // Not the hips: the spine hangs off them, so blending them moved the swing and the aim above (review 2026-12-03).
+    private static bool IsLegBone(HumanBodyBones bone) =>
+        bone == HumanBodyBones.LeftUpperLeg || bone == HumanBodyBones.RightUpperLeg
+        || bone == HumanBodyBones.LeftLowerLeg || bone == HumanBodyBones.RightLowerLeg || bone == HumanBodyBones.LeftFoot
+        || bone == HumanBodyBones.RightFoot || bone == HumanBodyBones.LeftToes || bone == HumanBodyBones.RightToes;
 
     private static Quaternion Shortest(Quaternion q) => q.w < 0f ? new Quaternion(-q.x, -q.y, -q.z, -q.w) : q;
 }

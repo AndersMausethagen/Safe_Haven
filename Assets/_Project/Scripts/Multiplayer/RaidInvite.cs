@@ -102,6 +102,15 @@ public sealed class RaidInvite
             }
         }
 
+        // The host's Omens, which no item carries.
+        foreach (RaidModifierDefinition omen in RaidOmens.All)
+        {
+            if (omen != null && modifiers.Contains(omen.Id) && !found.Contains(omen))
+            {
+                found.Add(omen);
+            }
+        }
+
         return found;
     }
 }

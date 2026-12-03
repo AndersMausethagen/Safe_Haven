@@ -137,6 +137,7 @@ public sealed class BossEncounter : MonoBehaviour
 
     private void OnEnable()
     {
+        health.Damaged += OnDamagedForAttention;
         health.HealthChanged += OnHealthChanged;
         health.Died += OnDied;
         if (ai != null)
@@ -147,6 +148,7 @@ public sealed class BossEncounter : MonoBehaviour
 
     private void OnDisable()
     {
+        health.Damaged -= OnDamagedForAttention;
         health.HealthChanged -= OnHealthChanged;
         health.Died -= OnDied;
         if (ai != null)
@@ -160,8 +162,60 @@ public sealed class BossEncounter : MonoBehaviour
     }
 
     // The poise strip under its health: how near its next topple (or stagger) is, pulsing when near; toppled, the time it has left down.
+    // In co-op it turns to whoever hurts it most (BossAttention, combat review 2026-12-03, B9): every Attention Seconds, judged over
+    // the last Attention Window, in the host's game. Players only: a companion's blows don't draw it off them.
+    private const float AttentionSeconds = 9f;
+    private const float AttentionWindow = 10f;
+    private readonly BossAttention attention = new BossAttention();
+    private float nextAttentionAt;
+
+    private void OnDamagedForAttention(DamageInfo damage, DamageResult result)
+    {
+        if (damage.Source == null || result.Damage <= 0f || (ai != null && ai.IsRemote))
+        {
+            return;
+        }
+
+        GameObject from = damage.Source.gameObject;
+        if (Player.IsPlayer(from))
+        {
+            attention.Note(from.GetComponent<Damageable>(), Time.time, result.Damage);
+        }
+        else if (from.TryGetComponent(out FriendHitbox friend))
+        {
+            attention.Note(friend, Time.time, result.Damage);
+        }
+    }
+
+    /// <summary>A friend's blow, which reaches the host's game with no source (CreatureHost): who struck, for its attention.</summary>
+    public void NoteBlow(FriendHitbox friend, float damage)
+    {
+        if (friend != null && ai != null && !ai.IsRemote)
+        {
+            attention.Note(friend, Time.time, damage);
+        }
+    }
+
+    private void UpdateAttention()
+    {
+        if (ai == null || ai.IsRemote || Time.time < nextAttentionAt || !health.IsAlive)
+        {
+            return;
+        }
+
+        nextAttentionAt = Time.time + AttentionSeconds;
+        // Only from one player to another: a companion it fights keeps it (their blows aren't counted).
+        IDamageable facing = ai.Target;
+        bool onAPlayer = facing is FriendHitbox || (facing is Component body0 && body0 != null && Player.IsPlayer(body0.gameObject));
+        if (onAPlayer && attention.Choose(ai.Target, Time.time, AttentionWindow) is IDamageable rival && rival is Object body && body != null && rival.IsAlive)
+        {
+            ai.Engage(rival);
+        }
+    }
+
     private void Update()
     {
+        UpdateAttention();
         if (bar == null || ai == null)
         {
             return;

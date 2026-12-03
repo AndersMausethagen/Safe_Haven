@@ -141,6 +141,8 @@ public sealed partial class RaidPreparationWindow : MonoBehaviour
         public TMP_Text Effect;
         public TMP_Text State;
         public ItemDefinition Item;
+        // An Omen's row (RaidOmens): no item, free to take on.
+        public RaidModifierDefinition Omen;
     }
 
     [SerializeField] private UIWindow window;
@@ -190,6 +192,8 @@ public sealed partial class RaidPreparationWindow : MonoBehaviour
     private string growthDetail;
     private string companionRiskDetail;
     private string noModifiersDetail;
+    // How many of the modifier rows are runes from the bag (the rest are Omens).
+    private int runeRowsShown;
     private TMP_Text sparksHeading;
     private GameObject sparksRow;
     private RectTransform sparksRowRect;
@@ -370,22 +374,52 @@ public sealed partial class RaidPreparationWindow : MonoBehaviour
         }
 
         plan.ForgetMissing(counts.Keys);
-        while (modifierRows.Count < order.Count)
+        // After the runes, the Omens anyone may take on (combat review 2026-12-03, B7); a friend following takes the host's.
+        var omens = new List<RaidModifierDefinition>();
+        if (!plan.Following)
+        {
+            foreach (RaidModifierDefinition omen in RaidOmens.All)
+            {
+                if (omen != null)
+                {
+                    omens.Add(omen);
+                }
+            }
+        }
+
+        runeRowsShown = order.Count;
+        int rows = order.Count + omens.Count;
+        while (modifierRows.Count < rows)
         {
             modifierRows.Add(AddModifierRow(modifierRows.Count));
         }
 
         for (int i = 0; i < modifierRows.Count; i++)
         {
-            bool used = i < order.Count;
+            bool used = i < rows;
             modifierRows[i].Root.SetActive(used);
-            if (used)
+            if (i < order.Count)
             {
                 BindModifier(modifierRows[i], order[i], counts[order[i]]);
             }
+            else if (used)
+            {
+                BindOmen(modifierRows[i], omens[i - order.Count]);
+            }
         }
 
-        modifierContent.sizeDelta = new Vector2(ColumnWidth, order.Count * RowHeight);
+        modifierContent.sizeDelta = new Vector2(ColumnWidth, rows * RowHeight);
+        Refresh();
+    }
+
+    private void ToggleOmen(RaidModifierDefinition omen)
+    {
+        plan.ToggleOmen(omen);
+        foreach (ModifierRow row in modifierRows)
+        {
+            ShowPicked(row);
+        }
+
         Refresh();
     }
 

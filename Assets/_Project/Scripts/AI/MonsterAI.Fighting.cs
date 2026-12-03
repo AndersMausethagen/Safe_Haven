@@ -327,8 +327,10 @@ public sealed partial class MonsterAI
         // One or two on the player press harder (combat review 2026-12-03, B3); a crowd's own numbers are pressure enough.
         CombatTechniqueSettings pressRules = CombatTechniqueSettings.Current;
         // Not a boss or a heavyweight (one that doesn't take turns): they fight alone by design, at their own pace (review 2026-12-03).
+        // An Omen of Teeth has every creature press, however many are on the player (RaidStat.AllPress).
+        bool allPress = RaidDirector.Current != null && RaidDirector.Current.Parameters.Get(RaidStat.AllPress) >= 1f;
         attacks.Pressing = IsAtThePlayer && !isBoss && OpenWhileStriking && targetComponent != null
-            && CountAt(target, targetComponent.transform.position, pressRules.PressingRadius) <= pressRules.PressingAtMost;
+            && (allPress || CountAt(target, targetComponent.transform.position, pressRules.PressingRadius) <= pressRules.PressingAtMost);
         attacks.Begin(action, toTarget);
         if (IsAtThePlayer)
         {
@@ -727,7 +729,10 @@ public sealed partial class MonsterAI
         }
 
         CombatTechniqueSettings rules = CombatTechniqueSettings.Current;
-        return !PressureBudget.Allows(PressureBudget.Spent(target, Time.time, rules.PressureWindow), cost, rules.PressureBudgetAt(RaidTierNow));
+        // An Omen may raise it (RaidStat.PressureShare).
+        float share = RaidDirector.Current != null ? RaidDirector.Current.Parameters.Get(RaidStat.PressureShare) : 1f;
+        float budget = rules.PressureBudgetAt(RaidTierNow) * (share > 0f ? share : 1f);
+        return !PressureBudget.Allows(PressureBudget.Spent(target, Time.time, rules.PressureWindow), cost, budget);
     }
 
     private bool StandReadyForBudget(Vector3 toTarget)

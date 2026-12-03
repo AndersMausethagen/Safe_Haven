@@ -325,6 +325,8 @@ public sealed class RaidDefinition : ScriptableObject
                 return enemyHealthMultiplier;
             case RaidStat.EnemyPower:
                 return enemyPowerMultiplier;
+            case RaidStat.PressureShare:
+                return 1f;
             default:
                 return 0f;
         }

@@ -373,7 +373,17 @@ public sealed partial class RaidPreparationWindow
         var image = row.Root.AddComponent<Image>();
         row.Button = row.Root.AddComponent<Button>();
         row.Button.targetGraphic = image;
-        row.Button.onClick.AddListener(() => Toggle(row.Item));
+        row.Button.onClick.AddListener(() =>
+        {
+            if (row.Omen != null)
+            {
+                ToggleOmen(row.Omen);
+            }
+            else
+            {
+                Toggle(row.Item);
+            }
+        });
         var mark = At("Mark", rect, 0f, 0f, 3f, RowHeight - 4f).gameObject.AddComponent<Image>();
         mark.color = style.Accent;
         mark.raycastTarget = false;

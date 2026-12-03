@@ -434,6 +434,71 @@ MonoBehaviour:
     bondWithin: 12
     lobSeconds: 1.1
     lobScatter: 2
+  - attack: {fileID: 11400000, guid: f32e46b509dc9dd4dad36e1d0e1ec153, type: 2}
+    kind: 4
+    damage: 0
+    minimumRange: 0
+    maximumRange: 30
+    priority: 22
+    opener: 0
+    weight: 0
+    whenFoe: 0
+    heavy: 0
+    cooldown: 30
+    interruptible: 1
+    reelWhenBroken: 2.5
+    sound: {fileID: 11400000, guid: d56aff94114ed014e9497a0af503bc0f, type: 2}
+    leadTarget: 0
+    fromTier: 0
+    fromPhase: 1
+    untilPhase: 2
+    belowHealth: 0.85
+    hazardPrefab: {fileID: 0}
+    hazardEvery: 0
+    openAfter: 0
+    toppleAfter: 0
+    followUps: []
+    comboChance: 0.5
+    comboGap: 0.2
+    comboFromTier: 0
+    holdChance: 0
+    breakAway: 0
+    breakAwayDelay: 0
+    breakAwaySeconds: {x: 0.8, y: 1.4}
+    holdSeconds: 0.45
+    projectilePrefab: {fileID: 0}
+    burstCount: 1
+    burstInterval: 0
+    projectileSpeed: 0
+    projectileRadius: 0
+    chargeSpeed: 0
+    chargeDistance: 0
+    exposedSeconds: 0
+    leapHeight: 0
+    buffRadius: 0
+    buffSeconds: 0
+    damageBonus: 0
+    packLeaderOnly: 0
+    selfOnly: 0
+    healShare: 0
+    speedBonus: 0
+    hasteBonus: 0
+    toughness: 0
+    alertsOthers: 0
+    onSpotted: 0
+    alarmRadius: 18
+    foeStatus: {fileID: 0}
+    foePull: 0
+    announce: calls a light out of the bog.
+    summonPrefab: {fileID: 5318185529198269020, guid: d281dc652b3e50445a465365ff40b433, type: 3}
+    summonCount: 1
+    summonRadius: 3
+    summonLimit: 1
+    bondPoiseShare: 0
+    bondToppleSeconds: 0
+    bondWithin: 12
+    lobSeconds: 1.1
+    lobScatter: 2
   - attack: {fileID: 11400000, guid: c80bd2e5c156c29499534bfe375edbc7, type: 2}
     kind: 0
     damage: 56

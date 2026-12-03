@@ -171,7 +171,8 @@ public static class RaidLauncher
     public static (string raid, string mood, RaidLayoutShape shape) LastRun { get; private set; }
 
     public static bool TryLaunch(RaidDefinition raid, GameObject player, IEnumerable<ItemDefinition> modifierItems, out string problem,
-        int sparks = 0, int? seed = null, RaidDifficulty difficulty = null, ResidentDefinition companion = null, bool large = false)
+        int sparks = 0, int? seed = null, RaidDifficulty difficulty = null, ResidentDefinition companion = null, bool large = false,
+        IEnumerable<RaidModifierDefinition> omens = null)
     {
         problem = CheckLaunch(raid);
         difficulty ??= raid != null ? raid.LowestDifficulty : null;
@@ -183,6 +184,7 @@ public static class RaidLauncher
             sparks = 0;
             large = false;
             modifierItems = null;
+            omens = null;
         }
 
         problem ??= CheckWard(difficulty);
@@ -240,6 +242,18 @@ public static class RaidLauncher
             }
 
             modifiers.Add(item.RaidModifier);
+        }
+
+        // The Omens taken on cost nothing: only those on offer (RaidOmens).
+        if (omens != null)
+        {
+            foreach (RaidModifierDefinition omen in omens)
+            {
+                if (RaidOmens.IsOmen(omen) && !modifiers.Contains(omen))
+                {
+                    modifiers.Add(omen);
+                }
+            }
         }
 
         bool givenBack = false;

@@ -75,7 +75,8 @@ public static class RaidElites
             int byName = string.CompareOrdinal(a.Definition.name, b.Definition.name);
             return byName != 0 ? byName : a.transform.position.sqrMagnitude.CompareTo(b.transform.position.sqrMagnitude);
         });
-        int wanted = random.Next(tier.eliteCount.x, tier.eliteCount.y + 1);
+        // An Omen of the Hunt adds to the tier's own (RaidStat.ExtraElites).
+        int wanted = random.Next(tier.eliteCount.x, tier.eliteCount.y + 1) + Mathf.RoundToInt(session.Parameters.Get(RaidStat.ExtraElites));
         List<int> picks = RaidLayout.PickIndices(random, candidates.Count, Mathf.Min(wanted, candidates.Count));
         foreach (int pick in picks)
         {

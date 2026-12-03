@@ -17,6 +17,7 @@ public sealed class HitJoltTests
         var model = AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GetAssetPath(avatar));
         Assert.IsNotNull(model, "the player's avatar comes from a model");
         GameObject body = Object.Instantiate(model);
+        body.hideFlags = HideFlags.HideAndDontSave;
         try
         {
             Animator animator = body.GetComponentInChildren<Animator>();

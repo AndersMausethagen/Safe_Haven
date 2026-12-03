@@ -10,6 +10,8 @@ using UnityEngine;
 public sealed class RaidPlan
 {
     private readonly HashSet<ItemDefinition> picked = new HashSet<ItemDefinition>();
+    // The Omens taken on (RaidOmens): free, and not for a boss encounter.
+    private readonly HashSet<RaidModifierDefinition> omens = new HashSet<RaidModifierDefinition>();
     private readonly List<ResidentDefinition> companions = new List<ResidentDefinition>();
     private readonly System.Action<RaidDefinition, int, bool> layOutAhead;
     // The portal's destinations as planning began (RaidPortal.Destinations builds a new list on every read).
@@ -97,6 +99,7 @@ public sealed class RaidPlan
         Following = false;
         destinations = Shown(portal != null ? portal.Destinations : System.Array.Empty<RaidDefinition>());
         picked.Clear();
+        omens.Clear();
         destinationIndex = 0;
         Difficulty = null;
         Sparks = 0;
@@ -119,6 +122,7 @@ public sealed class RaidPlan
         Following = invite != null && raid != null;
         destinations = raid != null ? new[] { raid } : System.Array.Empty<RaidDefinition>();
         picked.Clear();
+        omens.Clear();
         destinationIndex = 0;
         Companion = null;
         Sparks = invite != null ? invite.sparks : 0;
@@ -196,6 +200,24 @@ public sealed class RaidPlan
         at = (at + 1 + step + count) % count;
         Companion = at == 0 ? null : companions[at - 1];
     }
+
+    public IReadOnlyCollection<RaidModifierDefinition> Omens => omens;
+
+    /// <summary>Takes an Omen on, or lets it go (RaidOmens). Not while following a friend: the host's raid has the host's.</summary>
+    public void ToggleOmen(RaidModifierDefinition omen)
+    {
+        if (Following || omen == null || !RaidOmens.IsOmen(omen))
+        {
+            return;
+        }
+
+        if (!omens.Remove(omen))
+        {
+            omens.Add(omen);
+        }
+    }
+
+    public bool HasOmen(RaidModifierDefinition omen) => omen != null && omens.Contains(omen);
 
     /// <summary>Uses a rune kind, or stops using it. Each kind at most once.</summary>
     public void Toggle(ItemDefinition item)
@@ -296,6 +318,11 @@ public sealed class RaidPlan
             modifiers.Add(item.RaidModifier);
         }
 
+        if (raid != null && !raid.IsEncounter)
+        {
+            modifiers.AddRange(omens);
+        }
+
         float extraSeconds = RaidLauncher.ExtraSeconds(Sparks) + (Large && raid.CanBeLarge ? raid.LargeRaid.extraSeconds : 0f);
         return RaidParameters.Calculate(raid, modifiers, extraSeconds, timeOfDay, Difficulty, RaidLauncher.ExtractionCut);
     }
@@ -321,7 +348,7 @@ public sealed class RaidPlan
             return false;
         }
 
-        return RaidLauncher.TryLaunch(Destination, Player, picked, out problem, Sparks, Seed, Difficulty, Companion, Large);
+        return RaidLauncher.TryLaunch(Destination, Player, picked, out problem, Sparks, Seed, Difficulty, Companion, Large, omens);
     }
 
     // The briefing is pinned to the turn (Docs/SystemDesignReview_2026-11-17.md K2): reopening the planner showed a new seed each time,

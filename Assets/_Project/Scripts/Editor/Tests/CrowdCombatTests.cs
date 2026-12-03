@@ -55,4 +55,45 @@ public sealed class CrowdCombatTests
         Assert.IsTrue(PlayerCombat.CrowdMomentum.Earns(3, 3));
         Assert.IsFalse(PlayerCombat.CrowdMomentum.Earns(7, 0), "0 turns it off");
     }
+
+    [Test]
+    public void APackOfBiters_BringsAShooter_FromItsOwnList()
+    {
+        GameObject wolf = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Enemies/ForestBittenWolf.prefab");
+        GameObject light = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Enemies/MarshLight.prefab");
+        GameObject shaman = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Enemies/MossShaman.prefab");
+        Assert.IsFalse(CreatureRoles.IsSupport(wolf), "a wolf presses");
+        Assert.IsTrue(CreatureRoles.IsSupport(light), "a marsh light shoots from afar");
+        var entries = new System.Collections.Generic.List<SpawnTable.Entry>
+        {
+            new SpawnTable.Entry { prefab = wolf, weight = 5f },
+            new SpawnTable.Entry { prefab = shaman, weight = 5f, alone = true },
+            new SpawnTable.Entry { prefab = light, weight = 1f },
+        };
+        Assert.AreSame(light, CreatureRoles.PickSupport(entries, 0.01), "the only support that may join a pack");
+        Assert.AreSame(light, CreatureRoles.PickSupport(entries, 0.99));
+        entries.RemoveAt(2);
+        Assert.IsNull(CreatureRoles.PickSupport(entries, 0.5), "none that may join: the pack stays as it is");
+    }
+
+    [Test]
+    public void EveryOmen_MakesTheRaidHarder_AndPaysForIt()
+    {
+        var raid = UnityEditor.AssetDatabase.LoadAssetAtPath<RaidDefinition>("Assets/_Project/Data/Raids/MistyWoods.asset");
+        RaidParameters plain = RaidParameters.Calculate(raid, new RaidModifierDefinition[0]);
+        Assert.Greater(RaidOmens.All.Count, 0, "omens are on offer");
+        foreach (RaidModifierDefinition omen in RaidOmens.All)
+        {
+            Assert.IsNotNull(omen);
+            RaidParameters with = RaidParameters.Calculate(raid, new[] { omen });
+            bool harder = with.Get(RaidStat.ExtraElites) > plain.Get(RaidStat.ExtraElites) || with.Get(RaidStat.AllPress) >= 1f
+                          || with.Get(RaidStat.PressureShare) > plain.Get(RaidStat.PressureShare) || with.EnemyPowerMultiplier > plain.EnemyPowerMultiplier;
+            Assert.IsTrue(harder, $"{omen.DisplayName} asks something of the raid");
+            Assert.Greater(with.LootMultiplier, plain.LootMultiplier, $"{omen.DisplayName} pays in loot");
+            Assert.IsNotNull(omen.Icon, $"{omen.DisplayName} has a picture");
+        }
+
+        Assert.AreEqual(1f, plain.Get(RaidStat.PressureShare), 1e-5f, "without one, the budget is as set");
+        Assert.AreEqual(0f, plain.Get(RaidStat.AllPress), 1e-5f);
+    }
 }

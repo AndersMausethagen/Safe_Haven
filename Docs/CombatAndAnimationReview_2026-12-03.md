@@ -89,8 +89,14 @@ Evidence: 7 long runs (11-19 to 11-29, 30+ min, cheat sessions dropped): 550 Hur
   per foe, SkillPayoffTests) and goes from 6 targets to 4 with poise 45 and a bigger push.
 - **B8** (part): the Heartroot's topple poise grows 50% per topple; from a boss's second topple, what it takes lying there is halved.
 - **B11 momentum**, **B12 cleaving finisher**, **B13** one-handed heavy armour 0.2.
-- Not built: B6 mixed groups, B7 Omens, B8's new stage moves and the enrage on the shown timer, B9 co-op boss turning (needs a
-  co-op session to test), A5 foot-phase sync, A8 legs-only dead blending.
+- **Second batch (the user: "add the not build yet items")**: B6 mixed packs (CreatureRoles: a list's pack of biters brings one
+  of its shooters or summoners); B7 Omens (Hunt: +1 elite; Teeth: every creature presses; Swarm: +15% pressure; each +20-30% cache
+  loot; free on the portal's Raid Modifiers, sent to friends by id); B8 the Heartroot calls a Marsh Light in stage 2 (summon limits
+  now count per call) — the enrage already ran off the arena's shown timer; B9 in co-op a boss turns to whoever hurt it 1.25x more
+  over 10 s, every 9 s (a friend's blows reach it through CreatureHost); A5 Fit Leg Phases (corrections were small, 0.02-0.10); A8
+  legs-only dead blending (not the hips) for a leg-set swap and a stop under a swing.
+- Still open: the Heartroot's stage 3 root wall; the Lost's one-off 103 cm toe jump (not the clip's end, not FootGrounding, which
+  only shifts the body up and down; no foot IK on creatures).
 
 How to tell it worked: Hurt rows at crowd 4+ never above 45% of health in any 5 s; deaths at crowd 5+ fall; whiffs with no target
 drop; heavies' share rises above 6.7%; in 1-2 creature fights Hurt rows per kill rise 30-50% at about the same kill time; boss tries

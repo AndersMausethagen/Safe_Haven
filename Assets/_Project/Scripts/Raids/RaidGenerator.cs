@@ -253,9 +253,13 @@ public sealed class RaidGenerator : MonoBehaviour, ISceneSetup
                 continue;
             }
 
-            foreach (int other in RaidSpawnList.PackPoints(positions, index, size - 1))
+            // A pack of pressure creatures brings one support creature from the same list, when it has one: a group with a target
+            // to pick first (combat review 2026-12-03, B6). A pack of supports stays as it is.
+            List<int> others = RaidSpawnList.PackPoints(positions, index, size - 1);
+            GameObject support = others.Count > 0 && !CreatureRoles.IsSupport(prefab) ? CreatureRoles.PickSupport(entries, random.NextDouble()) : null;
+            for (int k = 0; k < others.Count; k++)
             {
-                Place(other, prefab);
+                Place(others[k], k == 0 && support != null ? support : prefab);
             }
         }
 

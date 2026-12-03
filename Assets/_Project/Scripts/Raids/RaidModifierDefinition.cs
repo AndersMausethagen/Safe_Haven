@@ -19,6 +19,13 @@ public enum RaidStat
     EnemyHealth = 3,
     /// <summary>Multiplier on enemies' physical and spell power; 1 is normal. Applied by RaidDirector.</summary>
     EnemyPower = 4,
+    /// <summary>Elites added to the tier's count (a flat number). Read by RaidElites. An Omen's (combat review 2026-12-03, B7).</summary>
+    ExtraElites = 5,
+    /// <summary>Multiplier on the pressure budget (PressureBudget): how much may be on its way to a player at once. Read by MonsterAI.</summary>
+    PressureShare = 6,
+    /// <summary>1 or more: every creature presses as one or two alone do (more combos, held strikes, shorter cooldowns). Read by
+    /// MonsterAI.</summary>
+    AllPress = 7,
 }
 
 /// <summary>One change a modifier makes to a raid stat, worked out like combat stats: (base + flat) x (1 + percent).</summary>
@@ -45,7 +52,8 @@ public struct RaidStatModifier
 /// <summary>How raid stats are named and written for the player.</summary>
 public static class RaidStats
 {
-    public static bool IsMultiplier(RaidStat stat) => stat != RaidStat.Duration && stat != RaidStat.ExtractionTime;
+    public static bool IsMultiplier(RaidStat stat) =>
+        stat != RaidStat.Duration && stat != RaidStat.ExtractionTime && stat != RaidStat.ExtraElites && stat != RaidStat.AllPress;
 
     public static string Label(RaidStat stat)
     {
@@ -61,6 +69,12 @@ public static class RaidStats
                 return "enemy health";
             case RaidStat.EnemyPower:
                 return "enemy power";
+            case RaidStat.ExtraElites:
+                return "elites";
+            case RaidStat.PressureShare:
+                return "enemy pressure";
+            case RaidStat.AllPress:
+                return "every creature presses";
             default:
                 return stat.ToString();
         }
@@ -79,6 +93,14 @@ public static class RaidStats
         else if (modifier.Stat == RaidStat.Duration)
         {
             amount = FormatTime(size);
+        }
+        else if (modifier.Stat == RaidStat.AllPress)
+        {
+            return Label(modifier.Stat);
+        }
+        else if (modifier.Stat == RaidStat.ExtraElites)
+        {
+            return $"{sign}{size:0} {(Mathf.Approximately(size, 1f) ? "elite" : "elites")}";
         }
         else
         {
@@ -109,6 +131,8 @@ public sealed class RaidModifierDefinition : ScriptableObject
     [SerializeField] private string id;
     [Tooltip("Shown in the UI. Falls back to the asset name when empty.")]
     [SerializeField] private string displayName;
+    [Tooltip("Its picture where it is chosen without an item (an Omen, RaidOmens); a rune shows its item's.")]
+    [SerializeField] private Sprite icon;
     [SerializeField, TextArea] private string description;
 
     [Header("Effects")]
@@ -117,6 +141,7 @@ public sealed class RaidModifierDefinition : ScriptableObject
 
     public string Id => string.IsNullOrWhiteSpace(id) ? name : id;
     public string DisplayName => string.IsNullOrWhiteSpace(displayName) ? name : displayName;
+    public Sprite Icon => icon;
     public string Description => description;
     public IReadOnlyList<RaidStatModifier> Effects => effects;
 

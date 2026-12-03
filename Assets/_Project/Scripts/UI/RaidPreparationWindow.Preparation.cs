@@ -220,21 +220,25 @@ public sealed partial class RaidPreparationWindow
         // A boss encounter takes no runes (RaidLauncher drops them): none are offered.
         bool runes = !raid.IsEncounter;
         bool any = runes && modifierContent.sizeDelta.y > 0f;
+        // The Omens are always on offer (RaidOmens): the note on runes (used up on entry) only over runes, and "none in your bag"
+        // still said above the Omens when the bag has none.
+        bool haveRunes = runes && runeRowsShown > 0;
         Stack(modifiersHeading, y, HeadingHeight);
         Stack(modifiersNote, y + 2f, 26f);
         y += HeadingHeight;
-        modifiersNote.gameObject.SetActive(any);
-        noModifiers.gameObject.SetActive(!any);
+        modifiersNote.gameObject.SetActive(haveRunes);
+        noModifiers.gameObject.SetActive(!haveRunes);
+        if (!haveRunes)
+        {
+            noModifiers.text = HearthKit.InlineIcon("Info") + (runes ? "  No runes in your bag" : "  No runes for a boss fight");
+            noModifiersDetail = runes ? EmptyBag : NoRunesForBosses;
+            y = Stack(noModifiers, y, 26f);
+        }
+
         modifierView.gameObject.SetActive(any);
         if (any)
         {
             Stack(modifierView, y, BodyBottom - y);
-        }
-        else
-        {
-            noModifiers.text = HearthKit.InlineIcon("Info") + (runes ? "  None in your bag" : "  No runes for a boss fight");
-            noModifiersDetail = runes ? EmptyBag : NoRunesForBosses;
-            Stack(noModifiers, y, 26f);
         }
     }
 
@@ -364,7 +368,7 @@ public sealed partial class RaidPreparationWindow
         ShowFigure(Figure.EnemyPower, $"×{rules.EnemyPowerMultiplier:0.##}", raid, rules, RaidStat.EnemyPower, false);
         string price = encounter != null ? encounter.GatePrice : null;
         // A long price is set smaller so it fits its column; the gate's own menu says it in full.
-        figures[(int)Figure.Elites].text = encounter == null ? DescribeElites(plan.Difficulty)
+        figures[(int)Figure.Elites].text = encounter == null ? DescribeElites(plan.Difficulty, Mathf.RoundToInt(rules.Get(RaidStat.ExtraElites)))
             : price.Length == 0 ? "Nothing" : price.Length > 14 ? $"<size=60%>{price}</size>" : price;
         figures[(int)Figure.Elites].color = UIStyle.Current.Text;
     }
@@ -403,14 +407,16 @@ public sealed partial class RaidPreparationWindow
         label.color = Mathf.Approximately(was, now) ? style.Text : now > was == moreIsBetter ? style.Good : style.Warning;
     }
 
-    private static string DescribeElites(RaidDifficulty tier)
+    // With an Omen of the Hunt's extra ones (RaidStat.ExtraElites).
+    private static string DescribeElites(RaidDifficulty tier, int extra)
     {
         if (tier == null || tier.eliteCount.y <= 0)
         {
             return "None";
         }
 
-        return tier.eliteCount.x == tier.eliteCount.y ? tier.eliteCount.x.ToString() : $"{tier.eliteCount.x}–{tier.eliteCount.y}";
+        int least = tier.eliteCount.x + extra, most = tier.eliteCount.y + extra;
+        return least == most ? least.ToString() : $"{least}–{most}";
     }
 
     private void ShowRisk(string problem)
@@ -461,6 +467,7 @@ public sealed partial class RaidPreparationWindow
 
     private void BindModifier(ModifierRow row, ItemDefinition item, int count)
     {
+        row.Omen = null;
         row.Item = item;
         row.Icon.sprite = item.Icon;
         row.Icon.enabled = item.Icon != null;
@@ -469,12 +476,25 @@ public sealed partial class RaidPreparationWindow
         ShowPicked(row);
     }
 
+    // An Omen: free, taken on for the raid (RaidOmens).
+    private void BindOmen(ModifierRow row, RaidModifierDefinition omen)
+    {
+        row.Item = null;
+        row.Omen = omen;
+        row.Icon.sprite = omen.Icon;
+        row.Icon.enabled = omen.Icon != null;
+        row.Name.text = $"{omen.DisplayName}  <color={UIStyle.Hex(UIStyle.Current.Muted)}>Omen</color>";
+        row.Effect.text = omen.DescribeEffects();
+        ShowPicked(row);
+    }
+
     private void ShowPicked(ModifierRow row)
     {
         UIStyle style = UIStyle.Current;
-        bool on = plan.IsPicked(row.Item);
+        bool omen = row.Omen != null;
+        bool on = omen ? plan.HasOmen(row.Omen) : plan.IsPicked(row.Item);
         row.Mark.SetActive(on);
-        row.State.text = on ? "Using" : "Use";
+        row.State.text = omen ? (on ? "Taken" : "Take on") : on ? "Using" : "Use";
         row.State.color = on ? style.Good : style.Text;
         ColorBlock colors = row.Button.colors;
         colors.normalColor = colors.selectedColor = on ? style.Filled : style.Inset;

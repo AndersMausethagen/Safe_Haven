@@ -23,6 +23,24 @@ public sealed partial class PlayerAnimationController
         UpdateArmsInWater(swim, deltaTime);
 
         Vector3 local = swim && !swimClips ? Vector3.zero : movement.MovedLocalVelocity;
+        // A swing that stops the walk: the legs go to the stance at once, dead-blended (legs only, the swing above going on), not
+        // damped through a walk at a crawl (technical animation review 2026-12-03, A4c/A8).
+        // Moving is remembered until the stop fires or the swing ends: a swing that slows the body over several frames stops it too.
+        bool attacking = combat != null && combat.IsAttacking;
+        legsWereMoving |= movement.MovedSpeed >= MovingLegsSpeed;
+        bool stopped = attacking && movement.MovedSpeed < StopUnderSwingSpeed && legsWereMoving && inertia != null && inertia.Ready;
+        if (stopped || (!attacking && movement.MovedSpeed < MovingLegsSpeed))
+        {
+            legsWereMoving = false;
+        }
+        if (stopped)
+        {
+            SetFloat(MoveXHash, 0f);
+            SetFloat(MoveZHash, 0f);
+            SetFloat(SpeedHash, 0f);
+            inertia.BeginLegs(LegsBlendSeconds);
+        }
+
         SetFloat(MoveXHash, local.x, speedDampTime, deltaTime);
         SetFloat(MoveZHash, local.z, speedDampTime, deltaTime);
 
@@ -82,6 +100,12 @@ public sealed partial class PlayerAnimationController
     private const float SwingLegsHold = 0.35f;
     // The combat trees' walk ring (CharacterAnimatorBuilder: walks at 1.6 m/s) and the slowest the legs play inside it.
     private const float WalkRing = 1.6f;
+    // Legs-only dead blends: a stop under a swing and a change of leg set.
+    private const float LegsBlendSeconds = 0.15f;
+    private const float StopUnderSwingSpeed = 0.3f;
+    private const float MovingLegsSpeed = 0.5f;
+    private bool legsWereMoving;
+    private float swingLegsWanted;
     private const float CrawlRate = 0.55f;
     private const float SwingLegsDamp = 0.08f;
     private float swingLegsUntil = float.NegativeInfinity;
@@ -104,7 +128,20 @@ public sealed partial class PlayerAnimationController
             swingLegsUntil = Time.time + SwingLegsHold;
         }
 
-        SetFloat(SwingLegsHash, Time.time < swingLegsUntil ? 1f : 0f, SwingLegsDamp, deltaTime);
+        // A change of leg set dead-blends the legs over a short time from the stride shown (A8): damped, the two sets' strides crossed
+        // mid-step for as long as it took.
+        float wanted = Time.time < swingLegsUntil ? 1f : 0f;
+        if (wanted != swingLegsWanted && inertia != null && inertia.Ready)
+        {
+            SetFloat(SwingLegsHash, wanted);
+            inertia.BeginLegs(LegsBlendSeconds);
+        }
+        else
+        {
+            SetFloat(SwingLegsHash, wanted, SwingLegsDamp, deltaTime);
+        }
+
+        swingLegsWanted = wanted;
     }
 
     // Playback rate that makes the run clip for this direction cover the ground actually moved: the clips run at
