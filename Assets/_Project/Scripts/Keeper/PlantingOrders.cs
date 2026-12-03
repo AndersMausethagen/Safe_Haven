@@ -33,17 +33,18 @@ public static class PlantingOrders
     private const int SentPerTick = 2;
 
     private static readonly Dictionary<ItemDefinition, int> counted = new Dictionary<ItemDefinition, int>();
-    private static readonly List<Order> none = new List<Order>();
     private static float nextTick;
 
     /// <summary>Every spot waiting or being planted, in one's own Haven (none in a friend's).</summary>
-    public static IReadOnlyList<Order> All => HavenVisit.IsVisiting || GameSession.Home == null ? none : GameSession.Home.Plantings;
+    public static IReadOnlyList<Order> All => HavenVisit.IsVisiting || GameSession.Home == null ? System.Array.Empty<Order>() : GameSession.Home.Plantings;
 
+    // The spots come and go with the home's state (a new game, a load); only the pacing is kept here, and Time.time starts again with Play.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetForNewPlaySession() => ForgetGame();
-
-    /// <summary>A new game or a load: the spots come with the home's state; only the pacing is forgotten here.</summary>
-    public static void ForgetGame() => nextTick = 0f;
+    private static void ResetForNewPlaySession()
+    {
+        nextTick = 0f;
+        counted.Clear();
+    }
 
     private static ItemContainer Stores => GameSession.Stash != null ? GameSession.Stash.Items : null;
 

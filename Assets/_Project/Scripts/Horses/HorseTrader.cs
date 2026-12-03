@@ -100,8 +100,8 @@ public static class HorseTrader
 
         HorseHitch.Unhitch(horse);
         SaveableEntity.RemoveForGood(horse.gameObject);
-        int added = GameSession.Stash.Items.Add(trade.Coin, price);
-        GameMessages.Post($"Sold {name} to the caravan for {added} {trade.Coin.DisplayName}, in the stash.", MessageKind.Gain);
+        int setDown = ItemDelivery.ToStores(trade.Coin, price);
+        GameMessages.Post($"Sold {name} to the caravan for {price} {trade.Coin.DisplayName}, in the stash{ItemDelivery.SetDownNote(setDown)}.", MessageKind.Gain);
     }
 
     private static void Buy(GameObject user, Transform post, HorseStats stats, int price, string key)

@@ -70,7 +70,7 @@ public static class HomeAssault
                 && !SpikeTrap.HiddenFromCreatures(building))
             {
                 float distance = (building.transform.position - from).sqrMagnitude;
-                if (wallPreference > 1f && building.Definition != null && building.Definition.PlaceInLines)
+                if (wallPreference > 1f && HavenWalls.IsWall(building))
                 {
                     distance /= wallPreference * wallPreference;
                 }

@@ -52,7 +52,6 @@ public sealed partial class KeeperView : MonoBehaviour, PlayerCameraController.I
     public static void ForgetGame()
     {
         remembered = false;
-        PlantingOrders.ForgetGame();
     }
 
     private readonly KeeperPicker picker = new KeeperPicker();

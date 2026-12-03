@@ -233,6 +233,22 @@ public sealed class WardBreachTests
         }
     }
 
+    // 2026-12-03: paths are laid in lines as walls are, and a band's breach point could be a stone path.
+    [Test]
+    public void APath_IsNoWall_ButAPalisadeAndAFenceAre()
+    {
+        var content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
+        var paths = content.Buildings.Where(b => b != null && b.IsPath).ToList();
+        Assert.IsNotEmpty(paths, "the canary: the Haven has paths");
+        foreach (BuildingDefinition path in paths)
+        {
+            Assert.IsFalse(HavenWalls.IsWall(path), $"{path.name} is a path, not a wall");
+        }
+
+        Assert.IsTrue(HavenWalls.IsWall(AssetDatabase.LoadAssetAtPath<BuildingDefinition>("Assets/_Project/Data/Buildings/Palisade.asset")));
+        Assert.IsTrue(content.Buildings.Any(b => b != null && b.IsGate && HavenWalls.IsWall(b)), "a gate is part of the walls");
+    }
+
     [Test]
     public void AWallOnTheLine_IsSeen_AndOnlyThen()
     {

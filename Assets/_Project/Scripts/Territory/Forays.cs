@@ -18,7 +18,6 @@ public static class Forays
     // What came home while the player was on a raid: told on coming home. (A foray's clock stops in a friend's Haven, as the
     // workshops do: SettlementSystem runs only in one's own.)
     private static readonly List<string> waiting = new List<string>();
-
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetForNewPlaySession() => waiting.Clear();
 
@@ -268,14 +267,14 @@ public static class Forays
 
         List<ItemAmount> haul = place != null ? Haul(place, foray.HaulScale * (won ? 1f : settings.FailedHaul), roll, amount) : new List<ItemAmount>();
         var brought = new List<string>();
+        int setDown = 0;
         foreach (ItemAmount found in haul)
         {
-            int added = chests != null ? chests.Add(found.Item, found.Amount) : 0;
-            PlaytestLogger.Note(PlaytestLog.CameHome, "Foray", added, found.Item.Id);
-            if (added > 0)
-            {
-                brought.Add($"{added} {found.Item.DisplayName}");
-            }
+            // The chests full: the rest is set down at the portal they came through, or waits for it while the player is away, never lost
+            // (found 2026-12-03: it was dropped unsaid).
+            setDown += ItemDelivery.ToStores(found.Item, found.Amount, chests, home);
+            PlaytestLogger.Note(PlaytestLog.CameHome, "Foray", found.Amount, found.Item.Id);
+            brought.Add($"{found.Amount} {found.Item.DisplayName}");
         }
 
         home.SetForay(null);
@@ -305,7 +304,8 @@ public static class Forays
         // A road walked together (PeopleStandings).
         PeopleStandings.WentTogether(home, party);
 
-        string what = brought.Count > 0 ? string.Join(", ", brought) : "nothing";
+        string what = (brought.Count > 0 ? string.Join(", ", brought) : "nothing")
+                      + (setDown > 0 ? $" ({setDown} set down at the portal: the chests were full)" : "");
         string where = place != null ? Where(place) : "the woods";
         Tell(won ? $"{Names(party)} came home from {where} with {what}."
             : $"The foray to {where} went badly: {Names(party)} came home bruised with {what}. They work slower until the next dawn.");

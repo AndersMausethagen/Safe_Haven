@@ -118,6 +118,35 @@ public sealed class ForaysTests
         Assert.Greater(chests.CountItems(), before, "the haul is in the chests");
     }
 
+    // 2026-12-03: a haul the full chests couldn't take was dropped unsaid. It waits for the portal (set down there once home).
+    [Test]
+    public void AHaulTheFullChestsCantTake_IsNeverLost()
+    {
+        Forays.ForgetGame();
+        try
+        {
+            SettlementState home = Home(2, out _);
+            ItemContainer chests = ChestsWithBread(10);
+            ForaySettings.Destination place = Settings.Destinations.First(d => d.tier == 1);
+            Forays.Send(home, place, Forays.Strongest(home, 2, Settings, TerritorySettings.Current), chests, Settings);
+            // Every slot taken by something no land gives.
+            ItemDefinition filler = Content.Items.First(i => i != null && i.name == "BarleyBread");
+            chests.Add(filler, 9999);
+            int before = chests.CountItems();
+            Forays.Tick(home, home.Foray.SecondsLeft + 1f, chests, Settings, () => 0f, (least, most) => least);
+            Assert.IsNull(home.Foray, "home");
+            int fitted = chests.CountItems() - before;
+            Assert.Greater(home.AtThePortal.Sum(held => held.Amount), 0, "what didn't fit waits for the portal, in the home's state (saved)");
+            SettlementState back = SaveMapper.SettlementFrom(JsonUtility.FromJson<SettlementSaveData>(JsonUtility.ToJson(SaveMapper.ToData(home))), Content);
+            Assert.AreEqual(home.AtThePortal.Sum(held => held.Amount), back.AtThePortal.Sum(held => held.Amount), "and kept by a save");
+            Assert.AreEqual(0, fitted, "the chests were full");
+        }
+        finally
+        {
+            Forays.ForgetGame();
+        }
+    }
+
     [Test]
     public void AForayGoneWrong_BringsAShare_AndBruises_NobodyLost()
     {

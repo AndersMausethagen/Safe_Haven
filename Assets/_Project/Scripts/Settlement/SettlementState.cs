@@ -1117,6 +1117,40 @@ public sealed class SettlementState : IHavenView
         }
     }
 
+    private readonly List<ItemAmount> atThePortal = new List<ItemAmount>();
+
+    /// <summary>What the Haven's own people brought home that the full chests couldn't take while the player was away (a raid's end, a dawn
+    /// on a raid, a foray home meanwhile): set down at the portal on coming home (ItemDelivery.SetDownWaiting). Saved.</summary>
+    public IReadOnlyList<ItemAmount> AtThePortal => atThePortal;
+
+    public void HoldAtThePortal(ItemDefinition item, int amount)
+    {
+        if (item == null || amount <= 0)
+        {
+            return;
+        }
+
+        Borrowed();
+        int at = atThePortal.FindIndex(held => held.Item == item);
+        if (at >= 0)
+        {
+            atThePortal[at] = new ItemAmount(item, atThePortal[at].Amount + amount);
+        }
+        else
+        {
+            atThePortal.Add(new ItemAmount(item, amount));
+        }
+    }
+
+    /// <summary>Takes what waits at the portal, to be set down.</summary>
+    public List<ItemAmount> TakeAtThePortal()
+    {
+        Borrowed();
+        var taken = new List<ItemAmount>(atThePortal);
+        atThePortal.Clear();
+        return taken;
+    }
+
     private readonly List<PlantingOrders.Order> plantings = new List<PlantingOrders.Order>();
 
     /// <summary>Saplings the Keeper asked to have planted and not yet planted (PlantingOrders, saved; who has taken one is not).</summary>

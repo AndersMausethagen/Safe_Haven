@@ -20,6 +20,8 @@ public sealed partial class WardBreachDirector
     // Where the band breaks in, worked out afresh this often, or when it falls.
     private const float BreachPointSeconds = 5f;
     private Damageable breachPoint;
+    // How many buildings stood when it was chosen.
+    private int breachPointBuildings;
     private float breachPointUntil;
     // Made when first wanted: a NavMeshPath can't be made in a MonoBehaviour's constructor (a field initializer), and throwing there left
     // the director's other fields unset.
@@ -45,6 +47,7 @@ public sealed partial class WardBreachDirector
         waveLane = running.ThreatensHome && lanes.Count > 0 ? (wave + Random.Range(0, lanes.Count)) % lanes.Count : -1;
         gatheredUntil = running.ThreatensHome ? float.PositiveInfinity : -1f;
         breachPoint = null;
+        breachPointUntil = 0f;
         heldGap = null;
         if (Front != null)
         {
@@ -134,12 +137,22 @@ public sealed partial class WardBreachDirector
             return null;
         }
 
-        if (breachPoint != null && breachPoint.IsAlive && !breachPoint.IsBroken && Time.time < breachPointUntil)
+        // Kept until it falls: worked out again every few seconds from the band's middle, it flipped while the band milled about as it
+        // gathered, and the guards walked back and forth with it (2026-12-03).
+        // Again when something was built or taken down meanwhile (a wall raised, a gate opened up by the player).
+        if (breachPoint != null && breachPoint.IsAlive && !breachPoint.IsBroken && BuildingObject.Active.Count == breachPointBuildings)
         {
             return breachPoint;
         }
 
+        // None yet (the way was open): looked for again now and then, not every ask.
+        if (Time.time < breachPointUntil)
+        {
+            return null;
+        }
+
         breachPointUntil = Time.time + BreachPointSeconds;
+        breachPointBuildings = BuildingObject.Active.Count;
         Vector3 middle = BandMiddle();
         breachPoint = null;
         bandRoad ??= new NavMeshPath();
@@ -162,7 +175,7 @@ public sealed partial class WardBreachDirector
         Damageable wall = null;
         foreach (BuildingObject building in BuildingObject.Active)
         {
-            if (building == null || building.Definition == null || !(building.Definition.PlaceInLines || building.Definition.IsGate)
+            if (building == null || !HavenWalls.IsWall(building)
                 || !building.TryGetComponent(out Damageable health) || !health.IsAlive || health.IsBroken)
             {
                 continue;

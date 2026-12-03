@@ -62,6 +62,61 @@ public static class ItemDelivery
         return new Delivery(inBag, rest.Stash, rest.Ground);
     }
 
+    /// <summary>
+    /// What the Haven's own people bring home (a foray, a land party, an outpost, a land's or a resident's gift, a sale's coin): into the
+    /// stash, and what the full chests can't take set down at the portal, never lost (2026-12-03: each dropped it unsaid). Away from home
+    /// (a raid's end, a dawn on a raid) it waits in the home's state until the player is back (SetDownWaiting). Set down as an unclaimed
+    /// arrival, so it lies until picked up rather than going after an hour. Returns how many pieces didn't go into the stash.
+    /// </summary>
+    public static int ToStores(ItemDefinition item, int amount) =>
+        ToStores(item, amount, GameSession.Stash != null ? GameSession.Stash.Items : null, GameSession.Home);
+
+    /// <summary>The same into <paramref name="chests"/>, holding the rest in <paramref name="home"/> when away (Forays: its own chests).</summary>
+    public static int ToStores(ItemDefinition item, int amount, ItemContainer chests, SettlementState home)
+    {
+        if (item == null || amount <= 0)
+        {
+            return 0;
+        }
+
+        int rest = amount - (chests != null ? chests.Add(item, amount) : 0);
+        if (rest <= 0)
+        {
+            return 0;
+        }
+
+        if (Place.InOwnHaven && !item.IsWaterMeasure)
+        {
+            Give((ItemContainer)null, new ItemStack(item, rest), null, HomePortal.Current.transform, ArrivalCause.Rewarded);
+        }
+        else if (home != null && !HavenVisit.IsVisiting)
+        {
+            home.HoldAtThePortal(item, rest);
+        }
+
+        return rest;
+    }
+
+    /// <summary>Back home: what waited is set down at the portal (SettlementSystem).</summary>
+    public static void SetDownWaiting(SettlementState home)
+    {
+        if (home == null || home.AtThePortal.Count == 0 || !Place.InOwnHaven)
+        {
+            return;
+        }
+
+        foreach (ItemAmount held in home.TakeAtThePortal())
+        {
+            if (held.Item != null && held.Amount > 0 && !held.Item.IsWaterMeasure)
+            {
+                Give((ItemContainer)null, new ItemStack(held.Item, held.Amount), null, HomePortal.Current.transform, ArrivalCause.Rewarded);
+            }
+        }
+    }
+
+    /// <summary>The words for pieces set down at the portal, or "" for none.</summary>
+    public static string SetDownNote(int pieces) => pieces > 0 ? $" ({pieces} set down at the portal: the chests were full)" : "";
+
     /// <summary>The same into bare containers, raising nothing (MaterialPool's refunds). Either container may be null.</summary>
     public static Delivery Give(ItemContainer bag, ItemStack stack, ItemContainer stash, Transform dropAt) => Give(bag, stack, stash, dropAt, null);
 

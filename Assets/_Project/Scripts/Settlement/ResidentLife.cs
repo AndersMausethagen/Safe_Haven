@@ -1891,7 +1891,20 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
             return false;
         }
 
-        return WorkerCarry.CanTake(item, queue.HavensOutput, Limits(queue)) > 0 && GameSession.Stash.Items.SpaceFor(item) > 0;
+        if (WorkerCarry.CanTake(item, queue.HavensOutput, Limits(queue)) <= 0)
+        {
+            return false;
+        }
+
+        if (GameSession.Stash.Items.SpaceFor(item) <= 0)
+        {
+            // It waits where it was made: said, not left to be found (ChestsFull).
+            BuildingObject bench = npc.Workplace;
+            ChestsFull.Tell(item, bench != null && bench.Definition != null ? bench.Definition.DisplayName : null);
+            return false;
+        }
+
+        return true;
     }
 
     // The trip's state cleared, the cart let go, nothing else (the scene going).

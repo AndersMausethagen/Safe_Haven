@@ -197,6 +197,10 @@ public sealed class Companion : MonoBehaviour, IConversationTopics, IQuestPerson
     /// <summary>They go where they are told but leave enemies to the player (a lesson: nobody kills the practice target).</summary>
     public bool HoldFire { get; set; }
 
+    /// <summary>Creatures they leave be unless it comes at them or their leader (a breach's band while it gathers: guards poking it over the
+    /// wall turned it on them before it came on). Null: none.</summary>
+    public Predicate<MonsterAI> LeavesBe { get; set; }
+
     /// <summary>True while the player sneaks and nothing has noticed yet: they keep low with them, start nothing, and don't give them away.</summary>
     public bool IsKeepingLow { get; private set; }
 
@@ -618,6 +622,11 @@ public sealed class Companion : MonoBehaviour, IConversationTopics, IQuestPerson
 
             Vector3 position = monster.transform.position;
             if (monster != leaderTarget && Flat(position - self) > awareness && Flat(position - leaderPosition) > awareness)
+            {
+                continue;
+            }
+
+            if (LeavesBe != null && LeavesBe(monster) && !monster.IsEngaging(health) && !monster.IsEngaging(leaderBody))
             {
                 continue;
             }

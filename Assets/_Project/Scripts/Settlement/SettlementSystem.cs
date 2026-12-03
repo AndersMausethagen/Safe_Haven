@@ -71,6 +71,8 @@ public sealed class SettlementSystem : MonoBehaviour, IGameSystem
         if (atHome)
         {
             Forays.PostWaiting();
+            // What the full chests couldn't take while the player was away, set down at the portal now (ItemDelivery.ToStores).
+            ItemDelivery.SetDownWaiting(settlement);
         }
         settlement.Workshops.Tick(Time.deltaTime, GameSession.Stash.Resources, OnCrafted);
         // Rain at home waters the fields (Fields), looked at now and then.

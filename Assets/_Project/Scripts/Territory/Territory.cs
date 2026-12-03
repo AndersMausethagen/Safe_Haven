@@ -680,10 +680,12 @@ public static class Territory
         foreach ((string region, ResidentRecord keeper) in working)
         {
             var sent = new List<string>();
+            int setDown = 0;
             foreach (ItemAmount brought in Outposts.Roll(region, Settings, (least, most) => UnityEngine.Random.Range(least, most + 1)))
             {
                 int amount = RaidParameters.ScaleAmount(brought.Amount, share, UnityEngine.Random.value);
-                int added = amount > 0 ? GameSession.Stash.Items.Add(brought.Item, amount) : 0;
+                setDown += amount > 0 ? ItemDelivery.ToStores(brought.Item, amount) : 0;
+                int added = amount;
                 PlaytestLogger.Note(PlaytestLog.CameHome, "Outpost", added, brought.Item.Id);
                 if (added > 0)
                 {
@@ -693,7 +695,7 @@ public static class Territory
 
             if (sent.Count > 0)
             {
-                told.Add($"From the outpost on {region}, {keeper.Resident.DisplayName} sent {string.Join(", ", sent)} home.");
+                told.Add($"From the outpost on {region}, {keeper.Resident.DisplayName} sent {string.Join(", ", sent)} home{ItemDelivery.SetDownNote(setDown)}.");
             }
         }
 
@@ -716,10 +718,12 @@ public static class Territory
             }
 
             var sent = new List<string>();
+            int setDown = 0;
             foreach (ItemAmount brought in LandParties.Roll(kind, who, Settings, (least, most) => UnityEngine.Random.Range(least, most + 1)))
             {
                 int amount = RaidParameters.ScaleAmount(brought.Amount, share, UnityEngine.Random.value);
-                int added = amount > 0 ? GameSession.Stash.Items.Add(brought.Item, amount) : 0;
+                setDown += amount > 0 ? ItemDelivery.ToStores(brought.Item, amount) : 0;
+                int added = amount;
                 PlaytestLogger.Note(PlaytestLog.CameHome, $"Party:{kind}", added, brought.Item.Id);
                 if (added > 0)
                 {
@@ -729,8 +733,8 @@ public static class Territory
 
             bool worn = Settings.ErosionAt(GameSession.Home.Blight) > 0f && State.IsClaimed(region);
             told.Add((sent.Count > 0
-                ? $"{name}'s {LandParties.Doing(kind)} party in {region} brought {string.Join(", ", sent)} to the chests"
-                : $"{name}'s {LandParties.Doing(kind)} party in {region} came back with nothing the chests had room for")
+                ? $"{name}'s {LandParties.Doing(kind)} party in {region} brought {string.Join(", ", sent)} to the chests{ItemDelivery.SetDownNote(setDown)}"
+                : $"{name}'s {LandParties.Doing(kind)} party in {region} came back with nothing")
                 + (worn ? ", and the land wore less for being tended." : "."));
         }
 
@@ -761,6 +765,7 @@ public static class Territory
         }
 
         var sent = new List<string>();
+        int setDown = 0;
         foreach (ItemAmount gift in info.tithe)
         {
             if (gift.Item == null || gift.Amount <= 0)
@@ -768,7 +773,8 @@ public static class Territory
                 continue;
             }
 
-            int added = GameSession.Stash.Items.Add(gift.Item, gift.Amount);
+            setDown += ItemDelivery.ToStores(gift.Item, gift.Amount);
+            int added = gift.Amount;
             PlaytestLogger.Note(PlaytestLog.CameHome, "FirstGift", added, gift.Item.Id);
             if (added > 0)
             {
@@ -776,7 +782,7 @@ public static class Territory
             }
         }
 
-        return sent.Count > 0 ? string.Join(", ", sent) : null;
+        return sent.Count > 0 ? string.Join(", ", sent) + ItemDelivery.SetDownNote(setDown) : null;
     }
 
     /// <summary>
@@ -817,9 +823,9 @@ public static class Territory
                     continue;
                 }
 
-                // What fitted: a full stash took fewer (or none), and the line named the whole gift.
-                int added = GameSession.Stash.Items.Add(gift.Item, gift.Amount);
-                PlaytestLogger.Note(PlaytestLog.CameHome, "Tithe", added, gift.Item.Id);
+                // A full stash: the rest is set down at the portal (ItemDelivery.ToStores), never lost.
+                int added = gift.Amount - ItemDelivery.ToStores(gift.Item, gift.Amount);
+                PlaytestLogger.Note(PlaytestLog.CameHome, "Tithe", gift.Amount, gift.Item.Id);
                 if (added > 0)
                 {
                     sent.Add($"{added} {gift.Item.DisplayName}");
@@ -835,7 +841,7 @@ public static class Territory
         string told = sent.Count > 0 ? "From the Haven's secure lands, to the stash: " + string.Join(", ", sent) + "." : null;
         if (full)
         {
-            told = (told != null ? told + " " : "") + "The stash had no room for the rest of the lands' gifts.";
+            told = (told != null ? told + " " : "") + "The stash had no room for the rest of the lands' gifts: it is set down at the portal.";
         }
 
         return told;

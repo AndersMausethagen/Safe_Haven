@@ -140,6 +140,13 @@ public sealed partial class WardBreachDirector
         freeGuards.Clear();
         foreach (ResidentLife life in ResidentLife.All)
         {
+            // Every guard leaves the gathering band be until it comes on, unless it comes at them.
+            if (life != null && life.Guard != null)
+            {
+                leavesTheBand ??= LeavesTheBand;
+                life.Guard.LeavesBe = leavesTheBand;
+            }
+
             Companion guard = life != null && life.GuardsFreely ? life.Guard : null;
             if (guard == null || guard.IsDowned)
             {
@@ -340,6 +347,10 @@ public sealed partial class WardBreachDirector
         int side = slot == 0 ? 0 : (slot % 2 == 1 ? (slot + 1) / 2 : -(slot / 2));
         return GuardPosts.Walkable(wall + inward * inside + along * (side * GuardSpacing));
     }
+
+    private System.Predicate<MonsterAI> leavesTheBand;
+
+    private bool LeavesTheBand(MonsterAI monster) => IsGathering && hunters.Contains(monster);
 
     // The breach is over: the guards' marks and orders go (they stand down with it).
     private void ForgetGuards()

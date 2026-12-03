@@ -59,10 +59,11 @@ public sealed class HomeWishes : MonoBehaviour
         string name = record.Resident.DisplayName;
         string thanks = liking != null && !string.IsNullOrWhiteSpace(liking.thanks) ? liking.thanks : "\"That's what a home wants. Thank you.\"";
         HomecomingSettings.Gift gift = GiftFor(record);
-        int given = gift != null && gift.item != null ? GameSession.Stash.Items.Add(gift.item, gift.amount) : 0;
+        int setDown = gift != null && gift.item != null ? ItemDelivery.ToStores(gift.item, gift.amount) : 0;
+        int given = gift != null && gift.item != null ? gift.amount : 0;
         string what = liking != null ? $" ({liking.likes})" : "";
         GameMessages.Post(given > 0
-            ? $"{name}'s wish is met{what}: {given} {gift.item.DisplayName} in the chests, with thanks."
+            ? $"{name}'s wish is met{what}: {given} {gift.item.DisplayName} in the chests, with thanks{ItemDelivery.SetDownNote(setDown)}."
             : $"{name}'s wish is met{what}.", MessageKind.Gain);
         HavenLog.Note($"{name}'s wish for their home was met{what}.", "Heart", ResidentLife.Of(record.Resident) != null ? ResidentLife.Of(record.Resident).transform.position : (Vector3?)null);
         // Said aloud where they are, as a word in passing.

@@ -154,7 +154,7 @@ public sealed class KeeperActionsTests
     [Test]
     public void APlantingSpot_IsTakenByOne_AndWaitsAgainWhenLetGo()
     {
-        PlantingOrders.ForgetGame();
+        GameSession.Home.RemovePlantings(_ => true);
         try
         {
             var body = new GameObject("A test's player");
@@ -165,7 +165,7 @@ public sealed class KeeperActionsTests
         }
         finally
         {
-            PlantingOrders.ForgetGame();
+            GameSession.Home.RemovePlantings(_ => true);
         }
     }
 }

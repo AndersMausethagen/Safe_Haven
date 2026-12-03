@@ -10,9 +10,13 @@ public static class HavenWalls
     // Roomy: the hits come back in no order, and in a busy Haven a small buffer could leave the wall out.
     private static readonly RaycastHit[] Between = new RaycastHit[64];
 
-    /// <summary>True when <paramref name="building"/> is a wall piece or gate.</summary>
+    /// <summary>True when <paramref name="building"/> is a wall piece or gate. Not a path, though paths are laid in lines too (found 2026-12-03
+    /// in a mid-game save: a band's breach point could be a stone path, and guards were sent to mend one).</summary>
     public static bool IsWall(BuildingObject building) =>
-        building != null && building.Definition != null && (building.Definition.PlaceInLines || building.Definition.IsGate);
+        building != null && building.Definition != null && IsWall(building.Definition);
+
+    /// <summary>The same, of a kind of building.</summary>
+    public static bool IsWall(BuildingDefinition kind) => kind != null && (kind.PlaceInLines || kind.IsGate) && !kind.IsPath;
 
     /// <summary>True when <paramref name="part"/> belongs to a wall piece or gate.</summary>
     public static bool IsWall(Collider part) => part != null && IsWall(part.GetComponentInParent<BuildingObject>());

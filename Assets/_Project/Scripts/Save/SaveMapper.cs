@@ -434,6 +434,14 @@ public static class SaveMapper
             into.posts.Add(new PostSaveData { x = post.x, y = post.y, z = post.z });
         }
 
+        foreach (ItemAmount held in settlement.AtThePortal)
+        {
+            if (held.Item != null && held.Amount > 0)
+            {
+                into.atThePortal.Add(new AmountSaveData { id = held.Item.Id, amount = held.Amount });
+            }
+        }
+
         foreach (PlantingOrders.Order planting in settlement.Plantings)
         {
             if (planting != null && planting.Sapling != null)
@@ -762,6 +770,14 @@ public static class SaveMapper
             if (post != null)
             {
                 settlement.AddPost(new UnityEngine.Vector3(post.x, post.y, post.z));
+            }
+        }
+
+        foreach (AmountSaveData held in saved.atThePortal ?? new List<AmountSaveData>())
+        {
+            if (held != null && content.FindItem(held.id) is ItemDefinition item)
+            {
+                settlement.HoldAtThePortal(item, held.amount);
             }
         }
 

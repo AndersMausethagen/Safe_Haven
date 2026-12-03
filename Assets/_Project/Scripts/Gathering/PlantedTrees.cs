@@ -198,6 +198,12 @@ public sealed class PlantedTrees : MonoBehaviour, ISaveable
             return false;
         }
 
+        if (OnSomethingBuilt(at))
+        {
+            problem = "Something is built there.";
+            return false;
+        }
+
         if (TreeNear(at, sapling.Spacing))
         {
             problem = "Too close to another tree. It needs room to grow.";
@@ -519,6 +525,32 @@ public sealed class PlantedTrees : MonoBehaviour, ISaveable
     }
 
     // Buildings, fences and anything else solid where it would stand (not the ground, not people).
+    // On a building's ground: a field, a path, a yard's floor. Those lie flat, under the height InTheWay looks at, and a Keeper's box of
+    // saplings laid one in a tilled field (found 2026-12-03 in a mid-game save).
+    private const float BuiltMargin = 0.6f;
+
+    private static bool OnSomethingBuilt(Vector3 at)
+    {
+        var point = new Vector2(at.x, at.z);
+        foreach (BuildingObject building in BuildingObject.Active)
+        {
+            if (building == null)
+            {
+                continue;
+            }
+
+            FootprintRect rect = building.Footprint;
+            Vector2 local = point - rect.Center;
+            if (Mathf.Abs(Vector2.Dot(local, rect.AxisX)) <= rect.HalfSize.x + BuiltMargin
+                && Mathf.Abs(Vector2.Dot(local, rect.AxisZ)) <= rect.HalfSize.y + BuiltMargin)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static bool InTheWay(Vector3 at)
     {
         foreach (Collider hit in Physics.OverlapSphere(at + Vector3.up * 1f, 0.7f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
