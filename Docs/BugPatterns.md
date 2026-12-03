@@ -680,7 +680,7 @@ Each batch ran only its own targeted classes, and the scans by kind are no class
 count holds), the war band's waves, breach point and guards (guards are spawned per breach and gone at stand-down, so no post is left
 at the gap), `ItemDelivery.ToStores`, the station queue without a limit, `BuildUpdate`'s late answer, `LobStrike`'s thrown shots.
 
-**Open:** run `EngineHazardTests` (about a minute) with any batch that adds runtime code, not only before builds: this round's two finds
-were its kinds. `WallBracing`'s shown flags outlive a game in one sitting (they only steer a friend's copy, where walls read the state
-on load anyway). The break-down menu checks the slot still holds the same item, not the same piece (another of the same gear in its slot
-would be broken down instead).
+**Closed the same day (the user: "fix all the recommended issues"):** `EngineHazardTests` (about a minute) now runs with every batch
+that adds runtime code, not only before builds: this round's two finds were its kinds. `WallBracing`'s shown flags are forgotten in a
+`ForgetGame` (`GameSession.Reset`), so a game quit to the menu no longer leaves them set for the next one or a friend's Haven. The
+break-down menu checks the slot still holds the same piece (`SameKind` and, for gear, its wear), not only the same item.

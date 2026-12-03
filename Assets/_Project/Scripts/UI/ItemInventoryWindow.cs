@@ -337,9 +337,14 @@ public sealed partial class ItemInventoryWindow : MonoBehaviour, IItemSlotHandle
         UIStyle style = UIStyle.Current;
         GameObject user = inventory.gameObject;
         string lost = Salvage.LostWith(stack);
-        // The menu acts on a slot: what it was opened on must still be there when a choice is made (a drink taken, a stack moved).
-        ItemDefinition item = stack.Item;
-        bool Still() => owner.GetSlot(index).Item == item;
+        // The menu acts on a slot: what it was opened on must still be there when a choice is made (a drink taken, a stack moved), and the
+        // same piece, not another of its item put in its place (a second sword of other quality or wear would be broken down instead).
+        ItemStack opened = stack;
+        bool Still()
+        {
+            ItemStack now = owner.GetSlot(index);
+            return now.SameKind(opened) && (now.Item.Stackable || Mathf.Abs(now.Durability - opened.Durability) < 0.01f);
+        }
         bool gear = stack.Item.HasDurability || stack.Item.ArmorSlot != ArmorSlot.None || stack.Item.Weapon != null;
         var choices = new List<MenuAction>
         {

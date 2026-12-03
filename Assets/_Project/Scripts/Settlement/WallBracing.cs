@@ -138,7 +138,11 @@ public static class WallBracing
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetForNewPlaySession()
+    private static void ResetForNewPlaySession() => ForgetGame();
+
+    /// <summary>Another game, or another Haven, begins (GameSession.Reset): what the last one's walls showed isn't this one's (bug hunt
+    /// 2026-12-03: a game quit to the menu left them set, and a friend's mortared Haven visited next was taken as shown already).</summary>
+    public static void ForgetGame()
     {
         shownBraced = false;
         shownMortared = false;
