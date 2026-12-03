@@ -9,7 +9,8 @@ using TMPro;
 /// <summary>
 /// The bag window (B or I): the grid of item slots and the carried essences (CarriedEssencesView) on one side and a RecipeBrowser on the other. Drag a stack to move it
 /// (onto the same item to merge, onto another item to swap, into the safe pocket to protect it), Shift-click to split a
-/// stack in half, right-click to use a consumable or equip gear and Ctrl+right-click to drop a stack. Stacks can also be
+/// stack in half, right-click to use a consumable or equip gear (on something that breaks down: a ChoiceMenu of equip, break down and
+/// drop) and Ctrl+right-click to drop a stack. Stacks can also be
 /// dragged to and from the character screen's gear slots (see ItemDrag). Locked slots (past what the
 /// carried backpack unlocks) are shown dark. The browser makes what can be made by hand, and lists the recipes made at
 /// stations to plan with. Everything shown comes from the player's ItemInventory, ResourceInventory and PlayerCrafting.
@@ -301,7 +302,7 @@ public sealed partial class ItemInventoryWindow : MonoBehaviour, IItemSlotHandle
             {
                 inventory.Drop(owner, slot.Index);
             }
-            else
+            else if (!OfferBreakDown(owner, slot.Index, slot.gameObject))
             {
                 inventory.Use(owner, slot.Index);
             }
@@ -313,6 +314,47 @@ public sealed partial class ItemInventoryWindow : MonoBehaviour, IItemSlotHandle
                 GameMessages.Post("No empty slot to split into.", MessageKind.Warning);
             }
         }
+    }
+
+    // Something that breaks down (tools, armour, weapons, junk finds): a right-click asks what to do with it, breaking it down among the
+    // choices with what it gives (the user, 2026-12-02: "right click an item and choose break down"). Anything else is used at once, as
+    // before. False when it doesn't break down.
+    private bool OfferBreakDown(ItemContainer owner, int index, GameObject from)
+    {
+        ItemStack stack = owner != null ? owner.GetSlot(index) : ItemStack.Empty;
+        PlayerCrafting crafting = inventory != null ? inventory.GetComponent<PlayerCrafting>() : null;
+        if (stack.IsEmpty || crafting == null)
+        {
+            return false;
+        }
+
+        List<ItemAmount> yield = Salvage.YieldOf(stack, crafting.Recipes, DurabilitySettings.Current);
+        if (yield.Count == 0)
+        {
+            return false;
+        }
+
+        UIStyle style = UIStyle.Current;
+        GameObject user = inventory.gameObject;
+        string lost = Salvage.LostWith(stack);
+        bool gear = stack.Item.HasDurability || stack.Item.ArmorSlot != ArmorSlot.None || stack.Item.Weapon != null;
+        var choices = new List<MenuAction>
+        {
+            new MenuAction(gear ? "Equip" : "Use", gear ? "Put it on, or take it in hand" : "Use it", true, () => inventory.Use(owner, index)) { Icon = gear ? "Sword" : "Spark" },
+            new MenuAction("Break down", "→  " + AmountText.Describe(yield) + (lost != null ? $"   <color={style.DangerHex}>loses {lost}</color>" : ""), true,
+                () => Salvage.TryBreakDown(user, owner, index, 1, crafting.Recipes)) { Icon = "Hammer" },
+        };
+        if (stack.Count > 1)
+        {
+            List<ItemAmount> all = Salvage.YieldOf(stack, stack.Count, crafting.Recipes, DurabilitySettings.Current);
+            choices.Add(new MenuAction($"Break down all {stack.Count}", "→  " + AmountText.Describe(all), true,
+                () => Salvage.TryBreakDown(user, owner, index, stack.Count, crafting.Recipes)) { Icon = "Hammer" });
+        }
+
+        choices.Add(new MenuAction("Drop", "On the ground, gone in an hour", true, () => inventory.Drop(owner, index)) { Icon = "Drop" });
+        tooltip.Hide();
+        ChoiceMenu.Show(stack.DisplayName, choices, from);
+        return true;
     }
 
     public void OnSlotDragStarted(ItemSlotView slot, PointerEventData eventData)

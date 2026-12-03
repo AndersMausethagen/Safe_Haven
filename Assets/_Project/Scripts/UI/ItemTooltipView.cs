@@ -800,7 +800,7 @@ public sealed class ItemTooltipView : MonoBehaviour
 
         if (item.IsEquippable && held)
         {
-            Hint(builder, hints, GameInput.Keys("Right-click to equip or unequip ({key:Character} opens the character screen)."));
+            Hint(builder, hints, GameInput.Keys("Right-click to equip, or to break it down where it can be ({key:Character} opens the character screen)."));
         }
 
         if (held && !string.IsNullOrWhiteSpace(item.Description))
