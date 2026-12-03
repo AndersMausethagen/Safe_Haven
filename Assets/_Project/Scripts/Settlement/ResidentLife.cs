@@ -96,7 +96,20 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
         ToBreakfast,
         /// <summary>Eating it there, the food in hand, until Eating Until.</summary>
         Eating,
+        /// <summary>To the nearest chest for a sapling the Keeper asked to have planted (PlantingOrders), then on with it in hand.</summary>
+        ToSaplingChest,
+        /// <summary>Carrying the sapling to its spot, where it leaves the stores as it goes into the ground.</summary>
+        ToPlant,
     }
+
+    // The planting spot taken (PlantingOrders), while on the way for its sapling or with it.
+    private PlantingOrders.Order planting;
+
+    /// <summary>The planting spot they have taken, or null.</summary>
+    public PlantingOrders.Order Planting => trip == Trip.ToSaplingChest || trip == Trip.ToPlant ? planting : null;
+
+    // How far a chest may be for a sapling.
+    private const float SaplingChestReach = 250f;
 
     private float eatingUntil;
     private float nextBreakfastLook;
@@ -1488,6 +1501,12 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
     // station, so nothing is lost to a save or a change of plan on the way). At the station: what was picked out is put by it.
     private void ArrivedOnTrip()
     {
+        if (trip == Trip.ToSaplingChest || trip == Trip.ToPlant)
+        {
+            ArrivedOnPlanting();
+            return;
+        }
+
         if (trip == Trip.ToBreakfast)
         {
             // At the chest: their breakfast taken out now, eaten there with it in hand (the meal gesture), then on with the day.
@@ -1888,6 +1907,17 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
     // Done, or the day moved on (a meal, the night, danger): nothing carried is lost, as nothing left its place before arriving.
     private void EndTrip()
     {
+        // A planting spot not planted waits for someone else (the sapling never left the stores).
+        if (planting != null)
+        {
+            if (planting.Taker == (object)this)
+            {
+                PlantingOrders.Release(planting);
+            }
+
+            planting = null;
+        }
+
         bool was = trip != Trip.None;
         ResetTrip();
         if (was)
@@ -2132,6 +2162,84 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
         trip = Trip.ToOutput;
         GoTo(SpotBeside(station.transform, out facing));
         return true;
+    }
+
+    /// <summary>
+    /// Sends them to plant <paramref name="order"/>'s sapling (the Keeper's planting, PlantingOrders): to the nearest chest for it, then to
+    /// the spot with it in hand, where it leaves the stores as it goes in (nothing teleported: the user, 2026-11-30). False when no chest is
+    /// near or the stores have none.
+    /// </summary>
+    public bool PlantSapling(PlantingOrders.Order order)
+    {
+        if (order == null || agent == null || order.Sapling == null || GameSession.Stash.Items.Count(order.Sapling) <= 0)
+        {
+            return false;
+        }
+
+        StashChest chest = StashChest.Nearest(transform.position, SaplingChestReach);
+        if (chest == null)
+        {
+            return false;
+        }
+
+        planting = order;
+        order.Taker = this;
+        order.TakenAt = Time.time;
+        tripChest = chest;
+        trip = Trip.ToSaplingChest;
+        GoTo(SpotBeside(chest.transform, out facing));
+        return true;
+    }
+
+    // At the chest: a sapling picked out (in hand, still the stores' until planted), on to the spot. At the spot: kneel, set it in.
+    private void ArrivedOnPlanting()
+    {
+        PlantingOrders.Order order = planting;
+        if (order == null || HavenVisit.IsVisiting || PlantedTrees.Current == null)
+        {
+            EndTrip();
+            Rethink();
+            return;
+        }
+
+        if (trip == Trip.ToSaplingChest)
+        {
+            if (GameSession.Stash.Items.Count(order.Sapling) <= 0)
+            {
+                EndTrip();
+                Rethink();
+                return;
+            }
+
+            trip = Trip.ToPlant;
+            ShowTool(order.Sapling, CarriedScale);
+            GoTo(order.Spot);
+            return;
+        }
+
+        // At the spot: it leaves the stores as it goes into the ground; where the ground won't take it now, the spot is given up.
+        bool planted = false;
+        if (PlantedTrees.Current.CanPlant(order.Spot, order.Sapling.Sapling, out _) && GameSession.Stash.Items.Remove(order.Sapling, 1) >= 1)
+        {
+            planted = PlantedTrees.Current.TryPlant(order.Spot, order.Sapling.Sapling, out _);
+            if (!planted)
+            {
+                GameSession.Stash.Items.Add(order.Sapling, 1);
+            }
+        }
+
+        if (planted && emotes != null && WorkerSettings.Current.PlantGesture != null)
+        {
+            emotes.Play(WorkerSettings.Current.PlantGesture);
+        }
+
+        PlantingOrders.Done(order);
+        planting = null;
+        EndTrip();
+        if (activity != ResidentActivity.Work)
+        {
+            Rethink();
+        }
     }
 
     // A woodcutter's or mason's work for someone of another trade with nothing of their own: a marked tree or rock while more wait than

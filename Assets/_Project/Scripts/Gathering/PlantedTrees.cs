@@ -134,6 +134,35 @@ public sealed class PlantedTrees : MonoBehaviour, ISaveable
     /// </summary>
     public bool TryPlant(Vector3 at, SaplingDefinition sapling, out string problem)
     {
+        if (!CanPlant(ref at, sapling, out problem))
+        {
+            return false;
+        }
+
+        TerrainData data = terrain.terrainData;
+        int prototype = PrototypeFor(sapling);
+        var tree = new Planted
+        {
+            position = at,
+            rotation = UnityEngine.Random.Range(0f, Mathf.PI * 2f),
+            prototype = data.treePrototypes[prototype].prefab.name,
+            plantedDay = Today,
+            growDays = sapling.GrowDays,
+            startScale = sapling.StartScale,
+            fullScale = UnityEngine.Random.Range(sapling.FullScale.x, sapling.FullScale.y),
+        };
+        planted.Add(tree);
+        Add(tree, prototype);
+        problem = null;
+        return true;
+    }
+
+    /// <summary>Whether a sapling would take root at <paramref name="at"/> (set to the ground there), with why not: what TryPlant asks,
+    /// without planting (the Keeper's planting orders are laid only where one would grow).</summary>
+    public bool CanPlant(Vector3 at, SaplingDefinition sapling, out string problem) => CanPlant(ref at, sapling, out problem);
+
+    private bool CanPlant(ref Vector3 at, SaplingDefinition sapling, out string problem)
+    {
         TerrainData data = terrain.terrainData;
         int prototype = PrototypeFor(sapling);
         if (prototype < 0)
@@ -175,18 +204,6 @@ public sealed class PlantedTrees : MonoBehaviour, ISaveable
             return false;
         }
 
-        var tree = new Planted
-        {
-            position = at,
-            rotation = UnityEngine.Random.Range(0f, Mathf.PI * 2f),
-            prototype = data.treePrototypes[prototype].prefab.name,
-            plantedDay = Today,
-            growDays = sapling.GrowDays,
-            startScale = sapling.StartScale,
-            fullScale = UnityEngine.Random.Range(sapling.FullScale.x, sapling.FullScale.y),
-        };
-        planted.Add(tree);
-        Add(tree, prototype);
         problem = null;
         return true;
     }

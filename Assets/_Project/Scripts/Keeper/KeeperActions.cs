@@ -119,6 +119,18 @@ public static class KeeperActions
             return actions;
         }
 
+        // The player's own character (PlayerKeeperWork): help out, wait, go to the middle of the view, follow.
+        if (thing is PlayerKeeperWork self)
+        {
+            bool helping = self.Doing == PlayerKeeperWork.Mode.Help;
+            Add(actions, "Hammer", "Help", "Raise scaffolds, mend what was ordered and plant saplings, as the builders do",
+                helping ? "Helping out already." : null, self.HelpOut);
+            Add(actions, "Stay", "Stay", "Finish what you are at, then wait where you stand", self.Doing == PlayerKeeperWork.Mode.Stay ? "Waiting already." : null, self.Stay);
+            Add(actions, "Lead", "Go", "Walk to the middle of the view and wait there", null, () => self.GoTo(view.ViewMiddle));
+            Add(actions, "Eye", "Follow", "The view follows you", null, () => view.FollowThing(self.transform));
+            return actions;
+        }
+
         if (thing is Horse horse)
         {
             Add(actions, "Eye", "Follow", "The view follows it", null, () => view.FollowThing(horse.transform));
@@ -251,6 +263,15 @@ public static class KeeperActions
             {
                 Add(actions, "Lead", "Send", $"Send {person.Resident.DisplayName} here: to raise or repair it, or to take its work", visiting ?? view.WhyNoOrder(),
                     () => view.SendPickedTo(target));
+            }
+
+            // One's own hands, sent from above (PlayerKeeperWork): a scaffold paid or one they can pay for, an ordered repair.
+            if (construction != null && view.PlayerWork != null && view.Player != null
+                && (construction.WantsHands || (construction.IsBuilding && construction.CanWork(view.Player.gameObject, out _))))
+            {
+                Construction raise = construction;
+                Add(actions, "Hammer", "You", construction.IsRepairing ? "Go and mend it with your own hands" : "Go and raise it with your own hands",
+                    visiting, () => view.SendPlayerTo(raise));
             }
 
             if (construction != null && (construction.IsBuilding || construction.IsRepairing) && construction.Paid)
@@ -401,6 +422,20 @@ public static class KeeperActions
         if (view == null || HavenVisit.IsVisiting)
         {
             return choices;
+        }
+
+        // One's own hands first, for a scaffold or a repair (PlayerKeeperWork).
+        Construction raising = target.Thing is BuildingObject site && site.TryGetComponent(out Construction under)
+            && (under.WantsHands || (under.IsBuilding && view.Player != null && under.CanWork(view.Player.gameObject, out _))) ? under : null;
+        if (raising != null && view.PlayerWork != null)
+        {
+            choices.Add(new KeeperChoice
+            {
+                Icon = "Hammer",
+                Name = "You",
+                Line = $"your own hands · now {view.PlayerWork.Words.ToLowerInvariant()}",
+                Run = () => view.SendPlayerTo(raising),
+            });
         }
 
         WorkerSettings settings = WorkerSettings.Current;

@@ -288,6 +288,7 @@ public sealed class KeeperHud : MonoBehaviour
     {
         icon = target.IsThing ? target.Thing switch
         {
+            PlayerKeeperWork _ => "Hammer",
             HomePortal _ => "Spark",
             Horse _ => "HorseHead",
             Haulable _ => "Wheel",
@@ -1188,6 +1189,7 @@ public sealed class KeeperHud : MonoBehaviour
     public static string NameOf(Component thing) => thing switch
     {
         ResidentNpc person when person.Resident != null => person.Resident.DisplayName,
+        PlayerKeeperWork _ => "You",
         BuildingObject building when building.Definition != null => building.Definition.DisplayName,
         HomePortal _ => "The Portal",
         Horse horse => horse.HorseName,
@@ -1404,6 +1406,11 @@ public sealed class KeeperHud : MonoBehaviour
         if (thing is HomePortal)
         {
             return "Raids, the ward and the portal's tier";
+        }
+
+        if (thing is PlayerKeeperWork self)
+        {
+            return self.Words;
         }
 
         if (thing is Horse horse)
@@ -1807,6 +1814,20 @@ public sealed class KeeperHud : MonoBehaviour
                                   "mark trees and rocks, only trees or only rocks.",
                     Run = () => View()?.ToggleMark(),
                     Key = () => GameInput.KeeperMark,
+                },
+                new KeeperCommandBar.Command
+                {
+                    Icon = "Wheat", Caption = "Plant", Title = () => "Plant saplings",
+                    Why = PlantingOrders.WhyNot, Lit = () => View() != null && View().IsPlanting,
+                    Count = () => PlantingOrders.All.Count,
+                    Words = () =>
+                    {
+                        PlantingOrders.SaplingInStores(out int free);
+                        return $"Click where a sapling should go, or drag a box to plant them evenly ({free} in the stores). Whoever is free " +
+                               "fetches one from a chest and plants it, and so do your own hands while you look over the Haven. A right-click on " +
+                               "bare ground offers one too.";
+                    },
+                    Run = () => View()?.TogglePlanting(),
                 },
                 new KeeperCommandBar.Command
                 {

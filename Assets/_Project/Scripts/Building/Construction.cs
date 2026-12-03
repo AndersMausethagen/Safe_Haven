@@ -119,6 +119,13 @@ public sealed class Construction : MonoBehaviour, ISaveable, ISharedState, IStat
     public bool Paid { get; private set; } = true;
     public bool StartsRuined => startsRuined;
     public bool IsBuilding => Target > Level;
+
+    /// <summary>The scaffold's own interaction (hammering it, or mending it once a repair is ordered), for hands that start it by script
+    /// (the player's in the Keeper's view: PlayerKeeperWork). Null before the site is made.</summary>
+    public Interactable Site => siteInteractable;
+
+    /// <summary>True while it waits for hammering already paid for: a scaffold raised from the chests, or an ordered repair.</summary>
+    public bool WantsHands => (IsBuilding || IsFitting) && Paid && !IsPlan || IsRepairing;
     public bool IsStanding => Level >= 1;
 
     /// <summary>

@@ -123,6 +123,13 @@ public sealed class KeeperPicker
             return person;
         }
 
+        // The player's own character, a hand about the Haven while the view is open (PlayerKeeperWork).
+        PlayerKeeperWork self = collider.GetComponentInParent<PlayerKeeperWork>();
+        if (self != null && self.enabled)
+        {
+            return self;
+        }
+
         HomePortal portal = collider.GetComponentInParent<HomePortal>();
         if (portal != null)
         {
@@ -189,7 +196,7 @@ public sealed class KeeperPicker
             Vector3 apart = found.transform.position - spot;
             apart.y = 0f;
             // People before buildings: a person stands in a building's yard, and is the smaller target.
-            float distance = apart.magnitude - (found is ResidentNpc ? radius : 0f);
+            float distance = apart.magnitude - (found is ResidentNpc || found is PlayerKeeperWork ? radius : 0f);
             if (distance < bestDistance)
             {
                 bestDistance = distance;

@@ -50,6 +50,7 @@ MonoBehaviour:
   fellingTool: {fileID: 11400000, guid: 7e69e97c2a5edf149a174a57b97507dc, type: 2}
   fellingGesture: {fileID: 11400000, guid: f420db056579ed54ba19073fa7c78c73, type: 2}
   quarryGesture: {fileID: 11400000, guid: 317aa9dbe32f187468a9686a7b0c1835, type: 2}
+  plantGesture: {fileID: 11400000, guid: a89ff44b122c46544b76d15a6dddc77b, type: 2}
   fellingSound: {fileID: 11400000, guid: a9b0d7eb07083d24baefd0c993180639, type: 2}
   quarrySound: {fileID: 11400000, guid: 5554e81b9b23e8f46a4970e6063917ad, type: 2}
   blowSeconds: 0.97

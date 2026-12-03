@@ -215,6 +215,42 @@ public sealed class PlayerInteractor : MonoBehaviour, IPlayerActivity
         }
     }
 
+    /// <summary>
+    /// Starts working at <paramref name="target"/> as Interact would, without a key (the player's own hands in the Keeper's view:
+    /// PlayerKeeperWork). Nothing is said when it can't; <paramref name="why"/> tells it. True when the work began.
+    /// </summary>
+    public bool BeginWith(Interactable target, out string why)
+    {
+        if (isInteracting)
+        {
+            why = "Busy.";
+            return false;
+        }
+
+        if (!CanInteractWith(target, out why) || !target.TryBegin(gameObject, out why))
+        {
+            return false;
+        }
+
+        if (target.Kind == InteractionKind.Use)
+        {
+            target.End(InteractionResult.Completed);
+            return true;
+        }
+
+        if (!stateMachine.BeginInteraction())
+        {
+            target.End(InteractionResult.Cancelled);
+            why = "Busy.";
+            return false;
+        }
+
+        current = target;
+        isInteracting = true;
+        InteractionStarted?.Invoke(target);
+        return true;
+    }
+
     private void Begin(Interactable target)
     {
         if (!CanInteractWith(target, out string blockedReason) || !target.TryBegin(gameObject, out blockedReason))

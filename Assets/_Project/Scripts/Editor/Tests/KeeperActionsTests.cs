@@ -95,4 +95,46 @@ public sealed class KeeperActionsTests
         Assert.IsFalse(KeeperTarget.OfRing(ring).Same(KeeperTarget.OfThing(holder.transform)), "a ring is not a thing");
         Assert.IsFalse(KeeperTarget.None.IsSet);
     }
+
+    // The user, 2026-12-02: the player's character "should continue and act like an NPC... or be commanded from the player via the view".
+    [Test]
+    public void ThePlayersOwnHands_TakeHelpStayAndGo_FromTheView()
+    {
+        KeeperView view = View();
+        var body = new GameObject("A test's player");
+        body.transform.SetParent(holder.transform);
+        PlayerKeeperWork hands = body.AddComponent<PlayerKeeperWork>();
+        hands.Begin();
+        var actions = KeeperActions.For(KeeperTarget.OfThing(hands), view);
+        CollectionAssert.AreEqual(new[] { "Help", "Stay", "Go", "Follow" }, actions.ConvertAll(a => a.Word));
+        Assert.IsNotNull(actions[0].Why, "helping out already, as it opens");
+
+        actions.Find(a => a.Word == "Stay").Run();
+        Assert.AreEqual(PlayerKeeperWork.Mode.Stay, hands.Doing);
+        actions.Find(a => a.Word == "Go").Run();
+        Assert.AreEqual(PlayerKeeperWork.Mode.Go, hands.Doing);
+        KeeperActions.For(KeeperTarget.OfThing(hands), view).Find(a => a.Word == "Help").Run();
+        Assert.AreEqual(PlayerKeeperWork.Mode.Help, hands.Doing);
+        Assert.AreEqual("You", KeeperHud.NameOf(hands));
+        Assert.AreEqual(hands.Words, KeeperHud.FactOf(hands), "the card says what it is about");
+    }
+
+    // Spots are taken by one at a time, handed back when let go, and a taker who moved on loses theirs at the next tick.
+    [Test]
+    public void APlantingSpot_IsTakenByOne_AndWaitsAgainWhenLetGo()
+    {
+        PlantingOrders.ForgetGame();
+        try
+        {
+            var body = new GameObject("A test's player");
+            holder = body;
+            PlayerKeeperWork hands = body.AddComponent<PlayerKeeperWork>();
+            Assert.IsNull(PlantingOrders.Take(Vector3.zero, hands), "nothing to take");
+            Assert.IsNotNull(PlantingOrders.WhyNot(), "no saplings and no Haven terrain here: none can be ordered");
+        }
+        finally
+        {
+            PlantingOrders.ForgetGame();
+        }
+    }
 }

@@ -99,6 +99,8 @@ public sealed class WorkerSettings : GameSettings<WorkerSettings>
     [SerializeField] private EmoteDefinition fellingGesture;
     [Tooltip("What anyone breaking a rock does, whatever their job: a pick's swing at the ground. Empty: their job's gesture.")]
     [SerializeField] private EmoteDefinition quarryGesture;
+    [Tooltip("What anyone planting a sapling the Keeper asked for does (PlantingOrders): kneeling to set it in the ground. Empty: none.")]
+    [SerializeField] private EmoteDefinition plantGesture;
     [Tooltip("The axe biting, heard in time with Felling Gesture's swing instead of the job's own work sound. Empty: the job's sound.")]
     [SerializeField] private SoundDefinition fellingSound;
     [Tooltip("The pick striking, heard in time with Quarry Gesture's swing. Empty: the job's sound.")]
@@ -117,6 +119,8 @@ public sealed class WorkerSettings : GameSettings<WorkerSettings>
     public EmoteDefinition FellingGesture => fellingGesture;
     /// <summary>What anyone breaking a rock does, or null for their job's own gesture.</summary>
     public EmoteDefinition QuarryGesture => quarryGesture;
+    /// <summary>What anyone planting a sapling does, or null.</summary>
+    public EmoteDefinition PlantGesture => plantGesture;
     /// <summary>Seconds of chopping for each step of cutting up a felled tree.</summary>
     public float SectionSeconds => sectionSeconds;
 

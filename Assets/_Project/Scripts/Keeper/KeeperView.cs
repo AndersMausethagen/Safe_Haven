@@ -21,7 +21,7 @@ using UnityEngine.InputSystem;
 // After the player's camera (default order): its LateUpdate draws what is on the ground under the pointer once the camera has moved
 // this frame (drawn in Update, against last frame's camera, the box trailed the view as it panned: the user, 2026-12-01).
 [DefaultExecutionOrder(100)]
-public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
+public sealed partial class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
 {
     // Escape closes a building being placed (300) and windows (200) first, then the view.
     private const int BackPriority = 60;
@@ -49,7 +49,11 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
     private static float lastYaw;
 
     /// <summary>Forgets where the view was left (a new game, a load: GameSession.Reset): it opens over the player again.</summary>
-    public static void ForgetGame() => remembered = false;
+    public static void ForgetGame()
+    {
+        remembered = false;
+        PlantingOrders.ForgetGame();
+    }
 
     private readonly KeeperPicker picker = new KeeperPicker();
     private readonly KeeperLook look = new KeeperLook();
@@ -146,6 +150,8 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
     private bool markPlacing;
     // Clear Area (6): a drag takes away the rings, marks and posts in the box, a click the one under it.
     private bool clearPlacing;
+    // Plant saplings: a click lays one spot, a drag a box of them (PlantingOrders).
+    private bool plantPlacing;
     /// <summary>What the Mark tool takes: trees and rocks, only trees, or only rocks (the filter on its hint; Docs/KeepersViewUX_2026-11-30.md
     /// step 5).</summary>
     public enum MarkFilter { Both, Trees, Rocks }
@@ -194,9 +200,18 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
 
         player = Player.Current;
         PlayerCameraController view = PlayerCameraController.Current;
-        if (player.TryGetComponent(out PlayerInteractor interactor) && interactor.Current != null)
+        // What the player was at goes on, and their hands help about the Haven while the view is up (the user, 2026-12-02: "the player
+        // character should not stop doing what it's doing... act like an NPC"): PlayerKeeperWork. It was cancelled here before.
+        // Not in a friend's Haven: their scaffolds are theirs (Construction.CanWork) and their stores too.
+        playerWork = null;
+        if (!HavenVisit.IsVisiting && !player.TryGetComponent(out playerWork))
         {
-            interactor.CancelInteraction();
+            playerWork = player.gameObject.AddComponent<PlayerKeeperWork>();
+        }
+
+        if (playerWork != null)
+        {
+            playerWork.Begin();
         }
 
         // Where it was left (the user's pick of 2026-12-01: re-open where you left it), else over the player. The spot is one's own
@@ -239,6 +254,7 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
 
         hud.Show(true);
         warHeld = true;
+        plantPlacing = false;
         Raise(Settings.OpenedEvent);
     }
 
@@ -275,6 +291,13 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         {
             PlayerControl.Release(player.gameObject, this);
         }
+
+        if (playerWork != null)
+        {
+            playerWork.End();
+        }
+
+        ChoiceMenu.Close();
 
         RouteWindowKeys(false);
         if (seeThrough != null)
@@ -452,6 +475,8 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
 
     private void Update()
     {
+        // Saplings asked for go to whoever is free, the view open or not.
+        PlantingOrders.Tick();
         HoldWar();
         Mood();
         // The tilt-shift and the strategic step follow the camera's rise and the zoom (KeeperLook), also while it glides back down.
@@ -712,13 +737,13 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         // Marking, rings and clearing by box: a click marks the tree or rock under it (lays a round ring, clears the one under it); a
         // drag marks every one in the box (lays a box-shaped ring, clears everything in it), Shift-drag clears the marks or rings in it
         // (the feature research of 2026-11-30: Banished's, Farthest Frontier's, ONI's boxes). A pad holds LT and pans to draw the box.
-        if ((markPlacing || ringPlacing || clearPlacing) && boxing)
+        if ((markPlacing || ringPlacing || clearPlacing || plantPlacing) && boxing)
         {
             ReadBox();
             return;
         }
 
-        if ((markPlacing || ringPlacing || clearPlacing) && !overUI && BeginBox())
+        if ((markPlacing || ringPlacing || clearPlacing || plantPlacing) && !overUI && BeginBox())
         {
             return;
         }
@@ -1044,6 +1069,7 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
         orderPlacing = false;
         priorityPlacing = false;
         clearPlacing = false;
+        plantPlacing = false;
         orderFor = null;
         orderKeptByQueue = false;
         ringBoxGhost = null;
@@ -1551,7 +1577,11 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
     private void Release(Vector2 from, Vector2 to, bool dragged, bool shift, RingOrder laid)
     {
         Rect box = BoxOf(from, to);
-        if (clearPlacing)
+        if (plantPlacing)
+        {
+            ReleasePlanting(dragged);
+        }
+        else if (clearPlacing)
         {
             if (dragged)
             {
@@ -3060,8 +3090,10 @@ public sealed class KeeperView : MonoBehaviour, PlayerCameraController.IOverview
     // default command (KeeperActions.Default).
     private void ContextTap(KeeperTarget target)
     {
+        // Bare ground: plant a sapling there, or send one's own feet there (GroundChoices).
         if (!target.IsSet)
         {
+            GroundChoices();
             return;
         }
 
