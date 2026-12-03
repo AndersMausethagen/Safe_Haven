@@ -60,6 +60,9 @@ public sealed class SaveCoverageTests
         // Real items the night took, kept only for known items; and "id|x|z|day" pins the probe's strings aren't.
         ["Settlement.takenByNight"] = "HavenTidingsTests.TheNight_TakesOnlyCommonGoods_BoundedAndKeptForTheRaid",
         ["Settlement.tidingPins"] = "HavenTidingsTests.TheirStateIsSaved",
+        // Real items and real saplings (only a sapling is kept as a planting spot): the probe's filler gives neither.
+        ["Settlement.atThePortal"] = "DroppedItemTests.WhatWaitsAtThePortal_IsSavedWithTheHome",
+        ["Settlement.plantings"] = "KeeperActionsTests.SaplingSpots_AreSavedWithTheHome",
     };
 
     private readonly List<(string root, string path, Func<object, object>[] chain, Func<object, bool> holds)> probes =

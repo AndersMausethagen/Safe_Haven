@@ -104,6 +104,23 @@ public sealed class DroppedItemTests
         }
     }
 
+    // What the full chests couldn't take while the player was away waits in the home until they are back (ItemDelivery.ToStores): saved
+    // with it, as the same item held twice is one heap (the save guard had no probe for it: bug hunt 2026-12-03).
+    [Test]
+    public void WhatWaitsAtThePortal_IsSavedWithTheHome()
+    {
+        var content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
+        var home = new SettlementState();
+        home.HoldAtThePortal(Material, 3);
+        home.HoldAtThePortal(Material, 4);
+        SettlementState back = SaveMapper.SettlementFrom(JsonUtility.FromJson<SettlementSaveData>(JsonUtility.ToJson(SaveMapper.ToData(home))), content);
+        Assert.AreEqual(1, back.AtThePortal.Count, "one heap of it");
+        Assert.AreSame(Material, back.AtThePortal[0].Item);
+        Assert.AreEqual(7, back.AtThePortal[0].Amount);
+        Assert.AreEqual(7, back.TakeAtThePortal()[0].Amount);
+        Assert.AreEqual(0, back.AtThePortal.Count, "taken to be set down: gone from the home");
+    }
+
     // DroppedItem's saved form, as its save writes it.
     [System.Serializable]
     private struct FallenReward

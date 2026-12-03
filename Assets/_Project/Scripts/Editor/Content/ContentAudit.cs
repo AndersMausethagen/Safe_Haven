@@ -56,6 +56,8 @@ public static class ContentAudit
         "WardBreachDefinition.rewardItems[].item",
         // What a tiding puts in the chests (HavenTidings: the troll's sack, the pedlar's honey; a few take, such as the quern's gnome).
         "HavenTidingDefinition.effects[].item", "HavenTidingDefinition.choices[].effects[].item",
+        // What someone rescued was found with: their kit as they move in, which the player can take off them (RescuableTraveler.GiveFoundKit).
+        "ResidentDefinition.foundWithWeapon", "ResidentDefinition.foundWithArmour",
     };
 
     private static readonly string[] ItemUses =
