@@ -52,6 +52,9 @@ public sealed class SkillBarView : MonoBehaviour, IItemSlotHandler
     /// <summary>True on the frame (and the next) a click in the world cast a skill aimed from the bar: that click swings nothing.</summary>
     public static bool ClaimsClick => clickClaimedFrame >= 0 && Time.frameCount - clickClaimedFrame <= 1;
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetForNewPlaySession() => clickClaimedFrame = -1;
+
     [SerializeField] private Slot[] slots = new Slot[SkillLoadout.SlotCount];
     [SerializeField] private Color castColor = new Color(0.98f, 0.90f, 0.70f, 0.55f);
     [SerializeField] private Color refusedColor = new Color(0.85f, 0.18f, 0.12f, 0.6f);
@@ -190,7 +193,9 @@ public sealed class SkillBarView : MonoBehaviour, IItemSlotHandler
         PlayerStateMachine machine = bound != null ? bound.GetComponent<PlayerStateMachine>() : null;
         UnityEngine.InputSystem.Mouse mouse = UnityEngine.InputSystem.Mouse.current;
         UnityEngine.InputSystem.Keyboard keys = UnityEngine.InputSystem.Keyboard.current;
-        if (machine == null || skills == null || mouse == null)
+        // PlayerSkills holds what is aimed; the bar only remembers that it began it. Let go there (a window opened, the hands taken, the
+        // aim refused, its key pressed and let go), it is let go here too: kept, the next click in the world swung nothing.
+        if (machine == null || skills == null || mouse == null || skills.AimingSlot != aimingFrom)
         {
             aimingFrom = -1;
             return;

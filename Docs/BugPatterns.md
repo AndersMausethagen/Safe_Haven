@@ -650,3 +650,37 @@ choose"; an old save's removed perk lit Reset; a piece the bag refused lost its 
 
 **Left open:** a guest who leaves with crafts still queued at the host's station loses them (the Haven keeps them; cross-session the
 friend's queue would need saving); a guest's leftover gear pieces that don't fit arrive plain.
+
+## Fifteenth round (2026-12-03): two days of new systems, solo
+
+The user: "do a bug hunt. no subagents. normal procedure". Evidence first: the build's `Player.log` was clean; the user's sessions 66-68
+(12-02) were already read by the morning's save audit, and their one `Stuck` row (slowed 180 s by `HandCraftQueue`) was a long GreyStone
+queue, as meant. The Editor console's errors were all fixed already (`WardBreachDirector`'s NavMeshPath in a field initializer and the
+NREs it left behind; a ChoiceMenu measured while hidden) or a test's expected noise. Then the guards, and a read of what changed since
+round fourteen (Keeper's hands, planting, war bands and their guards, portal deliveries, break-down menu, skill bar clicks, tossed items).
+
+**The guards were right, and nobody had run them.** Two of `EngineHazardTests`' scans failed on the last two days' code: a static
+(`SkillBarView.clickClaimedFrame`) with no reset at Play start, and the ward bolt's material (`WardBreachDirector.Band`) never destroyed.
+Each batch ran only its own targeted classes, and the scans by kind are no class's own. Both fixed (the bolt's material goes in
+`ForgetBolt`, beside where it is made, as the per-file scan asks).
+
+**The pattern: a rule keyed on a fact that only looks like the right one.**
+- *Gone after an hour* was asked of "not a find" (`DroppedItem.Age` spared only an unclaimed find), but the user asked for *tossed*
+  items. A refund or a salvage into a full bag, a dead horse's saddle and load, a spirit's gift: all the player's, set down for want of
+  room, and since 12-02 all gone unsaid after an hour, the very loss the morning's audit fixed for chests. Now `DroppedItem.Tossed`
+  (set by `DropByChoice` alone, saved; older drops are kept) is the one fact `Age` reads. `DroppedItemTests.ATossedStack_IsGoneAfterAnHourOfPlay_ThroughASave_ButWhatFellStays`.
+- *What is being aimed* lived in two places: `PlayerSkills.aimingSlot` and the skill bar's own `aimingFrom`. Whenever PlayerSkills let
+  the aim go (a window opened, the hands taken, the aim refused), the bar's copy stayed, and the next click in the world was claimed for a
+  cast that wasn't there: the swing never came. The bar now asks `PlayerSkills.AimingSlot` and lets go with it.
+- *Can't get there* was decided for scaffolds and saplings (given up when stuck) but not for "Go there yourself": the player's hands in
+  the Keeper's view walked into a wall until told otherwise. `PlayerKeeperWork` stops where it got to and says so; its progress is
+  counted from the order.
+
+**Read and found sound:** `PlantingOrders` (a sapling leaves the stores only when planted, so the "drop what the stores can't fill"
+count holds), the war band's waves, breach point and guards (guards are spawned per breach and gone at stand-down, so no post is left
+at the gap), `ItemDelivery.ToStores`, the station queue without a limit, `BuildUpdate`'s late answer, `LobStrike`'s thrown shots.
+
+**Open:** run `EngineHazardTests` (about a minute) with any batch that adds runtime code, not only before builds: this round's two finds
+were its kinds. `WallBracing`'s shown flags outlive a game in one sitting (they only steer a friend's copy, where walls read the state
+on load anyway). The break-down menu checks the slot still holds the same item, not the same piece (another of the same gear in its slot
+would be broken down instead).

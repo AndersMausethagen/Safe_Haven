@@ -126,6 +126,8 @@ public sealed class PlayerKeeperWork : MonoBehaviour
         goTo = at;
         Doing = Mode.Go;
         CancelWork();
+        // Its progress counted from now (Stuck), not from an earlier walk.
+        Stop();
         Say(null, "Walking there");
     }
 
@@ -192,6 +194,14 @@ public sealed class PlayerKeeperWork : MonoBehaviour
                     Stop();
                     Doing = Mode.Stay;
                     Say(null, "Waiting here");
+                }
+                else if (Stuck())
+                {
+                    // No way there (across water, behind a closed ring of walls): it stops where it got to, rather than walking into
+                    // the wall until told otherwise, as scaffolds and saplings out of reach are already given up on.
+                    Stop();
+                    Doing = Mode.Stay;
+                    Say(null, "Couldn't get there: waiting here");
                 }
 
                 return;

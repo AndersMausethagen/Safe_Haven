@@ -65,18 +65,27 @@ public sealed class DroppedItemTests
 
     // The user, 2026-12-02: "Tossed items on the ground should disappear after 1 hour". The hour is play time and goes on through a save.
     [Test]
-    public void ATossedStack_IsGoneAfterAnHourOfPlay_ThroughASave_ButAFallenRewardStays()
+    public void ATossedStack_IsGoneAfterAnHourOfPlay_ThroughASave_ButWhatFellStays()
     {
         Assert.AreEqual(3600f, DroppedItemSettings.Current.VanishAfterSeconds, 1f, "an hour");
-        DroppedItem drop = NewDrop(new ItemStack(Material, 3));
+        var player = new GameObject("Tosser");
+        DroppedItem drop = DroppedItem.DropByChoice(player.transform, new ItemStack(Material, 3));
+        // What falls for want of room comes down the same way without a choice (ItemDelivery: a refund, a salvage; a dead horse's load).
+        DroppedItem fell = DroppedItem.Drop(player.transform, new ItemStack(Material, 2));
         DroppedItem loaded = Object.Instantiate(DroppedItemSettings.Current.Prefab).GetComponent<DroppedItem>();
         DroppedItem reward = Object.Instantiate(DroppedItemSettings.Current.Prefab).GetComponent<DroppedItem>();
         try
         {
+            Assert.IsTrue(drop.Tossed);
             Assert.IsFalse(drop.Age(3000f), "50 minutes: still there");
             loaded.RestoreState(drop.CaptureState());
             Assert.AreEqual(3000f, loaded.LyingSeconds, 0.01f, "the time it has lain is saved");
+            Assert.IsTrue(loaded.Tossed, "tossed is saved");
             Assert.IsTrue(loaded.Age(601f), "past the hour: gone");
+
+            // Bug hunt 2026-12-03: everything without a find's cause went after the hour, a refund into a full bag among it.
+            Assert.IsFalse(fell.Tossed);
+            Assert.IsFalse(fell.Age(100000f), "what fell for want of room is the player's: it waits");
 
             // A find that fell from a full bag is the player's, not tossed: it waits.
             ArrivalCause found = System.Enum.GetValues(typeof(ArrivalCause)).Cast<ArrivalCause>().First(ArrivalCauses.IsNewlyHad);
@@ -87,7 +96,9 @@ public sealed class DroppedItemTests
         }
         finally
         {
+            Object.DestroyImmediate(player);
             Object.DestroyImmediate(drop.gameObject);
+            Object.DestroyImmediate(fell.gameObject);
             Object.DestroyImmediate(loaded.gameObject);
             Object.DestroyImmediate(reward.gameObject);
         }

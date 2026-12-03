@@ -164,6 +164,8 @@ public sealed partial class WardBreachDirector : MonoBehaviour
         {
             playerHealth.Died -= OnPlayerDied;
         }
+
+        ForgetBolt();
     }
 
     private void OnEnable()

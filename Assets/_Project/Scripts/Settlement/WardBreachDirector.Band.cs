@@ -322,4 +322,13 @@ public sealed partial class WardBreachDirector
         bolt.enabled = true;
         boltUntil = Time.time + BoltShownSeconds;
     }
+
+    // The bolt's line has a material of its own, made here: it goes with the director (OnDestroy).
+    private void ForgetBolt()
+    {
+        if (bolt != null && bolt.sharedMaterial != null)
+        {
+            Destroy(bolt.sharedMaterial);
+        }
+    }
 }

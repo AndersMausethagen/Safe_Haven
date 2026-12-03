@@ -1321,6 +1321,9 @@ public sealed class PlayerSkills : MonoBehaviour, IPlayerActivity
     private int aimingSlot = -1;
     private PlayerFocus aimFocus;
 
+    /// <summary>The slot whose skill is being aimed now, or -1 (the skill bar's click-aim asks it).</summary>
+    public int AimingSlot => aimingSlot;
+
     private void OnSkillAimed(int slot)
     {
         SetHeld(slot, true);

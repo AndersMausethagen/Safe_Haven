@@ -6,8 +6,8 @@ using UnityEngine.AI;
 /// <summary>
 /// A stack lying in the world, dropped from the bag (ItemInventory.Drop) and waiting to be picked up. It keeps the whole
 /// ItemStack, wear and essence work included, in a one-slot container, so it is saved the way any other slot is. At home a
-/// drop stays through saves and raids until it is picked up or has lain an hour of play (DroppedItemSettings; a reward or find
-/// that fell from a full bag stays). A raid scene isn't persistent, so what is dropped there stays behind with the raid.
+/// drop stays through saves and raids until it is picked up; one a player tossed goes after an hour of play (DroppedItemSettings),
+/// while what fell for want of room stays. A raid scene isn't persistent, so what is dropped there stays behind with the raid.
 /// <para>
 /// Shows the item's own model, or a sack for the many items that have none. It has no collider on purpose: nobody trips on
 /// it, nothing lands on it, and Interactable measures its reach from the object when there are no colliders.
@@ -34,6 +34,8 @@ public sealed class DroppedItem : MonoBehaviour, ISaveable, IInteractionName, II
         public int cause;
         /// <summary>Seconds of play it has lain there. Missing in older saves: 0.</summary>
         public float lying;
+        /// <summary>Put down by a player on purpose (the bag's Drop), so it goes after the hour. Missing in older saves: false, kept.</summary>
+        public bool tossed;
     }
 
     private static readonly List<DroppedItem> all = new List<DroppedItem>();
@@ -53,9 +55,16 @@ public sealed class DroppedItem : MonoBehaviour, ISaveable, IInteractionName, II
     private ArrivalCause? unclaimed;
     // Seconds of play it has lain (the user, 2026-12-02: "Tossed items on the ground should disappear after 1 hour").
     private float lying;
+    // Tossed: put down by a player on purpose (DropByChoice). Only a tossed stack goes after the hour: what fell for want of room (a refund,
+    // a salvage, a dead horse's saddle and load, a spirit's gift) is the player's and lay there for good before the hour came in, and went
+    // unsaid with it (bug hunt 2026-12-03).
+    private bool tossed;
 
     /// <summary>Seconds of play this stack has lain on the ground.</summary>
     public float LyingSeconds => lying;
+
+    /// <summary>Put down by a player on purpose: it goes after DroppedItemSettings' time.</summary>
+    public bool Tossed => tossed;
 
     /// <summary>Newly had and not yet counted: picking it up raises ItemObtained with this cause.</summary>
     public ArrivalCause? Unclaimed => unclaimed;
@@ -103,6 +112,7 @@ public sealed class DroppedItem : MonoBehaviour, ISaveable, IInteractionName, II
         DroppedItem dropped = Drop(user, stack);
         if (dropped != null)
         {
+            dropped.tossed = true;
             DroppedByPlayer?.Invoke(dropped);
         }
 
@@ -190,11 +200,11 @@ public sealed class DroppedItem : MonoBehaviour, ISaveable, IInteractionName, II
         }
     }
 
-    /// <summary>Lies <paramref name="seconds"/> longer. True once it has lain DroppedItemSettings' time and should be gone. A reward
-    /// or find that fell from a full bag (unclaimed) is never lost this way.</summary>
+    /// <summary>Lies <paramref name="seconds"/> longer. True once a tossed stack has lain DroppedItemSettings' time and should be gone.
+    /// Anything that fell rather than was tossed (a reward or find, a refund, a salvage from a full bag) is never lost this way.</summary>
     public bool Age(float seconds)
     {
-        if (unclaimed.HasValue)
+        if (!tossed || unclaimed.HasValue)
         {
             return false;
         }
@@ -388,6 +398,7 @@ public sealed class DroppedItem : MonoBehaviour, ISaveable, IInteractionName, II
         unclaimed = unclaimed.HasValue,
         cause = unclaimed.HasValue ? (int)unclaimed.Value : 0,
         lying = lying,
+        tossed = tossed,
     });
 
     public void RestoreState(string state)
@@ -395,6 +406,7 @@ public sealed class DroppedItem : MonoBehaviour, ISaveable, IInteractionName, II
         Saved saved = JsonUtility.FromJson<Saved>(state);
         unclaimed = saved.unclaimed ? (ArrivalCause)saved.cause : (ArrivalCause?)null;
         lying = saved.lying;
+        tossed = saved.tossed;
         var content = ContentDatabase.Current;
         if (saved.slots != null && content != null)
         {
