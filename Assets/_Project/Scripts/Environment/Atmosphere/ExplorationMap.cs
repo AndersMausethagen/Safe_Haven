@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -16,6 +17,12 @@ public sealed class ExplorationMap : MonoBehaviour, ISaveable, ISharedState
     [SerializeField, Min(0.02f)] private float revealInterval = 0.2f;
     [Tooltip("Keep what was explored in the save (Safe Haven). Off: every visit starts unexplored (raids).")]
     [SerializeField] private bool persist;
+    [Tooltip("Seconds newly seen ground takes to clear: the fog thins over a moment instead of vanishing in patches, which read as " +
+             "the game catching up (the user, 2026-12-04).")]
+    [SerializeField, Min(0f)] private float fadeSeconds = 1.5f;
+    [Tooltip("The least share of a reveal's radius over which it fades out at its edge (wider than a sight's own edge: a gradient, " +
+             "not a ring).")]
+    [SerializeField, Range(0f, 1f)] private float revealSoftness = 0.7f;
 
     [Serializable]
     private struct SavedState
@@ -27,8 +34,14 @@ public sealed class ExplorationMap : MonoBehaviour, ISaveable, ISharedState
 
     private ExplorationGrid grid;
     private Texture2D texture;
+    // What is drawn: eases toward the grid's cells (what has been seen) in the regions still fading.
+    private byte[] shown;
+    private readonly List<RectInt> fading = new List<RectInt>();
+    private float lastFade;
     private bool dirty;
     private float nextRevealAt;
+    private const float FadeTick = 0.05f;
+    private const int MostRegions = 24;
 
     /// <summary>The map in the loaded scene, or null.</summary>
     public static ExplorationMap Current { get; private set; }
@@ -51,7 +64,32 @@ public sealed class ExplorationMap : MonoBehaviour, ISaveable, ISharedState
     /// <summary>Lifts the fog of war around a place the player hasn't been (a beacon, a rumour).</summary>
     public void RevealAround(Vector3 position, float radius)
     {
-        dirty |= grid.Reveal(new Vector2(position.x, position.z), radius, 0.25f);
+        Reveal(new Vector2(position.x, position.z), radius, 0.25f);
+    }
+
+    // Explores a circle; what changed fades in from there.
+    private void Reveal(Vector2 centerXZ, float radius, float softness)
+    {
+        if (!grid.Reveal(centerXZ, radius, Mathf.Max(softness, revealSoftness)))
+        {
+            return;
+        }
+
+        RectInt region = grid.CellsAround(centerXZ, radius);
+        if (fading.Count >= MostRegions)
+        {
+            // Many at once (a fast run, several beacons): one region round them all.
+            RectInt all = region;
+            foreach (RectInt r in fading)
+            {
+                all.SetMinMax(Vector2Int.Min(all.min, r.min), Vector2Int.Max(all.max, r.max));
+            }
+
+            fading.Clear();
+            region = all;
+        }
+
+        fading.Add(region);
     }
 
     /// <summary>0–1 how explored the ground under a position is.</summary>
@@ -74,6 +112,8 @@ public sealed class ExplorationMap : MonoBehaviour, ISaveable, ISharedState
     {
         Rect area = AreaFromTerrain();
         grid = new ExplorationGrid(area, cellSize);
+        shown = new byte[grid.Cells.Length];
+        fading.Clear();
         texture = new Texture2D(grid.Width, grid.Height, TextureFormat.R8, false, true)
         {
             name = "Exploration",
@@ -115,7 +155,7 @@ public sealed class ExplorationMap : MonoBehaviour, ISaveable, ISharedState
                 if (source.Reveals)
                 {
                     Vector3 position = source.transform.position;
-                    dirty |= grid.Reveal(new Vector2(position.x, position.z), source.RevealRadius, source.Softness);
+                    Reveal(new Vector2(position.x, position.z), source.RevealRadius, source.Softness);
                 }
             }
         }
@@ -127,10 +167,31 @@ public sealed class ExplorationMap : MonoBehaviour, ISaveable, ISharedState
             Explored?.Invoke(explored);
         }
 
+        // Newly seen ground clears over Fade Seconds, a little each tick (small steps read as a smooth gradient, not patches).
+        if (fading.Count > 0 && Time.unscaledTime - lastFade >= FadeTick)
+        {
+            float elapsed = Mathf.Min(Time.unscaledTime - lastFade, 0.25f);
+            lastFade = Time.unscaledTime;
+            int step = fadeSeconds <= 0f ? 255 : Mathf.Max(1, Mathf.CeilToInt(255f * elapsed / fadeSeconds));
+            for (int i = fading.Count - 1; i >= 0; i--)
+            {
+                if (!grid.FadeToward(shown, fading[i], step))
+                {
+                    fading.RemoveAt(i);
+                }
+            }
+
+            dirty = true;
+        }
+        else if (fading.Count == 0)
+        {
+            lastFade = Time.unscaledTime;
+        }
+
         if (dirty)
         {
             dirty = false;
-            texture.SetPixelData(grid.Cells, 0);
+            texture.SetPixelData(shown, 0);
             texture.Apply(false, false);
         }
     }
@@ -155,6 +216,9 @@ public sealed class ExplorationMap : MonoBehaviour, ISaveable, ISharedState
         SavedState saved = JsonUtility.FromJson<SavedState>(state);
         if (saved.width == grid.Width && saved.height == grid.Height && grid.FromBits(saved.bits))
         {
+            // Loaded ground shows as it was left, at once.
+            Array.Copy(grid.Cells, shown, shown.Length);
+            fading.Clear();
             dirty = true;
         }
     }

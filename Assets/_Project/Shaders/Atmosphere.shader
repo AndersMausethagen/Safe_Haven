@@ -755,8 +755,28 @@ Shader "Hidden/Safe Haven/Atmosphere"
                 {
                     float2 exploreUV = (positionWS.xz - _ExploreRect.xy) * _ExploreRect.zw;
                     float inside = step(0.0, exploreUV.x) * step(0.0, exploreUV.y) * step(exploreUV.x, 1.0) * step(exploreUV.y, 1.0);
-                    float explored = SAMPLE_TEXTURE2D(_ExploreTex, sampler_LinearClamp, exploreUV).r * inside;
-                    float hide = _WarParams.x * (1.0 - smoothstep(0.1, 0.9, explored)) * coverable;
+                    // The edge as soft, drifting fog, not a traced outline (the user, 2026-12-04: "still a bit jagged"): the map is
+                    // read where slow noise nudges each point (up to ~2.5 m, drifting), through a 13-tap disc reaching 3 m, so the 1 m
+                    // cells and the overlapping reveal circles melt into one gradient, eased over the whole range.
+                    float2 warp = (float2(FogNoise(float3(positionWS.x * 0.045, _Time.y * 0.025, positionWS.z * 0.045)),
+                                          FogNoise(float3(positionWS.z * 0.045 + 31.7, _Time.y * 0.025 + 5.3, positionWS.x * 0.045 - 12.3))) - 0.5) * 5.0;
+                    float2 uv0 = exploreUV + warp * _ExploreRect.zw;
+                    float2 r1 = 1.5 * _ExploreRect.zw, r2 = 3.0 * _ExploreRect.zw, r2d = 2.12 * _ExploreRect.zw;
+                    float explored = 4.0 * SAMPLE_TEXTURE2D(_ExploreTex, sampler_LinearClamp, uv0).r;
+                    explored += 2.0 * (SAMPLE_TEXTURE2D(_ExploreTex, sampler_LinearClamp, uv0 + float2(r1.x, 0)).r
+                                     + SAMPLE_TEXTURE2D(_ExploreTex, sampler_LinearClamp, uv0 - float2(r1.x, 0)).r
+                                     + SAMPLE_TEXTURE2D(_ExploreTex, sampler_LinearClamp, uv0 + float2(0, r1.y)).r
+                                     + SAMPLE_TEXTURE2D(_ExploreTex, sampler_LinearClamp, uv0 - float2(0, r1.y)).r);
+                    explored += SAMPLE_TEXTURE2D(_ExploreTex, sampler_LinearClamp, uv0 + float2(r2.x, 0)).r
+                              + SAMPLE_TEXTURE2D(_ExploreTex, sampler_LinearClamp, uv0 - float2(r2.x, 0)).r
+                              + SAMPLE_TEXTURE2D(_ExploreTex, sampler_LinearClamp, uv0 + float2(0, r2.y)).r
+                              + SAMPLE_TEXTURE2D(_ExploreTex, sampler_LinearClamp, uv0 - float2(0, r2.y)).r
+                              + SAMPLE_TEXTURE2D(_ExploreTex, sampler_LinearClamp, uv0 + r2d).r
+                              + SAMPLE_TEXTURE2D(_ExploreTex, sampler_LinearClamp, uv0 - r2d).r
+                              + SAMPLE_TEXTURE2D(_ExploreTex, sampler_LinearClamp, uv0 + float2(r2d.x, -r2d.y)).r
+                              + SAMPLE_TEXTURE2D(_ExploreTex, sampler_LinearClamp, uv0 + float2(-r2d.x, r2d.y)).r;
+                    explored = explored / 20.0 * inside;
+                    float hide = _WarParams.x * (1.0 - smoothstep(0.0, 1.0, explored)) * coverable;
                     if (hide > 0.0)
                     {
                         float swirl = FogNoise(float3(positionWS.x * 0.07, _Time.y * 0.06, positionWS.z * 0.07));

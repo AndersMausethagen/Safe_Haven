@@ -24,6 +24,45 @@ public sealed class ExplorationGrid
     /// <summary>Row 0 is the south edge (lowest z), like a texture's first row.</summary>
     public byte[] Cells { get; }
 
+    /// <summary>The cells a circle covers (clamped to the grid; empty when it lies outside).</summary>
+    public RectInt CellsAround(Vector2 centerXZ, float radius)
+    {
+        int minX = Mathf.Max(0, Mathf.FloorToInt((centerXZ.x - radius - Area.xMin) / CellSize));
+        int maxX = Mathf.Min(Width - 1, Mathf.CeilToInt((centerXZ.x + radius - Area.xMin) / CellSize));
+        int minY = Mathf.Max(0, Mathf.FloorToInt((centerXZ.y - radius - Area.yMin) / CellSize));
+        int maxY = Mathf.Min(Height - 1, Mathf.CeilToInt((centerXZ.y + radius - Area.yMin) / CellSize));
+        return maxX < minX || maxY < minY ? new RectInt(0, 0, 0, 0) : new RectInt(minX, minY, maxX - minX + 1, maxY - minY + 1);
+    }
+
+    /// <summary>
+    /// Moves what is drawn (<paramref name="shown"/>, one byte per cell like <see cref="Cells"/>) toward what has been seen, by at
+    /// most <paramref name="step"/> per cell, within <paramref name="region"/>; true while anything there still differs. So newly seen
+    /// ground clears over a moment instead of all at once in patches (ExplorationMap).
+    /// </summary>
+    public bool FadeToward(byte[] shown, RectInt region, int step)
+    {
+        bool still = false;
+        for (int y = region.yMin; y < region.yMax; y++)
+        {
+            int row = y * Width;
+            for (int x = region.xMin; x < region.xMax; x++)
+            {
+                int i = row + x;
+                int want = Cells[i], now = shown[i];
+                if (now == want)
+                {
+                    continue;
+                }
+
+                int next = now < want ? Mathf.Min(want, now + step) : Mathf.Max(want, now - step);
+                shown[i] = (byte)next;
+                still |= next != want;
+            }
+        }
+
+        return still;
+    }
+
     /// <summary>How explored the cell under a world position is (0–1); outside the area, 0.</summary>
     public float At(Vector2 worldXZ)
     {

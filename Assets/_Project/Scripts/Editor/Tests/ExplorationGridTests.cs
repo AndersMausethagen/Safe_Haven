@@ -28,6 +28,24 @@ public sealed class ExplorationGridTests
     }
 
     [Test]
+    public void NewlySeenGround_ClearsOverAMoment_NotAtOnce()
+    {
+        ExplorationGrid grid = Grid();
+        grid.Reveal(Vector2.zero, 10f, 0.4f);
+        var shown = new byte[grid.Cells.Length];
+        RectInt region = grid.CellsAround(Vector2.zero, 10f);
+        int middle = 50 * grid.Width + 50;
+        Assert.IsTrue(grid.FadeToward(shown, region, 40), "still fading after one small step");
+        Assert.AreEqual(40, shown[middle], "a step of the way, not all of it");
+        int steps = 1;
+        while (grid.FadeToward(shown, region, 40)) steps++;
+        Assert.Greater(steps, 4, "several steps to clear");
+        Assert.AreEqual(255, shown[middle], "and in the end as seen");
+        Assert.AreEqual(grid.Cells[middle + 8], shown[middle + 8], "the soft edge too");
+        Assert.AreEqual(0, shown[0], "nothing outside the region moved");
+    }
+
+    [Test]
     public void Reveal_NeverForgets_AndReportsOnlyChanges()
     {
         ExplorationGrid grid = Grid();
