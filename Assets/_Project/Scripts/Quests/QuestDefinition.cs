@@ -133,6 +133,9 @@ public sealed class QuestDefinition : ScriptableObject
     [SerializeField] private bool rewardPassion;
     [Tooltip("A mark Reward Work For carries from it (Giant-felled after a story boss).")]
     [SerializeField] private MarkDefinition rewardMark;
+    [Tooltip("Their own quest (Docs/RaidCompanionsResearch_2026-12-04.md §3.3): Reward Work For swears their oath. With the bond at the " +
+             "calling settings' Oath Bond they are Oathbound: their stand opens, and their calling's heirloom is given.")]
+    [SerializeField] private bool rewardOath;
     [Tooltip("Experience for completing it. 0: the Quest Experience from LevelingSettings.")]
     [SerializeField, Min(0)] private int experience;
     [Tooltip("Raised when the quest is completed, for scene reactions (open a gate) through a GameEventListener.")]
@@ -212,6 +215,7 @@ public sealed class QuestDefinition : ScriptableObject
     public int RewardWork => rewardWork;
     public bool RewardPassion => rewardPassion;
     public MarkDefinition RewardMark => rewardMark;
+    public bool RewardOath => rewardOath;
 
     /// <summary>Sets what the quest gives its person (content tools and tests).</summary>
     public void SetPersonReward(ResidentDefinition who, int work, bool passion, MarkDefinition givenMark)
@@ -267,6 +271,11 @@ public sealed class QuestDefinition : ScriptableObject
         if (rewardWorkFor != null && rewardMark != null)
         {
             parts.Add($"{rewardWorkFor.DisplayName}: {rewardMark.DisplayName}");
+        }
+
+        if (rewardWorkFor != null && rewardOath)
+        {
+            parts.Add($"{rewardWorkFor.DisplayName}'s oath");
         }
 
         parts.RemoveAll(string.IsNullOrEmpty);

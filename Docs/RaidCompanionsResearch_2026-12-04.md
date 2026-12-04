@@ -140,3 +140,48 @@ Steps 1-7 are code and data. Step 8 is writing, the biggest piece.
    portal tier? A second would bring friends/rivals into raids (Fire Emblem).
 4. **Personal quests**: three first, then the rest (recommended), all eleven, or none (Oathbound from bond alone)?
 5. **Found again after being lost**: picks kept, rank lost (recommended), or both lost as today's rule for the bond?
+
+## 6. Your answers (2026-12-04): "as recommended"
+
+1. The whole shape: yes. 2. Signature: called, and by itself when the moment is obvious. 3. One companion per raid. 4. Personal
+quests: three first. 5. Found again: picks kept, rank lost.
+
+## 7. As built (2026-12-04)
+
+Steps 1-7 are built. Code and data map: ARCHITECTURE.md, "Going along" › Raid callings. Checked in Play on a copy of Hakon's journey
+(isolated saves). Eirik walked in as a Shield with his knack on the player. Hold the Line fired by itself and turned three draugs on
+him. Unbroken stood him up. All eleven signatures and the three stands fired with no errors. The knacks' readers saw their amounts, and
+the planner line and Talents-tab picks read right. You haven't played it.
+
+**Where it differs from §3:**
+- **Tor's signature is Low Cut** (slowed and bleeding round what he fights), not Stakes. Stakes need a model and a hazard of their own.
+- **Ingrid's knack is Field Dressing** (1% health every five seconds out of a fight), not herbs found as you go. It is a stat the game
+  already reads, and herbs from bodies would cut into Foraging.
+- **Sigrid's knack is a third quicker exit hold**, not a smaller extraction alarm. The alarm's spawn group has no knob to turn.
+- **Asa and Gunnar both use the Hunter's Snare blow**: Asa shoots it as an arrow, and Gunnar throws it.
+- **Self Guard** was added after the first Play check, where three draugs took Eirik from full to nothing inside one Hold the Line. While
+  a taunt or Brace lasts, the companion now takes less: Hold the Line 35%, Brace 25%, the Warden's Oath 50%. Bulwark or Shield Wall add
+  to it.
+- **No heirloom items yet.** A calling's Heirloom field is empty until the personal quests are written.
+- **The HUD shows the signature as text** on the companion's line ("Hold the Line 24 s", or its key when it is ready), not as a ring
+  round a portrait.
+- **Seen in the probe, not caused by this work:** on the raid HUD the "Well Rested" status overlaps the "At risk" line. Neither was changed here.
+
+**Numbers to tune after playing:** signature cooldowns (25-60 s), lore at 10/25/50 kills, knack reach 25 m, Oath Bond 12, and each
+style's damage, speed and health. All of them are in the assets.
+
+## 8. The three personal quests: outlines for you to approve
+
+Built so far: `QuestDefinition` › Reward Oath. Completing a person's quest swears their oath. With the bond at 12 they are Oathbound, and
+their stand opens.
+
+- **Eirik, "The Warden's Oath".** He swore once to keep his sister Sigrun and failed when the mist took her. A rumour (urgent while
+  the quest is under way) points to a barrow where her brooch lies among the dead. On that raid he asks you to hold the barrow's
+  mouth with him while the mist closes, a timed defence. At home, at the stones, he swears his oath to you instead. Sigrun herself
+  stays for Act II.
+- **Ingrid, "What the Mist Takes".** She wants a draught against the mist's sickness. You bring her a Mist-touched creature's heart
+  and Moonmoss she must gather herself. She goes along on a raid and has to come home alive, and she won't leave the moss half-picked.
+  She brews it at the cauldron, and Breath of Life is the draught's last use.
+- **Runa, "The Man in Grey"** (dark, as you like it). She confesses that she was paid to report the stones. She asks you to follow her
+  marks after dark on a raid to his camp. There you choose: let her settle it alone, or stand with her. Either way she comes home and
+  swears. This touches Act II's antagonist, so it needs your word on how far it goes.

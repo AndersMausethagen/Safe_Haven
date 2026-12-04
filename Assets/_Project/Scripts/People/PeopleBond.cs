@@ -25,6 +25,8 @@ public static class PeopleBond
         CompanionBondRank before = Rank(record);
         record.Bond += amount;
         CompanionBondRank after = Rank(record);
+        // An oath sworn before the bond was there is kept once it is (CompanionCallings).
+        CompanionCallings.KeepOath(record, Player.Current != null ? Player.Current.Bag : null);
         PlaytestLogger.Note(PlaytestLog.Bond, record.Resident.Id, UnityEngine.Mathf.RoundToInt(record.Bond * 100f), why);
         if (after == null || after == before)
         {

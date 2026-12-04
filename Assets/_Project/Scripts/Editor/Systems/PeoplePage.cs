@@ -29,6 +29,12 @@ public sealed class PeoplePage : SystemsPage
         }
 
         SettingsPanel(settings, "People", "Resources/PeopleSettings: talents, passions, spirits, inspired days, standings, marks, kit, bond");
+        CompanionCallingSettings callings = Settings<CompanionCallingSettings>(CompanionCallingSettings.ResourceName);
+        if (callings != null)
+        {
+            SettingsPanel(callings, "Raid callings", "Resources/CompanionCallingSettings: knack reach, signatures by themselves, creature lore, the oath " +
+                "(each person's calling: Data/Companions/Callings; Docs/RaidCompanionsResearch_2026-12-04.md)");
+        }
 
         BeginDerived("Planned pace in their trade (from their written start)");
         LevelingSettings rules = LevelingSettings.Current;

@@ -50,6 +50,44 @@ public static class CompanionCallings
     public static bool IsOathbound(ResidentRecord record) =>
         record != null && record.DeedOf(OathDeed) > 0 && record.Bond + 0.0001f >= CompanionCallingSettings.Current.OathBond;
 
+    /// <summary>
+    /// Their own quest is done (QuestDefinition › Reward Oath): the oath is sworn, once. Oathbound now (the bond there too), their stand opens and the
+    /// heirloom comes to the player (<paramref name="bag"/>, to give them in their kit or keep); otherwise both wait for the bond
+    /// (<see cref="KeepOath"/>, as the bond grows). True when it was sworn now.
+    /// </summary>
+    public static bool Swear(ResidentRecord record, ItemInventory bag)
+    {
+        if (record?.Resident == null || record.DeedOf(OathDeed) > 0)
+        {
+            return false;
+        }
+
+        record.AddDeed(OathDeed, 1);
+        KeepOath(record, bag);
+        return true;
+    }
+
+    /// <summary>Oathbound and the heirloom not yet given: given now, and told. Called as the oath is sworn and as the bond grows.</summary>
+    public static void KeepOath(ResidentRecord record, ItemInventory bag)
+    {
+        CompanionCalling calling = CallingOf(record);
+        const string given = "calling:heirloom";
+        if (calling == null || !IsOathbound(record) || record.DeedOf(given) > 0)
+        {
+            return;
+        }
+
+        record.AddDeed(given, 1);
+        string stand = calling.Stand != null ? $": {calling.Stand.DisplayName}, once a raid (hold {GameInput.KeyLabel(GameInput.CallCompanion)})" : "";
+        PeopleNews.Tell($"{record.Resident.DisplayName} is Oathbound{stand}.", MessageKind.Gain);
+        // As any reward arrives (ItemDelivery): the bag, the stash at home, else at the player's feet; never lost to a full bag.
+        if (calling.Heirloom != null && bag != null)
+        {
+            ItemDelivery.Give(bag, new ItemStack(calling.Heirloom, 1), ArrivalCause.Rewarded, toStash: Place.InOwnHaven, bag.transform);
+            PeopleNews.Tell($"{record.Resident.DisplayName} gives you {calling.Heirloom.DisplayName}.", MessageKind.Gain);
+        }
+    }
+
     /// <summary>The stand is theirs to use (Oathbound, and a calling with one).</summary>
     public static bool HasStand(ResidentRecord record) => CallingOf(record) != null && CallingOf(record).Stand != null && IsOathbound(record);
 

@@ -139,4 +139,22 @@ public sealed class CompanionCallingsTests
         record.Bond = CompanionCallingSettings.Current.OathBond - 1f;
         Assert.IsFalse(CompanionCallings.HasStand(record), "the quest alone doesn't either");
     }
+
+    [Test]
+    public void TheOath_IsSwornOnce_AndKeptWhenTheBondComes()
+    {
+        ResidentDefinition who = GoingAlong().First(one => one.RaidCalling.Stand != null);
+        var record = new ResidentRecord(who) { Bond = 1f };
+        Assert.IsTrue(CompanionCallings.Swear(record, null));
+        Assert.IsFalse(CompanionCallings.Swear(record, null), "sworn once");
+        Assert.IsFalse(CompanionCallings.HasStand(record), "the bond isn't there yet");
+        Assert.AreEqual(0, record.DeedOf("calling:heirloom"), "nothing given before the bond");
+
+        record.Bond = CompanionCallingSettings.Current.OathBond;
+        CompanionCallings.KeepOath(record, null);
+        Assert.IsTrue(CompanionCallings.HasStand(record));
+        Assert.AreEqual(1, record.DeedOf("calling:heirloom"));
+        CompanionCallings.KeepOath(record, null);
+        Assert.AreEqual(1, record.DeedOf("calling:heirloom"), "kept once");
+    }
 }

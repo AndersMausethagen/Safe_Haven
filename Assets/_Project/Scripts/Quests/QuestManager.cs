@@ -744,6 +744,12 @@ public sealed class QuestManager : MonoBehaviour, IGameSystem
             ResidentMarks.Give(rewarded, quest.RewardMark);
         }
 
+        // Their own quest done: the oath (CompanionCallings.Swear), the stand once the bond is there too.
+        if (rewarded != null && quest.RewardOath)
+        {
+            CompanionCallings.Swear(rewarded, player.Bag);
+        }
+
         return quest.DescribeRewards(withInsight);
     }
 
