@@ -1,3 +1,4 @@
+// Run once: a rerun remakes the objects but darkens the trodden paint and halves the trodden grass again.
 // Prologue camp and meadow dressing (world review 2026-12-04: designer P1 "the camp has no sense of place", P2 granite slabs and a
 // lone tree to draw the eye; artist C1 field stones). Under "Prologue Dressing/Camp and Meadow" (remade each run):
 // - the morning camp's ring, west, north-west and north of the fire (the sparring ground east, the start south and the routes stay

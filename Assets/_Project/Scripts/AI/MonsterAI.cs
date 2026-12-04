@@ -490,11 +490,13 @@ public sealed partial class MonsterAI : MonoBehaviour, IEventSubject, IStaggerab
         isBoss = GetComponent<BossEncounter>() != null;
         damageable = GetComponent<Damageable>();
         var agent = GetComponent<NavMeshAgent>();
-        // Creatures part the grass round them as the player does, so a wolf in a hip-high meadow still shows (the nearest eight
-        // to the camera are sent to the grass shader).
+        // Creatures part the grass round them as the player does, so a wolf in a hip-high meadow still shows (eight at a time are
+        // sent to the grass shader: the player's first, then the creatures nearest the camera).
         if (!TryGetComponent(out GrassInteractor _))
         {
-            gameObject.AddComponent<GrassInteractor>().Radius = agent != null ? agent.radius * 1.5f + 0.3f : 0.8f;
+            GrassInteractor parting = gameObject.AddComponent<GrassInteractor>();
+            parting.Radius = agent != null ? agent.radius * transform.lossyScale.x * 1.5f + 0.3f : 0.8f;
+            parting.Secondary = true;
         }
 
         // Only swimmers go into deep water (DeepWater): the rest walked the bed under it.

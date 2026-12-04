@@ -5,10 +5,11 @@
 //   wherever it grew, tall grass in drifts (by water, round rocks and groves, in hollows), flowers in clumps, heather on rises;
 //   gust fronts on the Haven's own grass;
 // - paint: lush moss in broad patches and hollows on the open meadow (hue variation 40-80 m), paths and banks untouched;
-// - trees: the cedar saplings and seedlings, spread evenly, are gathered into clumps (about a third kept); seven mixed groves (birch,
+// - trees: the cedar saplings and seedlings, spread evenly, are gathered into clumps (about a third kept); up to seven mixed groves (birch,
 //   Norway spruce, maple, a young-tree and shrub skirt) at 115-175 m between the radial roads; a lone landmark tree on the highest
 //   knoll of each quadrant, 70-105 m out;
 // - rock: granite slab clusters and erratics on rises (Grey Boulder and Grey Rock can be mined, so a builder can clear them).
+// Its groves and landmarks came out empty (see Wet below); HavenGroves.cs placed them (four groves, four landmarks).
 // Keeps clear of paths, rivers, water, and anything standing with a collider. Run once: it refuses if the groves' prototypes are
 // already on the terrain (restore the TerrainData from git to run again).
 var terrain = UnityEngine.GameObject.Find("Safe Haven Terrain").GetComponent<UnityEngine.Terrain>();

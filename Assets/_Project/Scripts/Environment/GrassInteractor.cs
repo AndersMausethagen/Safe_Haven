@@ -29,6 +29,10 @@ public sealed class GrassInteractor : MonoBehaviour
 
     public Vector3 Point => transform.TransformPoint(offset);
 
+    /// <summary>A creature's (MonsterAI adds one to each): when more than <see cref="Max"/> are active, the others (the player, a
+    /// rolling log) keep their places first, so the grass always parts round the player in a crowd.</summary>
+    public bool Secondary { get; set; }
+
     /// <summary>Interactors currently sent to the shader (after <see cref="Upload"/>).</summary>
     public static int UploadedCount { get; private set; }
 
@@ -66,10 +70,19 @@ public sealed class GrassInteractor : MonoBehaviour
         }
     }
 
-    // Sorted against a static eye with one cached comparison: a lambda capturing the eye was a new delegate every frame.
+    // Sorted against a static eye with one cached comparer (List.Sort with a Comparison wraps it in a new comparer each call):
+    // primary interactors first, then the nearest to the camera.
     private static Vector3 sortEye;
-    private static readonly System.Comparison<GrassInteractor> NearestFirst =
-        (a, b) => (a.Point - sortEye).sqrMagnitude.CompareTo((b.Point - sortEye).sqrMagnitude);
+    private sealed class NearestFirstComparer : IComparer<GrassInteractor>
+    {
+        public int Compare(GrassInteractor a, GrassInteractor b)
+        {
+            if (a.Secondary != b.Secondary) return a.Secondary ? 1 : -1;
+            return (a.Point - sortEye).sqrMagnitude.CompareTo((b.Point - sortEye).sqrMagnitude);
+        }
+    }
+
+    private static readonly NearestFirstComparer NearestFirst = new NearestFirstComparer();
 
     /// <summary>Sends the active interactors to the grass shader; returns how many were sent.</summary>
     public static int Upload()

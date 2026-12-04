@@ -1,8 +1,8 @@
+// Run once: the drifts are set from noise, but each run takes one more short-grass clump from every drift cell.
 // Prologue meadow growth in drifts (world review 2026-12-04, artist C1 "flowers in drifts, not salt-and-pepper", designer P2 "the
 // lawn"): tall grass gathers in drifts over about a quarter of the open meadow (more in hollows and round rocks, fences and walls),
 // yellow and white flowers grow in clumps 4-9 m across instead of evenly, heather keeps to its patches, and the bright forest ferns
 // leave the open sun (kept within 6 m of trees and in groves). Kept off the road, the water, the camp and the sparring ground.
-// Re-runnable: drifts are set from noise, not added on top.
 var meadow = UnityEngine.GameObject.Find("Meadow Terrain").GetComponent<UnityEngine.Terrain>();
 var d = meadow.terrainData;
 UnityEditor.Undo.RegisterCompleteObjectUndo(d, "Meadow drifts");

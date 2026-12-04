@@ -12133,7 +12133,6 @@ GameObject:
   - component: {fileID: 135192678}
   - component: {fileID: 135192677}
   - component: {fileID: 135192676}
-  - component: {fileID: 135192675}
   - component: {fileID: 135192674}
   - component: {fileID: 135192680}
   m_Layer: 0
@@ -12202,19 +12201,6 @@ MonoBehaviour:
   weatherWindInfluence: 1
   regionMap: {fileID: 0}
   regionAmount: 0.6
---- !u!114 &135192675
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 135192672}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 5db96d22605b54f46bba99e48b7d899b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: SafeHaven::GrassTerrainColour
-  colourMap: {fileID: 2800000, guid: 5e912271852f3424a814d08385960b22, type: 3}
 --- !u!114 &135192676
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -85041,7 +85027,6 @@ GameObject:
   - component: {fileID: 1050446472}
   - component: {fileID: 1050446471}
   - component: {fileID: 1050446470}
-  - component: {fileID: 1050446469}
   - component: {fileID: 1050446468}
   - component: {fileID: 1050446474}
   m_Layer: 0
@@ -85110,19 +85095,6 @@ MonoBehaviour:
   weatherWindInfluence: 1
   regionMap: {fileID: 0}
   regionAmount: 0.6
---- !u!114 &1050446469
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1050446466}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 5db96d22605b54f46bba99e48b7d899b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: SafeHaven::GrassTerrainColour
-  colourMap: {fileID: 2800000, guid: ea9290d278161f340a0cf58716022369, type: 3}
 --- !u!114 &1050446470
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -144599,7 +144571,6 @@ GameObject:
   - component: {fileID: 1738214376}
   - component: {fileID: 1738214375}
   - component: {fileID: 1738214374}
-  - component: {fileID: 1738214373}
   - component: {fileID: 1738214372}
   - component: {fileID: 1738214378}
   m_Layer: 0
@@ -144668,19 +144639,6 @@ MonoBehaviour:
   weatherWindInfluence: 1
   regionMap: {fileID: 0}
   regionAmount: 0.6
---- !u!114 &1738214373
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1738214370}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 5db96d22605b54f46bba99e48b7d899b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: SafeHaven::GrassTerrainColour
-  colourMap: {fileID: 2800000, guid: 89273fb60481c5940bbf59603c187775, type: 3}
 --- !u!114 &1738214374
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -79,6 +79,9 @@ int cliffSlab = Existing("Cliff Slab"), groundSlab = Existing("Ground Slab"), ou
 int greyBoulder = Existing("Grey Boulder"), greyRock = Existing("Grey Rock"), mossyStones = Existing("Mossy Stones"), fallenTrunk = Existing("Fallen Trunk");
 if (birchA != protos.Count - 9 && d.treePrototypes.Length != protos.Count) return "prototypes missing: run HavenMiddle.cs first";
 
+// Run once: the groves' birches mark it (HavenMiddle.cs adds none).
+int birchesAlready = 0; foreach (var ti in d.treeInstances) if (ti.prototypeIndex == birchA) birchesAlready++;
+if (birchesAlready > 0) return "already applied (" + birchesAlready + " birches stand): restore the TerrainData to run again";
 var rnd = new System.Random(20261205);
 float R(float a, float b) => a + (float)rnd.NextDouble() * (b - a);
 var trees = new System.Collections.Generic.List<UnityEngine.TreeInstance>(d.treeInstances);

@@ -152,18 +152,35 @@ public sealed class TerrainTreeMemory : MonoBehaviour, ISaveable, ISharedState
             lookUntil = Time.time + 30f;
         }
 
-        // Saved against other woods (the world was generated again): nothing of it applies.
-        if (state == null || state.treeCount != MadeWith(terrain))
+        // Saved against other woods: nothing of it applies, unless the woods were edited since and a remap says where each saved
+        // tree stands now (TerrainTreeRemaps).
+        if (state == null)
         {
             return;
         }
 
+        int madeWith = MadeWith(terrain);
+        int[] remap = null;
+        if (state.treeCount != madeWith)
+        {
+            remap = TerrainTreeRemaps.Find(terrain.terrainData, state.treeCount, madeWith);
+            if (remap == null)
+            {
+                return;
+            }
+        }
+
+        int Now(int saved) => remap == null ? saved : saved >= 0 && saved < remap.Length ? remap[saved] : -1;
         TerrainTreeFelling felling = TerrainTreeFelling.On(terrain);
         // Restored again in a friend's Haven (co-op), felled trees add up: each game grows its own back on its timers, so a
         // friend's list without a tree felled here a moment ago never stands that tree back up.
         for (int i = 0; i < state.indices.Count && i < state.secondsLeft.Count; i++)
         {
-            felling.RestoreFelled(state.indices[i], state.secondsLeft[i] < 0f ? float.PositiveInfinity : state.secondsLeft[i], live && !SceneTransition.IsBusy);
+            int index = Now(state.indices[i]);
+            if (index >= 0)
+            {
+                felling.RestoreFelled(index, state.secondsLeft[i] < 0f ? float.PositiveInfinity : state.secondsLeft[i], live && !SceneTransition.IsBusy);
+            }
         }
 
         if (state.rocks != null && state.rocks.Count > 0)
@@ -171,10 +188,22 @@ public sealed class TerrainTreeMemory : MonoBehaviour, ISaveable, ISharedState
             TerrainNodeHarvesting harvesting = TerrainNodeHarvesting.On(terrain);
             for (int i = 0; i < state.rocks.Count && i < state.rockSecondsLeft.Count; i++)
             {
-                harvesting.RestoreGone(state.rocks[i], state.rockSecondsLeft[i] < 0f ? float.PositiveInfinity : state.rockSecondsLeft[i],
+                int rock = Now(state.rocks[i]);
+                if (rock < 0)
+                {
+                    continue;
+                }
+
+                harvesting.RestoreGone(rock, state.rockSecondsLeft[i] < 0f ? float.PositiveInfinity : state.rockSecondsLeft[i],
                     state.rockDays != null && i < state.rockDays.Count ? state.rockDays[i] : 0,
                     state.rockRaids != null && i < state.rockRaids.Count ? state.rockRaids[i] : 0);
             }
+        }
+
+        // Trees the edit added that stand where this save already has a building: felled for good once it is up.
+        if (remap != null)
+        {
+            ClearNewTreesUnderBuildings(remap, felling);
         }
 
         // A guest's copy of the host's Haven: what the host's game has standing again stands again here, as only it counts the time.
@@ -182,6 +211,61 @@ public sealed class TerrainTreeMemory : MonoBehaviour, ISaveable, ISharedState
         {
             TerrainNodeHarvesting.On(terrain).GrowBackAllBut(new HashSet<int>(state.rocks ?? new List<int>()), SettledSeconds);
             PlacedNodes.GrowBackAllBut(gameObject.scene, new HashSet<string>(state.placed ?? new List<string>()), SettledSeconds);
+        }
+    }
+
+    private void ClearNewTreesUnderBuildings(int[] remap, TerrainTreeFelling felling)
+    {
+        var known = new HashSet<int>();
+        foreach (int index in remap)
+        {
+            if (index >= 0) known.Add(index);
+        }
+
+        StartCoroutine(ClearWhenBuilt(known, felling));
+    }
+
+    // The save's buildings come up with the scene: look once they stand (a few frames on), and fell any new tree inside one.
+    private System.Collections.IEnumerator ClearWhenBuilt(HashSet<int> known, TerrainTreeFelling felling)
+    {
+        yield return new WaitForSeconds(1f);
+        while (SceneTransition.IsBusy)
+        {
+            yield return null;
+        }
+
+        Terrain terrain = GetComponent<Terrain>();
+        TerrainData data = terrain.terrainData;
+        int made = MadeWith(terrain);
+        var footprints = new List<Bounds>();
+        foreach (BuildingObject building in FindObjectsByType<BuildingObject>(FindObjectsInactive.Exclude))
+        {
+            if (building.gameObject.scene != gameObject.scene) continue;
+            foreach (Collider c in building.GetComponentsInChildren<Collider>())
+            {
+                if (!c.isTrigger) footprints.Add(c.bounds);
+            }
+        }
+
+        if (footprints.Count == 0)
+        {
+            yield break;
+        }
+
+        TreeInstance[] trees = data.treeInstances;
+        Vector3 origin = terrain.transform.position, size = data.size;
+        for (int i = 0; i < made && i < trees.Length; i++)
+        {
+            if (known.Contains(i)) continue;
+            var at = new Vector3(origin.x + trees[i].position.x * size.x, 0f, origin.z + trees[i].position.z * size.z);
+            foreach (Bounds b in footprints)
+            {
+                if (at.x > b.min.x - 1f && at.x < b.max.x + 1f && at.z > b.min.z - 1f && at.z < b.max.z + 1f)
+                {
+                    felling.RestoreFelled(i, float.PositiveInfinity, true);
+                    break;
+                }
+            }
         }
     }
 

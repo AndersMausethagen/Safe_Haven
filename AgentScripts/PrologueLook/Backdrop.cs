@@ -185,6 +185,10 @@ foreach (var tile in tiles)
     go.name = "Backdrop " + tile.name;
     foreach (UnityEngine.Transform child in go.transform) UnityEngine.Object.DestroyImmediate(child.gameObject);
     var wt = go.GetComponent<WorldTerrain>(); if (wt) UnityEngine.Object.DestroyImmediate(wt);
+    // One GrassTerrainColour drives the grass's ground colour for the whole scene (the last enabled wins): the meadow's. A
+    // backdrop's winning would tint the meadow's grass from its own map and lose the water mask (grass in the lake).
+    var colour = go.GetComponent<GrassTerrainColour>(); if (colour) UnityEngine.Object.DestroyImmediate(colour);
+    UnityEditor.AssetDatabase.DeleteAsset(folder + "/Prologue Backdrop " + tile.name + "_GrassColour.png");
     go.transform.position = new UnityEngine.Vector3(tile.x0, y0, tile.z0);
     var terrain = go.GetComponent<UnityEngine.Terrain>();
     terrain.terrainData = data;
