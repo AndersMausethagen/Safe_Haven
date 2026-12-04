@@ -1017,13 +1017,16 @@ public sealed partial class MonsterAI
     private const float GrudgeReach = 6f;
     private const float BossTauntSeconds = 3f;
     private float calledOutUntil = -1f;
+    // Who called it out: the opening is theirs, not whoever holds its grudge later.
+    private Combatant calledOutBy;
 
     /// <summary>
     /// Called out by a companion's signature (Hold the Line, Brace: Taunt with Opens Back) and still on them: its back is the player's, a
     /// backstab as a stagger would give (Docs/RaidCompanionsResearch_2026-12-04.md, improvements). Never an elite or a boss: only a stagger
     /// opens those. A shield's own blows draw it without opening it.
     /// </summary>
-    public bool IsCalledOut => Time.time < calledOutUntil && HoldsGrudge && !IsElite && !InBossFight && CurrentState != State.Dead;
+    public bool IsCalledOut => Time.time < calledOutUntil && HoldsGrudge && grudgeAgainst == calledOutBy && !IsElite && !InBossFight
+                               && CurrentState != State.Dead;
     // A taunt (Taunt) holds further than a grudge taken from a blow.
     private float grudgeReach = GrudgeReach;
 
@@ -1049,6 +1052,7 @@ public sealed partial class MonsterAI
         grudgeAgainst = attacker;
         grudgeUntil = Time.time + GrudgeSeconds;
         grudgeReach = GrudgeReach;
+        calledOutUntil = -1f;
         circling = false;
         breakingAwayUntil = -1f;
         spottingByBlow = true;
@@ -1091,9 +1095,17 @@ public sealed partial class MonsterAI
         }
 
         grudgeAgainst = by;
+        if (!same)
+        {
+            calledOutUntil = -1f;
+        }
+
         if (opensBack && !IsElite && !InBossFight)
         {
             calledOutUntil = Mathf.Max(calledOutUntil, grudgeUntil);
+            calledOutBy = by;
+            // Its back is the player's: shown as a stagger's is (the marker reads IsOpenToBackstab and goes when it closes).
+            BackstabMarker.Show(this);
         }
 
         circling = false;

@@ -130,7 +130,7 @@ public sealed class PlayerTransport : MonoBehaviour, IHauler, IPlayerActivity
             // A companion's knack (Tor's: Cart Load) takes a share of the load's slowing away.
             Player hauler = GetComponent<Player>();
             float load = hauler != null ? CompanionKnacks.Left(KnackKind.CartLoad, hauler) : 1f;
-            if (load < 1f && Using.SpeedScale < 1f)
+            if (load < 1f && Using.SpeedScale < 1f && Movement.IsMoving)
             {
                 CompanionKnacks.Credit(KnackKind.CartLoad, hauler, Time.deltaTime);
             }

@@ -2,10 +2,11 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// The rules of a person's raid calling (Docs/RaidCompanionsResearch_2026-12-04.md §3.3): what their bond rank has opened (the signature
+/// The rules of a person's raid calling (Docs/RaidCompanionsResearch_2026-12-04.md §3.3): what their bond rank has opened (the Trusted pick
 /// at Trusted, the stand once Oathbound), the picks owed and made, what the picks add up to, and creature lore from the kills counted
 /// along (ResidentMarks' "kills:&lt;creature&gt;" deeds). Picks are deeds ("calling:trusted" = 1 or 2), so the forest keeps them: found
-/// again, a stranger keeps their picks but not their rank, and the signature waits until they are Trusted again (the user's answer 5).
+/// again, a stranger keeps their picks but not their rank, and the Trusted pick waits until they are Trusted again (the user's answer 5;
+/// the signature itself comes with the first raid since the improvements of 2026-12-04).
 /// Plain C#; numbers in CompanionCallingSettings.
 /// </summary>
 public static class CompanionCallings

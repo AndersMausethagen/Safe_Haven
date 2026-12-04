@@ -37,7 +37,7 @@ public sealed class ResidentDefinition : ScriptableObject, IQuestTarget
     [Header("Raids")]
     [Tooltip("How they fight when they go along on a raid. Empty: they stay at home.")]
     [SerializeField] private CompanionDefinition raidCompanion;
-    [Tooltip("What they bring on a raid besides how they fight: a knack from their trade, a signature from Trusted, picks at the bond " +
+    [Tooltip("What they bring on a raid besides how they fight: a knack from their trade, a signature, picks at the bond " +
              "ranks and a stand once Oathbound (Docs/RaidCompanionsResearch_2026-12-04.md). None: they fight and nothing more.")]
     [SerializeField] private CompanionCalling raidCalling;
     [Tooltip("What they say of a raid just gone, in their own words. A kind left out uses Settlement Settings' general lines.")]

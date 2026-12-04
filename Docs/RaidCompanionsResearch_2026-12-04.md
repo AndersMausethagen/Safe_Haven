@@ -200,3 +200,14 @@ their stand opens.
 
 Checked in Play: fresh Eirik (bond 1.3) had Hold the Line, and it opened all three draugs to backstabs. Hild staggered a draug and
 called it. The results said "Eirik made it home: Watchful: at your side 3:10, called on 4 times".
+
+**After the review of these improvements (2026-12-04):**
+- A call-out gives one backstab. Before, every swing at a called-out foe was a backstab: it broke the foe's strike at the companion
+  each time and taught its whole pack to read the backstabs you earn. Now that backstab uses up the opening, the strike at the companion
+  goes on, and nobody learns from it.
+- The opening belongs to the companion who called the foe out.
+- The backstab marker shows as soon as a foe is called out.
+- **In co-op only the host sees the opening.** A guest's copy of the creature isn't told, because every bit of the creature's pose
+  message is already used. Telling guests needs a new byte in that message.
+- The knacks count more carefully: the tracker only for what only the tracker showed, the exit at the contested rate, and the cart only
+  while moving. Skinning's message reads "one more Rough Hide on the body".

@@ -10,6 +10,19 @@ public sealed partial class MonsterAI
     // It remembers, and so do those who saw; if it lives the blow has knocked it out of its strike, and it will answer.
     private void OnBackstabbed(bool killed)
     {
+        // Open only because a companion called it out (IsCalledOut): one backstab, the opening used up. Its strike is at the companion
+        // and goes on, and nobody learns from it: it wasn't caught out, it was held (review 2026-12-04: every swing at a called-out foe
+        // was a backstab, broke its strike and taught the whole pack to read the earned ones).
+        bool earned = CurrentState == State.Staggered || (CurrentState == State.Attacking && OpenWhileStriking);
+        if (IsCalledOut)
+        {
+            calledOutUntil = -1f;
+            if (!earned)
+            {
+                return;
+            }
+        }
+
         CombatTechniqueSettings rules = CombatTechniqueSettings.Current;
         backstabs.Learn(Time.time, rules.BackstabForgotAfter);
         foreach (MonsterAI other in active)

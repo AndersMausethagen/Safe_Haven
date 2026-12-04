@@ -287,9 +287,10 @@ public sealed class ExtractionPoint : MonoBehaviour, IInteractionCondition, IInt
         Player holder = player != null ? player.GetComponent<Player>() : null;
         float knack = holder != null ? CompanionKnacks.Sum(KnackKind.HoldExit, holder) : 0f;
         ExtractionHoldState state = hold.Tick(Time.deltaTime * (1f + knack), inside, IsContested(), contestedHoldRate);
-        if (knack > 0f && inside && state != ExtractionHoldState.Done)
+        // The seconds it saved: at the contested rate while contested, none once it is done.
+        if (knack > 0f && inside && (state == ExtractionHoldState.Holding || state == ExtractionHoldState.Contested))
         {
-            CompanionKnacks.Credit(KnackKind.HoldExit, holder, Time.deltaTime * knack);
+            CompanionKnacks.Credit(KnackKind.HoldExit, holder, Time.deltaTime * knack * (state == ExtractionHoldState.Contested ? contestedHoldRate : 1f));
         }
         if (state != lastHoldState)
         {

@@ -752,7 +752,7 @@ public sealed class MinimapHud : MonoBehaviour
             {
                 Add(creature.transform, dot, style.Danger, 7f);
                 // Shown only for the tracker's eyes: counted once a creature for their results line.
-                if (distance > plain * plain && sight > plain)
+                if (distance > plain * plain && distance <= sight * sight)
                 {
                     CompanionKnacks.CreditOnce(KnackKind.Tracks, player, creature);
                 }

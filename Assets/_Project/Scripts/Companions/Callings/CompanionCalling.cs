@@ -2,7 +2,7 @@ using UnityEngine;
 
 /// <summary>
 /// What one person brings on a raid besides how they fight (Docs/RaidCompanionsResearch_2026-12-04.md §3, the user's "as recommended"
-/// of 2026-12-04): a knack from their trade, always on; a signature, called or firing by itself, from bond rank Trusted; a pick of two at
+/// of 2026-12-04): a knack from their trade, always on; a signature, called or firing by itself, from the first raid; a pick of two at
 /// Trusted (changes to the signature) and at Sworn (changes to how they fight); and once their own quest is done, a stand, once a raid.
 /// How they fight is their ResidentDefinition › Raid Companion (a style: Shield, Blade, Heavy, Bow, Support). On ResidentDefinition ›
 /// Raid Calling. Create > Safe Haven > Companions > Calling.

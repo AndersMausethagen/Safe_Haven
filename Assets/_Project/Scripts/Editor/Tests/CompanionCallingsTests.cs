@@ -5,7 +5,7 @@ using UnityEditor;
 
 /// <summary>
 /// Raid callings (Docs/RaidCompanionsResearch_2026-12-04.md, the user's "as recommended" of 2026-12-04): everyone who goes along brings a
-/// role of their own, the signature opens at Trusted with a pick, the forest keeps the picks but not the rank, and creature lore comes
+/// role of their own with a signature from the first raid, Trusted asks a pick, the forest keeps the picks but not the rank, and lore comes
 /// from the kills counted along. Rules tested on the shipped people and settings, their numbers read back.
 /// </summary>
 public sealed class CompanionCallingsTests
