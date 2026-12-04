@@ -24,37 +24,36 @@ grass shader and data. Their points, condensed, with what was done. P1 must, P2 
 | P1 Telegraphs above tall grass | Not done: judge in play |
 
 ## Prologue (designer 1-2, artist B-D)
-See the sections below for status; items are filled in as they are built.
-
-### Starting zone
-- P1 West void: backdrop beyond the meadow's edges (terrain + forest + rim), road enters through a gap ("the way we came").
-- P1 The waterfall by the camp as the hero view: alcove, plunge pool, meandering stream, second step, banks planted, stepping stones.
-- P1 North escarpment: vary heights 4-10 m, bays and headlands, slab faces, talus, a tree on a ledge, tapered ends.
-- P1 Camp dressing: lean-to, firewood, packs, log seat, drying rack; trampled soil; foot trails; ruin and old fence nearby.
-- P2 Road: darker earth, natural edge (Width Wander, Patchiness, Shoulder, Ragged Grass), ruts with a grass crown, bends, edge stones.
-- P2 Lawn fresher green, flower drifts, tall grass bands, heather on rises, granite slabs (svaberg) breaking the turf.
-- P2 A lone hero tree to draw the eye east.
-
-### Meadow and the forest seam
-- P1 Errors: a maple in the lake, trees floating outside the terrain, paint stripes at the forest edge.
-- P1 The orange strip before the forest: a graded edge (lawn, shrub fringe, birch, spruce), lobes and bays, a threshold at the road.
-- P1 Trees in rows: mixed groves with edges, grove islands in the meadow.
-- P2 River: width and meander, gravel bar, rapid; a short ravine with a fall near the forest.
-- P2 Lake: irregular shore, slab into the water, reeds, half-sunk boulders, lily pads, rocky islet.
-- P2 Wolves' Rock (a ring with a hollow) and the snake ridge: break, taper, vary.
-- P3 Beats along the road: seter field with hay rack, cairn, fallen giant spruce, boundary wall.
-
-### Look
-- P1 Macro hue variation and a curvature term in the terrain shader (texture-free).
-- P1 Rocks: scale variety, sunk, talus, moss on tops, foot blended to the ground.
-- P1 Grade: greener morning, split toning, low sun; morning haze in hollows.
-- P2 Dew, light shafts at the forest edge, fluff and butterflies.
+| Item | Status |
+|---|---|
+| P1 West void | Done: backdrop terrains W/N/S (forested hills, layered-rock rim, the road leaving through a notch) |
+| P1 Waterfall hero view | Done: the raids' falls sheet with foam/spray/mist, the stream meanders, pool under the fall, stepping stones |
+| P1 North escarpment ("crates") | Done: terrain faces of layered rock, heights by knot, hero rocks at the foot, trees on the rim (both escarpments) |
+| P1 Camp sense of place | Done: lean-to, woodpile, racks, barrels, sacks, trodden earth, trail and bucket at the stream; ruined foundation and broken skigard NW |
+| P2 Road | Done: darker prologue Cart Track layer, natural look, edge stones. Not done: wheel ruts with a grass crown |
+| P2 Lawn, slabs | Done: tall-grass and flower drifts, heather patches, ferns only near trees, granite slab clusters, erratics |
+| P2 Hero tree | Done: lone birch at (-305, 28) |
+| P1 Errors | Stripes fixed (base repainted); no tree stands in the lake (checked); floating trees outside: covered by backdrops |
+| P1 Orange strip / forest edge | Done: meadow paint and grass to the trees, Forest Edge Fringe grove with lobes, threshold spruces and waystone |
+| P1 Trees in rows | Done: birch/spruce/maple palettes, clumped. Not done: extra grove islands in the open meadow |
+| P2 River | Not done (width, gravel bar, rapid, ravine near the forest) |
+| P2 Lake | Done: reeds, lily pads, half-sunk boulders. Not done: shoreline reshaped, islet |
+| P2 Wolves' Rock / ridge | Done: layered rock, climbable south side, slabs and trees on top; still reads a little like a crater. Ridge tapered |
+| P3 Beats along the road | Not done |
+| P1 Macro hue | Done: _MacroHue in the terrain shader (Haven 1, prologue 0.85). Not done: curvature term |
+| P1 Rocks grounding | Partly: hero rocks sunk a third. Not done: top moss / foot blend on Mesh Surface rocks |
+| P1 Grade, haze | Not done |
+| P2 Dew, light shafts, fluff, butterflies | Not done |
 
 ## Haven middle zone (designer 3, artist B6/C1)
-- P1 Clump the scattered trees: groves at 110-170 m between radial roads, open building land 55-110 m with a few landmark trees.
-- P1 Height that reads: low stone walls or fences on shelf lips, granite slabs on knolls, erratic boulders (mineable).
-- P1 Ponds and outcrops that read as craters: thinner shore bands, reeds, rock on part of a rim.
-- P2 Hue patches 40-80 m; flower drifts; tall grass by water.
-- P2 Old hay fields with skigard fences and hesjer, clearance cairns, a ruined barn.
-- P2 Natural paths; the ring stream with cascades.
-- P3 Scenery herds, butterflies, birds.
+| Item | Status |
+|---|---|
+| P1 Clump the trees | Done: saplings gathered into clumps (2,240 removed), four groves at 115-175 m, a landmark tree per quadrant |
+| P1 Height that reads | Partly: 22 slab clusters and erratics on rises. Not done: walls or fences on shelf lips, sculpted knolls (would change the scene) |
+| P1 Ponds read as craters | Not done |
+| P2 Hue patches, flowers, tall grass by water | Done (paint, blade grass lawn, drifts, flower clumps, heather) |
+| P2 Old hay fields, natural paths, ring stream | Not done |
+| P3 Herds, butterflies | Not done |
+
+Saves: the Haven's tree list changed; Resources/Terrain Tree Remaps.asset carries old saves' felled trees and gathered rocks over.
+Cost: Haven grass at (95, -60) +1.1 ms GPU, ~5.7 M triangles in view (Editor Game view); Troll Valley meadow within noise.
