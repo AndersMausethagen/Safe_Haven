@@ -1,0 +1,63 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5c7dc01279586954aac270c31310dd92, type: 3}
+  m_Name: Yrsa
+  m_EditorClassIdentifier: SafeHaven::CompanionCalling
+  style: Blade
+  styleIcon: Sword
+  styleText: A cook's knife, quick and low; she goes round whatever is on you and cuts at it from behind.
+  knack:
+    name: Provisioner
+    icon: Pot
+    text: 'She packs and stretches the food: meals you eat on the raid last half again as long.'
+    leaderBuffs:
+    - stat: 39
+      op: 0
+      value: 0.5
+    special: 0
+    amount: 0
+    items: []
+  signature: {fileID: 11400000, guid: a3c51535829d5034aaed26d12fbd088f, type: 2}
+  trustedA:
+    name: Hearty
+    icon: Heart
+    text: The broth also heals you by 15%.
+    effects:
+    - kind: 18
+      amount: 0.15
+      status: {fileID: 0}
+  trustedB:
+    name: Shared Pot
+    icon: Pot
+    text: 'She drinks too: the broth''s warmth and strength are hers as well.'
+    effects:
+    - kind: 7
+      amount: 1
+      status: {fileID: 0}
+  swornA:
+    name: Quick Knife
+    icon: Hourglass
+    text: She strikes a fifth quicker.
+    effects:
+    - kind: 11
+      amount: 0.2
+      status: {fileID: 0}
+  swornB:
+    name: Gutting Strike
+    icon: Sword
+    text: A third of her cuts leave them bleeding (Rend).
+    effects:
+    - kind: 14
+      amount: 0.35
+      status: {fileID: 11400000, guid: a7f523403d490f3409dbe93f62cc2341, type: 2}
+  stand: {fileID: 0}
+  heirloom: {fileID: 0}

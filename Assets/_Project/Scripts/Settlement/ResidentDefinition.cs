@@ -37,6 +37,9 @@ public sealed class ResidentDefinition : ScriptableObject, IQuestTarget
     [Header("Raids")]
     [Tooltip("How they fight when they go along on a raid. Empty: they stay at home.")]
     [SerializeField] private CompanionDefinition raidCompanion;
+    [Tooltip("What they bring on a raid besides how they fight: a knack from their trade, a signature from Trusted, picks at the bond " +
+             "ranks and a stand once Oathbound (Docs/RaidCompanionsResearch_2026-12-04.md). None: they fight and nothing more.")]
+    [SerializeField] private CompanionCalling raidCalling;
     [Tooltip("What they say of a raid just gone, in their own words. A kind left out uses Settlement Settings' general lines.")]
     [SerializeField] private System.Collections.Generic.List<CompanionMemoryLines> memoryLines = new System.Collections.Generic.List<CompanionMemoryLines>();
     [Tooltip("What they say when a memory the forest took comes back, in their own words. A kind left out uses Settlement Settings' general lines.")]
@@ -100,6 +103,7 @@ public sealed class ResidentDefinition : ScriptableObject, IQuestTarget
     public FightLines FightLines => fightLines;
     public GameObject Model => model;
     public CompanionDefinition RaidCompanion => raidCompanion;
+    public CompanionCalling RaidCalling => raidCalling;
     /// <summary>Freed on a raid they fight beside the player (as their Raid Companion), rather than keep clear.</summary>
     public bool FightsWhenFreed => fightsWhenFreed && raidCompanion != null;
     public ItemDefinition FoundWithWeapon => foundWithWeapon;

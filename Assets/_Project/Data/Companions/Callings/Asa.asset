@@ -1,0 +1,66 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5c7dc01279586954aac270c31310dd92, type: 3}
+  m_Name: Asa
+  m_EditorClassIdentifier: SafeHaven::CompanionCalling
+  style: Bow
+  styleIcon: Bolt
+  styleText: Keeps her distance and shoots, stepping back from what comes close.
+  knack:
+    name: Gentle Hands
+    icon: Wheat
+    text: 'Beasts settle near her: you are 15% harder to see and hear while sneaking.'
+    leaderBuffs:
+    - stat: 32
+      op: 0
+      value: -0.15
+    - stat: 31
+      op: 0
+      value: -0.15
+    special: 0
+    amount: 0
+    items: []
+  signature: {fileID: 11400000, guid: 4d9ea097c24eaa6448cb34363190424b, type: 2}
+  trustedA:
+    name: Hamstring Shot
+    icon: Bolt
+    text: The shot also lames it after (Hamstrung).
+    effects:
+    - kind: 4
+      amount: 1
+      status: {fileID: 11400000, guid: 4172cd513ba7d834fb05def87aa42605, type: 2}
+  trustedB:
+    name: Double Nock
+    icon: Bolt
+    text: Two arrows at once, at two foes.
+    effects:
+    - kind: 6
+      amount: 1
+      status: {fileID: 0}
+  swornA:
+    name: Eagle Eye
+    icon: Eye
+    text: She shoots from 30% further.
+    effects:
+    - kind: 13
+      amount: 0.3
+      status: {fileID: 0}
+  swornB:
+    name: Quick Draw
+    icon: Hourglass
+    text: She shoots a fifth quicker.
+    effects:
+    - kind: 11
+      amount: 0.2
+      status: {fileID: 0}
+  stand: {fileID: 0}
+  heirloom: {fileID: 0}

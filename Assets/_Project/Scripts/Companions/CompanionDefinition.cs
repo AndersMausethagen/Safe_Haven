@@ -87,6 +87,16 @@ public sealed class CompanionDefinition : ScriptableObject
     [Tooltip("What this kind says in a fight, for anyone whose ResidentDefinition has no line for it.")]
     [SerializeField] private FightLines fightLines = new FightLines();
 
+    [Header("Style (Docs/RaidCompanionsResearch_2026-12-04.md §3.1)")]
+    [Tooltip("Shield: seconds a foe it strikes turns on it, whoever that foe was after (MonsterAI.Taunt). 0: it draws no one.")]
+    [SerializeField, Min(0f)] private float drawsAttention;
+    [Tooltip("Blade: it goes round a foe that is on the leader and strikes it from the far side.")]
+    [SerializeField] private bool flanks;
+    [Tooltip("Support: following, it keeps out of fights except foes at the leader or at itself (as Defend), working through its signature.")]
+    [SerializeField] private bool staysBack;
+    [Tooltip("A share more (or less) health than its body's stats give: a shield-bearer is tougher than a herbalist.")]
+    [SerializeField, Range(-0.5f, 1f)] private float healthShare;
+
     [Header("Keeping up")]
     [Tooltip("It hurries once this far from the leader, in metres.")]
     [SerializeField, Min(2f)] private float hurryFrom = 14f;
@@ -128,6 +138,10 @@ public sealed class CompanionDefinition : ScriptableObject
     public float ReadsAttacks => readsAttacks;
     public float KeepAway => keepAway;
     public FightLines FightLines => fightLines;
+    public float DrawsAttention => drawsAttention;
+    public bool Flanks => flanks;
+    public bool StaysBack => staysBack;
+    public float HealthShare => healthShare;
     public float HurryFrom => hurryFrom;
     public float HurrySpeed => hurrySpeed;
     public float WarpFrom => warpFrom;

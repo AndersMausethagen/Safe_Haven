@@ -529,7 +529,22 @@ public sealed class RaidHudView : MonoBehaviour
 
         return companion.IsLost ? $"<color={UIStyle.Current.DangerHex}>{companion.DisplayName} is gone</color>"
             : companion.IsDowned ? $"<color={UIStyle.Current.DangerHex}>{companion.DisplayName} is down</color>"
-            : $"{companion.DisplayName}: {Mathf.RoundToInt(companion.HealthShare * 100f)}%";
+            : $"{companion.DisplayName}: {Mathf.RoundToInt(companion.HealthShare * 100f)}%" + CallingState(companion);
+    }
+
+    // Their signature beside them (CompanionSignatureCaster): ready with its key, or the seconds until it is.
+    private static string CallingState(Companion companion)
+    {
+        CompanionSignatureCaster calling = companion.Calling;
+        CompanionSignature signature = calling != null ? calling.Signature : null;
+        if (signature == null)
+        {
+            return "";
+        }
+
+        float wait = calling.CooldownLeft;
+        return wait > 0f ? $"  {signature.DisplayName} {Mathf.CeilToInt(wait)} s"
+            : $"  <color=#{ColorUtility.ToHtmlStringRGB(UIStyle.Current.Good)}>{signature.DisplayName} ({GameInput.KeyLabel(GameInput.CallCompanion)})</color>";
     }
 
     // The one thing that takes the news line from everything else: it is the only moment the player can still do something.

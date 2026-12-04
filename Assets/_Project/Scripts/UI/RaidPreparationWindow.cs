@@ -216,6 +216,8 @@ public sealed partial class RaidPreparationWindow : MonoBehaviour
     // Who they are as a fighter (Docs/PeopleSystemReview_2026-11-23.md §2.2): one line, all of it on hover.
     private TMP_Text companionSelf;
     private string companionSelfDetail;
+    private TMP_Text companionCalling;
+    private string companionCallingDetail;
     private TMP_Text companionBond;
     private Button companionKitButton;
     // Set while their kit is open over this window: when it closes, the companion's line is read again.

@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d4de8da67c1c4374a9d3d016b6ca0ecc, type: 3}
+  m_Name: Snare
+  m_EditorClassIdentifier: SafeHaven::CompanionSignature
+  displayName: Snare
+  description: 'A weighted snare thrown at a beast''s legs: held fast where it stands.'
+  icon: Lead
+  action: 1
+  cooldown: 25
+  attack: {fileID: 11400000, guid: 86390fc27b58fc14fa2f613775bff7e6, type: 2}
+  damageShare: 0.5
+  statuses: []
+  radius: 6
+  seconds: 8
+  heal: 0
+  stamina: 0
+  buffs: []
+  alsoSelf: 0
+  targets: 1
+  revealRange: 40
+  trigger: 5
+  triggerValue: 0
+  look: {fileID: 0}
+  sound: {fileID: 0}
+  lines:
+  - Got its legs!
+  - Hold still, you.
+  - Snared!

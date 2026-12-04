@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d4de8da67c1c4374a9d3d016b6ca0ecc, type: 3}
+  m_Name: Stand_HuntersMoon
+  m_EditorClassIdentifier: SafeHaven::CompanionSignature
+  displayName: Hunter's Moon
+  description: 'Once a raid: every creature within eighty metres shows for half a minute, and those near her lose heart and armour.'
+  icon: Eye
+  action: 7
+  cooldown: 999
+  attack: {fileID: 0}
+  damageShare: 1
+  statuses:
+  - {fileID: 11400000, guid: a8db118dd0428b24db4d193af6815683, type: 2}
+  - {fileID: 11400000, guid: 05e74601a31d1534297fa262575659f3, type: 2}
+  radius: 20
+  seconds: 30
+  heal: 0
+  stamina: 0
+  buffs: []
+  alsoSelf: 0
+  targets: 1
+  revealRange: 80
+  trigger: 0
+  triggerValue: 0
+  look: {fileID: 11400000, guid: 3c8c34d779f18214397e781b8fd20d67, type: 2}
+  sound: {fileID: 0}
+  lines:
+  - All of you. Out where I can see you.

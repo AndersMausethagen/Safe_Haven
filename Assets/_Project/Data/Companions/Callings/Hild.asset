@@ -1,0 +1,63 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5c7dc01279586954aac270c31310dd92, type: 3}
+  m_Name: Hild
+  m_EditorClassIdentifier: SafeHaven::CompanionCalling
+  style: Heavy
+  styleIcon: Hammer
+  styleText: 'A mason''s maul: slow blows that break a creature''s footing, so a staggered foe is yours to finish.'
+  knack:
+    name: Quarrywoman
+    icon: Pickaxe
+    text: 'She reads the stone: a fifth more chance of extra ore and stone from each rock you mine.'
+    leaderBuffs:
+    - stat: 27
+      op: 0
+      value: 0.2
+    special: 0
+    amount: 0
+    items: []
+  signature: {fileID: 11400000, guid: 82f9017739f37224fafb3a1b07c3b2ae, type: 2}
+  trustedA:
+    name: Aftershock
+    icon: Hammer
+    text: The ground strike also cracks their armour (Sundered).
+    effects:
+    - kind: 4
+      amount: 1
+      status: {fileID: 11400000, guid: a8db118dd0428b24db4d193af6815683, type: 2}
+  trustedB:
+    name: Wide Strike
+    icon: Eye
+    text: The laming reaches 40% further round her.
+    effects:
+    - kind: 1
+      amount: 0.4
+      status: {fileID: 0}
+  swornA:
+    name: Unbroken
+    icon: Heart
+    text: Once a raid, knocked down, she gets back up by herself.
+    effects:
+    - kind: 9
+      amount: 1
+      status: {fileID: 0}
+  swornB:
+    name: Bone-Breaker
+    icon: Hammer
+    text: A third of her blows lame what they strike (Hamstrung).
+    effects:
+    - kind: 14
+      amount: 0.3
+      status: {fileID: 11400000, guid: 4172cd513ba7d834fb05def87aa42605, type: 2}
+  stand: {fileID: 0}
+  heirloom: {fileID: 0}

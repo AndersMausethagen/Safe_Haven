@@ -1,0 +1,55 @@
+using UnityEngine;
+
+/// <summary>
+/// The knacks that need a reader of their own (KnackKind), asked by the system they change: what every companion beside
+/// <paramref name="leader"/> who is up and near brings of a kind (CompanionSignatureCaster.KnackWorksFor). Knacks that are stats
+/// on the leader need nothing here (the caster puts them on).
+/// </summary>
+public static class CompanionKnacks
+{
+    /// <summary>The sum of <paramref name="kind"/>'s amounts from the companions whose knack works for <paramref name="leader"/>.</summary>
+    public static float Sum(KnackKind kind, Player leader)
+    {
+        float total = 0f;
+        if (leader == null || kind == KnackKind.None)
+        {
+            return total;
+        }
+
+        var all = Companion.Active;
+        for (int i = 0; i < all.Count; i++)
+        {
+            CompanionSignatureCaster calling = all[i] != null ? all[i].Calling : null;
+            if (calling != null && calling.Calling.Knack.special == kind && calling.KnackWorksFor(leader))
+            {
+                total += calling.Calling.Knack.amount;
+            }
+        }
+
+        return total;
+    }
+
+    /// <summary>The knack of <paramref name="kind"/> working for <paramref name="leader"/>, or null (for one with items: Skinning).</summary>
+    public static CompanionKnack Working(KnackKind kind, Player leader)
+    {
+        if (leader == null)
+        {
+            return null;
+        }
+
+        var all = Companion.Active;
+        for (int i = 0; i < all.Count; i++)
+        {
+            CompanionSignatureCaster calling = all[i] != null ? all[i].Calling : null;
+            if (calling != null && calling.Calling.Knack.special == kind && calling.KnackWorksFor(leader))
+            {
+                return calling.Calling.Knack;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>A share left of something a knack cuts (Weapon Care, Cart Load): 1 with none, never below 0.</summary>
+    public static float Left(KnackKind kind, Player leader) => Mathf.Clamp01(1f - Sum(kind, leader));
+}

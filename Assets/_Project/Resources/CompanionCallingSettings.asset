@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f3cf54256d643fb49bc7916bcea0812f, type: 3}
+  m_Name: CompanionCallingSettings
+  m_EditorClassIdentifier: SafeHaven::CompanionCallingSettings
+  knackReach: 25
+  firesByItself: 1
+  quietSeconds: 20
+  standHoldSeconds: 0.8
+  loreKills: 0a0000001900000032000000i
+  loreDamage:
+  - 0
+  - 0.1
+  - 0.2
+  warnEvery: 10
+  warnLines:
+  - Watch the {0}! It's winding up!
+  - The {0}! Here it comes!
+  - I know that look. The {0} is going for you!
+  oathBond: 12

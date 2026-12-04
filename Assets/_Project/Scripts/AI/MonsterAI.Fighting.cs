@@ -1015,9 +1015,11 @@ public sealed partial class MonsterAI
     private Combatant grudgeAgainst;
     private const float GrudgeSeconds = 4f;
     private const float GrudgeReach = 6f;
+    // A taunt (Taunt) holds further than a grudge taken from a blow.
+    private float grudgeReach = GrudgeReach;
 
     private bool HoldsGrudge => Time.time < grudgeUntil && grudgeAgainst != null
-        && (grudgeAgainst.transform.position - transform.position).sqrMagnitude <= GrudgeReach * GrudgeReach;
+        && (grudgeAgainst.transform.position - transform.position).sqrMagnitude <= grudgeReach * grudgeReach;
 
     // Called from a blow taken: true when it turned on its striker.
     private bool TakeGrudge(Combatant attacker, IDamageable attackerTarget)
@@ -1037,6 +1039,7 @@ public sealed partial class MonsterAI
         grudges[attacker] = this;
         grudgeAgainst = attacker;
         grudgeUntil = Time.time + GrudgeSeconds;
+        grudgeReach = GrudgeReach;
         circling = false;
         breakingAwayUntil = -1f;
         spottingByBlow = true;
@@ -1047,6 +1050,36 @@ public sealed partial class MonsterAI
 
     /// <summary>True while it holds a grudge against a companion that struck it (its pack leaves it to that fight).</summary>
     public bool HoldsGrudgeNow => HoldsGrudge;
+
+    /// <summary>
+    /// A companion calls it out (a Shield's blows, Hold the Line, Brace: Docs/RaidCompanionsResearch_2026-12-04.md): it turns on them for
+    /// <paramref name="seconds"/> while they stay within <paramref name="reach"/>, whoever it was after and whether or not it waited its
+    /// turn, as a grudge it holds (its pack leaves it to that fight; the player doesn't pull it back meanwhile). Many may be called out by
+    /// one companion at once, unlike a grudge. False when it can't take them as a target, or is dead.
+    /// </summary>
+    public bool Taunt(Combatant by, float seconds, float reach)
+    {
+        if (by == null || definition == null || CurrentState == State.Dead || seconds <= 0f || !by.TryGetComponent(out Damageable body)
+            || !body.IsAlive || !CanTarget(body))
+        {
+            return false;
+        }
+
+        grudgeAgainst = by;
+        grudgeUntil = Mathf.Max(grudgeUntil, Time.time + seconds);
+        grudgeReach = Mathf.Max(GrudgeReach, reach);
+        circling = false;
+        breakingAwayUntil = -1f;
+        provokedUntil = Mathf.Max(provokedUntil, Time.time + seconds);
+        if (target != (IDamageable)body)
+        {
+            spottingByBlow = true;
+            SetTarget(body, null, false);
+            spottingByBlow = false;
+        }
+
+        return true;
+    }
 
     private void Retreat(Vector3 toTarget, float distance)
     {

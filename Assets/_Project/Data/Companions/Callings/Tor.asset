@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5c7dc01279586954aac270c31310dd92, type: 3}
+  m_Name: Tor
+  m_EditorClassIdentifier: SafeHaven::CompanionCalling
+  style: Blade
+  styleIcon: Sword
+  styleText: Quick, light blows; he goes round whatever is on you and cuts at it from behind.
+  knack:
+    name: Cartwright
+    icon: Hammer
+    text: 'He keeps the wheels true: a cart or barrow''s load slows you half as much.'
+    leaderBuffs: []
+    special: 2
+    amount: 0.5
+    items: []
+  signature: {fileID: 11400000, guid: fb02a0ecf02f5b046a5181862b52f835, type: 2}
+  trustedA:
+    name: Deep Cut
+    icon: Sword
+    text: The cut also cracks their armour (Sundered).
+    effects:
+    - kind: 4
+      amount: 1
+      status: {fileID: 11400000, guid: a8db118dd0428b24db4d193af6815683, type: 2}
+  trustedB:
+    name: Wide Sweep
+    icon: Eye
+    text: The cut reaches 60% further round.
+    effects:
+    - kind: 1
+      amount: 0.6
+      status: {fileID: 0}
+  swornA:
+    name: Quick Hands
+    icon: Hourglass
+    text: He strikes a fifth quicker.
+    effects:
+    - kind: 11
+      amount: 0.2
+      status: {fileID: 0}
+  swornB:
+    name: Carpenter's Eye
+    icon: Eye
+    text: 'He sees blows coming: a tenth more often out of their way.'
+    effects:
+    - kind: 10
+      amount: 0.1
+      status: {fileID: 0}
+  stand: {fileID: 0}
+  heirloom: {fileID: 0}

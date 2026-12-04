@@ -28,6 +28,18 @@ public sealed class CompanionWeapon
     /// <summary>A share more (or less) against one foe: their traits and marks (Troll-wary, Afraid of Widows: ResidentTraits.DamageAgainst).</summary>
     public Func<MonsterAI, float> Against { get; set; }
 
+    /// <summary>A share quicker between attacks (a raid calling's Attack Speed pick).</summary>
+    public float AttackSpeed { get; set; }
+
+    /// <summary>A share further an archer shoots from (a raid calling's Reach pick).</summary>
+    public float ReachScale { get; set; } = 1f;
+
+    /// <summary>Arrows pass branches and props: only the ground stops a shot (a raid calling's Clear Shot pick).</summary>
+    public bool IgnoresCover { get; set; }
+
+    /// <summary>How close it must be to hit: the definition's reach, an archer's with <see cref="ReachScale"/>.</summary>
+    public float ReachFor(float targetRadius) => definition.ReachFor(targetRadius) * (definition.IsRanged ? Mathf.Max(0.5f, ReachScale) : 1f);
+
     private float DamageFor(MonsterAI target, float damage) =>
         damage * DamageScale * Mathf.Max(0.1f, 1f + (Against != null && target != null ? Against(target) : 0f));
 
@@ -67,7 +79,8 @@ public sealed class CompanionWeapon
         for (int i = 0; i < count; i++)
         {
             Transform hit = ShotHits[i].collider.transform;
-            if (hit.IsChildOf(self) || hit.IsChildOf(target.transform) || (defender && HavenWalls.IsWall(ShotHits[i].collider)))
+            if (hit.IsChildOf(self) || hit.IsChildOf(target.transform) || (defender && HavenWalls.IsWall(ShotHits[i].collider))
+                || (IgnoresCover && !(ShotHits[i].collider is TerrainCollider)))
             {
                 continue;
             }
@@ -93,7 +106,7 @@ public sealed class CompanionWeapon
 
         Vector3 toTarget = engaged.transform.position - self.position;
         toTarget.y = 0f;
-        if (toTarget.magnitude > definition.ReachFor(0.5f))
+        if (toTarget.magnitude > ReachFor(0.5f))
         {
             return;
         }
@@ -105,7 +118,7 @@ public sealed class CompanionWeapon
 
         if (!busy && Time.time >= nextAttack && strikeAt < 0f)
         {
-            nextAttack = Time.time + definition.AttackInterval;
+            nextAttack = Time.time + definition.AttackInterval / Mathf.Max(0.5f, 1f + AttackSpeed);
             strikeAt = Time.time + definition.StrikeDelay;
             striking = engaged;
             body.PlayAttack();

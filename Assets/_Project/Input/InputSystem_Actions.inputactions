@@ -367,6 +367,16 @@
                     "priority": 0
                 },
                 {
+                    "name": "CallCompanion",
+                    "type": "Button",
+                    "id": "fe4fdeb5-1089-4985-a278-621e7bdbaecb",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
+                },
+                {
                     "name": "WindowsWheel",
                     "type": "Button",
                     "id": "f472b2c0-35dc-4f6e-bfbd-3e4f813a3726",
@@ -1133,6 +1143,17 @@
                     "processors": "",
                     "groups": "Keyboard&Mouse",
                     "action": "Whistle",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "68b0e02f-ccce-494f-827d-ec7bf7e1680f",
+                    "path": "<Keyboard>/q",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "CallCompanion",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },

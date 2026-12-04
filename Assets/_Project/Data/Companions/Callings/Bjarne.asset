@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5c7dc01279586954aac270c31310dd92, type: 3}
+  m_Name: Bjarne
+  m_EditorClassIdentifier: SafeHaven::CompanionCalling
+  style: Shield
+  styleIcon: Stay
+  styleText: Slow, heavy blows; whatever he strikes turns on him instead of you.
+  knack:
+    name: Smith's Eye
+    icon: Hammer
+    text: 'He minds your edge between fights: your weapon wears half as fast while he is with you.'
+    leaderBuffs: []
+    special: 1
+    amount: 0.5
+    items: []
+  signature: {fileID: 11400000, guid: 6eb00e291a824f14f90eb432c48bea06, type: 2}
+  trustedA:
+    name: Long Brace
+    icon: Hourglass
+    text: Brace holds 60% longer.
+    effects:
+    - kind: 0
+      amount: 0.6
+      status: {fileID: 0}
+  trustedB:
+    name: Shield Wall
+    icon: Stay
+    text: While Brace holds he takes 30% less himself.
+    effects:
+    - kind: 8
+      amount: 0.3
+      status: {fileID: 0}
+  swornA:
+    name: Unbroken
+    icon: Heart
+    text: Once a raid, knocked down, he gets back up by himself.
+    effects:
+    - kind: 9
+      amount: 1
+      status: {fileID: 0}
+  swornB:
+    name: Find the Seam
+    icon: Hammer
+    text: 'A smith knows where armour gives: a third of his blows leave it cracked (Sundered).'
+    effects:
+    - kind: 14
+      amount: 0.33
+      status: {fileID: 11400000, guid: a8db118dd0428b24db4d193af6815683, type: 2}
+  stand: {fileID: 0}
+  heirloom: {fileID: 0}

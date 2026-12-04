@@ -84,6 +84,9 @@ public sealed class Companion : MonoBehaviour, IConversationTopics, IQuestPerson
     private float nextArcherSideAt;
     private bool bleedsOut;
     private float bleedOutAt;
+    // Their raid calling at work (a raid's companion only): knack, signature, stand (CompanionSignatureCaster).
+    private CompanionSignatureCaster calling;
+    private const float UnbrokenSeconds = 3f;
 
     private const float LeaderMovesFaster = 0.8f;
     private const float DodgeSeconds = 0.7f;
@@ -112,6 +115,43 @@ public sealed class Companion : MonoBehaviour, IConversationTopics, IQuestPerson
 
     /// <summary>Its body (animations, weapon), for a practice duel that borrows it (CompanionSpar).</summary>
     public CompanionBody Body => body;
+
+    /// <summary>Their raid calling at work (knack, signature, stand), or null: not on a raid, or no calling.</summary>
+    public CompanionSignatureCaster Calling => calling;
+
+    /// <summary>Whom they follow (the player), or null.</summary>
+    public Player Leader => leader.Player;
+
+    /// <summary>The foes they are watching now (their last think), for their calling.</summary>
+    public IReadOnlyList<MonsterAI> Threats => threatMonsters;
+
+    /// <summary>The foe they are fighting now, or null.</summary>
+    public MonsterAI Engaged => engaged;
+
+    /// <summary>What their leader last hit, while it is still remembered.</summary>
+    public MonsterAI LeaderTarget => leader.Target;
+
+    public Combatant Combatant => combatant;
+
+    /// <summary>Who speaks when they bark.</summary>
+    public DialogueSpeaker Speaker => talkable != null ? talkable.Speaker : new DialogueSpeaker(DisplayName, transform);
+
+    /// <summary>Damage their blows, arrows and signatures did this raid (the playtest's companion share).</summary>
+    public float DamageDealt { get; private set; }
+
+    /// <summary>Times they went down this raid.</summary>
+    public int TimesDowned { get; private set; }
+
+    /// <summary>Chance their blows and arrows lay <see cref="HitStatus"/> (a Hits Lay Status pick).</summary>
+    public float HitStatusChance { get; set; }
+    public StatusEffectDefinition HitStatus { get; set; }
+
+    /// <summary>Takes up <paramref name="record"/>'s raid calling, if they have one (CompanionPeople.Apply, on a raid).</summary>
+    public void TakeUpCalling(ResidentRecord record)
+    {
+        calling?.Release();
+        calling = CompanionCallings.CallingOf(record) != null ? new CompanionSignatureCaster(this, record) : null;
+    }
     public CompanionOrder Order { get; private set; }
 
     /// <summary>Where Stay holds them.</summary>
@@ -279,12 +319,14 @@ public sealed class Companion : MonoBehaviour, IConversationTopics, IQuestPerson
         Damageable.AnyDamaged -= CountKill;
         leader.Follow(null);
         body?.SetSheathed(false);
+        calling?.Release();
     }
 
     private void Update()
     {
         leader.Follow(Player.Current);
         body.Arm(definition, KitWeapon);
+        calling?.Update();
         bool talking = !IsDowned && ((talkable != null && talkable.IsTalking) || DialogueBox.IsTalkingTo(transform)) &&
             !MonsterAI.AnyHuntingPlayerSide();
         body.SetSheathed(talking);
@@ -367,6 +409,7 @@ public sealed class Companion : MonoBehaviour, IConversationTopics, IQuestPerson
             threatMonsters.Clear();
         }
 
+        calling?.Think(threatMonsters);
         Speak();
         if (GetsOutOfTheWay())
         {
@@ -376,7 +419,8 @@ public sealed class Companion : MonoBehaviour, IConversationTopics, IQuestPerson
         MonsterAI leaderTarget = leader.Target;
         var situation = new CompanionSituation
         {
-            Order = Order,
+            // Support keeps out of the fighting while following, as when told to guard the leader: foes at them, or at itself.
+            Order = Order == CompanionOrder.Follow && definition.StaysBack ? CompanionOrder.Defend : Order,
             Self = transform.position,
             Leader = leader.Player.transform.position,
             FollowPoint = CompanionTactics.FormationPoint(leader.Player.transform.position, heading, formationOffset),
@@ -401,7 +445,11 @@ public sealed class Companion : MonoBehaviour, IConversationTopics, IQuestPerson
                 {
                     Shoot();
                 }
-                else if (Flat(engaged.transform.position - transform.position) > definition.ReachFor(0.5f))
+                else if (Flanking(out Vector3 flank))
+                {
+                    MoveTo(flank);
+                }
+                else if (Flat(engaged.transform.position - transform.position) > weapon.ReachFor(0.5f))
                 {
                     MoveTo(engaged.transform.position);
                 }
@@ -417,6 +465,26 @@ public sealed class Companion : MonoBehaviour, IConversationTopics, IQuestPerson
         }
     }
 
+    // Blade: a foe that is on the leader is struck from its far side; true while they still have to get round it.
+    private bool Flanking(out Vector3 point)
+    {
+        point = default;
+        if (!definition.Flanks || engaged == null || !engaged.IsEngaging(leader.Player.Health))
+        {
+            return false;
+        }
+
+        Vector3 away = engaged.transform.position - leader.Player.transform.position;
+        away.y = 0f;
+        if (away.sqrMagnitude < 0.01f)
+        {
+            return false;
+        }
+
+        point = engaged.transform.position + away.normalized * weapon.ReachFor(0.5f) * 0.75f;
+        return Flat(point - transform.position) > 1.2f;
+    }
+
     private void Shoot()
     {
         shotBlocked = !weapon.HasClearShot(engaged);
@@ -426,7 +494,7 @@ public sealed class Companion : MonoBehaviour, IConversationTopics, IQuestPerson
             archerSide = UnityEngine.Random.value < 0.5f ? -1f : 1f;
         }
 
-        Vector3? step = CompanionTactics.ArcherStep(transform.position, engaged.transform.position, definition.KeepAway, definition.ReachFor(0.5f), !shotBlocked, archerSide);
+        Vector3? step = CompanionTactics.ArcherStep(transform.position, engaged.transform.position, definition.KeepAway, weapon.ReachFor(0.5f), !shotBlocked, archerSide);
         if (step.HasValue)
         {
             MoveTo(step.Value);
@@ -647,6 +715,24 @@ public sealed class Companion : MonoBehaviour, IConversationTopics, IQuestPerson
 
     private void CountKill(Damageable victim, DamageInfo damage, DamageResult result)
     {
+        if (damage.Source == combatant && result.Landed && victim != null && victim.Category == TargetCategory.Creature)
+        {
+            DamageDealt += result.HealthLost;
+            // A Shield's blow calls out what it strikes; a pick's status rides on blows and arrows (not a status's own ticks).
+            if (!damage.IsOverTime && !result.Killed && victim.TryGetComponent(out MonsterAI struck))
+            {
+                if (definition.DrawsAttention > 0f && (damage.Technique & HitTechnique.Melee) != 0)
+                {
+                    struck.Taunt(combatant, definition.DrawsAttention, 6f);
+                }
+
+                if (HitStatus != null && HitStatusChance > 0f && UnityEngine.Random.value < HitStatusChance)
+                {
+                    StatusEffects.Apply(victim, HitStatus, combatant);
+                }
+            }
+        }
+
         if (result.Killed && damage.Source == combatant)
         {
             Kills++;
@@ -666,7 +752,9 @@ public sealed class Companion : MonoBehaviour, IConversationTopics, IQuestPerson
             DownedBy.Add(by);
         }
 
-        getUpAt = bleedsOut ? float.PositiveInfinity : Time.time + definition.DownedSeconds;
+        TimesDowned++;
+        bool unbroken = bleedsOut && calling != null && calling.TakeGetUpOnce();
+        getUpAt = unbroken ? Time.time + UnbrokenSeconds : bleedsOut ? float.PositiveInfinity : Time.time + definition.DownedSeconds;
         bleedOutAt = Time.time + definition.BleedOutSeconds;
         weapon.Cancel();
         engaged = null;
@@ -680,6 +768,12 @@ public sealed class Companion : MonoBehaviour, IConversationTopics, IQuestPerson
         }
 
         revive.SetAvailable(true);
+        if (unbroken)
+        {
+            GameMessages.Post($"{DisplayName} is down, and getting back up!", MessageKind.Warning);
+            return;
+        }
+
         GameMessages.Post(bleedsOut ? $"{DisplayName} is down! Hold {{key:Interact}} beside them within {definition.BleedOutSeconds:0} seconds, or they are lost."
             : $"{DisplayName} is down! Hold {{key:Interact}} beside them to help them up.", MessageKind.Warning);
     }

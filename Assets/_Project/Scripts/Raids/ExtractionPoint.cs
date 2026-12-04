@@ -283,7 +283,9 @@ public sealed class ExtractionPoint : MonoBehaviour, IInteractionCondition, IInt
         // Down in co-op, waiting for a friend: no hold. It filled for a downed player, who then extracted with the whole bag instead of
         // bleeding out (and died on screen a moment later, as the downed state saw the raid over).
         bool inside = player != null && !CoopDowned.IsDown && Inside(player.transform.position);
-        ExtractionHoldState state = hold.Tick(Time.deltaTime, inside, IsContested(), contestedHoldRate);
+        // A companion's knack (Sigrid's: Hold Exit) fills it quicker.
+        float knack = player != null && player.TryGetComponent(out Player holder) ? CompanionKnacks.Sum(KnackKind.HoldExit, holder) : 0f;
+        ExtractionHoldState state = hold.Tick(Time.deltaTime * (1f + knack), inside, IsContested(), contestedHoldRate);
         if (state != lastHoldState)
         {
             AnnounceHold(state);

@@ -27,9 +27,13 @@ MonoBehaviour:
     won: []
     helpedUp: []
   model: {fileID: 347652044906487725, guid: b55f2a0e73815054cbf8c32c26e25e4c, type: 3}
-  raidCompanion: {fileID: 11400000, guid: 60d284aaf3c06f24fba9e928940c43c5, type: 2}
+  raidCompanion: {fileID: 11400000, guid: 6c180b1f8ba179e408e43704377c308a, type: 2}
+  raidCalling: {fileID: 11400000, guid: 7f0880631ed04cd4190c9373aef896d7, type: 2}
   memoryLines: []
   returningLines: []
+  fightsWhenFreed: 0
+  foundWithWeapon: {fileID: 0}
+  foundWithArmour: {fileID: 0}
   talents:
   - skill: {fileID: 11400000, guid: d50f36a74b08c1b4a81b1f363a882045, type: 2}
     level: 26

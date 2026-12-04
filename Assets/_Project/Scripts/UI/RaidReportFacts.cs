@@ -81,7 +81,7 @@ public static class RaidReportFacts
                 {
                     Group = People, Icon = "Bond", Picture = report.Companion.Portrait,
                     Title = $"{report.Companion.DisplayName} made it home" + (report.CompanionNewRank != null ? $", {report.CompanionNewRank} now" : ""),
-                    Line = report.CompanionShownAsCards ? "" : CompanionWords(report), Tone = FactTone.Good,
+                    Line = report.CompanionShownAsCards ? CallingWords(report, "") : CompanionWords(report), Tone = FactTone.Good,
                 });
         }
 
@@ -272,6 +272,29 @@ public static class RaidReportFacts
             parts.Add(mark.Good ? mark.DisplayName : $"carries {mark.DisplayName.ToLowerInvariant()}");
         }
 
-        return string.Join(", ", parts);
+        return string.Join(", ", parts) + CallingWords(report, parts.Count > 0 ? ", " : "");
+    }
+
+    /// <summary>What their raid calling did and learned (Docs/RaidCompanionsResearch_2026-12-04.md §3.4): calls made, creatures they know
+    /// better now, a pick waiting. Also under the cards, which don't show these.</summary>
+    public static string CallingWords(RaidReport report, string lead)
+    {
+        var parts = new List<string>();
+        if (report.CompanionCalls > 0)
+        {
+            parts.Add(report.CompanionCalls == 1 ? "called on once" : $"called on {report.CompanionCalls} times");
+        }
+
+        foreach (string known in report.CompanionLore)
+        {
+            parts.Add($"knows {known}");
+        }
+
+        if (report.CompanionPickWaits)
+        {
+            parts.Add("has something to show you");
+        }
+
+        return parts.Count == 0 ? "" : lead + string.Join(", ", parts);
     }
 }

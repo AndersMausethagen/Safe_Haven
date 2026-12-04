@@ -35,7 +35,8 @@ MonoBehaviour:
     - Ugh. Took your time.
     - Still got one more swing in me, then.
   model: {fileID: 7203023521572123092, guid: e9086faa98b6d46469582090adb9f0e3, type: 3}
-  raidCompanion: {fileID: 11400000, guid: 60d284aaf3c06f24fba9e928940c43c5, type: 2}
+  raidCompanion: {fileID: 11400000, guid: 49824f175d246124b882327c5136838c, type: 2}
+  raidCalling: {fileID: 11400000, guid: 4b36af993375cda4db9a5c8ecb27eafd, type: 2}
   memoryLines:
   - kind: 6
     lines:

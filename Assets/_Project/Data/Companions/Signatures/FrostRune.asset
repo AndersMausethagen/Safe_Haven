@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d4de8da67c1c4374a9d3d016b6ca0ecc, type: 3}
+  m_Name: FrostRune
+  m_EditorClassIdentifier: SafeHaven::CompanionSignature
+  displayName: Frost Rune
+  description: 'Isa carved over what she fights: everything within five metres is slowed by frost.'
+  icon: Spark
+  action: 2
+  cooldown: 35
+  attack: {fileID: 0}
+  damageShare: 1
+  statuses:
+  - {fileID: 11400000, guid: eb29ff49b3b2c554a8747c7f55c3b1d0, type: 2}
+  - {fileID: 11400000, guid: 32e9e33fb8f2e0748970b5e855fe720e, type: 2}
+  radius: 5
+  seconds: 8
+  heal: 0
+  stamina: 0
+  buffs: []
+  alsoSelf: 0
+  targets: 1
+  revealRange: 40
+  trigger: 6
+  triggerValue: 0
+  look: {fileID: 11400000, guid: bfd515b7dfa209443b9f7e30787ee61e, type: 2}
+  sound: {fileID: 0}
+  lines:
+  - Isa.
+  - Stand still a while.
+  - Cold, now.

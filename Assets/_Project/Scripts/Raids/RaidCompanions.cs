@@ -12,6 +12,9 @@ public sealed class RaidCompanions
     private readonly RaidDirector raid;
     private bool heartAlong;
     private CompanionBondRank companionRank;
+    // What the player's own blows did this raid, beside the companion's (the playtest's companion share).
+    private Combatant playerSide;
+    private float playerDealt;
 
     public RaidCompanions(RaidDirector raid)
     {
@@ -97,6 +100,42 @@ public sealed class RaidCompanions
         // A fighting heart they set out with is spent by this raid; one that comes at a dawn while out waits for the next.
         heartAlong = record != null && record.Inspiration == Inspiration.FightingHeart;
         Toughen(Companion, companionRank);
+        playerSide = player.TryGetComponent(out Combatant fighter) ? fighter : null;
+        if (playerSide != null)
+        {
+            playerSide.DamageDealt += CountPlayerDamage;
+        }
+    }
+
+    private void CountPlayerDamage(IDamageable target, DamageInfo damage, DamageResult result)
+    {
+        if (target is Damageable body && body != null && body.Category == TargetCategory.Creature && result.Landed)
+        {
+            playerDealt += result.HealthLost;
+        }
+    }
+
+    // The playtest's row for what the companion was worth: their share of the damage the two dealt, how often they went down, and how
+    // often their calling was used (Docs/RaidCompanionsResearch_2026-12-04.md §4 step 1).
+    private void NoteShare()
+    {
+        if (playerSide != null)
+        {
+            playerSide.DamageDealt -= CountPlayerDamage;
+            playerSide = null;
+        }
+
+        if (ReferenceEquals(Companion, null) || Companion == null)
+        {
+            return;
+        }
+
+        float dealt = Companion.DamageDealt;
+        int share = dealt + playerDealt > 0f ? Mathf.RoundToInt(100f * dealt / (dealt + playerDealt)) : 0;
+        CompanionSignatureCaster calling = Companion.Calling;
+        string detail = $"dealt {dealt:0} player {playerDealt:0} downed {Companion.TimesDowned} calls {(calling != null ? calling.Calls : 0)}"
+                        + $" auto {(calling != null ? calling.CallsByItself : 0)} knack {(calling != null && calling.KnackWorked ? 1 : 0)}";
+        PlaytestLogger.Note(PlaytestLog.CompanionShare, Companion.Resident != null ? Companion.Resident.Id : Companion.DisplayName, share, detail);
     }
 
     /// <summary>Whoever is lost longest stands here, waiting, as a rumour said they would.</summary>
@@ -141,10 +180,17 @@ public sealed class RaidCompanions
     public void Settle(RaidReport report, bool extracted)
     {
         RaidSession session = raid.Session;
+        NoteShare();
         // Walked in: set once they stood beside the player (a plain reference test, so it holds even if their body has gone since).
         if (session.Companion != null && !ReferenceEquals(Companion, null))
         {
             report.Companion = session.Companion;
+            report.CompanionCalls = Companion != null && Companion.Calling != null ? Companion.Calling.Calls : 0;
+            if (Companion != null && Companion.Calling != null)
+            {
+                Companion.Calling.Release();
+            }
+
             // Down when the raid ends is as lost as bleeding out: nobody went back for them.
             report.CompanionLost = Companion != null && (Companion.IsLost || Companion.IsDowned);
             if (report.CompanionLost)
@@ -164,6 +210,20 @@ public sealed class RaidCompanions
 
         SettleTheLost(report, extracted);
         SettleTheFreed(extracted);
+    }
+
+    /// <summary>A creature's name from its id, for lore lines: its definition's, else the id.</summary>
+    public static string CreatureName(string id)
+    {
+        foreach (MonsterDefinition creature in JournalSettings.Current.Creatures)
+        {
+            if (creature != null && creature.Id == id)
+            {
+                return creature.DisplayName;
+            }
+        }
+
+        return string.IsNullOrEmpty(id) ? "" : char.ToUpperInvariant(id[0]) + id.Substring(1).Replace('_', ' ').Replace('-', ' ');
     }
 
     // Home with the player when they get out, up and still with them, as a rescued traveller is (RescuableTraveler.ArriveHome). Down
@@ -206,11 +266,28 @@ public sealed class RaidCompanions
             Extracted = extracted, TimesDowned = Mathf.Max(Companion.TimesHelpedUp, Companion.DownedBy.Count), BossesBeaten = session.BossesBeaten,
             KillsBy = Companion.KillsBy, DownedBy = Companion.DownedBy,
         };
+        var knewBefore = CompanionCallings.Known(record);
         foreach (MarkDefinition mark in ResidentMarks.AfterRaid(record, facts, () => UnityEngine.Random.value))
         {
             report.CompanionMarks.Add(mark);
             PeopleNews.Tell($"{record.Resident.DisplayName} came home {(mark.Good ? "with" : "carrying")} something new: {mark.DisplayName}.",
                 mark.Good ? MessageKind.Gain : MessageKind.Info);
+        }
+
+        // Creature lore: the kills just counted (ResidentMarks.AfterRaid) may have taught them a kind better.
+        foreach ((string id, int level) in CompanionCallings.Known(record))
+        {
+            int before = knewBefore.Find(known => known.id == id).level;
+            if (level > before)
+            {
+                report.CompanionLore.Add($"{CreatureName(id)} {CompanionCallings.Numeral(level)}");
+            }
+        }
+
+        report.CompanionPickWaits = CompanionCallings.OwedCount(record) > 0;
+        if (rose && report.CompanionPickWaits)
+        {
+            PeopleNews.Tell($"{record.Resident.DisplayName} has something to show you: talk to them about how they fight.", MessageKind.Gain);
         }
 
         CompanionKit.AfterRaid(record, extracted);

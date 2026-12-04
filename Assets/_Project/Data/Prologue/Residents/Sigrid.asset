@@ -35,7 +35,8 @@ MonoBehaviour:
     - Good. On your feet. I mean, on mine.
     - Back in line. Thank you.
   model: {fileID: 1441834787134571619, guid: e398fdb177c2d5b4b84f05ca6a27d2cf, type: 3}
-  raidCompanion: {fileID: 11400000, guid: 60d284aaf3c06f24fba9e928940c43c5, type: 2}
+  raidCompanion: {fileID: 11400000, guid: 6c180b1f8ba179e408e43704377c308a, type: 2}
+  raidCalling: {fileID: 11400000, guid: 5d9c7d2530a96c24cad83e3a54bbdfb7, type: 2}
   memoryLines:
   - kind: 6
     lines:
@@ -50,6 +51,9 @@ MonoBehaviour:
     lines:
     - I've served under worse than you. Don't let it go to your head.
   returningLines: []
+  fightsWhenFreed: 0
+  foundWithWeapon: {fileID: 0}
+  foundWithArmour: {fileID: 0}
   talents:
   - skill: {fileID: 11400000, guid: 98481e79d59499846a4c2d233cfe5948, type: 2}
     level: 20

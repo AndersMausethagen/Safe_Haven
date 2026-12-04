@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5c7dc01279586954aac270c31310dd92, type: 3}
+  m_Name: Runa
+  m_EditorClassIdentifier: SafeHaven::CompanionCalling
+  style: Bow
+  styleIcon: Bolt
+  styleText: Keeps her distance and shoots, stepping back from what comes close.
+  knack:
+    name: Tracker
+    icon: Eye
+    text: 'She reads the ground: creatures show on your minimap twenty metres further off.'
+    leaderBuffs: []
+    special: 4
+    amount: 20
+    items: []
+  signature: {fileID: 11400000, guid: 4086eeb7c13369847b8e03a53858fe30, type: 2}
+  trustedA:
+    name: Long Sight
+    icon: Eye
+    text: The ravens see half again as far.
+    effects:
+    - kind: 1
+      amount: 0.5
+      status: {fileID: 0}
+  trustedB:
+    name: Marked for Death
+    icon: Eye
+    text: 'Everything within fifteen metres of her is marked: its armour cracks (Sundered).'
+    effects:
+    - kind: 4
+      amount: 1
+      status: {fileID: 11400000, guid: a8db118dd0428b24db4d193af6815683, type: 2}
+  swornA:
+    name: Through the Branches
+    icon: Bolt
+    text: 'Her arrows find the gaps: only the ground stops a shot.'
+    effects:
+    - kind: 17
+      amount: 1
+      status: {fileID: 0}
+  swornB:
+    name: Quick Draw
+    icon: Hourglass
+    text: She shoots a fifth quicker.
+    effects:
+    - kind: 11
+      amount: 0.2
+      status: {fileID: 0}
+  stand: {fileID: 11400000, guid: ed72850d381ccdd47847564d72920d3d, type: 2}
+  heirloom: {fileID: 0}

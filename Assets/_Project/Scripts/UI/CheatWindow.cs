@@ -629,6 +629,12 @@ public sealed class CheatWindow : MonoBehaviour
         y += RowStep;
         Action(page, "Everyone: Old Wound", Margin, y, wide, () => PeopleCheats.MarkEach("old_wound"));
         Action(page, "Everyone: Troll-wary", right, y, wide, () => PeopleCheats.MarkEach("troll_wary"));
+        y += RowStep;
+        Action(page, "Bond +8 for each (to Sworn: both calling picks)", Margin, y, wide, () => PeopleCheats.BondEach(8f));
+        Action(page, "Oathbound: each one's stand opens", right, y, wide, PeopleCheats.OathEach);
+        y += RowStep;
+        Action(page, "+10 kills of every creature (lore)", Margin, y, wide, () => PeopleCheats.LoreEach(10));
+        Action(page, "Companion's signature ready now", right, y, wide, PeopleCheats.SignatureReady);
     }
 
     private void BuildWorld(Transform page, UIStyle style)

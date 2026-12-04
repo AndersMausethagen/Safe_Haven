@@ -129,6 +129,12 @@ public sealed class RaidReport
     public List<MarkDefinition> CompanionMarks { get; } = new List<MarkDefinition>();
     /// <summary>Their kit's weapon as it came home (empty with none).</summary>
     public ItemStack CompanionWeapon { get; set; }
+    /// <summary>Their signature and stand called this raid, by hand and by itself (CompanionSignatureCaster).</summary>
+    public int CompanionCalls { get; set; }
+    /// <summary>Creatures they came to know better on this raid, as "Wolf II" (creature lore).</summary>
+    public List<string> CompanionLore { get; } = new List<string>();
+    /// <summary>A raid calling's pick waits for the player (a bond rank reached that asks one).</summary>
+    public bool CompanionPickWaits { get; set; }
     /// <summary>The results screen showed what the raid made of them as cards (so the words leave it out).</summary>
     public bool CompanionShownAsCards { get; set; }
     /// <summary>Someone lost before, brought home by this raid. They don't know the player.</summary>

@@ -284,7 +284,26 @@ public sealed class LootOnDeath : MonoBehaviour
             }
         }
 
+        Skin(items);
         LootableRemains.Leave(damageable, title, items, reaped, relic, raid != null ? raid.Session.Tier : 0, inscription);
+    }
+
+    // A companion's knack (Gunnar's: Skinning): one more of each of its items the body gives, at its chance.
+    private static void Skin(List<ItemAmount> items)
+    {
+        CompanionKnack knack = CompanionKnacks.Working(KnackKind.Skinning, Player.Current);
+        if (knack == null || knack.items.Count == 0)
+        {
+            return;
+        }
+
+        for (int i = 0; i < items.Count; i++)
+        {
+            if (items[i].Item != null && knack.items.Contains(items[i].Item) && Random.value < knack.amount)
+            {
+                items[i] = new ItemAmount(items[i].Item, items[i].Amount + 1);
+            }
+        }
     }
 
     // The great creatures (those with inscriptions of their own) carry lore: the first one for sure while none has been found.

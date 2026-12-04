@@ -36,6 +36,7 @@ public sealed partial class RaidPreparationWindow
         companionRow.SetActive(any);
         companionRisk.gameObject.SetActive(any);
         companionSelf.gameObject.SetActive(any && plan.Companion != null);
+        companionCalling.gameObject.SetActive(any && plan.Companion != null && plan.Companion.RaidCalling != null);
         if (!any)
         {
             return y;
@@ -62,6 +63,11 @@ public sealed partial class RaidPreparationWindow
             ResidentRecord along = GameSession.Here.Find(plan.Companion);
             (companionSelf.text, companionSelfDetail) = CompanionSelf(along, plan.Destination);
             y = Stack(companionSelf, y, 24f);
+            if (plan.Companion.RaidCalling != null)
+            {
+                (companionCalling.text, companionCallingDetail) = CallingLine(along, plan.Companion.RaidCalling, plan.Destination);
+                y = Stack(companionCalling, y, 24f);
+            }
         }
 
         float bleed = plan.Companion != null ? plan.Companion.RaidCompanion.BleedOutSeconds : 0f;
@@ -69,6 +75,66 @@ public sealed partial class RaidPreparationWindow
         companionRiskDetail = plan.Companion == null ? null
             : $"Help them up within {bleed:0} seconds if they fall, or the forest has {plan.Companion.DisplayName}, and they will forget you.";
         return Stack(companionRisk, y, 24f, SectionGap);
+    }
+
+    // What they bring on a raid (Docs/RaidCompanionsResearch_2026-12-04.md §3.4): style, knack and signature, the signature dimmed with
+    // when it opens until they are Trusted, a pick waiting, and the creatures of this raid they know (lit). The whole on hover.
+    private static (string line, string detail) CallingLine(ResidentRecord record, CompanionCalling calling, RaidDefinition raid)
+    {
+        UIStyle style = UIStyle.Current;
+        string muted = ColorUtility.ToHtmlStringRGB(style.Muted);
+        var line = new List<string> { $"{HearthKit.InlineIcon(calling.StyleIcon)} {calling.Style}" };
+        var detail = new List<string> { $"{calling.Style}: {calling.StyleText}" };
+        if (calling.Knack.IsSet)
+        {
+            line.Add($"{HearthKit.InlineIcon(calling.Knack.icon)} {calling.Knack.name}");
+            detail.Add($"{calling.Knack.name} (always): {calling.Knack.text}");
+        }
+
+        CompanionSignature signature = calling.Signature;
+        if (signature != null)
+        {
+            bool open = CompanionCallings.HasSignature(record);
+            line.Add(open ? $"{HearthKit.InlineIcon(signature.Icon)} {signature.DisplayName} ({GameInput.KeyLabel(GameInput.CallCompanion)})"
+                : $"<color=#{muted}>{signature.DisplayName} at Trusted</color>");
+            detail.Add(open ? $"{signature.DisplayName} ({GameInput.KeyLabel(GameInput.CallCompanion)}, or by itself): {signature.Description}"
+                : $"{signature.DisplayName}, once you are Trusted with each other: {signature.Description}");
+        }
+
+        foreach (CompanionPickTier tier in new[] { CompanionPickTier.Trusted, CompanionPickTier.Sworn })
+        {
+            CompanionPick pick = CompanionCallings.PickMade(record, tier);
+            if (pick != null)
+            {
+                detail.Add($"{pick.name}: {pick.text}");
+            }
+        }
+
+        if (CompanionCallings.OwedCount(record) > 0)
+        {
+            line.Add($"<color=#{ColorUtility.ToHtmlStringRGB(style.Good)}>a pick waits</color>");
+            detail.Add("They have something to show you: talk to them about how they fight.");
+        }
+
+        if (CompanionCallings.HasStand(record))
+        {
+            detail.Add($"{calling.Stand.DisplayName} (hold {GameInput.KeyLabel(GameInput.CallCompanion)}, once a raid): {calling.Stand.Description}");
+        }
+
+        foreach ((string id, int level) in CompanionCallings.Known(record))
+        {
+            bool here = raid != null && Meets(raid, id);
+            string known = $"{RaidCompanions.CreatureName(id)} {CompanionCallings.Numeral(level)}";
+            if (here)
+            {
+                line.Add($"<color=#{ColorUtility.ToHtmlStringRGB(style.Good)}>knows {known}</color>");
+            }
+
+            float harder = CompanionCallings.LoreDamage(record, id);
+            detail.Add($"Knows {known}{(here ? " (here)" : "")}: warns you of its blows" + (harder > 0f ? $", and strikes it {harder * 100f:0}% harder." : "."));
+        }
+
+        return (string.Join("  ", line), string.Join("\n", detail));
     }
 
     // Who the one going along is as a fighter: their skill, fighting traits, marks (those against this raid's creatures lit), kit,

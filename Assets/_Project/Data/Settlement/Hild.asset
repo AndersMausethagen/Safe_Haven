@@ -27,9 +27,13 @@ MonoBehaviour:
     won: []
     helpedUp: []
   model: {fileID: 1441834787134571619, guid: e398fdb177c2d5b4b84f05ca6a27d2cf, type: 3}
-  raidCompanion: {fileID: 11400000, guid: 60d284aaf3c06f24fba9e928940c43c5, type: 2}
+  raidCompanion: {fileID: 11400000, guid: d309c51eafe245a42854403006425ebd, type: 2}
+  raidCalling: {fileID: 11400000, guid: f335040591ed77b4b92feddb11bb89eb, type: 2}
   memoryLines: []
   returningLines: []
+  fightsWhenFreed: 0
+  foundWithWeapon: {fileID: 0}
+  foundWithArmour: {fileID: 0}
   talents:
   - skill: {fileID: 11400000, guid: 71d286514cbbbe149ba663b354b4f1ae, type: 2}
     level: 24
@@ -50,7 +54,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 4f0ad2fc96d35f9458f41cc859ab82a9, type: 2}
   favouriteDish: {fileID: 11400000, guid: ef6fd8d3d8462a14e83aa28b1673181c, type: 2}
   homeLiking:
-    resident: {fileID: 0}
+    resident: {fileID: 11400000}
     likes: Near work
     line: '"Close to the stone. Every walk is a block not cut."'
     thanks: '"The stone''s close. That''s a block a day I''d have spent walking."'
@@ -70,3 +74,4 @@ MonoBehaviour:
     askText: 
     thanksText: 
   questLineDone: 
+  sideQuests: []

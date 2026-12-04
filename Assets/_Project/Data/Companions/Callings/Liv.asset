@@ -1,0 +1,63 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5c7dc01279586954aac270c31310dd92, type: 3}
+  m_Name: Liv
+  m_EditorClassIdentifier: SafeHaven::CompanionCalling
+  style: Support
+  styleIcon: Spark
+  styleText: Keeps back and carves; she fights only what comes at you or at her.
+  knack:
+    name: Rune-Reader
+    icon: Spark
+    text: 'She reads what the mist leaves in the dead: a fifth more essence from kills.'
+    leaderBuffs:
+    - stat: 21
+      op: 0
+      value: 0.2
+    special: 0
+    amount: 0
+    items: []
+  signature: {fileID: 11400000, guid: fef5ca6f5d433354cafcdce0a0c01a8a, type: 2}
+  trustedA:
+    name: Deep Cold
+    icon: Spark
+    text: The rune freezes them where they stand for a moment.
+    effects:
+    - kind: 4
+      amount: 1
+      status: {fileID: 11400000, guid: 1fc6fc7dd9d031c4ea2810d1eddddc86, type: 2}
+  trustedB:
+    name: Wide Rune
+    icon: Eye
+    text: The rune reaches half again as far.
+    effects:
+    - kind: 1
+      amount: 0.5
+      status: {fileID: 0}
+  swornA:
+    name: Quick Carving
+    icon: Hourglass
+    text: Her rune is ready again 30% sooner.
+    effects:
+    - kind: 3
+      amount: 0.3
+      status: {fileID: 0}
+  swornB:
+    name: Rune of Breaking
+    icon: Spark
+    text: The rune also cracks their armour (Sundered).
+    effects:
+    - kind: 4
+      amount: 1
+      status: {fileID: 11400000, guid: a8db118dd0428b24db4d193af6815683, type: 2}
+  stand: {fileID: 0}
+  heirloom: {fileID: 0}

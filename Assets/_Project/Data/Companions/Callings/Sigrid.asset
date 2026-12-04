@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5c7dc01279586954aac270c31310dd92, type: 3}
+  m_Name: Sigrid
+  m_EditorClassIdentifier: SafeHaven::CompanionCalling
+  style: Blade
+  styleIcon: Sword
+  styleText: Quick, sure blows; she goes round whatever is on you and cuts at it from behind.
+  knack:
+    name: Leader
+    icon: Flag
+    text: 'She keeps a cool head at an exit: holding a lit one fills a third quicker.'
+    leaderBuffs: []
+    special: 5
+    amount: 0.3
+    items: []
+  signature: {fileID: 11400000, guid: 8d258ef2d4516d64b9aeb2aab762c8d5, type: 2}
+  trustedA:
+    name: War Cry
+    icon: Flag
+    text: The rally also shakes the foes within eight metres (Cowed).
+    effects:
+    - kind: 4
+      amount: 1
+      status: {fileID: 11400000, guid: 05e74601a31d1534297fa262575659f3, type: 2}
+  trustedB:
+    name: Second Wind
+    icon: Heart
+    text: The rally also heals you both by 15%.
+    effects:
+    - kind: 18
+      amount: 0.15
+      status: {fileID: 0}
+  swornA:
+    name: Unbroken
+    icon: Heart
+    text: Once a raid, knocked down, she gets back up by herself.
+    effects:
+    - kind: 9
+      amount: 1
+      status: {fileID: 0}
+  swornB:
+    name: Duelist
+    icon: Sword
+    text: 'She reads blows: 15% more often out of their way.'
+    effects:
+    - kind: 10
+      amount: 0.15
+      status: {fileID: 0}
+  stand: {fileID: 0}
+  heirloom: {fileID: 0}

@@ -1122,6 +1122,23 @@ public sealed class ResidentWindow : MonoBehaviour
         }
 
         string note = offers.Count > 0 ? $"{HearthKit.InlineIcon(ResidentTalents.PassionIcon)} A passion to grow: choose one" : "";
+
+        // With no passion waiting, a raid calling's pick (Docs/RaidCompanionsResearch_2026-12-04.md §3.3) takes the same two buttons.
+        CompanionCalling calling = CompanionCallings.CallingOf(record);
+        if (offers.Count == 0 && calling != null && !HavenVisit.InHostsHaven && CompanionCallings.OwedCount(record) > 0)
+        {
+            CompanionPickTier tier = CompanionCallings.IsOwed(record, CompanionPickTier.Trusted) ? CompanionPickTier.Trusted : CompanionPickTier.Sworn;
+            for (int i = 0; i < pickButtons.Length; i++)
+            {
+                bool second = i == 1;
+                CompanionPick pick = calling.Pick(tier, second);
+                pickButtons[i].SetActive(true);
+                pickButtons[i].Bind(new MenuAction(pick.name, pick.text, true, () => CompanionCallings.Choose(record, tier, second)) { Icon = pick.icon });
+            }
+
+            string about = tier == CompanionPickTier.Trusted && calling.Signature != null ? calling.Signature.DisplayName : "How they fight";
+            note = $"{HearthKit.InlineIcon(calling.StyleIcon)} {about} on a raid: choose one";
+        }
         if (record.Inspiration != Inspiration.None && offers.Count == 0)
         {
             note = $"{HearthKit.InlineIcon("Spark")} {Inspirations.NameOf(record.Inspiration)}";

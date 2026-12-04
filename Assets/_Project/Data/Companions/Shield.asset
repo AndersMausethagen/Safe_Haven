@@ -1,0 +1,83 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 139da827bc5f30b4fbafd2770c4c9e11, type: 3}
+  m_Name: Shield
+  m_EditorClassIdentifier: SafeHaven::CompanionDefinition
+  attack: {fileID: 11400000, guid: ea84f5e69338fbd449215ef3ad11f3c3, type: 2}
+  weaponDamage: 7
+  attackInterval: 1.8
+  arrow: {fileID: 0}
+  shootingRange: 14
+  arrowSpeed: 30
+  arrowDamageShare: 0.6
+  attackSound: {fileID: 0}
+  strikeDelay: 0
+  weapon: {fileID: 11400000, guid: 5b62859d111deea49b045373b4d1ae83, type: 2}
+  animations: {fileID: 0}
+  gripPosition: {x: 0.06770403, y: -0.022614287, z: 0.016522978}
+  gripRotation: {x: 73.37317, y: 156.66853, z: 144.34685}
+  offHandGripPosition: {x: -0.0677242, y: 0.02196317, z: -0.017299345}
+  offHandGripRotation: {x: 72.89409, y: 154.42847, z: 322.7776}
+  engageRadius: 9
+  defendRadius: 3.5
+  holdRadius: 12
+  retreatDistance: 10
+  slack: 1.5
+  awareness: 20
+  orders:
+  - order: 0
+    ask: Follow me.
+    reply: Right behind you.
+  - order: 1
+    ask: Wait here.
+    reply: I'll hold this spot.
+  - order: 2
+    ask: Stay close and guard me.
+    reply: Nothing gets to you without going through me.
+  - order: 3
+    ask: Stay out of the fighting.
+    reply: I'll keep back.
+  - order: 4
+    ask: Attack what I attack.
+    reply: Point the way.
+  readsAttacks: 0.7
+  keepAway: 5
+  fightLines:
+    spotted:
+    - Here they come!
+    - Weapons up!
+    behindYou:
+    - Behind you!
+    - Watch your back!
+    hurt:
+    - I can't take much more of this.
+    - I'm hurt!
+    won:
+    - That's the last of them.
+    - Clear. Get your breath.
+    helpedUp:
+    - Thank you. I thought that was it.
+    - I owe you one.
+    - Still here. Still here.
+  drawsAttention: 3
+  flanks: 0
+  staysBack: 0
+  healthShare: 0.3
+  hurryFrom: 14
+  hurrySpeed: 1.5
+  warpFrom: 45
+  sneakSpeed: 0.55
+  downedSeconds: 12
+  getUpHealth: 0.4
+  reviveSeconds: 3
+  reviveHealth: 0.6
+  bleedOutSeconds: 45

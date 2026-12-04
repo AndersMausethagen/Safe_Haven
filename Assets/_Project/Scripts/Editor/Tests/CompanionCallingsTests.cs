@@ -1,0 +1,142 @@
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using UnityEditor;
+
+/// <summary>
+/// Raid callings (Docs/RaidCompanionsResearch_2026-12-04.md, the user's "as recommended" of 2026-12-04): everyone who goes along brings a
+/// role of their own, the signature opens at Trusted with a pick, the forest keeps the picks but not the rank, and creature lore comes
+/// from the kills counted along. Rules tested on the shipped people and settings, their numbers read back.
+/// </summary>
+public sealed class CompanionCallingsTests
+{
+    private static IEnumerable<ResidentDefinition> GoingAlong() => AssetDatabase.FindAssets("t:ResidentDefinition")
+        .Select(guid => AssetDatabase.LoadAssetAtPath<ResidentDefinition>(AssetDatabase.GUIDToAssetPath(guid)))
+        .Where(one => one != null && one.RaidCompanion != null);
+
+    private static int Trusted => SettlementSettings.Current.BondRanks[0].raids;
+    private static int Sworn => SettlementSettings.Current.BondRanks[1].raids;
+
+    [Test]
+    public void EveryoneWhoGoesAlong_BringsAKnack_ASignature_AndBothSidesOfEachPick()
+    {
+        int people = 0;
+        foreach (ResidentDefinition who in GoingAlong())
+        {
+            CompanionCalling calling = who.RaidCalling;
+            Assert.IsNotNull(calling, $"{who.name} goes along with no calling");
+            Assert.IsTrue(calling.Knack.IsSet, $"{who.name}'s knack");
+            Assert.IsNotNull(calling.Signature, $"{who.name}'s signature");
+            Assert.IsTrue(calling.HasPick(CompanionPickTier.Trusted) && calling.HasPick(CompanionPickTier.Sworn), $"{who.name}'s picks");
+            foreach (CompanionPickTier tier in new[] { CompanionPickTier.Trusted, CompanionPickTier.Sworn })
+            {
+                Assert.Greater(calling.Pick(tier, false).effects.Count, 0, $"{who.name} {tier} first side does nothing");
+                Assert.Greater(calling.Pick(tier, true).effects.Count, 0, $"{who.name} {tier} second side does nothing");
+            }
+
+            people++;
+        }
+
+        Assert.Greater(people, 0);
+    }
+
+    [Test]
+    public void WhoYouBring_IsAChoice_NoTwoShareASignature_AndThereAreSeveralStyles()
+    {
+        var signatures = new HashSet<CompanionSignature>();
+        var styles = new HashSet<CompanionDefinition>();
+        int people = 0;
+        foreach (ResidentDefinition who in GoingAlong())
+        {
+            Assert.IsTrue(signatures.Add(who.RaidCalling.Signature), $"{who.name} shares a signature");
+            styles.Add(who.RaidCompanion);
+            people++;
+        }
+
+        Assert.Greater(people, 1);
+        // Two kinds for eleven people was the problem this fixed (the research's §1).
+        Assert.GreaterOrEqual(styles.Count, 4);
+    }
+
+    [Test]
+    public void TheSignature_OpensAtTrusted_WithAPickOwed_ThatIsMadeOnce()
+    {
+        ResidentDefinition who = GoingAlong().First();
+        var record = new ResidentRecord(who);
+        Assert.IsFalse(CompanionCallings.HasSignature(record));
+        Assert.AreEqual(0, CompanionCallings.OwedCount(record));
+
+        record.Bond = Trusted;
+        Assert.IsTrue(CompanionCallings.HasSignature(record));
+        Assert.IsTrue(CompanionCallings.IsOwed(record, CompanionPickTier.Trusted));
+        Assert.IsFalse(CompanionCallings.IsOwed(record, CompanionPickTier.Sworn), "Sworn's pick waits for Sworn");
+
+        Assert.IsTrue(CompanionCallings.Choose(record, CompanionPickTier.Trusted, true));
+        Assert.AreEqual(2, CompanionCallings.Picked(record, CompanionPickTier.Trusted));
+        Assert.AreSame(who.RaidCalling.Pick(CompanionPickTier.Trusted, true), CompanionCallings.PickMade(record, CompanionPickTier.Trusted));
+        Assert.IsFalse(CompanionCallings.Choose(record, CompanionPickTier.Trusted, false), "A pick is made once");
+        Assert.AreEqual(2, CompanionCallings.Picked(record, CompanionPickTier.Trusted));
+    }
+
+    [Test]
+    public void FoundAgain_KeepsThePicks_ButTheSignatureAndItsPickWaitForTrustedAgain()
+    {
+        ResidentDefinition who = GoingAlong().First();
+        var home = new SettlementState();
+        home.AddResident(who);
+        ResidentRecord record = home.Find(who);
+        record.Bond = Sworn;
+        Assert.IsTrue(CompanionCallings.Choose(record, CompanionPickTier.Trusted, false));
+        Assert.IsTrue(CompanionCallings.Choose(record, CompanionPickTier.Sworn, false));
+
+        home.LoseResident(who, "the test");
+        Assert.IsTrue(home.FindAgain(who));
+        ResidentRecord found = home.Find(who);
+
+        Assert.AreEqual(1, CompanionCallings.Picked(found, CompanionPickTier.Trusted), "the forest keeps the Trusted pick");
+        Assert.AreEqual(1, CompanionCallings.Picked(found, CompanionPickTier.Sworn), "the forest keeps the Sworn pick");
+        Assert.IsFalse(CompanionCallings.HasSignature(found), "a stranger again: the signature waits");
+        Assert.AreEqual(0, CompanionCallings.OwedCount(found), "nothing is owed twice");
+        // Only the Sworn pick (how they fight) counts while the rank is lost.
+        List<CompanionPickEffect> counted = CompanionCallings.Effects(found).ToList();
+        CollectionAssert.AreEqual(who.RaidCalling.Pick(CompanionPickTier.Sworn, false).effects, counted);
+
+        found.Bond = Trusted;
+        Assert.IsTrue(CompanionCallings.HasSignature(found));
+        Assert.AreEqual(who.RaidCalling.Pick(CompanionPickTier.Trusted, false).effects.Count + counted.Count, CompanionCallings.Effects(found).Count());
+    }
+
+    [Test]
+    public void CreatureLore_ComesAtTheSettingsKills_AndSoonerWithLoreFaster()
+    {
+        CompanionCallingSettings settings = CompanionCallingSettings.Current;
+        Assert.Greater(settings.LoreLevels, 1);
+        for (int level = 1; level <= settings.LoreLevels; level++)
+        {
+            int kills = settings.LoreKills(level);
+            Assert.AreEqual(level - 1, CompanionCallings.LoreLevel(kills - 1, 0f), $"one short of level {level}");
+            Assert.AreEqual(level, CompanionCallings.LoreLevel(kills, 0f), $"at level {level}'s kills");
+            Assert.AreEqual(level, CompanionCallings.LoreLevel(UnityEngine.Mathf.CeilToInt(kills * 0.5f), 0.5f), $"half the kills with Lore Faster 0.5, level {level}");
+        }
+
+        var record = new ResidentRecord(GoingAlong().First());
+        record.AddDeed("kills:test_wolf", settings.LoreKills(settings.LoreLevels));
+        Assert.AreEqual(settings.LoreLevels, CompanionCallings.LoreOf(record, "test_wolf"));
+        Assert.AreEqual(0, CompanionCallings.LoreOf(record, "test_bear"));
+        Assert.Greater(CompanionCallings.LoreDamage(record, "test_wolf"), CompanionCallings.LoreDamage(record, "test_bear"));
+        Assert.AreEqual(("test_wolf", settings.LoreLevels), CompanionCallings.Known(record).Single());
+    }
+
+    [Test]
+    public void AStand_IsOnlyForTheOathbound()
+    {
+        ResidentDefinition who = GoingAlong().FirstOrDefault(one => one.RaidCalling.Stand != null);
+        Assert.IsNotNull(who, "no calling has a stand");
+        var record = new ResidentRecord(who) { Bond = CompanionCallingSettings.Current.OathBond };
+        Assert.IsFalse(CompanionCallings.HasStand(record), "the bond alone doesn't make an oath");
+        record.AddDeed(CompanionCallings.OathDeed, 1);
+        Assert.IsTrue(CompanionCallings.HasStand(record));
+        record.Bond = CompanionCallingSettings.Current.OathBond - 1f;
+        Assert.IsFalse(CompanionCallings.HasStand(record), "the quest alone doesn't either");
+    }
+}

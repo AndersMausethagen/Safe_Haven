@@ -325,6 +325,37 @@ public sealed class ResidentNpc : MonoBehaviour, IConversationTopics, IQuestPers
         }
     }
 
+    // A raid calling's pick waiting at a bond rank (Docs/RaidCompanionsResearch_2026-12-04.md §3.3): one topic that opens the two sides,
+    // each with what it does on its hover line. Trusted's first, then Sworn's.
+    private void AddCallingPicks(MenuPage page, ResidentRecord record, DialogueSpeaker speaker, Action afterAnswer)
+    {
+        CompanionCalling calling = CompanionCallings.CallingOf(record);
+        if (calling == null)
+        {
+            return;
+        }
+
+        CompanionPickTier tier = CompanionCallings.IsOwed(record, CompanionPickTier.Trusted) ? CompanionPickTier.Trusted : CompanionPickTier.Sworn;
+        if (!CompanionCallings.IsOwed(record, tier))
+        {
+            return;
+        }
+
+        string about = tier == CompanionPickTier.Trusted && calling.Signature != null ? calling.Signature.DisplayName : "how I fight";
+        for (int side = 0; side < 2; side++)
+        {
+            bool second = side == 1;
+            CompanionPick pick = calling.Pick(tier, second);
+            page.Add(new MenuAction($"{about}: {pick.name}", pick.text, true, () =>
+            {
+                bool picked = CompanionCallings.Choose(record, tier, second);
+                DialogueBox.Current.Say(speaker, picked
+                    ? $"{pick.name}. I'll practise it until it's the first thing my hands do."
+                    : "Another time.", afterAnswer);
+            }));
+        }
+    }
+
     // Who they are, in talk (Docs/PeopleResearch_2026-11-23.md): a passion to grow once a bond rank is reached (the player chooses one of
     // two), the kit they fight with (a weapon or body piece from the bag that suits them, and taking theirs back to mend it), and a hard
     // mark healed by what heals it. In one's own Haven only: a guest's changes lived on the copy of the host's.
@@ -351,6 +382,8 @@ public sealed class ResidentNpc : MonoBehaviour, IConversationTopics, IQuestPers
                     }));
             }
         }
+
+        AddCallingPicks(page, record, speaker, afterAnswer);
 
         ItemContainer bag = player.Bag.Container;
         var offered = new HashSet<ItemDefinition>();

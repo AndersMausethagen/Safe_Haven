@@ -36,6 +36,7 @@ MonoBehaviour:
     - Move. I've got your back.
   model: {fileID: 4704275745086199601, guid: eece4adebb5d1a04d820228f6b254479, type: 3}
   raidCompanion: {fileID: 11400000, guid: bfeda7cc0c77ea24dac614548220c4eb, type: 2}
+  raidCalling: {fileID: 11400000, guid: 8dd7bcb58d0f3444dbeaebacba9cd72c, type: 2}
   memoryLines:
   - kind: 6
     lines:
@@ -50,6 +51,9 @@ MonoBehaviour:
     lines:
     - The forest doesn't hate us. It doesn't notice us. That's worse. Next time I pick the way.
   returningLines: []
+  fightsWhenFreed: 0
+  foundWithWeapon: {fileID: 0}
+  foundWithArmour: {fileID: 0}
   talents:
   - skill: {fileID: 11400000, guid: cada299a42945b04b8c891d31b0c5351, type: 2}
     level: 24

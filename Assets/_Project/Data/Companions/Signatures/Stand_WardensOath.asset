@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d4de8da67c1c4374a9d3d016b6ca0ecc, type: 3}
+  m_Name: Stand_WardensOath
+  m_EditorClassIdentifier: SafeHaven::CompanionSignature
+  displayName: The Warden's Oath
+  description: 'Once a raid: everything within fourteen metres turns on him for twelve seconds, and loses heart.'
+  icon: Stay
+  action: 5
+  cooldown: 999
+  attack: {fileID: 0}
+  damageShare: 1
+  statuses:
+  - {fileID: 11400000, guid: 05e74601a31d1534297fa262575659f3, type: 2}
+  radius: 14
+  seconds: 12
+  heal: 0
+  stamina: 0
+  buffs: []
+  alsoSelf: 0
+  targets: 1
+  revealRange: 40
+  trigger: 0
+  triggerValue: 0
+  look: {fileID: 11400000, guid: a8e3eb9e42951db4589859c6bd82c89c, type: 2}
+  sound: {fileID: 0}
+  lines:
+  - I swore it once. I swear it again. Come!

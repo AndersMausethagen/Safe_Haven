@@ -213,6 +213,21 @@ public sealed partial class RaidPreparationWindow
             }
         });
 
+        // Their raid calling at a glance: style, knack and signature as icons and names, the whole on hover.
+        companionCalling = Label("Calling", part, RightColumn, 0f, ColumnWidth, 24f, 15f, style.Text);
+        companionCalling.richText = true;
+        companionCalling.raycastTarget = true;
+        companionCalling.enableAutoSizing = true;
+        companionCalling.fontSizeMin = 11f;
+        companionCalling.fontSizeMax = 15f;
+        Hover(companionCalling.gameObject, () =>
+        {
+            if (companionCallingDetail != null)
+            {
+                tooltip.Show(plan.Companion != null ? $"{plan.Companion.DisplayName} on a raid" : "", style.Accent, companionCallingDetail);
+            }
+        });
+
         modifiersHeading = Heading("Raid modifiers", part, RightColumn, 0f, ColumnWidth, style);
         modifiersNote = Label("Note", part, RightColumn, 0f, ColumnWidth, 26f, 16f, style.Muted, TextAlignmentOptions.MidlineRight);
         modifiersNote.text = "One of each is used up on entry";

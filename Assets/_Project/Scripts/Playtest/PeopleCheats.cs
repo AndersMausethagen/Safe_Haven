@@ -94,6 +94,68 @@ public static class PeopleCheats
         return Cheats.Done("People: bond", $"Everyone's bond +{amount:0.#}.");
     }
 
+    /// <summary>Everyone's own quest counts as done and the bond reaches the oath: a calling's stand opens (CompanionCallings).</summary>
+    public static string OathEach()
+    {
+        SettlementState home = Home;
+        if (home == null)
+        {
+            return NotHome;
+        }
+
+        float oath = CompanionCallingSettings.Current.OathBond;
+        foreach (ResidentRecord record in home.Residents)
+        {
+            if (record.DeedOf(CompanionCallings.OathDeed) == 0)
+            {
+                record.AddDeed(CompanionCallings.OathDeed, 1);
+            }
+
+            PeopleBond.Grow(record, Mathf.Max(0f, oath - record.Bond), "cheat: oath");
+        }
+
+        return Cheats.Done("People: oath", "Everyone is Oathbound: a calling with a stand has it (hold the companion key on a raid).");
+    }
+
+    /// <summary>Kills of every creature the journal lists, for everyone: creature lore comes sooner (CompanionCallings.LoreOf).</summary>
+    public static string LoreEach(int kills)
+    {
+        SettlementState home = Home;
+        if (home == null)
+        {
+            return NotHome;
+        }
+
+        foreach (ResidentRecord record in home.Residents)
+        {
+            foreach (MonsterDefinition creature in JournalSettings.Current.Creatures)
+            {
+                if (creature != null && !string.IsNullOrEmpty(creature.Id))
+                {
+                    record.AddDeed("kills:" + creature.Id, kills);
+                }
+            }
+        }
+
+        return Cheats.Done("People: lore", $"+{kills} kills of every creature for everyone.");
+    }
+
+    /// <summary>Every companion's signature is ready again (on a raid).</summary>
+    public static string SignatureReady()
+    {
+        int ready = 0;
+        foreach (Companion companion in Companion.Active)
+        {
+            if (companion != null && companion.Calling != null)
+            {
+                companion.Calling.ResetCooldown();
+                ready++;
+            }
+        }
+
+        return ready > 0 ? Cheats.Done("People: signature", "The companion's signature is ready.") : "No companion with a calling here.";
+    }
+
     public static string MarkEach(string markId)
     {
         SettlementState home = Home;

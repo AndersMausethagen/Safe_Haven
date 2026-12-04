@@ -50,6 +50,9 @@ public static class GameInput
     public static InputAction Ping => Find("Player/Ping");
     /// <summary>Whistle for a horse of yours (HorseWhistle).</summary>
     public static InputAction Whistle => Find("Player/Whistle");
+
+    /// <summary>Calls on the companion: their signature; held, an Oathbound companion's stand (CompanionSignatureCaster).</summary>
+    public static InputAction CallCompanion => Find("Player/CallCompanion");
     /// <summary>Inside the ward: the bag's stacks onto the same items in the chests (StashQuickStack).</summary>
     public static InputAction StackOnStored => Find("Player/StackOnStored");
     /// <summary>In the saddle: a tap canters, a hold gallops (Shift, or the left stick's click). Space (Dodge) jumps.</summary>

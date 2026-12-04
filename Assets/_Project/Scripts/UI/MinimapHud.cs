@@ -738,12 +738,13 @@ public sealed class MinimapHud : MonoBehaviour
 
     private void ReadCreatures(Player player, UIStyle style)
     {
-        float sight = settings.CreatureSight(NightSettings.Darkness);
+        // A companion's knack (Runa's: Tracks) shows them further; a Reveal (Raven's Mark) shows every one near where it was called.
+        float sight = settings.CreatureSight(NightSettings.Darkness) + CompanionKnacks.Sum(KnackKind.Tracks, player);
         Vector3 from = player.transform.position;
         WardBreachDirector breach = WardBreachDirector.Current;
         foreach (MonsterAI creature in MonsterAI.Active)
         {
-            bool seen = (creature.transform.position - from).sqrMagnitude <= sight * sight;
+            bool seen = (creature.transform.position - from).sqrMagnitude <= sight * sight || CompanionSignatureCaster.Reveals(creature.transform.position);
             if (seen && creature.CurrentState != MonsterAI.State.Dead && (breach == null || !breach.IsActive)
                 && creature.TryGetComponent(out Combatant side) && side.Faction == Faction.Enemy)
             {

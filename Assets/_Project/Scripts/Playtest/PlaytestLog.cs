@@ -170,6 +170,13 @@ public static class PlaytestLog
     public const string Spirits = "Spirits";
     /// <summary>A resident's bond with the player grew: subject their id, amount the bond in hundredths, detail why.</summary>
     public const string Bond = "Bond";
+    /// <summary>A raid calling's pick was made: subject their id, amount the rank (0 Trusted, 1 Sworn), detail the pick's name.</summary>
+    public const string CallingPick = "CallingPick";
+    /// <summary>A companion's signature or stand went off: subject their id, amount 1 called or 0 by itself, detail its name.</summary>
+    public const string CallingUse = "CallingUse";
+    /// <summary>A raid's end: subject the companion's id, amount their share of the damage the two dealt (percent), detail 
+    /// "dealt N player N downed N calls N knack ..." .</summary>
+    public const string CompanionShare = "CompanionShare";
     // Why players leave a raid (Docs/RaidLoopResearch_2026-11-22.md #1):
     /// <summary>A danger stage began: subject the stage, amount the seconds left on the clock, detail "exit N m" (to the nearest open one).</summary>
     public const string StageBegan = "StageBegan";

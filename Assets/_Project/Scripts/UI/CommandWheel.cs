@@ -346,6 +346,27 @@ public sealed class CommandWheel : MonoBehaviour
         }
     }
 
+    // Each companion's signature and stand (CompanionSignatureCaster), dimmed while it waits: the pad's way to call them, and the mouse's.
+    private void AddCalls(List<Companion> companions)
+    {
+        foreach (Companion companion in companions)
+        {
+            CompanionSignatureCaster calling = companion.Calling;
+            if (calling == null || calling.Signature == null)
+            {
+                continue;
+            }
+
+            float wait = calling.CooldownLeft;
+            choices.Add(new Choice(wait > 0f ? $"{calling.Signature.DisplayName} ({Mathf.CeilToInt(wait)} s)" : calling.Signature.DisplayName,
+                () => calling.Call(), dimmed: wait > 0f));
+            if (calling.Stand != null)
+            {
+                choices.Add(new Choice(calling.Stand.DisplayName, () => calling.CallStand()));
+            }
+        }
+    }
+
     private void BuildChoices()
     {
         choices.Clear();
@@ -382,6 +403,8 @@ public sealed class CommandWheel : MonoBehaviour
                 }));
             }
         }
+
+        AddCalls(companions);
 
         Player player = Player.Current;
         if (player != null && player.TryGetComponent(out CharacterEmotes emotes) && WheelEmotes().Count > 0)

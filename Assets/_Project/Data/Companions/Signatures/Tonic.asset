@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d4de8da67c1c4374a9d3d016b6ca0ecc, type: 3}
+  m_Name: Tonic
+  m_EditorClassIdentifier: SafeHaven::CompanionSignature
+  displayName: Tonic
+  description: 'A healing draught thrown to you: back a third of your health.'
+  icon: Drop
+  action: 3
+  cooldown: 45
+  attack: {fileID: 0}
+  damageShare: 1
+  statuses: []
+  radius: 6
+  seconds: 8
+  heal: 0.3
+  stamina: 0
+  buffs: []
+  alsoSelf: 0
+  targets: 1
+  revealRange: 40
+  trigger: 1
+  triggerValue: 0.3
+  look: {fileID: 11400000, guid: c501c71f1498b884a8fbf9cfcac656f0, type: 2}
+  sound: {fileID: 0}
+  lines:
+  - Drink. Now.
+  - Here, catch!
+  - Don't you fall on me!

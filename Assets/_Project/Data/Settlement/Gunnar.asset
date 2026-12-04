@@ -27,9 +27,13 @@ MonoBehaviour:
     won: []
     helpedUp: []
   model: {fileID: 4545198816639002052, guid: d1bff4db31900154b9550b8dd8a37606, type: 3}
-  raidCompanion: {fileID: 11400000, guid: 60d284aaf3c06f24fba9e928940c43c5, type: 2}
+  raidCompanion: {fileID: 11400000, guid: d309c51eafe245a42854403006425ebd, type: 2}
+  raidCalling: {fileID: 11400000, guid: 7bc801026ca82d947b95454198eee0f8, type: 2}
   memoryLines: []
   returningLines: []
+  fightsWhenFreed: 0
+  foundWithWeapon: {fileID: 0}
+  foundWithArmour: {fileID: 0}
   talents:
   - skill: {fileID: 11400000, guid: c02bc5ecd6589b94daa2ae6d5320cfb6, type: 2}
     level: 22
@@ -59,7 +63,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: f502c59e5645f1c4f98fbca7982042d4, type: 2}
   favouriteDish: {fileID: 11400000, guid: d223892dc77348c4e921cc0139490553, type: 2}
   homeLiking:
-    resident: {fileID: 0}
+    resident: {fileID: 11400000}
     likes: Near work
     line: '"Not far to the lodge. Meat won''t cure itself."'
     thanks: '"The lodge is close. The meat will thank you, and so do I."'
@@ -92,3 +96,4 @@ MonoBehaviour:
     askText: 
     thanksText: 
   questLineDone: 
+  sideQuests: []
