@@ -142,7 +142,8 @@ public sealed class RaidCompanions
         int share = dealt + playerDealt > 0f ? Mathf.RoundToInt(100f * dealt / (dealt + playerDealt)) : 0;
         CompanionSignatureCaster calling = Companion.Calling;
         string detail = $"dealt {dealt:0} player {playerDealt:0} downed {Companion.TimesDowned} calls {(calling != null ? calling.Calls : 0)}"
-                        + $" auto {(calling != null ? calling.CallsByItself : 0)} knack {(calling != null && calling.KnackWorked ? 1 : 0)}";
+                        + $" auto {(calling != null ? calling.CallsByItself : 0)} knack {(calling != null ? calling.KnackDone : 0f):0.#}"
+                        + $" knackSec {(calling != null ? calling.KnackSeconds : 0f):0} openings {(calling != null ? calling.Openings : 0)}";
         PlaytestLogger.Note(PlaytestLog.CompanionShare, Companion.Resident != null ? Companion.Resident.Id : Companion.DisplayName, share, detail);
     }
 
@@ -194,6 +195,7 @@ public sealed class RaidCompanions
         {
             report.Companion = session.Companion;
             report.CompanionCalls = Companion != null && Companion.Calling != null ? Companion.Calling.Calls : 0;
+            report.CompanionKnack = Companion != null && Companion.Calling != null ? Companion.Calling.KnackWords() : "";
             if (Companion != null)
             {
                 Companion.LeaveCalling();

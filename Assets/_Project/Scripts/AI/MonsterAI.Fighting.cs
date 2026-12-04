@@ -1016,6 +1016,14 @@ public sealed partial class MonsterAI
     private const float GrudgeSeconds = 4f;
     private const float GrudgeReach = 6f;
     private const float BossTauntSeconds = 3f;
+    private float calledOutUntil = -1f;
+
+    /// <summary>
+    /// Called out by a companion's signature (Hold the Line, Brace: Taunt with Opens Back) and still on them: its back is the player's, a
+    /// backstab as a stagger would give (Docs/RaidCompanionsResearch_2026-12-04.md, improvements). Never an elite or a boss: only a stagger
+    /// opens those. A shield's own blows draw it without opening it.
+    /// </summary>
+    public bool IsCalledOut => Time.time < calledOutUntil && HoldsGrudge && !IsElite && !InBossFight && CurrentState != State.Dead;
     // A taunt (Taunt) holds further than a grudge taken from a blow.
     private float grudgeReach = GrudgeReach;
 
@@ -1058,7 +1066,7 @@ public sealed partial class MonsterAI
     /// turn, as a grudge it holds (its pack leaves it to that fight; the player doesn't pull it back meanwhile). Many may be called out by
     /// one companion at once, unlike a grudge. False when it can't take them as a target, or is dead.
     /// </summary>
-    public bool Taunt(Combatant by, float seconds, float reach)
+    public bool Taunt(Combatant by, float seconds, float reach, bool opensBack = false)
     {
         // A guest's copy of the host's creature: changing it here would change nothing that fights (one way in, BugPatterns §5).
         if (by == null || definition == null || CurrentState == State.Dead || seconds <= 0f || IsRemote || !by.TryGetComponent(out Damageable body)
@@ -1083,6 +1091,11 @@ public sealed partial class MonsterAI
         }
 
         grudgeAgainst = by;
+        if (opensBack && !IsElite && !InBossFight)
+        {
+            calledOutUntil = Mathf.Max(calledOutUntil, grudgeUntil);
+        }
+
         circling = false;
         breakingAwayUntil = -1f;
         provokedUntil = Mathf.Max(provokedUntil, Time.time + seconds);

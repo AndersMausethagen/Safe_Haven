@@ -34,6 +34,18 @@ public sealed class CompanionCallingSettings : GameSettings<CompanionCallingSett
         "I know that look. The {0} is going for you!",
     };
 
+    [Header("Openings")]
+    [Tooltip("What a companion calls when their blow has staggered a foe: its back is the player's (a backstab, a finishing blow). {0} is " +
+             "the creature's name.")]
+    [SerializeField] private string[] openingLines =
+    {
+        "Now! The {0}'s open!",
+        "Finish it!",
+        "It's reeling. Go!",
+    };
+    [Tooltip("Seconds between two such calls from one companion.")]
+    [SerializeField, Min(1f)] private float openingEvery = 8f;
+
     [Header("Oath")]
     [Tooltip("The bond an Oathbound companion needs, with their own quest done.")]
     [SerializeField, Min(1f)] private float oathBond = 12f;
@@ -45,6 +57,8 @@ public sealed class CompanionCallingSettings : GameSettings<CompanionCallingSett
     public float WarnEvery => warnEvery;
     public string[] WarnLines => warnLines;
     public float OathBond => oathBond;
+    public string[] OpeningLines => openingLines;
+    public float OpeningEvery => openingEvery;
 
     /// <summary>Kills needed for lore level <paramref name="level"/> (1-3).</summary>
     public int LoreKills(int level) => loreKills != null && level >= 1 && level <= loreKills.Length ? loreKills[level - 1] : int.MaxValue;

@@ -94,11 +94,12 @@ public sealed partial class RaidPreparationWindow
         CompanionSignature signature = calling.Signature;
         if (signature != null)
         {
-            bool open = CompanionCallings.HasSignature(record);
-            line.Add(open ? $"{HearthKit.InlineIcon(signature.Icon)} {signature.DisplayName} ({GameInput.KeyLabel(GameInput.CallCompanion)})"
-                : $"<color=#{muted}>{signature.DisplayName} at Trusted</color>");
-            detail.Add(open ? $"{signature.DisplayName} ({GameInput.KeyLabel(GameInput.CallCompanion)}, or by itself): {signature.Description}"
-                : $"{signature.DisplayName}, once you are Trusted with each other: {signature.Description}");
+            line.Add($"{HearthKit.InlineIcon(signature.Icon)} {signature.DisplayName} ({GameInput.KeyLabel(GameInput.CallCompanion)})");
+            detail.Add($"{signature.DisplayName} ({GameInput.KeyLabel(GameInput.CallCompanion)}, or by itself): {signature.Description}");
+            if (!CompanionCallings.Holds(record, CompanionPickTier.Trusted))
+            {
+                detail.Add($"<color=#{muted}>Once you are Trusted with each other, they will show you more of it.</color>");
+            }
         }
 
         foreach (CompanionPickTier tier in new[] { CompanionPickTier.Trusted, CompanionPickTier.Sworn })

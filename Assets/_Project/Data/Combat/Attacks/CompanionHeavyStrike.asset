@@ -26,7 +26,7 @@ MonoBehaviour:
   maxTargets: 1
   hitDelay: 0.45
   recoveryTime: 0.9
-  poiseDamage: 25
+  poiseDamage: 45
   impact: 1.4
   lunge: 0
   hop: 0

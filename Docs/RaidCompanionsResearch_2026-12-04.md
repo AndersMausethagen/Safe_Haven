@@ -185,3 +185,18 @@ their stand opens.
 - **Runa, "The Man in Grey"** (dark, as you like it). She confesses that she was paid to report the stones. She asks you to follow her
   marks after dark on a raid to his camp. There you choose: let her settle it alone, or stand with her. Either way she comes home and
   swears. This touches Act II's antagonist, so it needs your word on how far it goes.
+
+## 9. Improvements built (2026-12-04, the user's "do recommended")
+
+1. **The signature comes with the first raid.** It no longer waits for Trusted, so a companion's first raid shows who they are. Trusted
+   still asks a pick that shapes it, and someone found again keeps it.
+2. **The knacks say what they did.** The results line reads, for example, "Watchful: at your side 3:10", "Smith's Eye: your weapon wore
+   14 less", "Skinner: 3 more from the bodies", "Tracker: spotted 5 creatures early" or "Leader: held the exit 9 s quicker". Skinning also
+   posts "+1 Rough Hide" as it happens.
+3. **They make openings for you.** A foe Hold the Line or Brace turned on them is open to your backstab while it is on them (the
+   backstab marker shows), never an elite or a boss. A foe their own blow staggered is called out ("Now! The draug's open!") so you turn
+   for the backstab or the finishing blow. The Heavy strike's poise went from 25 to 45 after the Play check: Hild staggered nothing in
+   20 s against three draugs (140 poise each, recovering 15 a second). The Hunter's Snare was already torn loose by Earthbreaker.
+
+Checked in Play: fresh Eirik (bond 1.3) had Hold the Line, and it opened all three draugs to backstabs. Hild staggered a draug and
+called it. The results said "Eirik made it home: Watchful: at your side 3:10, called on 4 times".

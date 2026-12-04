@@ -98,8 +98,14 @@ public static class ArmourWear
         bool heavy = (damage.Technique & (HitTechnique.Heavy | HitTechnique.Charged | HitTechnique.WeaponArt)) != 0;
         GearSlot hand = (damage.Technique & HitTechnique.ShieldBash) != 0 ? GearSlot.OffHand : GearSlot.MainHand;
         // A companion's knack (Bjarne's: Weapon Care) keeps the edge: a share less wear.
-        float care = damage.Source.TryGetComponent(out Player wielder) ? CompanionKnacks.Left(KnackKind.WeaponCare, wielder) : 1f;
-        GearWear.Wear(equipment.Gear.Slots, (int)hand, (heavy ? settings.WeaponPointsPerHeavyBlow : settings.WeaponPointsPerBlow) * care);
+        Player wielder = damage.Source.GetComponent<Player>();
+        float care = wielder != null ? CompanionKnacks.Left(KnackKind.WeaponCare, wielder) : 1f;
+        float points = heavy ? settings.WeaponPointsPerHeavyBlow : settings.WeaponPointsPerBlow;
+        GearWear.Wear(equipment.Gear.Slots, (int)hand, points * care);
+        if (care < 1f)
+        {
+            CompanionKnacks.Credit(KnackKind.WeaponCare, wielder, points * (1f - care));
+        }
     }
 
     /// <summary>Points a blow of <paramref name="blow"/> damage wears from the worn backpack, three times as many from behind.</summary>

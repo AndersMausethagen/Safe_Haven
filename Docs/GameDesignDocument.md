@@ -919,7 +919,7 @@ Start with lightweight differentiation: name, portrait, profession, preferred ho
 
 Suggested launch prototype: **one active companion** per raid. Command options can begin with follow, hold, and context-sensitive interact/revive. A companion's utility must justify the genuine risk of losing them to the forest, and what it costs to get them back. Build readable pathfinding and safe-zone behavior before implementing complex companion combat tactics.
 
-**As built (December 4, 2026): raid callings.** Each person brings a role of their own ([Raid companions](RaidCompanionsResearch_2026-12-04.md)): one of five fighting styles (Shield, Blade, Heavy, Bow, Support), a knack from their trade that works on every raid, and from bond rank Trusted a signature called with one key or firing by itself when the moment is obvious. Trusted and Sworn each ask a pick of two; their own quest and a deeper bond make them Oathbound, with a stand once a raid. They learn the creatures they fight. Still one companion per raid.
+**As built (December 4, 2026): raid callings.** Each person brings a role of their own ([Raid companions](RaidCompanionsResearch_2026-12-04.md)): one of five fighting styles (Shield, Blade, Heavy, Bow, Support), a knack from their trade that works on every raid, and a signature called with one key or firing by itself when the moment is obvious. Their taunts open foes to your backstabs, and they call out the foes they stagger. Trusted and Sworn each ask a pick of two; their own quest and a deeper bond make them Oathbound, with a stand once a raid. They learn the creatures they fight. Still one companion per raid.
 
 ### 15.6 Consequences and memory
 

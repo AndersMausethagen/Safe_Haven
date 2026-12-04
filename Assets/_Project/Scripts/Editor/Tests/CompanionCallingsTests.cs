@@ -59,12 +59,13 @@ public sealed class CompanionCallingsTests
     }
 
     [Test]
-    public void TheSignature_OpensAtTrusted_WithAPickOwed_ThatIsMadeOnce()
+    public void TheSignature_IsTheirsFromTheFirstRaid_AndTrustedAsksAPick_MadeOnce()
     {
         ResidentDefinition who = GoingAlong().First();
         var record = new ResidentRecord(who);
-        Assert.IsFalse(CompanionCallings.HasSignature(record));
-        Assert.AreEqual(0, CompanionCallings.OwedCount(record));
+        Assert.IsTrue(CompanionCallings.HasSignature(record), "from the first raid along");
+        Assert.AreEqual(0, CompanionCallings.OwedCount(record), "no pick before Trusted");
+        Assert.IsFalse(CompanionCallings.Holds(record, CompanionPickTier.Trusted));
 
         record.Bond = Trusted;
         Assert.IsTrue(CompanionCallings.HasSignature(record));
@@ -79,7 +80,7 @@ public sealed class CompanionCallingsTests
     }
 
     [Test]
-    public void FoundAgain_KeepsThePicks_ButTheSignatureAndItsPickWaitForTrustedAgain()
+    public void FoundAgain_KeepsThePicks_ButTheTrustedPickWaitsForTrustedAgain()
     {
         ResidentDefinition who = GoingAlong().First();
         var home = new SettlementState();
@@ -95,7 +96,7 @@ public sealed class CompanionCallingsTests
 
         Assert.AreEqual(1, CompanionCallings.Picked(found, CompanionPickTier.Trusted), "the forest keeps the Trusted pick");
         Assert.AreEqual(1, CompanionCallings.Picked(found, CompanionPickTier.Sworn), "the forest keeps the Sworn pick");
-        Assert.IsFalse(CompanionCallings.HasSignature(found), "a stranger again: the signature waits");
+        Assert.IsTrue(CompanionCallings.HasSignature(found), "the signature stays: only its pick waits");
         Assert.AreEqual(0, CompanionCallings.OwedCount(found), "nothing is owed twice");
         // Only the Sworn pick (how they fight) counts while the rank is lost.
         List<CompanionPickEffect> counted = CompanionCallings.Effects(found).ToList();

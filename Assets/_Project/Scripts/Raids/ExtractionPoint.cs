@@ -284,8 +284,13 @@ public sealed class ExtractionPoint : MonoBehaviour, IInteractionCondition, IInt
         // bleeding out (and died on screen a moment later, as the downed state saw the raid over).
         bool inside = player != null && !CoopDowned.IsDown && Inside(player.transform.position);
         // A companion's knack (Sigrid's: Hold Exit) fills it quicker.
-        float knack = player != null && player.TryGetComponent(out Player holder) ? CompanionKnacks.Sum(KnackKind.HoldExit, holder) : 0f;
+        Player holder = player != null ? player.GetComponent<Player>() : null;
+        float knack = holder != null ? CompanionKnacks.Sum(KnackKind.HoldExit, holder) : 0f;
         ExtractionHoldState state = hold.Tick(Time.deltaTime * (1f + knack), inside, IsContested(), contestedHoldRate);
+        if (knack > 0f && inside && state != ExtractionHoldState.Done)
+        {
+            CompanionKnacks.Credit(KnackKind.HoldExit, holder, Time.deltaTime * knack);
+        }
         if (state != lastHoldState)
         {
             AnnounceHold(state);

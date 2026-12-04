@@ -133,6 +133,8 @@ public sealed class RaidReport
     public int CompanionCalls { get; set; }
     /// <summary>Creatures they came to know better on this raid, as "Wolf II" (creature lore).</summary>
     public List<string> CompanionLore { get; } = new List<string>();
+    /// <summary>What their knack did this raid, in words ("" when nothing worth saying: CompanionSignatureCaster.KnackWords).</summary>
+    public string CompanionKnack { get; set; } = "";
     /// <summary>A raid calling's pick waits for the player (a bond rank reached that asks one).</summary>
     public bool CompanionPickWaits { get; set; }
     /// <summary>The results screen showed what the raid made of them as cards (so the words leave it out).</summary>

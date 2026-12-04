@@ -273,7 +273,7 @@ public sealed partial class MonsterAI : MonoBehaviour, IEventSubject, IStaggerab
 
     /// <summary>True while a blow from behind is a backstab: it staggers, or is committed to a strike and can't turn to face it. Great beasts
     /// and elites aren't caught out by their own strikes, so only a stagger opens them.</summary>
-    public bool IsOpenToBackstab => CurrentState == State.Staggered || (CurrentState == State.Attacking && OpenWhileStriking);
+    public bool IsOpenToBackstab => CurrentState == State.Staggered || (CurrentState == State.Attacking && OpenWhileStriking) || IsCalledOut;
 
     private bool OpenWhileStriking => definition != null && definition.OpenWhileStriking && !IsElite;
 

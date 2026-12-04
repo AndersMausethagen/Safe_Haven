@@ -2937,7 +2937,8 @@ not of percentage. Code in `Companions/Callings`, data in `Data/Companions` (sty
   `LeaseKey`), and one `KnackKind` with a reader of its own, asked through `CompanionKnacks.Sum/Working/Left`: Weapon Care `ArmourWear`, Cart
   Load `PlayerTransport`, Skinning `LootOnDeath.Skin`, Tracks `MinimapHud.ReadCreatures`, Hold Exit `ExtractionPoint` (hold tick). A new kind
   needs its reader.
-- **Signature** (`CompanionSignature`, its `SignatureAction`: Blow, Shot, Curse, Heal, Guard, Taunt, Rally, Reveal): from bond rank Trusted.
+- **Signature** (`CompanionSignature`, its `SignatureAction`: Blow, Shot, Curse, Heal, Guard, Taunt, Rally, Reveal): from the first raid
+  along (the improvements of 2026-12-04; Trusted's pick shapes it).
   Called with `GameInput.CallCompanion` (Q; rebindable) or the Alt/LB wheel (`CommandWheel.AddCalls`), and by itself when its
   `SignatureTrigger` is met (`ItsMoment`; Settings › Fires By Itself). Borrows a player skill's look (`SkillFx.Release`) and attack. Timed
   buffs share one `LeaseKey` per caster and refresh rather than stack; Self Guard (signature + pick) is the companion's own resistance while
@@ -2952,6 +2953,11 @@ not of percentage. Code in `Companions/Callings`, data in `Data/Companions` (sty
 - **Stand**: `IsOathbound` = deed "calling:oath" (`QuestDefinition` › Reward Oath → `CompanionCallings.Swear`) and the bond at Oath Bond;
   `KeepOath` (on swearing, each `PeopleBond.Grow` and talking to them) tells it once and gives the calling's Heirloom through `ItemDelivery`, at home only. Once a raid,
   holding the companion key. Ingrid, Eirik and Runa have one; their quests wait for the user (the research doc's §7).
+- **Partners, not extra damage** (the improvements of 2026-12-04): a signature's taunt (Hold the Line, Brace: `Taunt(..., opensBack)`)
+  makes the foe `IsCalledOut`, which `MonsterAI.IsOpenToBackstab` counts (backstab marker and bonus; never an elite or a boss). A
+  foe their own blow staggered (`HurtLately` by them) is called to the player (`CallOpening`, Settings › Opening Lines); the Heavy strike
+  is 45 poise so it can. What a knack did is counted (`CompanionKnacks.Credit/CreditOnce` from each reader, `KnackSeconds` for stat knacks)
+  and said on the results (`KnackWords` → `RaidReport.CompanionKnack`); skinning also posts "+1 Rough Hide" as it happens.
 - **Creature lore** reads ResidentMarks' "kills:&lt;id&gt;" deeds (exact creature id): levels at Lore Kills, Lore Damage through
   `CompanionWeapon.Against`, warning barks (`WarnOfKnown`). Shown on the planner (`RaidPreparationWindow.CallingLine`) and the results
   (`RaidReport.CompanionLore`).

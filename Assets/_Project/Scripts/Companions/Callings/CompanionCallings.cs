@@ -50,9 +50,11 @@ public static class CompanionCallings
     /// <summary>True when <paramref name="tier"/>'s rank is held now.</summary>
     public static bool Holds(ResidentRecord record, CompanionPickTier tier) => RanksHeld(record) > (int)tier;
 
-    /// <summary>The signature is theirs to use: a calling with one, and the bond at Trusted.</summary>
-    public static bool HasSignature(ResidentRecord record) =>
-        CallingOf(record) != null && CallingOf(record).Signature != null && Holds(record, CompanionPickTier.Trusted);
+    /// <summary>
+    /// The signature is theirs to use from their first raid along (the improvements of 2026-12-04: a companion's first raid showed only a
+    /// stat; the signature now comes at once, and Trusted's pick shapes it).
+    /// </summary>
+    public static bool HasSignature(ResidentRecord record) => CallingOf(record) != null && CallingOf(record).Signature != null;
 
     /// <summary>Their own quest is done and the bond is at the settings' Oath Bond: the stand is theirs.</summary>
     public static bool IsOathbound(ResidentRecord record) =>

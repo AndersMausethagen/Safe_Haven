@@ -304,6 +304,8 @@ public sealed class LootOnDeath : MonoBehaviour
             if (items[i].Item != null && knack.items.Contains(items[i].Item) && Random.value < knack.amount)
             {
                 items[i] = new ItemAmount(items[i].Item, items[i].Amount + 1);
+                CompanionKnacks.Credit(KnackKind.Skinning, Player.Current, 1f);
+                GameMessages.Post($"{knack.name}: +1 {items[i].Item.DisplayName}", MessageKind.Gain);
             }
         }
     }

@@ -280,6 +280,11 @@ public static class RaidReportFacts
     public static string CallingWords(RaidReport report, string lead)
     {
         var parts = new List<string>();
+        if (!string.IsNullOrEmpty(report.CompanionKnack))
+        {
+            parts.Add(report.CompanionKnack);
+        }
+
         if (report.CompanionCalls > 0)
         {
             parts.Add(report.CompanionCalls == 1 ? "called on once" : $"called on {report.CompanionCalls} times");

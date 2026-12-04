@@ -60,6 +60,7 @@ public sealed class CompanionSignatureCaster
     private bool holdAnswered;
     private float lastFoeAt = float.NegativeInfinity;
     private float nextWarnAt;
+    private float nextOpeningAt;
     private float selfGuardUntil = -1f;
 
     public CompanionSignatureCaster(Companion owner, ResidentRecord record)
@@ -75,7 +76,7 @@ public sealed class CompanionSignatureCaster
     public CompanionCalling Calling => calling;
     public ResidentRecord Record => record;
 
-    /// <summary>The signature, when their bond has opened it; else null.</summary>
+    /// <summary>Their signature (from the first raid along), or null.</summary>
     public CompanionSignature Signature => CompanionCallings.HasSignature(record) ? calling.Signature : null;
 
     /// <summary>The stand, once Oathbound and not yet used this raid; else null.</summary>
@@ -95,6 +96,52 @@ public sealed class CompanionSignatureCaster
 
     /// <summary>The knack has been at work at some point this raid (results line).</summary>
     public bool KnackWorked { get; private set; }
+
+    /// <summary>Seconds this raid their knack worked for the player (a stat knack's results line).</summary>
+    public float KnackSeconds { get; private set; }
+
+    /// <summary>What a reader knack did this raid, in its kind's unit (wear saved, seconds, pieces, creatures: CompanionKnacks.Credit).</summary>
+    public float KnackDone { get; private set; }
+
+    private readonly HashSet<object> knackCounted = new HashSet<object>();
+
+    /// <summary>Their knack did <paramref name="amount"/> more (CompanionKnacks.Credit).</summary>
+    public void Credit(float amount) => KnackDone += Mathf.Max(0f, amount);
+
+    /// <summary>As <see cref="Credit"/>, one for each <paramref name="key"/> (a creature spotted counts once).</summary>
+    public void CreditOnce(object key)
+    {
+        if (knackCounted.Add(key))
+        {
+            KnackDone += 1f;
+        }
+    }
+
+    /// <summary>What the knack did this raid, as the results line says it ("" when nothing).</summary>
+    public string KnackWords()
+    {
+        CompanionKnack knack = calling != null ? calling.Knack : null;
+        if (knack == null || !knack.IsSet || !KnackWorked)
+        {
+            return "";
+        }
+
+        switch (knack.special)
+        {
+            case KnackKind.WeaponCare:
+                return KnackDone >= 1f ? $"{knack.name}: your weapon wore {KnackDone:0} less" : "";
+            case KnackKind.CartLoad:
+                return KnackDone >= 1f ? $"{knack.name}: eased the cart for {RaidStats.FormatTime(KnackDone)}" : "";
+            case KnackKind.Skinning:
+                return KnackDone >= 1f ? $"{knack.name}: {KnackDone:0} more from the bodies" : "";
+            case KnackKind.Tracks:
+                return KnackDone >= 1f ? $"{knack.name}: spotted {KnackDone:0} creature{(KnackDone >= 2f ? "s" : "")} early" : "";
+            case KnackKind.HoldExit:
+                return KnackDone >= 1f ? $"{knack.name}: held the exit {KnackDone:0} s quicker" : "";
+            default:
+                return KnackSeconds >= 30f ? $"{knack.name}: at your side {RaidStats.FormatTime(KnackSeconds)}" : "";
+        }
+    }
 
     /// <summary>The share less physical damage they take while a Signature Self Guard pick holds.</summary>
     public bool SelfGuarded => Time.time < selfGuardUntil;
@@ -184,6 +231,7 @@ public sealed class CompanionSignatureCaster
             bool quietBefore = Time.time - lastFoeAt > CompanionCallingSettings.Current.QuietSeconds;
             lastFoeAt = Time.time;
             WarnOfKnown(leader, threats);
+            CallOpening(leader, threats);
             if (IsReady && CompanionCallingSettings.Current.FiresByItself && !owner.IsKeepingLow && ItsMoment(Signature, leader, threats, quietBefore))
             {
                 Cast(Signature, false);
@@ -203,9 +251,7 @@ public sealed class CompanionSignatureCaster
         CompanionSignature signature = Signature;
         if (signature == null)
         {
-            GameMessages.Post(calling != null && calling.Signature != null
-                ? $"{owner.DisplayName} will show you {calling.Signature.DisplayName} once you are Trusted with each other."
-                : $"{owner.DisplayName} has nothing to call on.", MessageKind.Info);
+            GameMessages.Post($"{owner.DisplayName} has nothing to call on.", MessageKind.Info);
             return false;
         }
 
@@ -279,6 +325,11 @@ public sealed class CompanionSignatureCaster
     private void KeepKnack(Player leader)
     {
         bool works = KnackWorksFor(leader);
+        if (works)
+        {
+            KnackSeconds += Time.deltaTime;
+        }
+
         StatSheet sheet = works && leader.Combatant != null ? leader.Combatant.Stats : null;
         if (sheet == knackOn)
         {
@@ -432,6 +483,41 @@ public sealed class CompanionSignatureCaster
             return;
         }
     }
+
+    // ----- Openings: a foe they staggered is the player's to finish -----
+
+    // A staggered foe their own blow put there (it was hurt by them last), near the player: they call it, so the player turns for the
+    // backstab or the finishing blow (the heavy's whole point). Once in Opening Every.
+    private void CallOpening(Player leader, IReadOnlyList<MonsterAI> threats)
+    {
+        CompanionCallingSettings settings = CompanionCallingSettings.Current;
+        if (Time.time < nextOpeningAt || DialogueBox.Current == null || settings.OpeningLines == null || settings.OpeningLines.Length == 0
+            || !owner.TryGetComponent(out Damageable self))
+        {
+            return;
+        }
+
+        foreach (MonsterAI monster in threats)
+        {
+            if (monster == null || !monster.IsStaggered || monster.Definition == null || Flat(monster.transform.position - leader.transform.position) > WarnReach
+                || !monster.HurtLately(out IDamageable by) || !ReferenceEquals(by, self))
+            {
+                continue;
+            }
+
+            string line = string.Format(settings.OpeningLines[Random.Range(0, settings.OpeningLines.Length)], monster.Definition.DisplayName.ToLowerInvariant());
+            if (DialogueBox.Current.Bark(owner.Speaker, line))
+            {
+                nextOpeningAt = Time.time + settings.OpeningEvery;
+                Openings++;
+            }
+
+            return;
+        }
+    }
+
+    /// <summary>Foes they staggered and called out to the player this raid.</summary>
+    public int Openings { get; private set; }
 
     // ----- Casting -----
 
@@ -672,7 +758,7 @@ public sealed class CompanionSignatureCaster
         {
             if (monster != null && monster.IsEngaging(leader.Health) && Flat(monster.transform.position - leader.transform.position) <= reach)
             {
-                monster.Taunt(owner.Combatant, seconds, reach + 4f);
+                monster.Taunt(owner.Combatant, seconds, reach + 4f, opensBack: true);
             }
         }
 
@@ -687,7 +773,7 @@ public sealed class CompanionSignatureCaster
         int called = 0;
         foreach (MonsterAI monster in owner.Threats)
         {
-            if (monster != null && Flat(monster.transform.position - owner.transform.position) <= reach && monster.Taunt(owner.Combatant, seconds, reach + 4f))
+            if (monster != null && Flat(monster.transform.position - owner.transform.position) <= reach && monster.Taunt(owner.Combatant, seconds, reach + 4f, opensBack: true))
             {
                 called++;
             }

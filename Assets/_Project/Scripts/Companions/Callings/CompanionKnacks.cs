@@ -73,6 +73,39 @@ public static class CompanionKnacks
         return null;
     }
 
+    /// <summary>Counts what a reader knack did for <paramref name="leader"/> (the results line): the first companion whose knack of
+    /// <paramref name="kind"/> works for them.</summary>
+    public static void Credit(KnackKind kind, Player leader, float amount)
+    {
+        Caster(kind, leader)?.Credit(amount);
+    }
+
+    /// <summary>As <see cref="Credit"/>, once for each <paramref name="key"/>.</summary>
+    public static void CreditOnce(KnackKind kind, Player leader, object key)
+    {
+        Caster(kind, leader)?.CreditOnce(key);
+    }
+
+    private static CompanionSignatureCaster Caster(KnackKind kind, Player leader)
+    {
+        if (leader == null)
+        {
+            return null;
+        }
+
+        var all = Companion.Active;
+        for (int i = 0; i < all.Count; i++)
+        {
+            CompanionSignatureCaster calling = all[i] != null ? all[i].Calling : null;
+            if (calling != null && calling.Calling.Knack.special == kind && calling.KnackWorksFor(leader))
+            {
+                return calling;
+            }
+        }
+
+        return null;
+    }
+
     /// <summary>A share left of something a knack cuts (Weapon Care, Cart Load): 1 with none, never below 0.</summary>
     public static float Left(KnackKind kind, Player leader) => Mathf.Clamp01(1f - Sum(kind, leader));
 }
