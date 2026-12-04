@@ -7,6 +7,8 @@
 // The terrain has its own wetness and puddles (GenerateWorldTerrainShader.py); this is for everything standing on it.
 float _SafeHavenWetness;
 float _SafeHavenRain;
+// Dew on clear mornings (WeatherSystem sets _SafeHavenDew, 0 to 1): only the plants that read SurfaceDew, never the ground's puddles.
+float _SafeHavenDew;
 
 float WetnessHash(float2 p)
 {
@@ -54,5 +56,20 @@ void SurfaceWet(inout half3 albedo, inout half smoothness, half3 normalWS, float
     }
 
     smoothness = lerp(smoothness, max(smoothness, 0.92), saturate(film));
+}
+// Dew beaded on open grass on a clear morning: glossier and a touch darker, with the odd bright bead catching the low sun.
+// Under a roof or thick canopy none forms (the sky map).
+void SurfaceDew(inout half3 albedo, inout half smoothness, float3 positionWS)
+{
+    half dew = (half)_SafeHavenDew;
+    if (dew <= 0.001)
+    {
+        return;
+    }
+
+    dew *= SkyVisibility(positionWS);
+    half bead = step(0.95, WetnessHash(floor(positionWS.xz * 18.0) + floor(positionWS.y * 18.0)));
+    smoothness = lerp(smoothness, 0.34 + 0.3 * bead, dew * 0.6);
+    albedo *= 1.0 - 0.1 * dew;
 }
 #endif

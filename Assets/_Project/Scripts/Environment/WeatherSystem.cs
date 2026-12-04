@@ -26,6 +26,7 @@ public sealed class WeatherSystem : MonoBehaviour
 
     private static readonly int WetnessId = Shader.PropertyToID("_SafeHavenWetness");
     private static readonly int SnowId = Shader.PropertyToID("_SafeHavenSnow");
+    private static readonly int DewId = Shader.PropertyToID("_SafeHavenDew");
     /// <summary>How much slower snow builds up on the ground than rain soaks it, and how much longer it lingers after a snowfall than it takes to thaw.</summary>
     private const float SnowSettleFactor = 1.5f, SnowLingerFactor = 6f;
     /// <summary>Snow that is no longer the season's thaws this much slower than wet ground dries, and wets the ground as it goes.</summary>
@@ -150,6 +151,7 @@ public sealed class WeatherSystem : MonoBehaviour
         AtmosphereConditions.WeatherRain = 0f;
         Shader.SetGlobalFloat(WetnessId, 0f);
         Shader.SetGlobalFloat(SnowId, 0f);
+        Shader.SetGlobalFloat(DewId, 0f);
         if (wind != null)
         {
             wind.SetWeather(1f, 0f);
@@ -326,6 +328,19 @@ public sealed class WeatherSystem : MonoBehaviour
         Apply();
     }
 
+    /// <summary>Dew on the grass (_SafeHavenDew, Grass.shader's SurfaceDew): it forms under a clear night sky and burns off through the
+    /// morning, from about 04:30 to its full at 06:30, gone by 11:00; clouds hold most of it back, rain and snow none.</summary>
+    public static float Dew(float hour, WeatherState state, bool snowing)
+    {
+        if (snowing)
+        {
+            return 0f;
+        }
+
+        float morning = Mathf.InverseLerp(4.5f, 6.5f, hour) * (1f - Mathf.InverseLerp(8.5f, 11f, hour));
+        return morning * (1f - Mathf.Clamp01(state.Clouds) * 0.7f) * (1f - Mathf.Clamp01(state.Rain));
+    }
+
     private float Duration(WeatherDefinition definition)
     {
         if (definition == null)
@@ -345,6 +360,7 @@ public sealed class WeatherSystem : MonoBehaviour
         AtmosphereConditions.WeatherRain = Mathf.Clamp01(current.Rain);
         Shader.SetGlobalFloat(WetnessId, GroundWetness);
         Shader.SetGlobalFloat(SnowId, snow);
+        Shader.SetGlobalFloat(DewId, Dew(AtmosphereConditions.Hour, current, snowing));
         if (wind != null)
         {
             wind.SetWeather(current.Wind, current.Gusts);

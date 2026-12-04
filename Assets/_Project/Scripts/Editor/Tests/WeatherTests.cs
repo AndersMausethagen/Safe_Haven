@@ -8,6 +8,19 @@ using UnityEngine.Rendering.Universal;
 public sealed class WeatherTests
 {
     [Test]
+    public void Dew_LiesOnClearMornings_AndBurnsOffByMidday()
+    {
+        var clear = new WeatherState { Clouds = 0f, Rain = 0f };
+        Assert.AreEqual(1f, WeatherSystem.Dew(7f, clear, false), 0.001f, "a clear morning at seven: full dew");
+        Assert.AreEqual(0f, WeatherSystem.Dew(13f, clear, false), 0.001f, "gone by the afternoon");
+        Assert.AreEqual(0f, WeatherSystem.Dew(2f, clear, false), 0.001f, "none in the dark before it forms");
+        Assert.Less(WeatherSystem.Dew(9.5f, clear, false), WeatherSystem.Dew(7f, clear, false), "burning off through the morning");
+        Assert.Less(WeatherSystem.Dew(7f, new WeatherState { Clouds = 1f }, false), 0.5f, "clouds hold most of it back");
+        Assert.AreEqual(0f, WeatherSystem.Dew(7f, new WeatherState { Rain = 1f }, false), 0.001f, "rain is wetness of its own");
+        Assert.AreEqual(0f, WeatherSystem.Dew(7f, clear, true), 0.001f, "no dew in snow");
+    }
+
+    [Test]
     public void TheGround_SoaksWithTheRainAndDriesSlowly()
     {
         Assert.AreEqual(0.5f, WeatherSystem.AdvanceWetness(0f, 1f, 30f, 60f, 240f), 0.001f, "half way through a minute's soak");

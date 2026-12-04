@@ -482,6 +482,7 @@ Shader "Safe Haven/Grass"
                 lighting.bakedGI += GroundLightSunflecks(input.positionWS);
                 data.normalTS = half3(0, 0, 1);
                 SurfaceWet(data.albedo, data.smoothness, lighting.normalWS, input.positionWS, 0.5);
+                SurfaceDew(data.albedo, data.smoothness, input.positionWS);
                 half4 colour = UniversalFragmentPBR(lighting, data);
                 // Sun shining through the blades when looking towards it.
                 Light sun = GetMainLight(lighting.shadowCoord, input.positionWS, lighting.shadowMask);
