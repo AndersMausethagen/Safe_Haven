@@ -163,6 +163,7 @@ Material:
     - _FootprintDarkening: 0
     - _HeightBlendSharpness: 1.76
     - _HeightTransition: 0.763
+    - _MacroHue: 1
     - _MacroVariation: 0.15
     - _Metallic0: 0
     - _Metallic1: 0
@@ -182,6 +183,12 @@ Material:
     - _SteepSlopeEnd: 66
     - _SteepSlopeStart: 56
     - _SteepTiling: 7
+    - _StrataRelief: 0.2
+    - _StrataSeam: 0.8
+    - _StrataSlope: 44
+    - _StrataSpacing: 2.2
+    - _StrataStrength: 0.35
+    - _StrataWarp: 2.5
     - _SurfaceDebug: 0
     - _SurfaceOcclusion: 1
     - _SurfaceSmoothness: 1

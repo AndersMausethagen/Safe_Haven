@@ -75,6 +75,7 @@ Shader "Hidden/Safe Haven/Terrain/Base"
         _AntiTiling("Hide Repetition", Range(0, 1)) = 0
         _AntiTilingScale("Second Sample Size", Range(0.2, 1)) = 0.57
         _MacroVariation("Large Colour Variation", Range(0, 0.5)) = 0
+        _MacroHue("Large Hue Variation (lusher and drier patches)", Range(0, 1)) = 0
 
         [MainColor] _BaseColor("Color", Color) = (1,1,1,1)
         _MainTex("Albedo(RGB), Smoothness(A)", 2D) = "white" {}

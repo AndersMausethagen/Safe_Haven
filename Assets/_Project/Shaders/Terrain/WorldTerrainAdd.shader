@@ -75,6 +75,7 @@ Shader "Hidden/Safe Haven/Terrain/Add"
         _AntiTiling("Hide Repetition", Range(0, 1)) = 0
         _AntiTilingScale("Second Sample Size", Range(0.2, 1)) = 0.57
         _MacroVariation("Large Colour Variation", Range(0, 0.5)) = 0
+        _MacroHue("Large Hue Variation (lusher and drier patches)", Range(0, 1)) = 0
 
         // Layer count is passed down to guide height-blend enable/disable, due
         // to the fact that heigh-based blend will be broken with multipass.

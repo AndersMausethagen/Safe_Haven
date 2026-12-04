@@ -158,7 +158,7 @@ float WorldCliffNoise(float3 p)
 // ---- Safe Haven: hiding the layers' repetition ----------------------------------------------------------------------
 // Each layer is sampled twice: as painted, and turned and scaled. Slow noise in that layer's own UVs picks between them,
 // so no tile repeats the same way twice, and a broader noise shifts its brightness the way real ground varies.
-float _AntiTiling, _AntiTilingScale, _MacroVariation;
+float _AntiTiling, _AntiTilingScale, _MacroVariation, _MacroHue;
 static half4 worldAntiTileBlend;
 static const float2x2 WorldAntiTileTurn = float2x2(0.4536, -0.8912, 0.8912, 0.4536); // 63 degrees
 
@@ -174,6 +174,16 @@ half WorldAntiTileWeight(float2 uv)
 half WorldMacroShade(float2 uv)
 {
     return 1.0 + (WorldCliffNoise(float3(uv * 0.07, 17.3)) - 0.5) * 2.0 * _MacroVariation;
+}
+
+// Broad patches of lusher (greener, a little darker) and drier (warmer, paler) ground over ~35 m and ~120 m, the way a real
+// meadow varies (world review 2026-12-04, artist B2). In world space, so one pattern runs across every layer; no textures.
+half3 WorldMacroHue(float3 positionWS)
+{
+    [branch] if (_MacroHue <= 0) return 1;
+    float n = WorldCliffNoise(float3(positionWS.xz / 35.0, 5.3)) * 0.6 + WorldCliffNoise(float3(positionWS.xz / 120.0, 11.9)) * 0.4;
+    half3 tint = lerp(half3(0.8, 1.04, 0.74), half3(1.14, 1.02, 0.76), smoothstep(0.32, 0.68, n));
+    return lerp(1.0, tint, _MacroHue);
 }
 
 // Layers with no weight at a pixel are skipped entirely: no texture reads, no noise. Their contribution is multiplied by
@@ -891,6 +901,8 @@ void SplatmapFragment(
     }
     occlusion = saturate(1 - (1 - occlusion) * _SurfaceOcclusion);
     smoothness = saturate(smoothness * _SurfaceSmoothness);
+    // Lusher and drier patches over the ground (before the cliffs, which keep their rock's own colour).
+    albedo = saturate(albedo * WorldMacroHue(IN.positionWS));
 #ifndef TERRAIN_SPLAT_BASEPASS
     WorldCliffs(IN, inputData, albedo, smoothness, metallic, occlusion);
 #endif

@@ -110,6 +110,7 @@ Shader "Safe Haven/Terrain (World)"
         _AntiTiling("Hide Repetition", Range(0, 1)) = 0
         _AntiTilingScale("Second Sample Size", Range(0.2, 1)) = 0.57
         _MacroVariation("Large Colour Variation", Range(0, 0.5)) = 0
+        _MacroHue("Large Hue Variation (lusher and drier patches)", Range(0, 1)) = 0
         [ToggleUI] _EnableInstancedPerPixelNormal("Enable Instanced per-pixel normal", Float) = 1.0
     }
 
