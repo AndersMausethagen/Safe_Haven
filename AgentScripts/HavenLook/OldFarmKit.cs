@@ -57,7 +57,7 @@ UnityEngine.Mesh HesjeMesh()
     var hay = new System.Collections.Generic.List<int>(); var wood = new System.Collections.Generic.List<int>();
     const float Half = 3.6f; float[] posts = { -3.6f, -1.2f, 1.2f, 3.6f };
     // Hay: a wall over the wires, thick at the foot, thin and rounded at the top, sagging between the posts, lumpy.
-    int cols = 30, rows = 7;
+    int cols = 30, rows = 12;
     float Top(float x)
     {
         float span = 2.4f, local = UnityEngine.Mathf.Repeat(x + Half, span) / span; // 0 at a post, 1 at the next
@@ -75,6 +75,8 @@ UnityEngine.Mesh HesjeMesh()
                 float t = r / (float)rows; float y = UnityEngine.Mathf.Lerp(Bottom(x), Top(x), t);
                 float thick = UnityEngine.Mathf.Lerp(0.34f, 0.1f, t * t) * UnityEngine.Mathf.Sqrt(UnityEngine.Mathf.Max(0f, 1f - t * t * 0.85f));
                 float lump = (UnityEngine.Mathf.PerlinNoise(x * 2.1f + side * 17f, y * 2.4f) - 0.5f) * 0.16f + (UnityEngine.Mathf.PerlinNoise(x * 6.3f + side * 5f, y * 5.1f) - 0.5f) * 0.06f;
+                // Hung in bunches over the wires: a bulge over each of four wires, a waist between.
+                thick *= 0.82f + 0.3f * UnityEngine.Mathf.Sqrt(UnityEngine.Mathf.Abs(UnityEngine.Mathf.Sin(t * UnityEngine.Mathf.PI * 4f + UnityEngine.Mathf.PerlinNoise(x * 0.9f, 2f) * 0.6f)));
                 // The ends taper in.
                 float end = UnityEngine.Mathf.InverseLerp(0f, 0.35f, Half - UnityEngine.Mathf.Abs(x));
                 v.Add(new UnityEngine.Vector3(x, y, sgn * (thick + lump) * UnityEngine.Mathf.Lerp(0.4f, 1f, end)));
@@ -103,6 +105,44 @@ UnityEngine.Mesh HesjeMesh()
             int a0 = r * (cols + 1) + c, a1 = a0 + cols + 1, b0 = sideCount + a0, b1 = sideCount + a1;
             if (e == 0) { hay.Add(a0); hay.Add(a1); hay.Add(b0); hay.Add(a1); hay.Add(b1); hay.Add(b0); }
             else { hay.Add(a0); hay.Add(b0); hay.Add(a1); hay.Add(a1); hay.Add(b0); hay.Add(b1); }
+        }
+    }
+    // Loose straws: hanging from the foot, sticking up from the top and out of the sides here and there (thin, both faces),
+    // so the edges are ragged instead of a slab's.
+    void Straw(UnityEngine.Vector3 root, UnityEngine.Vector3 tip, float width)
+    {
+        var dir = (tip - root).normalized; var across = UnityEngine.Vector3.Cross(dir, UnityEngine.Vector3.forward); if (across.sqrMagnitude < 1e-4f) across = UnityEngine.Vector3.right; across = across.normalized * width;
+        // Each face its own corners (shared ones average two opposite normals to nothing: black straws).
+        for (int f = 0; f < 2; f++)
+        {
+            int b = v.Count;
+            v.Add(root - across); v.Add(root + across); v.Add(tip);
+            uv.Add(new UnityEngine.Vector2(root.x * 0.45f, root.y * 0.45f)); uv.Add(new UnityEngine.Vector2(root.x * 0.45f + 0.02f, root.y * 0.45f)); uv.Add(new UnityEngine.Vector2(tip.x * 0.45f, tip.y * 0.45f));
+            if (f == 0) { hay.Add(b); hay.Add(b + 1); hay.Add(b + 2); } else { hay.Add(b); hay.Add(b + 2); hay.Add(b + 1); }
+        }
+    }
+    for (int k = 0; k < 170; k++)
+    {
+        float x = -Half + 0.15f + Rn() * (2f * Half - 0.3f), side = Rn() < 0.5f ? 1f : -1f;
+        float kind = Rn();
+        if (kind < 0.5f)
+        {
+            // Hanging under the foot.
+            var root = new UnityEngine.Vector3(x, Bottom(x) + 0.04f, side * (0.05f + Rn() * 0.2f));
+            Straw(root, root + new UnityEngine.Vector3((Rn() - 0.5f) * 0.12f, -(0.12f + Rn() * 0.22f), side * Rn() * 0.08f), 0.012f + Rn() * 0.01f);
+        }
+        else if (kind < 0.8f)
+        {
+            // Up from the top.
+            var root = new UnityEngine.Vector3(x, Top(x) - 0.03f, side * Rn() * 0.06f);
+            Straw(root, root + new UnityEngine.Vector3((Rn() - 0.5f) * 0.25f, 0.08f + Rn() * 0.16f, side * Rn() * 0.12f), 0.01f + Rn() * 0.008f);
+        }
+        else
+        {
+            // Out of a side.
+            float y = UnityEngine.Mathf.Lerp(Bottom(x), Top(x), 0.15f + Rn() * 0.7f);
+            var root = new UnityEngine.Vector3(x, y, side * 0.16f);
+            Straw(root, root + new UnityEngine.Vector3((Rn() - 0.5f) * 0.2f, -(0.04f + Rn() * 0.1f), side * (0.08f + Rn() * 0.12f)), 0.01f);
         }
     }
     // Poles: eight-sided, leaning a little, standing above the hay.
