@@ -282,7 +282,7 @@ public sealed class PrologueMeadowTests
             Assert.IsFalse(roots.SelectMany(r => r.GetComponentsInChildren<Transform>(true)).Any(t => t.name == "View Bounds"),
                 "The camera follows the player to the edge; the walls keep them in.");
             Transform West(string name) => roots.SelectMany(r => r.GetComponentsInChildren<Transform>(true)).First(t => t.name == name && t.parent != null && t.parent.name == "Boundary");
-            Terrain meadow = roots.SelectMany(r => r.GetComponentsInChildren<Terrain>(true)).Single(t => t.transform.position.x < -100f);
+            Terrain meadow = roots.SelectMany(r => r.GetComponentsInChildren<Terrain>(true)).Single(t => t.name == "Meadow Terrain");
             Assert.Greater(West("West Wall").position.x, meadow.transform.position.x + 5f, "Nobody walks to where the ground runs out.");
             Assert.Less(West("North Wall").position.z, 95f);
 
@@ -555,6 +555,12 @@ public sealed class PrologueMeadowTests
         }
     }
 
+    private static bool FlatRectContains(Terrain terrain, Vector2 point)
+    {
+        Vector3 origin = terrain.transform.position, size = terrain.terrainData.size;
+        return point.x > origin.x && point.x < origin.x + size.x && point.y > origin.z && point.y < origin.z + size.z;
+    }
+
     [Test]
     public void SavedScene_HasTheMeadowAndEverythingTheStoryNeeds()
     {
@@ -562,7 +568,16 @@ public sealed class PrologueMeadowTests
         try
         {
             var roots = scene.GetRootGameObjects();
-            Terrain[] terrains = roots.SelectMany(r => r.GetComponentsInChildren<Terrain>(true)).ToArray();
+            Terrain[] all = roots.SelectMany(r => r.GetComponentsInChildren<Terrain>(true)).ToArray();
+            // Beyond the walls, backdrop terrains (AgentScripts/PrologueLook/Backdrop.cs, 2026-12-04) rise in forested hills, so the
+            // camera never shows the void past the meadow's west, north and south edges.
+            Terrain[] backdrops = all.Where(t => t.name.StartsWith("Backdrop ")).ToArray();
+            foreach (Vector2 beyond in new[] { new Vector2(-410f, 60f), new Vector2(-300f, 110f), new Vector2(-300f, -110f), new Vector2(0f, 110f) })
+            {
+                Assert.IsTrue(backdrops.Any(t => FlatRectContains(t, beyond)), "Ground beyond the edge at " + beyond);
+            }
+
+            Terrain[] terrains = all.Except(backdrops).ToArray();
             Assert.AreEqual(2, terrains.Length);
             Terrain meadow = terrains.Single(t => t.transform.position.x < -100f);
             Terrain forest = terrains.Single(t => t.transform.position.x >= -100f);

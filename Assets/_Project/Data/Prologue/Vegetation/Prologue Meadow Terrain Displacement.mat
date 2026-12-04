@@ -143,7 +143,7 @@ Material:
     - _AntiTilingScale: 0.57
     - _CliffBreakup: 0.65
     - _CliffDisplacement: 0.32210526
-    - _CliffHeightMidpoint: 0.46464366
+    - _CliffHeightMidpoint: 0.46452683
     - _CliffNormalStrength: 0.568
     - _CliffSlopeEnd: 54
     - _CliffSlopeStart: 42
@@ -153,7 +153,7 @@ Material:
     - _DetailFocusNear: 15
     - _DisplacementDataVersion: 2
     - _DisplacementFar: 35
-    - _DisplacementLayerCount: 11
+    - _DisplacementLayerCount: 12
     - _DisplacementMip: 0
     - _DisplacementNear: 30.4
     - _DisplacementNormalStrength: 1
@@ -182,6 +182,12 @@ Material:
     - _SteepSlopeEnd: 66
     - _SteepSlopeStart: 56
     - _SteepTiling: 7
+    - _StrataRelief: 0.2
+    - _StrataSeam: 0.8
+    - _StrataSlope: 44
+    - _StrataSpacing: 2.2
+    - _StrataStrength: 0.35
+    - _StrataWarp: 2.5
     - _SurfaceDebug: 0
     - _SurfaceOcclusion: 1
     - _SurfaceSmoothness: 1
