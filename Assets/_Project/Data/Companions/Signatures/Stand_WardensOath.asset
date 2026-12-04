@@ -27,6 +27,7 @@ MonoBehaviour:
   stamina: 0
   buffs: []
   alsoSelf: 0
+  selfGuard: 0.5
   targets: 1
   revealRange: 40
   trigger: 0

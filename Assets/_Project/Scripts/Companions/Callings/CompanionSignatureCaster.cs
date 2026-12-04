@@ -488,7 +488,7 @@ public sealed class CompanionSignatureCaster
             readyAt = Time.time + CooldownOf(signature);
         }
 
-        float guard = CompanionCallings.Sum(record, CompanionPickKind.SignatureSelfGuard);
+        float guard = Mathf.Min(0.8f, signature.SelfGuard + CompanionCallings.Sum(record, CompanionPickKind.SignatureSelfGuard));
         if (guard > 0f && owner.TryGetComponent(out Combatant self))
         {
             selfGuardUntil = Time.time + Seconds(signature);

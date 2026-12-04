@@ -29,6 +29,7 @@ MonoBehaviour:
     op: 0
     value: 0.35
   alsoSelf: 0
+  selfGuard: 0.25
   targets: 1
   revealRange: 40
   trigger: 4

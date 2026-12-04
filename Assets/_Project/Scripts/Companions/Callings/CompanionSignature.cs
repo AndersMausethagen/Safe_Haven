@@ -79,6 +79,9 @@ public sealed class CompanionSignature : ScriptableObject
     [SerializeField] private List<SkillStatBuff> buffs = new List<SkillStatBuff>();
     [Tooltip("Rally and Heal: the companion has the buffs and the heal too.")]
     [SerializeField] private bool alsoSelf;
+    [Tooltip("While it lasts the companion takes this share less physical damage: what it draws onto itself (Taunt, Guard) mustn't simply " +
+             "kill it (three draugs took Eirik from full to nothing inside his first Hold the Line, 2026-12-04).")]
+    [SerializeField, Range(0f, 0.8f)] private float selfGuard;
     [Tooltip("Shot: how many foes it shoots at, nearest the leader first.")]
     [SerializeField, Min(1)] private int targets = 1;
     [Tooltip("Reveal: metres round the companion in which every creature shows.")]
@@ -111,6 +114,7 @@ public sealed class CompanionSignature : ScriptableObject
     public IReadOnlyList<SkillStatBuff> Buffs => buffs;
     public bool AlsoSelf => alsoSelf;
     public int Targets => targets;
+    public float SelfGuard => selfGuard;
     public float RevealRange => revealRange;
     public SignatureTrigger Trigger => trigger;
     public float TriggerValue => triggerValue;
