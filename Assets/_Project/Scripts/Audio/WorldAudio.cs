@@ -91,7 +91,10 @@ public sealed class WorldAudio
         // Under a painted cinematic (it holds the music) the world's loops fade too: rain and wind played over the narration.
         float heard = AudioManager.MusicHeld ? 0f : 1f;
         Follow(rain, sounds.RainLoop, (snowing ? 0f : state.Rain) * heard); // snow falls quietly
-        Follow(wind, sounds.WindLoop, Mathf.Clamp01((state.Wind - 0.8f) / 2.2f + state.Gusts * 0.4f) * heard);
+        // The wind swells as a gust front passes the player, the fronts the grass and trees move in (WindGusts).
+        Vector3 listener = Player.Current != null ? Player.Current.transform.position : owner.transform.position;
+        float swell = Mathf.Lerp(0.6f, 1.4f, WindGusts.Now(listener));
+        Follow(wind, sounds.WindLoop, Mathf.Clamp01(((state.Wind - 0.8f) / 2.2f + state.Gusts * 0.4f) * swell) * heard);
         for (int i = thunderAt.Count - 1; i >= 0; i--)
         {
             if (Time.unscaledTime >= thunderAt[i])

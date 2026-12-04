@@ -68,6 +68,7 @@ Shader "Safe Haven/Tree Wind"
         #include "Assets/_Project/Shaders/ProbeGI.hlsl"
         #include "Assets/_Project/Shaders/SeeThrough/SeeThrough.hlsl"
         #include "Assets/_Project/Models/Generated/Vegetation/TreeWind.hlsl"
+        #include "Assets/_Project/Shaders/WindGusts.hlsl"
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
         TEXTURE2D(_BumpMap); SAMPLER(sampler_BumpMap);
         TEXTURE2D(_ORMMap); SAMPLER(sampler_ORMMap);
@@ -238,9 +239,13 @@ Shader "Safe Haven/Tree Wind"
             // No Moss Wind in the scene leaves the direction at zero, and normalising it would give NaN (an invisible tree).
             float2 windXZ = dot(_SafeHavenWind.xy, _SafeHavenWind.xy) > 1e-8 ? _SafeHavenWind.xy : float2(1.0, 0.0);
             float3 dirOS = TransformWorldToObjectDir(float3(windXZ.x, 0.0, windXZ.y));
+            // The gust fronts that roll through the meadow grass reach the trees too (WindGusts.hlsl): a tree sways harder while
+            // one passes over it, so the waves read across the whole land, not only in the grass.
+            float2 treeXZ = GetObjectToWorldMatrix()._m03_m23;
+            float gust = WindGustFront(treeXZ, normalize(windXZ), WIND_GUST_SCALE, WIND_GUST_SPEED, WIND_GUST_CALM, time);
             float3 moved;
             TreeWind_float(input.positionOS.xyz, input.normalOS, input.wind, input.windPhase,
-                time, _WindStrength * _SafeHavenTreeWind, _TreeHeight, dirOS, moved);
+                time, _WindStrength * _SafeHavenTreeWind * (0.85 + 0.6 * gust), _TreeHeight, dirOS, moved);
             return moved + PushOS(moved, input.wind.y) + BendOS(input.wind.x);
         }
 

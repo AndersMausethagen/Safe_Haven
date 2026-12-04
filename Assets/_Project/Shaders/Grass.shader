@@ -180,6 +180,8 @@ Shader "Safe Haven/Grass"
                         lerp(Hash21(i + float2(0, 1)), Hash21(i + float2(1, 1)), f.x), f.y);
         }
 
+        #include "Assets/_Project/Shaders/WindGusts.hlsl"
+
         // The wind's direction (unit, world XZ) and how windy the scene is (0 calm .. 1, storms above), as the sway uses them.
         float2 GrassWindDirection(out float windy)
         {
@@ -188,25 +190,9 @@ Shader "Safe Haven/Grass"
             return windy > 0 ? normalize(direction) : float2(0.7071, 0.7071);
         }
 
-        // One phase of the gust fronts: bands stretched across the wind (a second octave breaks their edges up) that have
-        // travelled downwind by `travelled` metres, times the windy/calm mask drifting slowly the same way.
-        float GrassGustPhase(float2 rootXZ, float2 direction, float2 across, float scale, float travelled)
-        {
-            float2 p = float2((dot(rootXZ, direction) - travelled) / scale, dot(rootXZ, across) / (scale * 2.2));
-            float n = Noise(p) * 0.65 + Noise(p * 2.3 + 7.31) * 0.35;
-            float front = smoothstep(0.42, 0.78, n);
-            float patch = Noise(rootXZ / (scale * 3.5) - direction * (travelled * 0.08 / scale) + 3.17);
-            return front * lerp(1.0, smoothstep(0.3, 0.7, patch), _CalmPatches);
-        }
-
         // Gust fronts rolling over a meadow like waves over the sea (0 = still, 1 = in a front), for materials with Gust Bend or
-        // Gust Sheen. Bands wider across the wind than along it travel downwind at Gust Front Speed; a broad, slowly drifting mask
-        // leaves calm patches between the windy ones (Calm Patches), so the field moves in patches rather than all at once.
-        // They travel at a fixed speed (a storm bends them further, in GrassPosition): time scaled by a wind that changes would
-        // race them across the field while it changed. The distance travelled wraps every GUST_PERIOD metres, two phases half a
-        // period apart crossfading so the wrap never shows, which keeps the noise's inputs small (float precision) however long
-        // the session runs.
-        #define GUST_PERIOD 256.0
+        // Gust Sheen: the shared field (WindGusts.hlsl, which the trees and the wind's sound follow too) at this material's Gust
+        // Front Size and Speed, with its Calm Patches. A storm bends them further (in GrassPosition), it doesn't race them.
         float GrassGust(float2 rootXZ)
         {
             if (_GustStrength <= 0.0 && _GustSheen <= 0.0)
@@ -215,14 +201,7 @@ Shader "Safe Haven/Grass"
             }
             float windy;
             float2 direction = GrassWindDirection(windy);
-            float2 across = float2(-direction.y, direction.x);
-            float scale = max(_GustScale, 1.0);
-            float travelled = _Time.y * _GustSpeed;
-            float a = fmod(travelled, GUST_PERIOD), b = fmod(travelled + GUST_PERIOD * 0.5, GUST_PERIOD);
-            float weightA = 1.0 - abs(a / GUST_PERIOD * 2.0 - 1.0); // 0 at its wrap, when b is at its middle
-            float gust = GrassGustPhase(rootXZ, direction, across, scale, a) * weightA
-                       + GrassGustPhase(rootXZ + 97.3, direction, across, scale, b) * (1.0 - weightA);
-            return gust * lerp(0.35, 1.0, windy);
+            return WindGustFront(rootXZ, direction, _GustScale, _GustSpeed, _CalmPatches, _Time.y) * lerp(0.35, 1.0, windy);
         }
 
         // How the camera distance changes a blade: kept (0 = removed when the field thins out), scale, animated.
