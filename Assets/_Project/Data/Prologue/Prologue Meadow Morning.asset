@@ -66,6 +66,104 @@ MonoBehaviour:
   - {fileID: 8342426665016987027}
   - {fileID: -5817705239314473001}
   - {fileID: -7375373022683184443}
+  - {fileID: 4987046299761500110}
+--- !u!114 &4987046299761500110
+MonoBehaviour:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bda7b6dadfed6bd4a959f7d91fcade74, type: 3}
+  m_Name: AtmosphericFog
+  m_EditorClassIdentifier: SafeHaven::AtmosphericFog
+  active: 1
+  density:
+    m_OverrideState: 1
+    m_Value: 0.03
+  baseHeight:
+    m_OverrideState: 1
+    m_Value: 12.5
+  followTerrain:
+    m_OverrideState: 1
+    m_Value: 0
+  heightFalloff:
+    m_OverrideState: 1
+    m_Value: 0.3
+  albedo:
+    m_OverrideState: 0
+    m_Value: {r: 0.85, g: 0.9, b: 0.95, a: 1}
+  ambient:
+    m_OverrideState: 0
+    m_Value: {r: 0.25, g: 0.28, b: 0.3, a: 1}
+  mainLight:
+    m_OverrideState: 0
+    m_Value: 1
+  shaftDensity:
+    m_OverrideState: 0
+    m_Value: 0
+  shaftIntensity:
+    m_OverrideState: 0
+    m_Value: 2
+  shaftColor:
+    m_OverrideState: 0
+    m_Value: {r: 1, g: 0.95, b: 0.86, a: 1}
+  shaftGlow:
+    m_OverrideState: 0
+    m_Value: 0.5
+  shaftHeight:
+    m_OverrideState: 0
+    m_Value: 18
+  anisotropy:
+    m_OverrideState: 0
+    m_Value: 0.45
+  localLights:
+    m_OverrideState: 0
+    m_Value: 1
+  noiseSize:
+    m_OverrideState: 0
+    m_Value: 14
+  noiseStrength:
+    m_OverrideState: 0
+    m_Value: 0.15
+  driftSpeed:
+    m_OverrideState: 0
+    m_Value: 0
+  wind:
+    m_OverrideState: 0
+    m_Value: {x: 0.6, y: 0.05, z: 0.3}
+  weatherWindInfluence:
+    m_OverrideState: 0
+    m_Value: 1
+  bankSize:
+    m_OverrideState: 0
+    m_Value: 120
+  bankStrength:
+    m_OverrideState: 0
+    m_Value: 0
+  bankSpeed:
+    m_OverrideState: 0
+    m_Value: 0.5
+  weatherInfluence:
+    m_OverrideState: 0
+    m_Value: 0.15
+  clearing:
+    m_OverrideState: 0
+    m_Value: 0.5
+  viewClearing:
+    m_OverrideState: 0
+    m_Value: 0.6
+  viewClearingRadius:
+    m_OverrideState: 0
+    m_Value: 4
+  maxDistance:
+    m_OverrideState: 0
+    m_Value: 90
+  steps:
+    m_OverrideState: 0
+    m_Value: 28
 --- !u!114 &8342426665016987027
 MonoBehaviour:
   m_ObjectHideFlags: 3
