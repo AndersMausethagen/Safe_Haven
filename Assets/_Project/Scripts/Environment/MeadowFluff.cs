@@ -27,6 +27,9 @@ public sealed class MeadowFluff : MonoBehaviour
     [SerializeField, Min(1f)] private float galeMultiplier = 2f;
     [Tooltip("Share of Aloft that drift by night.")]
     [SerializeField, Range(0f, 1f)] private float nightShare = 0.25f;
+    [Tooltip("Only within this many metres of where this object stands (0: wherever the camera looks): the Haven's butterflies keep to " +
+             "its meadows, out of the woods round them.")]
+    [SerializeField, Min(0f)] private float onlyWithin;
 
     private ParticleSystem system;
     private ParticleSystem.EmitParams emit;
@@ -77,6 +80,11 @@ public sealed class MeadowFluff : MonoBehaviour
         {
             Vector2 offset = Random.insideUnitCircle * radius;
             var at = new Vector3(focus.x + offset.x, 0f, focus.z + offset.y);
+            if (onlyWithin > 0f && new Vector2(at.x - transform.position.x, at.z - transform.position.z).sqrMagnitude > onlyWithin * onlyWithin)
+            {
+                continue;
+            }
+
             at.y = terrain.SampleHeight(at) + terrain.transform.position.y + Random.Range(height.x, height.y);
             emit.position = at;
             emit.velocity = velocity * Random.Range(0.7f, 1.3f);

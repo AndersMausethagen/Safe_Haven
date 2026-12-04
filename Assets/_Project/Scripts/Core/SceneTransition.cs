@@ -234,6 +234,13 @@ public static class SceneTransition
             }
         }
 
+        // Scenery added from data rather than the scene file (Resources/Scene Dressing.asset).
+        ISceneSetup dressing = SceneDressing.StepFor(scene);
+        if (dressing != null)
+        {
+            steps.Add(dressing);
+        }
+
         // A stable sort keeps hierarchy order between steps of the same order.
         var ordered = new List<ISceneSetup>(steps.Count);
         ordered.AddRange(steps);
