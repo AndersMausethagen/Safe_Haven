@@ -513,7 +513,9 @@ public static class WorldAssets
         material.SetFloat("_SteepFaces", 1f);
         material.SetFloat("_FallFoam", 0.85f);
         material.SetFloat("_ShoreFoam", 0.3f);
-        material.SetFloat("_FoamTrail", 1.4f);
+        // No foam trails behind stones: the upstream taps read a steep bank curving across the current as a stone and drew a white
+        // line along both banks (2026-12-04). Stones still foam where they come near the surface (Shore Foam).
+        material.SetFloat("_FoamTrail", 0f);
         // A river, not glass (the user, 2026-11-13: "a bit too much like liquid glass"): green-brown and only clear near
         // the bank, small ripples, little caustic light, more flow foam.
         material.SetFloat("_Clarity", 1.05f);
@@ -529,6 +531,8 @@ public static class WorldAssets
         material.SetFloat("_FlowSpeed", 1.4f);
         material.SetColor("_ShallowColor", new Color(0.13f, 0.27f, 0.2f, 1f));
         material.SetColor("_DeepColor", new Color(0.02f, 0.06f, 0.05f, 1f));
+        // Fast water murky green-brown, not milky white (2026-12-04: the pale white-water colour turned whole streams grey-blue).
+        material.SetColor("_FastColor", new Color(0.3f, 0.36f, 0.3f, 1f));
         AssetDatabase.CreateAsset(material, path);
         return material;
     }
