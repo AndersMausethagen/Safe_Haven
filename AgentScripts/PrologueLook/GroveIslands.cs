@@ -56,8 +56,8 @@ void Island(string name, float cx, float cz, float rx, float rz, int seed)
     aso.ApplyModifiedProperties();
     made.Append(name + " ");
 }
-Island("Grove Island West", -297f, -7f, 11f, 8f, 81204);
-Island("Grove Island East", -186f, -19f, 12f, 7f, 81205);
+Island("Grove Island West", -300f, -25f, 11f, 8f, 81204); // south of the river once it hugged the road (2026-12-04)
+Island("Grove Island East", -186f, -31f, 12f, 7f, 81205);
 var meadow = UnityEngine.GameObject.Find("Meadow Terrain").GetComponent<UnityEngine.Terrain>();
 WorldBuilder.RebuildTerrain(meadow);
 foreach (var n in new[] { "Grove Island West", "Grove Island East" }) { var g = worldGroup.Find(n)?.Find("Generated"); made.Append(n + ": " + (g ? g.childCount : 0) + " objects; "); }

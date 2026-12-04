@@ -1,30 +1,45 @@
-// Prologue river (world review 2026-12-04, designer P2 "the river": "a canal of one width with identical white foam on both banks").
-// - Width varies knot by knot, narrow runs and wide pools (5 m base: 3.5-7.5 m), a little deeper in the pools.
-// - The knots in the meadow swing out by up to 4 m (more meander); the last knots by the forest's seam keep their places.
-// - Under "Prologue Dressing/River" (remade each run): a boulder rapid across the narrow run near (-230, -31), rocks half in the
-//   water; a gravel bar with stones on the inside of the bend near (-275, -32).
-// Re-runnable: knots are set from their original places, dressing remade, gravel paint the same.
+// Prologue river (world review 2026-12-04, designer P2 "the river": "a canal of one width with identical white foam on both banks";
+// the user, 2026-12-04: "move the river upwards so it can be seen from the player's camera while walking down the road ... most of
+// the content should be close to the road" - kept south of the road, hugging it).
+// - The prologue camera looks north and shows only ~8 m below the player: the meadow's knots now follow the road 6.5-10 m to its
+//   south (the water's near edge 4-6 m from the road's middle), meandering in and out. It leaves the lake as before, south of the
+//   Old Stone by the Lake (-313,-6), rises to the road east of x -300, and falls back to the gorge's lip at x -125 (ForestRavine.cs).
+//   Banks 3 m wide (5 reached across the road).
+// - Width varies knot by knot, narrow runs and wide pools (5 m base: 4-5.5 m), a little deeper in the pools.
+// - Under "Prologue Dressing/River" (remade each run): a boulder rapid across the narrow run near x -230, rocks half in the water;
+//   a gravel bar with stones on the inside of the bend near x -275.
+// Re-runnable: knots are set from the road, dressing remade, gravel paint the same.
 WorldFeature river = null;
 foreach (var f in UnityEngine.Object.FindObjectsByType<WorldFeature>(UnityEngine.FindObjectsInactive.Include)) if (f.name == "River to the Forest") river = f;
 var spline = river.Spline;
-// Knots: (-325,-22) (-300,-27) (-275,-32) (-250,-29) (-228,-34) (-205,-30) (-178,-33) (-150,-27) (-125,-25) (-112,-24) (-100,-25) ...
-// Set from the knots' original z (as built before 2026-12-04), so a rerun lands in the same place; irregular, not a sine.
-float[] originalZ = { -22f, -27f, -32f, -29f, -34f, -30f, -33f, -27f, -25f };
-float[] swing = { 0f, 1.5f, -4f, -2.5f, 2f, 3.5f, -1f, -3f, 0f };
-for (int i = 1; i < swing.Length && i < spline.Count; i++)
+// The road's line, to follow: its z where it crosses each knot's x.
+WorldFeature road = null;
+foreach (var f in UnityEngine.Object.FindObjectsByType<WorldFeature>(UnityEngine.FindObjectsInactive.Include)) if (f.name == "The Old Road (Meadow)") road = f;
+float RoadZ(float x)
+{
+    float best = 1e9f, z = 0f;
+    for (float t = 0f; t <= 1f; t += 0.001f) { var p = road.transform.TransformPoint((UnityEngine.Vector3)UnityEngine.Splines.SplineUtility.EvaluatePosition(road.Spline, t)); if (UnityEngine.Mathf.Abs(p.x - x) < best) { best = UnityEngine.Mathf.Abs(p.x - x); z = p.z; } }
+    return z;
+}
+// Knots 1-7 (x -300 .. -150): metres south of the road's middle, in and out (knot 0 at the lake and 8, the gorge's lip, stay).
+float[] south = { 0f, 12.5f, 6f, 5.5f, 6.5f, 6f, 5.5f, 8f }; // the camera shows only ~6-7 m below the player: the water starts at the road's south edge
+for (int i = 1; i < south.Length && i < spline.Count; i++)
 {
     var k = spline[i];
-    k.Position = new Unity.Mathematics.float3(k.Position.x, k.Position.y, originalZ[i] + swing[i]);
+    var w0 = river.transform.TransformPoint((UnityEngine.Vector3)k.Position);
+    var target = new UnityEngine.Vector3(w0.x, w0.y, RoadZ(w0.x) - south[i]);
+    k.Position = new Unity.Mathematics.float3(river.transform.InverseTransformPoint(target));
     spline.SetKnot(i, k);
 }
 var so = new UnityEditor.SerializedObject(river);
 var width = so.FindProperty("widthAtKnots").FindPropertyRelative("values");
 var depth = so.FindProperty("depthAtKnots").FindPropertyRelative("values");
-float[] w = { 1.1f, 1.45f, 0.85f, 1.3f, 0.7f, 1.2f, 0.9f, 1.5f, 1f };
+float[] w = { 1.1f, 1.2f, 1.25f, 1.4f, 1.15f, 1.35f, 1.2f, 1.2f, 1f };
 float[] dp = { 1f, 1.25f, 0.9f, 1.15f, 0.8f, 1.1f, 0.95f, 1.3f, 1f };
 int n = spline.Count;
 width.arraySize = n; depth.arraySize = n;
 for (int i = 0; i < n; i++) { width.GetArrayElementAtIndex(i).floatValue = i < w.Length ? w[i] : 1f; depth.GetArrayElementAtIndex(i).floatValue = i < dp.Length ? dp[i] : 1f; }
+so.FindProperty("bankWidth").floatValue = 3f;
 so.ApplyModifiedProperties();
 var meadow = UnityEngine.GameObject.Find("Meadow Terrain").GetComponent<UnityEngine.Terrain>();
 WorldBuilder.RebuildTerrain(meadow);
@@ -55,8 +70,8 @@ float best = 1e9f, tRapid = 0f, tBar = 0f, bestBar = 1e9f;
 for (float t = 0f; t < 0.5f; t += 0.002f)
 {
     var p = At(t);
-    float dr = (new UnityEngine.Vector2(p.x, p.z) - new UnityEngine.Vector2(-230f, -31f)).sqrMagnitude; if (dr < best) { best = dr; tRapid = t; }
-    float db = (new UnityEngine.Vector2(p.x, p.z) - new UnityEngine.Vector2(-275f, -32f)).sqrMagnitude; if (db < bestBar) { bestBar = db; tBar = t; }
+    float dr = (new UnityEngine.Vector2(p.x, p.z) - new UnityEngine.Vector2(-230f, RoadZ(-230f) - 8.5f)).sqrMagnitude; if (dr < best) { best = dr; tRapid = t; }
+    float db = (new UnityEngine.Vector2(p.x, p.z) - new UnityEngine.Vector2(-275f, RoadZ(-275f) - 8f)).sqrMagnitude; if (db < bestBar) { bestBar = db; tBar = t; }
 }
 var rapid = At(tRapid); var rapidAhead = At(tRapid + 0.004f);
 var along = new UnityEngine.Vector3(rapidAhead.x - rapid.x, 0f, rapidAhead.z - rapid.z).normalized;
