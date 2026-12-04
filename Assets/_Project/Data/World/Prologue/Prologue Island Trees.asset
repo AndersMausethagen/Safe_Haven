@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0b302529a90cd5d4eb925e50af633cad, type: 3}
+  m_Name: Prologue Island Trees
+  m_EditorClassIdentifier: SafeHaven::ScatterPalette
+  entries:
+  - prefab: {fileID: 9151021589558116730, guid: 0a10eabb45908d2459f221815278f8aa, type: 3}
+    weight: 1
+    scale: {x: 0.8, y: 1.15}
+    alignToSlope: 0
+    sink: 0.1
+    randomYaw: 1
+  - prefab: {fileID: 8842390734658243435, guid: 7c9e51b38fbc5c647a4a85593b19315b, type: 3}
+    weight: 0.9
+    scale: {x: 0.8, y: 1.15}
+    alignToSlope: 0
+    sink: 0.1
+    randomYaw: 1
+  - prefab: {fileID: 205465211577325349, guid: daeb744431c3e194aa73adf4a5bb915f, type: 3}
+    weight: 0.7
+    scale: {x: 0.75, y: 1.2}
+    alignToSlope: 0
+    sink: 0.1
+    randomYaw: 1
+  - prefab: {fileID: 2699758510033865645, guid: e6b0a94dee0e3cf4ca2fe11e5a9c28df, type: 3}
+    weight: 0.6
+    scale: {x: 0.75, y: 1.2}
+    alignToSlope: 0
+    sink: 0.1
+    randomYaw: 1
+  - prefab: {fileID: 8291259786857351406, guid: e2f94ad40f03362448b953ce3962e670, type: 3}
+    weight: 0.5
+    scale: {x: 0.75, y: 1.2}
+    alignToSlope: 0
+    sink: 0.1
+    randomYaw: 1
+  - prefab: {fileID: 6610148649660625978, guid: 9252d88aee4260542a1d60e374da2d23, type: 3}
+    weight: 0.35
+    scale: {x: 0.8, y: 1.15}
+    alignToSlope: 0
+    sink: 0.44
+    randomYaw: 1
+  - prefab: {fileID: 6458957837254744421, guid: acd5c5c94ca76eb46a094084a2c07088, type: 3}
+    weight: 0.25
+    scale: {x: 0.8, y: 1.15}
+    alignToSlope: 0
+    sink: 0.48
+    randomYaw: 1
+  spacing: 3.4
