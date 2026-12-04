@@ -2942,12 +2942,15 @@ not of percentage. Code in `Companions/Callings`, data in `Data/Companions` (sty
   `SignatureTrigger` is met (`ItsMoment`; Settings › Fires By Itself). Borrows a player skill's look (`SkillFx.Release`) and attack. Timed
   buffs share one `LeaseKey` per caster and refresh rather than stack; Self Guard (signature + pick) is the companion's own resistance while
   it lasts (a taunt mustn't simply kill them). Reveal is static (`CompanionSignatureCaster.Reveals`, read by the minimap).
+  `MonsterAI.Taunt` (a grudge without the one-at-a-time rule): a shield's blows never hold a boss or an elite, any taunt holds a boss
+  3 s at most, and a guest's copy of a creature is never taunted (the host's fights). The knack is kept every frame (`Update`), so it
+  leaves the player while the companion is down.
 - **Picks** are deeds on the record ("calling:trusted"/"calling:sworn" = 1 or 2), so the forest keeps them: `CompanionCallings.Effects` counts
   the Trusted pick (changes to the signature) only while Trusted, the Sworn pick (how they fight) always. Made in talk
   (`ResidentNpc.AddCallingPicks`) or on the Talents tab's two pick buttons when no passion waits. Their kinds' readers: the caster (Signature*),
   `CompanionPeople.Apply` (Damage, Dodge, Attack Speed, Reach, Clear Shot, Hits Lay Status), `Companion.OnKnockedDown` (Gets Up Once), lore.
 - **Stand**: `IsOathbound` = deed "calling:oath" (`QuestDefinition` › Reward Oath → `CompanionCallings.Swear`) and the bond at Oath Bond;
-  `KeepOath` (on swearing and on each `PeopleBond.Grow`) tells it once and gives the calling's Heirloom through `ItemDelivery`. Once a raid,
+  `KeepOath` (on swearing, each `PeopleBond.Grow` and talking to them) tells it once and gives the calling's Heirloom through `ItemDelivery`, at home only. Once a raid,
   holding the companion key. Ingrid, Eirik and Runa have one; their quests wait for the user (the research doc's §7).
 - **Creature lore** reads ResidentMarks' "kills:&lt;id&gt;" deeds (exact creature id): levels at Lore Kills, Lore Damage through
   `CompanionWeapon.Against`, warning barks (`WarnOfKnown`). Shown on the planner (`RaidPreparationWindow.CallingLine`) and the results
