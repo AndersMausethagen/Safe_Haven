@@ -21,6 +21,18 @@ public sealed class TerrainTreeRemapsTests
     }
 
     [Test]
+    public void ARebuild_ThatMovesTreesInTheList_KeepsEachTree()
+    {
+        // A World Builder rebuild restores the trees under a feature out of order, one sinks with reshaped ground, one goes.
+        var before = new[] { Tree(0, 0.1f, 0.1f), Tree(3, 0.2f, 0.2f), Tree(0, 0.3f, 0.3f), Tree(1, 0.4f, 0.4f), Tree(2, 0.5f, 0.5f) };
+        var sunk = Tree(1, 0.4f, 0.4f); sunk.position = new Vector3(0.4f, 0.05f, 0.4f);
+        var after = new[] { Tree(2, 0.5f, 0.5f), Tree(0, 0.3f, 0.3f), sunk, Tree(0, 0.1f, 0.1f) };
+        int[] map = TerrainTreeRemaps.Build(before, after);
+        Assert.IsNotNull(map);
+        Assert.AreEqual(new[] { 3, -1, 1, 2, 0 }, map);
+    }
+
+    [Test]
     public void ARegeneratedWorld_GetsNoRemap()
     {
         var before = new[] { Tree(0, 0.1f, 0.1f), Tree(1, 0.2f, 0.2f), Tree(2, 0.3f, 0.3f), Tree(3, 0.4f, 0.4f) };

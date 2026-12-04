@@ -48,30 +48,38 @@ public sealed class TerrainTreeRemaps : ScriptableObject
     }
 
     /// <summary>
-    /// Matches the trees before and after an edit that only removed trees and added new ones at the end (the order of those kept is
-    /// unchanged): each old tree is the next new one with the same prototype and position, or gone. Returns null when the new list
-    /// doesn't keep that order (a regenerated world), so nothing wrong is restored.
+    /// Matches the trees before and after an edit: each old tree is the new one of the same prototype and size standing where it
+    /// stood (its height may follow reshaped ground), wherever it now lies in the list, or gone. A World Builder rebuild restores the
+    /// trees under a changed feature out of order (the outcrops' rebuild, 2026-12-04, moved some 50,000 of the Haven's in the list):
+    /// matching in order lost them all. Returns null when fewer than half are found (a regenerated world), so nothing wrong is restored.
     /// </summary>
     public static int[] Build(IReadOnlyList<TreeInstance> before, IReadOnlyList<TreeInstance> after)
     {
-        var map = new int[before.Count];
-        int next = 0;
-        for (int i = 0; i < before.Count; i++)
+        var standing = new Dictionary<(int, int, int, int), Queue<int>>(after.Count);
+        for (int i = 0; i < after.Count; i++)
         {
-            if (next < after.Count && Same(before[i], after[next]))
+            var key = Key(after[i]);
+            if (!standing.TryGetValue(key, out Queue<int> at))
             {
-                map[i] = next++;
+                standing[key] = at = new Queue<int>(1);
             }
-            else
-            {
-                map[i] = -1;
-            }
+
+            at.Enqueue(i);
         }
 
-        // An edit keeps most trees; a regenerated world keeps next to none in order: no remap, rather than a wrong one.
-        return next >= before.Count / 2 ? map : null;
+        var map = new int[before.Count];
+        int found = 0;
+        for (int i = 0; i < before.Count; i++)
+        {
+            map[i] = standing.TryGetValue(Key(before[i]), out Queue<int> at) && at.Count > 0 ? at.Dequeue() : -1;
+            if (map[i] >= 0) found++;
+        }
+
+        // An edit keeps most trees; a regenerated world keeps next to none: no remap, rather than a wrong one.
+        return found >= before.Count / 2 ? map : null;
     }
 
-    private static bool Same(TreeInstance a, TreeInstance b) =>
-        a.prototypeIndex == b.prototypeIndex && a.position == b.position && Mathf.Approximately(a.widthScale, b.widthScale);
+    // Prototype, place on the ground (to a millionth of the terrain, a millimetre on the Haven's) and size: not its height.
+    private static (int, int, int, int) Key(TreeInstance tree) =>
+        (tree.prototypeIndex, Mathf.RoundToInt(tree.position.x * 1e6f), Mathf.RoundToInt(tree.position.z * 1e6f), Mathf.RoundToInt(tree.widthScale * 1000f));
 }

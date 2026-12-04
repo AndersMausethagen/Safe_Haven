@@ -90,6 +90,27 @@ var placements = new System.Collections.Generic.List<SceneDressing.Placement>();
     }
     sb.Append("stepping stones " + stones + " at " + at.ToString("F1") + " water " + waterY.ToString("F2") + " ground " + Ground(at.x, at.z).ToString("F2") + "; ");
 }
+// The ring stream's cascade (HavenCascadeOutcrops.cs: five ~1.3 m steps from (148,-66) to (154,-58)): a ledge of stones across each
+// step's lip, tops just out of the water, so the water reads as falling step by step rather than down one chute.
+{
+    var a = new UnityEngine.Vector2(148f, -66f); var b = new UnityEngine.Vector2(154f, -58f); var dir = (b - a).normalized; var across = new UnityEngine.Vector2(-dir.y, dir.x);
+    var ledge = new[] { P("Art/Vegetation/Safe Haven/Rocks/Lake Stones A"), P("Art/Vegetation/Safe Haven/Rocks/Lake Stones B"), P("Art/Vegetation/Safe Haven/Rocks/Lake Stone A"), P("Art/Vegetation/Safe Haven/Rocks/Lake Stone B") };
+    var rnd = new System.Random(141204); int stones = 0;
+    for (int k = 0; k < 5; k++)
+    {
+        float s0 = 0.7f + k * 1.55f;
+        for (float off = -1.5f; off <= 1.51f; off += 0.75f)
+        {
+            if (rnd.NextDouble() < 0.25) continue; // a gap the water pours through
+            var p = a + dir * (s0 + (float)(rnd.NextDouble() - 0.5) * 0.3f) + across * (off + (float)(rnd.NextDouble() - 0.5) * 0.25f);
+            float water = WaterSurface.TryFind(new UnityEngine.Vector3(p.x, Ground(p.x, p.y) + 3f, p.y), 3f, out float w) ? w : Ground(p.x, p.y) + 0.3f;
+            var kind = ledge[rnd.Next(ledge.Length)]; float sc = 1.3f + (float)rnd.NextDouble() * 0.5f;
+            placements.Add(new SceneDressing.Placement { prefab = kind, position = new UnityEngine.Vector3(p.x, water - 0.05f * sc, p.y), rotation = new UnityEngine.Vector3(0f, (float)rnd.NextDouble() * 360f, 0f), scale = new UnityEngine.Vector3(sc, sc * 1.6f, sc) });
+            stones++;
+        }
+    }
+    sb.Append("cascade ledges " + stones + " stones; ");
+}
 placements.Add(new SceneDressing.Placement { prefab = flies, position = UnityEngine.Vector3.zero, rotation = UnityEngine.Vector3.zero, scale = UnityEngine.Vector3.one });
 // ---- the data ----
 const string dataPath = "Assets/_Project/Resources/Scene Dressing.asset";
