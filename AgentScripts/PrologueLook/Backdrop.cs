@@ -14,6 +14,8 @@ if (old != null) UnityEngine.Object.DestroyImmediate(old.gameObject);
 var root = new UnityEngine.GameObject("Prologue Backdrop");
 root.transform.SetParent(parent, false);
 UnityEditor.Undo.RegisterCreatedObjectUndo(root, "Prologue backdrop");
+// Outside the walls: left out of the NavMesh bake (the backdrop lies under 04 World/NavMesh with the meadow).
+root.AddComponent<Unity.AI.Navigation.NavMeshModifier>().ignoreFromBuild = true;
 
 float EdgeHeight(float x, float z)
 {
@@ -206,4 +208,5 @@ foreach (var g in UnityEditor.AssetDatabase.FindAssets("Prologue Backdrop", new[
     var stashPath = UnityEditor.AssetDatabase.GUIDToAssetPath(g);
     if (stashPath.Contains(" World") && !usedStash.Contains(stashPath)) UnityEditor.AssetDatabase.DeleteAsset(stashPath);
 }
+// Rebake the prologue NavMesh afterwards (WorldBuilder.RebakeNavMesh, asynchronous).
 return sb.ToString();

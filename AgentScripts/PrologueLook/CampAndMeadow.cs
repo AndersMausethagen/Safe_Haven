@@ -11,7 +11,8 @@ var meadow = UnityEngine.GameObject.Find("Meadow Terrain").GetComponent<UnityEng
 var d = meadow.terrainData;
 float Ground(float x, float z) => meadow.SampleHeight(new UnityEngine.Vector3(x, 0, z)) + meadow.transform.position.y;
 var dressingRoot = UnityEngine.GameObject.Find("Prologue Dressing");
-if (dressingRoot == null) { dressingRoot = new UnityEngine.GameObject("Prologue Dressing"); UnityEditor.Undo.RegisterCreatedObjectUndo(dressingRoot, "Dressing"); }
+// Under 04 World/NavMesh, so the prologue's NavMesh bake (collect: children) carves round what stands here.
+if (dressingRoot == null) { dressingRoot = new UnityEngine.GameObject("Prologue Dressing"); dressingRoot.transform.SetParent(UnityEngine.GameObject.Find("04 World/NavMesh").transform, false); UnityEditor.Undo.RegisterCreatedObjectUndo(dressingRoot, "Dressing"); }
 var oldHolder = dressingRoot.transform.Find("Camp and Meadow");
 if (oldHolder != null) UnityEngine.Object.DestroyImmediate(oldHolder.gameObject);
 var holder = new UnityEngine.GameObject("Camp and Meadow").transform;
