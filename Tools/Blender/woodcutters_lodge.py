@@ -1,4 +1,5 @@
-"""The Woodcutter's Lodge: a log cabin with an open saw shed beside it under one sod roof.
+"""The Woodcutter's Lodge: a log cabin with an open saw shed beside it under one roof of boards
+with battens over their joints (bordtak).
 
 What each tier adds: II a pile of felled logs, III an iron-toothed saw on the bench and a lantern, IV a great wheel
 with a moonsilver hub on the gable, V the Haven's banner.
@@ -25,7 +26,8 @@ SAW = (1.25, -1.35)
 
 
 def shape(bm, level, rng):
-    log_house(bm, level, rng, HALF_X, HALF_Z, PLATE, ROOF, opening=(SHED_X, HALF_X), posts=())
+    log_house(bm, level, rng, HALF_X, HALF_Z, PLATE, ROOF, opening=(SHED_X, HALF_X), posts=(),
+              cover=board_roof)
     door(bm, -1.85, HALF_Z, level, rng)
     # Split wood stacked at the shed's end, the sawbench with a log on it, sawn planks, and the chopping block.
     firewood(bm, SHED_X + 0.25, SHED_X + 1.15, -1.45, level, rng, rows=5, depth=0.6)

@@ -11,8 +11,9 @@ entrance or open side at -z (the side in the concept image's foreground). build(
 half a turn, so that side is the building's front in the game (+Z, where its yard lies) and a new piece placed
 facing the camera shows it. The ridge of a roof runs along x.
 
-Roofs are bare sod: the game grows its own grass on them (AgentScripts/BuildStructureModels.cs, RoofGrass), which is
-the meadow's grass in colour, wind and season.
+Dwellings have bare sod roofs: the game grows its own grass on them (AgentScripts/BuildStructureModels.cs, RoofGrass),
+which sways and turns with the seasons like the meadow's, in a wilder, drier colour of its own. Work buildings have the
+roof of their trade (slab_roof, shingle_roof, board_roof, thatch_roof) so they read apart from above.
 
 build() writes Assets/_Project/Art/Haven/Structures/<Name>/<Name>.fbx with "<Name>" (LOD0), "<Name> LOD1",
 "<Name> LOD2" and, for a building with tiers, "<Name> Tier 2" ... (the parts a tier adds), all using the material
@@ -37,13 +38,13 @@ STRUCTURES = os.path.join(ROOT, "Assets", "_Project", "Art", "Haven", "Structure
 # Material slots, and how many metres one repeat of each texture covers (the scans' real size). Those after the
 # birch are the plain tinted materials small things and tier parts are made of (the game's "Base ..." tints).
 (WOOD, PLANKS, STONE, IRON, TURF, EMBER, BOULDER, SOIL, BIRCH,
- COPPER, MOONSILVER, TROLLSTONE, CLOTH, WATER, LINEN, HIDE, DYE_BLUE, DYE_OCHRE, HAY) = range(19)
+ COPPER, MOONSILVER, TROLLSTONE, CLOTH, WATER, LINEN, HIDE, DYE_BLUE, DYE_OCHRE, HAY, THATCH) = range(20)
 SLOTS = ["Kit Wood", "Kit Planks", "Kit Stone", "Kit Iron", "Kit Turf", "Kit Ember", "Kit Boulder", "Kit Soil", "Kit Birch",
          "Kit Copper", "Kit Moonsilver", "Kit Trollstone", "Kit Cloth", "Kit Water", "Kit Linen", "Kit Hide",
-         "Kit Dye Blue", "Kit Dye Ochre", "Kit Hay"]
+         "Kit Dye Blue", "Kit Dye Ochre", "Kit Hay", "Kit Thatch"]
 TILE = {WOOD: 0.5, PLANKS: 2.0, STONE: 1.8, IRON: 2.2, TURF: 4.0, EMBER: 1.0, BOULDER: 1.6, SOIL: 3.0, BIRCH: 2.0,
         COPPER: 1.0, MOONSILVER: 1.0, TROLLSTONE: 1.0, CLOTH: 1.0, WATER: 1.0, LINEN: 1.0, HIDE: 1.0, DYE_BLUE: 1.0,
-        DYE_OCHRE: 1.0, HAY: 1.0}
+        DYE_OCHRE: 1.0, HAY: 1.0, THATCH: 1.0}
 
 LOG = 0.15       # a wall log's radius
 COURSE = LOG * 1.8
@@ -406,6 +407,241 @@ def sod_roof(bm, roof, level, rng, purlins=(), thick=0.4):
         sod(bm, roof, sign, level, rng, thick)
 
 
+# ----- Other roof coverings -------------------------------------------------------------------------------------------
+# Sod is for the dwellings. A work building gets the roof of its trade, so it reads from the top-down camera by its
+# roof's colour and pattern instead of as one more patch of the meadow: stone slabs (heller) on the Smithy, wood
+# shingles, boards with battens over their joints (bordtak), layered straw thatch. Each lays the same frame as
+# sod_roof (ridge log, purlins, deck, the gables' wind boards), so eaves, chimneys and tier parts stay where they were.
+# LOD1 lays fewer, larger pieces; LOD2 one plain sheet a slope.
+
+# Battens under a covering lift it clear of the wall plates, which a thin covering would show between its pieces.
+BATTENS = 0.12
+
+
+def _detail(level):
+    """0: every piece, 1: fewer and larger, 2: a plain sheet."""
+    return 0 if level["sod"] < 0.5 else (1 if level["sod"] < 5.0 else 2)
+
+
+def _down(roof, sign, s):
+    """The design z of the point s metres down the slope from the ridge, on the -z (sign -1) or +z side."""
+    return sign * s * roof.eave_z / roof.slope
+
+
+def _frame(bm, roof, level, rng, purlins):
+    """What every roof stands on: the ridge log, purlins at the given z, a deck of boards on each slope and battens
+    across it, the last along the eave, so the covering lies on wood all the way down."""
+    log(bm, (-roof.half_x - 0.5, roof.ridge - 0.2, 0.0), (roof.half_x + 0.5, roof.ridge - 0.2, 0.0), 0.15, level, rng)
+    if level["small"]:
+        for z in purlins:
+            log(bm, (-roof.half_x + 0.02, roof.deck(z) - 0.17, z), (roof.half_x - 0.02, roof.deck(z) - 0.17, z), 0.11, level, rng)
+    for sign in (-1, 1):
+        mid_z = sign * roof.eave_z / 2
+        turn = Matrix.Rotation(sign * roof.pitch, 3, 'X')
+        box(bm, (0.0, roof.deck(mid_z) - 0.03, mid_z), (roof.half_x * 2, 0.06, roof.slope), PLANKS, turn=turn, grain='z')
+        if level["small"]:
+            count = max(1, round((roof.slope - 0.33) / 0.45))
+            for k in range(count + 1):
+                z = _down(roof, sign, 0.3 + (roof.slope - 0.33) * k / count)
+                box(bm, (0.0, roof.deck(z) + BATTENS / 2, z), (roof.half_x * 2, BATTENS, 0.05), WOOD, turn=turn, grain='x')
+
+
+def _wind_boards(bm, roof, level, lift, material=PLANKS):
+    """Wind boards along both gables, `lift` higher than sod's so they cover the covering's edge."""
+    if not level["small"]:
+        return
+    for sign in (-1, 1):
+        mid_z = sign * roof.eave_z / 2
+        turn = Matrix.Rotation(sign * roof.pitch, 3, 'X')
+        for x in (-roof.half_x - 0.2, roof.half_x + 0.2):
+            box(bm, (x, roof.deck(mid_z) - 0.02 + lift, mid_z * 1.05), (0.045, 0.3, roof.slope + 0.3), material, turn=turn, grain='z')
+
+
+def _sheet(bm, roof, sign, material, thick, overhang, side, grain='z'):
+    """One slope as a single sheet (LOD2)."""
+    span = roof.slope + overhang
+    z = _down(roof, sign, span / 2)
+    box(bm, (0.0, roof.deck(z) + BATTENS + thick / (2 * math.cos(roof.pitch)), z), ((roof.half_x + side) * 2, thick, span), material,
+        turn=Matrix.Rotation(sign * roof.pitch, 3, 'X'), grain=grain)
+
+
+def _courses(bm, roof, sign, rng, material, length, exposure, width, thick, kick, overhang, side, gap,
+             yaw=0.0, ragged=0.0, grain='z'):
+    """Courses of overlapping pieces from the ridge down past the eave: each piece lies a little flatter than the roof
+    (by `kick`), so its lower end stands proud of the course below and casts a line of shadow across the slope.
+    Pieces `width` (min, max) wide, staggered course to course; `ragged` varies their length, `yaw` their angle."""
+    span = roof.slope + overhang
+    count = max(1, math.ceil((span - length) / exposure))
+    step = (span - length) / count
+    x_min, x_max = -roof.half_x - side, roof.half_x + side
+    tilt = Matrix.Rotation(sign * (roof.pitch - kick), 3, 'X')
+    rise = length / 2 * math.sin(kick)
+    lift = BATTENS + thick / (2 * math.cos(roof.pitch))
+    for k in range(count + 1):
+        x = x_min - rng.uniform(0.0, width[1])
+        while x < x_max:
+            w = rng.uniform(*width)
+            a, b = max(x, x_min), min(x + w, x_max)
+            x += w
+            if b - a < 0.1:
+                continue
+            piece = length * rng.uniform(1.0 - ragged, 1.0 + ragged) if ragged else length
+            s = length / 2 + k * step + (piece - length) / 2  # a longer piece reaches further down
+            z = _down(roof, sign, s)
+            turn = tilt @ Matrix.Rotation(rng.uniform(-yaw, yaw), 3, 'Z') if yaw else tilt
+            y = roof.deck(z) + lift + rise + rng.uniform(0.0, 0.008)
+            box(bm, ((a + b) / 2, y, z), (b - a - gap, thick, piece), material, turn=turn, grain=grain)
+
+
+def _ridge_boards(bm, roof, level, lift, material=WOOD, reach=0.24):
+    """Two boards over the ridge, one on each slope meeting at the top: a dark line along the roof's crest."""
+    for sign in (-1, 1):
+        z = _down(roof, sign, reach / 2)
+        box(bm, (0.0, roof.deck(z) + lift, z), ((roof.half_x + 0.2) * 2, 0.045, reach + 0.04), material,
+            turn=Matrix.Rotation(sign * roof.pitch, 3, 'X'), grain='x')
+
+
+def slab_roof(bm, roof, level, rng, purlins=()):
+    """Stone slabs (heller): grey, uneven slabs in overlapping courses, the roof a smithy wants under its sparks."""
+    _frame(bm, roof, level, rng, purlins)
+    detail = _detail(level)
+    for sign in (-1, 1):
+        if detail == 2:
+            _sheet(bm, roof, sign, BOULDER, 0.08, 0.25, 0.15)
+        else:
+            big = 1.0 if detail == 0 else 1.7
+            _courses(bm, roof, sign, rng, BOULDER, 0.75 * big, 0.36 * big, (0.45 * big, 0.85 * big), 0.05, 0.1,
+                     0.25, 0.15, 0.025, yaw=0.06 if detail == 0 else 0.0, ragged=0.15)
+    _ridge_boards(bm, roof, level, BATTENS + 0.11)
+    _wind_boards(bm, roof, level, BATTENS + 0.08)
+
+
+def shingle_roof(bm, roof, level, rng, purlins=()):
+    """Wood shingles: short split boards in close courses, warm brown with a fine line of shadow at every course."""
+    _frame(bm, roof, level, rng, purlins)
+    detail = _detail(level)
+    for sign in (-1, 1):
+        if detail == 2:
+            _sheet(bm, roof, sign, PLANKS, 0.06, 0.25, 0.15)
+        else:
+            big = 1.0 if detail == 0 else 2.0
+            _courses(bm, roof, sign, rng, PLANKS, 0.55 * big, 0.24 * big, (0.3 * big, 0.6 * big), 0.03, 0.07,
+                     0.25, 0.15, 0.03, ragged=0.06)
+    _ridge_boards(bm, roof, level, BATTENS + 0.07)
+    _wind_boards(bm, roof, level, BATTENS + 0.06)
+
+
+def board_roof(bm, roof, level, rng, purlins=()):
+    """Boards with battens (bordtak): long boards laid down the slope, a narrow batten over every joint, so the roof
+    is ribbed from ridge to eave."""
+    _frame(bm, roof, level, rng, purlins)
+    detail = _detail(level)
+    span = roof.slope + 0.25
+    z_mid = lambda sign: _down(roof, sign, span / 2)  # noqa: E731
+    for sign in (-1, 1):
+        if detail == 2:
+            _sheet(bm, roof, sign, PLANKS, 0.06, 0.25, 0.15)
+            continue
+        turn = Matrix.Rotation(sign * roof.pitch, 3, 'X')
+        z = z_mid(sign)
+        base = roof.deck(z) + BATTENS
+        wide = 1.0 if detail == 0 else 2.0
+        x, x_max = -roof.half_x - 0.15, roof.half_x + 0.15
+        joints = []
+        while x < x_max - 0.1:
+            w = min(rng.uniform(0.24, 0.32) * wide, x_max - x)
+            box(bm, (x + w / 2, base + 0.035 / math.cos(roof.pitch), z), (w - 0.012, 0.035, span * rng.uniform(0.98, 1.0)),
+                PLANKS, turn=turn, grain='z')
+            x += w
+            joints.append(x)
+        for j in joints[:-1]:
+            box(bm, (j, base + 0.072 / math.cos(roof.pitch), z), (0.08, 0.04, span), WOOD, turn=turn, grain='z')
+    _ridge_boards(bm, roof, level, BATTENS + 0.15)
+    _wind_boards(bm, roof, level, BATTENS + 0.07)
+
+
+def _straw(bm, roof, sign, level, thick=0.34, course=0.42, overhang=0.35, side=0.2):
+    """One slope of thatch: a thick blanket of straw, rounded off towards the eave and the gables, its surface stepped
+    faintly at every course (each course's butts stand a little proud of the one above), its cut edges straw too."""
+    span = roof.slope + overhang
+    detail = _detail(level)
+    width = (roof.half_x + side) * 2
+    if detail == 0:  # rows at every course's step, so the step is sharp
+        rows = {0.0, span}
+        k = 1
+        while k * course < span - 0.05:
+            rows.update((k * course - 0.03, k * course, k * course + course * 0.5))
+            k += 1
+        rows = sorted(r for r in rows if 0.0 <= r <= span)
+    else:
+        rows = [span * i / max(1, round(span / level["sod"])) for i in range(max(1, round(span / level["sod"])) + 1)]
+    columns = max(2, round(width / level["sod"]))
+
+    def top(s, b):
+        x = -width / 2 + width * b
+        edge = min(span - s, b * width, (1 - b) * width)  # metres to the nearest open edge
+        h = thick * (0.55 + 0.45 * math.sin(min(1.0, edge / 0.4) * math.pi / 2))
+        if detail == 0:
+            into = s / course - math.floor(s / course + 1e-6)  # how far down its course (0 at its top, 1 at its butt)
+            h += 0.06 * (into if s > course * 0.5 else 0.0) * min(1.0, edge / 0.3)
+            h += 0.015 * noise.noise(Vector((x * 3.0, s * 3.0, sign * 7.0)))
+        z = _down(roof, sign, s)
+        return Vector((x, roof.deck(z) + BATTENS * 0.5 + h, z))
+
+    grid = [[top(s, j / columns) for s in rows] for j in range(columns + 1)]
+    verts = [[bm.verts.new(at(*p)) for p in row] for row in grid]
+    tile = TILE[THATCH]
+    last = len(rows) - 1
+    for j in range(columns):
+        for i in range(last):
+            corners = [(j, i), (j, i + 1), (j + 1, i + 1), (j + 1, i)]
+            quad = [verts[a][b] for a, b in corners]
+            if (quad[1].co - quad[0].co).cross(quad[2].co - quad[1].co).z < 0:
+                quad.reverse()
+                corners.reverse()
+            # The straw runs down the slope at its real length on both slopes: V is the distance from the ridge.
+            face(bm, quad, THATCH, [(grid[a][b].x / tile, rows[b] / tile) for a, b in corners], True)
+    # The cut edges, down to the battens: along the eave and up both gables.
+    edges = [[(grid[j][last], verts[j][last]) for j in range(columns + 1)],
+             [(grid[0][i], verts[0][i]) for i in range(last + 1)],
+             [(grid[columns][i], verts[columns][i]) for i in range(last + 1)]]
+    inside = at(0.0, roof.deck(_down(roof, sign, span / 2)), _down(roof, sign, span / 2))
+    for edge in edges:
+        for (p, vp), (q, vq) in zip(edge, edge[1:]):
+            low_p = bm.verts.new(at(p.x, roof.deck(p.z) + BATTENS * 0.5, p.z))
+            low_q = bm.verts.new(at(q.x, roof.deck(q.z) + BATTENS * 0.5, q.z))
+            quad = [bm.verts.new(vp.co), bm.verts.new(vq.co), low_q, low_p]
+            centre = sum((v.co for v in quad), Vector()) / 4
+            if (quad[1].co - quad[0].co).cross(quad[2].co - quad[1].co).dot(centre - inside) < 0:
+                quad.reverse()
+            face(bm, quad, THATCH, [((v.co.x + v.co.y) / tile, v.co.z / tile) for v in quad], True)
+    # Underneath, so the overhang past the deck is not a hollow shell seen from below.
+    under = [at(x, roof.deck(_down(roof, sign, d)) + BATTENS * 0.5, _down(roof, sign, d))
+             for x, d in ((-width / 2, 0.0), (width / 2, 0.0), (width / 2, span), (-width / 2, span))]
+    quad = [bm.verts.new(v) for v in under]
+    if (quad[1].co - quad[0].co).cross(quad[2].co - quad[1].co).z > 0:
+        quad.reverse()
+    face(bm, quad, THATCH, [(v.co.x / tile, v.co.y / tile) for v in quad], False)
+
+
+def thatch_roof(bm, roof, level, rng, purlins=()):
+    """Straw thatch: a thick, soft blanket of straw on each slope under a rolled straw ridge held by crossed poles."""
+    _frame(bm, roof, level, rng, purlins)
+    for sign in (-1, 1):
+        _straw(bm, roof, sign, level)
+    # The ridge: a roll of straw, and pairs of poles crossed just over it.
+    crest = roof.ridge + BATTENS * 0.5 + 0.3
+    log(bm, (-roof.half_x - 0.2, crest, 0.0), (roof.half_x + 0.2, crest, 0.0), 0.2, level, rng, material=THATCH, wobble=0.02,
+        uneven=0.05)
+    if level["small"]:
+        x = -roof.half_x + 0.4
+        while x < roof.half_x - 0.3:
+            for sign in (-1, 1):
+                log(bm, (x, crest - 0.12, sign * 0.42), (x, crest + 0.3, -sign * 0.12), 0.04, level, rng, wobble=0.0, sides=5)
+            x += 1.1
+    _wind_boards(bm, roof, level, BATTENS * 0.5 + 0.3)
+
+
 def anvil(bm, x, z, level, rng):
     """An anvil on its stump: stump of bark and end grain, the anvil in a few blocks and a horn."""
     log(bm, (x, 0.0, z), (x, 0.52, z), 0.3, level, rng, uneven=0.05, wobble=0.0, cap=0.01)
@@ -610,7 +846,8 @@ def materials():
             plain("Kit Hide", (0.4, 0.27, 0.16)),
             plain("Kit Dye Blue", (0.16, 0.24, 0.36)),
             plain("Kit Dye Ochre", (0.6, 0.42, 0.14)),
-            scanned("Kit Hay", "hay")]  # made by Tools/LocalSpawn/kit_textures.py (Poly Haven has no hay)
+            scanned("Kit Hay", "hay"),  # made by Tools/LocalSpawn/kit_textures.py (Poly Haven has no hay)
+            scanned("Kit Thatch", "hay", tint=(0.66, 0.56, 0.44), saturation=0.7)]  # the hay weathered on a roof
 
 
 # ----- Building it -----------------------------------------------------------------------------------------------------

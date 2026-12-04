@@ -24,10 +24,12 @@ def house_roof(half_x, half_z, plate, over_x=0.55, over_z=0.6, pitch=28.0):
     return Roof(ridge=plate + 0.17 + drop * half_z / eave_z, eave_z=eave_z, drop=drop, half_x=half_x + over_x)
 
 
-def log_house(bm, level, rng, half_x, half_z, plate, roof, opening=None, posts=(), apron=0.5, purlins=None, foot=FOOT):
+def log_house(bm, level, rng, half_x, half_z, plate, roof, opening=None, posts=(), apron=0.5, purlins=None, foot=FOOT,
+              cover=None):
     """A log house: field stones under the walls, four log walls with crossed corners, board gables and the sod roof.
     opening (x0, x1): the stretch of the front wall (-z) left open under the eave; posts stand at its ends and at
-    the x in `posts`, on stones, with braces up to the plate log. The earth floor reaches `apron` out at the front."""
+    the x in `posts`, on stones, with braces up to the plate log. The earth floor reaches `apron` out at the front.
+    cover: the roof's covering (building_kit's sod_roof, slab_roof, shingle_roof, board_roof or thatch_roof; sod by default)."""
     box(bm, (0.0, 0.02, -apron / 2), (half_x * 2 - 0.2, 0.06, half_z * 2 + apron), SOIL, grain='x')
     x0, x1 = opening if opening else (0.0, 0.0)
     left = not opening or x0 > -half_x + 0.6      # a closed stretch of front wall left of the opening
@@ -64,7 +66,7 @@ def log_house(bm, level, rng, half_x, half_z, plate, roof, opening=None, posts=(
         log(bm, (-half_x - 0.45, plate + 0.13, z), (half_x + 0.45, plate + 0.13, z), 0.15, level, rng)
     for x in (-half_x, half_x):
         board_gable(bm, x, half_z, plate + 0.2, roof, level)
-    sod_roof(bm, roof, level, rng, purlins=purlins if purlins is not None else (-half_z * 0.6, half_z * 0.6))
+    (cover or sod_roof)(bm, roof, level, rng, purlins=purlins if purlins is not None else (-half_z * 0.6, half_z * 0.6))
 
 
 def front(half_z):

@@ -149,6 +149,7 @@ Shader "Safe Haven/Grass"
             float2 uv : TEXCOORD0;
             #if defined(_BAKED_ROOTS)
             float3 root : TEXCOORD1; // the clump's root in object space (see _BAKED_ROOTS below)
+            float3 surface : TEXCOORD2; // the roof's own up at the root, object space (zero on meshes baked without it)
             #endif
             half4 color : COLOR;
             UNITY_VERTEX_INPUT_INSTANCE_ID
@@ -162,6 +163,7 @@ Shader "Safe Haven/Grass"
             half3 tint : TEXCOORD3;
             half fog : TEXCOORD4;
             half glow : TEXCOORD5;
+            half3 upWS : TEXCOORD6; // the ground's up where the blade grows (a roof's slope for roof grass)
             UNITY_VERTEX_INPUT_INSTANCE_ID
             UNITY_VERTEX_OUTPUT_STEREO
         };
@@ -386,7 +388,17 @@ Shader "Safe Haven/Grass"
                 float2 downwind = GrassWindDirection(windy);
                 normalWS = normalize(normalWS + half3(downwind.x, 0, downwind.y) * (gust * 0.8));
             }
-            output.normalWS = normalize(lerp(normalWS, half3(0, 1, 0), _NormalUp));
+            half3 up = half3(0, 1, 0);
+            #if defined(_BAKED_ROOTS)
+            // Grass on a roof is lit as the slope it grows on, the sunny side bright and the far side in shade, so the
+            // roof's form reads from above instead of a flat patch of the meadow.
+            if (dot(input.surface, input.surface) > 0.25)
+            {
+                up = normalize(TransformObjectToWorldNormal(input.surface));
+            }
+            #endif
+            output.normalWS = normalize(lerp(normalWS, up, _NormalUp));
+            output.upWS = up;
             output.tint = GrassColour(input, rootWS, gust);
             output.uv = TRANSFORM_TEX(input.uv, _BaseMap);
             output.fog = ComputeFogFactor(output.positionCS.z);
@@ -434,7 +446,10 @@ Shader "Safe Haven/Grass"
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
                 half4 albedo = GrassAlbedo(input);
                 half3 normal = normalize(input.normalWS) * IS_FRONT_VFACE(face, 1.0, -1.0);
-                normal.y = abs(normal.y); // both sides of a blade face the sky
+                // Both sides of a blade face away from the ground it grows on (the sky; a roof's slope for roof grass:
+                // mirrored across the world's horizontal instead, a blade's back would take the other slope's light).
+                half3 up = normalize(input.upWS);
+                normal -= 2.0 * min(0.0, dot(normal, up)) * up;
                 InputData lighting = (InputData)0;
                 lighting.positionWS = input.positionWS;
                 lighting.positionCS = input.positionCS;

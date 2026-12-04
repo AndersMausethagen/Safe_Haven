@@ -1,4 +1,4 @@
-"""The Stable: a long, low Norse log stable under a sod roof, its whole front open between braced posts, four stalls
+"""The Stable: a long, low Norse log stable under a thatched straw roof, its whole front open between braced posts, four stalls
 inside parted by low log walls and rails, each with a hay rack heaped with hay on the back wall, a log water trough and
 straw on the floor.
 
@@ -30,7 +30,7 @@ PARTS = (-2.4, 0.0, 2.4)          # the partitions between them, and the posts a
 
 def shape(bm, level, rng):
     log_house(bm, level, rng, HALF_X, HALF_Z, PLATE, ROOF, opening=(-HALF_X, HALF_X), posts=PARTS, apron=0.7,
-              purlins=(-1.05, 1.05))
+              purlins=(-1.05, 1.05), cover=thatch_roof)
     for x in PARTS:
         # The partition: lying logs from the back wall half way out, then a rail on to the post.
         log_wall(bm, (x, HALF_Z - 0.1), (x, -0.2), FOOT - 0.25, 1.25, level, rng, over=(0.0, 0.05), radius=0.12, sides=7)

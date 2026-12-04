@@ -1,9 +1,10 @@
-"""The Smithy: a long, low Norse log smithy under a sod roof, built from the Haven's building kit (building_kit.py).
+"""The Smithy: a long, low Norse log smithy under a roof of stone slabs, built from the Haven's building kit
+(building_kit.py).
 
 The design follows its concept image (Tools/LocalSpawn/Structures/Smithy/concept.png): the ridge runs along the
 building, the long side towards the camera is open between posts with braces, with a closed store at its left end;
-log walls with crossed corners stand on a row of field stones; the gables are upright boards; birch bark shows pale
-under the sod along the eaves and gables; a chimney of stones with a cap slab stands near the ridge at the right end;
+log walls with crossed corners stand on a row of field stones; the gables are upright boards; the roof is grey stone
+slabs (heller) rather than the concept's sod, sparks and sod don't mix and it marks the Smithy out from above; a chimney of stones with a cap slab stands near the ridge at the right end;
 a round stone forge, the anvil on its stump and the quench barrel stand at the opening, where the game's camera sees
 them under the eave.
 
@@ -21,7 +22,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from building_kit import (COPPER, IRON, LOG, MOONSILVER, SOIL, TROLLSTONE, WATER, WOOD, Roof, anvil, banner, barrel,  # noqa: E402
                           board_gable, boulder, box, brace, build, chimney, crate, disc, footing, lantern, log, log_wall,
-                          post_stone, round_forge, sod_roof)
+                          post_stone, round_forge, slab_roof)
 
 NAME = "Smithy"
 WALL_X, WALL_Z = 3.4, 2.0        # the walls' centre lines
@@ -73,7 +74,7 @@ def shape(bm, level, rng):
 
     for x in (-WALL_X, WALL_X):
         board_gable(bm, x, WALL_Z, PLATE + 0.2, ROOF, level)
-    sod_roof(bm, ROOF, level, rng, purlins=(-1.25, 1.25))
+    slab_roof(bm, ROOF, level, rng, purlins=(-1.25, 1.25))
 
     chimney(bm, CHIMNEY[0], CHIMNEY[1], ROOF.deck(CHIMNEY[1] + 0.45) - 0.25, CHIMNEY_TOP, level, rng)
     round_forge(bm, FORGE[0], FORGE[1], level, rng)

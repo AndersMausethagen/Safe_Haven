@@ -1,4 +1,4 @@
-"""The Workshop: an open-fronted log workshop under a sod roof, where a carpenter and a stonemason work.
+"""The Workshop: an open-fronted log workshop under a roof of wood shingles, where a carpenter and a stonemason work.
 
 What each tier adds: II a rack of tools, III a tool chest and lanterns on the corner posts, IV a moonsilver vice and
 moonsilver on the ridge log's ends, V a carved trollstone and the Haven's banner.
@@ -25,7 +25,8 @@ BENCH = (-0.95, -0.95)
 
 
 def shape(bm, level, rng):
-    log_house(bm, level, rng, HALF_X, HALF_Z, PLATE, ROOF, opening=(-HALF_X, HALF_X), posts=(0.1,))
+    log_house(bm, level, rng, HALF_X, HALF_Z, PLATE, ROOF, opening=(-HALF_X, HALF_X), posts=(0.1,),
+              cover=shingle_roof)
     # The carpenter's bench with its vice, a trestle with a plank on it, the grindstone and a stone being cut.
     table(bm, BENCH[0], BENCH[1], 1.7, 0.7, level, rng)
     if level["small"]:

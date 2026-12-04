@@ -1,4 +1,4 @@
-"""The Wainwright's Yard: an open Norse work shelter on four braced posts under a sod roof, a half-built cart body on two
+"""The Wainwright's Yard: an open Norse work shelter on four braced posts under a board roof, a half-built cart body on two
 trestles beneath it with a mallet and a chisel on its bed, a finished spoked wheel leaning on a post, a stack of planks, a
 tub of water to swell the wheels' wood and a chopping block with its axe.
 
@@ -59,7 +59,7 @@ def shape(bm, level, rng):
             for sign in (-1, 1):
                 log(bm, (x, PLATE + 0.12, sign * 0.1), (x, ROOF.deck(sign * HALF_Z) - 0.12, sign * (HALF_Z + 0.3)), 0.07, level, rng,
                     wobble=0.0, sides=6)
-    sod_roof(bm, ROOF, level, rng, purlins=(-0.75, 0.75))
+    board_roof(bm, ROOF, level, rng, purlins=(-0.75, 0.75))
 
     # The cart body on its trestles, half built: the bed, low sides, one shaft fitted, the other on the ground.
     bx, bz = BED
