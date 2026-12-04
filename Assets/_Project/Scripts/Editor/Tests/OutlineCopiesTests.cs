@@ -4,7 +4,7 @@ using UnityEditor;
 using UnityEngine;
 
 /// <summary>Outlines follow an object's edge: cut-out leaf cards don't draw outline (their quads traced lines all through a
-/// crown) but still mask; only a LOD group's most detailed level is copied; the mask ignores depth.</summary>
+/// crown) but still mask, and are never left without a material (drawn magenta); only a LOD group's most detailed level is copied; the mask ignores depth.</summary>
 public sealed class OutlineCopiesTests
 {
     [Test]
@@ -27,7 +27,7 @@ public sealed class OutlineCopiesTests
                 for (int i = 0; i < lines.Length && i < source.Length; i++)
                 {
                     bool cutOut = source[i] != null && source[i].IsKeywordEnabled("_ALPHATEST_ON");
-                    if (cutOut) { Assert.IsNull(lines[i], source[i].name); leftOut++; }
+                    if (cutOut) { Assert.AreSame(mask, lines[i], source[i].name + ": left out with the mask's colourless material (an empty slot drew magenta)"); leftOut++; }
                     else { Assert.AreSame(outline, lines[i], source[i] != null ? source[i].name : "?"); drawn++; }
                 }
             }

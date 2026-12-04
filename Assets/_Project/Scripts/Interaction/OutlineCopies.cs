@@ -76,8 +76,8 @@ public static class OutlineCopies
                 continue;
             }
 
-            Renderer outlineCopy = Copy(source, mesh, outline, outlineName, SkipCutouts(source, mesh));
-            Renderer maskCopy = Copy(source, mesh, mask, maskName, null);
+            Renderer outlineCopy = Copy(source, mesh, outline, outlineName, SkipCutouts(source, mesh), mask);
+            Renderer maskCopy = Copy(source, mesh, mask, maskName, null, null);
             result.Add(new Entry(source, outlineCopy, maskCopy));
         }
 
@@ -149,10 +149,11 @@ public static class OutlineCopies
             }
 
             Material[] materials = entry.Outline.sharedMaterials;
+            Material left = entry.Mask != null ? entry.Mask.sharedMaterial : null;
             for (int i = 0; i < materials.Length; i++)
             {
-                // A part left out (cut-out leaves) stays out.
-                if (materials[i] != null)
+                // A part left out (cut-out leaves: drawn with the mask's material, which draws no colour) stays out.
+                if (materials[i] != null && materials[i] != left)
                 {
                     materials[i] = material;
                 }
@@ -209,8 +210,9 @@ public static class OutlineCopies
     }
 
     // Mask the unexpanded mesh first, so even thin meshes touching the ground get a hollow, depth-tested contour.
-    // Parts in skip get no material: they aren't drawn.
-    private static Renderer Copy(Renderer source, Mesh mesh, Material material, string name, bool[] skip)
+    // Parts in skip are drawn with `leftOut` (the mask's material: no colour, only the stencil the mask copy writes there anyway).
+    // An empty slot was drawn as the missing-material magenta: a young tree that couldn't be felled yet lit up pink when aimed at.
+    private static Renderer Copy(Renderer source, Mesh mesh, Material material, string name, bool[] skip, Material leftOut)
     {
         var holder = new GameObject(name) { hideFlags = HideFlags.DontSave, layer = source.gameObject.layer };
         holder.transform.SetParent(source.transform, false);
@@ -233,7 +235,7 @@ public static class OutlineCopies
         var materials = new Material[mesh.subMeshCount];
         for (int i = 0; i < materials.Length; i++)
         {
-            materials[i] = skip != null && skip[i] ? null : material;
+            materials[i] = skip != null && skip[i] ? leftOut : material;
         }
 
         copy.sharedMaterials = materials;
