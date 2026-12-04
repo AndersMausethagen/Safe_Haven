@@ -31,7 +31,9 @@ Material:
     m_Ints: []
     m_Floats:
     - _AnimationDistance: 45
+    - _BakedRoots: 0
     - _BladeVariation: 0.3
+    - _CalmPatches: 0.65
     - _ClumpHeight: 0.226
     - _ClumpScale: 1.5
     - _Cutoff: 0.4
@@ -47,6 +49,10 @@ Material:
     - _GroundBrightness: 1.1
     - _GroundColor: 0.6
     - _GroundTip: 0.3
+    - _GustScale: 8
+    - _GustSheen: 0.18
+    - _GustSpeed: 5
+    - _GustStrength: 0.12
     - _NormalUp: 0.914
     - _PatchScale: 6
     - _PushStrength: 0.3
@@ -60,6 +66,7 @@ Material:
     - _BottomColor: {r: 0.10999996, g: 0.19999996, b: 0.049999982, a: 1}
     - _DryColor: {r: 0.54999995, g: 0.52, b: 0.21999997, a: 1}
     - _GlowColor: {r: 0, g: 0, b: 0, a: 1}
+    - _SheenColor: {r: 0.72, g: 0.76, b: 0.52, a: 1}
     - _TopColor: {r: 0.34, g: 0.48, b: 0.16, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

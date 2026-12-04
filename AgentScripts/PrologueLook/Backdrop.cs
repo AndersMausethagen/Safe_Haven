@@ -195,4 +195,15 @@ UnityEditor.AssetDatabase.SaveAssets();
 foreach (var t in made) { TerrainDisplacementEditor.Apply(t); }
 
 // The scene's own Boundary walls keep the player inside the meadow; nothing walks up into the backdrop.
+// The World Builder adopts the new terrains as seam neighbours (a WorldTerrain and a stash each): do it now and settle, so the scene
+// doesn't rebuild them the next time it opens; then drop stashes left by earlier runs.
+WorldBuilder.RebuildTerrain(meadow);
+WorldBuilder.Settle(meadow.gameObject.scene);
+var usedStash = new System.Collections.Generic.HashSet<string>();
+foreach (var w in UnityEngine.Object.FindObjectsByType<WorldTerrain>(UnityEngine.FindObjectsInactive.Include)) if (w.Stash) usedStash.Add(UnityEditor.AssetDatabase.GetAssetPath(w.Stash));
+foreach (var g in UnityEditor.AssetDatabase.FindAssets("Prologue Backdrop", new[] { folder }))
+{
+    var stashPath = UnityEditor.AssetDatabase.GUIDToAssetPath(g);
+    if (stashPath.Contains(" World") && !usedStash.Contains(stashPath)) UnityEditor.AssetDatabase.DeleteAsset(stashPath);
+}
 return sb.ToString();
