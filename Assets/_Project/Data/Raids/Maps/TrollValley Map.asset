@@ -236,8 +236,8 @@ MonoBehaviour:
   growth:
   - layer: {fileID: 8574412962073106934, guid: 2fb57ea72bc32794bb6fd218883deb3f, type: 2}
     shortGrass: 0
-    tallGrass: 0.95
-    tallCover: 0.85
+    tallGrass: 1.5
+    tallCover: 1
     bushes: 0.08
     plants: 0.18
     bareAt: 0
@@ -263,8 +263,8 @@ MonoBehaviour:
     verge: 0
   - layer: {fileID: 8574412962073106934, guid: a400704fa4dd8ab429ab87933ed8a2bc, type: 2}
     shortGrass: 0
-    tallGrass: 0.6
-    tallCover: 0.6
+    tallGrass: 1.2
+    tallCover: 0.9
     bushes: 0.05
     plants: 0.2
     bareAt: 0

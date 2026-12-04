@@ -62,6 +62,7 @@ the vegetation. Nearby/hovered interactables also get a depth-tested amber outli
 | **Blade Variation** | Per-blade brightness variation |
 | **Size**, **Clump Scale / Clump Height** | Overall size, and patches of taller and shorter grass |
 | **Wind Strength / Speed**, **Flutter**, **Wind Waves** | Sway, blade flutter and gust waves rolling over the field |
+| **Gust Bend**, **Gust Front Size / Speed**, **Gust Sheen**, **Sheen Colour**, **Calm Patches** | Meadows only (0 = off, the default): gust fronts, bands wider across the wind than along it, roll downwind and lay the blades over (tips lowered, so long blades bend rather than stretch); bent blades turn paler and face downwind (the bright band rolling over a windy field); a broad mask leaves calm patches between windy ones. With Gust Bend on, a field also sways together (a tenth of the per-blade phase spread). Troll Valley's meadow (2026-12-04): Bend 0.45 m, fronts 7 m, 5.5 m/s, Sheen 0.3, Calm 0.7 |
 | **Push Strength**, **Flatten** | How far grass bends away from a `GrassInteractor`, and how much it flattens |
 | **Translucency** | Sun shining through blades when looking towards it |
 | **Blades Face the Camera** | On for the generated grass clumps (see above); off for bushes and glowing plants |

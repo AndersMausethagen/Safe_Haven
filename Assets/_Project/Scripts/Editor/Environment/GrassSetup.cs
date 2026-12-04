@@ -813,9 +813,14 @@ public static class GrassSetup
     /// <see cref="MaxHalfWidth"/>) and its side in UV0.x (0 left, 1 right): the shader (Facing Blades) turns each blade
     /// around its own axis to face the camera so it shows its full width (from a top-down camera, edge-on blades look
     /// like hair). Only channels terrain details always pass along are used.</summary>
-    public static Mesh BuildClump(int blades, float radius, float height, int seed)
+    public static Mesh BuildClump(int blades, float radius, float height, int seed) => BuildClump(blades, radius, height, seed, 1f, 1f, 4);
+
+    /// <summary>As <see cref="BuildClump(int, float, float, int)"/>, with blade width scaled by <paramref name="widthScale"/>, the
+    /// splay of the tips by <paramref name="droop"/> (long meadow grass arches over) and <paramref name="segments"/> pieces a blade,
+    /// so a long blade curves smoothly as it bends.</summary>
+    public static Mesh BuildClump(int blades, float radius, float height, int seed, float widthScale, float droop, int segments)
     {
-        const int segments = 4;
+        segments = Mathf.Max(1, segments);
         var random = new System.Random(seed);
         float Next(float low, float high) => low + (float)random.NextDouble() * (high - low);
         var positions = new List<Vector3>();
@@ -833,9 +838,9 @@ public static class GrassSetup
             var side = new Vector3(Mathf.Cos(facing), 0f, Mathf.Sin(facing));
             Vector3 front = Vector3.Cross(side, Vector3.up);
             // Splayed outwards so the clump opens up when seen from above.
-            Vector3 lean = (root.sqrMagnitude > 1e-6f ? root.normalized : side) * Next(0.15f, 0.5f) + front * Next(-0.15f, 0.15f);
+            Vector3 lean = ((root.sqrMagnitude > 1e-6f ? root.normalized : side) * Next(0.15f, 0.5f) + front * Next(-0.15f, 0.15f)) * droop;
             float bladeHeight = height * Next(0.6f, 1.15f);
-            float width = Next(0.03f, 0.055f) * (height / 0.3f + 1f) * 0.5f;
+            float width = Next(0.03f, 0.055f) * (height / 0.3f + 1f) * 0.5f * widthScale;
             widest = Mathf.Max(widest, width);
             float shade = Next(0f, 1f);
             int start = positions.Count;

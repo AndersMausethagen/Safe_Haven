@@ -36,6 +36,13 @@ Shader "Safe Haven/Grass"
         _WindSpeed ("Sway Speed", Range(0, 4)) = 1
         _Flutter ("Flutter", Range(0, 1)) = 0.3
         _WindWaves ("Wind Waves (travelling gusts)", Range(0, 1)) = 0.6
+        [Header(Gust Fronts (meadows))]
+        _GustStrength ("Gust Bend (metres at the tip; 0 = off)", Range(0, 1.5)) = 0
+        _GustScale ("Gust Front Size (metres)", Range(2, 60)) = 14
+        _GustSpeed ("Gust Front Speed (metres a second)", Range(0, 20)) = 6
+        _GustSheen ("Gust Sheen (bent blades catch the light)", Range(0, 1)) = 0
+        _SheenColor ("Sheen Colour", Color) = (0.78, 0.8, 0.6, 1)
+        _CalmPatches ("Calm Patches (some ground lies still)", Range(0, 1)) = 0.6
         [Header(Interaction)]
         _PushStrength ("Push Away (metres)", Range(0, 1)) = 0.3
         _Flatten ("Flatten", Range(0, 1)) = 0.6
@@ -70,6 +77,8 @@ Shader "Safe Haven/Grass"
             float _ClumpScale, _ClumpHeight, _FarStart, _FarEnd, _FarDensity, _AnimationDistance;
             half4 _GlowColor;
             float _GlowPulse, _GlowSpeed, _FacingBlades;
+            float _GustStrength, _GustScale, _GustSpeed, _GustSheen, _CalmPatches;
+            half4 _SheenColor;
         CBUFFER_END
         float _SafeHavenNight; // 0 by day, 1 at night (DayNightCycle)
         // Ground colour of the terrain under the grass (GrassTerrainColour): world XZ -> UV = (xz - rect.xy) * rect.zw.
@@ -171,12 +180,47 @@ Shader "Safe Haven/Grass"
                         lerp(Hash21(i + float2(0, 1)), Hash21(i + float2(1, 1)), f.x), f.y);
         }
 
+        // The wind's direction (unit, world XZ) and how windy the scene is (0 calm .. 1, storms above), as the sway uses them.
+        float2 GrassWindDirection(out float windy)
+        {
+            float2 direction = _SafeHavenWind.xy;
+            windy = dot(direction, direction) > 1e-4 ? saturate(max(_SafeHavenTreeWind, 0.0)) : 0.0;
+            return windy > 0 ? normalize(direction) : float2(0.7071, 0.7071);
+        }
+
+        // Gust fronts rolling over a meadow like waves over the sea (0 = still, 1 = in a front), for materials with Gust Bend or
+        // Gust Sheen. Bands wider across the wind than along it travel downwind at Gust Front Speed; a broad, slowly drifting mask
+        // leaves calm patches between the windy ones (Calm Patches), so the field moves in patches rather than all at once.
+        float GrassGust(float2 rootXZ)
+        {
+            if (_GustStrength <= 0.0 && _GustSheen <= 0.0)
+            {
+                return 0.0;
+            }
+            float windy;
+            float2 direction = GrassWindDirection(windy);
+            float2 across = float2(-direction.y, direction.x);
+            float scale = max(_GustScale, 1.0);
+            float storm = clamp(_SafeHavenTreeWind, 1.0, 2.5);
+            float travelled = _Time.y * _GustSpeed * storm;
+            // Fronts: stretched across the wind, a second octave breaks their edges up.
+            float2 p = float2((dot(rootXZ, direction) - travelled) / scale, dot(rootXZ, across) / (scale * 2.2));
+            float n = Noise(p) * 0.65 + Noise(p * 2.3 + 7.31) * 0.35;
+            float front = smoothstep(0.42, 0.78, n);
+            // Windy and calm ground, drifting slowly downwind.
+            float patch = Noise(rootXZ / (scale * 3.5) - direction * (travelled * 0.08 / scale) + 3.17);
+            float windyGround = lerp(1.0, smoothstep(0.3, 0.7, patch), _CalmPatches);
+            return front * windyGround * lerp(0.35, 1.0, windy);
+        }
+
         // How the camera distance changes a blade: kept (0 = removed when the field thins out), scale, animated.
-        void DistanceLod(float3 rootWS, half random, out float keep, out float scale, out float animate)
+        // thin: the share of blades kept at this distance (camera-facing blades that stay widen to cover for those gone).
+        void DistanceLod(float3 rootWS, half random, out float keep, out float scale, out float animate, out float thin)
         {
             float distance = length(rootWS - _WorldSpaceCameraPos);
             float far = saturate((distance - _FarStart) / max(_FarEnd - _FarStart, 1e-3));
-            keep = random <= lerp(1.0, _FarDensity, far) ? 1.0 : 0.0;
+            thin = lerp(1.0, _FarDensity, far);
+            keep = random <= thin ? 1.0 : 0.0;
             scale = 1.0 - smoothstep(0.85, 1.0, distance / max(_FarEnd, 1e-3)); // shrink instead of popping out
             animate = 1.0 - saturate((distance - _AnimationDistance) / 6.0);
         }
@@ -185,8 +229,9 @@ Shader "Safe Haven/Grass"
         // and interactors pushing it away. Far blades skip all of it.
         // _BAKED_ROOTS: many clumps merged into one mesh (the grass on a sod roof), each vertex carrying its clump's
         // root in TEXCOORD1. A terrain detail is one clump per instance, rooted at the instance's origin.
-        float3 GrassPosition(Attributes input, out float3 rootWS)
+        float3 GrassPosition(Attributes input, out float3 rootWS, out float front)
         {
+            front = 0.0;
             #if defined(_BAKED_ROOTS)
             float3 rootOS = input.root;
             #else
@@ -194,8 +239,8 @@ Shader "Safe Haven/Grass"
             #endif
             float3 bladeOS = input.positionOS.xyz - rootOS;
             rootWS = TransformObjectToWorld(rootOS);
-            float keep, scale, animate;
-            DistanceLod(rootWS, input.color.g, keep, scale, animate);
+            float keep, scale, animate, thin;
+            DistanceLod(rootWS, input.color.g, keep, scale, animate, thin);
             if (_GrassTerrainColorOn > 0.5) // the colour map's alpha is 0 under water: nothing grows there
             {
                 float2 mapUV = (rootWS.xz - _GrassTerrainRect.xy) * _GrassTerrainRect.zw;
@@ -216,7 +261,8 @@ Shader "Safe Haven/Grass"
                 sideWS = dot(sideWS, sideWS) > 1e-8 ? normalize(sideWS) : float3(1, 0, 0);
                 float instanceScale = length(float3(UNITY_MATRIX_M._m00, UNITY_MATRIX_M._m10, UNITY_MATRIX_M._m20));
                 float halfWidth = input.color.a * 0.05 * (input.uv.x * 2.0 - 1.0);
-                world += sideWS * (halfWidth * instanceScale * _Size * scale * keep);
+                // Thinned out far away, the blades left widen (up to twice) so the field's cover holds while the count drops.
+                world += sideWS * (halfWidth * instanceScale * _Size * scale * keep * min(rsqrt(max(thin, 0.05)), 2.0));
             }
             #if defined(_BAKED_ROOTS)
             float2 footprint = float2(0, 0); // footprints are a map of the ground: a roof over a path is not trodden
@@ -235,20 +281,29 @@ Shader "Safe Haven/Grass"
                 return world;
             }
             float bend = input.color.r * input.color.r * animate;
-            float2 direction = _SafeHavenWind.xy;
-            float windy = dot(direction, direction) > 1e-4 ? saturate(max(_SafeHavenTreeWind, 0.0)) : 0.0;
-            direction = windy > 0 ? normalize(direction) : float2(0.7071, 0.7071);
+            float windy;
+            float2 direction = GrassWindDirection(windy);
             float time = _Time.y * max(_SafeHavenWind.w, 0.5) * _WindSpeed;
-            float phase = dot(rootWS.xz, direction) * 0.35 + input.color.g * 6.2831;
+            // Meadows with gust fronts sway together (a tenth of the per-blade spread), so a field moves as one; flutter stays per blade.
+            float phase = dot(rootWS.xz, direction) * 0.35 + input.color.g * (_GustStrength > 0.0 ? 0.9 : 6.2831);
             float gust = 1.0 - _SafeHavenWindGusts * (0.5 + 0.5 * sin(time * 0.63 + rootWS.x * 0.08));
             float wave = Noise(rootWS.xz * 0.08 - direction * time * 0.4); // gusts rolling over the field
             gust *= lerp(1.0, 0.3 + 1.4 * wave, _WindWaves);
             float sway = (0.55 + 0.45 * sin(time * 1.3 - phase)) * gust;
-            float flutter = sin(time * 7.0 + phase * 3.1) * _Flutter * 0.25;
+            float flutter = sin(time * 7.0 + phase * 3.1 + input.color.g * 6.2831) * _Flutter * 0.25;
             // A little life without a MossWind; stronger than its usual 1 in storms (WeatherSystem).
             float amount = _WindStrength * _Size * lerp(0.15, 1.0, windy) * clamp(_SafeHavenTreeWind, 1.0, 4.0);
             world.xz += (direction * sway + float2(-direction.y, direction.x) * flutter) * amount * bend;
             float height = max(bladeOS.y * _Size, 1e-3);
+            // A gust front lays the blades over downwind and lowers their tips, so a long blade bends rather than stretches.
+            front = GrassGust(rootWS.xz) * animate;
+            if (_GustStrength > 0.0 && front > 0.0)
+            {
+                float lay = _GustStrength * _Size * scale * keep * front * clamp(_SafeHavenTreeWind, 1.0, 2.5);
+                float2 laid = direction * lay * bend + float2(-direction.y, direction.x) * flutter * lay * 0.5 * bend;
+                world.xz += laid;
+                world.y -= min(dot(laid, laid) / (2.0 * height), height * 0.6) * input.color.r;
+            }
             int count = (int)min(_GrassInteractorCount, GRASS_MAX_INTERACTORS);
             for (int i = 0; i < count; i++)
             {
@@ -288,7 +343,7 @@ Shader "Safe Haven/Grass"
             return world;
         }
 
-        half3 GrassColour(Attributes input, float3 rootWS)
+        half3 GrassColour(Attributes input, float3 rootWS, float gust)
         {
             half tip = saturate(input.color.r);
             half3 colour = lerp(_BottomColor.rgb, _TopColor.rgb, tip);
@@ -316,7 +371,10 @@ Shader "Safe Haven/Grass"
             #if !defined(_BAKED_ROOTS)
             colour *= 1 - GrassFootprint(rootWS.xz).y;
             #endif
-            return colour * (1.0 + (input.color.g - 0.5) * 2.0 * _BladeVariation) * lerp(0.85, 1.12, clump);
+            colour *= (1.0 + (input.color.g - 0.5) * 2.0 * _BladeVariation) * lerp(0.85, 1.12, clump);
+            // Blades laid over by a gust show their paler, shinier backs: the bright band that rolls over a windy meadow.
+            half sheen = _GustSheen * gust * (0.25 + 0.75 * tip);
+            return lerp(colour, max(colour, _SheenColor.rgb * (0.75 + 0.5 * clump)), saturate(sheen)) * (1.0 + 0.25 * sheen);
         }
 
         Varyings GrassVertex(Attributes input)
@@ -326,11 +384,19 @@ Shader "Safe Haven/Grass"
             UNITY_TRANSFER_INSTANCE_ID(input, output);
             UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
             float3 rootWS;
-            output.positionWS = GrassPosition(input, rootWS);
+            float gust;
+            output.positionWS = GrassPosition(input, rootWS, gust);
             output.positionCS = TransformWorldToHClip(output.positionWS);
             half3 normalWS = _FacingBlades > 0.5 ? half3(0, 1, 0) : TransformObjectToWorldNormal(input.normalOS);
+            if (_GustStrength > 0.0 && gust > 0.0)
+            {
+                // Laid over by a front, the blades face downwind: the light on them changes with the bend.
+                float windy;
+                float2 downwind = GrassWindDirection(windy);
+                normalWS = normalize(normalWS + half3(downwind.x, 0, downwind.y) * (gust * 0.8));
+            }
             output.normalWS = normalize(lerp(normalWS, half3(0, 1, 0), _NormalUp));
-            output.tint = GrassColour(input, rootWS);
+            output.tint = GrassColour(input, rootWS, gust);
             output.uv = TRANSFORM_TEX(input.uv, _BaseMap);
             output.fog = ComputeFogFactor(output.positionCS.z);
             float pulse = 0.55 + 0.45 * sin(_Time.y * _GlowSpeed + input.color.g * 6.2831);
