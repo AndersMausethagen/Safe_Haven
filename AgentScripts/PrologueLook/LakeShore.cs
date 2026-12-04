@@ -13,7 +13,8 @@ int hr = d.heightmapResolution;
 int x0 = UnityEngine.Mathf.Clamp((int)((b.min.x - o.x) / size.x * (hr - 1)), 0, hr - 1), x1 = UnityEngine.Mathf.Clamp((int)((b.max.x - o.x) / size.x * (hr - 1)), 0, hr - 1);
 int z0 = UnityEngine.Mathf.Clamp((int)((b.min.z - o.z) / size.z * (hr - 1)), 0, hr - 1), z1 = UnityEngine.Mathf.Clamp((int)((b.max.z - o.z) / size.z * (hr - 1)), 0, hr - 1);
 var h = d.GetHeights(x0, z0, x1 - x0 + 1, z1 - z0 + 1);
-var keep = new[] { new UnityEngine.Vector2(-345f, 12f), new UnityEngine.Vector2(-338f, 6f) };
+// The Fishing Spot, and both river mouths (the north stream's and the river to the forest's): warping them dammed the rivers.
+var keep = new[] { new UnityEngine.Vector2(-345f, 12f), new UnityEngine.Vector2(-345f, 3f), new UnityEngine.Vector2(-320f, -22f) };
 int moved = 0, flooded = 0, dried = 0;
 var wasWet = new bool[z1 - z0 + 1, x1 - x0 + 1]; var isWet = new bool[z1 - z0 + 1, x1 - x0 + 1];
 // The ground near the waterline is warped sideways (sampled from up to ~4.5 m away along a noise field), so the shore swings in
