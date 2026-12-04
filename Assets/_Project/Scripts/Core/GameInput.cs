@@ -632,7 +632,8 @@ public static class GameInput
             }
         }
 
-        return "";
+        // Every pad button has a meaning: the companion is called with both bumpers together (PadChord), not a binding of its own.
+        return action == CallCompanion ? PadChord.Label : "";
     }
 
     // Lookups are by name, and some actions are read every frame, so each is found once per asset.

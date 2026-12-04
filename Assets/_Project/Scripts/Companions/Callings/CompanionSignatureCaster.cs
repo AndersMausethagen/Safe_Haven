@@ -58,6 +58,7 @@ public sealed class CompanionSignatureCaster
     private bool getUpUsed;
     private float heldSince = -1f;
     private bool holdAnswered;
+    private bool heldByChord;
     private float lastFoeAt = float.NegativeInfinity;
     private float nextWarnAt;
     private float nextOpeningAt;
@@ -186,10 +187,13 @@ public sealed class CompanionSignatureCaster
             return;
         }
 
-        if (GameInput.WasPressed(key))
+        // On a controller, both bumpers together (PadChord): every pad button already has a meaning.
+        bool chord = PadChord.PressedThisFrame;
+        if (GameInput.WasPressed(key) || chord)
         {
             heldSince = Time.unscaledTime;
             holdAnswered = false;
+            heldByChord = chord;
         }
 
         if (heldSince < 0f)
@@ -197,7 +201,7 @@ public sealed class CompanionSignatureCaster
             return;
         }
 
-        bool held = key.IsPressed();
+        bool held = heldByChord ? PadChord.Held : key.IsPressed();
         float heldFor = Time.unscaledTime - heldSince;
         if (!holdAnswered && held && heldFor >= CompanionCallingSettings.Current.StandHoldSeconds && Stand != null)
         {

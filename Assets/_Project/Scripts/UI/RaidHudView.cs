@@ -22,6 +22,7 @@ public sealed class RaidHudView : MonoBehaviour
     private const float NameSeconds = 8f;
     private const float ArrowGap = 18f;
     private const float RumourHintAfter = 3f;
+    private const float LineHeight = 22f;
 
     [SerializeField] private TMP_Text raidNameLabel;
     [SerializeField] private TMP_Text timerLabel;
@@ -71,11 +72,26 @@ public sealed class RaidHudView : MonoBehaviour
     private float timerSize;
     private bool rumoursHinted;
     private Canvas canvas;
+    private float linesBase = -1f;
+    private string stackedRisk;
+    private string stackedCompanion;
+
+    /// <summary>How tall the At risk and companion lines above the vitals stand (0 when neither shows): what is at work on the player
+    /// (PlayerConditionsView) stacks above them instead of on them.</summary>
+    public static float LeftLinesHeight { get; private set; }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics() => LeftLinesHeight = 0f;
 
     private void OnEnable()
     {
         timerSize = timerLabel.fontSize;
         canvas = GetComponent<Canvas>();
+        if (riskLabel != null && linesBase < 0f)
+        {
+            linesBase = riskLabel.rectTransform.anchoredPosition.y;
+        }
+
         if (banner != null)
         {
             banner.SetActive(false);
@@ -84,6 +100,7 @@ public sealed class RaidHudView : MonoBehaviour
 
     private void OnDisable()
     {
+        LeftLinesHeight = 0f;
         if (director != null)
         {
             director.Ended -= OnRaidEnded;
@@ -110,7 +127,11 @@ public sealed class RaidHudView : MonoBehaviour
         {
             bool show = QuestTimers.TryGetHudTimer(out QuestDefinition quest, out float remaining, out float duration);
             canvas.enabled = show;
-            if (!show) return;
+            if (!show)
+            {
+                LeftLinesHeight = 0f;
+                return;
+            }
             ShowTime(remaining, Mathf.Min(warningTime, duration * 0.5f), Mathf.Min(criticalTime, duration * 0.2f));
             QuestLog.Entry entry = GameSession.Quests.Get(quest);
             int open = -1;
@@ -134,6 +155,7 @@ public sealed class RaidHudView : MonoBehaviour
             SetText(alertLabel, "");
             SetText(riskLabel, "");
             SetText(companionLabel, "");
+            StackLeftLines();
             PointArrowAt(null);
             if (banner != null) banner.SetActive(false);
             return;
@@ -180,6 +202,41 @@ public sealed class RaidHudView : MonoBehaviour
             nextRiskRefresh = Time.unscaledTime + riskRefreshSeconds;
             riskLabel.text = DescribeRisk();
         }
+
+        StackLeftLines();
+    }
+
+    // At risk (two lines with the mist's toll) and the companion's line sit on each other at their own height, over the vitals; the
+    // conditions above the vitals read LeftLinesHeight and stand above both (before, Well Rested lay over the At risk line). Laid out
+    // again only when either line's words change.
+    private void StackLeftLines()
+    {
+        if (riskLabel == null || companionLabel == null || linesBase < 0f)
+        {
+            return;
+        }
+
+        if (riskLabel.text == stackedRisk && companionLabel.text == stackedCompanion)
+        {
+            return;
+        }
+
+        stackedRisk = riskLabel.text;
+        stackedCompanion = companionLabel.text;
+        float y = linesBase;
+        y += Place(riskLabel, y);
+        y += Place(companionLabel, y);
+        LeftLinesHeight = y - linesBase;
+    }
+
+    // Puts a bottom-anchored line at y, as tall as its words; returns that height (0 for an empty line).
+    private static float Place(TMP_Text label, float y)
+    {
+        RectTransform rect = label.rectTransform;
+        float height = string.IsNullOrEmpty(label.text) ? 0f : Mathf.Max(LineHeight, label.preferredHeight);
+        rect.anchoredPosition = new Vector2(rect.anchoredPosition.x, y);
+        rect.sizeDelta = new Vector2(rect.sizeDelta.x, Mathf.Max(height, 1f));
+        return height;
     }
 
     private void OnStageChanged(int index, RaidStage stage)

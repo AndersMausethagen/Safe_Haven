@@ -421,4 +421,33 @@ public sealed class InputActionsTests : InputTestFixture
         Assert.AreEqual("Z", GameInput.KeyLabel(GameInput.SwapWeapon));
         Assert.AreEqual("", GameInput.KeyLabel(null));
     }
+
+    // Every pad button has a meaning, so the companion is called with both bumpers together (2026-12-04): pressed within the window
+    // they are the chord, and the bumpers' own taps and holds are swallowed until both are up; one held (a wheel open) and the other
+    // pressed later is not.
+    [Test]
+    public void BothBumpers_CallTheCompanion_OnlyPressedTogether()
+    {
+        PadChord.Reset();
+        PadChord.Step(true, false, 1.00f, 1);
+        PadChord.Step(true, true, 1.05f, 2);
+        Assert.IsTrue(PadChord.PressedOn(2), "LB then RB 0.05 s later is the chord.");
+        PadChord.Step(false, true, 1.30f, 3);
+        Assert.IsTrue(PadChord.SwallowsOn(3), "LB's tap on its release must not swap weapons.");
+        PadChord.Step(false, false, 1.35f, 4);
+        Assert.IsTrue(PadChord.SwallowsOn(4), "RB's tap on its release must not draw the weapon.");
+        PadChord.Step(false, false, 1.40f, 5);
+        Assert.IsFalse(PadChord.SwallowsOn(5), "With both up the bumpers are their own again.");
+
+        PadChord.Step(true, false, 2.00f, 6);
+        PadChord.Step(true, true, 2.50f, 7);
+        Assert.IsFalse(PadChord.PressedOn(7), "RB while LB holds its wheel open is not a call.");
+        Assert.IsFalse(PadChord.SwallowsOn(7));
+        PadChord.Reset();
+
+        InputDevices.Use(true, PadFamily.Xbox);
+        string label = GameInput.KeyLabel(GameInput.CallCompanion);
+        Assert.IsTrue(label.Contains("+") && label != "Q", $"The pad's prompt names both bumpers: {label}");
+        InputDevices.Use(false, PadFamily.Xbox);
+    }
 }

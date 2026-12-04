@@ -2939,7 +2939,8 @@ not of percentage. Code in `Companions/Callings`, data in `Data/Companions` (sty
   needs its reader.
 - **Signature** (`CompanionSignature`, its `SignatureAction`: Blow, Shot, Curse, Heal, Guard, Taunt, Rally, Reveal): from the first raid
   along (the improvements of 2026-12-04; Trusted's pick shapes it).
-  Called with `GameInput.CallCompanion` (Q; rebindable) or the Alt/LB wheel (`CommandWheel.AddCalls`), and by itself when its
+  Called with `GameInput.CallCompanion` (Q; rebindable), on a pad both bumpers pressed together (`PadChord`: within 0.15 s; the bumpers'
+  own taps and holds are swallowed through `PlayerInputHandler.PadBusy` until both are up), or the Alt/LB wheel (`CommandWheel.AddCalls`), and by itself when its
   `SignatureTrigger` is met (`ItsMoment`; Settings › Fires By Itself). Borrows a player skill's look (`SkillFx.Release`) and attack. Timed
   buffs share one `LeaseKey` per caster and refresh rather than stack; Self Guard (signature + pick) is the companion's own resistance while
   it lasts (a taunt mustn't simply kill them). Reveal is static (`CompanionSignatureCaster.Reveals`, read by the minimap).

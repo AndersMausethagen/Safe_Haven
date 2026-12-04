@@ -18,6 +18,7 @@ public sealed class PlayerConditionsView : MonoBehaviour
     private const float LineHeight = 26f;
     private const float IconSize = 22f;
     private const float IconGap = 6f;
+    private const float LiftGap = 4f;
 
     private static readonly Vector2 Offset = new Vector2(6f, 8f);
     private static Color BoonColor => UIStyle.Current.Accent;
@@ -56,6 +57,14 @@ public sealed class PlayerConditionsView : MonoBehaviour
         }
 
         nextRefresh = Time.unscaledTime + RefreshSeconds;
+        // On a raid the At risk and companion lines sit just above the vitals: the conditions stand above them, not on them.
+        float lift = RaidHudView.LeftLinesHeight > 0f ? RaidHudView.LeftLinesHeight + LiftGap : 0f;
+        Vector2 at = Offset + new Vector2(0f, lift);
+        if (holder.anchoredPosition != at)
+        {
+            holder.anchoredPosition = at;
+        }
+
         used = 0;
         Player player = Player.Current;
         if (player != null)
