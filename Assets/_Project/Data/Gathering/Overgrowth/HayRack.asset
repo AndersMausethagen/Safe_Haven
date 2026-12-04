@@ -15,7 +15,7 @@ MonoBehaviour:
   id: overgrowth_hayrack
   displayName: Hay Rack
   tier: 1
-  spawnWeight: 1
+  spawnWeight: 0
   yields:
     entries:
     - item: {fileID: 11400000, guid: e8bb5d2fbded52b42a179a47cce32d53, type: 2}
@@ -52,9 +52,7 @@ MonoBehaviour:
   burstYields:
     entries: []
   feedback: {fileID: 11400000, guid: 5c06cdc7d2e3557468f3fdeb64576beb, type: 2}
-  worldModelPrefab: {fileID: 5035752482725312658, guid: 61758a9f84bb750488971937b21e2e86, type: 3}
-  worldPrefab: {fileID: 2635725661611749432, guid: 490127f00d1dad143b56c0e7399a7110, type: 3}
-  modelVariants:
-  - {fileID: 5035752482725312658, guid: 61758a9f84bb750488971937b21e2e86, type: 3}
-  - {fileID: 1837494934203422482, guid: 10ee0a94545bc4446a0bde7f3e1cdb47, type: 3}
+  worldModelPrefab: {fileID: 0}
+  worldPrefab: {fileID: 0}
+  modelVariants: []
   variantScale: {x: 0.9, y: 1.1}

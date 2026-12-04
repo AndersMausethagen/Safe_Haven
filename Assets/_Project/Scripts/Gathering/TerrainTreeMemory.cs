@@ -254,6 +254,7 @@ public sealed class TerrainTreeMemory : MonoBehaviour, ISaveable, ISharedState
 
         TreeInstance[] trees = data.treeInstances;
         Vector3 origin = terrain.transform.position, size = data.size;
+        TerrainNodeHarvesting rocks = TerrainNodeHarvesting.On(terrain);
         for (int i = 0; i < made && i < trees.Length; i++)
         {
             if (known.Contains(i)) continue;
@@ -262,9 +263,15 @@ public sealed class TerrainTreeMemory : MonoBehaviour, ISaveable, ISharedState
             {
                 if (at.x > b.min.x - 1f && at.x < b.max.x + 1f && at.z > b.min.z - 1f && at.z < b.max.z + 1f)
                 {
-                    // Only a tree is seen coming down; a new wall, fence or rock under a building just isn't there.
+                    // Only a tree is seen coming down. A new wall, fence or rock under a building just isn't there: a gatherable one is
+                    // taken as a gathered rock for good (its stand-in, if one was made near the player, goes too, so it can't come back).
                     GameObject prefab = PaintedColliders.Source(data.treePrototypes[trees[i].prototypeIndex].prefab);
                     bool tree = prefab != null && prefab.GetComponent<ChoppableTree>() != null;
+                    if (!tree && rocks != null && rocks.ClearForGood(i))
+                    {
+                        break;
+                    }
+
                     felling.RestoreFelled(i, float.PositiveInfinity, tree);
                     break;
                 }

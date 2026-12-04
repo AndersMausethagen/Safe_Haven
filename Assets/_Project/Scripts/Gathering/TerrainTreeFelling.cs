@@ -120,7 +120,9 @@ public sealed class TerrainTreeFelling : MonoBehaviour
         }
 
         TreeInstance tree = data.GetTreeInstance(index);
-        if (seen && tree.heightScale > 0f && SeenFrom(index))
+        // Only a choppable tree is seen coming down (a wall or rock in the felled list, a friend's replay included, just goes).
+        bool isTree = index < choppable.Length && choppable[index];
+        if (seen && isTree && tree.heightScale > 0f && SeenFrom(index))
         {
             GameObject prefab = PaintedColliders.Source(data.treePrototypes[tree.prototypeIndex].prefab);
             TreeParts parts = TreeParts.Of(prefab, positions[index], Quaternion.Euler(0f, tree.rotation * Mathf.Rad2Deg, 0f),

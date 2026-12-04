@@ -165,6 +165,32 @@ public sealed class TerrainNodeHarvesting : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Takes a painted gatherable away for good where it stands, nothing breaking (a piece the woods gained that stands on a saved
+    /// building, TerrainTreeMemory): a stand-in made for it near the player goes without drawing the painted one back. False when it isn't
+    /// a gatherable kind or is gone already.
+    /// </summary>
+    public bool ClearForGood(int index)
+    {
+        Cache();
+        if (index < 0 || index >= positions.Count || !gatherable[index] || gone.ContainsKey(index))
+        {
+            return false;
+        }
+
+        if (stands.TryGetValue(index, out Stand stand))
+        {
+            // As it was painted (a drawn copy hid the original), so it is kept as it stood.
+            OwnTheData();
+            terrain.terrainData.SetTreeInstance(index, stand.Original);
+            if (stand.Node != null) Destroy(stand.Node.gameObject);
+            stands.Remove(index);
+        }
+
+        Take(index, float.PositiveInfinity);
+        return true;
+    }
+
     /// <summary>The home day and raid count a painted rock gone now waits for (0, 0: none), for the save.</summary>
     public (int day, int raid) HomeDueOf(int index)
     {

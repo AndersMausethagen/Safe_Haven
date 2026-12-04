@@ -51,6 +51,29 @@ public sealed class PaintedRockTests
     }
 
     [Test]
+    public void AnOldFarmPiece_ClearedForGood_StaysGone_AndNeverGrowsBack()
+    {
+        // A piece of the Haven's old farm found standing on a saved building (TerrainTreeMemory) is taken as a gathered rock, for good.
+        var wall = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Art/Haven/Old Farm/Old Fieldstone Wall.prefab");
+        Assume.That(wall != null && TerrainNodeHarvesting.IsGatherable(wall), "the old farm's wall is a gatherable painted kind");
+        Terrain terrain = Painted(wall);
+        TerrainNodeHarvesting harvesting = TerrainNodeHarvesting.On(terrain);
+        Assert.IsTrue(harvesting.ClearForGood(1), "cleared where it stands");
+        Assert.IsFalse(harvesting.IsPresent(1), "gone");
+        Assert.AreEqual(0f, terrain.terrainData.GetTreeInstance(1).heightScale, "hidden on the terrain");
+        Assert.IsFalse(harvesting.ClearForGood(1), "and not twice");
+        Assert.IsTrue(harvesting.IsPresent(0) && harvesting.IsPresent(2), "the others stand");
+        bool forGood = false;
+        foreach ((int index, float secondsLeft) in harvesting.GoneNow())
+        {
+            if (index == 1) forGood = float.IsPositiveInfinity(secondsLeft);
+        }
+
+        Assert.IsTrue(forGood, "it never grows back");
+        made.Add(terrain.terrainData);
+    }
+
+    [Test]
     public void APaintedRockBroken_StaysGone_AndIsKeptByTheSave()
     {
         var rock = AssetDatabase.LoadAssetAtPath<GameObject>(RockPrefab);

@@ -69,7 +69,7 @@ void SurfaceDew(inout half3 albedo, inout half smoothness, float3 positionWS)
 
     dew *= SkyVisibility(positionWS);
     half bead = step(0.95, WetnessHash(floor(positionWS.xz * 18.0) + floor(positionWS.y * 18.0)));
-    smoothness = lerp(smoothness, 0.34 + 0.3 * bead, dew * 0.6);
+    smoothness = max(smoothness, lerp(smoothness, 0.34 + 0.3 * bead, dew * 0.6)); // never duller than the rain left it
     albedo *= 1.0 - 0.1 * dew;
 }
 #endif

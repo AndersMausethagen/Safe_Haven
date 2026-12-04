@@ -23,6 +23,12 @@ GatheringNodeDefinition Def(string file, string from, string id, string display,
     var so = new UnityEditor.SerializedObject(def);
     so.FindProperty("id").stringValue = id;
     so.FindProperty("displayName").stringValue = display;
+    // Painted only: no world prefab or model of their own and no spawn weight, so random resource spots never pick them (copied from
+    // Boulder/FallenLog they had both, and joined the Haven's tier-1 rock spots' pool).
+    so.FindProperty("worldPrefab").objectReferenceValue = null;
+    so.FindProperty("worldModelPrefab").objectReferenceValue = null;
+    so.FindProperty("modelVariants").arraySize = 0;
+    so.FindProperty("spawnWeight").floatValue = 0f;
     var entries = so.FindProperty("yields").FindPropertyRelative("entries");
     entries.arraySize = yields.Length;
     for (int i = 0; i < yields.Length; i++)
