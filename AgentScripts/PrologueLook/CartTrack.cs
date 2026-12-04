@@ -8,7 +8,8 @@ const string sourcePath = "Assets/_Project/Art/Terrain/World/Trodden Path/Trodde
 var source = UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEngine.TerrainLayer>(sourcePath);
 var track = UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEngine.TerrainLayer>(layerPath);
 if (track == null) { UnityEditor.AssetDatabase.CopyAsset(sourcePath, layerPath); track = UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEngine.TerrainLayer>(layerPath); }
-track.diffuseRemapMax = new UnityEngine.Vector4(0.68f, 0.62f, 0.54f, 1f);
+// 0.68/0.62/0.54 first; still pale beige in Play (2026-12-04), so darker and browner.
+track.diffuseRemapMax = new UnityEngine.Vector4(0.56f, 0.5f, 0.42f, 1f);
 UnityEditor.EditorUtility.SetDirty(track);
 var sb = new System.Text.StringBuilder();
 var terrains = new[] { UnityEngine.GameObject.Find("Meadow Terrain").GetComponent<UnityEngine.Terrain>(), UnityEngine.GameObject.Find("Raid Terrain").GetComponent<UnityEngine.Terrain>() };
