@@ -21,7 +21,7 @@ grass shader and data. Their points, condensed, with what was done. P1 must, P2 
 | P1 Creatures part the grass | Done (GrassInteractor on every creature) |
 | P2 Valley colours drier | Done |
 | P2 One shared gust map for grass, trees and sound | Not done |
-| P1 Telegraphs above tall grass | Not done: judge in play |
+| P1 Telegraphs above tall grass | Checked in a launched raid: attack rings show over the 1 m grass |
 
 ## Prologue (designer 1-2, artist B-D)
 | Item | Status |
@@ -30,30 +30,30 @@ grass shader and data. Their points, condensed, with what was done. P1 must, P2 
 | P1 Waterfall hero view | Done: the raids' falls sheet with foam/spray/mist, the stream meanders, pool under the fall, stepping stones |
 | P1 North escarpment ("crates") | Done: terrain faces of layered rock, heights by knot, hero rocks at the foot, trees on the rim (both escarpments) |
 | P1 Camp sense of place | Done: lean-to, woodpile, racks, barrels, sacks, trodden earth, trail and bucket at the stream; ruined foundation and broken skigard NW |
-| P2 Road | Done: darker prologue Cart Track layer, natural look, edge stones. Not done: wheel ruts with a grass crown |
+| P2 Road | Done: darker prologue Cart Track layer, natural look, edge stones. Ruts: tried as Dirt Path decals along the road, dropped (no visible ruts, square edges, a seam every piece); the paint is too coarse (~0.6 m) for them |
 | P2 Lawn, slabs | Done: tall-grass and flower drifts, heather patches, ferns only near trees, granite slab clusters, erratics |
 | P2 Hero tree | Done: lone birch at (-305, 28) |
 | P1 Errors | Stripes fixed (base repainted); no tree stands in the lake (checked); floating trees outside: covered by backdrops |
 | P1 Orange strip / forest edge | Done: meadow paint and grass to the trees, Forest Edge Fringe grove with lobes, threshold spruces and waystone |
 | P1 Trees in rows | Done: birch/spruce/maple palettes, clumped. Not done: extra grove islands in the open meadow |
-| P2 River | Not done (width, gravel bar, rapid, ravine near the forest) |
-| P2 Lake | Done: reeds, lily pads, half-sunk boulders. Not done: shoreline reshaped, islet |
+| P2 River | Done: widths vary (pools, narrow runs), irregular meander, boulder rapid, gravel bar. Not done: the ravine by the forest |
+| P2 Lake | Done: reeds, lily pads, half-sunk boulders; the SW islet with its tree was already there. Not done: shoreline reshaped |
 | P2 Wolves' Rock / ridge | Done: layered rock, climbable south side, slabs and trees on top; still reads a little like a crater. Ridge tapered |
-| P3 Beats along the road | Not done |
-| P1 Macro hue | Done: _MacroHue in the terrain shader (Haven 1, prologue 0.85). Not done: curvature term |
+| P3 Beats along the road | Done: fieldstone boundary wall (broken, gaps), cairn on the ridge, fallen giant spruce. Not done: seter field with a hay rack (no rack model) |
+| P1 Macro hue | Done: _MacroHue in the terrain shader (Haven 1, prologue 0.85). Curvature term not done: needs per-pixel terrain normals, which the meadow (not drawn instanced) doesn't have; the hue covers much of it |
 | P1 Rocks grounding | Partly: hero rocks sunk a third. Not done: top moss / foot blend on Mesh Surface rocks |
-| P1 Grade, haze | Not done |
-| P2 Dew, light shafts, fluff, butterflies | Not done |
+| P1 Grade, haze | Grade done as a prologue-only local volume over the meadow (cooler white balance, saturation, split toning). Haze not done: changes the mist over the whole walk; judge in a playthrough first |
+| P2 Dew, light shafts, fluff, butterflies | Fluff and butterflies done (prologue). Dew and light shafts not done |
 
 ## Haven middle zone (designer 3, artist B6/C1)
 | Item | Status |
 |---|---|
 | P1 Clump the trees | Done: saplings gathered into clumps (2,240 removed), four groves at 115-175 m, a landmark tree per quadrant |
 | P1 Height that reads | Partly: 22 slab clusters and erratics on rises. Not done: walls or fences on shelf lips, sculpted knolls (would change the scene) |
-| P1 Ponds read as craters | Not done |
+| P1 Ponds read as craters | Done: dark silt beds, a thin sand line, mud and moss beyond, tall grass to the bank (the ring ~6 m to a thin line) |
 | P2 Hue patches, flowers, tall grass by water | Done (paint, blade grass lawn, drifts, flower clumps, heather) |
-| P2 Old hay fields, natural paths, ring stream | Not done |
-| P3 Herds, butterflies | Not done |
+| P2 Old hay fields, natural paths, ring stream | Not done: these need the Haven scene saved (waiting on the user: SafeHaven.unity holds leaked probe values from 12-02) |
+| P3 Herds, butterflies | Not done: scene objects in the Haven (same wait) |
 
 Saves: the Haven's tree list changed; Resources/Terrain Tree Remaps.asset carries old saves' felled trees and gathered rocks over.
 Cost: Haven grass at (95, -60) +1.1 ms GPU, ~5.7 M triangles in view (Editor Game view); Troll Valley meadow within noise.
