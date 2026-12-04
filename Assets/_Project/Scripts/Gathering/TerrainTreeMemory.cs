@@ -262,7 +262,10 @@ public sealed class TerrainTreeMemory : MonoBehaviour, ISaveable, ISharedState
             {
                 if (at.x > b.min.x - 1f && at.x < b.max.x + 1f && at.z > b.min.z - 1f && at.z < b.max.z + 1f)
                 {
-                    felling.RestoreFelled(i, float.PositiveInfinity, true);
+                    // Only a tree is seen coming down; a new wall, fence or rock under a building just isn't there.
+                    GameObject prefab = PaintedColliders.Source(data.treePrototypes[trees[i].prototypeIndex].prefab);
+                    bool tree = prefab != null && prefab.GetComponent<ChoppableTree>() != null;
+                    felling.RestoreFelled(i, float.PositiveInfinity, tree);
                     break;
                 }
             }
