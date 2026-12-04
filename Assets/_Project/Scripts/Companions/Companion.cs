@@ -152,6 +152,13 @@ public sealed class Companion : MonoBehaviour, IConversationTopics, IQuestPerson
         calling?.Release();
         calling = CompanionCallings.CallingOf(record) != null ? new CompanionSignatureCaster(this, record) : null;
     }
+
+    /// <summary>Lays their calling down (the raid is over, or they are freed rather than along): buffs off, no key, nothing by itself.</summary>
+    public void LeaveCalling()
+    {
+        calling?.Release();
+        calling = null;
+    }
     public CompanionOrder Order { get; private set; }
 
     /// <summary>Where Stay holds them.</summary>
@@ -721,7 +728,9 @@ public sealed class Companion : MonoBehaviour, IConversationTopics, IQuestPerson
             // A Shield's blow calls out what it strikes; a pick's status rides on blows and arrows (not a status's own ticks).
             if (!damage.IsOverTime && !result.Killed && victim.TryGetComponent(out MonsterAI struck))
             {
-                if (definition.DrawsAttention > 0f && (damage.Technique & HitTechnique.Melee) != 0)
+                // Never a boss or an elite: a shield on every swing held a boss off the player for the whole fight (review 2026-12-04).
+                if (definition.DrawsAttention > 0f && (damage.Technique & HitTechnique.Melee) != 0
+                    && struck.GetComponent<BossEncounter>() == null && struck.GetComponent<EliteCreature>() == null)
                 {
                     struck.Taunt(combatant, definition.DrawsAttention, 6f);
                 }

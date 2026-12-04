@@ -284,14 +284,16 @@ public sealed class LootOnDeath : MonoBehaviour
             }
         }
 
-        Skin(items);
+        Skin(items, creature.transform.position);
         LootableRemains.Leave(damageable, title, items, reaped, relic, raid != null ? raid.Session.Tier : 0, inscription);
     }
 
     // A companion's knack (Gunnar's: Skinning): one more of each of its items the body gives, at its chance.
-    private static void Skin(List<ItemAmount> items)
+    private const float SkinReach = 15f;
+
+    private static void Skin(List<ItemAmount> items, Vector3 body)
     {
-        CompanionKnack knack = CompanionKnacks.Working(KnackKind.Skinning, Player.Current);
+        CompanionKnack knack = CompanionKnacks.WorkingNear(KnackKind.Skinning, Player.Current, body, SkinReach);
         if (knack == null || knack.items.Count == 0)
         {
             return;

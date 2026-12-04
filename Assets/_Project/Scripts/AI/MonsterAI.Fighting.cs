@@ -1015,6 +1015,7 @@ public sealed partial class MonsterAI
     private Combatant grudgeAgainst;
     private const float GrudgeSeconds = 4f;
     private const float GrudgeReach = 6f;
+    private const float BossTauntSeconds = 3f;
     // A taunt (Taunt) holds further than a grudge taken from a blow.
     private float grudgeReach = GrudgeReach;
 
@@ -1059,15 +1060,29 @@ public sealed partial class MonsterAI
     /// </summary>
     public bool Taunt(Combatant by, float seconds, float reach)
     {
-        if (by == null || definition == null || CurrentState == State.Dead || seconds <= 0f || !by.TryGetComponent(out Damageable body)
+        // A guest's copy of the host's creature: changing it here would change nothing that fights (one way in, BugPatterns §5).
+        if (by == null || definition == null || CurrentState == State.Dead || seconds <= 0f || IsRemote || !by.TryGetComponent(out Damageable body)
             || !body.IsAlive || !CanTarget(body))
         {
             return false;
         }
 
+        // A boss is held only a moment: it turns back to the player, whose fight it is.
+        if (GetComponent<BossEncounter>() != null)
+        {
+            seconds = Mathf.Min(seconds, BossTauntSeconds);
+        }
+
+        // The same companion again keeps the longer hold and reach; another takes it over from now.
+        bool same = grudgeAgainst == by && HoldsGrudge;
+        grudgeUntil = same ? Mathf.Max(grudgeUntil, Time.time + seconds) : Time.time + seconds;
+        grudgeReach = same ? Mathf.Max(grudgeReach, reach) : Mathf.Max(GrudgeReach, reach);
+        if (!same && grudgeAgainst != null && grudges.TryGetValue(grudgeAgainst, out MonsterAI held) && held == this)
+        {
+            grudges.Remove(grudgeAgainst);
+        }
+
         grudgeAgainst = by;
-        grudgeUntil = Mathf.Max(grudgeUntil, Time.time + seconds);
-        grudgeReach = Mathf.Max(GrudgeReach, reach);
         circling = false;
         breakingAwayUntil = -1f;
         provokedUntil = Mathf.Max(provokedUntil, Time.time + seconds);

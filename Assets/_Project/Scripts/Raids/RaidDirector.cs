@@ -383,6 +383,7 @@ public sealed class RaidDirector : MonoBehaviour
     private void OnDestroy()
     {
         SceneTransition.CancelWhenReady(BeginRaid);
+        Companions?.StopCounting();
         PlayerGathering.Swung -= OnSwung;
         GameEvents.Raised -= OnGameEvent;
         if (playerHealth != null)

@@ -62,6 +62,8 @@ public sealed class RaidCompanions
         RescuableTraveler.GiveFoundKit(record);
         Freed.KitWeapon = CompanionKit.ShownWeapon(record);
         CompanionPeople.Apply(Freed, record, false, true);
+        // Freed, not along: no calling of theirs answers the key (their record here is new; review 2026-12-04).
+        Freed.LeaveCalling();
         Toughen(Freed, null);
         RescuableTraveler.Thank(who, Freed.transform, RescuableTraveler.DefaultReply);
         RescuableTraveler.NoteRescue(who, "freed");
@@ -117,13 +119,19 @@ public sealed class RaidCompanions
 
     // The playtest's row for what the companion was worth: their share of the damage the two dealt, how often they went down, and how
     // often their calling was used (Docs/RaidCompanionsResearch_2026-12-04.md §4 step 1).
-    private void NoteShare()
+    /// <summary>Stops counting the player's damage (the raid's end, or its director going without one: RaidDirector.OnDestroy).</summary>
+    public void StopCounting()
     {
         if (playerSide != null)
         {
             playerSide.DamageDealt -= CountPlayerDamage;
             playerSide = null;
         }
+    }
+
+    private void NoteShare()
+    {
+        StopCounting();
 
         if (ReferenceEquals(Companion, null) || Companion == null)
         {
@@ -186,9 +194,9 @@ public sealed class RaidCompanions
         {
             report.Companion = session.Companion;
             report.CompanionCalls = Companion != null && Companion.Calling != null ? Companion.Calling.Calls : 0;
-            if (Companion != null && Companion.Calling != null)
+            if (Companion != null)
             {
-                Companion.Calling.Release();
+                Companion.LeaveCalling();
             }
 
             // Down when the raid ends is as lost as bleeding out: nobody went back for them.

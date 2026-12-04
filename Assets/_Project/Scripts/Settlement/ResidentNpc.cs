@@ -335,6 +335,9 @@ public sealed class ResidentNpc : MonoBehaviour, IConversationTopics, IQuestPers
             return;
         }
 
+        // An oath kept away from home: its heirloom is handed over now (CompanionCallings.KeepOath gives it only at home).
+        CompanionCallings.KeepOath(record, Player.Current != null ? Player.Current.Bag : null);
+
         CompanionPickTier tier = CompanionCallings.IsOwed(record, CompanionPickTier.Trusted) ? CompanionPickTier.Trusted : CompanionPickTier.Sworn;
         if (!CompanionCallings.IsOwed(record, tier))
         {

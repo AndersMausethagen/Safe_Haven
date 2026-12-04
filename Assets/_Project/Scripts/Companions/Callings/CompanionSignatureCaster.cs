@@ -124,6 +124,9 @@ public sealed class CompanionSignatureCaster
     public void Update()
     {
         ExpireBuffs();
+        // Every frame, before anything that stops the companion thinking: down, talking, paused, in a cinematic (review 2026-12-04:
+        // a downed Eirik's Watchful stayed on the player while he bled out).
+        KeepKnack(owner.Leader);
         if (owner.Leader == null || owner.Leader != Player.Current || owner.IsDowned)
         {
             heldSince = -1f;
@@ -171,7 +174,6 @@ public sealed class CompanionSignatureCaster
     public void Think(IReadOnlyList<MonsterAI> threats)
     {
         Player leader = owner.Leader;
-        KeepKnack(leader);
         if (leader == null || owner.IsDowned)
         {
             return;
@@ -568,6 +570,14 @@ public sealed class CompanionSignatureCaster
             if (target.TryGetComponent(out Damageable foe))
             {
                 Extra.Clear();
+                foreach (StatusEffectDefinition status in signature.Statuses)
+                {
+                    if (status != null)
+                    {
+                        Extra.Add(status);
+                    }
+                }
+
                 CompanionCallings.StatusesOf(record, CompanionPickKind.SignatureStatus, Extra);
                 foreach (StatusEffectDefinition status in Extra)
                 {

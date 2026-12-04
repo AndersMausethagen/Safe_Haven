@@ -13,6 +13,12 @@ public static class CompanionCallings
     /// <summary>The deed an Oathbound companion's quest leaves (QuestDefinition › Reward Oath).</summary>
     public const string OathDeed = "calling:oath";
 
+    /// <summary>Being Oathbound has been told (once).</summary>
+    public const string ToldDeed = "calling:oath-told";
+
+    /// <summary>The calling's heirloom has been given.</summary>
+    public const string HeirloomDeed = "calling:heirloom";
+
     private static string PickDeed(CompanionPickTier tier) => tier == CompanionPickTier.Trusted ? "calling:trusted" : "calling:sworn";
 
     /// <summary>Their calling, or null for someone without one.</summary>
@@ -28,9 +34,11 @@ public static class CompanionCallings
 
         int bond = Mathf.FloorToInt(record.Bond + 0.0001f);
         int held = 0;
-        foreach (CompanionBondRank rank in SettlementSettings.Current.BondRanks)
+        // Indexed: asked every frame (the HUD's signature state) and per foe per think.
+        IReadOnlyList<CompanionBondRank> ranks = SettlementSettings.Current.BondRanks;
+        for (int i = 0; i < ranks.Count; i++)
         {
-            if (rank != null && bond >= rank.raids)
+            if (ranks[i] != null && bond >= ranks[i].raids)
             {
                 held++;
             }
@@ -71,19 +79,24 @@ public static class CompanionCallings
     public static void KeepOath(ResidentRecord record, ItemInventory bag)
     {
         CompanionCalling calling = CallingOf(record);
-        const string given = "calling:heirloom";
-        if (calling == null || !IsOathbound(record) || record.DeedOf(given) > 0)
+        if (calling == null || !IsOathbound(record))
         {
             return;
         }
 
-        record.AddDeed(given, 1);
-        string stand = calling.Stand != null ? $": {calling.Stand.DisplayName}, once a raid (hold {GameInput.KeyLabel(GameInput.CallCompanion)})" : "";
-        PeopleNews.Tell($"{record.Resident.DisplayName} is Oathbound{stand}.", MessageKind.Gain);
-        // As any reward arrives (ItemDelivery): the bag, the stash at home, else at the player's feet; never lost to a full bag.
-        if (calling.Heirloom != null && bag != null)
+        if (record.DeedOf(ToldDeed) == 0)
         {
-            ItemDelivery.Give(bag, new ItemStack(calling.Heirloom, 1), ArrivalCause.Rewarded, toStash: Place.InOwnHaven, bag.transform);
+            record.AddDeed(ToldDeed, 1);
+            string stand = calling.Stand != null ? $": {calling.Stand.DisplayName}, once a raid (hold {GameInput.KeyLabel(GameInput.CallCompanion)})" : "";
+            PeopleNews.Tell($"{record.Resident.DisplayName} is Oathbound{stand}.", MessageKind.Gain);
+        }
+
+        // The heirloom is handed over at home, in the player's own Haven (a raid's end grows the bond after the bag is taken home: given
+        // then, it was lost; review 2026-12-04); counted as given only once it is. As any reward arrives (ItemDelivery): never lost to a full bag.
+        if (calling.Heirloom != null && bag != null && record.DeedOf(HeirloomDeed) == 0 && GameSession.ActiveRaid == null && Place.InOwnHaven)
+        {
+            record.AddDeed(HeirloomDeed, 1);
+            ItemDelivery.Give(bag, new ItemStack(calling.Heirloom, 1), ArrivalCause.Rewarded, toStash: true, bag.transform);
             PeopleNews.Tell($"{record.Resident.DisplayName} gives you {calling.Heirloom.DisplayName}.", MessageKind.Gain);
         }
     }

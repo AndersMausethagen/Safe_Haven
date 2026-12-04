@@ -50,6 +50,29 @@ public static class CompanionKnacks
         return null;
     }
 
+    /// <summary>As <see cref="Working"/>, from a companion within <paramref name="reach"/> of <paramref name="at"/> (a body they helped bring
+    /// down, not one fallen across the map).</summary>
+    public static CompanionKnack WorkingNear(KnackKind kind, Player leader, Vector3 at, float reach)
+    {
+        if (leader == null)
+        {
+            return null;
+        }
+
+        var all = Companion.Active;
+        for (int i = 0; i < all.Count; i++)
+        {
+            CompanionSignatureCaster calling = all[i] != null ? all[i].Calling : null;
+            if (calling != null && calling.Calling.Knack.special == kind && calling.KnackWorksFor(leader)
+                && (all[i].transform.position - at).sqrMagnitude <= reach * reach)
+            {
+                return calling.Calling.Knack;
+            }
+        }
+
+        return null;
+    }
+
     /// <summary>A share left of something a knack cuts (Weapon Care, Cart Load): 1 with none, never below 0.</summary>
     public static float Left(KnackKind kind, Player leader) => Mathf.Clamp01(1f - Sum(kind, leader));
 }

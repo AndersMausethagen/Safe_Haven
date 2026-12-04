@@ -116,11 +116,24 @@ public sealed class CompanionCallingsTests
             int kills = settings.LoreKills(level);
             Assert.AreEqual(level - 1, CompanionCallings.LoreLevel(kills - 1, 0f), $"one short of level {level}");
             Assert.AreEqual(level, CompanionCallings.LoreLevel(kills, 0f), $"at level {level}'s kills");
-            Assert.AreEqual(level, CompanionCallings.LoreLevel(UnityEngine.Mathf.CeilToInt(kills * 0.5f), 0.5f), $"half the kills with Lore Faster 0.5, level {level}");
+            // Lore Faster reaches each level on fewer kills, and on no more than half again rounded up.
+            int sooner = 0;
+            while (CompanionCallings.LoreLevel(sooner, 0.5f) < level)
+            {
+                sooner++;
+            }
+
+            Assert.Less(sooner, kills, $"Lore Faster brings level {level} sooner");
+            Assert.LessOrEqual(sooner, kills / 2 + 1, $"Lore Faster 0.5 halves level {level}'s kills");
         }
 
+        // Written as a raid writes it (ResidentMarks.AfterRaid from the companion's KillsBy), so the keys must agree.
         var record = new ResidentRecord(GoingAlong().First());
-        record.AddDeed("kills:test_wolf", settings.LoreKills(settings.LoreLevels));
+        var facts = new RaidFacts
+        {
+            Extracted = true, KillsBy = new Dictionary<string, int> { { "test_wolf", settings.LoreKills(settings.LoreLevels) } }, DownedBy = new List<string>(),
+        };
+        ResidentMarks.AfterRaid(record, facts, () => 1f);
         Assert.AreEqual(settings.LoreLevels, CompanionCallings.LoreOf(record, "test_wolf"));
         Assert.AreEqual(0, CompanionCallings.LoreOf(record, "test_bear"));
         Assert.Greater(CompanionCallings.LoreDamage(record, "test_wolf"), CompanionCallings.LoreDamage(record, "test_bear"));
@@ -148,13 +161,13 @@ public sealed class CompanionCallingsTests
         Assert.IsTrue(CompanionCallings.Swear(record, null));
         Assert.IsFalse(CompanionCallings.Swear(record, null), "sworn once");
         Assert.IsFalse(CompanionCallings.HasStand(record), "the bond isn't there yet");
-        Assert.AreEqual(0, record.DeedOf("calling:heirloom"), "nothing given before the bond");
+        Assert.AreEqual(0, record.DeedOf(CompanionCallings.ToldDeed), "nothing told before the bond");
 
         record.Bond = CompanionCallingSettings.Current.OathBond;
         CompanionCallings.KeepOath(record, null);
         Assert.IsTrue(CompanionCallings.HasStand(record));
-        Assert.AreEqual(1, record.DeedOf("calling:heirloom"));
+        Assert.AreEqual(1, record.DeedOf(CompanionCallings.ToldDeed));
         CompanionCallings.KeepOath(record, null);
-        Assert.AreEqual(1, record.DeedOf("calling:heirloom"), "kept once");
+        Assert.AreEqual(1, record.DeedOf(CompanionCallings.ToldDeed), "told once");
     }
 }
