@@ -275,8 +275,15 @@ public sealed partial class MonsterAI
         // Read before the interrupt, which ends the strike and lets its action go.
         MonsterAttack breaking = CurrentState == State.Attacking ? attacks.Action : null;
         bool broken = false;
+        bool stillToLand = attacks.BlowStillToLand;
         if (CurrentState == State.Attacking && !IsUnyielding && attacks.TryInterrupt(result.HealthLost, BreaksThrough(damage)))
         {
+            // The commonest cut-off: its booked harm never comes (review of bug round 16; read before the interrupt ends the strike).
+            if (stillToLand)
+            {
+                ReleaseBooking();
+            }
+
             pose?.CancelAttack();
             SetState(State.Chasing);
             attacks.Delay(CombatTechniqueSettings.Current.InterruptDelay);

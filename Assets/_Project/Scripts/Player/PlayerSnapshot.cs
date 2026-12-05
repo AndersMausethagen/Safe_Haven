@@ -563,7 +563,7 @@ public sealed class PlayerSnapshot
     // has to be brought home: that is its task.
     private PlayerSnapshot KeepHeirlooms(PlayerSnapshot kept)
     {
-        foreach ((List<SlotRecord> from, List<SlotRecord> into) in new[] { (gear, kept.gear), (slots, kept.slots) })
+        foreach ((List<SlotRecord> from, List<SlotRecord> into) in new[] { (gear, kept.gear), (slots, kept.slots), (pocket, kept.pocket) })
         {
             foreach (SlotRecord record in from)
             {

@@ -856,7 +856,10 @@ public sealed class CompanionSignatureCaster
         float until = Time.time + Seconds(signature);
         // A wider reveal still running (the Hunter's Moon) stays, only lasting as long as the new one would: Raven's Mark firing by itself
         // as the fight began overwrote the stand's 80 m with its own 40 m (bug round 16).
-        if (Time.time < revealUntil && revealRange >= range)
+        Vector3 apart = owner.transform.position - revealAt;
+        apart.y = 0f;
+        // Kept only where it already shows all the new one would (a Hunter's Moon 60 m back doesn't cover a Raven's Mark called here).
+        if (Time.time < revealUntil && apart.magnitude + range <= revealRange)
         {
             revealUntil = Mathf.Max(revealUntil, until);
         }

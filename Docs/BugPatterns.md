@@ -731,3 +731,12 @@ someone found again is told again when they are Oathbound again; a follower's ra
 on game time through a co-op host's per-body hit-stop; a runtime skeleton swap leaves the jolt, inertializer and foot lock on the old bones;
 the fog re-sends its whole texture every 0.05 s while fading; the Hakon save restored 16 of its 95 felled trees (the rest were removed by
 the 12-04 world edit or had regrown: not checked one by one).
+
+**The review of these fixes (one reviewer, as every round) found five of mine wrong or short, fixed:** "a blow still to land" read the
+melee wind-up flag, which shots, lobs and charges never clear and a follow-up sets again, and the plain attack never set: now
+`MonsterAttacks` keeps whether any blow of the strike has landed (`striking`, `landedAny`). The commonest cut-off, a wind-up broken by the
+player's blow (`TryInterrupt`), gave nothing back: it does now. The booking's target was kept from an earlier strike (a strike at a
+companion, a howl booking nothing) and could give back a blow that had landed: cleared at each strike and set only when a booking was
+added (`PressureBudget.Book` says so). An heirloom in the safe pocket was still taken by Harsh. A wider reveal was kept even when the new
+one was cast elsewhere: only when it holds all of the new one. The three live tests (every scene, the game loop, quit to the menu) passed.
+

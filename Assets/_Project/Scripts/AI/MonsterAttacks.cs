@@ -25,6 +25,10 @@ public sealed class MonsterAttacks
     private float startTime;
     private Vector3 direction;
     private bool hitPending;
+    // A strike begun (Begin) and not yet ended, and whether any of its blows has landed yet: a melee blow, the plain attack, a shot, a
+    // lob or a charge's contact. What a cut-off strike gives back of its pressure booking (MonsterAI.CancelStrike).
+    private bool striking;
+    private bool landedAny;
     private MonsterAttack action;
     private int actionIndex = -1;
     private int shotsFired;
@@ -425,6 +429,8 @@ public sealed class MonsterAttacks
         }
 
         hitPending = true;
+        striking = true;
+        landedAny = false;
         shotsFired = 0;
         chargeTravelled = 0f;
         hazardTravelled = 0f;
@@ -496,6 +502,7 @@ public sealed class MonsterAttacks
         if (hitPending && elapsed >= attack.HitDelay)
         {
             hitPending = false;
+            landedAny = true;
             AttackResolver.Execute(combatant, attack, definition.AttackDamage, self.position, direction, targetLayers);
             Shake(attack, definition.AttackDamage);
         }
@@ -520,6 +527,7 @@ public sealed class MonsterAttacks
         action = null;
         actionIndex = -1;
         hitPending = false;
+        striking = false;
         exposedAt = -1f;
         EndBlows();
     }
@@ -577,7 +585,7 @@ public sealed class MonsterAttacks
     }
 
     /// <summary>The strike under way still has its first blow to land (a stagger now cuts it off before any harm).</summary>
-    public bool BlowStillToLand => action != null && hitPending;
+    public bool BlowStillToLand => striking && !landedAny;
 
     /// <summary>True while the action in progress hasn't landed its blow yet.</summary>
     public bool IsWindingUp => action != null && hitPending && Time.time - startTime < Attack.HitDelay;
@@ -740,6 +748,7 @@ public sealed class MonsterAttacks
                 if (hitPending)
                 {
                     hitPending = false;
+                    landedAny = true;
                     float damage = action.damage;
                     AttackResolver.Execute(combatant, attack, damage, self.position, direction, targetLayers);
                     // What the blow met can break the strike off as it lands (a parry staggers it: Cancel), and then there
@@ -799,6 +808,7 @@ public sealed class MonsterAttacks
         }
         if (!chargeHit && pace >= SpentPace)
         {
+            landedAny = true;
             chargeHit = AttackResolver.Execute(combatant, attack, action.damage, self.position, direction, targetLayers) > 0;
             // A charge met by a parry or a shield is broken off as it lands (Cancel): nothing is left to finish.
             if (action == null)
@@ -908,6 +918,7 @@ public sealed class MonsterAttacks
     // One lob of a burst: where the foe stands (ahead of them by Lead Target), the later ones scattered about them.
     private void ThrowLob(Vector3? aimPoint)
     {
+        landedAny = true;
         Vector3 point = aimPoint ?? self.position + direction * Mathf.Min(action.maximumRange, 8f);
         point += TargetVelocity * (action.lobSeconds * action.leadTarget);
         if (shotsFired > 0 && action.lobScatter > 0f)
@@ -1023,6 +1034,7 @@ public sealed class MonsterAttacks
 
     private void FireProjectile(Vector3? aimPoint)
     {
+        landedAny = true;
         if (action.projectilePrefab == null)
         {
             Debug.LogError($"{definition.DisplayName}: projectile action has no projectile prefab.", self);
@@ -1063,6 +1075,7 @@ public sealed class MonsterAttacks
         nextAttackTime = Time.time + 0.15f;
         action = null;
         actionIndex = -1;
+        striking = false;
         exposedAt = -1f;
         EndBlows();
         return false;

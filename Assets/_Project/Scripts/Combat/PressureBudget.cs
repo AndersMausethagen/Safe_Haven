@@ -62,11 +62,12 @@ public static class PressureBudget
         return sum;
     }
 
-    public static void Book(object target, float now, float cost, object by = null)
+    /// <summary>Books a strike's cost at <paramref name="target"/>; false when there was nothing to book (a howl, no target).</summary>
+    public static bool Book(object target, float now, float cost, object by = null)
     {
         if (target == null || cost <= 0f)
         {
-            return;
+            return false;
         }
 
         if (!booked.TryGetValue(target, out List<Booking> list))
@@ -78,6 +79,7 @@ public static class PressureBudget
         // Old bookings go as new ones come, so a target nobody asks about (a friend's body after they leave) doesn't grow.
         list.RemoveAll(b => now - b.At > LongestWindow);
         list.Add(new Booking { At = now, Cost = cost, By = by });
+        return true;
     }
 
     /// <summary>

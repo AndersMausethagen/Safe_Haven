@@ -332,6 +332,8 @@ public sealed partial class MonsterAI
         bool allPress = RaidDirector.Current != null && RaidDirector.Current.Parameters.Get(RaidStat.AllPress) >= 1f;
         attacks.Pressing = IsAtThePlayer && !isBoss && OpenWhileStriking && targetComponent != null
             && (allPress || CountAt(target, targetComponent.transform.position, pressRules.PressingRadius) <= pressRules.PressingAtMost);
+        // A new strike: what the last one booked is no longer this one's to give back.
+        bookedOn = null;
         attacks.Begin(action, toTarget);
         if (IsAtThePlayer)
         {
@@ -341,9 +343,8 @@ public sealed partial class MonsterAI
             if (!isBoss && !IsRemote)
             {
                 // As rolled: the follow-ups it will really throw (MonsterAttacks.PlannedFollowUps), and by whom, to give back if cut off.
-                bookedOn = target;
-                PressureBudget.Book(target, Time.time, StrikeCost(action >= 0 && action < definition.Attacks.Count ? definition.Attacks[action] : null,
-                    attacks.PlannedFollowUps), this);
+                bookedOn = PressureBudget.Book(target, Time.time, StrikeCost(action >= 0 && action < definition.Attacks.Count ? definition.Attacks[action] : null,
+                    attacks.PlannedFollowUps), this) ? target : null;
             }
         }
 
@@ -786,13 +787,30 @@ public sealed partial class MonsterAI
     /// <summary>Breaks off the strike under way (MonsterAttacks.Cancel) and, if its blow was still to land, gives back what it booked.</summary>
     private void CancelStrike()
     {
-        if (attacks.BlowStillToLand && bookedOn != null)
+        GiveBackBooking();
+        attacks.Cancel();
+    }
+
+    // The strike is being cut off (a cancel, an interrupt): if none of its blows has landed, its booked harm never comes.
+    private void GiveBackBooking()
+    {
+        if (attacks.BlowStillToLand)
+        {
+            ReleaseBooking();
+        }
+
+        bookedOn = null;
+    }
+
+    // Gives back what this strike booked, if anything.
+    private void ReleaseBooking()
+    {
+        if (bookedOn != null)
         {
             PressureBudget.Release(bookedOn, this);
         }
 
         bookedOn = null;
-        attacks.Cancel();
     }
 
     // The health of what it strikes at: a friend's body in the host's game (co-op) reads as this game's player's.
