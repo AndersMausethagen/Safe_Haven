@@ -14,7 +14,8 @@
     "2026-11-26, the user: 'enig med dine anbefalinger. kjør på' (Docs/RaidEventsPlan_2026-11-26.md E3): sites for the Elder's Bell (Bell Oak), the Stone Head (also its carried burden) and the Sunken Bell Tower (Sunken Tower).",
     "2026-11-26, Docs/RaidEventsPlan_2026-11-26.md E6 legends: the White Hart (Misty Woods) and the Lindorm's back (Moss Marsh).",
     "2026-11-29, the user: 'Create a proper Hearthroot trophy model that we can place' (Heartroot's Rest: the Heartroot's heartwood laid on hearth stones; a building, Data/Buildings/HeartrootTrophy).",
-    "2026-12-06, the user approved the measured game-ready budget ('go ahead with the plan'): each look's LOD0 is decided by Tools/LocalSpawn/game_ready_props.py (LocalSpawn's game_ready: faces no game camera sees removed, meshoptimizer to the lowest count whose textured top-down look stays within 4.0 of the source's, the ingested LOD0 scored again), even below the old floor. lod0_floor (5,000, raised after the user's 2026-11-26 'too damaged' about Blender's collapse decimation) no longer applies to measured looks: the measurement checks the look itself, and the pilot kept Rune Stone A at 750 (look diff 3.36) and Raider Lean-to A at 4,500 (3.45), unchanged in renders. lod0_triangles is now a cap and lod0_budget (on the asset or a look) an explicit count that wins; view_scale, shape_deviation and shape_silhouette only steer looks that can't be measured."
+    "2026-12-06, the user approved the measured game-ready budget ('go ahead with the plan'): each look's LOD0 is decided by Tools/LocalSpawn/game_ready_props.py (LocalSpawn's game_ready: faces no game camera sees removed, meshoptimizer to the lowest count whose textured top-down look stays within 4.0 of the source's, the ingested LOD0 scored again), even below the old floor. lod0_floor (5,000, raised after the user's 2026-11-26 'too damaged' about Blender's collapse decimation) no longer applies to measured looks: the measurement checks the look itself, and the pilot kept Rune Stone A at 750 (look diff 3.36) and Raider Lean-to A at 4,500 (3.45), unchanged in renders. lod0_triangles is now a cap and lod0_budget (on the asset or a look) an explicit count that wins; view_scale, shape_deviation and shape_silhouette only steer looks that can't be measured.",
+    "2026-12-06, the user: 'we need more cliff rocks and large rocks in general. almost all rocks used on cliffs now are round ground rocks that doesn't fit cliffs' and 'create some more different nature props as well that fits the different biomes': cliff pieces (set cliff: Layered Cliff Face to Cliff Pillar; stacked beds, jagged lips over shadowed grooves, flat backs to sit against terrain; quality hero for the finer decode grid), large angular rocks (set rock), and solid nature props per biome (set woods/valley/marsh/peaks/haven). 'set' only groups them for placement."
   ],
   "art": "Assets/_Project/Art/World/Props",
   "common": "Three-quarter view from slightly above, whole object visible and centred, isolated on a plain light grey background. Matte, softly lit, no glow, no light rays, no fog.",
@@ -893,6 +894,400 @@
       "glow": {"mode": "hue", "colour": [1.0, 0.55, 0.2], "tint": [1.0, 0.5, 0.18], "threshold": 0.55, "min_brightness": 0.45, "min_saturation": 0.45},
       "looks": [
         {"key": "A", "seed": 7502, "prompt": "A memorial for a fallen ancient forest guardian: the great heart of a tree, a huge gnarled knot of dark heartwood as big as a crouching man, with thick twisted roots curling out of it, laid to rest on a low round plinth of fitted flat grey hearth stones carved with a few simple angular rune marks. Thin cracks in the heartwood show a dull amber colour inside. Thick soft cushions of green moss grow at the foot of the heartwood and between the stones. Everything grown together into one solid piece, nothing loose or floating."}
+      ]
+    },
+    {
+      "asset": "Layered Cliff Face",
+      "set": "cliff",
+      "width": 6.0,
+      "max_height": 6.0,
+      "texture_size": 2048,
+      "lod0_triangles": 9000,
+      "view_scale": 3,
+      "lod0_floor": 5000,
+      "shape_deviation": 0.008,
+      "shape_silhouette": 0.98,
+      "quality": "hero",
+      "looks": [
+        {"key": "A", "seed": 26101, "prompt": "A massive tall chunk of a Norwegian fjord cliff, made of many horizontal layers of dark grey weathered schist stacked like a pile of thick broken stone plates. Every layer sticks out a different amount, so the face is a ragged stack of sharp jutting ledges with deep black shadowed gaps under each ledge. Jagged broken edges everywhere, no smooth faces, no rounded shapes. Crusty ochre-yellow lichen only on the top of the highest layer. The back is a flat vertical face. No grass, no moss carpet, no tree, no soil. One solid rock."},
+        {"key": "B", "seed": 26105, "prompt": "A tall section of a rugged layered rock cliff: rough grey slate-like stone split into many thin and thick horizontal slabs piled on each other, ragged offset edges, overhanging lips casting deep shadows, sharp angular broken corners, crusty ochre-yellow lichen on the topmost ledges only. Flat back. No grass, no moss carpet, no tree, no soil. One solid rock."},
+        {"key": "C", "seed": 26103, "prompt": "A long wide section of a Norwegian cliff wall, about twice as wide as it is tall, made of horizontal layers of dark grey weathered schist stacked like thick broken stone plates. The layers step back towards the top, every layer's front edge a sharp jagged ledge over a deep black shadowed gap, a big vertical crack splitting it into two blocks. No rounded shapes. Crusty ochre-yellow lichen only on the top ledges. Flat back. No grass, no moss carpet, no tree, no soil. One solid rock."}
+      ]
+    },
+    {
+      "asset": "Cliff Overhang",
+      "set": "cliff",
+      "width": 5.0,
+      "max_height": 4.5,
+      "texture_size": 2048,
+      "lod0_triangles": 9000,
+      "view_scale": 3,
+      "lod0_floor": 5000,
+      "shape_deviation": 0.008,
+      "shape_silhouette": 0.98,
+      "quality": "hero",
+      "looks": [
+        {"key": "A", "seed": 26111, "prompt": "A massive chunk of a Nordic cliff with a big overhang, made of horizontal layers of dark grey weathered schist stacked like thick broken stone plates: the top layers jut far forward as a hard jagged roof of rock over a deep black shadowed hollow, the lower layers set back and broken into angular steps. Jagged broken edges everywhere, no rounded shapes. Crusty ochre-yellow lichen only on the top. Flat back. No grass, no moss carpet, no tree, no soil. One solid rock."},
+        {"key": "B", "seed": 26112, "prompt": "A wide chunk of a Nordic cliff with two overhangs one above the other, made of horizontal layers of grey weathered schist stacked like thick broken stone plates: a thick jutting shelf of rock at the top and another halfway down, each a sharp jagged lip over a deep black shadowed notch, the bottom layers sheer and blocky. No rounded shapes. Crusty ochre-yellow lichen only on the top. Flat back. No grass, no moss carpet, no tree, no soil. One solid rock."}
+      ]
+    },
+    {
+      "asset": "Cliff Buttress",
+      "set": "cliff",
+      "width": 4.0,
+      "max_height": 7.0,
+      "texture_size": 2048,
+      "lod0_triangles": 9000,
+      "view_scale": 3,
+      "lod0_floor": 5000,
+      "shape_deviation": 0.008,
+      "shape_silhouette": 0.98,
+      "quality": "hero",
+      "looks": [
+        {"key": "A", "seed": 26127, "prompt": "A tall narrow corner section of a Norwegian cliff, seen from the corner so two sheer faces show: dark grey weathered schist in many horizontal layers stacked like thick broken stone plates, the corner edge sharp and vertical, every layer's edge jagged and sticking out a different amount over a black shadowed gap, a block missing near the bottom leaving a dark notch. Taller than wide. No rounded shapes, no pyramid. Crusty ochre-yellow lichen only on the flat top. No grass, no moss carpet, no tree, no soil. One solid rock."},
+        {"key": "B", "seed": 26126, "prompt": "A tall stepped corner of a Norwegian cliff seen from the corner: dark grey weathered schist in thick horizontal layers stacked like broken stone plates, each layer set back from the one below like a rough jagged staircase going up on both sides of the corner, deep black shadowed gaps under each lip. Taller than wide. No rounded shapes, no bricks. Crusty ochre-yellow lichen only on the top ledges. No grass, no moss carpet, no tree, no soil. One solid rock."},
+        {"key": "C", "seed": 26123, "prompt": "A slender tall corner prow of a Norwegian cliff made of many thin horizontal layers of dark grey schist stacked like broken stone plates, the sharp front edge notched where blocks have fallen out, leaving dark shadowed pockets, a long vertical crack, a narrow broken top. No rounded shapes. Crusty ochre-yellow lichen only on the top. No grass, no moss carpet, no tree, no soil. One solid rock."}
+      ]
+    },
+    {
+      "asset": "Fallen Cliff Block",
+      "set": "cliff",
+      "width": 4.0,
+      "max_height": 2.8,
+      "texture_size": 2048,
+      "lod0_triangles": 9000,
+      "view_scale": 3,
+      "lod0_floor": 5000,
+      "shape_deviation": 0.008,
+      "shape_silhouette": 0.98,
+      "quality": "hero",
+      "looks": [
+        {"key": "A", "seed": 26131, "prompt": "A huge angular block of layered dark grey schist that has fallen from a cliff and lies tilted on the ground: a rough broken box made of stacked rock plates running at a slant, sharp broken edges, one corner snapped off showing a paler fresh fracture face, ragged layer edges with shadowed gaps. Crusty ochre-yellow lichen only on the old top face. No grass, no moss carpet, no soil. One solid rock."},
+        {"key": "B", "seed": 26132, "prompt": "A huge long wedge of layered grey schist fallen from a cliff, lying on its side on the ground: built of stacked rock plates running along its length with ragged offset edges, a flat paler fresh fracture face at the thick end, a jagged lip over a shadowed underside. No rounded shapes. Crusty ochre-yellow lichen only on the old top face. No grass, no moss carpet, no soil. One solid rock."},
+        {"key": "C", "seed": 26133, "prompt": "A huge block of layered dark grey schist fallen from a cliff and cracked in two on landing: two big angular halves of stacked rock plates leaning against each other with a dark shadowed gap between them, sharp broken edges, paler fresh fracture faces. No rounded shapes. Crusty ochre-yellow lichen only on the old top faces. No grass, no moss carpet, no soil. One solid rock."}
+      ]
+    },
+    {
+      "asset": "Bedded Outcrop",
+      "set": "cliff",
+      "width": 7.0,
+      "max_height": 3.0,
+      "texture_size": 2048,
+      "lod0_triangles": 9000,
+      "view_scale": 3,
+      "lod0_floor": 5000,
+      "shape_deviation": 0.008,
+      "shape_silhouette": 0.98,
+      "quality": "hero",
+      "looks": [
+        {"key": "A", "seed": 26141, "prompt": "A low wide outcrop of Nordic bedrock breaking out of the ground, much wider than tall, made of thin horizontal layers of grey weathered schist stacked like broken stone plates, stepping up like rough stairs, each step a sharp jagged lip over a thin black shadow line, vertical joints cutting the layers into angular blocks. No rounded shapes. Crusty ochre-yellow lichen only on the flat tops. No grass, no moss carpet, no tree, no soil. One solid rock."},
+        {"key": "B", "seed": 26142, "prompt": "A long low outcrop of Nordic bedrock, much wider than tall, made of thick layers of dark grey weathered schist stacked like broken stone plates and tilted up at a slant, the raised end a sharp jagged lip over a deep shadowed undercut, straight joints cracking it into big angular blocks. No rounded shapes. Crusty ochre-yellow lichen only on the top. No grass, no moss carpet, no tree, no soil. One solid rock."}
+      ]
+    },
+    {
+      "asset": "Cliff Pillar",
+      "set": "cliff",
+      "width": 3.0,
+      "max_height": 7.5,
+      "texture_size": 2048,
+      "lod0_triangles": 9000,
+      "view_scale": 3,
+      "lod0_floor": 5000,
+      "shape_deviation": 0.008,
+      "shape_silhouette": 0.98,
+      "quality": "hero",
+      "looks": [
+        {"key": "A", "seed": 26151, "prompt": "A tall free-standing pillar of rock split off from a Norwegian cliff: a rough square column made of many horizontal layers of dark grey weathered schist stacked like thick broken stone plates, the layer edges jagged and offset, deep black shadowed grooves between them, one vertical crack, a few broken angular blocks at its foot. No rounded shapes. Crusty ochre-yellow lichen only on the flat top. No grass, no moss, no tree, no soil. One solid rock."},
+        {"key": "B", "seed": 26152, "prompt": "A tall free-standing stack of rock split off from a Nordic cliff, narrower in the middle and wider at the top, made of thick horizontal layers of grey weathered schist stacked like broken stone plates, sharp jagged edges over dark shadowed grooves, the top layer a heavy overhanging cap. No rounded shapes. Crusty ochre-yellow lichen only on the top. No grass, no moss, no tree, no soil. One solid rock."}
+      ]
+    },
+    {
+      "asset": "Split Boulder",
+      "set": "rock",
+      "width": 3.0,
+      "max_height": 2.2,
+      "texture_size": 2048,
+      "lod0_triangles": 9000,
+      "view_scale": 3,
+      "lod0_floor": 5000,
+      "shape_deviation": 0.008,
+      "shape_silhouette": 0.98,
+      "looks": [
+        {"key": "A", "seed": 26201, "prompt": "A big angular boulder of grey Nordic granite split clean in two by frost: two halves standing a hand's width apart with flat straight fracture faces, sharp edges and faceted sides, faint bedding bands, crusty patches of ochre-yellow and pale grey-green lichen on the top surfaces only. Hard, angular rock with fine grain, no rounded shapes, no pebbles, no grass, no moss carpet, no tree, no soil. One solid stone."},
+        {"key": "B", "seed": 26206, "prompt": "A big sharp-edged block of layered grey schist split in two by frost: one half standing upright, the other half fallen flat beside it showing its pale flat fracture face, both pieces boxy with hard straight edges and thin layer lines, no rounded shapes, crusty ochre-yellow lichen on the top only. No pebbles, no grass, no moss carpet, no soil. One solid rock."}
+      ]
+    },
+    {
+      "asset": "Tor Stack",
+      "set": "rock",
+      "width": 3.5,
+      "max_height": 4.0,
+      "texture_size": 2048,
+      "lod0_triangles": 9000,
+      "view_scale": 3,
+      "lod0_floor": 5000,
+      "shape_deviation": 0.008,
+      "shape_silhouette": 0.98,
+      "looks": [
+        {"key": "A", "seed": 26214, "prompt": "A rugged granite tor in the Nordic highlands: a pile of four irregular broken slabs of weathered grey granite of different sizes and thicknesses, stacked crookedly with sharp angular corners and fractured edges sticking out, dark shadowed cracks between the slabs, the top slab tilted. No rounded or pillow shapes, no regular bricks. Crusty ochre-yellow lichen on the tops only. No pebbles, no grass, no moss carpet, no soil. One solid rock."},
+        {"key": "B", "seed": 26212, "prompt": "A granite tor: a squat stack of three huge blocky slabs of grey Nordic granite, the middle one sticking out to one side, sharp angular edges, deep shadowed horizontal joints and one vertical crack through all three, crusty patches of ochre-yellow and pale grey-green lichen on the top surfaces only. Hard, angular rock with fine grain, no rounded shapes, no pebbles, no grass, no moss carpet, no tree, no soil. One solid stone."},
+        {"key": "C", "seed": 26216, "prompt": "A rugged rock tor of dark grey weathered schist: three big broken angular blocks piled crookedly, the top one a thick tilted slab overhanging one side as a sharp jagged lip over a dark shadow, fractured faces with thin layer lines, hard straight edges. No rounded or pillow shapes. Crusty ochre-yellow lichen on the tops only. No pebbles, no grass, no moss carpet, no soil. One solid rock."}
+      ]
+    },
+    {
+      "asset": "Slanted Slab",
+      "set": "rock",
+      "width": 4.5,
+      "max_height": 2.5,
+      "texture_size": 2048,
+      "lod0_triangles": 9000,
+      "view_scale": 3,
+      "lod0_floor": 5000,
+      "shape_deviation": 0.008,
+      "shape_silhouette": 0.98,
+      "looks": [
+        {"key": "A", "seed": 26223, "prompt": "A big thick slab of layered grey schist rock tilted steeply out of the ground at about forty degrees, one end buried, the other end raised high in the air as a sharp broken lip over a dark shadowed underside, a flat top face crusted with ochre-yellow lichen, thin parallel layers showing along its sharp edges. No rounded shapes. No pebbles, no grass, no moss carpet, no soil. One solid rock."},
+        {"key": "B", "seed": 26224, "prompt": "Two big thick slabs of layered grey schist tilted steeply out of the ground side by side like broken paving lifted by frost, leaning the same way, their raised ends sharp jagged lips over shadowed undersides, flat top faces crusted with ochre-yellow lichen, thin layers along the edges. No rounded shapes. No pebbles, no grass, no moss carpet, no soil. One solid rock."}
+      ]
+    },
+    {
+      "asset": "Erratic Boulder",
+      "set": "rock",
+      "width": 3.5,
+      "max_height": 3.0,
+      "texture_size": 2048,
+      "lod0_triangles": 9000,
+      "view_scale": 3,
+      "lod0_floor": 5000,
+      "shape_deviation": 0.008,
+      "shape_silhouette": 0.98,
+      "looks": [
+        {"key": "A", "seed": 26231, "prompt": "A huge lone glacial erratic boulder of pale grey Nordic gneiss resting on a few small angular stones: blocky with flat faceted sides and sharp edges, one big chipped-off corner, faint wavy bands of grey and white, crusty patches of ochre-yellow and pale grey-green lichen on the top surfaces only. Hard, angular rock with fine grain, no rounded shapes, no pebbles, no grass, no moss carpet, no tree, no soil. One solid stone."},
+        {"key": "B", "seed": 26232, "prompt": "A huge lone glacial erratic boulder of dark grey Nordic granite perched on a low flat rock: a tall angular block, broader at the top than at the foot, flat faceted sides, sharp broken edges, a deep crack on one side, crusty patches of ochre-yellow and pale grey-green lichen on the top surfaces only. Hard, angular rock with fine grain, no rounded shapes, no pebbles, no grass, no moss carpet, no tree, no soil. One solid stone."}
+      ]
+    },
+    {
+      "asset": "Root-split Stump",
+      "set": "woods",
+      "width": 1.8,
+      "max_height": 1.3,
+      "texture_size": 2048,
+      "lod0_triangles": 9000,
+      "view_scale": 3,
+      "lod0_floor": 5000,
+      "shape_deviation": 0.008,
+      "shape_silhouette": 0.98,
+      "looks": [
+        {"key": "A", "seed": 26301, "prompt": "An old broad dark tree stump in a dense Nordic forest whose thick roots have grown over and split an angular grey boulder, the top of the stump rotted and broken into jagged splinters, dark wet bark, thick cushions of deep green moss over the roots and the stone, a few small pale mushrooms. Dark, damp, muted colours. Everything grown together into one solid piece, nothing loose or floating."},
+        {"key": "B", "seed": 26302, "prompt": "A tall broken spruce stump in a dark Nordic forest standing on top of a split grey rock, its gnarled roots wrapping down around the stone into the ground, the trunk snapped off in a jagged point, dark furrowed bark, deep green moss on the roots and the rock. Dark, damp, muted colours. Everything grown together into one solid piece, nothing loose or floating."}
+      ]
+    },
+    {
+      "asset": "Fungus Log",
+      "set": "woods",
+      "width": 4.5,
+      "max_height": 1.0,
+      "texture_size": 2048,
+      "lod0_triangles": 9000,
+      "view_scale": 3,
+      "lod0_floor": 5000,
+      "shape_deviation": 0.008,
+      "shape_silhouette": 0.98,
+      "looks": [
+        {"key": "A", "seed": 26311, "prompt": "A fallen old spruce trunk lying on a dark forest floor, rotting and half sunk into moss, one jagged broken end, peeling dark bark, rows of pale grey-brown bracket fungus shelves along its side, thick deep green moss over its top. Dark, damp, muted colours. Everything grown together into one solid piece, nothing loose or floating."},
+        {"key": "B", "seed": 26314, "prompt": "A thick fallen tree trunk rotting into a dark forest floor, both ends sunk and hidden under deep green moss and dead needles, grey-brown bark partly peeled off showing dark rotten wood, a row of big pale bracket fungi along its side and clusters of small brown mushrooms. Dark, damp, muted colours. Everything grown together into one solid piece, nothing loose or floating."}
+      ]
+    },
+    {
+      "asset": "Moss-draped Boulder",
+      "set": "woods",
+      "width": 2.5,
+      "max_height": 1.8,
+      "texture_size": 2048,
+      "lod0_triangles": 9000,
+      "view_scale": 3,
+      "lod0_floor": 5000,
+      "shape_deviation": 0.008,
+      "shape_silhouette": 0.98,
+      "looks": [
+        {"key": "A", "seed": 26323, "prompt": "A blocky sharp-edged dark grey boulder in a dark Nordic forest, flat faceted faces and hard corners, its top covered by a thick blanket of deep green moss hanging over the edges in heavy folds, a few small ferns growing from the moss, bare angular rock on the lower faces. Dark, damp, muted colours. Everything grown together into one solid piece, nothing loose or floating."},
+        {"key": "B", "seed": 26322, "prompt": "Two angular dark grey boulders leaning together in a dark Nordic forest, thick deep green moss draped over their tops and running down into the gap between them, a few dead spruce twigs and small ferns, bare grey rock on the lower faces. Dark, damp, muted colours. Everything grown together into one solid piece, nothing loose or floating."}
+      ]
+    },
+    {
+      "asset": "Bleached Stump",
+      "set": "valley",
+      "width": 1.6,
+      "max_height": 1.4,
+      "texture_size": 2048,
+      "lod0_triangles": 9000,
+      "view_scale": 3,
+      "lod0_floor": 5000,
+      "shape_deviation": 0.008,
+      "shape_silhouette": 0.98,
+      "looks": [
+        {"key": "A", "seed": 26401, "prompt": "The dead stump of a big old pine on dry open ground, bleached silver-white by sun and wind, broken off in a jagged splintered top, deep twisted grain spiralling round it, thick gnarled roots spread over pale dry earth and small grey stones, a little short dry yellow grass at its foot. Everything grown together into one solid piece, nothing loose or floating."},
+        {"key": "B", "seed": 26402, "prompt": "A low dead tree stump on dry rocky ground, sun-bleached pale grey and cracked, split down the middle into two twisted halves, gnarled roots gripping a flat pale grey stone, pale yellow lichen on the wood, short dry yellow-green grass at its foot. Everything grown together into one solid piece, nothing loose or floating."}
+      ]
+    },
+    {
+      "asset": "Sun-cracked Flagstones",
+      "set": "valley",
+      "width": 2.6,
+      "max_height": 0.4,
+      "texture_size": 2048,
+      "lod0_triangles": 9000,
+      "view_scale": 3,
+      "lod0_floor": 5000,
+      "shape_deviation": 0.008,
+      "shape_silhouette": 0.98,
+      "looks": [
+        {"key": "A", "seed": 26411, "prompt": "A low cluster of flat pale grey-white stone slabs lying in dry light ground, cracked into angular plates by sun and frost, their edges slightly raised, patches of pale yellow and white lichen on top, short dry yellow grass in the cracks between them. Everything grown together into one solid piece, nothing loose or floating."},
+        {"key": "B", "seed": 26412, "prompt": "A broad flat slab of pale grey bedrock showing through dry light earth, split by a web of straight cracks into angular plates, one plate tilted up at an edge, pale yellow and white lichen spots, short dry yellow-green grass along the cracks. Everything grown together into one solid piece, nothing loose or floating."}
+      ]
+    },
+    {
+      "asset": "Bleached Log",
+      "set": "valley",
+      "width": 4.0,
+      "max_height": 1.0,
+      "texture_size": 2048,
+      "lod0_triangles": 9000,
+      "view_scale": 3,
+      "lod0_floor": 5000,
+      "shape_deviation": 0.008,
+      "shape_silhouette": 0.98,
+      "looks": [
+        {"key": "A", "seed": 26425, "prompt": "A long fallen dead pine trunk on dry open ground, sun-bleached silver-white like old driftwood, no bark, deep twisted grain, a few thick broken branch stubs, a jagged splintered broken end and a mass of thick bleached roots at the other end, lying on pale dry earth with short dry yellow grass along it. Everything grown together into one solid piece, nothing loose or floating."},
+        {"key": "B", "seed": 26426, "prompt": "A short thick fallen log on dry rocky ground, sun-bleached pale grey and cracked along its length, no bark, both ends broken and splintered, resting across two pale grey stones, pale yellow lichen on its top, short dry yellow-green grass at its foot. Everything grown together into one solid piece, nothing loose or floating."}
+      ]
+    },
+    {
+      "asset": "Peat Bank",
+      "set": "marsh",
+      "width": 2.8,
+      "max_height": 1.0,
+      "texture_size": 2048,
+      "lod0_triangles": 9000,
+      "view_scale": 3,
+      "lod0_floor": 5000,
+      "shape_deviation": 0.008,
+      "shape_silhouette": 0.98,
+      "looks": [
+        {"key": "A", "seed": 26501, "prompt": "A low mound of dark brown peat at the edge of a bog, one side cut straight with spade marks showing wet layered peat, the top covered in green sedge tussocks and bright green sphagnum moss, a few tiny yellow flowers, wet dark soil at the base. Everything grown together into one solid piece, nothing loose or floating."},
+        {"key": "B", "seed": 26502, "prompt": "A low rounded hummock of wet peat in a green marsh, its top thick with green sphagnum moss, low sedges and a few small clumps of green horsetail stems, one side slumped into dark wet peat with a little rust-orange water stain at the foot. Everything grown together into one solid piece, nothing loose or floating."}
+      ]
+    },
+    {
+      "asset": "Sunken Log",
+      "set": "marsh",
+      "width": 3.5,
+      "max_height": 0.8,
+      "texture_size": 2048,
+      "lod0_triangles": 9000,
+      "view_scale": 3,
+      "lod0_floor": 5000,
+      "shape_deviation": 0.008,
+      "shape_silhouette": 0.98,
+      "looks": [
+        {"key": "A", "seed": 26513, "prompt": "An old black water-logged log half sunk into wet green marsh ground, its bark gone, dark slick wood, broken rotten ends with no cut faces, green moss along its top, low clumps of green horsetail and sedge growing close beside it, a small rust-orange iron stain in the wet soil at one end. Everything grown together into one solid piece, nothing loose or floating."},
+        {"key": "B", "seed": 26512, "prompt": "A broken dark birch log lying half buried in wet marsh soil, its white bark peeling and blackened, bright green sphagnum moss and low sedges around it, a dense clump of green horsetail stems growing out of its rotten middle. Everything grown together into one solid piece, nothing loose or floating."}
+      ]
+    },
+    {
+      "asset": "Bog-oak Root",
+      "set": "marsh",
+      "width": 2.4,
+      "max_height": 1.4,
+      "texture_size": 2048,
+      "lod0_triangles": 9000,
+      "view_scale": 3,
+      "lod0_floor": 5000,
+      "shape_deviation": 0.008,
+      "shape_silhouette": 0.98,
+      "looks": [
+        {"key": "A", "seed": 26521, "prompt": "A big tangled root mass of an ancient bog oak pulled up from a marsh, the wood stained black and dark brown by peat, thick twisted roots reaching up and out like claws, a short stump of trunk, green moss and a few sedges at its base on wet dark soil. Everything grown together into one solid piece, nothing loose or floating."},
+        {"key": "B", "seed": 26522, "prompt": "A black, peat-stained bog-oak trunk end lying on wet marsh ground, its thick twisted roots spread out flat to one side, the wood cracked and smooth with age, tufts of green sedge and green moss growing in the cracks, a little gold-ochre lichen on the top. Everything grown together into one solid piece, nothing loose or floating."}
+      ]
+    },
+    {
+      "asset": "Frost-split Boulder",
+      "set": "peaks",
+      "width": 2.8,
+      "max_height": 2.0,
+      "texture_size": 2048,
+      "lod0_triangles": 9000,
+      "view_scale": 3,
+      "lod0_floor": 5000,
+      "shape_deviation": 0.008,
+      "shape_silhouette": 0.98,
+      "looks": [
+        {"key": "A", "seed": 26601, "prompt": "An angular grey mountain boulder split by frost into sharp blocks, a thick cap of white snow on its flat top, white frost rime on the cold blue-grey stone faces, a few short icicles under one overhanging edge, a small snowdrift at its foot. Hard, angular rock with fine grain, no rounded shapes, no pebbles, no grass, no moss carpet, no tree, no soil. One solid stone."},
+        {"key": "B", "seed": 26602, "prompt": "A big blocky blue-grey mountain boulder cracked straight through by frost, the two halves pushed a little apart with snow packed in the gap, a thick white snow cap on the top, frost on the sharp edges, snow drifted against one side. Hard, angular rock with fine grain, no rounded shapes, no pebbles, no grass, no moss carpet, no tree, no soil. One solid stone."}
+      ]
+    },
+    {
+      "asset": "Frozen Deadwood",
+      "set": "peaks",
+      "width": 2.4,
+      "max_height": 2.6,
+      "texture_size": 2048,
+      "lod0_triangles": 9000,
+      "view_scale": 3,
+      "lod0_floor": 5000,
+      "shape_deviation": 0.008,
+      "shape_silhouette": 0.98,
+      "looks": [
+        {"key": "A", "seed": 26611, "prompt": "A dead, wind-killed mountain pine snag broken off at chest height, its pale grey dead wood covered in white rime ice crystals on one side, a thick cap of snow on the broken top and on the roots, a few thick stubby broken branches with short icicles. Everything grown together into one solid piece, nothing loose or floating."},
+        {"key": "B", "seed": 26614, "prompt": "A thick bare dead tree trunk like old silver-grey driftwood, fallen and lying across a grey rock in deep snow: no branches, no needles, no leaves, cracked wood crusted with white frost and rime, a line of snow along its top, short icicles under it, frozen snowy roots at one end. Everything grown together into one solid piece, nothing loose or floating."}
+      ]
+    },
+    {
+      "asset": "Ice-glazed Slab",
+      "set": "peaks",
+      "width": 3.0,
+      "max_height": 1.2,
+      "texture_size": 2048,
+      "lod0_triangles": 9000,
+      "view_scale": 3,
+      "lod0_floor": 5000,
+      "shape_deviation": 0.008,
+      "shape_silhouette": 0.98,
+      "looks": [
+        {"key": "A", "seed": 26621, "prompt": "A big flat tilted slab of dark blue-grey mountain rock glazed with a thick smooth layer of pale blue-white ice, frozen meltwater drips along its lower edge, patches of white snow on the top, sharp angular rock edges showing through the ice. Hard, angular rock with fine grain, no rounded shapes, no pebbles, no grass, no moss carpet, no tree, no soil. One solid stone."},
+        {"key": "B", "seed": 26622, "prompt": "A low stepped shelf of layered blue-grey mountain rock, each step's edge sharp, the steps coated in pale blue-white ice with frozen drips hanging off the lips, a thin layer of snow on the flat tops. Hard, angular rock with fine grain, no rounded shapes, no pebbles, no grass, no moss carpet, no tree, no soil. One solid stone."}
+      ]
+    },
+    {
+      "asset": "Flowering Mossy Rock",
+      "set": "haven",
+      "width": 1.8,
+      "max_height": 1.0,
+      "texture_size": 2048,
+      "lod0_triangles": 9000,
+      "view_scale": 3,
+      "lod0_floor": 5000,
+      "shape_deviation": 0.008,
+      "shape_silhouette": 0.98,
+      "looks": [
+        {"key": "A", "seed": 26701, "prompt": "A low grey rock in a sunny Nordic meadow, angular but softly weathered, its top covered by bright green moss cushions with small white and yellow wildflowers and a few purple heather sprigs, short bright green grass and clover at its foot. Light, fresh colours. Everything grown together into one solid piece, nothing loose or floating."},
+        {"key": "B", "seed": 26702, "prompt": "Two low grey rocks side by side in a sunny Nordic meadow, bright green moss on their tops with small white daisies and yellow buttercups growing in the moss and between the stones, short bright green grass at their foot. Light, fresh colours. Everything grown together into one solid piece, nothing loose or floating."}
+      ]
+    },
+    {
+      "asset": "Mushroom Ring Stones",
+      "set": "haven",
+      "width": 2.4,
+      "max_height": 0.5,
+      "texture_size": 2048,
+      "lod0_triangles": 9000,
+      "view_scale": 3,
+      "lod0_floor": 5000,
+      "shape_deviation": 0.008,
+      "shape_silhouette": 0.98,
+      "looks": [
+        {"key": "A", "seed": 26711, "prompt": "A small fairy ring in a green meadow: a circle of about eight small flat grey stones half sunk in short bright green grass and moss, clusters of pale cream and light brown mushrooms growing between the stones. Light, fresh colours. Everything grown together into one solid piece, nothing loose or floating."},
+        {"key": "B", "seed": 26713, "prompt": "A small low mossy mound of short green grass in a meadow with three flat grey stones half sunk in it, a ring of light brown and cream mushrooms of different sizes growing round its edge, a few tiny white flowers. Natural and realistic, light fresh colours. Everything grown together into one solid piece, nothing loose or floating."}
       ]
     }
   ]
