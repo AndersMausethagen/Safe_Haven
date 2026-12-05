@@ -20,6 +20,8 @@ public sealed class CompanionSignatureCaster
     private static float revealUntil = -1f;
     private static float revealRange;
     private static Vector3 revealAt;
+    // Whose it is: released at the raid's end, theirs goes with them (a Haven map showed creatures in a circle at the raid's coordinates).
+    private static CompanionSignatureCaster revealBy;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetForNewPlaySession()
@@ -27,6 +29,7 @@ public sealed class CompanionSignatureCaster
         revealUntil = -1f;
         revealRange = 0f;
         revealAt = Vector3.zero;
+        revealBy = null;
         Found.Clear();
         Extra.Clear();
         Aimed.Clear();
@@ -63,6 +66,7 @@ public sealed class CompanionSignatureCaster
     private float nextWarnAt;
     private float nextOpeningAt;
     private float selfGuardUntil = -1f;
+    private float selfGuard;
 
     public CompanionSignatureCaster(Companion owner, ResidentRecord record)
     {
@@ -306,9 +310,17 @@ public sealed class CompanionSignatureCaster
         }
 
         buffs.Clear();
+        selfGuardUntil = -1f;
+        selfGuard = 0f;
         if (owner != null && owner.Combatant != null)
         {
             owner.Combatant.Stats.RemoveModifiersFrom(guardKey);
+        }
+
+        if (revealBy == this)
+        {
+            revealUntil = -1f;
+            revealBy = null;
         }
     }
 
@@ -583,9 +595,19 @@ public sealed class CompanionSignatureCaster
         }
 
         float guard = Mathf.Min(0.8f, signature.SelfGuard + CompanionCallings.Sum(record, CompanionPickKind.SignatureSelfGuard));
+        // The stronger and the longer of what is on them: the signature after the stand (Hold the Line after the Warden's Oath) must not
+        // cut the stand's guard short (bug round 16).
         if (guard > 0f && owner.TryGetComponent(out Combatant self))
         {
-            selfGuardUntil = Time.time + Seconds(signature);
+            float until = Time.time + Seconds(signature);
+            if (SelfGuarded)
+            {
+                guard = Mathf.Max(guard, selfGuard);
+                until = Mathf.Max(until, selfGuardUntil);
+            }
+
+            selfGuardUntil = until;
+            selfGuard = guard;
             self.Stats.RemoveModifiersFrom(guardKey);
             self.Stats.AddModifier(new StatModifier(StatType.PhysicalResistance, StatModifierOp.Flat, guard, guardKey));
         }
@@ -830,9 +852,22 @@ public sealed class CompanionSignatureCaster
 
     private bool Reveal(CompanionSignature signature)
     {
-        revealAt = owner.transform.position;
-        revealRange = signature.RevealRange * (1f + CompanionCallings.Sum(record, CompanionPickKind.SignatureRadius));
-        revealUntil = Time.time + Seconds(signature);
+        float range = signature.RevealRange * (1f + CompanionCallings.Sum(record, CompanionPickKind.SignatureRadius));
+        float until = Time.time + Seconds(signature);
+        // A wider reveal still running (the Hunter's Moon) stays, only lasting as long as the new one would: Raven's Mark firing by itself
+        // as the fight began overwrote the stand's 80 m with its own 40 m (bug round 16).
+        if (Time.time < revealUntil && revealRange >= range)
+        {
+            revealUntil = Mathf.Max(revealUntil, until);
+        }
+        else
+        {
+            revealAt = owner.transform.position;
+            revealRange = range;
+            revealUntil = Mathf.Max(revealUntil, until);
+            revealBy = this;
+        }
+
         LayOn(owner.transform.position, signature.Radius, signature);
         Show(signature, owner.transform.position, owner.transform.forward);
         return true;
@@ -919,6 +954,7 @@ public sealed class CompanionSignatureCaster
         if (selfGuardUntil >= 0f && Time.time >= selfGuardUntil)
         {
             selfGuardUntil = -1f;
+            selfGuard = 0f;
             if (owner.Combatant != null)
             {
                 owner.Combatant.Stats.RemoveModifiersFrom(guardKey);

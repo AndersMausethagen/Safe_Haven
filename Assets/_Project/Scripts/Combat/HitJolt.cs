@@ -30,9 +30,11 @@ public sealed class HitJolt
     private Vector3 carry;
     private float carryStart = -1f;
     private const float CarrySeconds = 0.12f;
-    // The bones as the bend left them: a frame the Animator didn't write (culled off screen, paused) still shows them, and bending
-    // them again would pile up.
+    // The bones as the bend left them, and as they were before it: taken back off (Unbend) before the next frame's pose is read, so a
+    // frame the Animator doesn't write (culled, paused) shows the pose as it was, not a bend that PoseInertializer then reads as a
+    // written pose and blends again, and that the next bend piles onto (bug round 16).
     private readonly Quaternion[] left = new Quaternion[Bones.Length];
+    private readonly Quaternion[] before = new Quaternion[Bones.Length];
     private bool bent;
 
     public HitJolt(Animator animator)
@@ -91,15 +93,36 @@ public sealed class HitJolt
         bent = false;
     }
 
-    /// <summary>Bends the bones as the jolt has them at <paramref name="now"/>. Call after the pose is written for the frame.</summary>
-    public void Apply(float now)
+    /// <summary>
+    /// Takes the last bend back off the bones the Animator hasn't written since (a culled or paused frame), so whatever reads the pose
+    /// before <see cref="Apply"/> (PoseInertializer) reads the pose, not the bend. Call in the body's Update, before the Animator.
+    /// </summary>
+    public void Unbend()
     {
-        if (bent && Unwritten())
+        if (!bent)
         {
             return;
         }
 
         bent = false;
+        if (!Unwritten())
+        {
+            return;
+        }
+
+        for (int i = 0; i < bones.Length; i++)
+        {
+            if (bones[i] != null && shares[i] > 0f)
+            {
+                bones[i].localRotation = before[i];
+            }
+        }
+    }
+
+    /// <summary>Bends the bones as the jolt has them at <paramref name="now"/>. Call after the pose is written for the frame.</summary>
+    public void Apply(float now)
+    {
+        Unbend();
         Bend = Now(now);
         start = start >= 0f && now - start >= CombatFeelSettings.Current.HitJoltSeconds ? -1f : start;
         Vector3 lean = Lean(now);
@@ -115,7 +138,23 @@ public sealed class HitJolt
         {
             if (bones[i] != null && shares[i] > 0f)
             {
+                before[i] = bones[i].localRotation;
+            }
+        }
+
+        for (int i = 0; i < bones.Length; i++)
+        {
+            if (bones[i] != null && shares[i] > 0f)
+            {
                 bones[i].rotation = Quaternion.AngleAxis(total * shares[i], axis) * bones[i].rotation;
+            }
+        }
+
+        // Read once all are bent: a parent's turn moves its children's world rotation, never their local one.
+        for (int i = 0; i < bones.Length; i++)
+        {
+            if (bones[i] != null && shares[i] > 0f)
+            {
                 left[i] = bones[i].localRotation;
             }
         }

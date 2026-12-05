@@ -275,7 +275,26 @@ public struct CreatureStrikeMessage : INetworkSerializable
     }
 }
 
-/// <summary><c>CreatureDied</c>, <c>CreatureGone</c>: which creature.</summary>
+/// <summary>
+/// <c>CreatureDied</c>: which creature, and whose blow killed it (a client id; <see cref="NoOne"/> for a bleed, a fall, a trap). A guest
+/// who only had a hand in it keeps the kill's credit and loot, but the crowd's momentum is for the killing blow alone (bug round 16: every
+/// guest who had scratched a creature was healed as anyone killed it).
+/// </summary>
+public struct CreatureDiedMessage : INetworkSerializable
+{
+    public const ulong NoOne = ulong.MaxValue;
+
+    public int Id;
+    public ulong Killer;
+
+    public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
+    {
+        serializer.SerializeValue(ref Id);
+        serializer.SerializeValue(ref Killer);
+    }
+}
+
+/// <summary><c>CreatureGone</c>: which creature.</summary>
 public struct CreatureIdMessage : INetworkSerializable
 {
     public int Id;

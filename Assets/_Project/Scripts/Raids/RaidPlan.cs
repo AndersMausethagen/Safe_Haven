@@ -12,6 +12,9 @@ public sealed class RaidPlan
     private readonly HashSet<ItemDefinition> picked = new HashSet<ItemDefinition>();
     // The Omens taken on (RaidOmens): free, and not for a boss encounter.
     private readonly HashSet<RaidModifierDefinition> omens = new HashSet<RaidModifierDefinition>();
+    // Following a host: the run's runes and Omens, theirs (RaidInvite.ModifiersFrom, what the launch applies), so the window's numbers are
+    // the run's (bug round 16: a follower saw the elites and Enemy Power without the host's Omen).
+    private readonly List<RaidModifierDefinition> hostsRules = new List<RaidModifierDefinition>();
     private readonly List<ResidentDefinition> companions = new List<ResidentDefinition>();
     private readonly System.Action<RaidDefinition, int, bool> layOutAhead;
     // The portal's destinations as planning began (RaidPortal.Destinations builds a new list on every read).
@@ -100,6 +103,7 @@ public sealed class RaidPlan
         destinations = Shown(portal != null ? portal.Destinations : System.Array.Empty<RaidDefinition>());
         picked.Clear();
         omens.Clear();
+        hostsRules.Clear();
         destinationIndex = 0;
         Difficulty = null;
         Sparks = 0;
@@ -123,6 +127,12 @@ public sealed class RaidPlan
         destinations = raid != null ? new[] { raid } : System.Array.Empty<RaidDefinition>();
         picked.Clear();
         omens.Clear();
+        hostsRules.Clear();
+        if (Following)
+        {
+            hostsRules.AddRange(invite.ModifiersFrom(ContentDatabase.Current));
+        }
+
         destinationIndex = 0;
         Companion = null;
         Sparks = invite != null ? invite.sparks : 0;
@@ -321,6 +331,11 @@ public sealed class RaidPlan
         if (raid != null && !raid.IsEncounter)
         {
             modifiers.AddRange(omens);
+        }
+
+        if (Following)
+        {
+            modifiers.AddRange(hostsRules);
         }
 
         float extraSeconds = RaidLauncher.ExtraSeconds(Sparks) + (Large && raid.CanBeLarge ? raid.LargeRaid.extraSeconds : 0f);

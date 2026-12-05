@@ -67,4 +67,26 @@ public sealed class TerrainTreeRemapsTests
 
         Assert.Greater(checkedRemaps, 0, "The Haven's woods were edited on 2026-12-04: saves from before need a remap.");
     }
+
+    // A save is restored into the runtime copy of the woods (RuntimeTerrain.Own), never the asset: the remap must know the copy as its own.
+    [Test]
+    public void ARemap_FindsTheRuntimeCopyOfItsWoods()
+    {
+        var asset = new TerrainData { name = "Woods" };
+        var copy = new TerrainData { name = "Woods" + RuntimeTerrain.Suffix };
+        var other = new TerrainData { name = "Other" + RuntimeTerrain.Suffix };
+        try
+        {
+            Assert.IsTrue(TerrainTreeRemaps.IsFor(asset, asset));
+            Assert.IsTrue(TerrainTreeRemaps.IsFor(asset, copy), "the copy play draws from");
+            Assert.IsFalse(TerrainTreeRemaps.IsFor(asset, other), "another terrain's copy");
+            Assert.IsFalse(TerrainTreeRemaps.IsFor(null, copy));
+        }
+        finally
+        {
+            Object.DestroyImmediate(asset);
+            Object.DestroyImmediate(copy);
+            Object.DestroyImmediate(other);
+        }
+    }
 }

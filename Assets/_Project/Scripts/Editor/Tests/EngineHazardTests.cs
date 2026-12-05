@@ -617,6 +617,15 @@ public sealed class Example
     private static readonly Regex CreditFromSource = new Regex(@"\b(?:TakerOf|GrantTo)\s*\([^;]*?\.Source\b");
     private static readonly Regex CreditGiven = new Regex(@"\bKillCredit\s*=(?!=)");
 
+    // Who may give credit, and why: the host for a friend's killing blow on what it struck; a guest's copy, as the host's word of the
+    // death arrives, for its own player who had a hand in it but didn't land the killing blow (the blow stays no one's: the crowd's
+    // momentum is the killing blow's alone, bug round 16).
+    private static readonly Dictionary<string, string> CreditGivers = new Dictionary<string, string>
+    {
+        ["CreatureHost.cs"] = "a friend's killing blow on what the host struck counts for the host too",
+        ["CreaturePuppets.cs"] = "a guest's copy dies as the host said: its own player, who had a hand in it, keeps the kill",
+    };
+
     [Test]
     public void AKillsCredit_IsReadAsTheKillers_AndGivenOnlyByTheHost()
     {
@@ -629,9 +638,9 @@ public sealed class Example
                 offenders.Add($"{file}: {read.Value} (use victim.KillerOf(blow))");
             }
 
-            if (file != "CreatureHost.cs" && CreditGiven.IsMatch(source))
+            if (!CreditGivers.ContainsKey(file) && CreditGiven.IsMatch(source))
             {
-                offenders.Add($"{file}: sets KillCredit (only CreatureHost credits a friend's killing blow)");
+                offenders.Add($"{file}: sets KillCredit (only the givers listed in CreditGivers credit a kill)");
             }
         }
 

@@ -17,6 +17,8 @@ public static class PressureBudget
     {
         public float At;
         public float Cost;
+        // Who struck: a strike cut off before it lands gives its booking back (Release).
+        public object By;
     }
 
     private static readonly Dictionary<object, List<Booking>> booked = new Dictionary<object, List<Booking>>();
@@ -60,7 +62,7 @@ public static class PressureBudget
         return sum;
     }
 
-    public static void Book(object target, float now, float cost)
+    public static void Book(object target, float now, float cost, object by = null)
     {
         if (target == null || cost <= 0f)
         {
@@ -75,7 +77,28 @@ public static class PressureBudget
 
         // Old bookings go as new ones come, so a target nobody asks about (a friend's body after they leave) doesn't grow.
         list.RemoveAll(b => now - b.At > LongestWindow);
-        list.Add(new Booking { At = now, Cost = cost });
+        list.Add(new Booking { At = now, Cost = cost, By = by });
+    }
+
+    /// <summary>
+    /// Gives back <paramref name="by"/>'s latest booking at <paramref name="target"/>: its strike was cut off (staggered, killed, gone) before
+    /// it landed, so no harm is on its way. Booked harm that never came held the rest of a crowd back for the whole window (bug round 16).
+    /// </summary>
+    public static void Release(object target, object by)
+    {
+        if (target == null || by == null || !booked.TryGetValue(target, out List<Booking> list))
+        {
+            return;
+        }
+
+        for (int i = list.Count - 1; i >= 0; i--)
+        {
+            if (ReferenceEquals(list[i].By, by))
+            {
+                list.RemoveAt(i);
+                return;
+            }
+        }
     }
 
     /// <summary>A strike's cost: its blow's damage as a share of the health of what it is aimed at.</summary>

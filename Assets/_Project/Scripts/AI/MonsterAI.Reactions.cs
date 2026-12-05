@@ -106,7 +106,7 @@ public sealed partial class MonsterAI
 
         if (CurrentState == State.Attacking)
         {
-            attacks.Cancel();
+            CancelStrike();
             pose?.CancelAttack();
             SetState(State.Chasing);
             RaiseInterrupted();
@@ -195,7 +195,7 @@ public sealed partial class MonsterAI
 
     private void BeginStagger(float seconds)
     {
-        attacks.Cancel();
+        CancelStrike();
         movement.Stop();
         staggerUntil = Time.time + seconds;
         pose?.Stagger(Time.time, seconds);
@@ -414,7 +414,7 @@ public sealed partial class MonsterAI
         ClearTarget();
         movement.Halt();
         // A strike under way ends with it: a pouncer's leap height no longer holds the body up where it died.
-        attacks.Cancel();
+        CancelStrike();
         pose?.CancelAttack();
         SetState(State.Dead);
         reelingTell?.Clear();

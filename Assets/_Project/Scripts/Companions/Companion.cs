@@ -164,6 +164,9 @@ public sealed class Companion : MonoBehaviour, IConversationTopics, IQuestPerson
     /// <summary>Where Stay holds them.</summary>
     public Vector3 HoldPoint => holdPoint;
     public bool IsDowned => getUpAt >= 0f;
+
+    /// <summary>Down but getting up by themselves (Unbroken, or a fight where nobody bleeds out): not left behind at a raid's end.</summary>
+    public bool IsGettingUp => IsDowned && !IsLost && !float.IsPositiveInfinity(getUpAt);
     public string DisplayName => resident != null ? resident.DisplayName : name;
     public ResidentDefinition Resident => resident;
 

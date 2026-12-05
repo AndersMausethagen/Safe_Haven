@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -110,7 +111,7 @@ public sealed partial class MonsterAI
         }
         if (CurrentState == State.Attacking)
         {
-            attacks.Cancel();
+            CancelStrike();
             pose?.CancelAttack();
             SetState(State.Chasing);
         }
@@ -339,7 +340,10 @@ public sealed partial class MonsterAI
             // copy decides nothing, so books nothing.
             if (!isBoss && !IsRemote)
             {
-                PressureBudget.Book(target, Time.time, StrikeCost(action >= 0 && action < definition.Attacks.Count ? definition.Attacks[action] : null));
+                // As rolled: the follow-ups it will really throw (MonsterAttacks.PlannedFollowUps), and by whom, to give back if cut off.
+                bookedOn = target;
+                PressureBudget.Book(target, Time.time, StrikeCost(action >= 0 && action < definition.Attacks.Count ? definition.Attacks[action] : null,
+                    attacks.PlannedFollowUps), this);
             }
         }
 
@@ -752,7 +756,10 @@ public sealed partial class MonsterAI
     /// What a strike costs of its target's pressure budget (PressureBudget): its blow's damage, with its follow-ups as likely as its
     /// combo chance and every shot of a burst, as this body deals it, over the target's health. Howls and summons cost nothing.
     /// </summary>
-    private float StrikeCost(MonsterAttack action)
+    private float StrikeCost(MonsterAttack action) => StrikeCost(action, -1f);
+
+    // With <paramref name="followUps"/> as rolled; below 0, as expected (MonsterAttacks.ExpectedFollowUps: one rule with the roll's).
+    private float StrikeCost(MonsterAttack action, float followUps)
     {
         float damage;
         if (action == null)
@@ -765,14 +772,27 @@ public sealed partial class MonsterAI
         }
         else
         {
-            float chance = attacks.AlwaysPresses ? 1f
-                : Mathf.Min(1f, action.comboChance + (attacks.Pressing ? CombatTechniqueSettings.Current.PressingComboBonus : 0f));
-            float follow = action.followUps != null ? action.followUps.Length * chance : 0f;
+            float follow = followUps >= 0f ? followUps : attacks.ExpectedFollowUps(action);
             damage = action.damage * (1f + follow) * Mathf.Max(1, action.burstCount);
         }
 
         damage *= combatant != null ? combatant.DamageDealtScale : 1f;
         return PressureBudget.CostOf(damage, TargetMaxHealth());
+    }
+
+    // Where its strike's cost is booked (PressureBudget): given back if the strike is cut off before it lands.
+    private object bookedOn;
+
+    /// <summary>Breaks off the strike under way (MonsterAttacks.Cancel) and, if its blow was still to land, gives back what it booked.</summary>
+    private void CancelStrike()
+    {
+        if (attacks.BlowStillToLand && bookedOn != null)
+        {
+            PressureBudget.Release(bookedOn, this);
+        }
+
+        bookedOn = null;
+        attacks.Cancel();
     }
 
     // The health of what it strikes at: a friend's body in the host's game (co-op) reads as this game's player's.
@@ -1013,6 +1033,9 @@ public sealed partial class MonsterAI
     private static readonly System.Collections.Generic.Dictionary<Combatant, MonsterAI> grudges = new System.Collections.Generic.Dictionary<Combatant, MonsterAI>();
     private float grudgeUntil = -1f;
     private Combatant grudgeAgainst;
+    // Its health, so a grudge ends when they go down: a downed companion's taunt left the foe "called out" (a free backstab) while it
+    // went back for the player (bug round 16).
+    private Damageable grudgeHealth;
     private const float GrudgeSeconds = 4f;
     private const float GrudgeReach = 6f;
     private const float BossTauntSeconds = 3f;
@@ -1030,8 +1053,29 @@ public sealed partial class MonsterAI
     // A taunt (Taunt) holds further than a grudge taken from a blow.
     private float grudgeReach = GrudgeReach;
 
-    private bool HoldsGrudge => Time.time < grudgeUntil && grudgeAgainst != null
+    private bool HoldsGrudge => Time.time < grudgeUntil && grudgeAgainst != null && (grudgeHealth == null || grudgeHealth.IsAlive)
         && (grudgeAgainst.transform.position - transform.position).sqrMagnitude <= grudgeReach * grudgeReach;
+
+    // Grudges by those gone (a companion's body left behind a raid ago) let go, before one more is kept.
+    private static void ForgetGoneGrudges()
+    {
+        List<Combatant> gone = null;
+        foreach (KeyValuePair<Combatant, MonsterAI> grudge in grudges)
+        {
+            if (grudge.Key == null || grudge.Value == null)
+            {
+                (gone ??= new List<Combatant>()).Add(grudge.Key);
+            }
+        }
+
+        if (gone != null)
+        {
+            foreach (Combatant key in gone)
+            {
+                grudges.Remove(key);
+            }
+        }
+    }
 
     // Called from a blow taken: true when it turned on its striker.
     private bool TakeGrudge(Combatant attacker, IDamageable attackerTarget)
@@ -1048,8 +1092,10 @@ public sealed partial class MonsterAI
             return false;
         }
 
+        ForgetGoneGrudges();
         grudges[attacker] = this;
         grudgeAgainst = attacker;
+        grudgeHealth = attacker.GetComponent<Damageable>();
         grudgeUntil = Time.time + GrudgeSeconds;
         grudgeReach = GrudgeReach;
         calledOutUntil = -1f;
@@ -1095,6 +1141,7 @@ public sealed partial class MonsterAI
         }
 
         grudgeAgainst = by;
+        grudgeHealth = by.GetComponent<Damageable>();
         if (!same)
         {
             calledOutUntil = -1f;

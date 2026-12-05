@@ -33,7 +33,9 @@ public sealed class HavenWayOutTests
 
     private static IEnumerable<QuestDefinition> ResidentsArcs() => AssetDatabase.FindAssets("t:ResidentDefinition")
         .Select(g => AssetDatabase.LoadAssetAtPath<ResidentDefinition>(AssetDatabase.GUIDToAssetPath(g)))
-        .SelectMany(r => r.SideQuests).Where(o => o != null && o.Quest != null).Select(o => o.Quest).Distinct();
+        .SelectMany(r => r.SideQuests).Where(o => o != null && o.Quest != null).Select(o => o.Quest)
+        // A person's own quest (Bond With: raid callings) is no walk out into the land: it waits for their bond, not the horse.
+        .Where(q => !q.AsksBond).Distinct();
 
     [Test]
     public void TheHorse_ComesAfterTheFirstWalk_AndEveryRegionArcWaitsForIt()

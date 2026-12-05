@@ -96,4 +96,22 @@ public sealed class CrowdCombatTests
         Assert.AreEqual(1f, plain.Get(RaidStat.PressureShare), 1e-5f, "without one, the budget is as set");
         Assert.AreEqual(0f, plain.Get(RaidStat.AllPress), 1e-5f);
     }
+
+    // A strike cut off before it lands gives its booking back, its own only (bug round 16: three cancelled wind-ups held a crowd back
+    // for the whole window).
+    [Test]
+    public void AStrikeCutOff_GivesItsBookingBack()
+    {
+        var target = new object();
+        var wolf = new object();
+        var other = new object();
+        PressureBudget.Book(target, 100f, 0.12f, wolf);
+        PressureBudget.Book(target, 100f, 0.10f, other);
+        Assert.AreEqual(0.22f, PressureBudget.Spent(target, 100.5f, 3f), 0.0001f);
+        PressureBudget.Release(target, wolf);
+        Assert.AreEqual(0.10f, PressureBudget.Spent(target, 100.5f, 3f), 0.0001f, "the other's blow is still on its way");
+        PressureBudget.Release(target, wolf);
+        Assert.AreEqual(0.10f, PressureBudget.Spent(target, 100.5f, 3f), 0.0001f, "given back once");
+        PressureBudget.Release(target, other);
+    }
 }

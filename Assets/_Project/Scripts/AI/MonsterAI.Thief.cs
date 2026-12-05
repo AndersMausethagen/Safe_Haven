@@ -63,7 +63,7 @@ public sealed partial class MonsterAI
             ClearTarget();
             if (CurrentState == State.Chasing || CurrentState == State.Attacking)
             {
-                attacks.Cancel();
+                CancelStrike();
                 pose?.CancelAttack();
                 SetState(State.Idle);
             }

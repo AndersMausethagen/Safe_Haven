@@ -22,7 +22,9 @@ public static class WindGusts
         Vector4 wind = Shader.GetGlobalVector(WindId);
         var direction = new Vector2(wind.x, wind.y);
         direction = direction.sqrMagnitude > 1e-8f ? direction.normalized : new Vector2(0.7071f, 0.7071f);
-        return Front(new Vector2(at.x, at.z), direction, Scale, Speed, Calm, Time.timeSinceLevelLoad);
+        // The shaders' clock: _Time.y runs with Time.time, not from the scene's load (measured 2026-12-05 after a load: 9.9 against 0.0;
+        // the wind's sound swelled on a field tens of seconds off the grass it was drawn on after every Haven-raid load).
+        return Front(new Vector2(at.x, at.z), direction, Scale, Speed, Calm, Time.time);
     }
 
     /// <summary>The gust at a point (world XZ) at a time, the wind along <paramref name="direction"/> (unit).</summary>

@@ -579,7 +579,9 @@ public static class GroundImpacts
                 gusts.RemoveAt(0);
             }
 
-            float now = Time.timeSinceLevelLoad;
+            // The shaders' clock (Grass.shader subtracts this from _Time.y, which runs with Time.time): from the scene's load, every ripple
+            // after the first scene change was stamped far in the past and never showed (bug round 16).
+            float now = Time.time;
             gusts.Add(new GustState
             {
                 Where = new Vector4(at.x, at.z, now, strength),
@@ -695,7 +697,9 @@ public static class GroundImpacts
                 pulse.gameObject.SetActive(false);
             }
 
-            float now = Time.timeSinceLevelLoad;
+            // The shaders' clock (Grass.shader subtracts this from _Time.y, which runs with Time.time): from the scene's load, every ripple
+            // after the first scene change was stamped far in the past and never showed (bug round 16).
+            float now = Time.time;
             gusts.RemoveAll(gust => now >= gust.Ends);
             for (int i = 0; i < gusts.Count; i++)
             {

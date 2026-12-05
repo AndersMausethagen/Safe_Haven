@@ -372,7 +372,7 @@ public sealed partial class MonsterAI : MonoBehaviour, IEventSubject, IStaggerab
             return;
         }
 
-        attacks.Cancel();
+        CancelStrike();
         pose?.CancelAttack();
         SetState(State.Chasing);
         if (!InBossFight)
@@ -603,6 +603,11 @@ public sealed partial class MonsterAI : MonoBehaviour, IEventSubject, IStaggerab
         damageable.RemoveInvulnerability(this);
         reelingTell?.Clear();
         ClearAnswers();
+        // Gone mid-strike (despawned, unloaded): its booked blow never comes.
+        if (attacks != null && attacks.BlowStillToLand)
+        {
+            CancelStrike();
+        }
     }
 
     private void Update()

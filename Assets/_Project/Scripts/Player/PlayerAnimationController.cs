@@ -376,6 +376,9 @@ public sealed partial class PlayerAnimationController : MonoBehaviour
     }
 
     // After PlayerMovement.Update so the animation sees this frame's movement.
+    // The last frame's jolt off before the Animator and PoseInertializer read the pose (HitJolt.Unbend).
+    private void Update() => jolt?.Unbend();
+
     private void LateUpdate()
     {
         ClearUnderFullBody();

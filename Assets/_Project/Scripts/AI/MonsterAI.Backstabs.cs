@@ -42,7 +42,7 @@ public sealed partial class MonsterAI
         // A strike that ends in a topple (Topple After) isn't broken off: it goes down for its Open After.
         if (CurrentState == State.Attacking && !ToppleInsteadOfBreakingOff())
         {
-            attacks.Cancel();
+            CancelStrike();
             pose?.CancelAttack();
             SetState(State.Chasing);
         }
@@ -108,7 +108,7 @@ public sealed partial class MonsterAI
             return false;
         }
 
-        attacks.Cancel();
+        CancelStrike();
         pose?.CancelAttack();
         SetState(State.Chasing);
         EnsureIndicator()?.ShowSpotted();

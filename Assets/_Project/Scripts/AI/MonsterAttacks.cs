@@ -555,6 +555,30 @@ public sealed class MonsterAttacks
         return true;
     }
 
+    /// <summary>
+    /// How many follow-ups <paramref name="action"/> may be expected to bring, by the same rule <see cref="Begin"/> rolls them by (melee
+    /// only, from its Combo From Tier, its combo chance and pressing's bonus): what a strike costs of the pressure budget before it starts.
+    /// The two disagreed (bug round 16: a tier I crowd was booked for follow-ups it can't throw, and struck half as often as tuned).
+    /// </summary>
+    public float ExpectedFollowUps(MonsterAttack action)
+    {
+        if (action == null || action.kind != MonsterAttackKind.Melee || action.followUps == null || action.followUps.Length == 0)
+        {
+            return 0f;
+        }
+
+        if (AlwaysPresses)
+        {
+            return action.followUps.Length;
+        }
+
+        float chance = action.comboChance + (Pressing ? CombatTechniqueSettings.Current.PressingComboBonus : 0f);
+        return RaidTier >= action.comboFromTier ? action.followUps.Length * Mathf.Min(1f, chance) : 0f;
+    }
+
+    /// <summary>The strike under way still has its first blow to land (a stagger now cuts it off before any harm).</summary>
+    public bool BlowStillToLand => action != null && hitPending;
+
     /// <summary>True while the action in progress hasn't landed its blow yet.</summary>
     public bool IsWindingUp => action != null && hitPending && Time.time - startTime < Attack.HitDelay;
 

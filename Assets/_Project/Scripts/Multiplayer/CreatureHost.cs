@@ -617,12 +617,16 @@ public sealed class CreatureHost
             return;
         }
 
+        // Whose blow it was: the host's own (its Combatant is the source), a friend's being applied now (OnHit), or no one's.
+        ulong killer = friendStriking != CreatureDiedMessage.NoOne ? friendStriking
+            : blow.Source != null && Player.Current != null && blow.Source == Player.Current.Combatant ? link.LocalId
+            : CreatureDiedMessage.NoOne;
         foreach (KeyValuePair<ulong, HashSet<int>> pair in told)
         {
             if (pair.Value.Remove(hosted.Id))
             {
-                using var writer = new FastBufferWriter(8, Allocator.Temp);
-                writer.WriteNetworkSerializable(new CreatureIdMessage { Id = hosted.Id });
+                using var writer = new FastBufferWriter(16, Allocator.Temp);
+                writer.WriteNetworkSerializable(new CreatureDiedMessage { Id = hosted.Id, Killer = killer });
                 link.Send(CoopCreatures.DiedMessage, pair.Key, writer);
             }
         }
@@ -930,6 +934,9 @@ public sealed class CreatureHost
     }
 
     // A friend's blow on one of the host's creatures: applied here, and the creature turns on them.
+    // The friend whose blow is being applied this moment (OnHit), for the death it may cause: CreatureDiedMessage.Killer.
+    private ulong friendStriking = CreatureDiedMessage.NoOne;
+
     private void OnHit(ulong sender, FastBufferReader reader)
     {
         reader.ReadNetworkSerializable(out CreatureHitMessage hit);
@@ -959,6 +966,7 @@ public sealed class CreatureHost
         DamageInfo landed = hit.Blow(null);
         hosted.Health.KillCredit = host;
         hosted.Ai.FriendPoiseWear = Mathf.Max(1f, hit.PoiseWear);
+        friendStriking = sender;
         try
         {
             DamageResult result = hosted.Health.ApplyJudged(landed, hit.JudgedGuard);
@@ -972,6 +980,7 @@ public sealed class CreatureHost
         }
         finally
         {
+            friendStriking = CreatureDiedMessage.NoOne;
             if (hosted.Health != null)
             {
                 hosted.Health.KillCredit = null;

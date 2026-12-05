@@ -85,21 +85,24 @@ public sealed class SceneGroundLightTests
     }
 
     [Test]
-    public void TheHavenCarriesItsField() => CarriesItsField("Assets/_Project/Scenes/SafeHaven.unity", 1, true);
+    public void TheHavenCarriesItsField() => CarriesItsField("Assets/_Project/Scenes/SafeHaven.unity", true);
 
     [Test]
-    public void ThePrologueCarriesItsField_OverBothTerrains() => CarriesItsField("Assets/_Project/Scenes/Prologue_MistyWoods.unity", 2, false);
+    // Over every terrain the scene has (two until the meadow and its river added three, 2026-12-04): not a count kept here.
+    public void ThePrologueCarriesItsField_OverEveryTerrain() => CarriesItsField("Assets/_Project/Scenes/Prologue_MistyWoods.unity", false);
 
     // The Haven throws light back from the day's sun (the user, 2026-11-17: "sun bounce too, as a toggle in the graphics options"):
     // from its terrain's colour map. Over the prologue's two terrains there is no one colour map, so none.
-    private static void CarriesItsField(string path, int terrains, bool bounces)
+    private static void CarriesItsField(string path, bool bounces)
     {
         Scene scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Additive);
         try
         {
             SceneGroundLight[] found = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<SceneGroundLight>(true)).ToArray();
             Assert.AreEqual(1, found.Length, "one per scene");
-            Assert.AreEqual(terrains, found[0].Terrains().Count(t => t.gameObject.scene == scene), "the terrains it lies over");
+            int terrains = scene.GetRootGameObjects().Sum(r => r.GetComponentsInChildren<Terrain>(true).Length);
+            Assert.Greater(terrains, 0);
+            Assert.AreEqual(terrains, found[0].Terrains().Count(t => t.gameObject.scene == scene), "every terrain it lies over");
             Assert.IsTrue(found[0].Look.Enabled);
             if (bounces)
             {

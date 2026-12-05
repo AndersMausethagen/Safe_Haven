@@ -684,3 +684,50 @@ at the gap), `ItemDelivery.ToStores`, the station queue without a limit, `BuildU
 that adds runtime code, not only before builds: this round's two finds were its kinds. `WallBracing`'s shown flags are forgotten in a
 `ForgetGame` (`GameSession.Reset`), so a game quit to the menu no longer leaves them set for the next one or a friend's Haven. The
 break-down menu checks the slot still holds the same piece (`SameKind` and, for gear, its wear), not only the same item.
+
+## Sixteenth round (2026-12-05): three days of new systems, the usual way
+
+The user: "do a systematic bug check. usual procedure". Evidence first: the build's `Player.log` was clean, the newest playtest
+sessions were all agent probes (windowed), their rows held nothing but probe leases and one cheat run twice, and the Editor console
+only already-fixed compile errors and the known unload-time BRG line. The whole EditMode suite (3022 tests, 35.6 min) failed 5: three
+were the last days' new fields and scenes outgrowing their tests (ContentAudit's item fields, a personal quest taken for a region walk,
+the prologue's ground light over five terrains now, not two), two a real find (below). Then three read-only hunters over what changed
+since round fifteen (raid callings and companions; combat and animation; world, environment and raid planning).
+
+**The pattern: one fact with two owners that each changed alone.**
+- *Which terrain the remap is for* was the asset, but by the time a save is restored play draws from its runtime copy
+  (`RuntimeTerrain.Own`, done for felling's colliders on scene load): no save from before 12-04 restored a single felled tree or gathered
+  rock, and its next autosave would have made that for good. `TerrainTreeRemaps.IsFor` knows the copy; checked in Play on Hakon's journey
+  (16 felled trees and 3 rocks back where none were). `TerrainTreeRemapsTests.ARemap_FindsTheRuntimeCopyOfItsWoods`.
+- *The time* the wind and the grass's impact ripples are drawn at is the shaders' `_Time.y`, which runs with `Time.time` (measured after a
+  load: 9.9 against `timeSinceLevelLoad`'s 0.0), and the C# side used the scene's clock: the wind's sound swelled on another field than
+  the drawn grass after every load, and every ripple after the first scene change was stamped in the past. One clock; guard
+  `SharedStateTests.WhatAShaderDraws_RunsOnTheShadersClock` (the scene's clock only where listed, with why).
+- *What is explored* was also the fog's look: the softer drawn edge (Reveal Softness, 12-04) shrank every explored circle (a beacon's by
+  nearly half: fewer finds marked Found, less experience, a band that fogged again after a reload). The reveal is widened so its halfway
+  point stays where the source's own softness put it (`ExplorationMap.WidenedFor`, `ExplorationGridTests.ASofterEdge_ExploresAsFar`).
+- *A strike's cost* was priced by `MonsterAI.StrikeCost` and rolled by `MonsterAttacks.Begin` with different rules (the cost ignored Combo
+  From Tier: tier I crowds struck about half as often as tuned); and a booking was never handed back when the strike was cut off.
+  `MonsterAttacks.ExpectedFollowUps` is the one rule, the booking is the roll (`PlannedFollowUps`) with who booked it, and
+  `MonsterAI.CancelStrike` (every cancel, death and despawn) gives back a blow still to land (`CrowdCombatTests.AStrikeCutOff_GivesItsBookingBack`).
+- *Whose blow killed it* on a co-op guest was "had a hand in it" (`HitByMe`): every guest who scratched a creature got the crowd's momentum
+  (stamina, health, flinch guard) as anyone killed it. The host now says whose blow it was (`CreatureDiedMessage.Killer`, wire 39); the
+  guest's own killing blow is its blow, a hand in it is kill credit only (`KillCredit`, its givers listed with why in EngineHazardTests).
+- *A guard and a reveal* were one slot each that a companion's signature and their stand both wrote: Raven's Mark firing by itself cut the
+  Hunter's Moon from 80 m to 40 m, Hold the Line cut the Warden's Oath's guard. The stronger and longer is kept; the reveal is forgotten
+  when its caster is released (a Haven map had shown a circle at the raid's coordinates).
+- *A grudge* held on a companion who had gone down, so a taunt's "called out" opening stayed (a free backstab) while the foe went for the
+  player. `HoldsGrudge` asks the target's health; grudges of the gone are let go before a new one is kept.
+- *The bend* `HitJolt` put on the neck and head was read by `PoseInertializer` as a written pose on frames the Animator skipped (culled,
+  paused), and both piled their changes up. The jolt is taken back off in the body's Update (`HitJolt.Unbend`), so whatever reads the
+  pose reads the pose.
+
+**Also fixed:** a worn or carried heirloom is kept through any fall (`PlayerSnapshot.KeepHeirlooms`; Harsh took it for good and the oath's
+deed never gave it again); a companion already getting up by themselves (Unbroken) as the raid ends comes home (`Companion.IsGettingUp`);
+someone found again is told again when they are Oathbound again; a follower's raid window counts the host's runes and Omens
+(`RaidPlan` keeps `RaidInvite.ModifiersFrom`); the fog's fade timed by its steps, not a clock.
+
+**Open:** a friend's max health isn't sent (their pressure budget reads the host's; needs a field in a friend's message); `HitJolt` runs
+on game time through a co-op host's per-body hit-stop; a runtime skeleton swap leaves the jolt, inertializer and foot lock on the old bones;
+the fog re-sends its whole texture every 0.05 s while fading; the Hakon save restored 16 of its 95 felled trees (the rest were removed by
+the 12-04 world edit or had regrown: not checked one by one).

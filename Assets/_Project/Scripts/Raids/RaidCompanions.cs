@@ -202,7 +202,8 @@ public sealed class RaidCompanions
             }
 
             // Down when the raid ends is as lost as bleeding out: nobody went back for them.
-            report.CompanionLost = Companion != null && (Companion.IsLost || Companion.IsDowned);
+            // ...but one already getting up by themselves (Unbroken's three seconds) comes home with the player (bug round 16).
+            report.CompanionLost = Companion != null && (Companion.IsLost || (Companion.IsDowned && !Companion.IsGettingUp));
             if (report.CompanionLost)
             {
                 GameSession.Home.LoseResident(session.Companion, session.Definition.DisplayName);

@@ -1959,7 +1959,11 @@ public sealed class SettlementState : IHavenView
 
         foreach (KeyValuePair<string, int> deed in lost.Deeds)
         {
-            found.AddDeed(deed.Key, deed.Value);
+            // Being Oathbound was told for the rank they had; found again they climb back to it, and are told again when they reach it.
+            if (deed.Key != CompanionCallings.ToldDeed)
+            {
+                found.AddDeed(deed.Key, deed.Value);
+            }
         }
 
         residents.Add(found);

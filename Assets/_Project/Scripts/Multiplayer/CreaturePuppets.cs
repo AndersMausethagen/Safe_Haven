@@ -398,7 +398,7 @@ public sealed class CreaturePuppets : IRaidCreatureSource
 
     private void OnDied(ulong sender, FastBufferReader reader)
     {
-        reader.ReadNetworkSerializable(out CreatureIdMessage died);
+        reader.ReadNetworkSerializable(out CreatureDiedMessage died);
         if (!byId.TryGetValue(died.Id, out Puppet puppet))
         {
             return;
@@ -407,9 +407,22 @@ public sealed class CreaturePuppets : IRaidCreatureSource
         Forget(puppet);
         if (puppet.Health != null)
         {
-            // Killed by this player when they had a hand in it: the kill counts for them, and the loot is theirs either way.
-            Combatant killer = puppet.HitByMe && Player.Current != null ? Player.Current.GetComponent<Combatant>() : null;
-            puppet.Health.Finish(killer);
+            // This player's own killing blow: the blow is theirs (the crowd's momentum, PlayerCombat.OnAnyDied). Only a hand in it: the kill
+            // and its loot still count for them (KillCredit, read by Damageable.KillerOf), but the blow is no one's here.
+            Combatant me = Player.Current != null ? Player.Current.GetComponent<Combatant>() : null;
+            if (died.Killer == link.LocalId)
+            {
+                puppet.Health.Finish(me);
+            }
+            else
+            {
+                puppet.Health.KillCredit = puppet.HitByMe ? me : null;
+                puppet.Health.Finish((Combatant)null);
+                if (puppet.Health != null)
+                {
+                    puppet.Health.KillCredit = null;
+                }
+            }
         }
     }
 

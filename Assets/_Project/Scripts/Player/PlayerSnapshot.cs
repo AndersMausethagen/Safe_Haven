@@ -476,12 +476,12 @@ public sealed class PlayerSnapshot
         if (keepNothing)
         {
             kept.pocket.Clear();
-            return kept;
+            return KeepHeirlooms(kept);
         }
 
         if (loadout == null)
         {
-            return kept;
+            return KeepHeirlooms(kept);
         }
 
         var deployed = new List<ItemStack>();
@@ -551,6 +551,26 @@ public sealed class PlayerSnapshot
                 if (i >= wornCount && held[i].Index == condition.EquippedSlot)
                 {
                     kept.condition.EquippedSlot = held[i].Index;
+                }
+            }
+        }
+
+        return KeepHeirlooms(kept);
+    }
+
+    // A person's heirloom (a keepsake one wears: given once, never had again) comes home from any fall, worn or carried, under every
+    // rule: Harsh took a worn Warden's Clasp for good, and the oath's deed never gave it again (bug round 16). A quest's keepsake still
+    // has to be brought home: that is its task.
+    private PlayerSnapshot KeepHeirlooms(PlayerSnapshot kept)
+    {
+        foreach ((List<SlotRecord> from, List<SlotRecord> into) in new[] { (gear, kept.gear), (slots, kept.slots) })
+        {
+            foreach (SlotRecord record in from)
+            {
+                ItemDefinition item = record.Stack.Item;
+                if (item != null && item.IsKeepsake && item.Category != ItemCategory.Quest && !into.Exists(r => r.Index == record.Index))
+                {
+                    into.Add(record);
                 }
             }
         }

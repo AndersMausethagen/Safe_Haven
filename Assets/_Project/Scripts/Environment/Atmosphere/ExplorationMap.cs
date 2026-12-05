@@ -37,7 +37,8 @@ public sealed class ExplorationMap : MonoBehaviour, ISaveable, ISharedState
     // What is drawn: eases toward the grid's cells (what has been seen) in the regions still fading.
     private byte[] shown;
     private readonly List<RectInt> fading = new List<RectInt>();
-    private float lastFade;
+    // Time since the last fade step (real time: the fog clears in a paused menu too); a step's length, not a clock's reading.
+    private float sinceFade;
     private bool dirty;
     private float nextRevealAt;
     private const float FadeTick = 0.05f;
@@ -68,14 +69,20 @@ public sealed class ExplorationMap : MonoBehaviour, ISaveable, ISharedState
     }
 
     // Explores a circle; what changed fades in from there.
+    // The grid is both what is drawn and what counts as explored (half-cleared and up: ExploredThreshold, the minimap's Found, the save's
+    // bits, experience). A softer edge for the look (Reveal Softness) widens the circle so its halfway point stays where the source's own
+    // softness put it: the gradient shows, and the explored ground is as wide as before (bug round 16: the soft edge had shrunk a
+    // beacon's explored circle by nearly half).
     private void Reveal(Vector2 centerXZ, float radius, float softness)
     {
-        if (!grid.Reveal(centerXZ, radius, Mathf.Max(softness, revealSoftness)))
+        float soft = Mathf.Max(softness, revealSoftness);
+        float wide = WidenedFor(radius, softness, soft);
+        if (!grid.Reveal(centerXZ, wide, soft))
         {
             return;
         }
 
-        RectInt region = grid.CellsAround(centerXZ, radius);
+        RectInt region = grid.CellsAround(centerXZ, wide);
         if (fading.Count >= MostRegions)
         {
             // Many at once (a fast run, several beacons): one region round them all.
@@ -90,6 +97,14 @@ public sealed class ExplorationMap : MonoBehaviour, ISaveable, ISharedState
         }
 
         fading.Add(region);
+    }
+
+    /// <summary>The radius that, faded over <paramref name="drawn"/> of it, is half-cleared where <paramref name="radius"/> faded over
+    /// <paramref name="own"/> was. Pure, for tests.</summary>
+    public static float WidenedFor(float radius, float own, float drawn)
+    {
+        float half = 1f - Mathf.Clamp01(own) * 0.5f;
+        return drawn <= own ? radius : radius * half / Mathf.Max(0.05f, 1f - Mathf.Clamp01(drawn) * 0.5f);
     }
 
     /// <summary>0–1 how explored the ground under a position is.</summary>
@@ -168,10 +183,11 @@ public sealed class ExplorationMap : MonoBehaviour, ISaveable, ISharedState
         }
 
         // Newly seen ground clears over Fade Seconds, a little each tick (small steps read as a smooth gradient, not patches).
-        if (fading.Count > 0 && Time.unscaledTime - lastFade >= FadeTick)
+        sinceFade += Time.unscaledDeltaTime;
+        if (fading.Count > 0 && sinceFade >= FadeTick)
         {
-            float elapsed = Mathf.Min(Time.unscaledTime - lastFade, 0.25f);
-            lastFade = Time.unscaledTime;
+            float elapsed = Mathf.Min(sinceFade, 0.25f);
+            sinceFade = 0f;
             int step = fadeSeconds <= 0f ? 255 : Mathf.Max(1, Mathf.CeilToInt(255f * elapsed / fadeSeconds));
             for (int i = fading.Count - 1; i >= 0; i--)
             {
@@ -185,7 +201,7 @@ public sealed class ExplorationMap : MonoBehaviour, ISaveable, ISharedState
         }
         else if (fading.Count == 0)
         {
-            lastFade = Time.unscaledTime;
+            sinceFade = 0f;
         }
 
         if (dirty)

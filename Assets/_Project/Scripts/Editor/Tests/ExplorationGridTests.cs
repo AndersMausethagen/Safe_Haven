@@ -67,4 +67,17 @@ public sealed class ExplorationGridTests
         Assert.IsFalse(new ExplorationGrid(new Rect(0f, 0f, 30f, 30f), 1f).FromBits(saved), "another grid size");
         Assert.IsFalse(Grid().FromBits("not base64!"));
     }
+
+    // A softer edge for the look must not shrink what counts as explored (half-cleared and up): the widened circle is half-cleared
+    // where the source's own softness put it (bug round 16: a beacon's explored circle had shrunk by nearly half).
+    [Test]
+    public void ASofterEdge_ExploresAsFar()
+    {
+        var own = new ExplorationGrid(new Rect(-50f, -50f, 100f, 100f), 1f);
+        var soft = new ExplorationGrid(new Rect(-50f, -50f, 100f, 100f), 1f);
+        own.Reveal(Vector2.zero, 30f, 0.25f);
+        soft.Reveal(Vector2.zero, ExplorationMap.WidenedFor(30f, 0.25f, 0.7f), 0.7f);
+        Assert.AreEqual(own.NewlyExplored, soft.NewlyExplored, own.NewlyExplored * 0.04f, "as much ground explored");
+        Assert.AreEqual(30f, ExplorationMap.WidenedFor(30f, 0.7f, 0.5f), 0.001f, "already softer: as it is");
+    }
 }

@@ -312,6 +312,8 @@ public sealed class MonsterAnimationDriver : MonoBehaviour
 
     private void Update()
     {
+        // The last frame's jolt off before the Animator and PoseInertializer read the pose.
+        jolt?.Unbend();
         // The body went to a corpse (DeathRagdoll.TakeBody) and the corpse is gone before this creature's own delayed destroy.
         if (animator == null)
         {

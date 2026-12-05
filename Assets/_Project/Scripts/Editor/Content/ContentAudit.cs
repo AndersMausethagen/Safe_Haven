@@ -58,6 +58,8 @@ public static class ContentAudit
         "HavenTidingDefinition.effects[].item", "HavenTidingDefinition.choices[].effects[].item",
         // What someone rescued was found with: their kit as they move in, which the player can take off them (RescuableTraveler.GiveFoundKit).
         "ResidentDefinition.foundWithWeapon", "ResidentDefinition.foundWithArmour",
+        // A person's heirloom, given once they are Oathbound (CompanionCallings.KeepOath), and what a Skinner's knack adds to a body (LootOnDeath).
+        "CompanionCalling.heirloom", "CompanionCalling.knack.items",
     };
 
     private static readonly string[] ItemUses =
@@ -66,7 +68,7 @@ public static class ContentAudit
         // Waking and raising the portal, and a raid's extra time (Life Orbs and Portal Sparks: items since 2026-11-28).
         "SettlementSettings.portalRepairItems", "SettlementSettings.wardLevels", "SettlementSettings.portalSpark",
         "RaidEventDefinition.choices[].cost", "HavenRequestDefinition.wanted", "SettlementSettings.portalLevels", "TraderDefinition.asks[].wanted",
-        "QuestDefinition.objectives", "FishingSettings.bait", "LanternDefinition.refill", "JobDefinition.workTool", "TerritorySettings.pactRune",
+        "QuestDefinition.objectives", "QuestDefinition.takesOnTurnIn", "FishingSettings.bait", "LanternDefinition.refill", "JobDefinition.workTool", "TerritorySettings.pactRune",
         // Raising an outpost (Outposts).
         "TerritorySettings.outpostCost",
         "HorseDefinition.lasso", "HorseDefinition.barley",

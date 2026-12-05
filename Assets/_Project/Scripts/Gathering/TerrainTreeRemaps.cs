@@ -38,7 +38,7 @@ public sealed class TerrainTreeRemaps : ScriptableObject
 
         foreach (Remap remap in all.remaps)
         {
-            if (remap.terrain == terrain && remap.fromCount == savedCount && remap.toCount == currentCount && remap.newIndexOf.Length == savedCount)
+            if (IsFor(remap.terrain, terrain) && remap.fromCount == savedCount && remap.toCount == currentCount && remap.newIndexOf.Length == savedCount)
             {
                 return remap.newIndexOf;
             }
@@ -46,6 +46,14 @@ public sealed class TerrainTreeRemaps : ScriptableObject
 
         return null;
     }
+
+    /// <summary>
+    /// True when <paramref name="terrain"/> is <paramref name="asset"/> or the runtime copy play draws from (RuntimeTerrain.Own, named
+    /// after it). By the time a save is restored the Haven's terrain is already that copy (felling's colliders take it on scene load):
+    /// matched by the asset alone, no old save's felled trees were ever found (bug round 16). Pure, for tests.
+    /// </summary>
+    public static bool IsFor(TerrainData asset, TerrainData terrain) =>
+        asset != null && terrain != null && (asset == terrain || terrain.name == asset.name + RuntimeTerrain.Suffix);
 
     /// <summary>
     /// Matches the trees before and after an edit: each old tree is the new one of the same prototype and size standing where it

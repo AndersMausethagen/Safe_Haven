@@ -675,4 +675,36 @@ public sealed class SharedStateTests
         int comment = line.IndexOf("//", System.StringComparison.Ordinal);
         return comment >= 0 ? line.Substring(0, comment) : line;
     }
+
+    // Seconds since the scene loaded, where that is what is meant (and why). Anything a shader also draws runs on Time.time, as _Time.y
+    // does: the wind's swell and the grass's impact ripples read the scene's clock and drifted off what was drawn after every load
+    // (bug round 16).
+    private static readonly Dictionary<string, string> SceneClockUsers = new Dictionary<string, string>
+    {
+        ["Settlement/SettlementSystem.cs"] = "the people's morning waits a few seconds after arriving home: time here, not a drawn clock",
+    };
+
+    [Test]
+    public void WhatAShaderDraws_RunsOnTheShadersClock()
+    {
+        var found = new List<string>();
+        foreach ((string path, string source) in ConventionTests.RuntimeScripts())
+        {
+            string file = path.Substring("Assets/_Project/Scripts/".Length);
+            if (SceneClockUsers.ContainsKey(file))
+            {
+                continue;
+            }
+
+            foreach (string line in source.Split('\n'))
+            {
+                if (CodePart(line).Contains("Time.timeSinceLevelLoad"))
+                {
+                    found.Add(file + ": " + line.Trim());
+                }
+            }
+        }
+
+        CollectionAssert.IsEmpty(found, "time since the scene loaded: use Time.time (the shaders' _Time.y), or list why here");
+    }
 }
