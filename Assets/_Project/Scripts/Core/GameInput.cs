@@ -51,6 +51,12 @@ public static class GameInput
     /// <summary>Whistle for a horse of yours (HorseWhistle).</summary>
     public static InputAction Whistle => Find("Player/Whistle");
 
+    /// <summary>Sends the player's raven to circle where they point (PlayerRaven).</summary>
+    public static InputAction Raven => Find("Player/Raven");
+
+    /// <summary>The player's hound: fetch what lies where they point; held, follow the trail (PlayerHound).</summary>
+    public static InputAction Hound => Find("Player/Hound");
+
     /// <summary>Calls on the companion: their signature; held, an Oathbound companion's stand (CompanionSignatureCaster).</summary>
     public static InputAction CallCompanion => Find("Player/CallCompanion");
     /// <summary>Inside the ward: the bag's stacks onto the same items in the chests (StashQuickStack).</summary>

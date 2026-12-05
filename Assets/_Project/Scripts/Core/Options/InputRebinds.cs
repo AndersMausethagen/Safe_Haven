@@ -51,6 +51,8 @@ public static class InputRebinds
         new RebindRow("Combat", "Light (lantern or torch)", "Player/ToggleTorch"),
         new RebindRow("Combat", "Whistle for Your Horse / Get Down", "Player/Whistle"),
         new RebindRow("Combat", "Call on Your Companion (hold: their stand)", "Player/CallCompanion"),
+        new RebindRow("Combat", "Send Your Raven", "Player/Raven"),
+        new RebindRow("Combat", "Your Hound: Fetch (hold: Track)", "Player/Hound"),
         new RebindRow("Combat", "Horse: Rear and Strike", "Player/HorseKick"),
         new RebindRow("Combat", "Horse: Canter (tap) / Gallop (hold)", "Player/HorseGallop"),
         new RebindRow("Combat", "Weapon Art / Next Arrow", "Player/CycleArrows"),

@@ -522,6 +522,15 @@ public sealed class MinimapHud : MonoBehaviour
             }
         }
 
+        // A cache the player's raven found (MinimapSightings): gold, not pinned, until it is opened.
+        foreach (LootCache found in MinimapSightings.Caches)
+        {
+            if (found != null && !found.IsEmpty)
+            {
+                Add(found.transform, style.RumourMark, style.Accent, 15f);
+            }
+        }
+
         // A stage's vein (StageReveal): gold until it is mined.
         foreach (ResourceNode vein in StageReveal.Veins)
         {

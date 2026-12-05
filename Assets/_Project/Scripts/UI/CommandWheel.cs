@@ -206,6 +206,10 @@ public sealed class CommandWheel : MonoBehaviour
         bool mounted = riding != null && riding.IsRiding;
         choices.Add(new Choice("Light", () => { if (TryGetComponent(out PlayerInputHandler input)) input.ToggleLight(); }));
         choices.Add(new Choice(mounted ? "Get down" : "Whistle", () => GameInput.Press(GameInput.Whistle)));
+        if (GameSession.Progress.Beasts.raven.tamed)
+        {
+            choices.Add(new Choice("Send the raven", () => GameInput.Press(GameInput.Raven)));
+        }
         if (StashQuickStack.CanStack(player != null ? player.gameObject : null))
         {
             choices.Add(new Choice("Store in chests", () => StashQuickStack.Stack(player.gameObject)));

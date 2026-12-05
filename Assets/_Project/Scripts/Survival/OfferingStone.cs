@@ -81,7 +81,7 @@ public sealed class OfferingStone : MonoBehaviour, IInteractionVerb
     }
 
     // The smallest bite in the bag: a berry before a smoked boar.
-    private static ItemDefinition LeastFood(ItemContainer bag)
+    public static ItemDefinition LeastFood(ItemContainer bag)
     {
         ItemDefinition best = null;
         for (int i = 0; i < bag.SlotCount; i++)

@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c576ceaf5c780184ba1cdfef2a7594eb, type: 3}
+  m_Name: BeastSettings
+  m_EditorClassIdentifier: SafeHaven::BeastSettings
+  ravenPrefab: {fileID: 7744912814551972702, guid: 9f0fe561b4e5d7c45a279e2cef5d4f94, type: 3}
+  ravenName: Huginn
+  killsBeforeVisit: 2
+  giftsToTame: 3
+  visitSeconds: 90
+  bondWhenTamed: 10
+  ravenReach: 120
+  flightSpeed: 18
+  circleSeconds: 20
+  circleRadius: 10
+  circleHeight: 8
+  revealRadius: 40
+  markSeconds: 30
+  cooldown: 90
+  bondPerFlight: 4
+  keenEyeBond: 25
+  watchBond: 50
+  watchReach: 25
+  watchAngle: 110
+  diveBond: 75
+  diveReach: 25
+  diveAim: 3
+  diveStagger: 2.5
+  ravenColour: {r: 0.07, g: 0.07, b: 0.09, a: 1}
+  ravenSize: 1.1
+  caw: {fileID: 11400000, guid: 5e272fd89b8387547a3de4d30d61f847, type: 2}
+  wings: {fileID: 11400000, guid: df03256653ecf0f4ab69712761d3dc4a, type: 2}

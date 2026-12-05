@@ -422,6 +422,8 @@ public sealed class ProgressSaveData
     public List<StampSaveData> encounterKills = new List<StampSaveData>();
     /// <summary>The character's Lost (CharacterProgress.LostOnes). Missing in older saves: none has risen yet.</summary>
     public LostRosterSaveData lostOnes = new LostRosterSaveData();
+    /// <summary>The character's own animals (CharacterProgress.Beasts: the raven). Missing in older saves: none yet.</summary>
+    public BeastRoster beasts = new BeastRoster();
 }
 
 /// <summary>A character's Lost as saved (LostOneRoster).</summary>

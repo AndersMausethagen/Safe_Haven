@@ -673,6 +673,12 @@ Every horse rolls its own **health, stamina, gallop speed and carry weight** (an
 - **The Paddock** feeds a horse left grazing in it: each morning it counts as cared for and grows a little fonder, with no barley.
 - **Lost, and found again.** On a raid a horse beaten down to nothing doesn't die: it drops its load and runs off wounded. Left behind or run off, it goes on the Haven's list of lost animals; a rumour on a later raid ("{name} has been seen running with the wild ones") stands it at a site, and ridden or led to an exit it comes home with half its bond, waiting by the portal.
 
+**The raven (December 5, 2026; Docs/TamingResearch_2026-12-05.md §5.1).** A scout from above, each player's own.
+- **Courting.** After two kills in an outing (a raid, or a day at home) a one-eyed raven comes down to the last body. Leave it a share (E: the least filling food in the bag) and it flies off; a share on three different outings and it stays, named Huginn.
+- **Sending (U; the pad's command wheel).** It flies to circle where you point, up to 120 m away, for 20 seconds: the map is uncovered round the spot (40 m) and every creature there shows on the minimap for 30 seconds. Back, it rests 90 seconds. Each flight makes it fonder.
+- **Its bond opens:** at 25 a **keen eye** (caches under it glint gold on the minimap), at 50 a **watch** (while it isn't flying it cries out when something comes at you from behind), at 75 a **dive** (pointed at a creature near you, it strikes at its eyes: a stagger, and a backstab's opening; never an elite).
+- It is drawn as the flocks are, from the high camera; it can't be killed.
+
 **Horses together (co-op, November 12, 2026).** Friends see the same horses doing the same things: the host's grazing herd, a wild horse fighting a friend's rope (the rope too), a friend in the saddle at a gallop.
 - **Whose a horse is.** Every tamed horse has an owner: whoever tamed it, or whose stable bore it. Its owner names it, saddles and bards it, uses its bags, stables it, puts it to work, hitches it and sells it; its bond is with its owner alone.
 - **Borrowing.** A friend may ride any horse nobody else has in hand, feed it, groom it and have it follow or stay. The host's horses' bags open to a visitor with the host's yes to the stores, as the stash does. Stabling and jobs stay the Haven owner's decisions.

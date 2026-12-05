@@ -599,6 +599,9 @@ public sealed class CharacterProgress
     /// <summary>This character's Lost: the mist-taken settlers who hunt the Keeper, walking or laid to rest (LostOneRules).</summary>
     public LostOneRoster LostOnes { get; } = new LostOneRoster();
 
+    /// <summary>This character's own animals beside the horse: the raven (Docs/TamingResearch_2026-12-05.md). Saved.</summary>
+    public BeastRoster Beasts { get; } = new BeastRoster();
+
     public IReadOnlyDictionary<string, int> Creatures => creatures;
 
     public bool HasMet(string creatureId) => creatureId != null && creatures.ContainsKey(creatureId);

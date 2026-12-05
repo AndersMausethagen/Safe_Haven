@@ -1209,6 +1209,7 @@ public static class SaveMapper
         loaded.Settlement = ReadSettlement(data.settlement, content, loaded.MissingContent);
         loaded.Progress = ReadProgress(data.progress);
         ReadLostOnes(data.progress?.lostOnes, loaded.Progress.LostOnes, content, loaded.MissingContent);
+        loaded.Progress.Beasts.CopyFrom(data.progress?.beasts);
         if (!string.IsNullOrEmpty(data.playtest?.runId))
         {
             loaded.Playtest = new PlaytestRun(data.playtest.runId, data.playtest.playedSeconds, data.playtest.sessions);
@@ -1336,6 +1337,7 @@ public static class SaveMapper
         }
 
         WriteLostOnes(progress.LostOnes, into.lostOnes = new LostRosterSaveData());
+        into.beasts = progress.Beasts.Copy();
     }
 
     private static void WriteLostOnes(LostOneRoster roster, LostRosterSaveData into)

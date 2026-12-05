@@ -2294,6 +2294,20 @@ A Sandbox mode comes only after the Campaign is done (`Docs/TODO.md`). What the 
   best stablehand at work tends every tamed horse in a stall (`Stablehands.Morning` → `Horse.Tended`: Tends Horses × their skill speed in
   bond, and no idle wear for the days missed). The stable's menu says who tends. Riders on forays are not built.
 
+## The player's beasts (2026-12-05)
+
+Docs/TamingResearch_2026-12-05.md; the user picked suggestions 1-3 (horses deeper, the raven, the hound), animals along beside companions,
+and lost animals got back. Scripts in `Beasts/`, numbers in `Resources/BeastSettings` (horses keep `HorseSettings`).
+- **What is saved where.** The raven (and the hound next) is the character's: `CharacterProgress.Beasts` (`BeastRoster`, `RavenRecord`),
+  saved as it is (`SaveData` progress `beasts`), so each co-op friend has their own. Lost animals are the Haven's: `SettlementState.LostBeasts`
+  (`LostBeast`: kind, prefab id, captured state, name), saved with the settlement; `FoundBeasts` loses, stands, settles and brings them home.
+- **The raven.** `PlayerRaven` (made by itself, lives for the game): the Raven key (`GameInput.Raven`, U; `CommandWheel` on a pad), courting
+  through `Damageable.AnyDied` (the player's kills, `RavenRules.OutingKey`), and the Watch. `RavenFlight` (Prefabs/Beasts/Raven: the Birds
+  prefab's particle system, one bird drawn by hand as `Birds` draws its flocks, set up by the shared `Birds.Prepare`) visits a body, circles
+  a spot or dives; `RavenVisitor` (an `Interactable` on it) takes the share (`OfferingStone.LeastFood`). Rules in `RavenRules` (tested by
+  `RavenTests`). What it finds shows through `UI/MinimapSightings` (creatures; caches in gold). Its circle is under the camera (8 m: the
+  camera is 13.6 m over the player). The look is the bird sheet in black: a 3D raven is open art work.
+
 ## The living world: how creatures and people behave
 
 Rules are plain C# and tested in `Editor/Tests/LivingWorldTests.cs`; every number and gesture is on a data asset. Not behaviour trees: `MonsterAI` stays the one state machine and these are parts it asks. `AgentScripts/BuildBetterAI.cs` set the first values.

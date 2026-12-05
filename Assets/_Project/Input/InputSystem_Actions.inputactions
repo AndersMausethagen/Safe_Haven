@@ -367,6 +367,26 @@
                     "priority": 0
                 },
                 {
+                    "name": "Raven",
+                    "type": "Button",
+                    "id": "2c6232f9-0b8f-4c84-9e41-1996ba450453",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
+                },
+                {
+                    "name": "Hound",
+                    "type": "Button",
+                    "id": "52aa7211-173f-424d-a921-f4b0389fae58",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
+                },
+                {
                     "name": "CallCompanion",
                     "type": "Button",
                     "id": "fe4fdeb5-1089-4985-a278-621e7bdbaecb",
@@ -1143,6 +1163,28 @@
                     "processors": "",
                     "groups": "Keyboard&Mouse",
                     "action": "Whistle",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "065cba69-8fa8-4233-a210-5816d4bc1179",
+                    "path": "<Keyboard>/u",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "Raven",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "67b63282-0001-4a2c-b9ea-5d544a1f529f",
+                    "path": "<Keyboard>/o",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "Hound",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },

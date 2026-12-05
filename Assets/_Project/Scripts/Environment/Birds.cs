@@ -57,11 +57,21 @@ public sealed class Birds : MonoBehaviour
 
         // Each bird and its shadow.
         particles = new ParticleSystem.Particle[MostBirds * 2];
+        Prepare(system, particles.Length);
+        nextArrival = Time.time + Random.Range(1f, 4f);
+    }
+
+    /// <summary>
+    /// Readies a particle system to draw birds placed by hand each frame (here, and the player's raven: RavenFlight): no emission or
+    /// simulation, world space, the bird sheet's pictures picked by a particle's remaining life (LifeForPicture), and playing.
+    /// </summary>
+    public static void Prepare(ParticleSystem system, int most)
+    {
         system.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         ParticleSystem.MainModule main = system.main;
         main.simulationSpace = ParticleSystemSimulationSpace.World;
         main.simulationSpeed = 0f;
-        main.maxParticles = particles.Length;
+        main.maxParticles = most;
         main.cullingMode = ParticleSystemCullingMode.AlwaysSimulate;
         ParticleSystem.EmissionModule emission = system.emission;
         emission.enabled = false;
@@ -73,7 +83,6 @@ public sealed class Birds : MonoBehaviour
         sheet.cycleCount = 1;
         sheet.frameOverTime = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0f, 1f, 1f));
         system.Play();
-        nextArrival = Time.time + Random.Range(1f, 4f);
     }
 
     /// <summary>What a particle's remaining life has to be to show a picture of the sheet: the sheet plays over its life.</summary>
