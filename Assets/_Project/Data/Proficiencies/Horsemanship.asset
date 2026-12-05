@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: Horsemanship
   m_EditorClassIdentifier: SafeHaven::ProficiencyDefinition
   id: horsemanship
-  displayName: Horsemanship
-  description: 'Horses: a rope held against a wild one, a seat kept on a bucking back, a whistle it answers, and blows struck from the saddle.'
-  trainedBy: horses tamed, fed, groomed and ridden, foals born, and blows struck from the saddle
+  displayName: Animal Handling
+  description: 'Horses and the other animals: a rope held against a wild horse, a seat kept on a bucking back, a whistle it answers, blows struck from the saddle, a raven that flies for you and a hound at your heel.'
+  trainedBy: horses tamed, fed, groomed and ridden, foals born, blows struck from the saddle, the raven's flights and the hound's fetching
   icon: {fileID: 21300000, guid: a671479db8ba1034789e3cc5b0631e25, type: 3}
   group: 4
   training: 8

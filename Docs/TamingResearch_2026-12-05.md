@@ -4,7 +4,21 @@ The user asked: people love taming. How can we improve taming and horses? Can we
 own use, bring in husbandry, and use animals in different parts of the game, for example a wolf that helps with loot or a
 crow that reveals the map? Look at other games, then suggest.
 
-Nothing here is built. It is a proposal for the user's picks.
+**Built the same day** (the user: "start with 1-3 ... take animals on raid alongside companions and lets try having the ability be able
+to get animals back"): sections 4, 5.1 and 5.2, with these departures from the text below.
+- **Horses:** the bond steps that already existed stay (whistle 15, no throw 20, strike 40, breeding 50, fearless 70); new are **Sentinel
+  at 60** and **Faithful at 90** (it is never left behind; its bags are lost on a fall, as a tied horse's are). Herds of 3-5 with a lead
+  stallion, an eye for a horse at Horsemanship 1/10/20, Paddock grazing, and lost horses found again through a rumour all as written.
+  On a raid a beaten horse runs off wounded (it drops its load, keeps its saddle) instead of dying.
+- **Raven:** Keen Eye at 25, Watch at 50, Dive at 75 as written; the shiny-trinket fetch and seeing through the veil at 100 are not built.
+  It is drawn as the flocks are (a dark bird sheet), not a 3D model yet.
+- **Hound:** Fetch hands a body's loot to the player when it is back at their feet (no pack of its own); Track leads to the nearest quest
+  waypoint or raid site; Hold at 75; "guard the haul" became **Faithful at 90** (never lost). It stays home in co-op for now.
+- **Skill:** Horsemanship is shown as **Animal Handling** (its id, levels, perks and techniques unchanged); the raven's flights and taming
+  and the hound's fetching, pats and pup train it.
+- Rumours: Lost Horse, Lost Hound (urgent, while one is lost) and Wolf Den (while the Haven has no hound, from the third raid; not the marsh).
+
+The rest of this document (husbandry, other beasts) is still a proposal.
 
 ---
 

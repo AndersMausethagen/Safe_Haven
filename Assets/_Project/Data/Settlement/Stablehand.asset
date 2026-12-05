@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: SafeHaven::JobDefinition
   id: stablehand
   displayName: Stablehand
-  description: 'Feeds, grooms and walks the horses in the stable each morning: their bond grows, and none of it is lost while you are away. Better with Horsemanship.'
+  description: 'Feeds, grooms and walks the horses in the stable each morning: their bond grows, and none of it is lost while you are away. Better with Animal Handling.'
   acceptLine: I'll see to them. Horses like a steady hand and the same voice every morning.
   teachesBuildings: []
   teachesRecipes: []

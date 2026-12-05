@@ -432,6 +432,7 @@ public sealed class PlayerHound : MonoBehaviour
             if (extracted && near && !denPup.IsDown && denPup.Current != Hound.Mode.Waiting)
             {
                 GameSession.Home.SetHound(HoundRules.NewPup(settings));
+                PlayerHorsemanship.PractiseWith(settings.ExperiencePerTamed);
                 Say(report, $"The wolf pup came home with you. It needs a name, and it has one: {settings.HoundName}.");
             }
         }

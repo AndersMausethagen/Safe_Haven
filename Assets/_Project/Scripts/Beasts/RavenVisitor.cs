@@ -58,6 +58,7 @@ public sealed class RavenVisitor : MonoBehaviour, IInteractionVerb
         bool tamed = RavenRules.Give(raven, outing, settings);
         if (tamed)
         {
+            PlayerHorsemanship.PractiseWith(settings.ExperiencePerTamed);
             GameMessages.Post($"The raven takes the {food.DisplayName.ToLowerInvariant()} and doesn't fly. It hops to your shoulder. It is yours now: {raven.name}.", MessageKind.Gain);
             GameMessages.Post($"{GameInput.KeyLabel(GameInput.Raven)}: send {raven.name} to circle where you point. It uncovers the land and shows what moves there.", MessageKind.Info);
         }

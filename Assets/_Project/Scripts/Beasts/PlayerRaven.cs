@@ -290,6 +290,7 @@ public sealed class PlayerRaven : MonoBehaviour
         }
 
         RavenRules.Flown(Record, BeastSettings.Current);
+        PlayerHorsemanship.PractiseWith(BeastSettings.Current.ExperiencePerFlight);
         readyAt = Time.time + BeastSettings.Current.Cooldown;
     }
 

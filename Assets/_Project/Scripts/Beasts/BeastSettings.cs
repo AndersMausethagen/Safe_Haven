@@ -104,6 +104,12 @@ public sealed class BeastSettings : GameSettings<BeastSettings>
     [SerializeField, Min(0f)] private float houndBondPerFetch = 2f;
     [SerializeField, Min(0f)] private float houndBondPerPat = 3f;
 
+    [Header("Experience (Animal Handling, the Horsemanship skill widened)")]
+    [SerializeField, Min(0f)] private float experiencePerTamed = 40f;
+    [SerializeField, Min(0f)] private float experiencePerFlight = 6f;
+    [SerializeField, Min(0f)] private float experiencePerFetch = 4f;
+    [SerializeField, Min(0f)] private float experiencePerPat = 2f;
+
     [Header("The hound: sounds")]
     [SerializeField] private SoundDefinition growl;
     [SerializeField] private SoundDefinition bark;
@@ -168,6 +174,10 @@ public sealed class BeastSettings : GameSettings<BeastSettings>
     public float HoundBondPerRaid => houndBondPerRaid;
     public float HoundBondPerFetch => houndBondPerFetch;
     public float HoundBondPerPat => houndBondPerPat;
+    public float ExperiencePerTamed => experiencePerTamed;
+    public float ExperiencePerFlight => experiencePerFlight;
+    public float ExperiencePerFetch => experiencePerFetch;
+    public float ExperiencePerPat => experiencePerPat;
     public SoundDefinition Growl => growl;
     public SoundDefinition Bark => bark;
 }

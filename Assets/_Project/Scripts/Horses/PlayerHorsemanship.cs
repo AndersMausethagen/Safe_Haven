@@ -35,6 +35,16 @@ public static class PlayerHorsemanship
     /// <summary>Share more damage from the saddle.</summary>
     public static float MountedDamage() => Stat(StatType.MountedDamage);
 
+    /// <summary>Trains the skill (Animal Handling, its id still horsemanship) by work with the other animals: the raven, the hound
+    /// (BeastSettings › Experience).</summary>
+    public static void PractiseWith(float amount)
+    {
+        if (amount > 0f)
+        {
+            ExperienceTracker.Practise(ProficiencyTraining.Horsemanship, 1, amount);
+        }
+    }
+
     /// <summary>Trains Horsemanship by this work (times <paramref name="times"/>).</summary>
     public static void Practise(HorseWork work, float times = 1f)
     {

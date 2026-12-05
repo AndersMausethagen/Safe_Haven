@@ -383,6 +383,8 @@ public sealed class Hound : MonoBehaviour, IInteractionVerb
             {
                 HoundRules.Befriend(Record, settings.HoundBondPerFetch);
             }
+
+            PlayerHorsemanship.PractiseWith(settings.ExperiencePerFetch);
         }
 
         fetching = null;
@@ -513,6 +515,11 @@ public sealed class Hound : MonoBehaviour, IInteractionVerb
 
         Bark();
         bool fonder = Record != null && HoundRules.Pat(Record, PlantedTrees.Today, settings);
+        if (fonder)
+        {
+            PlayerHorsemanship.PractiseWith(settings.ExperiencePerPat);
+        }
+
         GameMessages.Post(fonder ? $"You ruffle {Name}'s neck. Its tail thumps the ground." : $"{Name} leans into your hand.", MessageKind.Info);
     }
 
