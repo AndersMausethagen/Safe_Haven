@@ -7,6 +7,8 @@ Phases (each skips what already exists, so it can be stopped and rerun):
           (Tools/Blender/plant_nodes.py lays them out on each plant's sprite sheet)
   ingest  Tools/Blender/ingest_generated.py per asset: atlas, LODs, collider, height/moss masks, glow
           -> Assets/_Project/Art/Gathering/<asset>/ (then run AgentScripts/BuildGatheringModels.cs in Unity)
+          LOD0 is the measured game-ready budget (game_ready_props.py: measured on each look's source first, the
+          ingested LOD0 scored the same way after; SH_NO_GAME_READY=1 keeps the old view budget)
 
 Run with LocalSpawn's Python (Unity closed: generation needs ~13 GB RAM):
   D:\\ComfyUI\\.venv\\Scripts\\python.exe Tools/LocalSpawn/generate_gathering.py [--group NAME] [images|3d|sprites|ingest|all] [asset ...]
@@ -17,7 +19,8 @@ An asset with "kit" (its Blender script) is a building made from the building ki
 only its concept image is generated here, as the guide the script is written after.
 A manifest asset may set texture_size (1024, 2048 or 4096: the generated maps and the baked atlas), quality
 (LocalSpawn's: game or hero), mesh_budget (triangles of the generated mesh: at least the asset's lod0_triangles) and
-generate_args (more generate_3d.py switches); a look may set the last three as well.
+generate_args (more generate_3d.py switches), model (hunyuan3d, or trellis2: MIT) and texturer (ultratex, or builtin: the
+shape model's own); a look may set the last five as well.
 
 The 3d phase keeps LocalSpawn's ComfyUI up between models (each would otherwise load its models again) and stops it
 when the phase is done.
@@ -27,6 +30,8 @@ import json
 import os
 import subprocess
 import sys
+
+import game_ready_props
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
@@ -95,8 +100,13 @@ def shapes(manifest, wanted):
         budget = look.get("mesh_budget", asset.get("mesh_budget"))
         if budget:
             extra += ["--mesh-budget", str(budget)]
-        run([PYTHON, "generate_3d.py", "--image", concept, "--model", "hunyuan3d",
-             "--quality", look.get("quality", asset.get("quality", "game")), "--ultratex",
+        # model: the shape model (hunyuan3d by default; trellis2 is MIT). texturer: ultratex (default) or builtin
+        # (the shape model's own texture: TRELLIS.2's keeps the whole take MIT, painted = no metal guesses).
+        model = look.get("model", asset.get("model", "hunyuan3d"))
+        texturer = look.get("texturer", asset.get("texturer", "ultratex"))
+        texture = ["--ultratex"] if texturer == "ultratex" else ["--material", "painted"]
+        run([PYTHON, "generate_3d.py", "--image", concept, "--model", model,
+             "--quality", look.get("quality", asset.get("quality", "game"))] + texture + [
              "--texture-size", str(asset.get("texture_size", 2048)), "--normal-map", "high", "--target", "unity", "--format", "glb", "--out-dir", folder,
              "--name", "model", "--seed", str(look["seed"]), "--keep-loaded"] + extra, cwd=AGENT,
             log=os.path.join(folder, "3d.log"))
@@ -136,10 +146,34 @@ def ingest(manifest, wanted):
             continue
         glow = asset.get("glow")
         glow_args = ["--glow-json", json.dumps(glow)] if glow else []
-        run([BLENDER, "-b", "--factory-startup", "--python", os.path.join(ROOT, "Tools", "Blender", "ingest_generated.py"),
-             "--", ROOT, asset["asset"], str(asset["width"])] + glow_args + turns + glbs,
-            log=os.path.join(OUT, asset["asset"], "ingest.log"),
-            env={"SH_MANIFEST": MANIFEST, "SH_ART": os.path.join(ROOT, *manifest.get("art", "Assets/_Project/Art/Gathering").split("/"))})
+        env = {"SH_MANIFEST": MANIFEST, "SH_ART": os.path.join(ROOT, *manifest.get("art", "Assets/_Project/Art/Gathering").split("/"))}
+        # The measured game-ready budget per look (game_ready_props.py): measured on each look's source first, used by
+        # the ingest, then the ingested LOD0 is scored the same way; a look that lost more in the ingest than the
+        # allowance is ingested again one candidate higher (at most twice).
+        measured = game_ready_props.applies(asset) and not os.environ.get("SH_NO_GAME_READY")
+        if measured:
+            game_ready_props.measure(GROUP, asset)
+            env["SH_GAME_READY"] = game_ready_props.work_dir(OUT, asset["asset"])
+        command = [BLENDER, "-b", "--factory-startup", "--python", os.path.join(ROOT, "Tools", "Blender", "ingest_generated.py"),
+                   "--", ROOT, asset["asset"], str(asset["width"])] + glow_args + turns + glbs
+        log = os.path.join(OUT, asset["asset"], "ingest.log")
+        referenced = False
+        for attempt in range(3):
+            ok = run(command, log=log, env=env)
+            if not (ok and measured):
+                break
+            failing = [k for k, r in game_ready_props.check(GROUP, asset).items() if not r["passes"]]
+            if failing and not referenced:
+                # The same ingest of the full mesh, into the work folder: what the atlas and bake alone give.
+                referenced = True
+                folder = game_ready_props.prepare_reference(OUT, asset)
+                run(command, log=log, env=dict(env, SH_LOD0="full", SH_GAME_READY=folder,
+                                               SH_ART=os.path.join(folder, "art")))
+                failing = [k for k, r in game_ready_props.check(GROUP, asset).items() if not r["passes"]]
+            raised = [k for k in failing if attempt < 2 and game_ready_props.raise_budget(GROUP, asset, k)]
+            if not raised:
+                break
+            print(f"  {asset['asset']}: the ingest lost more than the measurement on {raised}: again, one candidate higher", flush=True)
 
 
 def main():

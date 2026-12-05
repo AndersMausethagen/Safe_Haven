@@ -1,0 +1,250 @@
+"""The measured game-ready budget for the generated props, run with LocalSpawn's Python (D:\\ComfyUI\\.venv).
+
+LocalSpawn's game_ready.py (D:\\ComfyUI\\agent, research/game_ready/README.md) found the most visible detail for the
+fewest triangles, judged from Safe Haven's own cameras: faces no game camera sees are removed, the rest reduced with
+meshoptimizer, the normal map re-baked from the full model, and the LOWEST budget whose textured top-down look (pitch
+34/50/58 x 8 yaws) stays within game_ready.THRESHOLD of the original's is kept. The user approved it for the props on
+2026-12-06 ("go ahead with the plan": the measured look decides each look's LOD0, even below the old 5,000 floor).
+
+Three steps, all called by generate_gathering.py's ingest phase:
+  budget  per look: game_ready.make() on the look's own source GLB -> <group>/<asset>/_game_ready/<key>.json
+          ({"budget", "tris", "diff", "hidden", ...}; cached by the source file and the method's version) and the
+          meshoptimizer result itself (<key>_meshopt.glb: the look the measurement promised).
+  reduce  called by Tools/Blender/ingest_generated.py from inside Blender (which has neither moderngl nor
+          meshoptimizer): the ingest's own welded, mended mesh in, the faces no camera sees dropped and the rest
+          simplified to the chosen budget, the kept triangles out. So the ingest's atlas UVs and its bake still apply.
+  check   the ingested LOD0 (<key>_lod0.glb, exported by the ingest in the source's own frame with the baked maps)
+          scored with the same Look against the source: what the game gets, not what meshoptimizer promised.
+
+Run by hand: python game_ready_props.py budget|check --group props [asset ...]
+             python game_ready_props.py reduce <in.npz> <out.npz>
+"""
+import glob
+import json
+import os
+import sys
+import time
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+AGENT = r"D:\ComfyUI\agent"
+if AGENT not in sys.path:
+    sys.path.insert(0, AGENT)
+
+# Bumped when this step's output changes (game_ready.VERSION covers the method itself).
+VERSION = 1
+# The ingested LOD0 passes at game_ready.THRESHOLD + this, or within this of a reference ingest of the full mesh (the
+# same atlas and bake, nothing reduced). The ingest re-bakes every map into its own atlas, which alone moves the score:
+# the pilot's Raider Lean-to scored 5.97 at full resolution and 5.57 at the measured 4,422 triangles (meshoptimizer's
+# own result 3.45), the Rune Stone 3.38 at 749 (meshoptimizer 3.36). So the reference ingest is made only for a look
+# that misses the plain threshold, and only a look that also loses against it is ingested again, one candidate higher.
+INGEST_ALLOWANCE = 0.5
+
+
+def group_paths(group):
+    manifest = os.path.join(HERE, f"{group}_manifest.json")
+    return manifest, os.path.join(HERE, group.capitalize())
+
+
+def source_glb(out, asset, key):
+    """The look's source, as generate_gathering.ingest picks it."""
+    found = sorted(glob.glob(os.path.join(out, asset, key, "**", "*.glb"), recursive=True))
+    return found[-1] if found else None
+
+
+def applies(asset):
+    """Whether the measured budget is used for this asset: not for kit buildings, nor for wheeled or laid-flat things
+    (their wheels are cut out and their axes turned after the import, so the source's views are not the game's)."""
+    if asset.get("game_ready") is False or asset.get("kit"):
+        return False
+    return not (asset.get("wheels") or asset.get("remove") or asset.get("lay_flat"))
+
+
+def work_dir(out, asset):
+    return os.path.join(out, asset, "_game_ready")
+
+
+def reference_dir(out, asset):
+    """Where the reference ingest (SH_LOD0=full) writes its art and its LOD0 check GLBs."""
+    return os.path.join(work_dir(out, asset), "reference")
+
+
+def prepare_reference(out, asset_entry):
+    """The reference ingest's folder with a copy of each look's record (the ingest reads them to take the game-ready
+    path; SH_LOD0=full then keeps every face)."""
+    import shutil
+    folder = reference_dir(out, asset_entry["asset"])
+    os.makedirs(folder, exist_ok=True)
+    for look in asset_entry["looks"]:
+        src = record_path(out, asset_entry["asset"], look["key"])
+        if os.path.isfile(src):
+            shutil.copy2(src, os.path.join(folder, f"{look['key']}.json"))
+    return folder
+
+
+def record_path(out, asset, key):
+    return os.path.join(work_dir(out, asset), f"{key}.json")
+
+
+def load_record(out, asset, key):
+    try:
+        with open(record_path(out, asset, key), encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def save_record(out, asset, key, record):
+    os.makedirs(work_dir(out, asset), exist_ok=True)
+    with open(record_path(out, asset, key), "w", encoding="utf-8") as f:
+        json.dump(record, f, indent=1)
+
+
+def stamp(src):
+    import game_ready
+    st = os.stat(src)
+    return {"source_size": st.st_size, "source_mtime": st.st_mtime_ns, "version": [VERSION, game_ready.VERSION],
+            "threshold": game_ready.THRESHOLD}
+
+
+def measure(group, asset_entry, log=print, force=False):
+    """The measured budget of each of the asset's looks (cached). Returns {key: record}."""
+    import game_ready
+    _, out = group_paths(group)
+    name = asset_entry["asset"]
+    records = {}
+    if not applies(asset_entry):
+        return records
+    for look in asset_entry["looks"]:
+        key = look["key"]
+        src = source_glb(out, name, key)
+        if not src:
+            continue
+        record = load_record(out, name, key)
+        current = stamp(src)
+        if (not force and record and all(record.get(k) == v for k, v in current.items())
+                and ("budget" in record or "error" in record)):
+            records[key] = record
+            continue
+        started = time.time()
+        stale = os.path.join(reference_dir(out, name), f"{key}_lod0.glb")
+        if os.path.isfile(stale):
+            os.remove(stale)  # a reference ingest of the old source
+        promised = os.path.join(work_dir(out, name), f"{key}_meshopt.glb")
+        os.makedirs(work_dir(out, name), exist_ok=True)
+        try:
+            stats = game_ready.make(src, promised, log=lambda m: log(f"  {name} {key}: {m}"))
+            record = dict(current, source=os.path.relpath(src, out), budget=stats["budget"], tris=stats["tris"],
+                          diff=stats["diff"], hidden=stats["hidden"], source_tris=stats["source_tris"],
+                          seen=stats["source_tris"] - stats["hidden"], unbaked=stats.get("unbaked"),
+                          seconds=round(time.time() - started, 1))
+        except Exception as error:  # not a single static mesh, a failed bake: the ingest keeps its own budget
+            record = dict(current, source=os.path.relpath(src, out), error=f"{type(error).__name__}: {error}")
+        log(f"GAME READY {name} {key}: {record.get('source_tris')} -> {record.get('tris')} tris "
+            f"(budget {record.get('budget')}, diff {record.get('diff')}){' ' + record['error'] if 'error' in record else ''}")
+        save_record(out, name, key, record)
+        records[key] = record
+    return records
+
+
+def check(group, asset_entry, log=print):
+    """Score each look's ingested LOD0 against its source with the measurement's own Look; written into the record."""
+    import game_ready
+    _, out = group_paths(group)
+    name = asset_entry["asset"]
+    results = {}
+    for look in asset_entry["looks"]:
+        key = look["key"]
+        record = load_record(out, name, key)
+        lod0 = os.path.join(work_dir(out, name), f"{key}_lod0.glb")
+        src = source_glb(out, name, key)
+        if record is None or not src or not os.path.isfile(lod0):
+            continue
+        scorer = game_ready.Look(src)
+        try:
+            record["ingested_diff"] = scorer.diff(lod0)
+            promised = os.path.join(work_dir(out, name), f"{key}_meshopt.glb")
+            if os.path.isfile(promised):
+                record["diff"] = scorer.diff(promised)  # the same renderer, the same run: comparable
+            reference = os.path.join(reference_dir(out, name), f"{key}_lod0.glb")
+            if os.path.isfile(reference):
+                record["reference_diff"] = scorer.diff(reference)
+        finally:
+            scorer.close()
+        with open(group_paths(group)[0], encoding="utf-8") as f:
+            art = json.load(f).get("art", "Assets/_Project/Art/Gathering")
+        budget_file = os.path.join(os.path.dirname(os.path.dirname(HERE)), *art.split("/"), name, f"{name}_Budget.json")
+        try:
+            with open(budget_file, encoding="utf-8") as f:
+                record["ingested_tris"] = json.load(f)["looks"][f"{name} {key}"]["triangles"]
+        except (OSError, ValueError, KeyError):
+            pass
+        reference = record.get("reference_diff")
+        record["passes"] = bool(record["ingested_diff"] <= game_ready.THRESHOLD + INGEST_ALLOWANCE or
+                                (reference is not None and record["ingested_diff"] <= reference + INGEST_ALLOWANCE))
+        save_record(out, name, key, record)
+        log(f"GAME READY CHECK {name} {key}: ingested {record.get('ingested_tris')} tris, look diff "
+            f"{record['ingested_diff']} (meshoptimizer alone {record.get('diff')}, full-mesh ingest {reference})"
+            f"{'' if record['passes'] else ' FAILS'}")
+        results[key] = record
+    return results
+
+
+def raise_budget(group, asset_entry, key):
+    """The next candidate above the look's budget (game_ready.CANDIDATES), recorded as raised_to; None at the top."""
+    import game_ready
+    _, out = group_paths(group)
+    record = load_record(out, asset_entry["asset"], key)
+    current = record.get("raised_to") or record.get("budget")
+    if current is None:
+        return None
+    higher = [c for c in game_ready.CANDIDATES if c > current and c < record.get("seen", 10 ** 9)]
+    record["raised_to"] = higher[0] if higher else None
+    record.setdefault("raised_from", record.get("budget"))
+    save_record(out, asset_entry["asset"], key, record)
+    return record["raised_to"]
+
+
+def reduce(src_npz, dst_npz):
+    """Blender's mesh in (positions in Blender's Z-up frame, triangles, budget, hide), the kept triangles out."""
+    import game_ready
+    data = np.load(src_npz)
+    positions, triangles = data["positions"].astype(np.float64), data["triangles"].astype(np.int64)
+    budget, hide = int(data["budget"]), bool(data["hide"])
+    y_up = positions[:, [0, 2, 1]] * np.array([1.0, 1.0, -1.0])  # Blender (x, y, z) -> glTF (x, z, -y)
+    seen = game_ready.visible_faces(y_up, triangles) if hide else np.ones(len(triangles), bool)
+    kept = triangles[seen]
+    if budget > 0 and budget < len(kept):
+        kept = game_ready.simplify(kept, positions.astype(np.float32), budget)
+    np.savez(dst_npz, triangles=np.asarray(kept, np.int64), hidden=int((~seen).sum()), seen=int(seen.sum()))
+    print("GAME READY REDUCE", len(triangles), "->", len(kept), "hidden", int((~seen).sum()))
+
+
+def main():
+    args = sys.argv[1:]
+    if args and args[0] == "reduce":
+        reduce(args[1], args[2])
+        return
+    command = args[0] if args else "budget"
+    group = "props"
+    if "--group" in args:
+        at = args.index("--group")
+        group = args[at + 1]
+        del args[at:at + 2]
+    force = "--force" in args
+    wanted = {a for a in args[1:] if a != "--force"}
+    manifest_path, _ = group_paths(group)
+    with open(manifest_path, encoding="utf-8") as f:
+        manifest = json.load(f)
+    for asset in manifest["assets"]:
+        if wanted and asset["asset"] not in wanted:
+            continue
+        if command == "budget":
+            measure(group, asset, force=force)
+        elif command == "check":
+            check(group, asset)
+
+
+if __name__ == "__main__":
+    main()

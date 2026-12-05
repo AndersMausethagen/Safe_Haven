@@ -7,6 +7,9 @@ top (see the asset principles), so AgentScripts/BuildGatheringModels.cs takes th
   vertical, its pivot on the ground under its middle, lowest point on the ground;
 - its small holes are closed and its specks cleared (mesh_repair.py: generated meshes arrive with dozens of open
   borders), before anything is decimated or baked; what is still open is written to <Asset>_Budget.json;
+- LOD0 the measured game-ready way when generate_gathering.py measured the look (SH_GAME_READY, see GAME_READY below):
+  faces no game camera sees removed, meshoptimizer down to the lowest count whose top-down look holds; otherwise the
+  top-down view's budget with the shape check;
 - two levels of detail ("<look> LOD1", "LOD2", decimated) and a convex "<look> Collider";
 - the looks share one texture set: their own maps are baked into a shared atlas (2048), and Height (parallax) and
   BlendMask (curvature, edge wear, cavity, coverage: where the live moss grows) are baked from the mesh (prop_bake.py).
@@ -128,6 +131,9 @@ def manifest_glow():
 GLOW = manifest_glow() or GLOW  # the manifest is the source of truth
 
 
+NORMALISED = {}  # look key -> the matrix import_look applied after the GLB's own transforms (not for lay_flat looks)
+
+
 def import_look(path, key, turn, coll):
     """One GLB as a single mesh object, normalised: widest side WIDTH, pivot on the ground under its middle."""
     before = set(bpy.data.objects)
@@ -154,8 +160,11 @@ def import_look(path, key, turn, coll):
     scale = WIDTH / widest
     if MAX_HEIGHT and (max(zs) - min(zs)) * scale > MAX_HEIGHT:
         scale = MAX_HEIGHT / (max(zs) - min(zs))  # a tall look (a spire, a slab on end) isn't scaled up by its width
-    obj.data.transform(Matrix.Diagonal((scale, scale, scale, 1.0)) @
-                       Matrix.Translation((-(min(xs) + max(xs)) / 2, -(min(ys) + max(ys)) / 2, -min(zs))))
+    placed = (Matrix.Diagonal((scale, scale, scale, 1.0)) @
+              Matrix.Translation((-(min(xs) + max(xs)) / 2, -(min(ys) + max(ys)) / 2, -min(zs))))
+    obj.data.transform(placed)
+    # From the GLB's own frame to the look's (the check export turns the ingested LOD0 back, to score it against it).
+    NORMALISED[key] = placed @ Matrix.Rotation(math.radians(turn), 4, 'Z')
     # Its own UVs become "grain" (what its imported maps sit on); the shared atlas is laid out by atlas_uvs.
     obj.data.uv_layers[0].name = "grain"
     for material in obj.data.materials:
@@ -498,6 +507,10 @@ def budget(high):
     bmesh.ops.triangulate(bm, faces=bm.faces)
     bm.to_mesh(low.data)
     bm.free()
+    key = name[len(NAME) + 1:]
+    record = game_ready_record(key)
+    if record is not None:
+        return game_ready_low(high, low, name, key, record)
     wanted = view_triangles(low)
     target, report = shape_keeping_triangles(low, wanted)
     print("BUDGET", low.name, len(low.data.polygons), "->", target, report)
@@ -514,6 +527,136 @@ def budget(high):
     return low
 
 
+# The measured game-ready budget (Tools/LocalSpawn/game_ready_props.py, the user's approval of 2026-12-06): faces no game
+# camera sees are dropped and the rest reduced with meshoptimizer to the LOWEST count whose textured top-down look stays
+# within LocalSpawn's threshold of the source's, measured on each look's own source GLB. It replaces the view budget,
+# lod0_floor and the shape check (the pilot: Rune Stone 9,994 -> 750 at look diff 3.36, Raider Lean-to 9,996 -> 4,500
+# at 3.45, both unchanged in renders). The manifest's lod0_triangles stays a cap and lod0_budget (on the asset or a look)
+# an explicit count that wins. SH_GAME_READY: the asset's _game_ready folder (generate_gathering.py sets it); unset, the
+# ingest works as before. Blender has neither moderngl nor meshoptimizer: the step runs in LocalSpawn's Python.
+GAME_READY = os.environ.get("SH_GAME_READY")
+VENV_PYTHON = os.environ.get("SH_VENV_PYTHON") or r"D:\ComfyUI\.venv\Scripts\python.exe"
+GAME_READY_STEP = os.path.join(ROOT, "Tools", "LocalSpawn", "game_ready_props.py")
+
+
+def game_ready_record(key):
+    """The look's measured budget (game_ready_props.py budget), or None: no measurement, or it failed."""
+    if not GAME_READY or " " in key:  # a cart's wheel ("A Wheel 1") keeps the old budget
+        return None
+    try:
+        with open(os.path.join(GAME_READY, f"{key}.json"), encoding="utf-8") as f:
+            record = json.load(f)
+    except (OSError, ValueError):
+        return None
+    return None if "error" in record else record
+
+
+def game_ready_target(key, record):
+    """(LOD0 triangles, why): an explicit lod0_budget wins, then the measured (or raised) budget under the cap; 0 keeps
+    every seen face (no candidate passed). SH_LOD0=full keeps every face (a reference ingest, for calibration)."""
+    if os.environ.get("SH_LOD0") == "full":
+        return 0, "full (reference)"
+    override = look_value(key, "lod0_budget") or manifest_value("lod0_budget")
+    if override:
+        return int(override), "manifest lod0_budget"
+    measured = record.get("raised_to") or record.get("budget")
+    why = "raised after the ingest check" if record.get("raised_to") else "measured"
+    cap = manifest_value("lod0_triangles")
+    if measured is None:
+        return (int(cap), "every seen face, capped") if cap else (0, "every seen face")
+    if cap and measured > cap:
+        return int(cap), f"capped by lod0_triangles (measured {measured})"
+    return int(measured), why
+
+
+def game_ready_low(high, low, name, key, record):
+    """low reduced the measured way: its unseen faces dropped and the rest simplified by meshoptimizer (in LocalSpawn's
+    Python), rebuilt on the same vertices; the bake's rays sized to how far it now sits from the full mesh."""
+    import subprocess
+    import tempfile
+    target, why = game_ready_target(key, record)
+    source = len(low.data.polygons)
+    co = numpy.empty(len(low.data.vertices) * 3, dtype=numpy.float64)
+    low.data.vertices.foreach_get("co", co)
+    co = co.reshape(-1, 3)
+    triangles = numpy.array([p.vertices[:] for p in low.data.polygons], dtype=numpy.int64)
+    hide = os.environ.get("SH_LOD0") != "full"
+    with tempfile.TemporaryDirectory() as tmp:
+        src, dst = os.path.join(tmp, "in.npz"), os.path.join(tmp, "out.npz")
+        numpy.savez(src, positions=co, triangles=triangles, budget=target, hide=hide)
+        run = subprocess.run([VENV_PYTHON, GAME_READY_STEP, "reduce", src, dst], capture_output=True, text=True)
+        if run.returncode != 0 or not os.path.isfile(dst):
+            raise RuntimeError("game-ready reduce failed:\n" + (run.stdout + run.stderr)[-2000:])
+        with numpy.load(dst) as out:  # closed before the folder goes
+            kept, hidden = numpy.array(out["triangles"]), int(out["hidden"])
+    # One UV and material per vertex for the rebuilt faces: only the fallback bake (from the low's own material) reads
+    # them; the atlas is unwrapped afresh and the maps baked from the full mesh.
+    uv_of, material_of = {}, {}
+    grain = low.data.uv_layers.get("grain")
+    for poly in low.data.polygons:
+        for loop in poly.loop_indices:
+            v = low.data.loops[loop].vertex_index
+            if v not in uv_of:
+                uv_of[v] = tuple(grain.data[loop].uv) if grain else (0.0, 0.0)
+                material_of[v] = poly.material_index
+    bm = bmesh.new()
+    verts = [bm.verts.new(c) for c in co.tolist()]
+    layer = bm.loops.layers.uv.new("grain")
+    for a, b, c in kept.tolist():
+        try:
+            face = bm.faces.new((verts[a], verts[b], verts[c]))
+        except ValueError:  # the same triangle twice
+            continue
+        face.material_index = material_of.get(a, 0)
+        face.smooth = True
+        for loop in face.loops:
+            loop[layer].uv = uv_of.get(loop.vert.index, (0.0, 0.0))
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+    while low.data.uv_layers:
+        low.data.uv_layers.remove(low.data.uv_layers[0])
+    bm.to_mesh(low.data)
+    bm.free()
+    # How far the low sits from the full mesh: rays start that far out and reach that far in.
+    tree = _tree(high)
+    gaps = sorted((p - tree.find_nearest(p)[0]).length for p in _surface_points(low, 3000))
+    gap = gaps[int(len(gaps) * 0.99)]
+    import prop_bake
+    cage = max(0.03, gap * 1.25)
+    prop_bake.BAKE_RAYS[name] = (cage, cage + max(0.05, gap * 1.25))
+    BUDGETS[name] = {"source": source, "view": None, "triangles": len(low.data.polygons), "shape_limited": False,
+                     "check": f"(game-ready: {why}, {hidden} unseen faces removed)", "game_ready_budget": target,
+                     "game_ready_why": why, "game_ready_diff": record.get("diff"), "hidden_removed": hidden,
+                     "bake_gap": round(gap, 4)}
+    print("BUDGET", name, source, "->", len(low.data.polygons), f"(game-ready {target}, {why}; {hidden} hidden; gap {gap:.3f} m)")
+    still = mesh_repair.measure_object(low)
+    BUDGETS[name].update(holes_generated=0, holes_filled=0, holes=still["holes"], largest_hole=still["largest_hole"],
+                         non_manifold_edges=still["non_manifold_edges"])
+    return low
+
+
+def export_checks(looks):
+    """Each measured look's LOD0 as a GLB in its source's own frame, with the baked maps, for game_ready_props.py
+    check: what the game gets, scored against the source like the measurement was."""
+    if not GAME_READY:
+        return
+    for obj in looks:
+        key = obj.name[len(NAME) + 1:]
+        if game_ready_record(key) is None or key not in NORMALISED:
+            continue
+        copy = obj.copy()
+        copy.data = obj.data.copy()
+        for c in obj.users_collection:
+            c.objects.link(copy)
+        copy.data.transform(NORMALISED[key].inverted())
+        copy.location = (0.0, 0.0, 0.0)
+        select_only([copy])
+        bpy.ops.export_scene.gltf(filepath=os.path.join(GAME_READY, f"{key}_lod0.glb"), export_format='GLB',
+                                  use_selection=True, export_yup=True, export_apply=True)
+        mesh = copy.data
+        bpy.data.objects.remove(copy)
+        bpy.data.meshes.remove(mesh)
+
+
 # How far a decimation may go: 95% of the original surface within 2% of the model's size of the decimated one, and the
 # silhouette from the game's 48-degree camera at least 95% the same. Measured in a fraction of a second, no bake: a
 # fixed budget shredded some generated meshes (mushroom patch at 1,341: 11% off, silhouette 0.73; small rocks at 948:
@@ -528,8 +671,10 @@ def save_budgets():
     for look, entry in BUDGETS.items():
         entry["unwrap"] = "smart" if look in prop_bake.SMART_FALLBACK else "regions"
     with open(os.path.join(ART, NAME, f"{NAME}_Budget.json"), "w", encoding="utf-8") as f:
-        json.dump({"note": "LOD0 triangles per look, by ingest_generated.py: the top-down view's budget, raised where a "
-                           "decimation would break the shape (shape_limited)", "looks": BUDGETS}, f, indent=1)
+        json.dump({"note": "LOD0 triangles per look, by ingest_generated.py: the measured game-ready budget where it has "
+                           "one (game_ready_*: unseen faces removed, meshoptimizer to the lowest count whose top-down look "
+                           "holds), else the top-down view's budget, raised where a decimation would break the shape "
+                           "(shape_limited)", "looks": BUDGETS}, f, indent=1)
 
 
 def decimate_to(obj, target):
@@ -680,6 +825,7 @@ def main():
         looks = make_asset(NAME, lambda c: builder(c, from_high=False), TEXTURE_SIZE, coll, cavity_distance=0.15, collider=True,
                            lods=(0.35, 0.1), unwrap='regions', after_bake=onto_hubs)
     save_budgets()
+    export_checks(looks)
     if GLOW:
         emission_from_albedo(GLOW)
     stage([(looks, WIDTH * 1.4)], row_spacing=WIDTH)

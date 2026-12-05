@@ -394,6 +394,10 @@ REGION_DIRECTIONS = [Vector(d).normalized() for d in
 
 
 SMART_FALLBACK = []  # looks whose region unwrap ran away and took smart project (more vertices): recorded by the ingest
+# Selected-to-active rays per low mesh name, (cage extrusion, max ray distance) in metres; the default (0.03, 0.08)
+# otherwise. A measured game-ready LOD0 can sit farther from its full mesh than 5 cm (ingest_generated.py sets these
+# from the low's measured distance to the high), and a ray that falls short bakes nothing there.
+BAKE_RAYS = {}
 
 
 def region_seams(obj, smooth=6):
@@ -749,7 +753,8 @@ def bake(name, lows, highs, size, ground, glow=False, cavity_distance=0.05, mask
             if bake_type == 'NORMAL':
                 kwargs["normal_space"] = 'TANGENT'
             if high is not None:
-                kwargs.update(use_selected_to_active=True, cage_extrusion=0.03, max_ray_distance=0.08)
+                cage, reach = BAKE_RAYS.get(low.name, (0.03, 0.08))
+                kwargs.update(use_selected_to_active=True, cage_extrusion=cage, max_ray_distance=reach)
             bpy.ops.object.bake(**kwargs)
             for o, was in hidden:
                 o.hide_render = was
