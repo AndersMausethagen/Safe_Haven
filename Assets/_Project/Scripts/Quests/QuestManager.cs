@@ -745,13 +745,22 @@ public sealed class QuestManager : MonoBehaviour, IGameSystem
         }
 
         // Their own quest done: the oath (CompanionCallings.Swear), the stand once the bond is there too.
-        if (rewarded != null && quest.RewardOath)
+        ResidentDefinition swears = SwornBy(quest);
+        ResidentRecord sworn = swears != null ? GameSession.Home.Find(swears) : null;
+        if (sworn != null)
         {
-            CompanionCallings.Swear(rewarded, player.Bag);
+            CompanionCallings.Swear(sworn, player.Bag);
         }
 
         return quest.DescribeRewards(withInsight);
     }
+
+    /// <summary>
+    /// Whose oath a Reward Oath quest swears: the person whose bond it asks (Bond With: it is their own quest), else Reward Work For.
+    /// Null for a quest that swears none. (The first three set only Bond With, and the Play check of 2026-12-05 found nobody sworn.)
+    /// </summary>
+    public static ResidentDefinition SwornBy(QuestDefinition quest) =>
+        quest == null || !quest.RewardOath ? null : quest.BondWith != null ? quest.BondWith : quest.RewardWorkFor;
 
     private static void RaiseAuthoredEvents(IReadOnlyList<GameEventDefinition> events, QuestDefinition quest)
     {
@@ -795,6 +804,11 @@ public sealed class QuestManager : MonoBehaviour, IGameSystem
 
         string finish = DescribeMissing(quest);
         string take = string.Join(" and ", begun);
+        if (finish.Length == 0 && take.Length == 0 && !QuestLog.BondMet(quest))
+        {
+            return $"Not yet: {quest.BondWith.DisplayName} tells this only to someone they have been through more with.";
+        }
+
         return finish.Length > 0 && take.Length > 0 ? $"Not yet: take up {take} and finish {finish} first."
             : finish.Length > 0 ? $"Not yet: finish {finish} first."
             : take.Length > 0 ? $"Not yet: take up {take} first."

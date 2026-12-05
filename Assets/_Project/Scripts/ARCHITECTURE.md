@@ -2953,7 +2953,22 @@ not of percentage. Code in `Companions/Callings`, data in `Data/Companions` (sty
   `CompanionPeople.Apply` (Damage, Dodge, Attack Speed, Reach, Clear Shot, Hits Lay Status), `Companion.OnKnockedDown` (Gets Up Once), lore.
 - **Stand**: `IsOathbound` = deed "calling:oath" (`QuestDefinition` › Reward Oath → `CompanionCallings.Swear`) and the bond at Oath Bond;
   `KeepOath` (on swearing, each `PeopleBond.Grow` and talking to them) tells it once and gives the calling's Heirloom through `ItemDelivery`, at home only. Once a raid,
-  holding the companion key. Ingrid, Eirik and Runa have one; their quests wait for the user (the research doc's §7).
+  holding the companion key (on a pad both bumpers, `PadChord`). Ingrid, Eirik and Runa have one.
+- **Their own quests** (2026-12-05, the research doc's §8): The Warden's Oath (Eirik), What the Mist Takes (Ingrid), The Man in Grey (Runa),
+  side offers in talk (`ResidentDefinition` › Side Quests) handed in to them, each Reward Oath. `QuestDefinition` › Bond With / Bond At
+  Least (8, Sworn) holds the offer back: `QuestLog.PrerequisitesMet` asks `QuestLog.BondMet` (`HavenPeople.RecordOf`). Each is an urgent
+  rumour while the quest is under way (Misty Woods' Sigrun's Barrow and Runa's Marks, the latter only on a dark run; Troll Valley's Moonmoss
+  Stone), whose choice needs the person along (`CompanionAlong`): a hold (`DefendOutcome`) that gives the quest's item, or Runa's trail
+  (`TrackOutcome`, sign `Runa Mark Sign.prefab`) whose end stands the Grey Man's Camp (`StandEventOutcome`, reusable: an event whose site
+  stands where an outcome plays out) with its two choices, each leaving a mark ("calling:runa:grey-alone"/"-stood") for later.
+  Ingrid's "home alive" is Complete Raids › Person: `RaidDirector` puts the companion who came home on RaidFinished's Detail. The quest
+  audit follows held, tracked, carried and stood outcomes (`IOutcomesOnSuccess` in `QuestReachability.SureOutcomes`). Heirlooms (Warden's
+  Clasp, Ingrid's Phial, Raven-feather Ring) are tier-3 jewellery; worn with their person along the signature comes back
+  `HeirloomCooldownCut` (20%) sooner (`CompanionCallings.WearsHeirloom` in the caster's `CooldownOf`). Reward Oath swears
+  `QuestManager.SwornBy` (Bond With, else Reward Work For). A thief (`MonsterAI.CanLift`) leaves quest keepsakes and heirlooms
+  (`CompanionCallings.IsHeirloom`); `GiveLootOutcome` gives a Quest item whole, never scaled by the raid's loot.
+- **The column over the vitals**: `RaidHudView` stacks At risk and the companion's line at their own height (`LeftLinesHeight`),
+  `PlayerConditionsView` stands above them and reports `ColumnTopPixels`, and `MessageFeedView` rests above that when it isn't following the player.
 - **Partners, not extra damage** (the improvements of 2026-12-04): a signature's taunt (Hold the Line, Brace: `Taunt(..., opensBack)`)
   makes the foe `IsCalledOut`, which `MonsterAI.IsOpenToBackstab` counts (backstab marker and bonus; never an elite or a boss). A
   foe their own blow staggered (`HurtLately` by them) is called to the player (`CallOpening`, Settings › Opening Lines); the Heavy strike

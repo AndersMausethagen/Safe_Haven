@@ -329,6 +329,13 @@ MonoBehaviour:
   - {fileID: 11400000, guid: f9e9178541a325f46b74ecfda78ec42e, type: 2}
   - {fileID: 11400000, guid: 9a16c382d8204ce4983a644648b84164, type: 2}
   - {fileID: 11400000, guid: 5e534877cc14cc84a847acbaec34e26b, type: 2}
+  - {fileID: 11400000, guid: c3d60d3d195383045ac8df22829356d4, type: 2}
+  - {fileID: 11400000, guid: 29f2c7ed77294244a85e61be877634a5, type: 2}
+  - {fileID: 11400000, guid: 8fa8489cfc72f2045bba14e303277bbb, type: 2}
+  - {fileID: 11400000, guid: 161128c147a8b6e499e502b48fbf174c, type: 2}
+  - {fileID: 11400000, guid: 8a2732fd063bbe243973b6761d56dcde, type: 2}
+  - {fileID: 11400000, guid: ed28380a05903fa498aee78f3468cdc4, type: 2}
+  - {fileID: 11400000, guid: 9918a43105bcc7a489d19fb94edae647, type: 2}
   resourceCatalog: {fileID: 11400000, guid: 82528be8462042341acfc62489e5c91f, type: 2}
   recipeBook: {fileID: 11400000, guid: cd7724124d8b393439143345d7f2b45f, type: 2}
   saveablePrefabs:
@@ -573,6 +580,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 544226e80b648dd4db5445ec6cd11254, type: 2}
   - {fileID: 11400000, guid: 1367dde89e95d714bbac19728a1bc16e, type: 2}
   - {fileID: 11400000, guid: 5c1ab1fafa323bd469319b7535534bc8, type: 2}
+  - {fileID: 11400000, guid: 740699761cdc85b43ba215292f2b1e54, type: 2}
   - {fileID: 11400000, guid: a27b02dff679e08448ddebf15ec9fa94, type: 2}
   - {fileID: 11400000, guid: 60b5c903101d6e040bfc8b4625f143a7, type: 2}
   - {fileID: 11400000, guid: 5715fae8bad44dd4b84dbdb44b2d7c38, type: 2}
@@ -584,6 +592,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 336ec86166557214baa58cda9d5a9f91, type: 2}
   - {fileID: 11400000, guid: c414ab0a8aa5e4841ae686c8aa21b4f2, type: 2}
   - {fileID: 11400000, guid: f2e1f14cdaba5e04489fb71d9fe5ccb3, type: 2}
+  - {fileID: 11400000, guid: 4dfa0a1d4c630d64caa7c0a6ce4995dc, type: 2}
   - {fileID: 11400000, guid: 70d1495488c1f1343bba03ac7eedce1d, type: 2}
   - {fileID: 11400000, guid: fea0201f13773f04a96efbcb5b364ea9, type: 2}
   - {fileID: 11400000, guid: 08ed06b5fb8d1854c86788aa2a00156f, type: 2}
@@ -596,6 +605,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 002e81b2272f9d94ba3274891dd390d6, type: 2}
   - {fileID: 11400000, guid: 43d140c7ce0db8248af73e619971f999, type: 2}
   - {fileID: 11400000, guid: eebb289a3dca56448b8f1e8823cc1ca8, type: 2}
+  - {fileID: 11400000, guid: 8108b39226f961d4a861f6a6b7d3d007, type: 2}
   - {fileID: 11400000, guid: 974fa4eab9d545645a9733f74c28fbcd, type: 2}
   - {fileID: 11400000, guid: d1cd1e12e7d99414ea3e75c867fa6f79, type: 2}
   - {fileID: 11400000, guid: 571e6ab5abe7e304dbc8874605ee77f4, type: 2}

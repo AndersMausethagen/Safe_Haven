@@ -171,4 +171,66 @@ public sealed class CompanionCallingsTests
         CompanionCallings.KeepOath(record, null);
         Assert.AreEqual(1, record.DeedOf(CompanionCallings.ToldDeed), "told once");
     }
+
+    // The three personal quests (the research's §8, built 2026-12-05 on the user's "do all recommended"): each is offered by its person only
+    // once they are Sworn (QuestDefinition › Bond With), swears the oath when done, and their calling has an heirloom to give.
+    private static IEnumerable<QuestDefinition> OwnQuests() => AssetDatabase.FindAssets("t:QuestDefinition")
+        .Select(guid => AssetDatabase.LoadAssetAtPath<QuestDefinition>(AssetDatabase.GUIDToAssetPath(guid)))
+        .Where(quest => quest != null && quest.RewardOath);
+
+    [Test]
+    public void TheirOwnQuest_IsOfferedAtSworn_SwearsTheOath_AndTheyHaveAnHeirloom()
+    {
+        int quests = 0;
+        foreach (QuestDefinition quest in OwnQuests())
+        {
+            Assert.IsTrue(quest.AsksBond, $"{quest.name} swears an oath but asks no bond");
+            ResidentDefinition who = quest.BondWith;
+            Assert.AreSame(who, QuestManager.SwornBy(quest), $"{quest.name} swears the oath of the one it is offered by");
+            Assert.AreEqual(Sworn, quest.BondAtLeast, 0.001f, $"{quest.name} opens at Sworn");
+            Assert.Less(quest.BondAtLeast, CompanionCallingSettings.Current.OathBond, "the oath's bond comes after the quest is offered");
+            Assert.IsTrue(who.RaidCalling != null && who.RaidCalling.Stand != null, $"{who.name}'s oath opens a stand");
+            Assert.IsNotNull(who.RaidCalling.Heirloom, $"{who.name} has an heirloom to give");
+            Assert.AreNotEqual(ArmorSlot.None, who.RaidCalling.Heirloom.ArmorSlot, $"{who.name}'s heirloom is worn");
+            Assert.IsTrue(who.SideQuests.Any(offer => offer.Quest == quest), $"{who.name} offers {quest.name} in talk");
+            quests++;
+        }
+
+        Assert.AreEqual(3, quests, "Eirik's, Ingrid's and Runa's");
+
+        QuestDefinition own = OwnQuests().First();
+        GameSession.StartNewGame();
+        Assert.IsFalse(QuestLog.BondMet(own), "nobody home yet: no bond to give");
+        GameSession.Home.AddResident(own.BondWith);
+        ResidentRecord record = HavenPeople.RecordOf(own.BondWith.Id);
+        record.Bond = Sworn - 1;
+        Assert.IsFalse(QuestLog.BondMet(own), "Trusted is not enough");
+        record.Bond = Sworn;
+        Assert.IsTrue(QuestLog.BondMet(own));
+
+        // A thief never runs off with what can't be had again (the Play check of 2026-12-05).
+        ItemDefinition heirloom = own.BondWith.RaidCalling.Heirloom;
+        Assert.IsFalse(MonsterAI.CanLift(heirloom), "an heirloom of someone at home");
+        Assert.IsFalse(MonsterAI.CanLift(own.Objectives[0].Item), "the quest's keepsake");
+        Assert.IsTrue(MonsterAI.CanLift(AssetDatabase.LoadAssetAtPath<ItemDefinition>("Assets/_Project/Data/Items/Jewelry/TuskRing.asset")),
+            "ordinary jewellery is still fair game");
+        GameSession.StartNewGame();
+    }
+
+    // Ingrid's "come home alive" (QuestObjective › Complete Raids › Person): only a raid she came home from counts.
+    [Test]
+    public void ARaidWithSomeoneAlong_CountsOnlyWhenTheyCameHome()
+    {
+        ResidentDefinition[] two = GoingAlong().Take(2).ToArray();
+        QuestObjective raid = QuestObjective.Create(ObjectiveType.CompleteRaids, 1, two[0]);
+        GameEvent Finished(ResidentDefinition cameHome, RaidOutcome outcome) =>
+            new GameEvent(GameEventKind.RaidFinished, null, 1, null, outcome, 300f, detail: cameHome);
+
+        Assert.AreEqual(1, raid.Progress(Finished(two[0], RaidOutcome.Extracted)));
+        Assert.AreEqual(0, raid.Progress(Finished(null, RaidOutcome.Extracted)), "they were lost on the way");
+        Assert.AreEqual(0, raid.Progress(Finished(two[1], RaidOutcome.Extracted)), "someone else along");
+        Assert.AreEqual(0, raid.Progress(Finished(two[0], RaidOutcome.Died)), "the player didn't get out");
+        StringAssert.Contains(two[0].DisplayName, raid.Describe());
+        Assert.AreEqual(1, QuestObjective.Create(ObjectiveType.CompleteRaids, 1).Progress(Finished(null, RaidOutcome.Extracted)), "no one asked: any raid");
+    }
 }

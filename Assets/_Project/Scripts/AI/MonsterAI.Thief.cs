@@ -97,7 +97,7 @@ public sealed partial class MonsterAI
         // Away with it.
         if (!loot.IsEmpty && distance > definition.EscapeDistance)
         {
-            GameMessages.Post($"The {definition.DisplayName} got away with your {loot.DisplayName}.");
+            GameMessages.Post($"The {definition.DisplayName} got away with your {Yours(loot.DisplayName)}.");
             loot = ItemStack.Empty;
             Destroy(gameObject);
             return true;
@@ -158,11 +158,13 @@ public sealed partial class MonsterAI
             return;
         }
 
-        // Any stack it can lift: one at random.
+        // Any stack it can lift: one at random. Never what can't be had again: a quest's keepsake (Runa's ledger) or a person's heirloom
+        // (the Play check of 2026-12-05: a troll runt ran off with both).
         int chosen = -1, seen = 0;
         for (int i = 0; i < from.SlotCount; i++)
         {
-            if (!from.GetSlot(i).IsEmpty && Random.Range(0, ++seen) == 0)
+            ItemStack stack = from.GetSlot(i);
+            if (!stack.IsEmpty && CanLift(stack.Item) && Random.Range(0, ++seen) == 0)
             {
                 chosen = i;
             }
@@ -176,10 +178,18 @@ public sealed partial class MonsterAI
         loot = from.GetSlot(chosen);
         from.SetSlot(chosen, ItemStack.Empty);
         GameMessages.Post(place == null
-            ? $"A {definition.DisplayName} snatched your {loot.DisplayName}!"
+            ? $"A {definition.DisplayName} snatched your {Yours(loot.DisplayName)}!"
             : $"A {definition.DisplayName} snatched {loot.DisplayName} from the {place}!");
         AudioManager.Play(AudioManager.Sounds?.ItemDropped, transform.position);
     }
+
+    /// <summary>What a thief may take: not a quest's keepsake, nor a person's heirloom (CompanionCallings.IsHeirloom).</summary>
+    public static bool CanLift(ItemDefinition item) =>
+        item != null && item.Category != ItemCategory.Quest && !CompanionCallings.IsHeirloom(item);
+
+    // "your Warden's Clasp", not "your The Warden's Clasp".
+    private static string Yours(string name) =>
+        name != null && name.StartsWith("The ", System.StringComparison.Ordinal) ? name.Substring(4) : name;
 
     // Away from the player, as game bolts; with the player right beside it and nowhere to go, it turns and fights.
     // The ways tried for a flight, straight away first: one array, not one made at every step.

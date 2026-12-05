@@ -160,7 +160,8 @@ public sealed class CompanionSignatureCaster
     }
 
     private float CooldownOf(CompanionSignature signature) =>
-        signature.Cooldown * Mathf.Clamp(1f - CompanionCallings.Sum(record, CompanionPickKind.SignatureCooldown), 0.2f, 1f);
+        signature.Cooldown * Mathf.Clamp(1f - CompanionCallings.Sum(record, CompanionPickKind.SignatureCooldown), 0.2f, 1f)
+        * (CompanionCallings.WearsHeirloom(owner.Leader, Calling) ? 1f - CompanionCallingSettings.Current.HeirloomCooldownCut : 1f);
 
     private float Power => 1f + CompanionCallings.Sum(record, CompanionPickKind.SignaturePower);
     private float Seconds(CompanionSignature signature) => signature.Seconds * (1f + CompanionCallings.Sum(record, CompanionPickKind.SignatureSeconds));

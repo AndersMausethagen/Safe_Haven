@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -197,5 +198,75 @@ public sealed class EaseBlightOutcome : RaidEventOutcome
 
         GameSession.Home.ChangeBlight(-amount);
         GameMessages.Post("Far off, round home, the blight gives a little.", MessageKind.Gain);
+    }
+}
+
+/// <summary>
+/// Another event stands where this one's outcome plays out (Docs/RaidCompanionsResearch_2026-12-04.md §8, Runa's marks): a trail's end
+/// (Track › On Found) opens on a place with choices of its own, a held site on what was waiting behind it. Pinned for the rest of the raid,
+/// as a rumour's site is; one already in this raid is not stood twice.
+/// </summary>
+[Serializable]
+public sealed class StandEventOutcome : RaidEventOutcome, IOutcomesOnSuccess
+{
+    // What the standing event's choices give: any of them is a way to it.
+    IEnumerable<RaidEventOutcome> IOutcomesOnSuccess.OnSuccess
+    {
+        get
+        {
+            if (standing == null)
+            {
+                yield break;
+            }
+
+            foreach (RaidEventChoice choice in standing.Choices)
+            {
+                if (choice?.outcomes == null)
+                {
+                    continue;
+                }
+
+                foreach (RaidEventOutcome outcome in choice.outcomes)
+                {
+                    yield return outcome;
+                }
+            }
+        }
+    }
+
+    [Tooltip("The event whose site stands here (it needs a site prefab).")]
+    [SerializeField] private RaidEventDefinition standing;
+    [Tooltip("Metres from where the outcome plays out (the trail's last sign, the player): the site stands a little ahead, not on top of them.")]
+    [SerializeField, Min(0f)] private float ahead = 4f;
+
+    public StandEventOutcome() { }
+
+    public StandEventOutcome(RaidEventDefinition standing) => this.standing = standing;
+
+    public RaidEventDefinition Standing => standing;
+    public override string DisplayName => "Stand Another Event";
+
+    public override void Apply(RaidEventContext context)
+    {
+        if (standing == null || standing.SitePrefab == null || context.Director == null
+            || !context.Director.TryGetComponent(out RaidEventDirector events) || events.Has(standing))
+        {
+            return;
+        }
+
+        Vector3 at = context.Position;
+        if (ahead > 0f && context.Player != null)
+        {
+            Vector3 away = at - context.Player.transform.position;
+            away.y = 0f;
+            at += (away.sqrMagnitude > 0.01f ? away.normalized : context.Player.transform.forward) * ahead;
+        }
+
+        if (NavMesh.SamplePosition(at, out NavMeshHit onGround, 4f, NavMesh.AllAreas))
+        {
+            at = onGround.position;
+        }
+
+        events.BeginAt(standing, RaidSpots.Grounded(at + Vector3.up));
     }
 }

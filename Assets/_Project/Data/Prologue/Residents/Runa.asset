@@ -110,3 +110,9 @@ MonoBehaviour:
     waitingText: Light Westwood's stone, and the ways run between the lit stones again.
     askText: 
     thanksText: The old ways are open. Touch any lit stone, and it knows the way to the others.
+  - quest: {fileID: 11400000, guid: 740699761cdc85b43ba215292f2b1e54, type: 2}
+    text: You should know what I was before I was yours. A man in grey paid me, a season back. Silver, to watch the stones and tell him if they ever woke. They woke for you, and I told him. He keeps a camp in the Misty Woods where he meets the ones he pays. I've cut marks to it; you only see them after dark. Come with me. I want to give him back his silver.
+    acceptText: After dark, then. Together.
+    waitingText: The Misty Woods, after dark. My marks. I go first.
+    askText: Something's on your mind.
+    thanksText: His ledger. My name's in it, near the end, and I've struck it out. Whatever I was to him, I'm done being it. I'm yours, if you'll keep a tracker who lied to you once. I won't again.

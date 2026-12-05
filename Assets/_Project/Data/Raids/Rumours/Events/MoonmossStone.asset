@@ -1,0 +1,111 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d2f02987ee9197d4682f5db8cbc7a967, type: 3}
+  m_Name: MoonmossStone
+  m_EditorClassIdentifier: SafeHaven::RaidEventDefinition
+  id: rumour.moonmoss
+  displayName: The Moonmoss Stone
+  weight: 0
+  earliestSeconds: 30
+  latestSecondsLeft: 60
+  minimumStage: 0
+  warning: 
+  warningSound: {fileID: 0}
+  sitePrefab: {fileID: 2296875460002273048, guid: 67136cad105bb00419770426a7791d87, type: 3}
+  siteDistance: {x: 35, y: 70}
+  nearWater: 0
+  siteText: A stone in a ring of snow, bare and green. The moss on it shines faintly, like frost under a moon.
+  artwork: {fileID: 21300000, guid: 422047a374be6ff448bb2c5fa98245c8, type: 3}
+  stakes:
+    loot: 1
+    danger: 2
+    time: 1
+  onStart: []
+  choices:
+  - label: Let Ingrid pick the moss
+    detail: Keep them off her for 40 seconds. She won't leave it half-picked.
+    cost: []
+    requires:
+    - rid: 3697217883007090817
+    hiddenUntilMet: 0
+    result: Ingrid kneels at the stone. "Slowly, or it turns to dust. Don't let them near me."
+    outcomes:
+    - rid: 3697217883007090818
+  - label: Come back with Ingrid
+    detail: Not without Ingrid.
+    cost: []
+    requires: []
+    hiddenUntilMet: 0
+    result: You mark the place. It will keep.
+    outcomes: []
+  needsMark: 
+  blockedByMark: 
+  oncePerSave: 0
+  moreLikelyWhen: []
+  moreLikelyWithMark: []
+  legendPage: 
+  raisesWhenChosen: {fileID: 0}
+  references:
+    version: 2
+    RefIds:
+    - rid: 3697217883007090817
+      type: {class: CompanionAlong, ns: , asm: SafeHaven}
+      data:
+        who: {fileID: 11400000, guid: 272895da9ba7e784b8a97bcd2be637c8, type: 2}
+    - rid: 3697217883007090818
+      type: {class: DefendOutcome, ns: , asm: SafeHaven}
+      data:
+        label: Keep them off Ingrid
+        radius: 6
+        seconds: 40
+        waveEvery: 13
+        eachWave:
+        - rid: 3697217883007090819
+        onHeld:
+        - rid: 3697217883007090820
+        - rid: 3697217883007090821
+    - rid: 3697217883007090819
+      type: {class: SpawnCreaturesOutcome, ns: , asm: SafeHaven}
+      data:
+        prefabs:
+        - {fileID: 6267209934607442583, guid: bb37a42ef72f5274d807155e3d054529, type: 3}
+        count: 1
+        radius: 12
+        hunt: 1
+    - rid: 3697217883007090820
+      type: {class: TellOutcome, ns: , asm: SafeHaven}
+      data:
+        text: The last of them falls in the snow and comes apart into mist. Its heart stays, cold and beating. Ingrid wraps it with the moss without a word.
+        kind: 1
+    - rid: 3697217883007090821
+      type: {class: GiveLootOutcome, ns: , asm: SafeHaven}
+      data:
+        loot:
+          entries:
+          - item: {fileID: 11400000, guid: ed28380a05903fa498aee78f3468cdc4, type: 2}
+            resource: {fileID: 0}
+            minQuantity: 1
+            maxQuantity: 1
+            probability: 1
+            fromTier: 0
+            toTier: 0
+            fixedAmount: 0
+            onlyInRaid: {fileID: 0}
+          - item: {fileID: 11400000, guid: 8a2732fd063bbe243973b6761d56dcde, type: 2}
+            resource: {fileID: 0}
+            minQuantity: 1
+            maxQuantity: 1
+            probability: 1
+            fromTier: 0
+            toTier: 0
+            fixedAmount: 0
+            onlyInRaid: {fileID: 0}

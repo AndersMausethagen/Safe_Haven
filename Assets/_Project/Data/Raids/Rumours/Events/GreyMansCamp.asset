@@ -1,0 +1,132 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d2f02987ee9197d4682f5db8cbc7a967, type: 3}
+  m_Name: GreyMansCamp
+  m_EditorClassIdentifier: SafeHaven::RaidEventDefinition
+  id: rumour.greymanscamp
+  displayName: The Grey Man's Camp
+  weight: 0
+  earliestSeconds: 30
+  latestSecondsLeft: 60
+  minimumStage: 0
+  warning: 
+  warningSound: {fileID: 0}
+  sitePrefab: {fileID: 2115659598568535546, guid: 6e0c5bc5566a9bc42ae72dff4f92c0c9, type: 3}
+  siteDistance: {x: 35, y: 70}
+  nearWater: 0
+  siteText: A camp kept by someone who pays others to do his walking. Grey cloth on a line, a ledger by the fire. Three men sit round it and do not look up.
+  artwork: {fileID: 21300000, guid: f127ae6a2289bd3429106ac6d7b32bf0, type: 3}
+  stakes:
+    loot: 1
+    danger: 2
+    time: 1
+  onStart: []
+  choices:
+  - label: Let Runa go in alone
+    detail: It's hers to settle.
+    cost: []
+    requires:
+    - rid: 3697217883007090822
+    hiddenUntilMet: 0
+    result: She walks into the firelight and you lose sight of her. Low voices, then none. She comes back with a ledger under her arm and doesn't say what was decided.
+    outcomes:
+    - rid: 3697217883007090823
+    - rid: 3697217883007090824
+  - label: Stand with her
+    detail: The men at the fire are his, and they are not alive. Hold 35 seconds.
+    cost: []
+    requires:
+    - rid: 3697217883007090825
+    hiddenUntilMet: 0
+    result: You step into the light beside her. The three by the fire stand up all at once, the way the dead do.
+    outcomes:
+    - rid: 3697217883007090826
+  needsMark: 
+  blockedByMark: 
+  oncePerSave: 0
+  moreLikelyWhen: []
+  moreLikelyWithMark: []
+  legendPage: 
+  raisesWhenChosen: {fileID: 0}
+  references:
+    version: 2
+    RefIds:
+    - rid: 3697217883007090822
+      type: {class: CompanionAlong, ns: , asm: SafeHaven}
+      data:
+        who: {fileID: 11400000, guid: 4260d606f7c62c042b848adc806c44d3, type: 2}
+    - rid: 3697217883007090823
+      type: {class: GiveLootOutcome, ns: , asm: SafeHaven}
+      data:
+        loot:
+          entries:
+          - item: {fileID: 11400000, guid: c3d60d3d195383045ac8df22829356d4, type: 2}
+            resource: {fileID: 0}
+            minQuantity: 1
+            maxQuantity: 1
+            probability: 1
+            fromTier: 0
+            toTier: 0
+            fixedAmount: 0
+            onlyInRaid: {fileID: 0}
+    - rid: 3697217883007090824
+      type: {class: SetMarkOutcome, ns: , asm: SafeHaven}
+      data:
+        mark: calling:runa:grey-alone
+    - rid: 3697217883007090825
+      type: {class: CompanionAlong, ns: , asm: SafeHaven}
+      data:
+        who: {fileID: 11400000, guid: 4260d606f7c62c042b848adc806c44d3, type: 2}
+    - rid: 3697217883007090826
+      type: {class: DefendOutcome, ns: , asm: SafeHaven}
+      data:
+        label: Stand with Runa
+        radius: 7
+        seconds: 35
+        waveEvery: 12
+        eachWave:
+        - rid: 3697217883007090827
+        onHeld:
+        - rid: 3697217883007090828
+        - rid: 3697217883007090829
+        - rid: 3697217883007090830
+    - rid: 3697217883007090827
+      type: {class: SpawnCreaturesOutcome, ns: , asm: SafeHaven}
+      data:
+        prefabs:
+        - {fileID: 9066855856663566298, guid: 97081eb09fb8f7849ae5c54b28b63420, type: 3}
+        count: 2
+        radius: 12
+        hunt: 1
+    - rid: 3697217883007090828
+      type: {class: TellOutcome, ns: , asm: SafeHaven}
+      data:
+        text: Runa throws a purse of grey silver into the fire. Then she takes his ledger.
+        kind: 1
+    - rid: 3697217883007090829
+      type: {class: GiveLootOutcome, ns: , asm: SafeHaven}
+      data:
+        loot:
+          entries:
+          - item: {fileID: 11400000, guid: c3d60d3d195383045ac8df22829356d4, type: 2}
+            resource: {fileID: 0}
+            minQuantity: 1
+            maxQuantity: 1
+            probability: 1
+            fromTier: 0
+            toTier: 0
+            fixedAmount: 0
+            onlyInRaid: {fileID: 0}
+    - rid: 3697217883007090830
+      type: {class: SetMarkOutcome, ns: , asm: SafeHaven}
+      data:
+        mark: calling:runa:grey-stood

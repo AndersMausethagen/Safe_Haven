@@ -49,6 +49,8 @@ public sealed class CompanionCallingSettings : GameSettings<CompanionCallingSett
     [Header("Oath")]
     [Tooltip("The bond an Oathbound companion needs, with their own quest done.")]
     [SerializeField, Min(1f)] private float oathBond = 12f;
+    [Tooltip("Their heirloom worn by the player (any gear slot) with them along: their signature comes back this share sooner.")]
+    [SerializeField, Range(0f, 0.5f)] private float heirloomCooldownCut = 0.2f;
 
     public float KnackReach => knackReach;
     public bool FiresByItself => firesByItself;
@@ -57,6 +59,7 @@ public sealed class CompanionCallingSettings : GameSettings<CompanionCallingSett
     public float WarnEvery => warnEvery;
     public string[] WarnLines => warnLines;
     public float OathBond => oathBond;
+    public float HeirloomCooldownCut => heirloomCooldownCut;
     public string[] OpeningLines => openingLines;
     public float OpeningEvery => openingEvery;
 

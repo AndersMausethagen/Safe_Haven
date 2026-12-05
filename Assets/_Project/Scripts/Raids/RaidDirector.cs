@@ -747,7 +747,9 @@ public sealed class RaidDirector : MonoBehaviour
         GameSession.EndRaid(Report);
         // Saved again once home; and below, before the results screen (a crash there lost the haul).
         SaveGameService.SaveOnceHome();
-        GameEvents.Raise(new GameEvent(GameEventKind.RaidFinished, Session.Definition, 1, null, Session.Outcome, Session.PlayedSeconds));
+        // The companion who came home along (not lost, not down at the end) rides on it: Complete Raids › Person counts only those.
+        ResidentDefinition cameHome = Report.Companion != null && !Report.CompanionLost ? Report.Companion : null;
+        GameEvents.Raise(new GameEvent(GameEventKind.RaidFinished, Session.Definition, 1, null, Session.Outcome, Session.PlayedSeconds, detail: cameHome));
         GameSession.CarryPlayerState(keeps);
         // Coming home through the portal, or waking at the portal after a failure.
         GameSession.SetArrivalPoint(extracted ? PlayerArrivalPoint.Portal : PlayerArrivalPoint.HomePortal);

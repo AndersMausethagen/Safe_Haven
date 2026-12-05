@@ -8,8 +8,10 @@ using Object = UnityEngine.Object;
 /// it runs. Each Wave's outcomes (creatures, mostly) come at the start and every Wave Every seconds held; On Held's when the count is full.
 /// </summary>
 [Serializable]
-public sealed class DefendOutcome : RaidEventOutcome
+public sealed class DefendOutcome : RaidEventOutcome, IOutcomesOnSuccess
 {
+    IEnumerable<RaidEventOutcome> IOutcomesOnSuccess.OnSuccess => onHeld;
+
     [Tooltip("The HUD's name for it: \"Hold the bell\".")]
     [SerializeField] private string label = "Hold your ground";
     [SerializeField, Min(2f)] private float radius = 5f;
@@ -83,8 +85,10 @@ public sealed class CalmForestOutcome : RaidEventOutcome
 /// and On Found's outcomes at the end. If no place for it is found, the trail goes cold and On Found comes at the site.
 /// </summary>
 [Serializable]
-public sealed class TrackOutcome : RaidEventOutcome
+public sealed class TrackOutcome : RaidEventOutcome, IOutcomesOnSuccess
 {
+    IEnumerable<RaidEventOutcome> IOutcomesOnSuccess.OnSuccess => onFound;
+
     [Tooltip("The HUD's name for it: \"Follow the hart\".")]
     [SerializeField] private string label = "Follow the trail";
     [SerializeField] private Vector2 distance = new Vector2(60f, 120f);
@@ -124,8 +128,10 @@ public sealed class TrackOutcome : RaidEventOutcome
 /// and follows the player; On Delivered when it stands in an open way out's circle, On Lost if it falls.
 /// </summary>
 [Serializable]
-public sealed class EscortOutcome : RaidEventOutcome
+public sealed class EscortOutcome : RaidEventOutcome, IOutcomesOnSuccess
 {
+    IEnumerable<RaidEventOutcome> IOutcomesOnSuccess.OnSuccess => onDelivered;
+
     [Tooltip("The HUD's name for it: \"Bring Kari out\".")]
     [SerializeField] private string label = "Bring them out";
     [Tooltip("A prefab with EscortFollower, a NavMeshAgent, a Damageable and a Combatant.")]
@@ -160,8 +166,10 @@ public sealed class EscortOutcome : RaidEventOutcome
 /// site and goes straight into the player's hands; On Delivered's outcomes come when it is carried into an open exit's circle.
 /// </summary>
 [Serializable]
-public sealed class CarryOutcome : RaidEventOutcome
+public sealed class CarryOutcome : RaidEventOutcome, IOutcomesOnSuccess
 {
+    IEnumerable<RaidEventOutcome> IOutcomesOnSuccess.OnSuccess => onDelivered;
+
     [Tooltip("A prefab with CarriedBurden, an Interactable and a collider.")]
     [SerializeField] private GameObject burden;
     [Tooltip("The site's own Model is the thing carried (a stone head on its ledge): it is hidden as the burden is lifted.")]

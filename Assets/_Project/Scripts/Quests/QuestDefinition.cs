@@ -69,6 +69,10 @@ public sealed class QuestDefinition : ScriptableObject
     [Tooltip("Quests that only need to have been started (or finished): e.g. side quests offered once the leader has given " +
              "the opening quest, without waiting for it to be done.")]
     [SerializeField] private List<QuestDefinition> startedFirst = new List<QuestDefinition>();
+    [Tooltip("A person's own quest (raid callings, Docs/RaidCompanionsResearch_2026-12-04.md §8): offered only once their bond with the " +
+             "player has reached Bond At Least (raids along together; Settlement Settings › Bond Ranks: Trusted 3, Sworn 8). Empty: no bond asked.")]
+    [SerializeField] private ResidentDefinition bondWith;
+    [SerializeField, Min(0f)] private float bondAtLeast;
     [SerializeField] private QuestStart start = QuestStart.Automatically;
     [Tooltip("For On Quest Event: the event that starts the quest.")]
     [SerializeField] private GameEventDefinition startEvent;
@@ -133,7 +137,7 @@ public sealed class QuestDefinition : ScriptableObject
     [SerializeField] private bool rewardPassion;
     [Tooltip("A mark Reward Work For carries from it (Giant-felled after a story boss).")]
     [SerializeField] private MarkDefinition rewardMark;
-    [Tooltip("Their own quest (Docs/RaidCompanionsResearch_2026-12-04.md §3.3): Reward Work For swears their oath. With the bond at the " +
+    [Tooltip("Their own quest (Docs/RaidCompanionsResearch_2026-12-04.md §3.3): Bond With (else Reward Work For) swears their oath. With the bond at the " +
              "calling settings' Oath Bond they are Oathbound: their stand opens, and their calling's heirloom is given.")]
     [SerializeField] private bool rewardOath;
     [Tooltip("Experience for completing it. 0: the Quest Experience from LevelingSettings.")]
@@ -155,6 +159,11 @@ public sealed class QuestDefinition : ScriptableObject
     public bool ShowTimerInHud => showTimerInHud;
     public IReadOnlyList<QuestDefinition> Prerequisites => prerequisites;
     public IReadOnlyList<QuestDefinition> StartedFirst => startedFirst;
+    public ResidentDefinition BondWith => bondWith;
+    public float BondAtLeast => bondAtLeast;
+
+    /// <summary>True when the quest asks a bond with someone (Bond With and a Bond At Least above 0).</summary>
+    public bool AsksBond => bondWith != null && bondAtLeast > 0f;
     public QuestStart Start => start;
     public GameEventDefinition StartEvent => startEvent;
     public QuestObjective StartWhen => startWhen;
@@ -273,9 +282,11 @@ public sealed class QuestDefinition : ScriptableObject
             parts.Add($"{rewardWorkFor.DisplayName}: {rewardMark.DisplayName}");
         }
 
-        if (rewardWorkFor != null && rewardOath)
+        // Whose oath: the one whose bond it asks, else Reward Work For (QuestManager.SwornBy).
+        ResidentDefinition swears = rewardOath ? (bondWith != null ? bondWith : rewardWorkFor) : null;
+        if (swears != null)
         {
-            parts.Add($"{rewardWorkFor.DisplayName}'s oath");
+            parts.Add($"{swears.DisplayName}'s oath");
         }
 
         parts.RemoveAll(string.IsNullOrEmpty);

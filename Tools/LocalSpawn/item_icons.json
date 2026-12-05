@@ -124,7 +124,7 @@
   "veilwalker_belt": "A thick belt of dark green-grey troll hide with bone toggles and a pouch, its buckle a grey-green stone",
   "veilwalker_boots": "A pair of tall dark green-grey troll hide boots with a mossy cuff and pale bone toggles",
   "boghide_waterskin": "A fat waterskin of slick dark green-grey hide with a wooden stopper and a cord strap, beaded with water",
-  "whetstone":"A long, flat, smooth whetstone of speckled grey granite, worn hollow in the middle from sharpening, lying at an angle",
+  "whetstone": "A long, flat, smooth whetstone of speckled grey granite, worn hollow in the middle from sharpening, lying at an angle",
   "graveiron": "A single solid bar of cast iron shaped like a gold bar, a trapezoid block of black aged metal with frost crystals on its edges",
   "stone": "A small pile of plain grey stones",
   "grubs": "A few fat white grubs on a piece of rotten wood",
@@ -290,5 +290,12 @@
   "lore.sagastaveofsurtr": "a short carved rune-stave scorched black, its runes glowing like embers, faint smoke curling from the charred wood",
   "lore.ravenbonerunes": "three small bird bones carved with runes and bound with a black thread and a single raven feather",
   "lore.berserkersbeartooth": "a huge bear fang on a leather thong, carved with small runes, with a tuft of brown fur at the knot",
-  "plans.heartroottrophy": "A curled strip of dark tree bark with a scratched drawing of a gnarled heartwood root knot on a ring of stones, tied with cord"
+  "plans.heartroottrophy": "A curled strip of dark tree bark with a scratched drawing of a gnarled heartwood root knot on a ring of stones, tied with cord",
+  "sigrunsbrooch": "A round Viking penannular cloak brooch of bright silver with a long silver pin laid across the ring, finely engraved, a little tarnished",
+  "moonmoss": "A clump of pale silvery-green moss that glows faintly cold blue, like frost under a moon, with a little dark earth at its roots",
+  "mistheart": "A small dark heart of grey-blue flesh wrapped in wisps of pale mist, cold and glistening",
+  "greymansledger": "A thin ledger bound in grey cloth tied with a cord, its pages filled with careful ink columns",
+  "wardensclasp": "Two oval domed Norse tortoise brooches of dark iron with raised knotwork, joined by a short swag of chain, worn bright on the knots",
+  "ingridsphial": "A small stoppered glass phial on a leather cord, a few drops of pale glowing green draught inside",
+  "ravenfeatherring": "A silver ring bound with two small black raven feathers, dark and glossy"
 }

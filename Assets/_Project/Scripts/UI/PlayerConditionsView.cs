@@ -30,7 +30,18 @@ public sealed class PlayerConditionsView : MonoBehaviour
         public TMP_Text Label;
     }
 
+    /// <summary>
+    /// The top of the column over the vitals in screen pixels from the bottom: the raid's At risk and companion lines and these
+    /// conditions (0 when neither shows). The message feed rests above it (MessageFeedView), not on it.
+    /// </summary>
+    public static float ColumnTopPixels { get; private set; }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics() => ColumnTopPixels = 0f;
+
     private readonly List<Row> rows = new List<Row>();
+    private readonly Vector3[] corners = new Vector3[4];
+    private Canvas canvas;
     private RectTransform holder;
     private float nextRefresh;
     private int used;
@@ -47,7 +58,10 @@ public sealed class PlayerConditionsView : MonoBehaviour
         holder.pivot = new Vector2(0f, 0f);
         holder.anchoredPosition = Offset;
         holder.sizeDelta = new Vector2(0f, 110f);
+        canvas = GetComponentInParent<Canvas>();
     }
+
+    private void OnDisable() => ColumnTopPixels = 0f;
 
     private void Update()
     {
@@ -108,6 +122,22 @@ public sealed class PlayerConditionsView : MonoBehaviour
                 rows[i].Root.SetActive(false);
             }
         }
+
+        ColumnTopPixels = used > 0 ? TopOf((RectTransform)rows[used - 1].Root.transform) : lift > 0f ? BottomOf(holder) : 0f;
+    }
+
+    private Camera CanvasCamera => canvas == null || canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+
+    private float TopOf(RectTransform rect)
+    {
+        rect.GetWorldCorners(corners);
+        return RectTransformUtility.WorldToScreenPoint(CanvasCamera, corners[1]).y;
+    }
+
+    private float BottomOf(RectTransform rect)
+    {
+        rect.GetWorldCorners(corners);
+        return RectTransformUtility.WorldToScreenPoint(CanvasCamera, corners[0]).y;
     }
 
     // Lines stack up from just above the vitals: status effects first, so the dangerous ones sit nearest the health bar.

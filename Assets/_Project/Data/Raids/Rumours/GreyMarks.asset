@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 29a4813b55e8bc543a181501cef14e82, type: 3}
+  m_Name: GreyMarks
+  m_EditorClassIdentifier: SafeHaven::RaidRumourDefinition
+  id: rumour.greymarks
+  briefing: New marks on the trees, Runa's hand, seen only after dark.
+  site: {fileID: 11400000, guid: 543afcd147e8e6148827bae44e4870fa, type: 2}
+  setPiece: {fileID: 0}
+  weight: 0.8
+  appearsAtStage: 0
+  hour: 1
+  seeks: {fileID: 0}
+  afterHome: {fileID: 0}
+  teaches: {fileID: 0}
+  breachComing: 0
+  afterExtractions: 0
+  needsBuilding: {fileID: 0}
+  needsTier: 1
+  untilBeaten: {fileID: 0}
+  urgent: 1
+  seeksLost: 0
+  forestPushing: 0
+  whileQuest: {fileID: 11400000, guid: 740699761cdc85b43ba215292f2b1e54, type: 2}
+  takenByNight: 0

@@ -363,7 +363,9 @@ public static class QuestReachability
 
             foreach (RaidEventChoice choice in rumour.Site.Choices)
             {
-                foreach (GiveLootOutcome give in (choice?.outcomes ?? new List<RaidEventOutcome>()).OfType<GiveLootOutcome>())
+                // Also what a hold, a trail or a place ahead gives once it is won (IOutcomesOnSuccess): Sigrun's brooch after the barrow's
+                // mouth is held, Runa's ledger at the camp her marks lead to.
+                foreach (GiveLootOutcome give in SureOutcomes(choice?.outcomes, 0).OfType<GiveLootOutcome>())
                 {
                     foreach (ItemDropEntry entry in give.Loot.Entries)
                     {
@@ -396,4 +398,31 @@ public static class QuestReachability
 
     private static List<T> Load<T>() where T : Object =>
         AssetDatabase.FindAssets("t:" + typeof(T).Name).Select(g => AssetDatabase.LoadAssetAtPath<T>(AssetDatabase.GUIDToAssetPath(g))).Where(a => a != null).ToList();
+
+    // A choice's outcomes and, for those that set something going, what its success brings, a few levels deep (a trail to a camp whose
+    // hold gives the ledger).
+    private static IEnumerable<RaidEventOutcome> SureOutcomes(IEnumerable<RaidEventOutcome> outcomes, int depth)
+    {
+        if (outcomes == null || depth > 4)
+        {
+            yield break;
+        }
+
+        foreach (RaidEventOutcome outcome in outcomes)
+        {
+            if (outcome == null)
+            {
+                continue;
+            }
+
+            yield return outcome;
+            if (outcome is IOutcomesOnSuccess leads)
+            {
+                foreach (RaidEventOutcome then in SureOutcomes(leads.OnSuccess, depth + 1))
+                {
+                    yield return then;
+                }
+            }
+        }
+    }
 }

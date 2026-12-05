@@ -1,0 +1,162 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 702d2e93d0a019a40b6339daf41e2c2f, type: 3}
+  m_Name: WhatTheMistTakes
+  m_EditorClassIdentifier: SafeHaven::QuestDefinition
+  id: calling.whatthemisttakes
+  displayName: What the Mist Takes
+  description: Ingrid wants a draught against what the mist leaves in you. It needs Moonmoss, which only she can pick, and a heart the mist made.
+  chain: Ingrid
+  journalNotes: The Moonmoss Stone is in Troll Valley (an urgent rumour while this is under way). Ingrid must be along, and come home.
+  rank: 1
+  availableObjective: 
+  announceStart: 1
+  announceCompletion: 1
+  showTimerInHud: 0
+  prerequisites:
+  - {fileID: 11400000, guid: bba613affc1beea4d871324fd9ca269b, type: 2}
+  startedFirst: []
+  bondWith: {fileID: 11400000, guid: 272895da9ba7e784b8a97bcd2be637c8, type: 2}
+  bondAtLeast: 8
+  start: 2
+  startEvent: {fileID: 0}
+  startWhen:
+    type: 0
+    description: 
+    amount: 1
+    item: {fileID: 0}
+    resource: {fileID: 0}
+    monster: {fileID: 0}
+    faction: 1
+    building: {fileID: 0}
+    raid: {fileID: 0}
+    mustExtract: 1
+    withinMinutes: 0
+    questEvent: {fileID: 0}
+    person: {fileID: 0}
+    target: {fileID: 0}
+    job: {fileID: 0}
+    breach: {fileID: 0}
+    rank: 1
+    tier: 2
+    bringHome: 0
+    countAlreadyOwned: 0
+    enchantment: {fileID: 0}
+    greatOnly: 0
+    onlySource: 0
+    source: 2
+    otherPerson: {fileID: 0}
+    mark: {fileID: 0}
+  closedBy: {fileID: 0}
+  startDelay: 0
+  startsInAFight: 0
+  startsWithoutWaiting: 0
+  onStarted: []
+  objectivesInOrder: 0
+  formerStepCount: 0
+  objectives:
+  - type: 0
+    description: Let Ingrid pick Moonmoss at a stone in Troll Valley
+    amount: 1
+    item: {fileID: 11400000, guid: ed28380a05903fa498aee78f3468cdc4, type: 2}
+    resource: {fileID: 0}
+    monster: {fileID: 0}
+    faction: 0
+    building: {fileID: 0}
+    raid: {fileID: 0}
+    mustExtract: 1
+    withinMinutes: 0
+    questEvent: {fileID: 0}
+    person: {fileID: 0}
+    target: {fileID: 0}
+    job: {fileID: 0}
+    breach: {fileID: 0}
+    rank: 0
+    tier: 0
+    bringHome: 1
+    countAlreadyOwned: 0
+    enchantment: {fileID: 0}
+    greatOnly: 0
+    onlySource: 0
+    source: 0
+    otherPerson: {fileID: 0}
+    mark: {fileID: 0}
+  - type: 0
+    description: Bring home the heart of what comes for her
+    amount: 1
+    item: {fileID: 11400000, guid: 8a2732fd063bbe243973b6761d56dcde, type: 2}
+    resource: {fileID: 0}
+    monster: {fileID: 0}
+    faction: 0
+    building: {fileID: 0}
+    raid: {fileID: 0}
+    mustExtract: 1
+    withinMinutes: 0
+    questEvent: {fileID: 0}
+    person: {fileID: 0}
+    target: {fileID: 0}
+    job: {fileID: 0}
+    breach: {fileID: 0}
+    rank: 0
+    tier: 0
+    bringHome: 1
+    countAlreadyOwned: 0
+    enchantment: {fileID: 0}
+    greatOnly: 0
+    onlySource: 0
+    source: 0
+    otherPerson: {fileID: 0}
+    mark: {fileID: 0}
+  - type: 5
+    description: Come home from Troll Valley with Ingrid, alive
+    amount: 1
+    item: {fileID: 0}
+    resource: {fileID: 0}
+    monster: {fileID: 0}
+    faction: 0
+    building: {fileID: 0}
+    raid: {fileID: 11400000, guid: cf0ccb14a6b57b643943133b2b29878a, type: 2}
+    mustExtract: 1
+    withinMinutes: 0
+    questEvent: {fileID: 0}
+    person: {fileID: 11400000, guid: 272895da9ba7e784b8a97bcd2be637c8, type: 2}
+    target: {fileID: 0}
+    job: {fileID: 0}
+    breach: {fileID: 0}
+    rank: 0
+    tier: 0
+    bringHome: 0
+    countAlreadyOwned: 0
+    enchantment: {fileID: 0}
+    greatOnly: 0
+    onlySource: 0
+    source: 0
+    otherPerson: {fileID: 0}
+    mark: {fileID: 0}
+  unlocksBuildings: []
+  unlocksModules: []
+  turnInToGiver: 1
+  turnInTo: 
+  rewardItems: []
+  rewardResources: []
+  rewardRecipes: []
+  rewardSkills: []
+  teachesAtStart: []
+  rewardEnchantments: []
+  rewardWorkFor: {fileID: 0}
+  rewardWork: 0
+  rewardPassion: 0
+  rewardMark: {fileID: 0}
+  rewardOath: 1
+  experience: 0
+  completionEvent: {fileID: 0}
+  onCompleted: []

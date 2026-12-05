@@ -69,4 +69,4 @@ MonoBehaviour:
       amount: 0.5
       status: {fileID: 0}
   stand: {fileID: 11400000, guid: c18fee048358dfe47948d7d8ecfd2576, type: 2}
-  heirloom: {fileID: 0}
+  heirloom: {fileID: 11400000, guid: 29f2c7ed77294244a85e61be877634a5, type: 2}

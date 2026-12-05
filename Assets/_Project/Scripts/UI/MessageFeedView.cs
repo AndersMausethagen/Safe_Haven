@@ -38,6 +38,7 @@ public sealed class MessageFeedView : MonoBehaviour
     [SerializeField] private Color warningColor = new Color(1f, 0.7f, 0.35f);
     [Tooltip("How far the lines move up while the dialogue box is open, so they don't cover what is said.")]
     [SerializeField, Min(0f)] private float liftWhileTalking = 230f;
+    private const float ColumnGap = 6f;
     [Tooltip("Keep the lines beside the player on screen rather than at their resting place.")]
     [SerializeField] private bool followPlayer = true;
     [Tooltip("The point on the player the lines start from, in metres above their feet.")]
@@ -234,12 +235,34 @@ public sealed class MessageFeedView : MonoBehaviour
 
         if (!follow)
         {
-            area.anchoredPosition = restingPosition + (DialogueBox.IsOpen ? Vector2.up * liftWhileTalking : Vector2.zero);
+            Vector2 rest = restingPosition + (DialogueBox.IsOpen ? Vector2.up * liftWhileTalking : Vector2.zero);
+            rest.y = Mathf.Max(rest.y, AboveTheColumn());
+            area.anchoredPosition = rest;
             return;
         }
 
         float blend = 1f - Mathf.Exp(-followSharpness * Time.unscaledDeltaTime);
         area.anchoredPosition = Vector2.Lerp(area.anchoredPosition, target, blend);
+    }
+
+    // The resting height that keeps the lines above the column over the vitals (the raid's lines and the conditions,
+    // PlayerConditionsView.ColumnTopPixels): with Well Rested on, a message lay across it. 0 when there is nothing there.
+    private float AboveTheColumn()
+    {
+        float top = PlayerConditionsView.ColumnTopPixels;
+        if (top <= 0f || areaParent == null)
+        {
+            return 0f;
+        }
+
+        Camera canvasCamera = canvas == null || canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(areaParent, new Vector2(0f, top), canvasCamera, out Vector2 local))
+        {
+            return 0f;
+        }
+
+        // The area hangs from the parent's lower corner: its anchored height is its pivot's above that.
+        return local.y - areaParent.rect.yMin + area.pivot.y * area.rect.height + ColumnGap;
     }
 
     // The anchored position that puts the lines' lower left corner beside the player, kept inside the screen.

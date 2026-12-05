@@ -104,6 +104,48 @@ public static class CompanionCallings
         }
     }
 
+    /// <summary>True when <paramref name="item"/> is the heirloom of someone in the Haven here: given once, never had again (a thief leaves it).</summary>
+    public static bool IsHeirloom(ItemDefinition item)
+    {
+        if (item == null || GameSession.Here == null)
+        {
+            return false;
+        }
+
+        foreach (ResidentRecord record in GameSession.Here.Residents)
+        {
+            CompanionCalling calling = CallingOf(record);
+            if (calling != null && calling.Heirloom == item)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>True when <paramref name="leader"/> wears <paramref name="calling"/>'s heirloom in any gear slot.</summary>
+    public static bool WearsHeirloom(Player leader, CompanionCalling calling)
+    {
+        ItemDefinition heirloom = calling != null ? calling.Heirloom : null;
+        GearSet gear = heirloom != null && leader != null && leader.Equipment != null ? leader.Equipment.Gear : null;
+        if (gear == null)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < gear.Slots.SlotCount; i++)
+        {
+            ItemStack worn = gear.Slots.GetSlot(i);
+            if (worn.Item == heirloom)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>The stand is theirs to use (Oathbound, and a calling with one).</summary>
     public static bool HasStand(ResidentRecord record) => CallingOf(record) != null && CallingOf(record).Stand != null && IsOathbound(record);
 

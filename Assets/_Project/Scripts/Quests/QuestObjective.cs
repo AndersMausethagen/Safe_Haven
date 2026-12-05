@@ -110,7 +110,8 @@ public sealed class QuestObjective
     [Tooltip("Only raids finished within this many minutes count. 0 ignores time.")]
     [SerializeField, Min(0f)] private float withinMinutes;
     [SerializeField] private GameEventDefinition questEvent;
-    [Tooltip("Who: their Resident Definition. Empty, for Rescue Person: anyone; for Assign Job: whoever gets it.")]
+    [Tooltip("Who: their Resident Definition. Empty, for Rescue Person: anyone; for Assign Job: whoever gets it. For Complete Raids: only raids " +
+             "with them along who came home with the player (not lost, not down at the end); empty: any raid.")]
     [SerializeField] private ResidentDefinition person;
     [Tooltip("The place or thing (a Quest Target). For Talk To, instead of a person: the Portal, a shrine.")]
     [SerializeField] private QuestTargetDefinition target;
@@ -275,7 +276,7 @@ public sealed class QuestObjective
             case ObjectiveType.CraftItem:
                 return new[] { nameof(item), nameof(resource), nameof(countAlreadyOwned) };
             case ObjectiveType.CompleteRaids:
-                return new[] { nameof(raid), nameof(mustExtract), nameof(withinMinutes) };
+                return new[] { nameof(raid), nameof(mustExtract), nameof(withinMinutes), nameof(person) };
             case ObjectiveType.QuestEvent:
                 return new[] { nameof(questEvent), nameof(countAlreadyOwned) };
             case ObjectiveType.BuildStructure:
@@ -421,7 +422,9 @@ public sealed class QuestObjective
             case ObjectiveType.CompleteRaids:
                 bool counts = gameEvent.Kind == GameEventKind.RaidFinished && Is(raid, gameEvent.Subject, false)
                     && (!mustExtract || gameEvent.Outcome == RaidOutcome.Extracted)
-                    && (withinMinutes <= 0f || gameEvent.Seconds <= withinMinutes * 60f);
+                    && (withinMinutes <= 0f || gameEvent.Seconds <= withinMinutes * 60f)
+                    // The companion who came home with the player rides on the event (RaidDirector: null when none, or lost).
+                    && Is(person, gameEvent.Detail as Object, false);
                 return counts ? 1 : 0;
             case ObjectiveType.BuildStructure:
                 return gameEvent.Kind == GameEventKind.Built && Is(building, gameEvent.Subject, false) ? gameEvent.Amount : 0;
@@ -684,7 +687,8 @@ public sealed class QuestObjective
                 string verb = mustExtract ? "Extract from" : "Complete";
                 string where = raid != null ? $" in {raid.DisplayName}" : "";
                 string time = withinMinutes > 0f ? $" within {RaidStats.FormatTime(withinMinutes * 60f)}" : "";
-                return $"{verb} {count} raid{(Amount == 1 ? "" : "s")}{where}{time}";
+                string along = person != null ? $" with {person.DisplayName} along, home alive" : "";
+                return $"{verb} {count} raid{(Amount == 1 ? "" : "s")}{where}{time}{along}";
             case ObjectiveType.QuestEvent:
                 string text = questEvent != null ? questEvent.ObjectiveText : "(no quest event)";
                 return Amount > 1 ? $"{text} ({count} times)" : text;

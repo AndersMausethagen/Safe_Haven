@@ -108,3 +108,9 @@ MonoBehaviour:
     waitingText: Light Alder Mere's stone. I'll keep the beds.
     askText: 
     thanksText: Water in the basin again. Their herbs remember where they were planted.
+  - quest: {fileID: 11400000, guid: 8108b39226f961d4a861f6a6b7d3d007, type: 2}
+    text: 'Nothing, yet. Every raid you come home with the mist still on you: in your breath, in how you sleep. I want a draught against it. It needs Moonmoss, from one stone in Troll Valley, and it turns to dust if anyone but me picks it. And a heart from something the mist made. So I''m coming with you. And I mean to come home.'
+    acceptText: You'll come home. I'll see to it.
+    waitingText: The moss, the heart, and both of us home again.
+    askText: What are you brewing, this late?
+    thanksText: 'Moonmoss, the heart, and me still breathing. It''s ready: three swallows'' worth, and I''ll carry it. The last of it is for the day one of us is going down and shouldn''t. I''ve patched you up more times than I can count. I''ll keep doing it, wherever you go. That''s a promise, not a kindness.'

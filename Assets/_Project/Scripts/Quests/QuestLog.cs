@@ -209,7 +209,22 @@ public sealed class QuestLog
             }
         }
 
-        return true;
+        return BondMet(quest);
+    }
+
+    /// <summary>
+    /// The bond a person's own quest asks (QuestDefinition › Bond With, Bond At Least) is there: their record in the Haven, bond at least
+    /// that. True for a quest that asks none. Someone not home (lost, not yet found) has no bond to give.
+    /// </summary>
+    public static bool BondMet(QuestDefinition quest)
+    {
+        if (quest == null || !quest.AsksBond)
+        {
+            return true;
+        }
+
+        ResidentRecord record = HavenPeople.RecordOf(quest.BondWith.Id);
+        return record != null && record.Bond + 0.0001f >= quest.BondAtLeast;
     }
 
     /// <summary>True once the quest that closes this one has started: an optional quest is no longer offered then.</summary>

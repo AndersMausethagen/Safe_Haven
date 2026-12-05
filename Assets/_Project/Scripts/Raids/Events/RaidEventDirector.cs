@@ -59,6 +59,9 @@ public sealed class RaidEventDirector : MonoBehaviour
     /// <summary>How many events have begun this raid.</summary>
     public int Happened => used.Count;
 
+    /// <summary>True when <paramref name="definition"/> has already stood or happened in this raid.</summary>
+    public bool Has(RaidEventDefinition definition) => definition != null && used.Contains(definition);
+
     public void Configure(RaidEventSettings eventSettings) => settings = eventSettings;
 
     private void Awake()

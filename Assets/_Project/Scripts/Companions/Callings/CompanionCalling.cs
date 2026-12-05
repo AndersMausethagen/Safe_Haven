@@ -26,7 +26,8 @@ public sealed class CompanionCalling : ScriptableObject
     [SerializeField] private CompanionPick swornB = new CompanionPick();
     [Tooltip("Oathbound (their own quest done and the calling settings' Oath Bond reached): once a raid, holding the companion key.")]
     [SerializeField] private CompanionSignature stand;
-    [Tooltip("Optional: given when they become Oathbound.")]
+    [Tooltip("Optional: given when they become Oathbound (a piece of jewellery). Worn by the player with them along, their signature comes " +
+             "back sooner (Calling Settings › Heirloom Cooldown Cut).")]
     [SerializeField] private ItemDefinition heirloom;
 
     public string Style => style;

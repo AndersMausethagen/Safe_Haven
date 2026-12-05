@@ -1,0 +1,102 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d2f02987ee9197d4682f5db8cbc7a967, type: 3}
+  m_Name: SigrunsBarrow
+  m_EditorClassIdentifier: SafeHaven::RaidEventDefinition
+  id: rumour.sigrunsbarrow
+  displayName: Sigrun's Barrow
+  weight: 0
+  earliestSeconds: 30
+  latestSecondsLeft: 60
+  minimumStage: 0
+  warning: 
+  warningSound: {fileID: 0}
+  sitePrefab: {fileID: 3059714547979966575, guid: 2ebf1cc60013d0a4380d52fcd6cc5dd4, type: 3}
+  siteDistance: {x: 35, y: 70}
+  nearWater: 0
+  siteText: A barrow mouth, black and breathing mist. Inside, among the bones of the taken, something catches the light.
+  artwork: {fileID: 21300000, guid: 0486280571caa174fb4aa0a1367d6617, type: 3}
+  stakes:
+    loot: 1
+    danger: 2
+    time: 1
+  onStart: []
+  choices:
+  - label: Hold the barrow's mouth with Eirik
+    detail: The mist comes out of the dark for 45 seconds. Stand in the mouth with him.
+    cost: []
+    requires:
+    - rid: 3697217883007090812
+    hiddenUntilMet: 0
+    result: Eirik sets his shield across the barrow's mouth. "Not this time."
+    outcomes:
+    - rid: 3697217883007090813
+  - label: Come back with Eirik
+    detail: Not without Eirik.
+    cost: []
+    requires: []
+    hiddenUntilMet: 0
+    result: You mark the place. It will keep.
+    outcomes: []
+  needsMark: 
+  blockedByMark: 
+  oncePerSave: 0
+  moreLikelyWhen: []
+  moreLikelyWithMark: []
+  legendPage: 
+  raisesWhenChosen: {fileID: 0}
+  references:
+    version: 2
+    RefIds:
+    - rid: 3697217883007090812
+      type: {class: CompanionAlong, ns: , asm: SafeHaven}
+      data:
+        who: {fileID: 11400000, guid: 33e7204287863854f8c6ad025490f531, type: 2}
+    - rid: 3697217883007090813
+      type: {class: DefendOutcome, ns: , asm: SafeHaven}
+      data:
+        label: Hold the barrow's mouth
+        radius: 6
+        seconds: 45
+        waveEvery: 14
+        eachWave:
+        - rid: 3697217883007090814
+        onHeld:
+        - rid: 3697217883007090815
+        - rid: 3697217883007090816
+    - rid: 3697217883007090814
+      type: {class: SpawnCreaturesOutcome, ns: , asm: SafeHaven}
+      data:
+        prefabs:
+        - {fileID: 9066855856663566298, guid: 97081eb09fb8f7849ae5c54b28b63420, type: 3}
+        count: 2
+        radius: 12
+        hunt: 1
+    - rid: 3697217883007090815
+      type: {class: TellOutcome, ns: , asm: SafeHaven}
+      data:
+        text: The mist draws back into the dark. Among the bones lies a brooch of twisted silver. Eirik doesn't touch it. He waits for you to.
+        kind: 1
+    - rid: 3697217883007090816
+      type: {class: GiveLootOutcome, ns: , asm: SafeHaven}
+      data:
+        loot:
+          entries:
+          - item: {fileID: 11400000, guid: 9918a43105bcc7a489d19fb94edae647, type: 2}
+            resource: {fileID: 0}
+            minQuantity: 1
+            maxQuantity: 1
+            probability: 1
+            fromTier: 0
+            toTier: 0
+            fixedAmount: 0
+            onlyInRaid: {fileID: 0}

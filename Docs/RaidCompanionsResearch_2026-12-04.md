@@ -211,3 +211,41 @@ called it. The results said "Eirik made it home: Watchful: at your side 3:10, ca
   message is already used. Telling guests needs a new byte in that message.
 - The knacks count more carefully: the tracker only for what only the tracker showed, the exit at the contested rate, and the cart only
   while moving. Skinning's message reads "one more Rough Hide on the body".
+
+## 10. Built after the user's "do all recommended" (2026-12-05)
+
+**The three personal quests, as outlined in §8.** Each is offered in talk once the person is Sworn (bond 8; Oathbound still needs 12),
+after the second quest of their own line (Eirik: Hold the Line; Ingrid: A Draught for the Road; Runa: Read the Ground). Each one's rumour
+is urgent while it is under way, and its choice needs them along.
+- **Eirik, The Warden's Oath.** Sigrun's Barrow (Misty Woods): hold the barrow's mouth with him for 45 s against draugr; Sigrun's brooch
+  lies among the bones. Handed in to him: you keep the brooch, he swears. Heirloom: the Warden's Clasp (neck: armour 6, health 20).
+- **Ingrid, What the Mist Takes.** The Moonmoss Stone (Troll Valley): keep the trolls off her for 40 s while she picks; the last of them
+  leaves a Mistheart. Three steps: the moss, the heart, and coming home from Troll Valley with her alive. Heirloom: Ingrid's Phial (neck:
+  health 15, stamina 15).
+- **Runa, The Man in Grey.** Her marks (Misty Woods, only on a dark run): follow them (a trail of marked trees) to the grey man's camp.
+  There: let her go in alone, or stand with her (35 s against his dead men). Either way she brings back his ledger, and the save remembers
+  which you chose. Heirloom: the Raven-feather Ring (ring: crit 5%, speed 3%).
+
+**How far Runa's quest goes (my call, open to change):** the man in grey himself is not there. The camp is where he meets those he pays,
+and the men at the fire are his dead. Nothing is said of who he is or what he wants beyond the stones, so Act II's beats stay his.
+
+**Heirlooms do something:** worn with their person along, that person's signature comes back 20% sooner (Calling Settings › Heirloom
+Cooldown Cut). Their icons and the four quest items' were painted with LocalSpawn.
+
+**Also:** the pad calls the companion with both bumpers together (held: the stand), and the raid HUD's conditions (Well Rested) now stand
+above the At risk and companion lines instead of on them.
+
+**Not voiced:** the new lines (offers, thanks, event text) have no voice yet.
+
+**Checked in Play (2026-12-05, a copy of Hakon's journey, real saves untouched).** Eirik (bond 1.3) and Ingrid (1.9) kept their quests
+back; at 8 Eirik offered his. Sigrun's Barrow: the hold, the brooch, home, handed in, Oathbound at 12, the Warden's Clasp in the bag; worn,
+Hold the Line's wait went from 40 s to 32 s. Runa on a night run: her marks, a 78 m trail of seven marks, the Grey Man's Camp standing at its
+end, "Stand with her" held, the ledger, the mark saved. Ingrid in Troll Valley: the moss, the heart, and her coming home counted all three
+steps. What the check found, and fixed:
+- **Nobody was sworn.** Reward Oath swore the oath of Reward Work For, which these quests don't set: the oath now goes to Bond With.
+- **A thief ran off with Runa's ledger and the Warden's Clasp** (a troll runt in Ingrid's hold). Thieves now leave quest keepsakes and
+  heirlooms alone, and the Moonmoss Stone sends a moss troll that comes for Ingrid instead of runts that come for the bag.
+- **A quest's thing could be found as nothing.** Event loot is scaled by the raid's loot (0.8 on a lean run, so one in five rolled 0, the
+  red thread too). A quest's keepsake is now found whole.
+- **The HUD fix moved Well Rested into the message feed;** the feed now rests above the whole column.
+

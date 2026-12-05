@@ -31,6 +31,15 @@ public abstract class RaidEventOutcome
     public abstract void Apply(RaidEventContext context);
 }
 
+/// <summary>
+/// An outcome that sets something going (a hold, a trail, a burden to carry, a place standing ahead) whose success brings more outcomes for
+/// certain: what the quest audit (QuestReachability) follows to know what a rumour's site gives for sure.
+/// </summary>
+public interface IOutcomesOnSuccess
+{
+    IEnumerable<RaidEventOutcome> OnSuccess { get; }
+}
+
 /// <summary>Loot for the player, scaled by the raid's loot multiplier, as a cache would give it.</summary>
 [Serializable]
 public sealed class GiveLootOutcome : RaidEventOutcome
@@ -54,7 +63,11 @@ public sealed class GiveLootOutcome : RaidEventOutcome
         var items = new List<ItemAmount>();
         foreach (ItemAmount drop in loot.Roll(context.Session.Tier, 1f))
         {
-            int amount = context.Session.Allows(drop.Item) ? RaidParameters.ScaleAmount(drop.Amount, multiplier, (float)context.Random.NextDouble()) : 0;
+            // A quest's thing is found whole whatever the raid's loot (Sigrun's brooch, the red thread): scaled, a lean raid's 0.8 left a one
+            // in five chance of finding nothing where the quest sent the player (found in the Play check of 2026-12-05).
+            int amount = !context.Session.Allows(drop.Item) ? 0
+                : drop.Item.Category == ItemCategory.Quest ? drop.Amount
+                : RaidParameters.ScaleAmount(drop.Amount, multiplier, (float)context.Random.NextDouble());
             if (amount > 0)
             {
                 items.Add(new ItemAmount(drop.Item, amount));

@@ -128,3 +128,9 @@ MonoBehaviour:
     waitingText: Light the Wolfwood's stone. Then I keep the watch out there.
     askText: 
     thanksText: The Old Grey. My grandfather would have stood a round for whoever did it. I'll keep the fire at the tower.
+  - quest: {fileID: 11400000, guid: 4dfa0a1d4c630d64caa7c0a6ce4995dc, type: 2}
+    text: I had a sister. Sigrun. The night the mist came to our steading I swore I'd keep her. I held the door, and when I turned round she was gone. Runa says there's a barrow in the Misty Woods where the mist leaves what it takes. If anything of her is there, I want to be the one standing at its mouth.
+    acceptText: Then we hold it together.
+    waitingText: The barrow in the Misty Woods. I go with you, or not at all.
+    askText: You've been quiet on the walk home.
+    thanksText: Her brooch. I made it the winter she turned twelve. Keep it; it should be on someone who comes home. I swore to keep her and I failed. So I'll swear it again, to you. Where you go, I hold the line.
