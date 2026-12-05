@@ -56,6 +56,30 @@ public sealed class TerrainTextureBudgetTests
             "in GenerateWorldTerrainShader.py, as no renderer of the game makes them.");
     }
 
+    // The one pass reads at most 14 painted layers; one more and TerrainSurface draws the whole terrain four layers a pass, each
+    // tessellated again (2026-12-05: the stream pass's 50 cells of Haven Mossy Ground made the Haven's 15th).
+    [TestCase("Assets/_Project/Art/Terrain/SafeHaven/Haven World Terrain.asset")]
+    [TestCase("Assets/_Project/Data/Prologue/Vegetation/Prologue Forest Terrain.asset")]
+    public void TheWorldTerrain_PaintsNoMoreLayersThanOnePassReads(string path)
+    {
+        TerrainData data = AssetDatabase.LoadAssetAtPath<TerrainData>(path);
+        Assert.IsNotNull(data, path);
+        bool[] painted = TerrainSurface.PaintedLayers(data);
+        var names = new System.Collections.Generic.List<string>();
+        for (int i = 0; i < painted.Length; i++)
+        {
+            if (painted[i])
+            {
+                names.Add(data.terrainLayers[i] != null ? data.terrainLayers[i].name : "(missing)");
+            }
+        }
+
+        Assert.Greater(names.Count, 4, "canary: the count reads the control maps (this terrain paints well over four layers)");
+        Assert.LessOrEqual(names.Count, TerrainSurface.MaxSinglePassLayers, $"{data.name} paints {names.Count} layers " +
+            $"({string.Join(", ", names)}): past {TerrainSurface.MaxSinglePassLayers} it is drawn four layers a pass. Fold the " +
+            "least-used layer's paint into a neighbour.");
+    }
+
     private static int Textures(ShaderData.Pass pass, string[] keywords)
     {
         ShaderData.VariantCompileInfo compiled = pass.CompileVariant(ShaderType.Fragment, keywords, ShaderCompilerPlatform.D3D,

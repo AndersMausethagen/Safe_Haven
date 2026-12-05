@@ -10,7 +10,7 @@ var d = terrain.terrainData;
 UnityEditor.Undo.RegisterCompleteObjectUndo(d, "Haven streams");
 var origin = terrain.transform.position; var size = d.size;
 int L(string nm) { for (int i = 0; i < d.terrainLayers.Length; i++) if (d.terrainLayers[i].name == nm) return i; return -1; }
-int rock = L("Haven Rock"), bank = L("Haven Bank"), mud = L("Muddy Bank"), humus = L("Haven Humus"), lush = L("Haven Lush Moss"), mossy = L("Haven Mossy Ground"), meadow = L("Haven Meadow");
+int rock = L("Haven Rock"), bank = L("Haven Bank"), mud = L("Muddy Bank"), humus = L("Haven Humus"), lush = L("Haven Lush Moss"), meadow = L("Haven Meadow");
 int aw = d.alphamapWidth, layers = d.terrainLayers.Length;
 float cell = size.x / aw;
 // The corridor of every stream (cells near a RiverFeature's line).
@@ -92,8 +92,9 @@ for (int z = 0; z < aw; z++)
             float move = a[z, x, bank] * (1f - keep);
             a[z, x, bank] -= move;
             float wet = 1f - UnityEngine.Mathf.InverseLerp(1f, 3.5f, out1);
-            a[z, x, mossy] += move * wet * 0.5f;
-            a[z, x, lush] += move * (0.5f + (1f - wet) * 0.2f);
+            // Wet bank moss is Lush Moss: Haven Mossy Ground would be a 15th painted layer, past the 14 the one-pass
+            // terrain reads (TerrainSurface), and the whole Haven would fall back to four layers a pass.
+            a[z, x, lush] += move * (0.5f + (1f - wet) * 0.2f + wet * 0.5f);
             a[z, x, meadow] += move * (1f - wet) * 0.3f;
             bankCells++;
         }

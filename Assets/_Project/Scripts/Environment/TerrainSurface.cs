@@ -9,7 +9,7 @@ public sealed class TerrainSurface : MonoBehaviour
 
     [SerializeField] private TerrainSurfaceProfile profile;
     [SerializeField] private DetailQuality quality = DetailQuality.Ultra;
-    [Tooltip("Draw every paint layer in one pass (up to 20) instead of four to a pass. Each pass is tessellated again, so " +
+    [Tooltip("Draw every painted layer in one pass (up to 14) instead of four to a pass. Each pass is tessellated again, so " +
              "ground painted across three passes cost three times as much; the picture is the same.")]
     [SerializeField] private bool singlePass = true;
     private Terrain terrain;
@@ -21,7 +21,7 @@ public sealed class TerrainSurface : MonoBehaviour
     private Texture2D warnedUnreadable;
     private const int DisplacementLayers = 16; // the width of TerrainDisplacementEditor's layer texture
     private int boundLayers = -1;
-    private const int MaxSinglePassLayers = 14; // WORLD_SLOTS in WorldTerrainAllLayers.hlsl
+    internal const int MaxSinglePassLayers = 14; // WORLD_SLOTS in WorldTerrainAllLayers.hlsl
     private const string AllLayersKeyword = "_WORLD_ALL_LAYERS";
     private const string WorldShader = "Safe Haven/Terrain (World)";
     private MaterialPropertyBlock block;
@@ -171,7 +171,7 @@ public sealed class TerrainSurface : MonoBehaviour
     }
 
     // Which layers have any weight anywhere, read from the control maps themselves.
-    private static bool[] PaintedLayers(TerrainData data)
+    internal static bool[] PaintedLayers(TerrainData data)
     {
         var painted = new bool[data.terrainLayers.Length];
         Texture2D[] controls = data.alphamapTextures;
