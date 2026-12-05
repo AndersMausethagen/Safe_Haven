@@ -116,6 +116,8 @@ public static class ContentAudit
         "RaidEventDefinition.choices[].requires[].anyOf",
         // A tiding comes only while the chests hold this; what the night may carry off (HavenTidings): neither made nor asked for.
         "HavenTidingDefinition.needsItem", "HavenTidingSettings.nightTakes",
+        // The animals' gear, named so its use can be found (the ring worn, the harness buckled on): made by its recipe below.
+        "BeastSettings.ravenEyeRing", "BeastSettings.houndHarness",
     };
 
     private static readonly string[] RecipeTeachers =
@@ -123,6 +125,8 @@ public static class ContentAudit
         "BuildingDefinition.teachesRecipes", "BuildingDefinition.upgrades[].teachesRecipes", "ItemDefinition.teachesRecipes",
         "JobDefinition.teachesRecipes", "LootOnDeath.unlocksRecipes", "MonsterDefinition.unlocksRecipes", "QuestDefinition.rewardRecipes",
         "QuestDefinition.teachesAtStart",
+        // Learnt with the animal (AnimalTalk.TeachGear): the ring once the raven is the player's, the harness once the Haven has a hound.
+        "BeastSettings.ravenEyeRingRecipe", "BeastSettings.houndHarnessRecipe",
     };
 
     // A thrifty variant names the recipe it beats where its module is fitted (RecipeVariants): it neither teaches nor asks for it.

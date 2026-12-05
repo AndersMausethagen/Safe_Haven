@@ -235,7 +235,7 @@ public sealed class BeastHud : MonoBehaviour
         hound.Sweep.fillAmount = 0f;
         hound.Rim.color = down ? style.Danger : style.Accent;
         hound.BarFill.color = down || share < 0.35f ? style.Danger : share < 0.7f ? style.Warning : style.Good;
-        hound.BarFill.rectTransform.anchorMax = new Vector2(down ? 0f : share, 1f);
+        KitBar.Drive(hound.BarFill.rectTransform, down ? 0f : share, true);
         ShowKey(hound, GameInput.Hound, body.Record != null && body.Record.bond >= settings.FetchBond);
         bool hurt = down || share < 0.999f;
         return down || HudRules.ShowsEverything || (!HudRules.IsMinimal && hurt);
