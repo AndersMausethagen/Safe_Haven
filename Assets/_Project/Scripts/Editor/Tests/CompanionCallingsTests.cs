@@ -251,4 +251,15 @@ public sealed class CompanionCallingsTests
         record.Bond = oath;
         Assert.AreEqual("", CompanionCallings.OathWords(record), "Oathbound: nothing left to say");
     }
+
+    // What a quest takes on hand-in must be there (a step once counted stays counted, even if the thing was lost since): with nothing
+    // carried, the hand-in names what to bring; a quest that takes nothing never waits on it.
+    [Test]
+    public void AHandIn_WaitsForWhatTheGiverTakes()
+    {
+        QuestDefinition takes = OwnQuests().First(quest => quest.TakesOnTurnIn.Count > 0);
+        GameSession.StartNewGame();
+        Assert.AreSame(takes.TakesOnTurnIn[0].Item, QuestManager.MissingHandOver(takes));
+        Assert.IsNull(QuestManager.MissingHandOver(OwnQuests().First(quest => quest.TakesOnTurnIn.Count == 0)));
+    }
 }

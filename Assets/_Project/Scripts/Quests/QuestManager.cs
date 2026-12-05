@@ -347,8 +347,65 @@ public sealed class QuestManager : MonoBehaviour, IGameSystem
         {
             reason = Log.StatusOf(quest) == QuestStatus.Completed ? $"\"{quest.DisplayName}\" is already done." : "That isn't finished yet.";
         }
+        else if (MissingHandOver(quest) is ItemDefinition missing)
+        {
+            reason = $"Bring the {missing.DisplayName} first.";
+        }
 
         return reason == null && Log.TryTurnIn(quest);
+    }
+
+    // Takes On Turn In is had in the bag, or the stash at home (a step counted once stays counted, even if the thing was lost since:
+    // review 2026-12-05). The first thing short, or null.
+    public static ItemDefinition MissingHandOver(QuestDefinition quest)
+    {
+        Player player = Player.Current;
+        foreach (ItemAmount wanted in quest.TakesOnTurnIn)
+        {
+            if (wanted.Item == null || wanted.Amount <= 0)
+            {
+                continue;
+            }
+
+            int had = (player != null ? player.Bag.Container.Count(wanted.Item) : 0) + (Place.AtHome ? GameSession.Stash.Items.Count(wanted.Item) : 0);
+            if (had < wanted.Amount)
+            {
+                return wanted.Item;
+            }
+        }
+
+        return null;
+    }
+
+    // What the giver keeps or uses up (Takes On Turn In), taken as the quest is done, before any reward waits for home: from the bag,
+    // then the stash at home. Said, so it isn't missed.
+    private static void TakeHandedOver(QuestDefinition quest)
+    {
+        Player player = Player.Current;
+        var taken = new List<string>();
+        foreach (ItemAmount wanted in quest.TakesOnTurnIn)
+        {
+            if (wanted.Item == null || wanted.Amount <= 0)
+            {
+                continue;
+            }
+
+            int got = player != null ? player.Bag.Container.Remove(wanted.Item, wanted.Amount) : 0;
+            if (got < wanted.Amount && Place.AtHome)
+            {
+                got += GameSession.Stash.Items.Remove(wanted.Item, wanted.Amount - got);
+            }
+
+            if (got > 0)
+            {
+                taken.Add(got > 1 ? $"{got} {wanted.Item.DisplayName}" : wanted.Item.DisplayName);
+            }
+        }
+
+        if (taken.Count > 0)
+        {
+            GameMessages.Post($"Handed over: {string.Join(", ", taken)}.", MessageKind.Info);
+        }
     }
 
     private static void RaiseChanged()
@@ -633,6 +690,7 @@ public sealed class QuestManager : MonoBehaviour, IGameSystem
         underWayKnown = false;
         Pacing.QuestCompleted(Time.time);
         SpaceWaitingFrom(Time.time);
+        TakeHandedOver(quest);
         string rewards;
         // On a raid rewards wait for home: paid there into the bag (the stash past it), not into a raid bag a fall empties or onto
         // ground the raid takes with it. Only once the raid was decided did they wait, so a quest done a second before its end paid
@@ -679,20 +737,6 @@ public sealed class QuestManager : MonoBehaviour, IGameSystem
 
         ItemInventory bag = player.Bag;
         ResourceStorage storage = player.Resources.Storage;
-        // What the giver keeps or uses up (Takes On Turn In): from the bag, then the stash at home.
-        foreach (ItemAmount taken in quest.TakesOnTurnIn)
-        {
-            if (taken.Item == null || taken.Amount <= 0)
-            {
-                continue;
-            }
-
-            int left = taken.Amount - bag.Container.Remove(taken.Item, taken.Amount);
-            if (left > 0 && Place.AtHome)
-            {
-                GameSession.Stash.Items.Remove(taken.Item, left);
-            }
-        }
 
         // As every reward arrives (ItemDelivery): the bag, then the stash at home, then the ground at the player's feet. The rewards of a
         // quest done on a raid are paid on coming home, into a bag full of the raid's loot, and were lost there.

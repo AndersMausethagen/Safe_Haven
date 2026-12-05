@@ -539,10 +539,16 @@ public sealed class QuestGiver : MonoBehaviour, IInteractionCondition, IInteract
                 case QuestGiverState.ReadyToTurnIn:
                     page.Add(new MenuAction("It's done.", side.Quest.DisplayName, true, () =>
                     {
-                        if (QuestManager.Current != null && QuestManager.Current.TryTurnIn(chosen.Quest, out string reason))
+                        string reason = null;
+                        if (QuestManager.Current != null && QuestManager.Current.TryTurnIn(chosen.Quest, out reason))
                         {
                             if (string.IsNullOrWhiteSpace(chosen.ThanksText)) afterAnswer?.Invoke();
                             else DialogueBox.Current.Say(speaker, chosen.ThanksText, afterAnswer);
+                        }
+                        else if (!string.IsNullOrEmpty(reason))
+                        {
+                            GameMessages.Post(reason, MessageKind.Warning);
+                            afterAnswer?.Invoke();
                         }
                     }, quest: side.Quest, does: QuestAnswer.HandsIn));
                     break;

@@ -285,6 +285,7 @@ public sealed class RaidEventSite : MonoBehaviour, IInteractionName, IInteractio
                 GameMessages.Post(choice.result, MessageKind.Info);
             }
 
+            PlaytestLogger.Note(PlaytestLog.EventChoice, definition.name, index + 1, choice.label);
             return;
         }
 
