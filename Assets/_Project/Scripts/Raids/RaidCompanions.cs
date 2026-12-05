@@ -295,6 +295,7 @@ public sealed class RaidCompanions
         }
 
         report.CompanionPickWaits = CompanionCallings.OwedCount(record) > 0;
+        report.CompanionOath = CompanionCallings.OathWords(record);
         if (rose && report.CompanionPickWaits)
         {
             PeopleNews.Tell($"{record.Resident.DisplayName} has something to show you: talk to them about how they fight.", MessageKind.Gain);

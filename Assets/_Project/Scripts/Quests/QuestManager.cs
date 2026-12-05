@@ -679,6 +679,21 @@ public sealed class QuestManager : MonoBehaviour, IGameSystem
 
         ItemInventory bag = player.Bag;
         ResourceStorage storage = player.Resources.Storage;
+        // What the giver keeps or uses up (Takes On Turn In): from the bag, then the stash at home.
+        foreach (ItemAmount taken in quest.TakesOnTurnIn)
+        {
+            if (taken.Item == null || taken.Amount <= 0)
+            {
+                continue;
+            }
+
+            int left = taken.Amount - bag.Container.Remove(taken.Item, taken.Amount);
+            if (left > 0 && Place.AtHome)
+            {
+                GameSession.Stash.Items.Remove(taken.Item, left);
+            }
+        }
+
         // As every reward arrives (ItemDelivery): the bag, then the stash at home, then the ground at the player's feet. The rewards of a
         // quest done on a raid are paid on coming home, into a bag full of the raid's loot, and were lost there.
         bool atHome = Place.AtHome;

@@ -300,6 +300,11 @@ public static class RaidReportFacts
             parts.Add("has something to show you");
         }
 
+        if (!string.IsNullOrEmpty(report.CompanionOath))
+        {
+            parts.Add(report.CompanionOath);
+        }
+
         return parts.Count == 0 ? "" : lead + string.Join(", ", parts);
     }
 }

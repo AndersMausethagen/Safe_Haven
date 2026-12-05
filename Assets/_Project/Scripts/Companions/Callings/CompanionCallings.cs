@@ -126,6 +126,20 @@ public static class CompanionCallings
         return false;
     }
 
+    /// <summary>
+    /// How far to Oathbound, once the oath is sworn and the bond is short of it: "Oathbound at bond 12 (now 9)". Empty otherwise (not
+    /// sworn, or Oathbound already). Bond grows on raids along, with gifts, kit and lessons, so it is said as bond, not as raids.
+    /// </summary>
+    public static string OathWords(ResidentRecord record)
+    {
+        if (record == null || CallingOf(record) == null || record.DeedOf(OathDeed) == 0 || IsOathbound(record))
+        {
+            return "";
+        }
+
+        return $"Oathbound at bond {Mathf.CeilToInt(CompanionCallingSettings.Current.OathBond - 0.0001f)} (now {Mathf.FloorToInt(record.Bond + 0.0001f)})";
+    }
+
     /// <summary>The stand is theirs to use (Oathbound, and a calling with one).</summary>
     public static bool HasStand(ResidentRecord record) => CallingOf(record) != null && CallingOf(record).Stand != null && IsOathbound(record);
 

@@ -137,6 +137,8 @@ public sealed class RaidReport
     public string CompanionKnack { get; set; } = "";
     /// <summary>A raid calling's pick waits for the player (a bond rank reached that asks one).</summary>
     public bool CompanionPickWaits { get; set; }
+    /// <summary>How far to Oathbound once their oath is sworn (CompanionCallings.OathWords), or empty.</summary>
+    public string CompanionOath { get; set; } = "";
     /// <summary>The results screen showed what the raid made of them as cards (so the words leave it out).</summary>
     public bool CompanionShownAsCards { get; set; }
     /// <summary>Someone lost before, brought home by this raid. They don't know the player.</summary>

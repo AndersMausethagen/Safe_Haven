@@ -446,6 +446,10 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 6c35e27a0ec8a8546a54fd48e9b45e52, type: 3}
     mood: Neutral
   - speaker: Eirik
+    text: Her brooch. I made it the winter she turned twelve. Keep it; it should be on someone who comes home. I swore to keep her and I failed. So I'll swear it again, to you. Where you go, I hold the line.
+    clip: {fileID: 8300000, guid: f5b025eea33f8e34fadf5db93bb75faf, type: 3}
+    mood: Sad
+  - speaker: Eirik
     text: Here they come!
     clip: {fileID: 8300000, guid: 0e72afac7acd476408181fe711df7a33, type: 3}
     mood: Yelling
@@ -457,6 +461,10 @@ MonoBehaviour:
     text: I can't take much more of this.
     clip: {fileID: 8300000, guid: e507a31f27313994f91fef5a8713899b, type: 3}
     mood: Scared
+  - speaker: Eirik
+    text: I had a sister. Sigrun. The night the mist came to our steading I swore I'd keep her. I held the door, and when I turned round she was gone. Runa says there's a barrow in the Misty Woods where the mist leaves what it takes. If anything of her is there, I want to be the one standing at its mouth.
+    clip: {fileID: 8300000, guid: 9471a344109b5fb4390f3309303e0450, type: 3}
+    mood: Sad
   - speaker: Eirik
     text: I kept watch for the expedition until there was nothing left to watch. Let me do it here. A post with a view of the old path, and the ward holds longer when it breaks.
     clip: {fileID: 8300000, guid: f9d3b41ab27980d44954799fb31b9ad8, type: 3}
@@ -625,6 +633,10 @@ MonoBehaviour:
     text: The axe. Good. It splits wolves and firewood alike, and it leaves you a hand free.
     clip: {fileID: 8300000, guid: d850ccf58df47ea4ba56d5923d694aee, type: 3}
     mood: Glad
+  - speaker: Eirik
+    text: The barrow in the Misty Woods. I go with you, or not at all.
+    clip: {fileID: 8300000, guid: b84120880bbd6e24eb2ec868f8d248c6, type: 3}
+    mood: Stern
   - speaker: Eirik
     text: The Brukam's dead and its tusk is lying out there. Hollow it, bind it in iron, hang it on the post. When the ward breaks I'll blow it, and every one of us will shoot like we mean it.
     clip: {fileID: 8300000, guid: 8d7c41f0e05666c48a2de4fff6e4fe35, type: 3}
@@ -1061,6 +1073,10 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: a9c7cf06d0ad49e4898efa59a2b044bc, type: 3}
     mood: Neutral
   - speaker: Ingrid
+    text: 'Moonmoss, the heart, and me still breathing. It''s ready: three swallows'' worth. Two for me to give, and the last is yours to wear, for the day one of us is going down and shouldn''t. I''ve patched you up more times than I can count. I''ll keep doing it, wherever you go. That''s a promise, not a kindness.'
+    clip: {fileID: 8300000, guid: 516da3c79010de34f8d83260e4eb4ce4, type: 3}
+    mood: Glad
+  - speaker: Ingrid
     text: My grandmother left bread on the old stones. Never hurts.
     clip: {fileID: 8300000, guid: d98f5b274a2c0b444bb6365715d27231, type: 3}
     mood: Neutral
@@ -1076,6 +1092,10 @@ MonoBehaviour:
     text: Nothing gets to you without going through me.
     clip: {fileID: 8300000, guid: b389054f4422b8a4493d8900d2619018, type: 3}
     mood: Stern
+  - speaker: Ingrid
+    text: 'Nothing, yet. Every raid you come home with the mist still on you: in your breath, in how you sleep. I want a draught against it. It needs Moonmoss, from one stone in Troll Valley, and it turns to dust if anyone but me picks it. And a heart from something the mist made. So I''m coming with you. And I mean to come home.'
+    clip: {fileID: 8300000, guid: 328c15dea3e55d24e86222b57c08be5d, type: 3}
+    mood: Calm
   - speaker: Ingrid
     text: Point the way.
     clip: {fileID: 8300000, guid: 58417356612a74d45966f0b9800b8bb7, type: 3}
@@ -1138,6 +1158,10 @@ MonoBehaviour:
 
       <color=#D9A75A>Works as the Alchemist.</color> Tends the Purification Altar, turning Cursed Essence into Purified Essence. Teaches you to build the altar.'
     clip: {fileID: 8300000, guid: 9721d13dc4e6fe3408e8ce71145a6efd, type: 3}
+    mood: Neutral
+  - speaker: Ingrid
+    text: The moss, the heart, and both of us home again.
+    clip: {fileID: 8300000, guid: e7df373efa8a04448808c376e99791bd, type: 3}
     mood: Neutral
   - speaker: Ingrid
     text: The owls are out. Means the night's begun proper.
@@ -1438,6 +1462,10 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 9e41c3bac0296a04ab2090745745256c, type: 3}
     mood: Neutral
   - speaker: Runa
+    text: His ledger. My name's in it, near the end, and I've struck it out. Whatever I was to him, I'm done being it. I'm yours, if you'll keep a tracker who lied to you once. I won't again.
+    clip: {fileID: 8300000, guid: 93148d05d80857a4c904296ee90e1b81, type: 3}
+    mood: Calm
+  - speaker: Runa
     text: Hold still. Drink this.
     clip: {fileID: 8300000, guid: 9d234d2413caa9c428b3f9e590a4ea95, type: 3}
     mood: Stern
@@ -1642,6 +1670,10 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 6cd231d658bc1a542bc5f2323c02f552, type: 3}
     mood: Neutral
   - speaker: Runa
+    text: The Misty Woods, after dark. My marks. I go first.
+    clip: {fileID: 8300000, guid: d436933ec17de3a46922db7287b5c209, type: 3}
+    mood: Whisper
+  - speaker: Runa
     text: The old ways are open. Touch any lit stone, and it knows the way to the others.
     clip: {fileID: 8300000, guid: d870d5ef77a89904a995e5bab824a8dc, type: 3}
     mood: Neutral
@@ -1709,6 +1741,10 @@ MonoBehaviour:
     text: You shot straight this morning. It may matter before the night is out.
     clip: {fileID: 8300000, guid: 27e1f4c9d6643ad47801d4ae50c36024, type: 3}
     mood: Neutral
+  - speaker: Runa
+    text: You should know what I was before I was yours. A man in grey paid me, a season back. Silver, to watch the stones and tell him if they ever woke. They woke for you, and I told him. He keeps a camp in the Misty Woods where he meets the ones he pays. I've cut marks to it; you only see them after dark. Come with me. I want to give him back his silver.
+    clip: {fileID: 8300000, guid: cb54d2fc50ea06542aac568f926bc14f, type: 3}
+    mood: Sad
   - speaker: Runa
     text: You walk like the woods taught you. Quiet on the outside of the foot.
     clip: {fileID: 8300000, guid: e4751362c8ea3b9448ab929dd21d233a, type: 3}

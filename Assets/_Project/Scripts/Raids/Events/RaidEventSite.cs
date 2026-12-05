@@ -272,7 +272,23 @@ public sealed class RaidEventSite : MonoBehaviour, IInteractionName, IInteractio
     {
         RaidEventChoice choice = definition.Choices[index];
         MaterialPool pool = MaterialPool.For(user);
-        if (IsResolved || choice.Unmet(user, context?.Session) != null || (choice.cost.Count > 0 && (pool == null || !pool.TrySpend(null, choice.cost))))
+        if (IsResolved || choice.Unmet(user, context?.Session) != null)
+        {
+            return;
+        }
+
+        // Walking away to come back (Leaves Site Open): said, and the site stays as it was.
+        if (choice.leavesSiteOpen)
+        {
+            if (!string.IsNullOrWhiteSpace(choice.result))
+            {
+                GameMessages.Post(choice.result, MessageKind.Info);
+            }
+
+            return;
+        }
+
+        if (choice.cost.Count > 0 && (pool == null || !pool.TrySpend(null, choice.cost)))
         {
             return;
         }

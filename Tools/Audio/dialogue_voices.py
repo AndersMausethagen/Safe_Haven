@@ -166,6 +166,10 @@ BY_KIND = [
 N, C, G, J, S, T, ST, A, SC, W, Y = ("Neutral", "Calm", "Glad", "Joyful", "Sad", "Tired", "Stern", "Angry", "Scared",
                                      "Whisper", "Yelling")
 DIRECTION = {
+    # --- their own quests (raid callings, 2026-12-05) ---
+    "I had a sister. Sigrun.": S, "The barrow in the Misty Woods. I go with you": ST, "Her brooch. I made it": S,
+    "Nothing, yet. Every raid you come home": C, "The moss, the heart, and both of us home": N, "Moonmoss, the heart, and me still": G,
+    "You should know what I was": S, "The Misty Woods, after dark.": W, "His ledger. My name's in it": C,
     # --- said by everyone who fights beside you ---
     "I'll hold this spot.": N, "I'll keep back.": N, "Nothing gets to you without going through me.": ST,
     "Point the way.": N, "Right behind you.": N, "Anything else?": N, "Come back when it's done.": N,

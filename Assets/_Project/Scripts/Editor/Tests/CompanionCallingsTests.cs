@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using UnityEditor;
+using UnityEngine;
 
 /// <summary>
 /// Raid callings (Docs/RaidCompanionsResearch_2026-12-04.md, the user's "as recommended" of 2026-12-04): everyone who goes along brings a
@@ -232,5 +233,22 @@ public sealed class CompanionCallingsTests
         Assert.AreEqual(0, raid.Progress(Finished(two[0], RaidOutcome.Died)), "the player didn't get out");
         StringAssert.Contains(two[0].DisplayName, raid.Describe());
         Assert.AreEqual(1, QuestObjective.Create(ObjectiveType.CompleteRaids, 1).Progress(Finished(null, RaidOutcome.Extracted)), "no one asked: any raid");
+    }
+
+    // How far to Oathbound is shown once the oath is sworn (their window, the results), and only until it is reached.
+    [Test]
+    public void OathProgress_IsSaidOnlyBetweenTheOathAndOathbound()
+    {
+        ResidentDefinition who = OwnQuests().First().BondWith;
+        var record = new ResidentRecord(who);
+        float oath = CompanionCallingSettings.Current.OathBond;
+        record.Bond = oath - 3f;
+        Assert.AreEqual("", CompanionCallings.OathWords(record), "not sworn yet");
+        record.AddDeed(CompanionCallings.OathDeed, 1);
+        string words = CompanionCallings.OathWords(record);
+        StringAssert.Contains(Mathf.CeilToInt(oath).ToString(), words);
+        StringAssert.Contains(Mathf.FloorToInt(oath - 3f).ToString(), words);
+        record.Bond = oath;
+        Assert.AreEqual("", CompanionCallings.OathWords(record), "Oathbound: nothing left to say");
     }
 }

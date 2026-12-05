@@ -147,6 +147,11 @@ MonoBehaviour:
   turnInToGiver: 1
   turnInTo: 
   rewardItems: []
+  takesOnTurnIn:
+  - item: {fileID: 11400000, guid: ed28380a05903fa498aee78f3468cdc4, type: 2}
+    amount: 1
+  - item: {fileID: 11400000, guid: 8a2732fd063bbe243973b6761d56dcde, type: 2}
+    amount: 1
   rewardResources: []
   rewardRecipes: []
   rewardSkills: []

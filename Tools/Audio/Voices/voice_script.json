@@ -1,5 +1,28 @@
 [
  {
+  "id": "81534d1f18b7",
+  "voice": "asa",
+  "text": "Got it!",
+  "engine": "acted",
+  "mood": "Yelling",
+  "effects": {
+   "gain": 3.0,
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/asa/81534d1f18b7.wav"
+ },
+ {
+  "id": "b18f8cc6f516",
+  "voice": "asa",
+  "text": "Stay there.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/asa/b18f8cc6f516.wav"
+ },
+ {
   "id": "a1e44e6f1d57",
   "voice": "asa",
   "text": "There's good dirt under all this moss. Who's been using it?",
@@ -510,6 +533,28 @@
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/bjarne/cef0a0574320.wav"
  },
  {
+  "id": "a3ba7ba25e9a",
+  "voice": "bjarne",
+  "text": "Fire's lit. Come and sit, if you've a moment.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/bjarne/a3ba7ba25e9a.wav"
+ },
+ {
+  "id": "c5c8d48e730d",
+  "voice": "bjarne",
+  "text": "Heard the deer down by the trees at first light.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/bjarne/c5c8d48e730d.wav"
+ },
+ {
   "id": "ed70a548368f",
   "voice": "bjarne",
   "text": "Ingrid is home. Looks at us like strangers, but home.",
@@ -519,6 +564,17 @@
    "pause": 0.4
   },
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/bjarne/ed70a548368f.wav"
+ },
+ {
+  "id": "9b299af0d879",
+  "voice": "bjarne",
+  "text": "Let it hit me.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/bjarne/9b299af0d879.wav"
  },
  {
   "id": "6ddd1cc83979",
@@ -563,6 +619,17 @@
    "pause": 0.4
   },
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/bjarne/6bd6d485eb04.wav"
+ },
+ {
+  "id": "13c21da97d88",
+  "voice": "bjarne",
+  "text": "You killed it? Truly? Then what else is out there that we were told couldn't be?",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/bjarne/13c21da97d88.wav"
  },
  {
   "id": "8e380ffa97a7",
@@ -1189,6 +1256,30 @@
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/eirik/7a112b27feae.wav"
  },
  {
+  "id": "2a5d6dd949aa",
+  "voice": "eirik",
+  "text": "Face me, you!",
+  "engine": "acted",
+  "mood": "Yelling",
+  "effects": {
+   "gain": 3.0,
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/eirik/2a5d6dd949aa.wav"
+ },
+ {
+  "id": "f83381e1b0e9",
+  "voice": "eirik",
+  "text": "Finish it!",
+  "engine": "acted",
+  "mood": "Yelling",
+  "effects": {
+   "gain": 3.0,
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/eirik/f83381e1b0e9.wav"
+ },
+ {
   "id": "ad0d800f713f",
   "voice": "eirik",
   "text": "Heard the deer down by the trees at first light.",
@@ -1200,6 +1291,52 @@
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/eirik/ad0d800f713f.wav"
  },
  {
+  "id": "ee115b64fab0",
+  "voice": "eirik",
+  "text": "If you find any good cloth out there, I'll not say no.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/eirik/ee115b64fab0.wav"
+ },
+ {
+  "id": "2465b8072b86",
+  "voice": "eirik",
+  "text": "It's reeling. Go!",
+  "engine": "acted",
+  "mood": "Yelling",
+  "effects": {
+   "gain": 3.0,
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/eirik/2465b8072b86.wav"
+ },
+ {
+  "id": "279cf9e0bd6b",
+  "voice": "eirik",
+  "text": "Someone's coming. The gate knew before we did.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/eirik/279cf9e0bd6b.wav"
+ },
+ {
+  "id": "10c91db16c41",
+  "voice": "eirik",
+  "text": "To me! Here!",
+  "engine": "acted",
+  "mood": "Yelling",
+  "effects": {
+   "gain": 3.0,
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/eirik/10c91db16c41.wav"
+ },
+ {
   "id": "0a46f770d619",
   "voice": "eirik",
   "text": "Up early? The portal hums louder before the sun.",
@@ -1209,6 +1346,18 @@
    "pause": 0.4
   },
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/eirik/0a46f770d619.wav"
+ },
+ {
+  "id": "5bb26a5ce210",
+  "voice": "eirik",
+  "text": "Watch the draug! It's winding up!",
+  "engine": "acted",
+  "mood": "Yelling",
+  "effects": {
+   "gain": 3.0,
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/eirik/5bb26a5ce210.wav"
  },
  {
   "id": "f9398ee8d258",
@@ -1489,6 +1638,17 @@
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/eirik/1caf39fba96b.wav"
  },
  {
+  "id": "d4cfe61a7f4d",
+  "voice": "eirik",
+  "text": "I had a sister. Sigrun. The night the mist came to our steading I swore I'd keep her. I held the door, and when I turned round she was gone. Runa says there's a barrow in the Misty Woods where the mist leaves what it takes. If anything of her is there, I want to be the one standing at its mouth.",
+  "engine": "acted",
+  "mood": "Sad",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/eirik/d4cfe61a7f4d.wav"
+ },
+ {
   "id": "c8b74fbd9dcb",
   "voice": "eirik",
   "text": "I kept watch for the expedition until there was nothing left to watch. Let me do it here. A post with a view of the old path, and the ward holds longer when it breaks.",
@@ -1544,6 +1704,17 @@
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/eirik/ca8cb734373f.wav"
  },
  {
+  "id": "e5666c409fd3",
+  "voice": "eirik",
+  "text": "Her brooch. I made it the winter she turned twelve. Keep it; it should be on someone who comes home. I swore to keep her and I failed. So I'll swear it again, to you. Where you go, I hold the line.",
+  "engine": "acted",
+  "mood": "Sad",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/eirik/e5666c409fd3.wav"
+ },
+ {
   "id": "0d52b6e42cc3",
   "voice": "eirik",
   "text": "The Old Grey. My grandfather would have stood a round for whoever did it. I'll keep the fire at the tower.",
@@ -1586,6 +1757,17 @@
    "pause": 0.4
   },
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/eirik/d58af43b01c7.wav"
+ },
+ {
+  "id": "3c7f927af0b8",
+  "voice": "eirik",
+  "text": "The barrow in the Misty Woods. I go with you, or not at all.",
+  "engine": "acted",
+  "mood": "Stern",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/eirik/3c7f927af0b8.wav"
  },
  {
   "id": "339b9b8adc63",
@@ -2066,6 +2248,18 @@
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/gunnar/6f5fa6173a95.wav"
  },
  {
+  "id": "14d9a3303353",
+  "voice": "gunnar",
+  "text": "Weapons up!",
+  "engine": "acted",
+  "mood": "Yelling",
+  "effects": {
+   "gain": 3.0,
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/gunnar/14d9a3303353.wav"
+ },
+ {
   "id": "4fce6c3e4d95",
   "voice": "gunnar",
   "text": "You've been frightening my deer. Least you can do is give me a roof.",
@@ -2330,6 +2524,30 @@
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/gunnar/a954cd40cee8.wav"
  },
  {
+  "id": "4e520c0e242a",
+  "voice": "hild",
+  "text": "Finish it!",
+  "engine": "acted",
+  "mood": "Yelling",
+  "effects": {
+   "gain": 3.0,
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/hild/4e520c0e242a.wav"
+ },
+ {
+  "id": "516e4b55395e",
+  "voice": "hild",
+  "text": "Here they come!",
+  "engine": "acted",
+  "mood": "Yelling",
+  "effects": {
+   "gain": 3.0,
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/hild/516e4b55395e.wav"
+ },
+ {
   "id": "1d76bba37159",
   "voice": "hild",
   "text": "If you find any good cloth out there, I'll not say no.",
@@ -2339,6 +2557,54 @@
    "pause": 0.4
   },
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/hild/1d76bba37159.wav"
+ },
+ {
+  "id": "5c18a4e74883",
+  "voice": "hild",
+  "text": "It's reeling. Go!",
+  "engine": "acted",
+  "mood": "Yelling",
+  "effects": {
+   "gain": 3.0,
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/hild/5c18a4e74883.wav"
+ },
+ {
+  "id": "58a5510d32d9",
+  "voice": "hild",
+  "text": "Now! The draug's open!",
+  "engine": "acted",
+  "mood": "Yelling",
+  "effects": {
+   "gain": 3.0,
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/hild/58a5510d32d9.wav"
+ },
+ {
+  "id": "121ed50479ca",
+  "voice": "hild",
+  "text": "Now! The small moss troll's open!",
+  "engine": "acted",
+  "mood": "Yelling",
+  "effects": {
+   "gain": 3.0,
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/hild/121ed50479ca.wav"
+ },
+ {
+  "id": "1a0ca4091c14",
+  "voice": "hild",
+  "text": "Weapons up!",
+  "engine": "acted",
+  "mood": "Yelling",
+  "effects": {
+   "gain": 3.0,
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/hild/1a0ca4091c14.wav"
  },
  {
   "id": "c76619189511",
@@ -2913,6 +3179,17 @@
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/ingrid/5031972e6440.wav"
  },
  {
+  "id": "cfb3736f3505",
+  "voice": "ingrid",
+  "text": "Someone's coming. The gate knew before we did.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/ingrid/cfb3736f3505.wav"
+ },
+ {
   "id": "0c89dad040ad",
   "voice": "ingrid",
   "text": "Something was singing down by the water last night.",
@@ -2922,6 +3199,17 @@
    "pause": 0.4
   },
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/ingrid/0c89dad040ad.wav"
+ },
+ {
+  "id": "d78d2aa5964f",
+  "voice": "ingrid",
+  "text": "That squirrel has a lot to say for something so small.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/ingrid/d78d2aa5964f.wav"
  },
  {
   "id": "071615aca10e",
@@ -2955,6 +3243,17 @@
    "pause": 0.4
   },
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/ingrid/96b9b97511c1.wav"
+ },
+ {
+  "id": "9e29fcbcf312",
+  "voice": "ingrid",
+  "text": "Whatever you carried back from that hollow, the portal wants it by the fire. I'd never have thought it.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/ingrid/9e29fcbcf312.wav"
  },
  {
   "id": "58a94203429e",
@@ -3053,6 +3352,17 @@
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/ingrid/c8eac53c1f13.wav"
  },
  {
+  "id": "8adf4a92dffc",
+  "voice": "ingrid",
+  "text": "Nothing, yet. Every raid you come home with the mist still on you: in your breath, in how you sleep. I want a draught against it. It needs Moonmoss, from one stone in Troll Valley, and it turns to dust if anyone but me picks it. And a heart from something the mist made. So I'm coming with you. And I mean to come home.",
+  "engine": "acted",
+  "mood": "Calm",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/ingrid/8adf4a92dffc.wav"
+ },
+ {
   "id": "2b915da75072",
   "voice": "ingrid",
   "text": "Somebody here knew what grows by alders, and what it is good for. There's a spring house in Alder Mere, west, gone dry. Clear it, and I'll have herbs the raids never bring me.",
@@ -3095,6 +3405,17 @@
    "pause": 0.4
   },
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/ingrid/3766d6677420.wav"
+ },
+ {
+  "id": "fb8611202444",
+  "voice": "ingrid",
+  "text": "Moonmoss, the heart, and me still breathing. It's ready: three swallows' worth. Two for me to give, and the last is yours to wear, for the day one of us is going down and shouldn't. I've patched you up more times than I can count. I'll keep doing it, wherever you go. That's a promise, not a kindness.",
+  "engine": "acted",
+  "mood": "Glad",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/ingrid/fb8611202444.wav"
  },
  {
   "id": "efd9ed07f2e8",
@@ -3183,6 +3504,17 @@
    "pause": 0.4
   },
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/ingrid/24bb5bc9d6d7.wav"
+ },
+ {
+  "id": "79f387b45e5d",
+  "voice": "ingrid",
+  "text": "The moss, the heart, and both of us home again.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/ingrid/79f387b45e5d.wav"
  },
  {
   "id": "cd9cdccb02ea",
@@ -3532,6 +3864,17 @@
    "pause": 0.4
   },
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/liv/6dab6365b0fe.wav"
+ },
+ {
+  "id": "80d288210e5b",
+  "voice": "liv",
+  "text": "Isa.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/liv/80d288210e5b.wav"
  },
  {
   "id": "bb9473d7018f",
@@ -4103,6 +4446,50 @@
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/runa/7ee09e478af5.wav"
  },
  {
+  "id": "616824bc3976",
+  "voice": "runa",
+  "text": "All of you. Out where I can see you.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/runa/616824bc3976.wav"
+ },
+ {
+  "id": "b19153742dda",
+  "voice": "runa",
+  "text": "Huginn! Show me.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/runa/b19153742dda.wav"
+ },
+ {
+  "id": "8285c48966ad",
+  "voice": "runa",
+  "text": "That squirrel has a lot to say for something so small.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/runa/8285c48966ad.wav"
+ },
+ {
+  "id": "bf41ecef9a48",
+  "voice": "runa",
+  "text": "Then don't ask me what's out there tonight.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/runa/bf41ecef9a48.wav"
+ },
+ {
   "id": "7dcf8ab9db2b",
   "voice": "runa",
   "text": "Wolves! They are not hunting; something is driving them towards us. Protect the camp!",
@@ -4367,6 +4754,17 @@
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/runa/216857293aed.wav"
  },
  {
+  "id": "0856fe691db2",
+  "voice": "runa",
+  "text": "You should know what I was before I was yours. A man in grey paid me, a season back. Silver, to watch the stones and tell him if they ever woke. They woke for you, and I told him. He keeps a camp in the Misty Woods where he meets the ones he pays. I've cut marks to it; you only see them after dark. Come with me. I want to give him back his silver.",
+  "engine": "acted",
+  "mood": "Sad",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/runa/0856fe691db2.wav"
+ },
+ {
   "id": "af8e98033bab",
   "voice": "runa",
   "text": "Light on my path. I came home late and saw every step of it.",
@@ -4376,6 +4774,17 @@
    "pause": 0.4
   },
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/runa/af8e98033bab.wav"
+ },
+ {
+  "id": "db4af0cf8450",
+  "voice": "runa",
+  "text": "His ledger. My name's in it, near the end, and I've struck it out. Whatever I was to him, I'm done being it. I'm yours, if you'll keep a tracker who lied to you once. I won't again.",
+  "engine": "acted",
+  "mood": "Calm",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/runa/db4af0cf8450.wav"
  },
  {
   "id": "b942ddfd66e0",
@@ -4420,6 +4829,20 @@
    "pause": 0.4
   },
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/runa/fca9cd112dcd.wav"
+ },
+ {
+  "id": "d2adeb9f314b",
+  "voice": "runa",
+  "text": "The Misty Woods, after dark. My marks. I go first.",
+  "engine": "acted",
+  "mood": "Whisper",
+  "effects": {
+   "breath": 0.85,
+   "brightness": 2.0,
+   "gain": -3.0,
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/runa/d2adeb9f314b.wav"
  },
  {
   "id": "88833bfa3a65",
@@ -6781,18 +7204,6 @@
   "direction": "Calm"
  },
  {
-  "id": "e35518fff3a7",
-  "voice": "portal_g_mysterious",
-  "text": "I have not told you everything. The Heartroot was no monster. It was the forest's guardian: its half of the pact. Your kind let the hearth beside me go cold a hundred winters ago. It kept its half for ninety winters after that, alone, until the hunger got into its roots.",
-  "engine": "shaped",
-  "mood": "Neutral",
-  "effects": {
-   "pause": 0.4
-  },
-  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/the_portal/e35518fff3a7.wav",
-  "direction": "Calm"
- },
- {
   "id": "906efcf889e9",
   "voice": "portal_g_mysterious",
   "text": "It called him by his name. That is how you know it lies: the ones he is looking for never used it.",
@@ -6850,18 +7261,6 @@
    "pause": 0.4
   },
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/the_portal/d924f0d05b41.wav",
-  "direction": "Calm"
- },
- {
-  "id": "245194b18d05",
-  "voice": "portal_g_mysterious",
-  "text": "Its last word was for you. Hearth-keeper. Nobody has called anyone that in a hundred winters, and I did not teach it to you. One day you will tell me why these stones woke for your hand.",
-  "engine": "shaped",
-  "mood": "Neutral",
-  "effects": {
-   "pause": 0.4
-  },
-  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/the_portal/245194b18d05.wav",
   "direction": "Calm"
  },
  {
@@ -7105,18 +7504,6 @@
   "direction": "Calm"
  },
  {
-  "id": "668df3fce100",
-  "voice": "portal_g_mysterious",
-  "text": "With its roots gone quiet I can reach further. North, past the troll country, the road is open. The old one that broke my stones the night you fell walks that road. It came for the door then. Go carefully.",
-  "engine": "shaped",
-  "mood": "Neutral",
-  "effects": {
-   "pause": 0.4
-  },
-  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/the_portal/668df3fce100.wav",
-  "direction": "Calm"
- },
- {
   "id": "e873704df046",
   "voice": "portal_g_mysterious",
   "text": "With what? You have nothing but your hands, and I cannot open.",
@@ -7138,18 +7525,6 @@
    "pause": 0.4
   },
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/the_portal/98f67f63063d.wav",
-  "direction": "Calm"
- },
- {
-  "id": "b4a5825c9db0",
-  "voice": "portal_g_mysterious",
-  "text": "You brought it down. Lay what you carried out of the hollow by the fire, little one, where it can feel the warmth. It is owed that much.",
-  "engine": "shaped",
-  "mood": "Neutral",
-  "effects": {
-   "pause": 0.4
-  },
-  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/the_portal/b4a5825c9db0.wav",
   "direction": "Calm"
  },
  {
@@ -7909,6 +8284,39 @@
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/tor/f3a6edf06918.wav"
  },
  {
+  "id": "4840ad67188c",
+  "voice": "tor",
+  "text": "I'd have said nobody could. I'll say it about something else next time, and you can prove me wrong again.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/tor/4840ad67188c.wav"
+ },
+ {
+  "id": "a40352ee1c98",
+  "voice": "tor",
+  "text": "Mist's thick in the hollows today. Mind your step.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/tor/a40352ee1c98.wav"
+ },
+ {
+  "id": "554c59a675f5",
+  "voice": "tor",
+  "text": "The woods are quiet today. I don't like it quiet.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/tor/554c59a675f5.wav"
+ },
+ {
   "id": "599000671959",
   "voice": "tor",
   "text": "Up early? The portal hums louder before the sun.",
@@ -7918,6 +8326,17 @@
    "pause": 0.4
   },
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/tor/599000671959.wav"
+ },
+ {
+  "id": "0b45d0812594",
+  "voice": "tor",
+  "text": "Watch my hands, not my face. There. (+115 Woodcutting)",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/tor/0b45d0812594.wav"
  },
  {
   "id": "97287dc8882b",
@@ -8258,6 +8677,18 @@
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/tor/6415ebd315c5.wav"
  },
  {
+  "id": "f8ed2340fafb",
+  "voice": "yrsa",
+  "text": "Behind you!",
+  "engine": "acted",
+  "mood": "Yelling",
+  "effects": {
+   "gain": 3.0,
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/yrsa/f8ed2340fafb.wav"
+ },
+ {
   "id": "ab7630fd0aca",
   "voice": "yrsa",
   "text": "Mist's thick in the hollows today. Mind your step.",
@@ -8267,6 +8698,40 @@
    "pause": 0.4
   },
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/yrsa/ab7630fd0aca.wav"
+ },
+ {
+  "id": "43998a193468",
+  "voice": "yrsa",
+  "text": "My grandmother left bread on the old stones. Never hurts.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/yrsa/43998a193468.wav"
+ },
+ {
+  "id": "95c587853758",
+  "voice": "yrsa",
+  "text": "That squirrel has a lot to say for something so small.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/yrsa/95c587853758.wav"
+ },
+ {
+  "id": "03af663f2aa4",
+  "voice": "yrsa",
+  "text": "Watch your back!",
+  "engine": "acted",
+  "mood": "Yelling",
+  "effects": {
+   "gain": 3.0,
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/yrsa/03af663f2aa4.wav"
  },
  {
   "id": "4fb7976a0979",

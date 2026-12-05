@@ -119,6 +119,9 @@ public sealed class QuestDefinition : ScriptableObject
 
     [Header("Rewards")]
     [SerializeField] private List<ItemAmount> rewardItems = new List<ItemAmount>();
+    [Tooltip("Taken from the player when the quest is done (the bag first, then the stash at home): what the giver keeps or uses up, such as " +
+             "the Moonmoss and Mistheart Ingrid brews. Things it asked for but doesn't list here stay the player's (Sigrun's brooch).")]
+    [SerializeField] private List<ItemAmount> takesOnTurnIn = new List<ItemAmount>();
     [SerializeField] private List<ResourceAmount> rewardResources = new List<ResourceAmount>();
     [SerializeField] private List<RecipeDefinition> rewardRecipes = new List<RecipeDefinition>();
     [Tooltip("Abilities taught at the end: a person shows what they know (Docs/CombatSkillsResearch_2026-11-24.md §4: every power has a " +
@@ -212,6 +215,7 @@ public sealed class QuestDefinition : ScriptableObject
         }
     }
     public IReadOnlyList<ItemAmount> RewardItems => rewardItems;
+    public IReadOnlyList<ItemAmount> TakesOnTurnIn => takesOnTurnIn;
     public int Experience => experience;
     public IReadOnlyList<ResourceAmount> RewardResources => rewardResources;
     public IReadOnlyList<RecipeDefinition> RewardRecipes => rewardRecipes;

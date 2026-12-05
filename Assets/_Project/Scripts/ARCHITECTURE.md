@@ -2968,6 +2968,8 @@ not of percentage. Code in `Companions/Callings`, data in `Data/Companions` (sty
   `QuestManager.SwornBy` (Bond With, else Reward Work For). Heirlooms are `ItemDefinition` › Keepsake (`IsKeepsake`, also every Quest item): no thief
   (`MonsterAI.CanLift`) takes one and no trader (`TradeRules`) buys one. On a pad the chord swallows only the bumpers (`PadBusy`), and
   calls only where Q would (not under PadCursor, not paused); `GiveLootOutcome` gives a Quest item whole, never scaled by the raid's loot.
+- **After the oath**: `CompanionCallings.OathWords` (Talents tab note, `RaidReport.CompanionOath` in the results' calling words).
+  `RaidEventChoice.leavesSiteOpen` walks away without resolving the site; `QuestDefinition.TakesOnTurnIn` is taken in `QuestManager.GiveRewards`.
 - **The column over the vitals**: `RaidHudView` stacks At risk and the companion's line at their own height (`LeftLinesHeight`),
   `PlayerConditionsView` stands above them and reports `ColumnTopPixels`, and `MessageFeedView` rests above that when it isn't following the player.
 - **Partners, not extra damage** (the improvements of 2026-12-04): a signature's taunt (Hold the Line, Brace: `Taunt(..., opensBack)`)

@@ -37,6 +37,7 @@ MonoBehaviour:
     requires:
     - rid: 3697217883007090831
     hiddenUntilMet: 0
+    leavesSiteOpen: 0
     result: Runa touches the first mark and goes on without a word.
     outcomes:
     - rid: 3697217883007090832
@@ -45,7 +46,8 @@ MonoBehaviour:
     cost: []
     requires: []
     hiddenUntilMet: 0
-    result: You mark the place. It will keep.
+    leavesSiteOpen: 1
+    result: Not without them. The place will keep while you wait.
     outcomes: []
   needsMark: 
   blockedByMark: 

@@ -229,6 +229,9 @@ public sealed class RaidEventChoice
     [Tooltip("Not shown at all until its needs are met (a troll who knows you, a barrow you sealed): a choice the player's past opens, " +
              "not one to aim for.")]
     public bool hiddenUntilMet;
+    [Tooltip("Walks away and leaves the site as it was, to come back to in this raid (\"Come back with Eirik\": he was down when you came). " +
+             "Says its Result; nothing is paid, nothing comes of it, the site stays open.")]
+    public bool leavesSiteOpen;
 
     /// <summary>The first need the player doesn't meet, or null when every one is met.</summary>
     public ChoiceRequirement Unmet(GameObject player, RaidSession session)

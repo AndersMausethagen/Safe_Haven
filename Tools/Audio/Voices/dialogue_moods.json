@@ -4844,5 +4844,275 @@
   "text": "Don't push Ingrid. It'll come back to them, bit by bit.",
   "mood": "Neutral",
   "by": "kind"
+ },
+ "81534d1f18b7": {
+  "speaker": "Asa",
+  "text": "Got it!",
+  "mood": "Yelling",
+  "by": "kind"
+ },
+ "b18f8cc6f516": {
+  "speaker": "Asa",
+  "text": "Stay there.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "a3ba7ba25e9a": {
+  "speaker": "Bjarne",
+  "text": "Fire's lit. Come and sit, if you've a moment.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "c5c8d48e730d": {
+  "speaker": "Bjarne",
+  "text": "Heard the deer down by the trees at first light.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "9b299af0d879": {
+  "speaker": "Bjarne",
+  "text": "Let it hit me.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "13c21da97d88": {
+  "speaker": "Bjarne",
+  "text": "You killed it? Truly? Then what else is out there that we were told couldn't be?",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "2a5d6dd949aa": {
+  "speaker": "Eirik",
+  "text": "Face me, you!",
+  "mood": "Yelling",
+  "by": "kind"
+ },
+ "f83381e1b0e9": {
+  "speaker": "Eirik",
+  "text": "Finish it!",
+  "mood": "Yelling",
+  "by": "kind"
+ },
+ "ee115b64fab0": {
+  "speaker": "Eirik",
+  "text": "If you find any good cloth out there, I'll not say no.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "2465b8072b86": {
+  "speaker": "Eirik",
+  "text": "It's reeling. Go!",
+  "mood": "Yelling",
+  "by": "kind"
+ },
+ "279cf9e0bd6b": {
+  "speaker": "Eirik",
+  "text": "Someone's coming. The gate knew before we did.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "10c91db16c41": {
+  "speaker": "Eirik",
+  "text": "To me! Here!",
+  "mood": "Yelling",
+  "by": "kind"
+ },
+ "5bb26a5ce210": {
+  "speaker": "Eirik",
+  "text": "Watch the draug! It's winding up!",
+  "mood": "Yelling",
+  "by": "kind"
+ },
+ "d4cfe61a7f4d": {
+  "speaker": "Eirik",
+  "text": "I had a sister. Sigrun. The night the mist came to our steading I swore I'd keep her. I he",
+  "mood": "Sad",
+  "by": "direction"
+ },
+ "e5666c409fd3": {
+  "speaker": "Eirik",
+  "text": "Her brooch. I made it the winter she turned twelve. Keep it; it should be on someone who c",
+  "mood": "Sad",
+  "by": "direction"
+ },
+ "3c7f927af0b8": {
+  "speaker": "Eirik",
+  "text": "The barrow in the Misty Woods. I go with you, or not at all.",
+  "mood": "Stern",
+  "by": "direction"
+ },
+ "14d9a3303353": {
+  "speaker": "Gunnar",
+  "text": "Weapons up!",
+  "mood": "Yelling",
+  "by": "kind"
+ },
+ "4e520c0e242a": {
+  "speaker": "Hild",
+  "text": "Finish it!",
+  "mood": "Yelling",
+  "by": "kind"
+ },
+ "516e4b55395e": {
+  "speaker": "Hild",
+  "text": "Here they come!",
+  "mood": "Yelling",
+  "by": "kind"
+ },
+ "5c18a4e74883": {
+  "speaker": "Hild",
+  "text": "It's reeling. Go!",
+  "mood": "Yelling",
+  "by": "kind"
+ },
+ "58a5510d32d9": {
+  "speaker": "Hild",
+  "text": "Now! The draug's open!",
+  "mood": "Yelling",
+  "by": "kind"
+ },
+ "121ed50479ca": {
+  "speaker": "Hild",
+  "text": "Now! The small moss troll's open!",
+  "mood": "Yelling",
+  "by": "kind"
+ },
+ "1a0ca4091c14": {
+  "speaker": "Hild",
+  "text": "Weapons up!",
+  "mood": "Yelling",
+  "by": "kind"
+ },
+ "cfb3736f3505": {
+  "speaker": "Ingrid",
+  "text": "Someone's coming. The gate knew before we did.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "d78d2aa5964f": {
+  "speaker": "Ingrid",
+  "text": "That squirrel has a lot to say for something so small.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "9e29fcbcf312": {
+  "speaker": "Ingrid",
+  "text": "Whatever you carried back from that hollow, the portal wants it by the fire. I'd never hav",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "8adf4a92dffc": {
+  "speaker": "Ingrid",
+  "text": "Nothing, yet. Every raid you come home with the mist still on you: in your breath, in how ",
+  "mood": "Calm",
+  "by": "direction"
+ },
+ "fb8611202444": {
+  "speaker": "Ingrid",
+  "text": "Moonmoss, the heart, and me still breathing. It's ready: three swallows' worth. Two for me",
+  "mood": "Glad",
+  "by": "direction"
+ },
+ "79f387b45e5d": {
+  "speaker": "Ingrid",
+  "text": "The moss, the heart, and both of us home again.",
+  "mood": "Neutral",
+  "by": "direction"
+ },
+ "80d288210e5b": {
+  "speaker": "Liv",
+  "text": "Isa.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "616824bc3976": {
+  "speaker": "Runa",
+  "text": "All of you. Out where I can see you.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "b19153742dda": {
+  "speaker": "Runa",
+  "text": "Huginn! Show me.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "8285c48966ad": {
+  "speaker": "Runa",
+  "text": "That squirrel has a lot to say for something so small.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "bf41ecef9a48": {
+  "speaker": "Runa",
+  "text": "Then don't ask me what's out there tonight.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "0856fe691db2": {
+  "speaker": "Runa",
+  "text": "You should know what I was before I was yours. A man in grey paid me, a season back. Silve",
+  "mood": "Sad",
+  "by": "direction"
+ },
+ "db4af0cf8450": {
+  "speaker": "Runa",
+  "text": "His ledger. My name's in it, near the end, and I've struck it out. Whatever I was to him, ",
+  "mood": "Calm",
+  "by": "direction"
+ },
+ "d2adeb9f314b": {
+  "speaker": "Runa",
+  "text": "The Misty Woods, after dark. My marks. I go first.",
+  "mood": "Whisper",
+  "by": "direction"
+ },
+ "4840ad67188c": {
+  "speaker": "Tor",
+  "text": "I'd have said nobody could. I'll say it about something else next time, and you can prove ",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "a40352ee1c98": {
+  "speaker": "Tor",
+  "text": "Mist's thick in the hollows today. Mind your step.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "554c59a675f5": {
+  "speaker": "Tor",
+  "text": "The woods are quiet today. I don't like it quiet.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "0b45d0812594": {
+  "speaker": "Tor",
+  "text": "Watch my hands, not my face. There. (+115 Woodcutting)",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "f8ed2340fafb": {
+  "speaker": "Yrsa",
+  "text": "Behind you!",
+  "mood": "Yelling",
+  "by": "kind"
+ },
+ "43998a193468": {
+  "speaker": "Yrsa",
+  "text": "My grandmother left bread on the old stones. Never hurts.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "95c587853758": {
+  "speaker": "Yrsa",
+  "text": "That squirrel has a lot to say for something so small.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "03af663f2aa4": {
+  "speaker": "Yrsa",
+  "text": "Watch your back!",
+  "mood": "Yelling",
+  "by": "kind"
  }
 }

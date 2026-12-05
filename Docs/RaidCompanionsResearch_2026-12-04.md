@@ -249,3 +249,19 @@ steps. What the check found, and fixed:
   red thread too). A quest's keepsake is now found whole.
 - **The HUD fix moved Well Rested into the message feed;** the feed now rests above the whole column.
 
+## 11. Polish after the user's "do 1-5" (2026-12-05)
+
+1. **How far to Oathbound** is said once the oath is sworn: "Oathbound at bond 12 (now 9)" on their Talents tab and in the results'
+   line for them (`CompanionCallings.OathWords`). Said as bond, since gifts, kit and lessons grow it as well as raids.
+2. **"Come back with Eirik" leaves the site standing** (Raid Event Choice › Leaves Site Open): a companion down when you arrive no
+   longer costs that raid's chance.
+3. **Runa's marks glow** (a small warm light on each, like a site's), so the trail reads from above at night.
+4. **Quests can take things on hand-in** (Quest › Takes On Turn In, the bag then the stash): Ingrid keeps the Moonmoss and the Mistheart
+   she brews. Eirik's brooch and Runa's ledger stay yours.
+5. **The nine new lines are voiced** (IndexTTS, the usual voices): the offers, the waiting lines and the thanks, directed by hand
+   (Eirik's and Runa's confessions Sad, Runa's "after dark" a whisper, Ingrid's thanks Glad). Unheard by anyone yet.
+
+Checked in Play: Ingrid's hand-in took the moss and the heart and swore her oath; the results said "Oathbound at bond 12 (now 10)";
+"Come back with Eirik" left Sigrun's Barrow open; the lit marks stand out at night. Applying the voices also dropped four of the
+portal's Heartroot lines from the Voice Bank (they are in the Heartroot cinematic, which the harvest doesn't read): put back by hand.
+

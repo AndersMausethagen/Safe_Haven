@@ -1144,6 +1144,13 @@ public sealed class ResidentWindow : MonoBehaviour
             note = $"{HearthKit.InlineIcon("Spark")} {Inspirations.NameOf(record.Inspiration)}";
         }
 
+        // Their oath sworn, the bond still short: how far to Oathbound (their stand and heirloom), when nothing else is said here.
+        string oath = CompanionCallings.OathWords(record);
+        if (string.IsNullOrEmpty(note) && oath.Length > 0)
+        {
+            note = $"{HearthKit.InlineIcon("Bond")} {oath}";
+        }
+
         talentNote.text = note;
     }
 
