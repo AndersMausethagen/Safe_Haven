@@ -2318,7 +2318,7 @@ and lost animals got back. Scripts in `Beasts/`, numbers in `Resources/BeastSett
   Fetch takes a `LootableRemains` with `TakeAll(player)` when it is back at their feet, so what a body grants on opening is the player's.
   Rumours: Wolf Den (`StandPupOutcome` with two wolves `SpawnCreaturesOutcome` not hunting, choice `LeadPupOutcome`), Lost Hound
   (`StandLostBeastOutcome` kind Hound, choice `CallLostBeastOutcome`). Sounds: Hound Growl/Bark from `Tools/Audio/creatures.py`. Tests:
-  `HoundTests`. Open: no pack of its own; not networked.
+  `HoundTests`. Open: no pack of its own.
 - **Refined (2026-12-05, second round):** `RavenRules.FlyOn` (a near point flies on to Raven Reach) and `WorldMapHud.TryGetWorldPoint` /
   `PlayerRaven.SendTo` (a map click, Map Reach); `PlayerRaven.CountTheBand` (a breach's attackers counted and shown);
   `RavenFlight` › Perched Model (the standing raven, pecking; the drawn bird in the air); `Hound.RunSpeed` (a gallop's pace when the
@@ -2329,6 +2329,20 @@ and lost animals got back. Scripts in `Beasts/`, numbers in `Resources/BeastSett
   `HoundDown`, `BeastLost`, `BeastFound`, `HoundGrows`; `HorseSettings.LeadSize`. Review fixes: the reading aims with `CameraPointer`;
   `FoundBeasts.ArriveHome(runner)` takes a horse off the ledger and saves a frame after it is spawned; report lines are kept with their
   raid; `HoundRules.Brought`; `RaidReport.AddTransportLine`; `HorseBreeding.Top`; the hound's own Found Bond.
+- **Open items and UI pass (2026-12-05, third round; the user: "do the still open ... a ux-pass and ui design pass ... no big buttons
+  of text and walls of text"):** painted portraits (Art/Beasts/Portraits, `generate_ui_art.py creatures Raven Hound WolfPup`) on
+  `BeastSettings` › Raven/Hound/Pup Picture, used by the journal, the HUD and the name window (`NameAsk.Picture`); a raven flight counts
+  even when its scene goes (`RavenFlight.Report`/`OnDestroy`); **the hound in co-op**: `Multiplayer/CoopHounds` (the host's game runs it
+  and sends `HoundPose` ten times a second, unreliable; friends draw `Hound.BecomePuppet`/`Puppet`; a friend's hound stays home;
+  wire format 40); `BeastHud` is two picture chips (an opaque cooldown wedge on the raven's: this canvas blends see-through darks very
+  faintly; a thin health bar on the hound's) under `HudRules`; the world map draws the raven (a gold eye) and says why a click can't
+  send it (`PlayerRaven.SendTo` returns the reason); the minimap marks the hound and the flying raven; the journal's bond steps are kit
+  icon rows and its actions small chips (`HavenAction.Compact`, drawn in one row by `HavenListPage.DrawActions`), with Rename and Stay
+  home / Follow on raids (`BeastNames`); the horse reading shows kit icons and gold stars (`HorseReading.Read(..., icons: true)`); every
+  animal line in the feed is an icon and a few words (`BeastSay`). Review fixes: horse name asks are read afresh as they open, the
+  asker survives scene loads, raven/hound names are written to the game played when answered, the hound forgets a set-aside order once
+  given another or downed, the raven counts a breach band once it has finished coming and names the wave's own front, a found horse's
+  arrival runs on a runner that outlives the Haven scene.
 
 ## The living world: how creatures and people behave
 

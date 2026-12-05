@@ -322,6 +322,7 @@ public sealed class WorldMapHud : MonoBehaviour
         material.SetTexture(ExploredId, exploration != null ? exploration.Texture : Texture2D.whiteTexture);
         PlaceAtlas(width, height);
         PlaceQuestMarks(width, height);
+        PlaceRaven(width, height);
 
         Player player = Player.Current;
         if (player == null)
@@ -772,7 +773,69 @@ public sealed class WorldMapHud : MonoBehaviour
             return;
         }
 
-        PlayerRaven.SendTo(spot);
+        string problem = PlayerRaven.SendTo(spot);
+        ShowRavenNote(problem != null ? HearthKit.InlineIcon("Hourglass") + " " + problem
+            : HearthKit.InlineIcon("Eye") + " " + GameSession.Progress.Beasts.raven.name + " flies there");
+    }
+
+    // The raven drawn where it flies (a gold eye), and a few words under the title when a click couldn't send it.
+    private Image ravenMark;
+    private TMP_Text ravenNote;
+    private float ravenNoteUntil;
+
+    private void ShowRavenNote(string words)
+    {
+        if (string.IsNullOrEmpty(words))
+        {
+            return;
+        }
+
+        if (ravenNote == null)
+        {
+            RectTransform rect = Rect("Raven Note", transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(700f, 30f), new Vector2(0f, -86f));
+            ravenNote = rect.gameObject.AddComponent<TextMeshProUGUI>();
+            UIStyle.Current.OnWorld(ravenNote);
+            ravenNote.fontSize = 19f;
+            ravenNote.alignment = TextAlignmentOptions.Center;
+            ravenNote.raycastTarget = false;
+        }
+
+        ravenNote.text = words;
+        ravenNoteUntil = Time.unscaledTime + 2.5f;
+        ravenNote.gameObject.SetActive(true);
+    }
+
+    private void PlaceRaven(float width, float height)
+    {
+        if (ravenNote != null && ravenNote.gameObject.activeSelf && Time.unscaledTime > ravenNoteUntil)
+        {
+            ravenNote.gameObject.SetActive(false);
+        }
+
+        RavenFlight raven = PlayerRaven.Flight;
+        if (raven == null)
+        {
+            if (ravenMark != null)
+            {
+                ravenMark.gameObject.SetActive(false);
+            }
+
+            return;
+        }
+
+        if (ravenMark == null)
+        {
+            RectTransform rect = Rect("Raven", mapRect, Vector2.one * 0.5f, Vector2.one * 0.5f, new Vector2(24f, 24f), Vector2.zero);
+            ravenMark = rect.gameObject.AddComponent<Image>();
+            ravenMark.sprite = UIStyle.Current.Icon("Eye");
+            ravenMark.color = UIStyle.Current.Accent;
+            ravenMark.raycastTarget = false;
+        }
+
+        Vector3 at = raven.transform.position;
+        ravenMark.rectTransform.anchoredPosition = new Vector2((Mathf.Clamp01((at.x - area.xMin) / area.width) - 0.5f) * width,
+            (Mathf.Clamp01((at.z - area.yMin) / area.height) - 0.5f) * height);
+        ravenMark.gameObject.SetActive(true);
     }
 
     private Vector2 OnMap(Vector2 world, float width, float height) => new Vector2(

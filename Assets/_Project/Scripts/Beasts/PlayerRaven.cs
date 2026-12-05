@@ -25,6 +25,9 @@ public sealed class PlayerRaven : MonoBehaviour
     private float readyAt;
     private string sentAs = "point";
     private bool countedBand;
+    private int bandSize;
+    private float bandSteadySince;
+    private const float BandSettles = 3f;
     private string countingOuting = "";
     private int kills;
     private string visitedOuting = "";
@@ -48,6 +51,9 @@ public sealed class PlayerRaven : MonoBehaviour
         DontDestroyOnLoad(holder);
         current = holder.AddComponent<PlayerRaven>();
     }
+
+    /// <summary>The player's raven while it is out flying (the minimap marks it), or null.</summary>
+    public static RavenFlight Flight => current != null ? current.flying : null;
 
     /// <summary>True while the player's raven is out flying (BeastHud).</summary>
     public static bool IsOut => current != null && current.flying != null;
@@ -83,7 +89,11 @@ public sealed class PlayerRaven : MonoBehaviour
         if (GameInput.Raven != null && GameInput.WasPressed(GameInput.Raven) && !GamePause.IsPaused && !DialogueBox.IsOpen
             && (UIStateManager.Current == null || !UIStateManager.Current.IsAnyWindowOpen))
         {
-            Send(player);
+            (string icon, string problem) = Send(player);
+            if (problem != null)
+            {
+                BeastSay.Post(icon, problem);
+            }
         }
 
         Sweep();
@@ -97,13 +107,24 @@ public sealed class PlayerRaven : MonoBehaviour
     {
         WardBreachDirector breach = WardBreachDirector.Current;
         bool active = breach != null && breach.IsActive && Place.InOwnHaven && Record.tamed;
-        if (!active)
+        int coming = active ? Living(breach) : 0;
+        if (coming == 0)
         {
+            // Between waves (or none): the next band that comes is counted anew.
             countedBand = false;
+            bandSize = 0;
             return;
         }
 
-        if (countedBand || breach.Attackers.Count == 0)
+        // The band comes one by one: counted once no more have come for a moment.
+        if (coming != bandSize)
+        {
+            bandSize = coming;
+            bandSteadySince = Time.time;
+            return;
+        }
+
+        if (countedBand || Time.time - bandSteadySince < BandSettles)
         {
             return;
         }
@@ -128,8 +149,23 @@ public sealed class PlayerRaven : MonoBehaviour
             said.Add(kind.Value == 1 ? $"a {kind.Key.ToLowerInvariant()}" : $"{kind.Value} {kind.Key.ToLowerInvariant()}s");
         }
 
-        string way = breach.Lanes.Count > 0 && Player.Current != null ? " from the " + RumourWay.CompassPoint(breach.Lanes[0].Start - Player.Current.transform.position) : "";
-        GameMessages.Post($"{Record.name} goes up over the walls and cries out: {string.Join(", ", said)}{way}.", MessageKind.Warning);
+        // The way the wave comes, as the breach itself names it (from the portal).
+        string way = string.IsNullOrEmpty(breach.Front) ? "" : " from the " + breach.Front;
+        BeastSay.Post("Eye", $"{Record.name}: {string.Join(", ", said)}{way}.", MessageKind.Warning);
+    }
+
+    private static int Living(WardBreachDirector breach)
+    {
+        int living = 0;
+        foreach (Damageable attacker in breach.Attackers)
+        {
+            if (attacker != null && attacker.IsAlive)
+            {
+                living++;
+            }
+        }
+
+        return living;
     }
 
     // ----- Courting -----
@@ -168,43 +204,37 @@ public sealed class PlayerRaven : MonoBehaviour
         visitor.GetComponent<RavenVisitor>().Waiting = true;
         // Its page opens with the first visit (a tutorial card: how it is courted, what it does).
         JournalNotices.TriedTechnique("raven");
-        GameMessages.Post(raven.gifts == 0
-            ? "A one-eyed raven drops onto the body and watches you, head on one side. It is waiting for something."
-            : "The one-eyed raven is back, on the body, watching you.", MessageKind.Info);
+        BeastSay.Post("Eye", "A one-eyed raven waits on the body.");
     }
 
     // ----- Sending -----
 
-    /// <summary>Sends the player's raven to circle <paramref name="spot"/>, picked on the world map (within Map Reach of them).</summary>
-    public static void SendTo(Vector3 spot)
+    /// <summary>Sends the player's raven to circle <paramref name="spot"/>, picked on the world map (within Map Reach of them). Null when it
+    /// went; otherwise why not, in a few words, for the map to show.</summary>
+    public static string SendTo(Vector3 spot)
     {
         Player player = Player.Current;
-        if (current != null && player != null)
-        {
-            current.Send(player, spot);
-        }
+        return current != null && player != null ? current.Send(player, spot).problem : "No raven here.";
     }
 
-    private void Send(Player player, Vector3? picked = null)
+    // Sends it; the problem (with its kit icon) when it can't go, null when it went.
+    private (string icon, string problem) Send(Player player, Vector3? picked = null)
     {
         RavenRecord raven = Record;
         BeastSettings settings = BeastSettings.Current;
         if (!raven.tamed)
         {
-            GameMessages.Post("No raven answers. A one-eyed raven sometimes comes to the bodies you leave; it might take a share.", MessageKind.Info);
-            return;
+            return ("Lock", "No raven yet: one comes to your kills.");
         }
 
         if (flying != null)
         {
-            GameMessages.Post($"{raven.name} is still out.", MessageKind.Info);
-            return;
+            return ("Eye", $"{raven.name} is still out.");
         }
 
         if (Time.time < readyAt)
         {
-            GameMessages.Post($"{raven.name} is resting ({Mathf.CeilToInt(readyAt - Time.time)} s).", MessageKind.Info);
-            return;
+            return ("Hourglass", $"{raven.name} rests {Mathf.CeilToInt(readyAt - Time.time)}s.");
         }
 
         Vector3 from = player.transform.position;
@@ -221,10 +251,7 @@ public sealed class PlayerRaven : MonoBehaviour
         {
             PlaytestLogger.Note(PlaytestLog.RavenFlight, sentAs, 1, $"{raven.bond:0}");
         }
-        if (flying == null)
-        {
-            GameMessages.Post($"{raven.name} won't fly here.", MessageKind.Info);
-        }
+        return flying == null ? ("Cross", $"{raven.name} can't fly there.") : (null, null);
     }
 
     // The spot under the cursor (the crosshair, or the pad's spot), or straight ahead at the raven's reach when nothing is pointed at.
@@ -282,9 +309,9 @@ public sealed class PlayerRaven : MonoBehaviour
         int found = RavenRules.HasKeenEye(Record.bond, settings) ? Glint(raven.Centre, settings) : 0;
         Player player = Player.Current;
         string way = player != null ? RumourWay.CompassPoint(raven.Centre - player.transform.position) : "far";
-        string creatures = seen == 0 ? "nothing moving" : seen == 1 ? "one creature" : $"{seen} creatures";
-        string caches = found == 0 ? "" : found == 1 ? ", and something glints" : $", and {found} things glint";
-        GameMessages.Post($"{Record.name} circles to the {way}: {creatures}{caches}.", MessageKind.Info);
+        string creatures = seen == 0 ? "nothing moving" : seen == 1 ? "1 creature" : $"{seen} creatures";
+        string caches = found == 0 ? "" : found == 1 ? ", 1 glint" : $", {found} glints";
+        BeastSay.Post("Eye", $"{Record.name}, {way}: {creatures}{caches}.");
     }
 
     // While it circles, what moves under it shows too (once a second).
@@ -350,7 +377,7 @@ public sealed class PlayerRaven : MonoBehaviour
         }
 
         prey.Stagger(BeastSettings.Current.DiveStagger);
-        GameMessages.Post($"{Record.name} strikes at its eyes: it reels. Now, from behind!", MessageKind.Gain);
+        BeastSay.Post("Sword", $"{Record.name} blinds it: strike from behind!", MessageKind.Gain);
     }
 
     private void CameBack(RavenFlight raven)
@@ -418,7 +445,7 @@ public sealed class PlayerRaven : MonoBehaviour
                 AudioManager.Play(settings.Caw, player.transform.position + Vector3.up * 3f);
             }
 
-            GameMessages.Post($"{raven.name} cries out: something comes at you from the {RumourWay.CompassPoint(offset)}!", MessageKind.Warning);
+            BeastSay.Post("Eye", $"{raven.name}: behind you, {RumourWay.CompassPoint(offset)}!", MessageKind.Warning);
             return;
         }
     }

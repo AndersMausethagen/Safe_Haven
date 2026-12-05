@@ -1,10 +1,12 @@
 using System.Collections.Generic;
+using System.Text;
+using UnityEngine;
 
 /// <summary>
 /// The journal's "Your animals" shelf (Docs/TamingResearch_2026-12-05.md: the animals were easy to miss): the raven, courted or the
-/// player's; the Haven's hound, a pup growing or grown; their horses; and any of them lost out there. Each says where it stands and what
-/// its bond opens next, in a line or two. Shown at the top of the Mechanics tab once there is anything to show. Nothing here touches the
-/// screen.
+/// player's; the Haven's hound, a pup growing or grown; their horses; and any of them lost out there. Each is its picture and name with
+/// one short line, and its bond as a column of what it opens, each with its kit icon: reached in gold, the next one with the bond it
+/// wants, the rest dimmed. Shown at the top of the Mechanics tab once there is anything to show. Nothing here touches the screen.
 /// </summary>
 public static class AnimalJournal
 {
@@ -19,40 +21,47 @@ public static class AnimalJournal
             shelf.Entries.Add(Raven(raven, settings));
         }
 
-        if (here != null && here.Hound.owned)
+        // In a friend's Haven its hound and lost animals are theirs, not the player's.
+        bool own = here != null && !HavenVisit.IsVisiting;
+        if (own && here.Hound.owned)
         {
             shelf.Entries.Add(Hound(here.Hound, settings));
         }
 
+        HorseSettings horses = HorseSettings.Current;
         foreach (Horse horse in Horse.All)
         {
             if (horse != null && horse.IsTamed && horse.IsMine)
             {
-                shelf.Entries.Add(new HavenEntry
+                var entry = new HavenEntry
                 {
                     Key = "animal:horse:" + horse.SaveId,
                     Name = horse.HorseName,
                     Line = $"Bond {horse.CurrentBond():0}",
                     Icon = UIStyle.Current.Icon("HorseHead"),
                     State = HavenEntryState.Good,
-                    Status = horse.IsStabled ? "In the stable." : "At home.",
-                    Description = "Its own page is on its menu (E). At a bond of " + $"{HorseSettings.Current.SentinelBond:0} it snorts at what you haven't seen; at {HorseSettings.Current.FaithfulBond:0} it is never left behind.",
-                });
+                    Status = horse.IsStabled ? "In the stable" : "At home",
+                };
+                entry.Details.Add(new HavenDetail("Its bond", Steps(horse.CurrentBond(),
+                    (horses.SentinelBond, "Eye", "Sentinel", "snorts at what you haven't seen"),
+                    (horses.FaithfulBond, "Heart", "Faithful", "never left behind"))));
+                shelf.Entries.Add(entry);
             }
         }
 
-        if (here != null)
+        if (own)
         {
-            foreach (LostBeast lost in here.LostBeasts)
+            for (int i = 0; i < here.LostBeasts.Count; i++)
             {
+                LostBeast lost = here.LostBeasts[i];
                 shelf.Entries.Add(new HavenEntry
                 {
-                    Key = "animal:lost:" + lost.name,
+                    Key = "animal:lost:" + i + ":" + lost.name,
                     Name = lost.name,
                     Line = lost.comingHome ? "On its way home" : "Lost in the forest",
-                    Icon = lost.kind == BeastKind.Horse ? UIStyle.Current.Icon("HorseHead") : Picture(BeastSettings.Current.HoundPicture),
+                    Icon = lost.kind == BeastKind.Horse ? UIStyle.Current.Icon("HorseHead") : Picture(settings.HoundPicture),
                     State = lost.comingHome ? HavenEntryState.Good : HavenEntryState.Attention,
-                    Status = lost.comingHome ? "It will be at the portal when you are home." : "Word of it may come in a raid's briefing. Find it and bring it to an exit.",
+                    Status = lost.comingHome ? "Waits at the portal when you're home" : "Listen for it in a raid's briefing",
                 });
             }
         }
@@ -67,11 +76,11 @@ public static class AnimalJournal
             return new HavenEntry
             {
                 Key = "animal:raven",
-                Name = "A one-eyed raven",
-                Line = $"Courting: {raven.gifts}/{settings.GiftsToTame}",
+                Name = "One-eyed raven",
+                Line = $"Courting {raven.gifts}/{settings.GiftsToTame}",
                 Icon = Picture(settings.RavenPicture),
                 State = HavenEntryState.Attention,
-                Status = "It comes down to the bodies you leave. Leave it a share (E), once each raid or day at home.",
+                Status = "Leave it a share at a body, once a raid",
             };
         }
 
@@ -82,70 +91,77 @@ public static class AnimalJournal
             Line = $"Bond {raven.bond:0}",
             Icon = Picture(settings.RavenPicture),
             State = HavenEntryState.Good,
-            Status = $"{GameInput.KeyLabel(GameInput.Raven)} sends it to circle where you point, or click the world map.",
+            Status = $"[{GameInput.KeyLabel(GameInput.Raven)}] or the world map: send it",
         };
-        entry.Details.Add(new HavenDetail("What its bond opens", Steps(raven.bond,
-            (settings.KeenEyeBond, "Keen eye: caches under it glint"),
-            (settings.WatchBond, "Watch: it cries out at what comes from behind"),
-            (settings.DiveBond, "Dive: it strikes a creature for your backstab"))));
+        entry.Details.Add(new HavenDetail("Its bond", Steps(raven.bond,
+            (settings.KeenEyeBond, "Coin", "Keen eye", "caches glint"),
+            (settings.WatchBond, "Eye", "Watch", "calls what's behind you"),
+            (settings.DiveBond, "Sword", "Dive", "opens a backstab"))));
+        entry.Actions.Add(new HavenAction("Rename", () => HorseNameWindow.Ask(BeastNames.Raven()), true, true, false, true));
         return entry;
     }
 
     private static HavenEntry Hound(HoundRecord hound, BeastSettings settings)
     {
-        int raids = UnityEngine.Mathf.CeilToInt((1f - hound.growth) / UnityEngine.Mathf.Max(0.001f, (1f - settings.PupSize) / settings.RaidsToGrow) - 0.01f);
+        int raids = Mathf.CeilToInt((1f - hound.growth) / Mathf.Max(0.001f, (1f - settings.PupSize) / settings.RaidsToGrow) - 0.01f);
         var entry = new HavenEntry
         {
             Key = "animal:hound",
             Name = hound.name,
-            Line = hound.IsGrown ? $"Bond {hound.bond:0}" : $"A pup: grown in {raids} raid{(raids == 1 ? "" : "s")}",
+            Line = hound.IsGrown ? $"Bond {hound.bond:0}" : $"Pup: grown in {raids} raid{(raids == 1 ? "" : "s")}",
             Icon = Picture(hound.IsGrown ? settings.HoundPicture : settings.PupPicture),
             State = HavenEntryState.Good,
-            Status = hound.IsGrown
-                ? $"Goes with you on raids. {GameInput.KeyLabel(GameInput.Hound)}: fetch or hold where you point; hold it: follow a trail."
-                : "It stays home and tumbles after you until it is grown.",
+            Status = !hound.IsGrown ? "Stays home until grown"
+                : hound.staysHome ? "Stays home on raids"
+                : $"[{GameInput.KeyLabel(GameInput.Hound)}] fetch or hold · hold the key: track",
         };
-        // The Haven's own choice: not a visitor's to make in a friend's Haven.
-        if (hound.IsGrown && !HavenVisit.IsVisiting)
+        entry.Details.Add(new HavenDetail("Its bond", Steps(hound.bond,
+            (settings.FetchBond, "Bags", "Fetch", "brings what's on a body"),
+            (settings.TrackBond, "Path", "Track", "leads to your quest"),
+            (settings.HoldBond, "Sword", "Hold", "opens a backstab"),
+            (settings.HoundFaithfulBond, "Heart", "Faithful", "never lost"))));
+        // The Haven's own choices: not a visitor's to make in a friend's Haven.
+        if (!HavenVisit.IsVisiting)
         {
-            entry.Status = hound.staysHome ? "Stays home when you go through the portal." : entry.Status;
-            entry.Actions.Add(new HavenAction(hound.staysHome ? "Take it on raids" : "Leave it home on raids",
-                () => hound.staysHome = !hound.staysHome, true, false, false));
+            if (hound.IsGrown)
+            {
+                entry.Actions.Add(new HavenAction(hound.staysHome ? "Follow on raids" : "Stay home",
+                    () => hound.staysHome = !hound.staysHome, true, false, false, true));
+            }
+
+            entry.Actions.Add(new HavenAction("Rename", () => HorseNameWindow.Ask(BeastNames.Hound(PlayerHound.Body)), true, true, false, true));
         }
 
-        entry.Details.Add(new HavenDetail("What its bond opens", Steps(hound.bond,
-            (settings.FetchBond, "Fetch: it brings what lies on a body"),
-            (settings.TrackBond, "Track: it leads you to a quest's place"),
-            (settings.HoldBond, "Hold: it pins a creature for your backstab"),
-            (settings.HoundFaithfulBond, "Faithful: never lost on a raid"))));
         return entry;
     }
 
     // The animal's painting, or the kit's eye when it has none.
-    private static UnityEngine.Sprite Picture(UnityEngine.Sprite painted) => painted != null ? painted : UIStyle.Current.Icon("Eye");
+    private static Sprite Picture(Sprite painted) => painted != null ? painted : UIStyle.Current.Icon("Eye");
 
-    // Each step with a mark: ✓ reached, the next one with how far, the rest plain.
-    private static string Steps(float bond, params (float at, string what)[] steps)
+    // Each step a row: its kit icon and name, then a few words; reached in gold, the next one with the bond it wants, the rest dimmed.
+    private static string Steps(float bond, params (float at, string icon, string name, string what)[] steps)
     {
-        var lines = new List<string>();
+        UIStyle style = UIStyle.Current;
+        string muted = UIStyle.Hex(style.Muted);
+        var text = new StringBuilder();
         bool next = false;
-        foreach ((float at, string what) in steps)
+        foreach ((float at, string icon, string name, string what) in steps)
         {
-            if (bond >= at)
+            bool reached = bond >= at;
+            bool isNext = !reached && !next;
+            next |= isNext;
+            Color tint = reached ? style.Accent : isNext ? style.Text : style.Muted;
+            text.Append(HearthKit.InlineIcon(icon, tint)).Append(' ');
+            text.Append(reached ? $"<b>{name}</b>" : isNext ? name : $"<color={muted}>{name}</color>");
+            text.Append($"<color={muted}>  {what}");
+            if (!reached)
             {
-                lines.Add("✓ " + what);
+                text.Append($" · {at:0}");
             }
-            else if (!next)
-            {
-                next = true;
-                lines.Add($"→ {what} (at {at:0})");
-            }
-            else
-            {
-                lines.Add($"   {what} (at {at:0})");
-            }
+
+            text.Append("</color>\n");
         }
 
-        return string.Join("\n", lines);
+        return text.ToString().TrimEnd();
     }
 }

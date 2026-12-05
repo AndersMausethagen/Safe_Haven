@@ -54,6 +54,12 @@ public sealed class Hound : MonoBehaviour, IInteractionVerb
     private float downUntil;
     private bool holding;
     private Mode resume = Mode.Follow;
+    // Co-op: drawn here for the host's game that runs it (CoopHounds); it neither thinks nor is hurt here.
+    private bool puppetOnly;
+    private Vector3 puppetTo;
+    private float puppetYaw;
+    private float puppetSpeed;
+    private float puppetGrowth = -1f;
     private NavMeshPath path;
 
     /// <summary>What it is: its name, bond and growth (the Haven's hound, a found one's, a den pup's).</summary>
@@ -63,6 +69,37 @@ public sealed class Hound : MonoBehaviour, IInteractionVerb
     public bool IsPup => Record == null || !Record.IsGrown;
     public string Name => Record != null && !string.IsNullOrWhiteSpace(Record.name) ? Record.name : "the pup";
     public Damageable Health => health;
+    /// <summary>How fast it moves now (its pose for friends' games).</summary>
+    public float MoveSpeed => puppetOnly ? puppetSpeed : agent != null && agent.enabled && agent.isOnNavMesh ? agent.velocity.magnitude : 0f;
+    public bool IsPuppet => puppetOnly;
+
+    /// <summary>Co-op: this copy only draws the host's hound (CoopHounds): no thinking, no pats, no hurt.</summary>
+    public void BecomePuppet()
+    {
+        puppetOnly = true;
+        Record = new HoundRecord { owned = true };
+        agent.enabled = false;
+        interactable.enabled = false;
+        health.AddInvulnerability(this);
+        Current = Mode.Follow;
+    }
+
+    /// <summary>Co-op: where the host's game has it now.</summary>
+    public void Puppet(Vector3 position, float yaw, float speed, bool down, float growth, string named)
+    {
+        puppetTo = position;
+        puppetYaw = yaw;
+        puppetSpeed = speed;
+        Current = down ? Mode.Down : Mode.Follow;
+        Record.name = named;
+        gameObject.name = named;
+        if (!Mathf.Approximately(growth, puppetGrowth) && animator != null)
+        {
+            puppetGrowth = growth;
+            Record.growth = growth;
+            animator.transform.localScale = bodyScale * Mathf.Clamp(growth, 0.2f, 1f);
+        }
+    }
 
     public string Verb => IsDown ? $"Help {Name} up" : Current == Mode.Waiting ? $"Call {Name}" : $"Pat {Name}";
 
@@ -144,6 +181,7 @@ public sealed class Hound : MonoBehaviour, IInteractionVerb
 
         fetching = source;
         carrying = false;
+        resume = Mode.Follow;
         Current = Mode.Fetch;
         Bark();
         return true;
@@ -160,6 +198,7 @@ public sealed class Hound : MonoBehaviour, IInteractionVerb
         trail = to;
         trailName = what;
         nextTrack = 0f;
+        resume = Mode.Follow;
         Current = Mode.Track;
         return true;
     }
@@ -174,6 +213,7 @@ public sealed class Hound : MonoBehaviour, IInteractionVerb
 
         target = creature.GetComponent<Damageable>();
         holding = target != null;
+        resume = Mode.Follow;
         Current = holding ? Mode.Fight : Current;
         return holding;
     }
@@ -183,6 +223,14 @@ public sealed class Hound : MonoBehaviour, IInteractionVerb
 
     private void Update()
     {
+        if (puppetOnly)
+        {
+            transform.position = Vector3.Lerp(transform.position, puppetTo, 1f - Mathf.Exp(-12f * Time.deltaTime));
+            transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.Euler(0f, puppetYaw, 0f), 1f - Mathf.Exp(-12f * Time.deltaTime));
+            Animate();
+            return;
+        }
+
         // The Down timer runs wherever it lies, on the NavMesh or not.
         if (Current == Mode.Down && Time.time >= downUntil)
         {
@@ -334,7 +382,7 @@ public sealed class Hound : MonoBehaviour, IInteractionVerb
             holding = false;
             pinned.Stagger(settings.HoldStagger);
             PlaytestLogger.Note(PlaytestLog.HoundOrder, "hold", 1, Record != null ? $"{Record.bond:0}" : "");
-            GameMessages.Post($"{Name} has it by the leg: it can't turn. Now, from behind!", MessageKind.Gain);
+            BeastSay.Post("Sword", $"{Name} pins it: strike from behind!", MessageKind.Gain);
         }
 
         var bite = new DamageInfo(combatant, null, settings.BiteDamage * Mathf.Clamp01(Record != null ? Record.growth : 1f), DamageType.Physical, false,
@@ -404,7 +452,7 @@ public sealed class Hound : MonoBehaviour, IInteractionVerb
         {
             if (fetching == null || fetching.IsGone)
             {
-                GameMessages.Post($"{Name} comes back with nothing: it was gone.", MessageKind.Info);
+                BeastSay.Post("Bags", $"{Name}: it was gone.");
                 fetching = null;
                 Current = Mode.Follow;
                 return;
@@ -431,14 +479,14 @@ public sealed class Hound : MonoBehaviour, IInteractionVerb
         // At the player's feet: what it carried is theirs (taken as the player would take it, so what a body grants on opening is theirs).
         if (fetching == null || fetching.IsGone)
         {
-            GameMessages.Post($"{Name} comes back with nothing in its mouth: the body was gone.", MessageKind.Info);
+            BeastSay.Post("Bags", $"{Name}: it was gone.");
         }
         else
         {
             int stacks = fetching.Items.CountItems() + fetching.Resources.Count;
             fetching.TakeAll(leader.gameObject, true);
             PlaytestLogger.Note(PlaytestLog.HoundOrder, "fetch", stacks, Record != null ? $"{Record.bond:0}" : "");
-            GameMessages.Post($"{Name} drops what it carried at your feet.", MessageKind.Gain);
+            BeastSay.Post("Bags", $"{Name} brings you its find.", MessageKind.Gain);
             if (Record != null)
             {
                 HoundRules.Befriend(Record, settings.HoundBondPerFetch);
@@ -456,7 +504,7 @@ public sealed class Hound : MonoBehaviour, IInteractionVerb
     {
         if ((leader.position - trail).sqrMagnitude <= TrackArrived * TrackArrived)
         {
-            GameMessages.Post($"{Name} sits down and looks at you: this is the place.", MessageKind.Info);
+            BeastSay.Post("Path", $"{Name}: here.");
             Current = Mode.Follow;
             return;
         }
@@ -521,7 +569,7 @@ public sealed class Hound : MonoBehaviour, IInteractionVerb
                 AudioManager.Play(settings.Growl, transform.position);
             }
 
-            GameMessages.Post($"{Name} growls low toward the {RumourWay.CompassPoint(creature.transform.position - transform.position)}.", MessageKind.Warning);
+            BeastSay.Post("Eye", $"{Name} growls: {RumourWay.CompassPoint(creature.transform.position - transform.position)}.", MessageKind.Warning);
             return;
         }
     }
@@ -537,6 +585,7 @@ public sealed class Hound : MonoBehaviour, IInteractionVerb
     private void GoDown()
     {
         Current = Mode.Down;
+        resume = Mode.Follow;
         downUntil = Time.time + settings.DownedSeconds;
         target = null;
         fetching = null;
@@ -546,7 +595,7 @@ public sealed class Hound : MonoBehaviour, IInteractionVerb
             agent.isStopped = true;
         }
 
-        GameMessages.Post($"{Name} is down, hurt. Go to it.", MessageKind.Warning);
+        BeastSay.Post("Cross", $"{Name} is down: go to it.", MessageKind.Warning);
         PlaytestLogger.Note(PlaytestLog.HoundDown, Name, RaidDirector.Current != null ? Mathf.RoundToInt(RaidDirector.Current.Session.Elapsed) : 0);
     }
 
@@ -554,7 +603,7 @@ public sealed class Hound : MonoBehaviour, IInteractionVerb
     {
         health.SetHealthFraction(Mathf.Max(health.HealthFraction, share));
         Current = leader != null ? Mode.Follow : Mode.Waiting;
-        GameMessages.Post($"{Name} is up again.", MessageKind.Info);
+        BeastSay.Post("Heart", $"{Name} is up.");
     }
 
     private void OnUsed()
@@ -574,7 +623,7 @@ public sealed class Hound : MonoBehaviour, IInteractionVerb
         if (Current == Mode.Waiting)
         {
             Follow(user.transform);
-            GameMessages.Post($"{Name} looks at you a long moment, then comes.", MessageKind.Gain);
+            BeastSay.Post("Lead", $"{Name} comes to you.", MessageKind.Gain);
             return;
         }
 
@@ -585,7 +634,7 @@ public sealed class Hound : MonoBehaviour, IInteractionVerb
             PlayerHorsemanship.PractiseWith(settings.ExperiencePerPat);
         }
 
-        GameMessages.Post(fonder ? $"You ruffle {Name}'s neck. Its tail thumps the ground." : $"{Name} leans into your hand.", MessageKind.Info);
+        BeastSay.Post("Heart", fonder ? $"{Name}'s tail thumps." : $"{Name} leans into your hand.");
     }
 
     private void GoTo(Vector3 point)
@@ -609,7 +658,7 @@ public sealed class Hound : MonoBehaviour, IInteractionVerb
             return;
         }
 
-        float speed = agent != null && agent.isOnNavMesh ? agent.velocity.magnitude : 0f;
+        float speed = MoveSpeed;
         animator.SetFloat(SpeedHash, speed, 0.1f, Time.deltaTime);
         animator.SetFloat(StrideHash, 1f);
         animator.SetFloat(ActionSpeedHash, 1f);

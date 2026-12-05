@@ -37,6 +37,7 @@ public static class FoundBeasts
         lines.Clear();
         linesFor = null;
         arriving.Clear();
+        runner = null;
     }
 
     private static void Note(string line)
@@ -267,7 +268,7 @@ public static class FoundBeasts
                 if (!GameSession.Here.Hound.owned)
                 {
                     GameSession.Home.SetHound(hound);
-                    GameMessages.Post($"{beast.name} is home, and won't leave your side.", MessageKind.Gain);
+                    BeastSay.Post("Heart", $"{beast.name} is home.", MessageKind.Gain);
                 }
 
                 continue;
@@ -296,9 +297,28 @@ public static class FoundBeasts
             }
 
             arriving.Add(beast);
-            runner.StartCoroutine(Settle(beast));
-            GameMessages.Post($"{beast.name} is home, waiting by the portal.", MessageKind.Gain);
+            // On a runner that outlives the Haven's scene, so a load in that frame can't leave it half arrived.
+            Runner().StartCoroutine(Settle(beast));
+            BeastSay.Post("HorseHead", $"{beast.name} waits at the portal.", MessageKind.Gain);
         }
+    }
+
+    private static FoundBeastsRunner runner;
+
+    private static FoundBeastsRunner Runner()
+    {
+        if (runner == null)
+        {
+            var holder = new GameObject("Found Beasts");
+            Object.DontDestroyOnLoad(holder);
+            runner = holder.AddComponent<FoundBeastsRunner>();
+        }
+
+        return runner;
+    }
+
+    private sealed class FoundBeastsRunner : MonoBehaviour
+    {
     }
 
     private static bool AnyComing(IHavenView here)

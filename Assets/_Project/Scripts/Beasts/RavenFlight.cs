@@ -138,6 +138,20 @@ public sealed class RavenFlight : MonoBehaviour
         Call(settings.Wings);
     }
 
+    // Back with the player, or gone with its scene while still out (a raid's end): the flight counts either way, once.
+    private bool reported;
+
+    private void Report()
+    {
+        if (!reported)
+        {
+            reported = true;
+            back?.Invoke(this);
+        }
+    }
+
+    private void OnDestroy() => Report();
+
     /// <summary>Calls once, where it is.</summary>
     public void Caw() => Call(settings.Caw);
 
@@ -214,7 +228,7 @@ public sealed class RavenFlight : MonoBehaviour
             case Phase.Homeward:
                 if (home == null || MoveTo(home.position + Vector3.up * 1.8f, step * 1.2f))
                 {
-                    back?.Invoke(this);
+                    Report();
                     Destroy(gameObject);
                 }
 

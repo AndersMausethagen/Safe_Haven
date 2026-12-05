@@ -68,7 +68,7 @@ public sealed class HorseSentinel
             }
 
             string way = RumourWay.CompassPoint(creature.transform.position - horse.transform.position);
-            GameMessages.Post($"{horse.HorseName} snorts toward the {way}: something is there.", MessageKind.Warning);
+            BeastSay.Post("Eye", $"{horse.HorseName} snorts: {way}.", MessageKind.Warning);
             return;
         }
     }

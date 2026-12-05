@@ -114,6 +114,8 @@ public sealed class HorseNameWindow : MonoBehaviour
         if (asker == null)
         {
             asker = new GameObject("Horse Name Asker").AddComponent<HorseNameAsker>();
+            // A naming asked on a raid waits through the way home (the raven tamed on a raid, the player busy until the exit).
+            DontDestroyOnLoad(asker.gameObject);
         }
     }
 
@@ -163,16 +165,23 @@ public sealed class HorseNameWindow : MonoBehaviour
     {
         if (horse != null)
         {
+            // Asked now, a waiting ask for the same horse would only ask again after.
+            waiting.RemoveAll(ask => ReferenceEquals(ask.Owner, horse));
             Ask(For(horse));
         }
     }
 
-    /// <summary>Asks this naming now.</summary>
+    /// <summary>Asks this naming now. A horse's is read afresh as it opens: named meanwhile (its menu), it says so.</summary>
     public static void Ask(NameAsk ask)
     {
         if (ask == null || ask.IsGone)
         {
             return;
+        }
+
+        if (ask.Owner is Horse horse)
+        {
+            ask = For(horse);
         }
 
         if (current == null)

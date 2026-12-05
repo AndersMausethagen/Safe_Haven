@@ -208,13 +208,13 @@ public sealed class CommandWheel : MonoBehaviour
         choices.Add(new Choice(mounted ? "Get down" : "Whistle", () => GameInput.Press(GameInput.Whistle)));
         if (GameSession.Progress.Beasts.raven.tamed)
         {
-            choices.Add(new Choice("Send the raven", () => GameInput.Press(GameInput.Raven)));
+            choices.Add(new Choice("Raven", () => GameInput.Press(GameInput.Raven)));
         }
 
         if (PlayerHound.Body != null && !PlayerHound.Body.IsPup)
         {
-            choices.Add(new Choice("Hound: fetch or hold", () => PlayerHound.Order(false)));
-            choices.Add(new Choice("Hound: track", () => PlayerHound.Order(true)));
+            choices.Add(new Choice("Fetch", () => PlayerHound.Order(false)));
+            choices.Add(new Choice("Track", () => PlayerHound.Order(true)));
         }
         if (StashQuickStack.CanStack(player != null ? player.gameObject : null))
         {

@@ -39,7 +39,7 @@ public sealed class RavenVisitor : MonoBehaviour, IInteractionVerb
         ItemDefinition food = bag != null ? OfferingStone.LeastFood(bag.Container) : null;
         if (food == null)
         {
-            GameMessages.Post("The raven eyes your empty hands. It wants something to eat.", MessageKind.Warning);
+            BeastSay.Post("Cross", "It wants food.", MessageKind.Warning);
             return;
         }
 
@@ -48,7 +48,7 @@ public sealed class RavenVisitor : MonoBehaviour, IInteractionVerb
         string outing = PlayerRaven.Outing();
         if (!RavenRules.TakesAShare(raven, outing))
         {
-            GameMessages.Post("The raven has had its share today.", MessageKind.Info);
+            BeastSay.Post("Hourglass", "It has had its share.");
             return;
         }
 
@@ -60,25 +60,13 @@ public sealed class RavenVisitor : MonoBehaviour, IInteractionVerb
         if (tamed)
         {
             PlayerHorsemanship.PractiseWith(settings.ExperiencePerTamed);
-            HorseNameWindow.Offer(new NameAsk
-            {
-                Kicker = "A RAVEN OF YOUR OWN",
-                Picture = settings.RavenPicture,
-                Current = raven.name,
-                Names = settings.RavenNames,
-                Apply = name =>
-                {
-                    string clean = CharacterAppearance.CleanName(name);
-                    raven.name = string.IsNullOrWhiteSpace(clean) ? settings.RavenName : clean;
-                    GameMessages.Post($"You call it {raven.name}. It cocks its head, as if it knew already.", MessageKind.Gain);
-                },
-            });
-            GameMessages.Post($"The raven takes the {food.DisplayName.ToLowerInvariant()} and doesn't fly. It hops to your shoulder. It is yours now: {raven.name}.", MessageKind.Gain);
-            GameMessages.Post($"{GameInput.KeyLabel(GameInput.Raven)}: send {raven.name} to circle where you point. It uncovers the land and shows what moves there.", MessageKind.Info);
+            HorseNameWindow.Offer(BeastNames.Raven());
+            BeastSay.Post("Heart", $"The raven stays: it is yours.", MessageKind.Gain);
+            BeastSay.Post("Eye", $"[{GameInput.KeyLabel(GameInput.Raven)}] send it where you point.");
         }
         else
         {
-            GameMessages.Post($"The raven takes the {food.DisplayName.ToLowerInvariant()} and flies off with it. It looks back once. ({raven.gifts}/{settings.GiftsToTame})", MessageKind.Info);
+            BeastSay.Post("Eye", $"The raven takes it ({raven.gifts}/{settings.GiftsToTame}).");
         }
 
         flight.FlyOff();

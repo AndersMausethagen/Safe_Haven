@@ -58,6 +58,8 @@ public sealed class CoopWireTests
         [38] = "276cbf346ca21b4730da17bb11a4911d",
         // CreatureDied carries whose blow killed it (bug round 16).
         [39] = "136657db04a41e1c4db8034bf6fc17c9",
+        // 2026-12-05: the host's hound drawn in friends' games (CoopHounds, HoundPose).
+        [40] = "8505d7d6f18ccbbadafa7c126650c318",
     };
 
     /// <summary>The fingerprint of the messages as they are now.</summary>

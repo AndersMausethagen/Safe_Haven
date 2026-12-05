@@ -70,7 +70,7 @@ public sealed class RavenTests
     public void ANearPoint_SendsItOnToItsFullReach_AFarOneAsPointed()
     {
         Vector3 player = Vector3.zero;
-        Vector3 near = RavenRules.FlyOn(player, new Vector3(0f, 0f, 20f), Settings.NearPoint, Settings.RavenReach);
+        Vector3 near = RavenRules.FlyOn(player, new Vector3(0f, 0f, Settings.NearPoint * 0.5f), Settings.NearPoint, Settings.RavenReach);
         Assert.AreEqual(Settings.RavenReach, near.z, 0.01f, "under the close camera a point 20 m off means 'that way'");
         Vector3 far = new Vector3(0f, 0f, Settings.NearPoint + 5f);
         Assert.AreEqual(far, RavenRules.FlyOn(player, far, Settings.NearPoint, Settings.RavenReach), "a far point is flown to as it is");

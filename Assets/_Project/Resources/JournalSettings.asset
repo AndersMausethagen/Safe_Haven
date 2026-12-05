@@ -1224,7 +1224,7 @@ MonoBehaviour:
     foundInRaids: 0
     unlockedBySkill: {fileID: 0}
     unlockedByTechnique: hound
-    art: {fileID: 21300000, guid: 115e9890709b7c84ba2be218b6a0b26c, type: 3}
+    art: {fileID: 21300000, guid: cdc1a494b1b0cb94dbf4c9ba620e37e0, type: 3}
     summary: A pup from a den, grown at home.
     steps:
     - '[{key:Hound}] Give your hound an order'
@@ -1242,7 +1242,7 @@ MonoBehaviour:
     foundInRaids: 0
     unlockedBySkill: {fileID: 0}
     unlockedByTechnique: raven
-    art: {fileID: 0}
+    art: {fileID: 21300000, guid: a719ff5c0f14bf84c807c0cf91a13cc2, type: 3}
     summary: A share at a body, three times.
     steps:
     - '[{key:Raven}] Send your raven'

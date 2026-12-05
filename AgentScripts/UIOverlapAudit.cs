@@ -34,7 +34,7 @@ public static class UIOverlapAudit
     {
         var report = new StringBuilder();
         var buttons = Object.FindObjectsByType<Button>().Where(Shown).ToList();
-        var labels = Object.FindObjectsByType<TMP_Text>().Where(Shown).Where(t => t.text.Trim().Length > 0).ToList();
+        var labels = Object.FindObjectsByType<TMP_Text>().Where(Shown).Where(t => !string.IsNullOrWhiteSpace(t.text)).ToList();
         int found = 0;
         for (int bi = 0; bi < buttons.Count; bi++)
         {

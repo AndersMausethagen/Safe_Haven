@@ -165,7 +165,7 @@ public sealed class HorseTravel : MonoBehaviour
         {
             if (horse != null && report != null)
             {
-                report.TransportLine = Join(report.TransportLine, $"{horse.HorseName} died in the forest.");
+                report.AddTransportLine($"{horse.HorseName} died in the forest.");
             }
 
             IsTied = false;
@@ -193,7 +193,7 @@ public sealed class HorseTravel : MonoBehaviour
                 horse.Cargo.Clear();
                 if (report != null)
                 {
-                    report.TransportLine = Join(report.TransportLine, $"What {horse.HorseName} carried is lost.");
+                    report.AddTransportLine($"What {horse.HorseName} carried is lost.");
                 }
             }
 
@@ -207,7 +207,7 @@ public sealed class HorseTravel : MonoBehaviour
 
         if (report != null)
         {
-            report.TransportLine = Join(report.TransportLine, brought ? $"{horse.HorseName} came home."
+            report.AddTransportLine(brought ? $"{horse.HorseName} came home."
                 : home ? $"{horse.HorseName} found its own way home."
                 : $"{horse.HorseName} stayed behind in the forest. Word of it may come on a later raid.");
         }
@@ -281,7 +281,6 @@ public sealed class HorseTravel : MonoBehaviour
     /// <summary>True when this horse is the raid's and near enough the portal to be tied there.</summary>
     public static bool CanTieHere(Horse horse) => horse != null && horse == InRaid && Vector3.Distance(horse.transform.position, ArrivedAt) <= TieReach;
 
-    private static string Join(string line, string more) => string.IsNullOrEmpty(line) ? more : line + " " + more;
 
     // On the other side: set down beside the player once they stand, back in the saddle if they rode through.
     private IEnumerator Arrive()

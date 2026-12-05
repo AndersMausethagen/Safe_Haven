@@ -50,14 +50,19 @@ public sealed class HavenDetail
 /// <summary>A button under an entry's details. One that hands over to the world (going there, placing a building) closes the window first.</summary>
 public sealed class HavenAction
 {
-    public HavenAction(string label, Action run, bool enabled = true, bool closesWindow = true, bool primary = true)
+    public HavenAction(string label, Action run, bool enabled = true, bool closesWindow = true, bool primary = true, bool compact = false)
     {
         Label = label;
         Run = run;
         Enabled = enabled;
         ClosesWindow = closesWindow;
         Primary = primary;
+        Compact = compact;
     }
+
+    /// <summary>Drawn as a small chip (its kit icon and a word) in a row at the foot of the pane, not a full-width button: for small
+    /// choices beside an entry (renaming an animal, leaving it home).</summary>
+    public bool Compact { get; }
 
     public string Label { get; }
     public Action Run { get; }

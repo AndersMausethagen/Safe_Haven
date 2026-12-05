@@ -60,8 +60,9 @@ public sealed class PlayerHound : MonoBehaviour
     /// <summary>True where the Haven's hound may be with the player: their own Haven, or a raid of theirs (not a friend's, not in co-op).</summary>
     public static bool MayBeHere(HoundRecord hound)
     {
-        bool coop = CoopSession.Current != null && CoopSession.Current.IsActive;
-        if (hound == null || !hound.owned || coop || HavenVisit.IsVisiting)
+        // In co-op only the host's: its game runs it and friends draw it (CoopHounds); a friend's hound stays in their own Haven.
+        bool friend = CoopSession.Current != null && CoopSession.Current.IsActive && !CoopSession.Current.IsHost;
+        if (hound == null || !hound.owned || friend || HavenVisit.IsVisiting)
         {
             return false;
         }
@@ -107,7 +108,7 @@ public sealed class PlayerHound : MonoBehaviour
         AskItsName(hound, body);
     }
 
-    // The first time it is home with the player, they name it (once: asked, it is never asked again by itself).
+    // At home with the player, they name it, until they have (Esc or leaving puts the question off to the next time; the journal renames it).
     private static void AskItsName(HoundRecord hound, Hound body)
     {
         if (hound.named || !Place.InOwnHaven)
@@ -115,27 +116,7 @@ public sealed class PlayerHound : MonoBehaviour
             return;
         }
 
-        hound.named = true;
-        BeastSettings settings = BeastSettings.Current;
-        HorseNameWindow.Offer(new NameAsk
-        {
-            Kicker = hound.IsGrown ? "A HOUND OF YOUR OWN" : "A PUP OF YOUR OWN",
-            Current = hound.name,
-            Names = settings.HoundNames,
-            Portrait = body.transform,
-            Owner = body,
-            Apply = name =>
-            {
-                string clean = CharacterAppearance.CleanName(name);
-                hound.name = string.IsNullOrWhiteSpace(clean) ? settings.HoundName : clean;
-                if (body != null)
-                {
-                    body.name = hound.name;
-                }
-
-                GameMessages.Post($"You call it {hound.name}. Its tail goes.", MessageKind.Gain);
-            },
-        });
+        HorseNameWindow.Offer(BeastNames.Hound(body));
     }
 
     // ----- The Hound key -----
@@ -201,19 +182,19 @@ public sealed class PlayerHound : MonoBehaviour
         hound = GameSession.Here.Hound;
         if (body == null || !hound.owned)
         {
-            GameMessages.Post("You have no hound here.", MessageKind.Info);
+            BeastSay.Post("Cross", "No hound here.");
             return false;
         }
 
         if (body.IsPup)
         {
-            GameMessages.Post($"{body.Name} is only a pup: it tumbles after you and listens to nothing yet.", MessageKind.Info);
+            BeastSay.Post("Hourglass", $"{body.Name} is only a pup.");
             return false;
         }
 
         if (body.IsDown)
         {
-            GameMessages.Post($"{body.Name} is down. Help it up first.", MessageKind.Warning);
+            BeastSay.Post("Cross", $"{body.Name} is down.", MessageKind.Warning);
             return false;
         }
 
@@ -235,26 +216,26 @@ public sealed class PlayerHound : MonoBehaviour
             if (prey != null && body.Hold(prey))
             {
                 holdReadyAt = Time.time + settings.HoldCooldown;
-                GameMessages.Post($"{body.Name} goes for it, low and fast.", MessageKind.Info);
+                BeastSay.Post("Sword", $"{body.Name} goes for it.");
                 return;
             }
         }
 
         if (!HoundRules.Fetches(hound.bond, settings))
         {
-            GameMessages.Post($"{body.Name} wags at you, not yet sure what you want (Fetch at a bond of {settings.FetchBond:0}).", MessageKind.Info);
+            BeastSay.Post("Lock", $"Fetch at bond {settings.FetchBond:0}.");
             return;
         }
 
         ILootSource found = BodyNear(player.transform.position, pointed, settings);
         if (found == null)
         {
-            GameMessages.Post($"{body.Name} looks where you point, and finds nothing there to bring.", MessageKind.Info);
+            BeastSay.Post("Bags", "Nothing there to fetch.");
             return;
         }
 
         body.Fetch(found);
-        GameMessages.Post($"{body.Name} runs to fetch it.", MessageKind.Info);
+        BeastSay.Post("Bags", $"{body.Name} runs to fetch.");
     }
 
     private void Track(Player player)
@@ -267,19 +248,19 @@ public sealed class PlayerHound : MonoBehaviour
         BeastSettings settings = BeastSettings.Current;
         if (!HoundRules.Tracks(hound.bond, settings))
         {
-            GameMessages.Post($"{body.Name} sniffs about, and loses interest (Track at a bond of {settings.TrackBond:0}).", MessageKind.Info);
+            BeastSay.Post("Lock", $"Track at bond {settings.TrackBond:0}.");
             return;
         }
 
         if (!TrailFrom(player.transform.position, out Vector3 to, out string what))
         {
-            GameMessages.Post($"{body.Name} casts about, and finds no trail worth following.", MessageKind.Info);
+            BeastSay.Post("Path", "No trail to follow.");
             return;
         }
 
         body.Track(to, what);
         PlaytestLogger.Note(PlaytestLog.HoundOrder, "track", 0, $"{hound.bond:0}");
-        GameMessages.Post($"{body.Name} has the scent: it leads toward {what}.", MessageKind.Info);
+        BeastSay.Post("Path", $"{body.Name} has the scent: {what}.");
     }
 
     // The spot under the cursor (or the crosshair), or a little ahead of the player.
@@ -466,7 +447,7 @@ public sealed class PlayerHound : MonoBehaviour
         if (denPup != null && !hound.owned && !GameSession.Here.HasHound)
         {
             bool near = player != null && denPup.IsNear(player.transform.position, reach);
-            if (extracted && near && !denPup.IsDown && denPup.Current != Hound.Mode.Waiting)
+            if (denPup.Current != Hound.Mode.Waiting && HoundRules.Brought(extracted, !denPup.IsDown, near))
             {
                 GameSession.Home.SetHound(HoundRules.NewPup(settings));
                 JournalNotices.TriedTechnique("hound");

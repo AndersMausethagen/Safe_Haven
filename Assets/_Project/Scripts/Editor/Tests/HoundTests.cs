@@ -45,14 +45,26 @@ public sealed class HoundTests
         Assert.IsNotNull(shelf, "a hound puts the shelf in the journal");
         HavenEntry entry = shelf.Entries.Find(e => Equals(e.Key, "animal:hound"));
         Assert.IsNotNull(entry);
-        Assert.AreEqual(1, entry.Actions.Count, "it can be taken along again from its entry");
-        StringAssert.Contains("Take it", entry.Actions[0].Label);
+        HavenAction toggle = entry.Actions.Count > 1 ? entry.Actions[0] : null;
+        Assert.IsNotNull(toggle, "it can be taken along again from its entry");
+        toggle.Run();
+        Assert.IsFalse(home.Hound.staysHome, "the entry's action takes the Haven's hound along again");
+        Assert.IsTrue(HoundRules.GoesAlong(home.Hound));
     }
 
     [Test]
     public void TheJournal_ShowsNoAnimalsShelf_BeforeThereIsAny()
     {
         Assert.IsNull(AnimalJournal.Shelf(new CharacterProgress(), new SettlementState()));
+    }
+
+    [Test]
+    public void BroughtOut_MeansUpAndNearAtAnExtraction()
+    {
+        Assert.IsTrue(HoundRules.Brought(true, true, true));
+        Assert.IsFalse(HoundRules.Brought(false, true, true), "a failed raid brings nothing out");
+        Assert.IsFalse(HoundRules.Brought(true, false, true), "down");
+        Assert.IsFalse(HoundRules.Brought(true, true, false), "far off");
     }
 
     [Test]

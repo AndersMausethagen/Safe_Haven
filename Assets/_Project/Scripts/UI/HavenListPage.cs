@@ -26,6 +26,7 @@ public sealed class HavenListPage
     private const float IconSize = 46f;
     private const float DefaultIconSize = 84f;
     private const float ActionHeight = 46f;
+    private const float CompactHeight = 36f;
     private const float ActionGap = 8f;
     private const int MostActions = 4;
 
@@ -456,10 +457,21 @@ public sealed class HavenListPage
         DrawActions(entry);
     }
 
-    // Buttons stack up from the bottom of the pane, the first on top; the text above gives way to them.
+    // Buttons stack up from the bottom of the pane, the first on top; the text above gives way to them. Compact ones (HavenAction.Compact)
+    // are chips in one row at the foot, right-aligned, under the stacked ones.
     private void DrawActions(HavenEntry entry)
     {
         int shown = Mathf.Min(entry.Actions.Count, MostActions);
+        int compact = 0;
+        for (int i = 0; i < shown; i++)
+        {
+            compact += entry.Actions[i].Compact ? 1 : 0;
+        }
+
+        int stacked = shown - compact;
+        int stackedAt = 0;
+        float chipRight = detailWidth;
+        float rowY = detailHeight - CompactHeight;
         for (int i = 0; i < actions.Count; i++)
         {
             ActionButton button = actions[i];
@@ -472,15 +484,38 @@ public sealed class HavenListPage
 
             HavenAction action = entry.Actions[i];
             button.Action = action;
-            button.Label.text = action.Label;
             button.Button.interactable = action.Enabled;
+            var rect = (RectTransform)button.Root.transform;
+            // The label fills its button, whatever size the button is drawn at.
+            RectTransform words = button.Label.rectTransform;
+            words.anchorMin = Vector2.zero;
+            words.anchorMax = Vector2.one;
+            words.offsetMin = words.offsetMax = Vector2.zero;
+            if (action.Compact)
+            {
+                string icon = HearthKit.IconForAction(action.Label);
+                button.Label.text = (icon != null ? HearthKit.InlineIcon(icon) + " " : "") + action.Label;
+                button.Label.fontStyle = FontStyles.Normal;
+                button.Role.Set(UIRole.Kind.Button);
+                float width = Mathf.Ceil(button.Label.GetPreferredValues(button.Label.text, 1000f, CompactHeight).x) + 34f;
+                chipRight -= width;
+                rect.sizeDelta = new Vector2(width, CompactHeight);
+                rect.anchoredPosition = new Vector2(chipRight, -rowY);
+                chipRight -= ActionGap;
+                continue;
+            }
+
+            button.Label.text = action.Label;
             button.Role.Set(action.Primary ? UIRole.Kind.PrimaryButton : UIRole.Kind.Button);
             button.Label.fontStyle = action.Primary ? FontStyles.Bold : FontStyles.Normal;
-            float y = detailHeight - (shown - i) * (ActionHeight + ActionGap) + ActionGap;
-            ((RectTransform)button.Root.transform).anchoredPosition = new Vector2(0f, -y);
+            rect.sizeDelta = new Vector2(detailWidth, ActionHeight);
+            float below = compact > 0 ? CompactHeight + ActionGap : 0f;
+            float y = detailHeight - below - (stacked - stackedAt) * (ActionHeight + ActionGap) + ActionGap;
+            stackedAt++;
+            rect.anchoredPosition = new Vector2(0f, -y);
         }
 
-        float bodyHeight = detailHeight - detailBodyTop - shown * (ActionHeight + ActionGap) - 4f;
+        float bodyHeight = detailHeight - detailBodyTop - stacked * (ActionHeight + ActionGap) - (compact > 0 ? CompactHeight + ActionGap : 0f) - 4f;
         ((RectTransform)detailScroll.transform).sizeDelta = new Vector2(detailWidth, bodyHeight);
     }
 

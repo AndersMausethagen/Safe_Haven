@@ -24,7 +24,7 @@ public sealed class BeastSettings : GameSettings<BeastSettings>
     [Tooltip("Metres from the player it flies to the pointed spot (farther is brought in); straight ahead this far when nothing is pointed at.")]
     [SerializeField, Min(10f)] private float ravenReach = 120f;
     [Tooltip("A spot pointed nearer than this (the cursor reaches only some 30-40 m under the close camera) sends it on along that line to Raven Reach.")]
-    [SerializeField, Min(5f)] private float nearPoint = 50f;
+    [SerializeField, Min(5f)] private float nearPoint = 25f;
     [Tooltip("How far from the player a spot picked on the world map may be.")]
     [SerializeField, Min(10f)] private float mapReach = 250f;
     [SerializeField, Min(1f)] private float flightSpeed = 18f;

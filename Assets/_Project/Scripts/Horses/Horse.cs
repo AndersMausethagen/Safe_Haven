@@ -196,7 +196,7 @@ public sealed class Horse : MonoBehaviour, ISaveable, ICargoHold, IStatusImmunit
             interactable.enabled = false;
         }
 
-        GameMessages.Post($"{HorseName} breaks away, wounded, and is gone into the trees.", MessageKind.Warning);
+        BeastSay.Post("Cross", $"{HorseName} breaks away, wounded.", MessageKind.Warning);
         HorseTravel.RanOff(this);
         if (Motion != null)
         {

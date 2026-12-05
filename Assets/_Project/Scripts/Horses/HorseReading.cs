@@ -20,30 +20,38 @@ public static class HorseReading
 
     public static string StarText(int stars) => new string('★', Mathf.Clamp(stars, 0, MostStars)) + new string('☆', MostStars - Mathf.Clamp(stars, 0, MostStars));
 
-    /// <summary>The four numbers a horse rolls, with their names, as stars against its kind.</summary>
-    public static (string name, int stars)[] Numbers(HorseStats stats, HorseDefinition kind) => new[]
+    /// <summary>The four numbers a horse rolls, with their names and kit icons, as stars against its kind.</summary>
+    public static (string name, string icon, int stars)[] Numbers(HorseStats stats, HorseDefinition kind) => new[]
     {
-        ("Speed", Stars(stats.gallopSpeed, kind.GallopSpeed)),
-        ("Stamina", Stars(stats.maxStamina, kind.Stamina)),
-        ("Health", Stars(stats.maxHealth, kind.Health)),
-        ("Carry", Stars(stats.carryWeight, kind.CarryWeight)),
+        ("Speed", "Bolt", Stars(stats.gallopSpeed, kind.GallopSpeed)),
+        ("Stamina", "Hourglass", Stars(stats.maxStamina, kind.Stamina)),
+        ("Health", "Heart", Stars(stats.maxHealth, kind.Health)),
+        ("Carry", "Weight", Stars(stats.carryWeight, kind.CarryWeight)),
     };
 
-    /// <summary>What a player at Horsemanship <paramref name="level"/> reads of a wild horse.</summary>
-    public static string Read(HorseStats stats, HorseDefinition kind, bool leadsHerd, int level, HorseSettings settings)
+    /// <summary>What a player at Horsemanship <paramref name="level"/> reads of a wild horse. With <paramref name="icons"/>, as the HUD
+    /// shows it: each number its kit icon and gold stars, no words (HearthKit.InlineIcon).</summary>
+    public static string Read(HorseStats stats, HorseDefinition kind, bool leadsHerd, int level, HorseSettings settings, bool icons = false)
     {
         var text = new StringBuilder();
+        if (icons && leadsHerd)
+        {
+            text.Append(HearthKit.InlineIcon("Star")).Append(' ');
+        }
+
         text.Append(stats.temperament).Append(' ').Append(leadsHerd ? "lead stallion" : stats.SexName);
         if (kind == null || level < settings.ReadBestAt)
         {
             return text.ToString();
         }
 
-        (string name, int stars)[] numbers = Numbers(stats, kind);
+        (string name, string icon, int stars)[] numbers = Numbers(stats, kind);
+        string Label((string name, string icon, int stars) number) => icons ? HearthKit.InlineIcon(number.icon) : number.name;
+        string Shown(int stars) => icons ? $"<color={UIStyle.Hex(UIStyle.Current.Accent)}>{StarText(stars)}</color>" : StarText(stars);
         if (level < settings.ReadAllAt)
         {
-            (string name, int stars) best = numbers[0];
-            foreach ((string name, int stars) number in numbers)
+            (string name, string icon, int stars) best = numbers[0];
+            foreach ((string name, string icon, int stars) number in numbers)
             {
                 if (number.stars > best.stars)
                 {
@@ -51,14 +59,14 @@ public static class HorseReading
                 }
             }
 
-            text.Append(" · ").Append(best.name).Append(' ').Append(StarText(best.stars));
+            text.Append(" · ").Append(Label(best)).Append(' ').Append(Shown(best.stars));
             return text.ToString();
         }
 
         text.Append('\n');
         for (int i = 0; i < numbers.Length; i++)
         {
-            text.Append(i > 0 ? "  " : "").Append(numbers[i].name).Append(' ').Append(StarText(numbers[i].stars));
+            text.Append(i > 0 ? "  " : "").Append(Label(numbers[i])).Append(' ').Append(Shown(numbers[i].stars));
         }
 
         return text.ToString();

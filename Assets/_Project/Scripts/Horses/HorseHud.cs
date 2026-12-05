@@ -188,7 +188,7 @@ public sealed class HorseHud : MonoBehaviour
         first.Show(false);
         second.Show(false);
         // Read once a look: the words don't change while it is watched.
-        readText ??= HorseReading.Read(now.Stats, now.Definition, now.LeadsBand, readLevel, settings);
+        readText ??= HorseReading.Read(now.Stats, now.Definition, now.LeadsBand, readLevel, settings, true);
         hint.text = readText;
         return now;
     }

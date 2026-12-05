@@ -459,6 +459,19 @@ public sealed class MinimapHud : MonoBehaviour
             Add(companion.transform, style.CompanionMark, down ? style.Danger : style.Good, down ? 16f : 13f, pinned: down);
         }
 
+        // The player's animals: the hound (pinned while down, so it can be found), and the raven while it is out, so its flight is seen.
+        Hound hound = PlayerHound.Body;
+        if (hound != null)
+        {
+            Add(hound.transform, dot, hound.IsDown ? style.Danger : style.Good, hound.IsDown ? 12f : 8f, pinned: hound.IsDown);
+        }
+
+        RavenFlight raven = PlayerRaven.Flight;
+        if (raven != null)
+        {
+            Add(raven.transform, dot, style.Accent, 10f, pinned: true);
+        }
+
         // Co-op: friends here (kept at the edge when far, so the party can regroup), and pings.
         foreach (NetworkPlayerAvatar friend in NetworkPlayerAvatar.All)
         {
