@@ -20,6 +20,8 @@ public sealed class NameAsk
     public System.Action<string> Apply;
     /// <summary>What it names: gone (destroyed), the ask is dropped.</summary>
     public Object Owner;
+    /// <summary>One ask waits per key ("raven", "hound"): offered again meanwhile, it isn't queued twice.</summary>
+    public string Key;
 
     public bool IsGone => !ReferenceEquals(Owner, null) && Owner == null;
 }
@@ -102,10 +104,10 @@ public sealed class HorseNameWindow : MonoBehaviour
         Offer(For(horse));
     }
 
-    /// <summary>Asks this naming once the player is free, after any already waiting.</summary>
+    /// <summary>Asks this naming once the player is free, after any already waiting (one per key).</summary>
     public static void Offer(NameAsk ask)
     {
-        if (ask == null)
+        if (ask == null || (!string.IsNullOrEmpty(ask.Key) && waiting.Exists(queued => queued.Key == ask.Key)))
         {
             return;
         }
@@ -116,6 +118,20 @@ public sealed class HorseNameWindow : MonoBehaviour
             asker = new GameObject("Horse Name Asker").AddComponent<HorseNameAsker>();
             // A naming asked on a raid waits through the way home (the raven tamed on a raid, the player busy until the exit).
             DontDestroyOnLoad(asker.gameObject);
+        }
+    }
+
+    /// <summary>Another game begins (GameSession.Reset): names asked for this one aren't asked there, and an open question closes.</summary>
+    public static void ForgetGame()
+    {
+        waiting.Clear();
+        if (current != null)
+        {
+            current.asking = null;
+            if (current.window != null && current.window.IsOpen)
+            {
+                current.window.Close();
+            }
         }
     }
 

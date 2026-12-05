@@ -11,6 +11,7 @@ public static class BeastNames
         RavenRecord raven = GameSession.Progress.Beasts.raven;
         return new NameAsk
         {
+            Key = "raven",
             Kicker = "A RAVEN OF YOUR OWN",
             Question = raven.tamed && !string.IsNullOrWhiteSpace(raven.name) ? $"A new name for {raven.name}?" : "What will you call it?",
             Current = raven.name,
@@ -33,6 +34,7 @@ public static class BeastNames
         HoundRecord hound = GameSession.Here.Hound;
         return new NameAsk
         {
+            Key = "hound",
             Kicker = hound.IsGrown ? "A HOUND OF YOUR OWN" : "A PUP OF YOUR OWN",
             Question = hound.named ? $"A new name for {hound.name}?" : "What will you call it?",
             Current = hound.name,
@@ -41,7 +43,7 @@ public static class BeastNames
             Names = settings.HoundNames,
             Apply = name =>
             {
-                HoundRecord now = GameSession.Here.Hound;
+                HoundRecord now = GameSession.Home.Hound;
                 if (!now.owned || HavenVisit.IsVisiting)
                 {
                     return;

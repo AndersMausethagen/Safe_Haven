@@ -297,8 +297,8 @@ public static class FoundBeasts
             }
 
             arriving.Add(beast);
-            // On a runner that outlives the Haven's scene, so a load in that frame can't leave it half arrived.
-            Runner().StartCoroutine(Settle(beast));
+            // On a runner that outlives the Haven's scene: if a load takes the horse with it in that frame, it stays on the ledger.
+            Runner().StartCoroutine(Settle(beast, horse));
             BeastSay.Post("HorseHead", $"{beast.name} waits at the portal.", MessageKind.Gain);
         }
     }
@@ -335,10 +335,15 @@ public static class FoundBeasts
     }
 
     // A frame on, once the horse's components have started: off the ledger, and saved with it in the world.
-    private static IEnumerator Settle(LostBeast beast)
+    private static IEnumerator Settle(LostBeast beast, Horse horse)
     {
         yield return null;
         arriving.Remove(beast);
+        if (horse == null)
+        {
+            yield break;
+        }
+
         GameSession.Home.RemoveLostBeast(beast);
         SaveGameService.SaveAfterArrival();
     }

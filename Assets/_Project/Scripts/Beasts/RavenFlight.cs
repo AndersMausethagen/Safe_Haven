@@ -138,7 +138,8 @@ public sealed class RavenFlight : MonoBehaviour
         Call(settings.Wings);
     }
 
-    // Back with the player, or gone with its scene while still out (a raid's end): the flight counts either way, once.
+    // Back with the player: the flight counts, once. One still out when its raid is extracted from counts too (PlayerRaven.LeaveRaid,
+    // through Recall); one torn down any other way (a fall, the menu) doesn't.
     private bool reported;
 
     private void Report()
@@ -150,7 +151,8 @@ public sealed class RavenFlight : MonoBehaviour
         }
     }
 
-    private void OnDestroy() => Report();
+    /// <summary>Its raid is over with the player out of it: it counts as back.</summary>
+    public void Recall() => Report();
 
     /// <summary>Calls once, where it is.</summary>
     public void Caw() => Call(settings.Caw);

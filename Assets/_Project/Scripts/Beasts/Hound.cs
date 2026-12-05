@@ -38,7 +38,8 @@ public sealed class Hound : MonoBehaviour, IInteractionVerb
     private Animator animator;
     private BeastSettings settings;
     private Vector3 bodyScale = Vector3.one;
-    private readonly object floor = new object();
+    private readonly LeaseKey floor = new LeaseKey("a hound's health floor: never killed (Hound)");
+    private static readonly LeaseKey PuppetHold = new LeaseKey("a hound drawn for the host's game (Hound.BecomePuppet)");
     private readonly HashSet<MonsterAI> warned = new HashSet<MonsterAI>();
 
     private Transform leader;
@@ -78,7 +79,8 @@ public sealed class Hound : MonoBehaviour, IInteractionVerb
     {
         puppetOnly = true;
         Record = new HoundRecord { owned = true };
-        agent.enabled = false;
+        // Its feet are held for as long as it is a copy (as a creature's copy's are: MonsterAI.MakeRemote).
+        CreatureHold.Hold(this, PuppetHold, CreatureHold.Part.Feet);
         interactable.enabled = false;
         health.AddInvulnerability(this);
         Current = Mode.Follow;
@@ -91,8 +93,11 @@ public sealed class Hound : MonoBehaviour, IInteractionVerb
         puppetYaw = yaw;
         puppetSpeed = speed;
         Current = down ? Mode.Down : Mode.Follow;
-        Record.name = named;
-        gameObject.name = named;
+        if (Record.name != named)
+        {
+            Record.name = named;
+            gameObject.name = named;
+        }
         if (!Mathf.Approximately(growth, puppetGrowth) && animator != null)
         {
             puppetGrowth = growth;

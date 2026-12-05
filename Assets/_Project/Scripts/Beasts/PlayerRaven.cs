@@ -61,6 +61,33 @@ public sealed class PlayerRaven : MonoBehaviour
     /// <summary>Seconds it still rests after a flight; 0 when ready (BeastHud).</summary>
     public static float RestingSeconds => current != null ? Mathf.Max(0f, current.readyAt - Time.time) : 0f;
 
+    /// <summary>The raid is over (RaidDirector): a flight still out counts as flown when the player got out with it; on a fall it doesn't.</summary>
+    public static void LeaveRaid(bool extracted)
+    {
+        if (current != null && current.flying != null && extracted)
+        {
+            current.flying.Recall();
+        }
+    }
+
+    /// <summary>Another game begins (GameSession.Reset): this one's courting count and flight are let go.</summary>
+    public static void ForgetGame()
+    {
+        if (current == null)
+        {
+            return;
+        }
+
+        current.flying = null;
+        current.readyAt = 0f;
+        current.kills = 0;
+        current.countingOuting = "";
+        current.visitedOuting = "";
+        current.countedBand = false;
+        current.bandSize = 0;
+        current.warned.Clear();
+    }
+
     /// <summary>The outing a share counts for now (RavenRules.OutingKey).</summary>
     public static string Outing() => RavenRules.OutingKey(Place.OnRaid, GameSession.Progress.Journal.RaidsEver, PlantedTrees.Today);
 
@@ -211,10 +238,10 @@ public sealed class PlayerRaven : MonoBehaviour
 
     /// <summary>Sends the player's raven to circle <paramref name="spot"/>, picked on the world map (within Map Reach of them). Null when it
     /// went; otherwise why not, in a few words, for the map to show.</summary>
-    public static string SendTo(Vector3 spot)
+    public static (string icon, string problem) SendTo(Vector3 spot)
     {
         Player player = Player.Current;
-        return current != null && player != null ? current.Send(player, spot).problem : "No raven here.";
+        return current != null && player != null ? current.Send(player, spot) : ("Cross", "No raven here.");
     }
 
     // Sends it; the problem (with its kit icon) when it can't go, null when it went.

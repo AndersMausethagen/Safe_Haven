@@ -153,7 +153,7 @@ public sealed class Horse : MonoBehaviour, ISaveable, ICargoHold, IStatusImmunit
     private HorseSentinel sentinel;
     // On a raid: beaten down, it runs off wounded instead of dying (HoldOnRaid).
     private bool holdsOnRaid;
-    private static readonly object RaidFloor = new object();
+    private static readonly LeaseKey RaidFloor = new LeaseKey("a horse's health floor on a raid: it runs off wounded (Horse.HoldOnRaid)");
 
     /// <summary>True once it has broken away wounded on a raid: gone into the forest, lost (FoundBeasts).</summary>
     public bool RanOff { get; private set; }

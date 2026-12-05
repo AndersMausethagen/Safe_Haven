@@ -10,8 +10,9 @@ using UnityEngine;
 /// </summary>
 public static class AnimalJournal
 {
-    /// <summary>The shelf, or null with nothing to show yet.</summary>
-    public static HavenShelf Shelf(CharacterProgress progress, IHavenView here)
+    /// <summary>The shelf, or null with nothing to show yet. Its choices change <paramref name="home"/> (the player's own Haven: GameSession.Home
+    /// when left out), never the view it reads.</summary>
+    public static HavenShelf Shelf(CharacterProgress progress, IHavenView here, SettlementState home = null)
     {
         var shelf = new HavenShelf("Your animals");
         BeastSettings settings = BeastSettings.Current;
@@ -25,7 +26,7 @@ public static class AnimalJournal
         bool own = here != null && !HavenVisit.IsVisiting;
         if (own && here.Hound.owned)
         {
-            shelf.Entries.Add(Hound(here.Hound, settings));
+            shelf.Entries.Add(Hound(here.Hound, home ?? GameSession.Home, settings));
         }
 
         HorseSettings horses = HorseSettings.Current;
@@ -101,7 +102,7 @@ public static class AnimalJournal
         return entry;
     }
 
-    private static HavenEntry Hound(HoundRecord hound, BeastSettings settings)
+    private static HavenEntry Hound(HoundRecord hound, SettlementState home, BeastSettings settings)
     {
         int raids = Mathf.CeilToInt((1f - hound.growth) / Mathf.Max(0.001f, (1f - settings.PupSize) / settings.RaidsToGrow) - 0.01f);
         var entry = new HavenEntry
@@ -126,7 +127,7 @@ public static class AnimalJournal
             if (hound.IsGrown)
             {
                 entry.Actions.Add(new HavenAction(hound.staysHome ? "Follow on raids" : "Stay home",
-                    () => hound.staysHome = !hound.staysHome, true, false, false, true));
+                    () => home.Hound.staysHome = !home.Hound.staysHome, true, false, false, true));
             }
 
             entry.Actions.Add(new HavenAction("Rename", () => HorseNameWindow.Ask(BeastNames.Hound(PlayerHound.Body)), true, true, false, true));

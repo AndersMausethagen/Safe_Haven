@@ -773,8 +773,8 @@ public sealed class WorldMapHud : MonoBehaviour
             return;
         }
 
-        string problem = PlayerRaven.SendTo(spot);
-        ShowRavenNote(problem != null ? HearthKit.InlineIcon("Hourglass") + " " + problem
+        (string icon, string problem) = PlayerRaven.SendTo(spot);
+        ShowRavenNote(problem != null ? HearthKit.InlineIcon(icon) + " " + problem
             : HearthKit.InlineIcon("Eye") + " " + GameSession.Progress.Beasts.raven.name + " flies there");
     }
 

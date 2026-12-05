@@ -41,7 +41,7 @@ public sealed class HoundTests
 
         var home = new SettlementState();
         home.SetHound(hound);
-        HavenShelf shelf = AnimalJournal.Shelf(new CharacterProgress(), home);
+        HavenShelf shelf = AnimalJournal.Shelf(new CharacterProgress(), home, home);
         Assert.IsNotNull(shelf, "a hound puts the shelf in the journal");
         HavenEntry entry = shelf.Entries.Find(e => Equals(e.Key, "animal:hound"));
         Assert.IsNotNull(entry);
@@ -65,6 +65,17 @@ public sealed class HoundTests
         Assert.IsFalse(HoundRules.Brought(false, true, true), "a failed raid brings nothing out");
         Assert.IsFalse(HoundRules.Brought(true, false, true), "down");
         Assert.IsFalse(HoundRules.Brought(true, true, false), "far off");
+    }
+
+    [Test]
+    public void AHoundsName_FitsItsCoopMessage_ByBytesNotLetters()
+    {
+        string long_ = "Ærefrykt-Østerdølen-Åsmund-Bjørn";
+        string clipped = HoundPose.ClipName(long_);
+        Assert.LessOrEqual(System.Text.Encoding.UTF8.GetByteCount(clipped), Unity.Collections.FixedString32Bytes.UTF8MaxLengthInBytes);
+        Assert.IsTrue(long_.StartsWith(clipped), "only cut from the end");
+        Assert.DoesNotThrow(() => new Unity.Collections.FixedString32Bytes(clipped), "it fits the message");
+        Assert.AreEqual("Geri", HoundPose.ClipName("Geri"), "a short name is left whole");
     }
 
     [Test]

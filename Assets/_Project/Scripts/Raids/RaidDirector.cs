@@ -739,6 +739,7 @@ public sealed class RaidDirector : MonoBehaviour
         FoundBeasts.LeaveRaid(Report, extracted);
         // The Haven's hound along (home, or lost), a den's pup brought out, a pup at home growing (PlayerHound).
         PlayerHound.LeaveRaid(Report, extracted);
+        PlayerRaven.LeaveRaid(extracted);
 
         Companions.Settle(Report, extracted);
         // The raid's end, settled in an order chosen here rather than by who happened to listen first (Docs/BugPatterns.md, eighth

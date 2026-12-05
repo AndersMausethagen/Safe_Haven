@@ -133,10 +133,24 @@ public struct HoundPose : INetworkSerializable
         Speed = hound.MoveSpeed,
         Growth = hound.Record != null ? hound.Record.growth : 1f,
         Down = hound.IsDown,
-        Name = new FixedString32Bytes(Shorten(hound.Name)),
+        Name = new FixedString32Bytes(ClipName(hound.Name)),
     };
 
-    private static string Shorten(string name) => string.IsNullOrEmpty(name) ? "" : name.Length > 28 ? name.Substring(0, 28) : name;
+    /// <summary>The name cut to what the message holds, by its UTF-8 bytes (æøå take two, a rune more), never split inside a letter.</summary>
+    public static string ClipName(string name)
+    {
+        if (string.IsNullOrEmpty(name))
+        {
+            return "";
+        }
+
+        while (System.Text.Encoding.UTF8.GetByteCount(name) > FixedString32Bytes.UTF8MaxLengthInBytes)
+        {
+            name = name.Substring(0, name.Length - (name.Length > 1 && char.IsLowSurrogate(name[name.Length - 1]) ? 2 : 1));
+        }
+
+        return name;
+    }
 
     public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
     {

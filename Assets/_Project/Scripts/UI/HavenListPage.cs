@@ -470,8 +470,18 @@ public sealed class HavenListPage
 
         int stacked = shown - compact;
         int stackedAt = 0;
-        float chipRight = detailWidth;
         float rowY = detailHeight - CompactHeight;
+        // The chips' row is right-aligned but laid out left to right, so the first choice comes first (pad navigation too).
+        float rowWidth = 0f;
+        for (int i = 0; i < shown; i++)
+        {
+            if (entry.Actions[i].Compact)
+            {
+                rowWidth += ChipWidth(actions[i].Label, entry.Actions[i]) + (rowWidth > 0f ? ActionGap : 0f);
+            }
+        }
+
+        float chipLeft = detailWidth - rowWidth;
         for (int i = 0; i < actions.Count; i++)
         {
             ActionButton button = actions[i];
@@ -493,15 +503,13 @@ public sealed class HavenListPage
             words.offsetMin = words.offsetMax = Vector2.zero;
             if (action.Compact)
             {
-                string icon = HearthKit.IconForAction(action.Label);
-                button.Label.text = (icon != null ? HearthKit.InlineIcon(icon) + " " : "") + action.Label;
+                button.Label.text = ChipText(action);
                 button.Label.fontStyle = FontStyles.Normal;
                 button.Role.Set(UIRole.Kind.Button);
-                float width = Mathf.Ceil(button.Label.GetPreferredValues(button.Label.text, 1000f, CompactHeight).x) + 34f;
-                chipRight -= width;
+                float width = ChipWidth(button.Label, action);
                 rect.sizeDelta = new Vector2(width, CompactHeight);
-                rect.anchoredPosition = new Vector2(chipRight, -rowY);
-                chipRight -= ActionGap;
+                rect.anchoredPosition = new Vector2(chipLeft, -rowY);
+                chipLeft += width + ActionGap;
                 continue;
             }
 
@@ -518,6 +526,16 @@ public sealed class HavenListPage
         float bodyHeight = detailHeight - detailBodyTop - stacked * (ActionHeight + ActionGap) - (compact > 0 ? CompactHeight + ActionGap : 0f) - 4f;
         ((RectTransform)detailScroll.transform).sizeDelta = new Vector2(detailWidth, bodyHeight);
     }
+
+    // A compact action's words: its kit icon (from its first word) and its label.
+    private static string ChipText(HavenAction action)
+    {
+        string icon = HearthKit.IconForAction(action.Label);
+        return (icon != null ? HearthKit.InlineIcon(icon) + " " : "") + action.Label;
+    }
+
+    private static float ChipWidth(TMP_Text label, HavenAction action) =>
+        Mathf.Ceil(label.GetPreferredValues(ChipText(action), 1000f, CompactHeight).x) + 34f;
 
     private static string DetailText(HavenEntry entry, UIStyle style)
     {

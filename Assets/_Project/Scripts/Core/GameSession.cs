@@ -270,6 +270,8 @@ public static class GameSession
         HavenLog.ForgetGame();
         KeeperView.ForgetGame();
         HavenTidings.ForgetGame();
+        HorseNameWindow.ForgetGame();
+        PlayerRaven.ForgetGame();
         RingWork.ForgetGame();
         HavenHorn.ForgetGame();
         SmallScenes.ForgetGame();
