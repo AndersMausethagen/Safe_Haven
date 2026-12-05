@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Paddock
   m_EditorClassIdentifier: SafeHaven::YardRoleDefinition
   displayName: Paddock
-  description: 'A stable with room round it, fenced: the horses'' own ground.'
+  description: 'A stable with room round it, fenced: the horses'' own ground. A horse left grazing here feeds itself and grows fonder of you each morning.'
   icon: HorseHead
   colour: {r: 0.85, g: 0.7, b: 0.5, a: 1}
   needs:

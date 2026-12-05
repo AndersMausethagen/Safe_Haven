@@ -419,6 +419,11 @@ public static class SaveMapper
             into.fallen.Add(new FallenSaveData { id = record.Resident.Id, where = record.Where, atExtraction = record.AtExtraction, raidsAlong = record.RaidsAlong, forgotten = ToSaved(record.Forgotten), home = record.Home, talents = TalentsOf(record.Talents), kitWeapon = KitSlot(record.KitWeapon), kitBody = KitSlot(record.KitBody), marks = new List<string>(record.Marks), deeds = Pairs(record.Deeds) });
         }
 
+        foreach (LostBeast beast in settlement.LostBeasts)
+        {
+            into.lostBeasts.Add(beast.Copy());
+        }
+
         foreach (KeyValuePair<string, float> pair in settlement.Standings.Values)
         {
             into.standings.Add(pair.Key + "|" + pair.Value.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
@@ -716,6 +721,7 @@ public static class SaveMapper
             }
         }
 
+        settlement.RestoreLostBeasts(saved.lostBeasts ?? new List<LostBeast>());
         // Standings as saved; a save from before them keeps the written friends and frictions every newcomer was given.
         if (saved.standings != null && saved.standings.Count > 0)
         {

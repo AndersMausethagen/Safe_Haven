@@ -149,6 +149,89 @@ public sealed class Horse : MonoBehaviour, ISaveable, ICargoHold, IStatusImmunit
     /// <summary>Its fight on the rope, times this.</summary>
     public float FightScale => (1f - 0.15f * Trust) * (1f + 0.2f * Wariness);
 
+    // Watches for its rider at Sentinel Bond (plain C#, made the first time a tamed horse needs it).
+    private HorseSentinel sentinel;
+    // On a raid: beaten down, it runs off wounded instead of dying (HoldOnRaid).
+    private bool holdsOnRaid;
+    private static readonly object RaidFloor = new object();
+
+    /// <summary>True once it has broken away wounded on a raid: gone into the forest, lost (FoundBeasts).</summary>
+    public bool RanOff { get; private set; }
+
+    /// <summary>On a raid, a horse of the player's beaten down to nothing doesn't die: it drops its load and runs off wounded, lost until
+    /// a rumour finds it again (the user, 2026-12-05: lost animals can be got back).</summary>
+    public void HoldOnRaid()
+    {
+        holdsOnRaid = true;
+        health.HoldFloor(RaidFloor, 1f);
+    }
+
+    private void RunOffWounded(Vector3 from)
+    {
+        RanOff = true;
+        if (Rider != null)
+        {
+            Rider.Dismount(thrown: true);
+        }
+
+        if (Taming != null)
+        {
+            Taming.Abandon();
+        }
+
+        HorseHitch.Unhitch(this);
+        // Its load falls where it broke away; its saddle and barding go with it.
+        for (int i = 0; Cargo != null && i < Cargo.SlotCount; i++)
+        {
+            ItemStack stack = Cargo.GetSlot(i);
+            if (!stack.IsEmpty)
+            {
+                DroppedItem.Drop(transform, stack);
+            }
+        }
+
+        Cargo?.Clear();
+        if (interactable != null)
+        {
+            interactable.enabled = false;
+        }
+
+        GameMessages.Post($"{HorseName} breaks away, wounded, and is gone into the trees.", MessageKind.Warning);
+        HorseTravel.RanOff(this);
+        if (Motion != null)
+        {
+            Motion.Flee(from, 12f);
+        }
+
+        // Out of the raid once it is away through the trees.
+        Destroy(gameObject, 6f);
+    }
+
+    /// <summary>The wild herd it came with (HorseHerd), or null for one that roams alone. Not saved: a wild horse isn't.</summary>
+    public HorseBand Band { get; set; }
+    /// <summary>True for a herd's lead stallion: better, and warier from the start.</summary>
+    public bool LeadsBand { get; private set; }
+
+    /// <summary>Makes this wild horse its herd's lead stallion: a stallion, each number <paramref name="better"/> higher (kept within
+    /// its kind's top as a bred one is), and warier by one.</summary>
+    public void LeadTheBand(float better)
+    {
+        if (!IsWild || definition == null)
+        {
+            return;
+        }
+
+        HorseStats stats = Stats;
+        stats.sex = HorseSex.Stallion;
+        stats.maxHealth = Mathf.Round(HorseBand.Better(stats.maxHealth, definition.Health, better));
+        stats.maxStamina = Mathf.Round(HorseBand.Better(stats.maxStamina, definition.Stamina, better));
+        stats.gallopSpeed = Mathf.Round(HorseBand.Better(stats.gallopSpeed, definition.GallopSpeed, better) * 10f) / 10f;
+        stats.carryWeight = Mathf.Round(HorseBand.Better(stats.carryWeight, definition.CarryWeight, better));
+        Give(stats);
+        LeadsBand = true;
+        Wariness++;
+    }
+
     /// <summary>What it does while nobody rides it.</summary>
     public Orders Order { get; private set; } = Orders.Graze;
     /// <summary>Put to work: which job (HorseSettings › Jobs) and where; -1 while it isn't.</summary>
@@ -230,6 +313,11 @@ public sealed class Horse : MonoBehaviour, ISaveable, ICargoHold, IStatusImmunit
         if (arriving && restored)
         {
             ArriveHome();
+        }
+
+        if (IsTamed)
+        {
+            (sentinel ??= new HorseSentinel(this)).Tick();
         }
 
         // A foal grows over its first days.
@@ -808,6 +896,17 @@ public sealed class Horse : MonoBehaviour, ISaveable, ICargoHold, IStatusImmunit
         Bond = HorseBondRules.Add(Bond, amount);
     }
 
+    /// <summary>Found again after it was lost on a raid: it keeps <paramref name="bondShare"/> of its bond (the time apart wore the rest), and
+    /// counts as cared for today.</summary>
+    public void FoundAgain(float bondShare)
+    {
+        Bond = Mathf.Clamp(Bond * Mathf.Clamp01(bondShare), 0f, HorseBondRules.Most);
+        LastCared = PlantedTrees.Today;
+    }
+
+    /// <summary>True when it is fond enough never to be left behind on a raid (HorseSettings › Faithful Bond).</summary>
+    public bool IsFaithful => IsTamed && CurrentBond() >= HorseSettings.Current.FaithfulBond;
+
     /// <summary>A brush down: once each in-game day it raises the bond.</summary>
     public void Groom()
     {
@@ -1252,12 +1351,18 @@ public sealed class Horse : MonoBehaviour, ISaveable, ICargoHold, IStatusImmunit
 
     private void OnDamaged(DamageInfo damage, DamageResult result)
     {
-        if (!health.IsAlive)
+        if (!health.IsAlive || RanOff)
         {
             return;
         }
 
         Vector3 from = damage.Source != null ? damage.Source.transform.position : transform.position - transform.forward;
+        if (holdsOnRaid && health.IsBroken)
+        {
+            RunOffWounded(from);
+            return;
+        }
+
         Motion.PlayHit(from);
         if (Taming != null && Taming.OnHurt())
         {

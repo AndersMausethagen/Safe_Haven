@@ -129,6 +129,8 @@ public sealed class HorseTaming : MonoBehaviour
         PlayerRiding.For(player.gameObject).HoldRope(this);
         Active = this;
         HorseHud.Ensure();
+        // The rest of its herd runs from the rope.
+        horse.Band?.Spook(horse, player.transform.position);
         Frame(0.8f, true);
         ShowRope(true);
         NextLunge();

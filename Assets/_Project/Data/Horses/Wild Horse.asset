@@ -90,7 +90,8 @@ MonoBehaviour:
   special: 0
   alwaysArmoured: 0
   spawnChancePerHour: 0.06
-  mostWild: 1
+  mostWild: 5
+  herdSize: {x: 3, y: 5}
   spawnRing: {x: 70, y: 150}
   homeAt: {x: 195, y: 345}
   homeRadius: 95

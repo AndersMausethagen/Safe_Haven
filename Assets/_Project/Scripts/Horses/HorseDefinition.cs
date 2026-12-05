@@ -131,7 +131,11 @@ public sealed class HorseDefinition : ScriptableObject
     [SerializeField] private bool alwaysArmoured;
     [Tooltip("Chance an in-game hour brings a wild horse to the land round the Haven (while there is none).")]
     [SerializeField, Range(0f, 1f)] private float spawnChancePerHour = 0.06f;
+    [Tooltip("The most of its kind that roam at once (a whole herd counts horse by horse).")]
     [SerializeField, Min(0)] private int mostWild = 1;
+    [Tooltip("How many come together, fewest and most (Docs/TamingResearch_2026-12-05.md §4: a herd with its lead stallion, so taming " +
+             "starts with choosing). 1 and 1: alone. A herd comes only while none of its kind roams.")]
+    [SerializeField] private Vector2Int herdSize = new Vector2Int(1, 1);
     [Tooltip("Metres from the Haven's heart a wild horse grazes, nearest and farthest (Home: Haven Ring).")]
     [SerializeField] private Vector2 spawnRing = new Vector2(70f, 150f);
     [Tooltip("Home: Bog. Where the bog lies from the Haven's heart (degrees from north, metres) and how wide it is; BuildHorses copies it from the world's recipe.")]
@@ -222,6 +226,7 @@ public sealed class HorseDefinition : ScriptableObject
     public float FeedWindow => feedWindow;
     public float SpawnChancePerHour => spawnChancePerHour;
     public int MostWild => mostWild;
+    public Vector2Int HerdSize => new Vector2Int(Mathf.Max(1, herdSize.x), Mathf.Max(1, herdSize.x, herdSize.y));
     public Vector2 SpawnRing => spawnRing;
     public float StrikeDamage => strikeDamage;
     public float HomeRadius => homeRadius;

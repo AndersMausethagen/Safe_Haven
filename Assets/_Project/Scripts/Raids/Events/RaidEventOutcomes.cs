@@ -486,6 +486,16 @@ public sealed class StandTheLostOutcome : RaidEventOutcome
     public override void Apply(RaidEventContext context) => context.Director?.Companions.StandLostAt(context.Position);
 }
 
+/// <summary>The animal of the player's lost longest stands here (SettlementState.LostBeastToFind): brought to an exit, it comes home
+/// (FoundBeasts). Goes in an event's On Start.</summary>
+[Serializable]
+public sealed class StandLostBeastOutcome : RaidEventOutcome
+{
+    public override string DisplayName => "A Lost Animal Stands Here";
+
+    public override void Apply(RaidEventContext context) => FoundBeasts.StandAt(context.Position);
+}
+
 /// <summary>Whoever stands here follows the player: they come home only if they reach an exit alive with them. The rest stays as it was.</summary>
 [Serializable]
 public sealed class LeadTheLostOutcome : RaidEventOutcome

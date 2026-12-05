@@ -27,6 +27,10 @@ public sealed class HorseHud : MonoBehaviour
     private Bar second;
     private string interactKey;
     private int keysSeen = -1;
+    // An eye for a horse: the wild horse being looked at, since when, and the player's Horsemanship read once a look.
+    private Horse looked;
+    private float lookedSince;
+    private int readLevel;
 
     private sealed class Bar
     {
@@ -153,9 +157,36 @@ public sealed class HorseHud : MonoBehaviour
             second.Set(horse.Health.HealthFraction, horse.Health.HealthFraction < 0.3f ? style.Danger : style.Text);
             hint.text = "";
         }
+        else if (player != null && !windows)
+        {
+            horse = Reading(player);
+        }
 
         bool shown = horse != null && !windows && !GamePause.HidesHud && Place(horse);
         group.alpha = shown ? 1f : 0f;
+    }
+
+    // A wild horse watched for Read Seconds is read: only words, no bars (HorseReading).
+    private Horse Reading(Player player)
+    {
+        HorseSettings settings = HorseSettings.Current;
+        Horse now = HorseReading.LookedAt(Camera.main, player.transform.position, settings);
+        if (now != looked)
+        {
+            looked = now;
+            lookedSince = Time.time;
+            readLevel = now != null ? HorseReading.PlayerLevel() : 0;
+        }
+
+        if (now == null || Time.time - lookedSince < settings.ReadSeconds)
+        {
+            return null;
+        }
+
+        first.Show(false);
+        second.Show(false);
+        hint.text = HorseReading.Read(now.Stats, now.Definition, now.LeadsBand, readLevel, settings);
+        return now;
     }
 
     // Over the horse's head, where the camera sees it; hidden when it is behind the camera.

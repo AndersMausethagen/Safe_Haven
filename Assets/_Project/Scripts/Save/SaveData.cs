@@ -152,6 +152,8 @@ public sealed class SettlementSaveData
     public int heldQuestsStarted;
     /// <summary>Those lost on raids. Missing in older saves.</summary>
     public List<FallenSaveData> fallen = new List<FallenSaveData>();
+    /// <summary>The player's animals lost on raids or on their way home (LostBeast). Missing in older saves: none.</summary>
+    public List<LostBeast> lostBeasts = new List<LostBeast>();
     /// <summary>How residents stand with each other ("idA|idB|value", PeopleStandings). Missing in older saves: the written friends and frictions.</summary>
     public List<string> standings = new List<string>();
     /// <summary>Ids of the jobs they left. Missing in older saves.</summary>

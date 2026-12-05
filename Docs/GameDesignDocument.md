@@ -666,6 +666,13 @@ Every horse rolls its own **health, stamina, gallop speed and carry weight** (an
 - **The undead knights** (Fire, Ice, Toxic): the pack's knight on an undead horse, a rare elite of the raids from tier 2: a slash from the saddle and a charge, blows of its element, weak to its opposite; it drops a barding now and then.
 - **Polish.** Hoofbeats by the ground (earth, stone, wood, water), the rider's hands on the reins and feet in the stirrups, the camera drawn back at a gallop, and a horse panel with its live picture, numbers, traits and gear.
 
+**Horses, deeper still (December 5, 2026; Docs/TamingResearch_2026-12-05.md).**
+- **Herds.** The wild horse comes as a herd of 3-5 round a **lead stallion**, better in each number (12%) and warier. Frighten one, or rope it, and the rest of the herd runs: the player picks which one to stalk.
+- **An eye for a horse.** Watch a wild horse for a moment and its nature and sex show over it (and "lead stallion"); at Horsemanship 10 its best number as stars, at 20 all four.
+- **Bond, two more steps.** At 60 a horse ridden or near you is a **sentinel**: it snorts toward a creature within 30 m that hasn't noticed anyone yet, sleeping ones too, and the creature shows on the minimap for 10 seconds. At 90 it is **faithful**: never left behind on a raid, it finds its own way home (its bags lost on a fall, as a tied horse's are).
+- **The Paddock** feeds a horse left grazing in it: each morning it counts as cared for and grows a little fonder, with no barley.
+- **Lost, and found again.** On a raid a horse beaten down to nothing doesn't die: it drops its load and runs off wounded. Left behind or run off, it goes on the Haven's list of lost animals; a rumour on a later raid ("{name} has been seen running with the wild ones") stands it at a site, and ridden or led to an exit it comes home with half its bond, waiting by the portal.
+
 **Horses together (co-op, November 12, 2026).** Friends see the same horses doing the same things: the host's grazing herd, a wild horse fighting a friend's rope (the rope too), a friend in the saddle at a gallop.
 - **Whose a horse is.** Every tamed horse has an owner: whoever tamed it, or whose stable bore it. Its owner names it, saddles and bards it, uses its bags, stables it, puts it to work, hitches it and sells it; its bond is with its owner alone.
 - **Borrowing.** A friend may ride any horse nobody else has in hand, feed it, groom it and have it follow or stay. The host's horses' bags open to a visitor with the host's yes to the stores, as the stash does. Stabling and jobs stay the Haven owner's decisions.

@@ -73,6 +73,25 @@ MonoBehaviour:
   staminaAtFullBond: 0.2
   calmerAtFullBond: 0.7
   throwsBelowBond: 20
+  strikeBond: 40
+  fearlessBond: 70
+  sentinelBond: 60
+  sentinelReach: 30
+  sentinelSeconds: 10
+  sentinelNear: 20
+  faithfulBond: 90
+  leadBetter: 0.12
+  herdSpookReach: 40
+  herdSpread: 7
+  readSeconds: 1.5
+  readReach: 40
+  readCone: 7
+  readBestAt: 10
+  readAllAt: 20
+  paddock: {fileID: 11400000, guid: c348a5ca3617d1241aefda155dfdefd3, type: 2}
+  paddockBondPerDay: 3
+  foundHealth: 0.5
+  foundBond: 0.5
   experiencePerTame: 40
   experiencePerFeed: 2
   experiencePerGroom: 5

@@ -106,6 +106,9 @@ public interface IHavenView
     /// <summary>How two residents stand with each other, by their ids: -2.5 (Rival) to 2.5 (Friend) (PeopleStandings).</summary>
     float StandingOf(string a, string b);
     FallenRecord LostToFind { get; }
+    /// <summary>The player's animals lost on raids or on their way home (LostBeast).</summary>
+    IReadOnlyList<LostBeast> LostBeasts { get; }
+    LostBeast LostBeastToFind { get; }
     bool IsFallen(ResidentDefinition resident);
     FallenRecord RecentLoss(int raidsItLasts);
 

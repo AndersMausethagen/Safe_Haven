@@ -1,0 +1,109 @@
+using System.Text;
+using UnityEngine;
+
+/// <summary>
+/// An eye for a horse (Docs/TamingResearch_2026-12-05.md §4): watching a wild horse a moment reads it, more the better the player's
+/// Horsemanship. At any level its nature and sex (and whether it leads its herd); from HorseSettings › Read Best At its best number as
+/// stars; from Read All At all four. Plain rules, tested; HorseHud shows the words over the horse.
+/// </summary>
+public static class HorseReading
+{
+    public const int MostStars = 5;
+
+    /// <summary>1 to 5 stars: where <paramref name="value"/> lies in its kind's <paramref name="range"/> (a bred horse past the top is 5).</summary>
+    public static int Stars(float value, Vector2 range)
+    {
+        float low = Mathf.Min(range.x, range.y), high = Mathf.Max(range.x, range.y);
+        float share = high - low > 0.0001f ? Mathf.Clamp01((value - low) / (high - low)) : 1f;
+        return 1 + Mathf.RoundToInt(share * (MostStars - 1));
+    }
+
+    public static string StarText(int stars) => new string('★', Mathf.Clamp(stars, 0, MostStars)) + new string('☆', MostStars - Mathf.Clamp(stars, 0, MostStars));
+
+    /// <summary>The four numbers a horse rolls, with their names, as stars against its kind.</summary>
+    public static (string name, int stars)[] Numbers(HorseStats stats, HorseDefinition kind) => new[]
+    {
+        ("Speed", Stars(stats.gallopSpeed, kind.GallopSpeed)),
+        ("Stamina", Stars(stats.maxStamina, kind.Stamina)),
+        ("Health", Stars(stats.maxHealth, kind.Health)),
+        ("Carry", Stars(stats.carryWeight, kind.CarryWeight)),
+    };
+
+    /// <summary>What a player at Horsemanship <paramref name="level"/> reads of a wild horse.</summary>
+    public static string Read(HorseStats stats, HorseDefinition kind, bool leadsHerd, int level, HorseSettings settings)
+    {
+        var text = new StringBuilder();
+        text.Append(stats.temperament).Append(' ').Append(leadsHerd ? "lead stallion" : stats.SexName);
+        if (kind == null || level < settings.ReadBestAt)
+        {
+            return text.ToString();
+        }
+
+        (string name, int stars)[] numbers = Numbers(stats, kind);
+        if (level < settings.ReadAllAt)
+        {
+            (string name, int stars) best = numbers[0];
+            foreach ((string name, int stars) number in numbers)
+            {
+                if (number.stars > best.stars)
+                {
+                    best = number;
+                }
+            }
+
+            text.Append(" · ").Append(best.name).Append(' ').Append(StarText(best.stars));
+            return text.ToString();
+        }
+
+        text.Append('\n');
+        for (int i = 0; i < numbers.Length; i++)
+        {
+            text.Append(i > 0 ? "  " : "").Append(numbers[i].name).Append(' ').Append(StarText(numbers[i].stars));
+        }
+
+        return text.ToString();
+    }
+
+    /// <summary>The player's Horsemanship level (0 with no game).</summary>
+    public static int PlayerLevel()
+    {
+        LevelingSettings leveling = LevelingSettings.Current;
+        ProficiencyDefinition skill = leveling != null ? leveling.SkillTrainedBy(ProficiencyTraining.Horsemanship) : null;
+        return skill != null && GameSession.Progress != null ? GameSession.Progress.LevelOf(skill, leveling) : 0;
+    }
+
+    /// <summary>The wild horse nearest the middle of the view, within reach and the cone; null with none.</summary>
+    public static Horse LookedAt(Camera view, Vector3 from, HorseSettings settings)
+    {
+        if (view == null)
+        {
+            return null;
+        }
+
+        Horse best = null;
+        float bestAngle = settings.ReadCone;
+        Transform eye = view.transform;
+        foreach (Horse horse in Horse.All)
+        {
+            if (horse == null || !horse.IsWild || !horse.IsAlive)
+            {
+                continue;
+            }
+
+            Vector3 body = horse.transform.position + Vector3.up * 1.2f;
+            if ((body - from).sqrMagnitude > settings.ReadReach * settings.ReadReach)
+            {
+                continue;
+            }
+
+            float angle = Vector3.Angle(eye.forward, body - eye.position);
+            if (angle < bestAngle)
+            {
+                bestAngle = angle;
+                best = horse;
+            }
+        }
+
+        return best;
+    }
+}

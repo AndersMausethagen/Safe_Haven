@@ -326,6 +326,7 @@ public sealed class SettlementState : IHavenView
     private readonly List<BuildingModuleDefinition> notedModules = new List<BuildingModuleDefinition>();
     private readonly List<ResidentRecord> residents = new List<ResidentRecord>();
     private readonly List<FallenRecord> fallen = new List<FallenRecord>();
+    private readonly List<LostBeast> lostBeasts = new List<LostBeast>();
     private readonly HashSet<string> defeatedBosses = new HashSet<string>();
     // Modules taken off a building, kept to fit again (BuildingModules: "a removed module goes back as a spare"), one id per spare.
     private readonly List<string> spareModules = new List<string>();
@@ -1738,6 +1739,57 @@ public sealed class SettlementState : IHavenView
     public FallenRecord LostToFind => fallen.Find(record => record.Resident != null && record.Resident.RaidCompanion != null);
 
     public bool IsFallen(ResidentDefinition resident) => resident != null && fallen.Exists(record => record.Resident == resident);
+
+    /// <summary>The player's animals lost on raids, and those on their way home (LostBeast). Saved.</summary>
+    public IReadOnlyList<LostBeast> LostBeasts => lostBeasts;
+
+    /// <summary>The animal a raid's rumour can lead to next: the one lost longest ago, not already on its way home. Null with none.</summary>
+    public LostBeast LostBeastToFind
+    {
+        get
+        {
+            LostBeast longest = null;
+            foreach (LostBeast beast in lostBeasts)
+            {
+                if (!beast.comingHome && (longest == null || beast.lostAt < longest.lostAt))
+                {
+                    longest = beast;
+                }
+            }
+
+            return longest;
+        }
+    }
+
+    /// <summary>An animal of the player's is lost on a raid (or, coming home, finds its own way).</summary>
+    public void AddLostBeast(LostBeast beast)
+    {
+        Borrowed();
+        if (beast != null && !lostBeasts.Contains(beast))
+        {
+            lostBeasts.Add(beast);
+        }
+    }
+
+    /// <summary>A lost animal is home again (FoundBeasts.ArriveHome).</summary>
+    public void RemoveLostBeast(LostBeast beast)
+    {
+        Borrowed();
+        lostBeasts.Remove(beast);
+    }
+
+    /// <summary>The lost animals as a save had them.</summary>
+    public void RestoreLostBeasts(IEnumerable<LostBeast> saved)
+    {
+        lostBeasts.Clear();
+        foreach (LostBeast beast in saved)
+        {
+            if (beast != null && !string.IsNullOrEmpty(beast.prefabId))
+            {
+                lostBeasts.Add(beast.Copy());
+            }
+        }
+    }
 
     /// <summary>
     /// Jobs left by those who were lost. Anyone can take one (GDD §7: a casualty mustn't block crafting for good), so no job a

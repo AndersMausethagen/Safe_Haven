@@ -57,6 +57,7 @@ public static class PeopleDay
     {
         PeopleStandings.Dawn(home);
         Stablehands.Morning(home);
+        HorsePaddock.Morning();
         int bright = 0, low = 0, steady = 0;
         foreach (ResidentRecord record in home.Residents)
         {

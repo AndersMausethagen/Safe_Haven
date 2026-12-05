@@ -746,7 +746,7 @@ public sealed class MinimapHud : MonoBehaviour
         foreach (MonsterAI creature in MonsterAI.Active)
         {
             float distance = (creature.transform.position - from).sqrMagnitude;
-            bool seen = distance <= sight * sight || CompanionSignatureCaster.Reveals(creature.transform.position);
+            bool seen = distance <= sight * sight || CompanionSignatureCaster.Reveals(creature.transform.position) || MinimapSightings.Shows(creature);
             if (seen && creature.CurrentState != MonsterAI.State.Dead && (breach == null || !breach.IsActive)
                 && creature.TryGetComponent(out Combatant side) && side.Faction == Faction.Enemy)
             {

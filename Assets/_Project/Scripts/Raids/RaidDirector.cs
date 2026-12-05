@@ -735,6 +735,8 @@ public sealed class RaidDirector : MonoBehaviour
         }
 
         HorseTravel.LeaveRaid(Report, extracted);
+        // A lost animal found on this raid, and what else befell the player's animals (FoundBeasts).
+        FoundBeasts.LeaveRaid(Report, extracted);
 
         Companions.Settle(Report, extracted);
         // The raid's end, settled in an order chosen here rather than by who happened to listen first (Docs/BugPatterns.md, eighth

@@ -1805,6 +1805,8 @@ public sealed class HorseMotion : MonoBehaviour
 
         lure = null;
         Flee(from, horse.Definition.FleeSeconds * horse.Temperament.panic);
+        // Its herd runs with it.
+        horse.Band?.Spook(horse, from);
         if (horse.Definition.Whinny != null)
         {
             AudioManager.Play(horse.Definition.Whinny, transform.position);

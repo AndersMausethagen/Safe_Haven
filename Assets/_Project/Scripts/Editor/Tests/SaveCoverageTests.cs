@@ -306,6 +306,8 @@ public sealed class SaveCoverageTests
             new List<RaidRecord> { new RaidRecord { Lines = new List<string>() } }, null);
         // One of the Lost, whose own fields are then probed.
         progress.LostOnes.Add(new LostOneRecord());
+        // An animal lost on a raid (FoundBeasts), whose own fields are then probed.
+        settlement.AddLostBeast(new LostBeast { prefabId = "probe" });
     }
 
     private static IEnumerable<T> Assets<T>() where T : UnityEngine.Object =>

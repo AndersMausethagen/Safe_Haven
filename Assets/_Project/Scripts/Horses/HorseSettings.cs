@@ -74,6 +74,50 @@ public sealed class HorseSettings : GameSettings<HorseSettings>
     [SerializeField, Range(0f, 100f)] private float strikeBond = 40f;
     [Tooltip("From this bond a tamed horse no longer shies from creatures.")]
     [SerializeField, Range(0f, 100f)] private float fearlessBond = 70f;
+    [Tooltip("Sentinel: from this bond, a horse ridden or following near snorts and turns its head toward any creature within Sentinel " +
+             "Reach that hasn't noticed the player yet, sleeping ones too, and the creature shows on the minimap for Sentinel Seconds " +
+             "(Docs/TamingResearch_2026-12-05.md §4; Red Dead Redemption 2's horses spook before the rider sees anything).")]
+    [SerializeField, Range(0f, 100f)] private float sentinelBond = 60f;
+    [SerializeField, Min(5f)] private float sentinelReach = 30f;
+    [SerializeField, Min(1f)] private float sentinelSeconds = 10f;
+    [Tooltip("Metres from its rider (or from the player it follows) a sentinel horse watches over.")]
+    [SerializeField, Min(1f)] private float sentinelNear = 20f;
+    [Tooltip("Faithful: from this bond a horse is never left behind on a raid: it finds its way home by itself (its bags are lost on a " +
+             "fall, as a tied horse's are), and a wounded run doesn't lose it.")]
+    [SerializeField, Range(0f, 100f)] private float faithfulBond = 90f;
+
+    [Header("Herds (wild horses)")]
+    [Tooltip("The herd's lead stallion: this much better in each number than the herd, kept within the kind's top as a bred one is " +
+             "(Horse Breeding), and warier (one more Wariness).")]
+    [SerializeField, Range(0f, 0.5f)] private float leadBetter = 0.12f;
+    [Tooltip("Metres within which a herd's horses bolt together when one is frightened or roped.")]
+    [SerializeField, Min(1f)] private float herdSpookReach = 40f;
+    [Tooltip("Metres apart a herd's horses come to graze.")]
+    [SerializeField, Min(1f)] private float herdSpread = 7f;
+
+    [Header("An eye for a horse")]
+    [Tooltip("Seconds the player looks at a wild horse before they read it: its nature and sex at any Horsemanship level, then more as " +
+             "the skill grows (Read Best At, Read All At).")]
+    [SerializeField, Min(0.1f)] private float readSeconds = 1.5f;
+    [Tooltip("Metres out to which a wild horse can be read, and degrees off the middle of the view it may be.")]
+    [SerializeField, Min(1f)] private float readReach = 40f;
+    [SerializeField, Range(1f, 30f)] private float readCone = 7f;
+    [Tooltip("Horsemanship level from which the reading shows its best number as stars, and from which all four.")]
+    [SerializeField, Min(1)] private int readBestAt = 10;
+    [SerializeField, Min(1)] private int readAllAt = 20;
+
+    [Header("The Paddock")]
+    [Tooltip("The yard role a horse grazes in: a tamed horse in such a yard at the people's morning counts as cared for that day (its bond " +
+             "doesn't wear) and grows this much fonder. No barley needed.")]
+    [SerializeField] private YardRoleDefinition paddock;
+    [SerializeField, Min(0f)] private float paddockBondPerDay = 3f;
+
+    [Header("Lost on a raid, found again")]
+    [Tooltip("On a raid, an owned horse beaten down to nothing doesn't die: it drops its load, bolts wounded into the forest, and is lost " +
+             "until a rumour finds it again. Its share of health when found.")]
+    [SerializeField, Range(0.05f, 1f)] private float foundHealth = 0.5f;
+    [Tooltip("The share of its bond a horse keeps when found again.")]
+    [SerializeField, Range(0f, 1f)] private float foundBond = 0.5f;
 
     [Header("Experience (Horsemanship)")]
     [SerializeField, Min(0f)] private float experiencePerTame = 40f;
@@ -284,6 +328,23 @@ public sealed class HorseSettings : GameSettings<HorseSettings>
     public float ThrowsBelowBond => throwsBelowBond;
     public float StrikeBond => strikeBond;
     public float FearlessBond => fearlessBond;
+    public float SentinelBond => sentinelBond;
+    public float SentinelReach => sentinelReach;
+    public float SentinelSeconds => sentinelSeconds;
+    public float SentinelNear => sentinelNear;
+    public float FaithfulBond => faithfulBond;
+    public float LeadBetter => leadBetter;
+    public float HerdSpookReach => herdSpookReach;
+    public float HerdSpread => herdSpread;
+    public float ReadSeconds => readSeconds;
+    public float ReadReach => readReach;
+    public float ReadCone => readCone;
+    public int ReadBestAt => readBestAt;
+    public int ReadAllAt => readAllAt;
+    public YardRoleDefinition Paddock => paddock;
+    public float PaddockBondPerDay => paddockBondPerDay;
+    public float FoundHealth => foundHealth;
+    public float FoundBond => foundBond;
     public float BreedingBond => breedingBond;
     public float DaysToFoal => daysToFoal;
     public float DaysBetweenFoals => daysBetweenFoals;

@@ -1,0 +1,52 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// Creatures an animal of the player's has spotted (Docs/TamingResearch_2026-12-05.md): a sentinel horse's snort, a raven's circling.
+/// Each shows on the minimap until its time runs out (MinimapHud reads <see cref="Shows"/>). Scene objects only: gone with their scene.
+/// </summary>
+public static class MinimapSightings
+{
+    private static readonly Dictionary<MonsterAI, float> until = new Dictionary<MonsterAI, float>();
+    private static readonly List<MonsterAI> stale = new List<MonsterAI>();
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetForNewPlaySession() => until.Clear();
+
+    /// <summary>Shows <paramref name="creature"/> on the minimap for <paramref name="seconds"/> (longer if it already shows longer).</summary>
+    public static void Show(MonsterAI creature, float seconds)
+    {
+        if (creature == null)
+        {
+            return;
+        }
+
+        Forget();
+        float end = Time.time + seconds;
+        if (!until.TryGetValue(creature, out float now) || now < end)
+        {
+            until[creature] = end;
+        }
+    }
+
+    /// <summary>True while a sighting shows <paramref name="creature"/>.</summary>
+    public static bool Shows(MonsterAI creature) => creature != null && until.TryGetValue(creature, out float end) && Time.time < end;
+
+    // Sightings run out and their creatures die or unload: drop them, so the table doesn't grow over a long game.
+    private static void Forget()
+    {
+        stale.Clear();
+        foreach (KeyValuePair<MonsterAI, float> sighting in until)
+        {
+            if (sighting.Key == null || Time.time >= sighting.Value)
+            {
+                stale.Add(sighting.Key);
+            }
+        }
+
+        foreach (MonsterAI gone in stale)
+        {
+            until.Remove(gone);
+        }
+    }
+}

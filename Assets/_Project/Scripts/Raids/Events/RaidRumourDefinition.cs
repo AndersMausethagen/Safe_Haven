@@ -57,6 +57,8 @@ public sealed class RaidRumourDefinition : ScriptableObject
     [SerializeField] private bool urgent;
     [Tooltip("Only while someone lost on a raid is still out there. {0} in the briefing is their name.")]
     [SerializeField] private bool seeksLost;
+    [Tooltip("Only while an animal of the player's lost on a raid is still out there (LostBeast). {0} in the briefing is its name.")]
+    [SerializeField] private bool seeksLostBeast;
     [Tooltip("Only while the forest is gathering to push on one of the Haven's lands (Territory). {0} in the briefing is the region.")]
     [SerializeField] private bool forestPushing;
     [Tooltip("Only while this quest is under way (started, not yet done): a rumour that leads the quest on, such as the hollow it asks " +
@@ -84,6 +86,7 @@ public sealed class RaidRumourDefinition : ScriptableObject
     }
     public string Briefing => briefing;
     public bool SeeksLost => seeksLost;
+    public bool SeeksLostBeast => seeksLostBeast;
     public bool ForestPushing => forestPushing;
 
     /// <summary>The line in the briefing as this game has it: the name of whoever it leads to.</summary>
@@ -93,6 +96,12 @@ public sealed class RaidRumourDefinition : ScriptableObject
         if (lost != null)
         {
             return string.Format(briefing, lost.Resident.DisplayName);
+        }
+
+        LostBeast beast = seeksLostBeast ? settlement.LostBeastToFind : null;
+        if (beast != null)
+        {
+            return string.Format(briefing, beast.name);
         }
 
         TerritoryState.Push push = forestPushing ? settlement.Territory.Incursion : null;
@@ -127,6 +136,11 @@ public sealed class RaidRumourDefinition : ScriptableObject
         }
 
         if (seeksLost && settlement.LostToFind == null)
+        {
+            return false;
+        }
+
+        if (seeksLostBeast && settlement.LostBeastToFind == null)
         {
             return false;
         }

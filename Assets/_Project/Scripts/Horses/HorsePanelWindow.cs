@@ -478,7 +478,7 @@ public sealed class HorsePanelWindow : MonoBehaviour
     {
         HorseSettings settings = HorseSettings.Current;
         bondMarks.Clear();
-        foreach (float at in new[] { settings.ThrowsBelowBond, settings.StrikeBond, settings.FearlessBond, settings.BreedingBond })
+        foreach (float at in new[] { settings.ThrowsBelowBond, settings.StrikeBond, settings.FearlessBond, settings.BreedingBond, settings.SentinelBond, settings.FaithfulBond })
         {
             float share = at / HorseBondRules.Most;
             if (share > 0f && share < 1f && !bondMarks.Contains(share))
@@ -498,6 +498,7 @@ public sealed class HorsePanelWindow : MonoBehaviour
         {
             (settings.ThrowsBelowBond, "it stops throwing you"), (settings.StrikeBond, "it strikes out at your command"),
             (settings.FearlessBond, "it fears little"), (settings.BreedingBond, "it is ready to breed"),
+            (settings.SentinelBond, "it snorts at creatures before you see them"), (settings.FaithfulBond, "it is never left behind on a raid"),
         };
 
         (float at, string what) next = (float.MaxValue, null);

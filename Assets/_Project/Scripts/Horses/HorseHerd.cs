@@ -4,7 +4,8 @@ using UnityEngine.SceneManagement;
 
 /// <summary>
 /// Wild horses round the Haven. As an in-game hour turns, each kind that roams (HorseSettings: the wild horse, and special
-/// kinds such as the bog's toxic horse) may come, while there are fewer of it than its most: the wild horse somewhere in the
+/// kinds such as the bog's toxic horse) may come, while there are fewer of it than its most (a kind with a Herd Size comes as a
+/// herd round its lead stallion, only while none of it roams: HorseBand): the wild horse somewhere in the
 /// ring of land round the Haven's heart, the toxic horse in the bog and only at its hours (HorseDefinition › In the World),
 /// always out of the player's sight. And every Haven is promised a first horse: with no horse of the player's by
 /// HorseSettings › First Horse By Day, a calm one comes to graze near the yard, a resident says so, and the journal opens
@@ -117,6 +118,10 @@ public sealed class HorseHerd : MonoBehaviour
         }
 
         nextCheck = Time.time + 2f;
+        // Where wild horses roam, the HUD reads one the player watches (an eye for a horse).
+        HorseHud.Ensure();
+        // Animals of the player's lost on raids and found again (or faithful) are at the portal (FoundBeasts).
+        FoundBeasts.ArriveHome();
         NoteWildHorseMet();
         MarkSighted();
         if (clock == null)
@@ -148,7 +153,10 @@ public sealed class HorseHerd : MonoBehaviour
 
         foreach (HorseDefinition kind in HorseSettings.Current.AllKinds())
         {
-            if (kind.Prefab != null && kind.IsAbroadAt(clock.Hour) && WildCount(kind) < kind.MostWild && random.NextDouble() < kind.SpawnChancePerHour)
+            // A kind that comes in herds comes only while none of it roams: one herd at a time.
+            int roaming = WildCount(kind);
+            bool room = kind.HerdSize.y > 1 ? roaming == 0 : roaming < kind.MostWild;
+            if (kind.Prefab != null && kind.IsAbroadAt(clock.Hour) && room && random.NextDouble() < kind.SpawnChancePerHour)
             {
                 SpawnWild(kind);
             }
@@ -242,10 +250,41 @@ public sealed class HorseHerd : MonoBehaviour
         return true;
     }
 
-    /// <summary>Brings a wild horse of a kind to its home (the ring round the Haven, or the bog), out of sight. Null when no ground was found.</summary>
+    /// <summary>Brings a wild horse of a kind to its home (the ring round the Haven, or the bog), out of sight; for a kind that comes in
+    /// herds, its herd round it, as many as its Herd Size rolls and its Most Wild allows, the first its lead stallion. Returns the first
+    /// (the lead); null when no ground was found.</summary>
     public Horse SpawnWild(HorseDefinition kind)
     {
-        return kind.Home == HorseHome.Bog ? SpawnInBog(kind) : SpawnInRing(kind, kind.SpawnRing, NotNearer);
+        Horse first = kind.Home == HorseHome.Bog ? SpawnInBog(kind) : SpawnInRing(kind, kind.SpawnRing, NotNearer);
+        Vector2Int size = kind.HerdSize;
+        if (first == null || size.y <= 1)
+        {
+            return first;
+        }
+
+        int count = Mathf.Min(random.Next(size.x, size.y + 1), Mathf.Max(1, kind.MostWild - WildCount(kind) + 1));
+        SpawnBand(kind, first, count, random);
+        return first;
+    }
+
+    /// <summary>Makes <paramref name="first"/> the lead stallion of a herd of <paramref name="count"/>, the rest standing round it.</summary>
+    public static HorseBand SpawnBand(HorseDefinition kind, Horse first, int count, System.Random random)
+    {
+        var band = new HorseBand();
+        band.Add(first);
+        first.LeadTheBand(HorseSettings.Current.LeadBetter);
+        float spread = HorseSettings.Current.HerdSpread;
+        for (int i = 1; i < count; i++)
+        {
+            float angle = (float)random.NextDouble() * Mathf.PI * 2f;
+            Vector3 point = first.transform.position + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * spread * Mathf.Lerp(0.5f, 1f, (float)random.NextDouble());
+            if (NavMesh.SamplePosition(point, out NavMeshHit hit, 4f, NavMesh.AllAreas))
+            {
+                band.Add(SpawnAt(kind, hit.position));
+            }
+        }
+
+        return band;
     }
 
     /// <summary>The common wild horse in its ring (the cheat menu).</summary>

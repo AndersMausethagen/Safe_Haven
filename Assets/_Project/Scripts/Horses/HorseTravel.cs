@@ -7,8 +7,9 @@ using UnityEngine.SceneManagement;
 /// them) goes too, with its gear, its load, its bond and its hurts; it leaves the Haven meanwhile. In the raid it is set
 /// down beside the player (back in the saddle if they rode in). It comes home at an extraction if it is ridden or within
 /// reach of the player (TransportSettings › Extraction Range), as a cart does; or always, failed raid or not, if it was
-/// tied at the portal it came through, where nothing touches it. Otherwise it is lost to the forest, and the report says
-/// so. Lives for the whole game, made by itself.
+/// tied at the portal it came through, where nothing touches it, or if it is faithful (HorseSettings › Faithful Bond): it finds its own
+/// way. Otherwise it is lost to the forest, and the report says so; a rumour on a later raid can find it again (FoundBeasts). Beaten down
+/// on the raid it doesn't die: it runs off wounded (Horse.HoldOnRaid), lost the same way. Lives for the whole game, made by itself.
 /// </summary>
 public sealed class HorseTravel : MonoBehaviour
 {
@@ -174,7 +175,9 @@ public sealed class HorseTravel : MonoBehaviour
         Player player = Player.Current;
         bool ridden = horse.Rider != null;
         bool near = player != null && Vector3.Distance(player.transform.position, horse.transform.position) <= TransportSettings.Current.ExtractionRange;
-        bool home = IsTied || extracted && (ridden || near);
+        bool brought = IsTied || extracted && (ridden || near);
+        // A faithful horse is never left behind: it finds its own way home (its bags lost on a fall, as a tied horse's are).
+        bool home = brought || horse.IsFaithful;
         if (home)
         {
             if (IsTied)
@@ -196,13 +199,39 @@ public sealed class HorseTravel : MonoBehaviour
             pending = new Carried(entity.PrefabId, horse.CaptureState(), horse.Health.HealthFraction, ridden && extracted);
             pendingWorld = GameSession.World;
         }
+        else
+        {
+            FoundBeasts.Lose(horse, false);
+        }
 
         if (report != null)
         {
-            report.TransportLine = Join(report.TransportLine, home ? $"{horse.HorseName} came home." : $"{horse.HorseName} stayed behind in the forest, and is lost.");
+            report.TransportLine = Join(report.TransportLine, brought ? $"{horse.HorseName} came home."
+                : home ? $"{horse.HorseName} found its own way home."
+                : $"{horse.HorseName} stayed behind in the forest. Word of it may come on a later raid.");
         }
 
         IsTied = false;
+    }
+
+    /// <summary>A horse of the player's broke away wounded on a raid (Horse.RunOffWounded): the raid's horse is lost (a faithful one makes
+    /// its own way home), or a found one runs off again.</summary>
+    public static void RanOff(Horse horse)
+    {
+        if (horse == null)
+        {
+            return;
+        }
+
+        if (horse == InRaid)
+        {
+            InRaid = null;
+            IsTied = false;
+            FoundBeasts.Lose(horse, horse.IsFaithful);
+            return;
+        }
+
+        FoundBeasts.RanOff(horse);
     }
 
     /// <summary>The horse on its way home, for a save written before it is set down (SaveGameService). False with none.</summary>
@@ -315,6 +344,11 @@ public sealed class HorseTravel : MonoBehaviour
         horse.Health.SetHealthFraction(carried.Health);
         bool raid = RaidDirector.Current != null;
         InRaid = raid ? horse : null;
+        if (raid)
+        {
+            horse.HoldOnRaid();
+        }
+
         ArrivedAt = horse.transform.position;
         IsTied = false;
         if (raid && horse.IsStabled)
