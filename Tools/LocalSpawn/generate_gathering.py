@@ -157,23 +157,55 @@ def ingest(manifest, wanted):
         command = [BLENDER, "-b", "--factory-startup", "--python", os.path.join(ROOT, "Tools", "Blender", "ingest_generated.py"),
                    "--", ROOT, asset["asset"], str(asset["width"])] + glow_args + turns + glbs
         log = os.path.join(OUT, asset["asset"], "ingest.log")
-        referenced = False
-        for attempt in range(3):
-            ok = run(command, log=log, env=env)
-            if not (ok and measured):
-                break
-            failing = [k for k, r in game_ready_props.check(GROUP, asset).items() if not r["passes"]]
-            if failing and not referenced:
-                # The same ingest of the full mesh, into the work folder: what the atlas and bake alone give.
-                referenced = True
-                folder = game_ready_props.prepare_reference(OUT, asset)
-                run(command, log=log, env=dict(env, SH_LOD0="full", SH_GAME_READY=folder,
-                                               SH_ART=os.path.join(folder, "art")))
-                failing = [k for k, r in game_ready_props.check(GROUP, asset).items() if not r["passes"]]
-            raised = [k for k in failing if attempt < 2 and game_ready_props.raise_budget(GROUP, asset, k)]
-            if not raised:
-                break
-            print(f"  {asset['asset']}: the ingest lost more than the measurement on {raised}: again, one candidate higher", flush=True)
+        if not measured:
+            run(command, log=log, env=env)
+            continue
+        ingest_measured(asset, command, log, env)
+
+
+def ingest_measured(asset, command, log, env):
+    """The ingest of a measured asset, checked: its ingested LOD0 scored against the source (game_ready_props check).
+    A miss is answered in this order: smart-project UVs in place of the region unwrap, kept when they score better (the
+    regions stretched the texture over Rune Cairn's pile of stones: look diff 9.8 against 5.8); a reference ingest of
+    the full mesh (the ingest's own material processing, a brighter rock without UltraTex's false metal, scores too);
+    then up to two raises of the budget, one candidate each."""
+    def attempt(unwrap):
+        if not run(command, log=log, env=dict(env, SH_UNWRAP=unwrap)):
+            return None
+        return game_ready_props.check(GROUP, asset)
+
+    def missing(results):
+        return [k for k, r in (results or {}).items() if not r["passes"]]
+
+    def total(results):
+        return sum(r["ingested_diff"] for r in (results or {}).values()) if results else float("inf")
+
+    game_ready_props.clear_reference(OUT, asset)
+    unwrap = game_ready_props.chosen_unwrap(OUT, asset) or "regions"
+    results = attempt(unwrap)
+    if results is None:
+        return
+    if missing(results) and unwrap == "regions":
+        smart = attempt("smart")
+        if total(smart) + 0.25 < total(results):
+            results, unwrap = smart, "smart"
+        else:
+            results = attempt("regions")  # the better one back in place
+        game_ready_props.set_unwrap(OUT, asset, unwrap)
+    for raises in range(3):
+        if missing(results) and raises == 0:
+            # The same ingest of the full mesh, into the work folder: what the atlas and bake alone give.
+            folder = game_ready_props.prepare_reference(OUT, asset)
+            run(command, log=log, env=dict(env, SH_UNWRAP=unwrap, SH_LOD0="full", SH_GAME_READY=folder,
+                                           SH_ART=os.path.join(folder, "art")))
+            results = game_ready_props.check(GROUP, asset)
+        raised = [k for k in missing(results) if raises < 2 and game_ready_props.raise_budget(GROUP, asset, k)]
+        if not raised:
+            break
+        print(f"  {asset['asset']}: the ingest lost more than the measurement on {raised}: again, one candidate higher", flush=True)
+        results = attempt(unwrap)
+        if results is None:
+            return
 
 
 def main():

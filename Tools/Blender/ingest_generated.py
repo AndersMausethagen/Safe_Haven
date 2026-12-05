@@ -131,7 +131,7 @@ def manifest_glow():
 GLOW = manifest_glow() or GLOW  # the manifest is the source of truth
 
 
-NORMALISED = {}  # look key -> the matrix import_look applied after the GLB's own transforms (not for lay_flat looks)
+NORMALISED = {}  # look key -> the matrix import_look applied after the GLB's own transforms
 
 
 def import_look(path, key, turn, coll):
@@ -150,8 +150,7 @@ def import_look(path, key, turn, coll):
     obj.name = obj.data.name = f"{NAME} {key}"
     select_only([obj])
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
-    if manifest_value("lay_flat"):
-        lay_flat(obj)
+    flat = lay_flat(obj) if manifest_value("lay_flat") else Matrix.Identity(4)
     obj.data.transform(Matrix.Rotation(math.radians(turn), 4, 'Z'))
     xs = [v.co.x for v in obj.data.vertices]
     ys = [v.co.y for v in obj.data.vertices]
@@ -164,7 +163,7 @@ def import_look(path, key, turn, coll):
               Matrix.Translation((-(min(xs) + max(xs)) / 2, -(min(ys) + max(ys)) / 2, -min(zs))))
     obj.data.transform(placed)
     # From the GLB's own frame to the look's (the check export turns the ingested LOD0 back, to score it against it).
-    NORMALISED[key] = placed @ Matrix.Rotation(math.radians(turn), 4, 'Z')
+    NORMALISED[key] = placed @ Matrix.Rotation(math.radians(turn), 4, 'Z') @ flat
     # Its own UVs become "grain" (what its imported maps sit on); the shared atlas is laid out by atlas_uvs.
     obj.data.uv_layers[0].name = "grain"
     for material in obj.data.materials:
@@ -341,8 +340,8 @@ def lay_flat(obj):
     long, broad = axes[0], axes[1]
     up = numpy.cross(long, broad)
     rotation = Matrix((tuple(long), tuple(broad), tuple(up)))
-    obj.data.transform(Matrix.Translation(-Vector(centre.tolist())))
-    obj.data.transform(rotation.to_4x4())
+    applied = rotation.to_4x4() @ Matrix.Translation(-Vector(centre.tolist()))
+    obj.data.transform(applied)
     co = numpy.empty(len(obj.data.vertices) * 3, dtype=numpy.float64)
     obj.data.vertices.foreach_get("co", co)
     co = co.reshape(-1, 3)
@@ -351,7 +350,9 @@ def lay_flat(obj):
     spans = [e[:, 1].max() - e[:, 1].min() for e in ends]
     if spans[0] > spans[1]:
         obj.data.transform(Matrix.Rotation(math.pi, 4, 'Z'))
+        applied = Matrix.Rotation(math.pi, 4, 'Z') @ applied
     print("LAY FLAT", obj.name, "length", round(float(length), 3), "end spans", [round(float(x), 3) for x in spans])
+    return applied
 
 
 def set_roughness(tree, bsdf, metal_out):
@@ -537,6 +538,9 @@ def budget(high):
 GAME_READY = os.environ.get("SH_GAME_READY")
 VENV_PYTHON = os.environ.get("SH_VENV_PYTHON") or r"D:\ComfyUI\.venv\Scripts\python.exe"
 GAME_READY_STEP = os.path.join(ROOT, "Tools", "LocalSpawn", "game_ready_props.py")
+# manifest game_ready_hide false: a prop that is held or moves (its underside shows) keeps the faces the fixed cameras
+# never see, and its budget grows by the share they are.
+HIDE_UNSEEN = manifest_value("game_ready_hide") is not False
 
 
 def game_ready_record(key):
@@ -561,6 +565,10 @@ def game_ready_target(key, record):
         return int(override), "manifest lod0_budget"
     measured = record.get("raised_to") or record.get("budget")
     why = "raised after the ingest check" if record.get("raised_to") else "measured"
+    if measured is not None and not HIDE_UNSEEN and record.get("seen"):
+        # Held or moving (a torch, a club, a lid that opens): every face stays, at the measured density.
+        measured = int(round(measured * record["source_tris"] / record["seen"]))
+        why += ", every face kept (game_ready_hide false)"
     cap = manifest_value("lod0_triangles")
     if measured is None:
         return (int(cap), "every seen face, capped") if cap else (0, "every seen face")
@@ -580,7 +588,7 @@ def game_ready_low(high, low, name, key, record):
     low.data.vertices.foreach_get("co", co)
     co = co.reshape(-1, 3)
     triangles = numpy.array([p.vertices[:] for p in low.data.polygons], dtype=numpy.int64)
-    hide = os.environ.get("SH_LOD0") != "full"
+    hide = HIDE_UNSEEN and os.environ.get("SH_LOD0") != "full"
     with tempfile.TemporaryDirectory() as tmp:
         src, dst = os.path.join(tmp, "in.npz"), os.path.join(tmp, "out.npz")
         numpy.savez(src, positions=co, triangles=triangles, budget=target, hide=hide)
@@ -619,10 +627,12 @@ def game_ready_low(high, low, name, key, record):
     # How far the low sits from the full mesh: rays start that far out and reach that far in.
     tree = _tree(high)
     gaps = sorted((p - tree.find_nearest(p)[0]).length for p in _surface_points(low, 3000))
-    gap = gaps[int(len(gaps) * 0.99)]
+    gap = max(gaps[int(len(gaps) * 0.99)] * 1.5, gaps[int(len(gaps) * 0.999)] * 1.1)
     import prop_bake
-    cage = max(0.03, gap * 1.25)
-    prop_bake.BAKE_RAYS[name] = (cage, cage + max(0.05, gap * 1.25))
+    # The fixed 3 cm cage let rays start beyond the neighbouring stone in a pile (Rune Cairn, Sleeping Troll Rock baked
+    # streaks of the wrong stone, scoring 17.5 and 10.8 even with no face removed); the measured LOD0 sits within ~1 cm.
+    cage = max(0.006, gap)
+    prop_bake.BAKE_RAYS[name] = (cage, cage + max(0.012, gap))
     BUDGETS[name] = {"source": source, "view": None, "triangles": len(low.data.polygons), "shape_limited": False,
                      "check": f"(game-ready: {why}, {hidden} unseen faces removed)", "game_ready_budget": target,
                      "game_ready_why": why, "game_ready_diff": record.get("diff"), "hidden_removed": hidden,
@@ -669,7 +679,7 @@ BUDGETS = {}  # look -> its budget and why, written beside the textures (<Asset>
 def save_budgets():
     import prop_bake
     for look, entry in BUDGETS.items():
-        entry["unwrap"] = "smart" if look in prop_bake.SMART_FALLBACK else "regions"
+        entry["unwrap"] = "smart" if UNWRAP == "smart" or look in prop_bake.SMART_FALLBACK else "regions"
     with open(os.path.join(ART, NAME, f"{NAME}_Budget.json"), "w", encoding="utf-8") as f:
         json.dump({"note": "LOD0 triangles per look, by ingest_generated.py: the measured game-ready budget where it has "
                            "one (game_ready_*: unseen faces removed, meshoptimizer to the lowest count whose top-down look "
@@ -796,6 +806,9 @@ def no_moss_where_glowing(out, w, h, folder):
     mask.save()
 
 
+UNWRAP = os.environ.get("SH_UNWRAP") or manifest_value("unwrap") or 'regions'
+
+
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     coll = collection(NAME)
@@ -814,7 +827,7 @@ def main():
             bpy.data.objects.remove(high)
         return lows
 
-    looks = make_asset(NAME, builder, TEXTURE_SIZE, coll, cavity_distance=0.15, collider=True, lods=(0.35, 0.1), unwrap='regions',
+    looks = make_asset(NAME, builder, TEXTURE_SIZE, coll, cavity_distance=0.15, collider=True, lods=(0.35, 0.1), unwrap=UNWRAP,
                        after_bake=onto_hubs)
     if albedo_is_black():
         # Thin double-sided shells (the mushroom patch's caps) send the high-to-low rays nowhere: every colour bake came
@@ -823,7 +836,7 @@ def main():
         bpy.ops.wm.read_factory_settings(use_empty=True)
         coll = collection(NAME)
         looks = make_asset(NAME, lambda c: builder(c, from_high=False), TEXTURE_SIZE, coll, cavity_distance=0.15, collider=True,
-                           lods=(0.35, 0.1), unwrap='regions', after_bake=onto_hubs)
+                           lods=(0.35, 0.1), unwrap=UNWRAP, after_bake=onto_hubs)
     save_budgets()
     export_checks(looks)
     if GLOW:

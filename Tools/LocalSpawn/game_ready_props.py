@@ -33,7 +33,10 @@ if AGENT not in sys.path:
     sys.path.insert(0, AGENT)
 
 # Bumped when this step's output changes (game_ready.VERSION covers the method itself).
-VERSION = 1
+VERSION = 2
+# LocalSpawn's candidates start at 750; some small props already drew 300-500 (Boundary Stone, Fishing Rod, Waystone), so
+# the measurement may go that low too (a count is only taken when its look passes).
+LOW_CANDIDATES = (300, 500)
 # The ingested LOD0 passes at game_ready.THRESHOLD + this, or within this of a reference ingest of the full mesh (the
 # same atlas and bake, nothing reduced). The ingest re-bakes every map into its own atlas, which alone moves the score:
 # the pilot's Raider Lean-to scored 5.97 at full resolution and 5.57 at the measured 4,422 triangles (meshoptimizer's
@@ -54,11 +57,12 @@ def source_glb(out, asset, key):
 
 
 def applies(asset):
-    """Whether the measured budget is used for this asset: not for kit buildings, nor for wheeled or laid-flat things
-    (their wheels are cut out and their axes turned after the import, so the source's views are not the game's)."""
+    """Whether the measured budget is used for this asset: not for kit buildings, nor for wheeled things (their wheels
+    are cut out of the look after the import). A laid-flat look (lay_flat) is measured on its source as it stands; the
+    ingest finds its unseen faces as it lies, and turns the check export back."""
     if asset.get("game_ready") is False or asset.get("kit"):
         return False
-    return not (asset.get("wheels") or asset.get("remove") or asset.get("lay_flat"))
+    return not (asset.get("wheels") or asset.get("remove"))
 
 
 def work_dir(out, asset):
@@ -81,6 +85,31 @@ def prepare_reference(out, asset_entry):
         if os.path.isfile(src):
             shutil.copy2(src, os.path.join(folder, f"{look['key']}.json"))
     return folder
+
+
+def clear_reference(out, asset_entry):
+    """Drop the reference ingest's LOD0s, so a check only compares with one made in this run."""
+    for look in asset_entry["looks"]:
+        path = os.path.join(reference_dir(out, asset_entry["asset"]), f"{look['key']}_lod0.glb")
+        if os.path.isfile(path):
+            os.remove(path)
+
+
+def chosen_unwrap(out, asset_entry):
+    """The atlas unwrap an earlier checked ingest chose for the asset ("regions" or "smart"), or None."""
+    for look in asset_entry["looks"]:
+        record = load_record(out, asset_entry["asset"], look["key"])
+        if record and record.get("unwrap"):
+            return record["unwrap"]
+    return None
+
+
+def set_unwrap(out, asset_entry, unwrap):
+    for look in asset_entry["looks"]:
+        record = load_record(out, asset_entry["asset"], look["key"])
+        if record is not None:
+            record["unwrap"] = unwrap
+            save_record(out, asset_entry["asset"], look["key"], record)
 
 
 def record_path(out, asset, key):
@@ -134,7 +163,8 @@ def measure(group, asset_entry, log=print, force=False):
         promised = os.path.join(work_dir(out, name), f"{key}_meshopt.glb")
         os.makedirs(work_dir(out, name), exist_ok=True)
         try:
-            stats = game_ready.make(src, promised, log=lambda m: log(f"  {name} {key}: {m}"))
+            stats = game_ready.make(src, promised, log=lambda m: log(f"  {name} {key}: {m}"),
+                                   candidates=LOW_CANDIDATES + tuple(game_ready.CANDIDATES))
             record = dict(current, source=os.path.relpath(src, out), budget=stats["budget"], tris=stats["tris"],
                           diff=stats["diff"], hidden=stats["hidden"], source_tris=stats["source_tris"],
                           seen=stats["source_tris"] - stats["hidden"], unbaked=stats.get("unbaked"),
@@ -170,6 +200,8 @@ def check(group, asset_entry, log=print):
             reference = os.path.join(reference_dir(out, name), f"{key}_lod0.glb")
             if os.path.isfile(reference):
                 record["reference_diff"] = scorer.diff(reference)
+            else:
+                record.pop("reference_diff", None)  # only a reference made in this run counts
         finally:
             scorer.close()
         with open(group_paths(group)[0], encoding="utf-8") as f:
@@ -199,7 +231,7 @@ def raise_budget(group, asset_entry, key):
     current = record.get("raised_to") or record.get("budget")
     if current is None:
         return None
-    higher = [c for c in game_ready.CANDIDATES if c > current and c < record.get("seen", 10 ** 9)]
+    higher = [c for c in LOW_CANDIDATES + tuple(game_ready.CANDIDATES) if c > current and c < record.get("seen", 10 ** 9)]
     record["raised_to"] = higher[0] if higher else None
     record.setdefault("raised_from", record.get("budget"))
     save_record(out, asset_entry["asset"], key, record)

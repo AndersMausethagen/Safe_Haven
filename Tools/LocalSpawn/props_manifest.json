@@ -110,6 +110,7 @@
     {
       "asset": "Cache Lid",
       "width": 1.3,
+      "game_ready_hide": false,
       "texture_size": 1024,
       "lod0_triangles": 800,
       "lay_flat": true,
@@ -241,6 +242,7 @@
     {
       "asset": "Hand Torch",
       "width": 0.4,
+      "game_ready_hide": false,
       "max_height": 0.7,
       "texture_size": 1024,
       "lod0_triangles": 1200,
@@ -255,6 +257,7 @@
     {
       "asset": "Fishing Rod",
       "width": 1.7,
+      "game_ready_hide": false,
       "texture_size": 1024,
       "lod0_triangles": 800,
       "lay_flat": true,
@@ -269,6 +272,7 @@
     {
       "asset": "Shaman Staff",
       "width": 0.6,
+      "game_ready_hide": false,
       "max_height": 2.0,
       "texture_size": 1024,
       "lod0_triangles": 1500,
@@ -358,6 +362,7 @@
     {
       "asset": "Brukam Club",
       "width": 2.4,
+      "game_ready_hide": false,
       "texture_size": 1024,
       "lod0_triangles": 1500,
       "lay_flat": true,
@@ -457,6 +462,7 @@
     {
       "asset": "Bridge Span",
       "width": 8.0,
+      "game_ready_hide": false,
       "max_height": 1.6,
       "texture_size": 4096,
       "lod0_triangles": 12000,
@@ -722,6 +728,7 @@
     {
       "asset": "Stone Head",
       "width": 1.2,
+      "game_ready_hide": false,
       "max_height": 1.0,
       "texture_size": 2048,
       "lod0_triangles": 9000,
