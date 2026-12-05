@@ -31,6 +31,7 @@ public sealed class HorseHud : MonoBehaviour
     private Horse looked;
     private float lookedSince;
     private int readLevel;
+    private string readText;
 
     private sealed class Bar
     {
@@ -176,6 +177,7 @@ public sealed class HorseHud : MonoBehaviour
             looked = now;
             lookedSince = Time.time;
             readLevel = now != null ? HorseReading.PlayerLevel() : 0;
+            readText = null;
         }
 
         if (now == null || Time.time - lookedSince < settings.ReadSeconds)
@@ -185,7 +187,9 @@ public sealed class HorseHud : MonoBehaviour
 
         first.Show(false);
         second.Show(false);
-        hint.text = HorseReading.Read(now.Stats, now.Definition, now.LeadsBand, readLevel, settings);
+        // Read once a look: the words don't change while it is watched.
+        readText ??= HorseReading.Read(now.Stats, now.Definition, now.LeadsBand, readLevel, settings);
+        hint.text = readText;
         return now;
     }
 

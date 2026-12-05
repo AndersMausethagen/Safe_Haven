@@ -52,15 +52,18 @@ public static class HoundRules
         return true;
     }
 
-    /// <summary>True when it goes along on a raid: the Haven's, grown, and at home.</summary>
-    public static bool GoesAlong(HoundRecord hound) => hound != null && hound.owned && hound.IsGrown;
+    /// <summary>True when it goes along on a raid: the Haven's, grown, and not left at home by the player.</summary>
+    public static bool GoesAlong(HoundRecord hound) => hound != null && hound.owned && hound.IsGrown && !hound.staysHome;
 
     public static bool Fetches(float bond, BeastSettings settings) => bond >= settings.FetchBond;
     public static bool Tracks(float bond, BeastSettings settings) => bond >= settings.TrackBond;
     public static bool Holds(float bond, BeastSettings settings) => bond >= settings.HoldBond;
     public static bool IsFaithful(float bond, BeastSettings settings) => bond >= settings.HoundFaithfulBond;
 
-    /// <summary>How the raid's end leaves it: home with the player (up and near at an extraction; faithful, always), or lost.</summary>
+    /// <summary>Brought out by the player: up and near them at an extraction.</summary>
+    public static bool Brought(bool extracted, bool up, bool near) => extracted && up && near;
+
+    /// <summary>How the raid's end leaves it: home with the player (brought out; faithful, always), or lost.</summary>
     public static bool ComesHome(bool extracted, bool up, bool near, float bond, BeastSettings settings) =>
-        IsFaithful(bond, settings) || (extracted && up && near);
+        IsFaithful(bond, settings) || Brought(extracted, up, near);
 }

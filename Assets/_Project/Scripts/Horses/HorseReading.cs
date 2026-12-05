@@ -72,17 +72,17 @@ public static class HorseReading
         return skill != null && GameSession.Progress != null ? GameSession.Progress.LevelOf(skill, leveling) : 0;
     }
 
-    /// <summary>The wild horse nearest the middle of the view, within reach and the cone; null with none.</summary>
+    /// <summary>The wild horse nearest where the player points (the cursor in the top-down camera, the crosshair in the action one),
+    /// within reach of them and the cone round the pointing ray; null with none.</summary>
     public static Horse LookedAt(Camera view, Vector3 from, HorseSettings settings)
     {
-        if (view == null)
+        if (view == null || !CameraPointer.TryGetRay(view, out Ray ray))
         {
             return null;
         }
 
         Horse best = null;
         float bestAngle = settings.ReadCone;
-        Transform eye = view.transform;
         foreach (Horse horse in Horse.All)
         {
             if (horse == null || !horse.IsWild || !horse.IsAlive)
@@ -96,7 +96,7 @@ public static class HorseReading
                 continue;
             }
 
-            float angle = Vector3.Angle(eye.forward, body - eye.position);
+            float angle = Vector3.Angle(ray.direction, body - ray.origin);
             if (angle < bestAngle)
             {
                 bestAngle = angle;

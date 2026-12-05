@@ -47,6 +47,9 @@ public static class HorseBondRules
 /// </summary>
 public static class HorseBreeding
 {
+    /// <summary>The most a number may reach: its kind's top, stretched a tenth, so breeding the best (or leading a herd) can make better.</summary>
+    public static float Top(Vector2 range) => Mathf.Max(range.x, range.y) * 1.1f;
+
     public static bool CanBreed(HorseStats a, HorseStats b) => a.IsRolled && b.IsRolled && a.sex != b.sex && a.IsGrown && b.IsGrown;
 
     public static HorseStats Foal(HorseStats mother, HorseStats father, HorseDefinition kind, HorseSettings settings, System.Random random)
@@ -55,7 +58,7 @@ public static class HorseBreeding
         {
             float value = (a + b) * 0.5f * (1f + ((float)random.NextDouble() * 2f - 1f) * settings.FoalSpread);
             float low = Mathf.Min(range.x, range.y), high = Mathf.Max(range.x, range.y);
-            return Mathf.Clamp(value, low, high * 1.1f);
+            return Mathf.Clamp(value, low, Top(range));
         }
 
         HorseStats from = random.NextDouble() < 0.5 ? mother : father;

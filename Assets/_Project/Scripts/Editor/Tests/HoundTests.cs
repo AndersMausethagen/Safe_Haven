@@ -31,6 +31,31 @@ public sealed class HoundTests
     }
 
     [Test]
+    public void AHoundLeftHome_DoesntGoAlong_AndTheJournalSaysSo()
+    {
+        HoundRecord hound = HoundRules.NewPup(Settings);
+        hound.growth = 1f;
+        Assert.IsTrue(HoundRules.GoesAlong(hound));
+        hound.staysHome = true;
+        Assert.IsFalse(HoundRules.GoesAlong(hound), "left at home by the player");
+
+        var home = new SettlementState();
+        home.SetHound(hound);
+        HavenShelf shelf = AnimalJournal.Shelf(new CharacterProgress(), home);
+        Assert.IsNotNull(shelf, "a hound puts the shelf in the journal");
+        HavenEntry entry = shelf.Entries.Find(e => Equals(e.Key, "animal:hound"));
+        Assert.IsNotNull(entry);
+        Assert.AreEqual(1, entry.Actions.Count, "it can be taken along again from its entry");
+        StringAssert.Contains("Take it", entry.Actions[0].Label);
+    }
+
+    [Test]
+    public void TheJournal_ShowsNoAnimalsShelf_BeforeThereIsAny()
+    {
+        Assert.IsNull(AnimalJournal.Shelf(new CharacterProgress(), new SettlementState()));
+    }
+
+    [Test]
     public void APat_CountsOnceADay()
     {
         var hound = new HoundRecord { owned = true };

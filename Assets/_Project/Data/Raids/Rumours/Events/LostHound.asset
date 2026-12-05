@@ -24,7 +24,7 @@ MonoBehaviour:
   siteDistance: {x: 35, y: 70}
   nearWater: 0
   siteText: A hound sits by the path, thin, its coat full of burrs. When it sees you its ears go up, and it doesn't run.
-  artwork: {fileID: 21300000, guid: 3d1695c02a14ecf4bb127f270293a6cc, type: 3}
+  artwork: {fileID: 21300000, guid: 115e9890709b7c84ba2be218b6a0b26c, type: 3}
   stakes:
     loot: 0
     danger: 0

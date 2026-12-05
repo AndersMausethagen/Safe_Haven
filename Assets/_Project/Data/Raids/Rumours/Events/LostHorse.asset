@@ -24,7 +24,7 @@ MonoBehaviour:
   siteDistance: {x: 35, y: 70}
   nearWater: 0
   siteText: A horse stands apart from the trees, a saddle still on its back. It throws its head when it sees you, then stands, ears turned your way. It remembers you.
-  artwork: {fileID: 21300000, guid: 6f1d59c230a0e854091a59d484f20497, type: 3}
+  artwork: {fileID: 21300000, guid: 11af30f99f03cb5469b54d1767ac66ae, type: 3}
   stakes:
     loot: 0
     danger: 0
@@ -52,4 +52,5 @@ MonoBehaviour:
     RefIds:
     - rid: 3697217883007090835
       type: {class: StandLostBeastOutcome, ns: , asm: SafeHaven}
-      data: 
+      data:
+        kind: 0

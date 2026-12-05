@@ -23,6 +23,10 @@ public sealed class BeastSettings : GameSettings<BeastSettings>
     [Header("The raven: a flight")]
     [Tooltip("Metres from the player it flies to the pointed spot (farther is brought in); straight ahead this far when nothing is pointed at.")]
     [SerializeField, Min(10f)] private float ravenReach = 120f;
+    [Tooltip("A spot pointed nearer than this (the cursor reaches only some 30-40 m under the close camera) sends it on along that line to Raven Reach.")]
+    [SerializeField, Min(5f)] private float nearPoint = 50f;
+    [Tooltip("How far from the player a spot picked on the world map may be.")]
+    [SerializeField, Min(10f)] private float mapReach = 250f;
     [SerializeField, Min(1f)] private float flightSpeed = 18f;
     [Tooltip("Seconds it circles there, how wide, and how high over the ground (under the camera, 13 m over the player, so it is seen).")]
     [SerializeField, Min(1f)] private float circleSeconds = 20f;
@@ -49,6 +53,12 @@ public sealed class BeastSettings : GameSettings<BeastSettings>
     [SerializeField, Min(0.5f)] private float diveStagger = 2.5f;
 
     [Header("The raven: how it looks and sounds")]
+    [Tooltip("Pictures of the player's animals for the journal and the name window: the raven, a grown hound, a pup.")]
+    [SerializeField] private Sprite ravenPicture;
+    [SerializeField] private Sprite houndPicture;
+    [SerializeField] private Sprite pupPicture;
+    [Tooltip("Names the dice offers when the player names their raven.")]
+    [SerializeField] private string[] ravenNames = { "Huginn", "Muninn", "Krok", "Hrafn", "Svartr", "Kolfinn", "Nott", "Skuld", "Ravna", "Ask" };
     [SerializeField] private Color ravenColour = new Color(0.07f, 0.07f, 0.09f, 1f);
     [SerializeField, Min(0.1f)] private float ravenSize = 1.1f;
     [SerializeField] private SoundDefinition caw;
@@ -58,6 +68,8 @@ public sealed class BeastSettings : GameSettings<BeastSettings>
     [Tooltip("Its body: the wolf's model and clips with a hound's coat (Hound).")]
     [SerializeField] private Hound houndPrefab;
     [SerializeField] private string houndName = "Geri";
+    [Tooltip("Names the dice offers when the player names their hound.")]
+    [SerializeField] private string[] houndNames = { "Geri", "Freki", "Garm", "Fenja", "Bjarki", "Ulva", "Skoll", "Hati", "Tyra", "Ylva" };
     [Tooltip("A pup's size when it comes home, and the raids the player comes home from before it is grown (and goes along).")]
     [SerializeField, Range(0.3f, 0.9f)] private float pupSize = 0.55f;
     [SerializeField, Min(1)] private int raidsToGrow = 3;
@@ -103,6 +115,8 @@ public sealed class BeastSettings : GameSettings<BeastSettings>
     [SerializeField, Min(0f)] private float houndBondPerRaid = 6f;
     [SerializeField, Min(0f)] private float houndBondPerFetch = 2f;
     [SerializeField, Min(0f)] private float houndBondPerPat = 3f;
+    [Tooltip("The share of its bond a lost hound keeps when found again.")]
+    [SerializeField, Range(0f, 1f)] private float foundBond = 0.5f;
 
     [Header("Experience (Animal Handling, the Horsemanship skill widened)")]
     [SerializeField, Min(0f)] private float experiencePerTamed = 40f;
@@ -121,6 +135,8 @@ public sealed class BeastSettings : GameSettings<BeastSettings>
     public float VisitSeconds => visitSeconds;
     public float BondWhenTamed => bondWhenTamed;
     public float RavenReach => ravenReach;
+    public float NearPoint => nearPoint;
+    public float MapReach => mapReach;
     public float FlightSpeed => flightSpeed;
     public float CircleSeconds => circleSeconds;
     public float CircleRadius => circleRadius;
@@ -137,6 +153,11 @@ public sealed class BeastSettings : GameSettings<BeastSettings>
     public float DiveReach => diveReach;
     public float DiveAim => diveAim;
     public float DiveStagger => diveStagger;
+    public Sprite RavenPicture => ravenPicture;
+    public Sprite HoundPicture => houndPicture;
+    public Sprite PupPicture => pupPicture;
+    public string[] RavenNames => ravenNames;
+    public string[] HoundNames => houndNames;
     public Color RavenColour => ravenColour;
     public float RavenSize => ravenSize;
     public SoundDefinition Caw => caw;
@@ -174,6 +195,7 @@ public sealed class BeastSettings : GameSettings<BeastSettings>
     public float HoundBondPerRaid => houndBondPerRaid;
     public float HoundBondPerFetch => houndBondPerFetch;
     public float HoundBondPerPat => houndBondPerPat;
+    public float FoundBond => foundBond;
     public float ExperiencePerTamed => experiencePerTamed;
     public float ExperiencePerFlight => experiencePerFlight;
     public float ExperiencePerFetch => experiencePerFetch;

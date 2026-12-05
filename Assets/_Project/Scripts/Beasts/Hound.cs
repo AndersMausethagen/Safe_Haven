@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
+using UnityEngine.UI;
 
 /// <summary>
 /// A hound's body at the player's side (Docs/TamingResearch_2026-12-05.md §5.2): the wolf's model and clips with a hound's coat, on the
@@ -52,6 +53,8 @@ public sealed class Hound : MonoBehaviour, IInteractionVerb
     private float nextBite;
     private float downUntil;
     private bool holding;
+    private Mode resume = Mode.Follow;
+    private NavMeshPath path;
 
     /// <summary>What it is: its name, bond and growth (the Haven's hound, a found one's, a den pup's).</summary>
     public HoundRecord Record { get; private set; }
@@ -77,6 +80,17 @@ public sealed class Hound : MonoBehaviour, IInteractionVerb
         }
 
         interactable.Configure(InteractionAnimation.GatherLow, 0f, 2.5f, false, InteractionKind.Use);
+        // The wolf's health bar came with the body: the player's side's colour, not a foe's.
+        foreach (WorldHealthBar bar in GetComponentsInChildren<WorldHealthBar>(true))
+        {
+            foreach (Image fill in bar.GetComponentsInChildren<Image>(true))
+            {
+                if (fill.name == "Fill")
+                {
+                    fill.color = UIStyle.Current.Good;
+                }
+            }
+        }
     }
 
     private void OnEnable()
@@ -169,6 +183,12 @@ public sealed class Hound : MonoBehaviour, IInteractionVerb
 
     private void Update()
     {
+        // The Down timer runs wherever it lies, on the NavMesh or not.
+        if (Current == Mode.Down && Time.time >= downUntil)
+        {
+            GetUp(settings.GetUpHealth);
+        }
+
         if (agent == null || !agent.isOnNavMesh)
         {
             Animate();
@@ -178,11 +198,6 @@ public sealed class Hound : MonoBehaviour, IInteractionVerb
         switch (Current)
         {
             case Mode.Down:
-                if (Time.time >= downUntil)
-                {
-                    GetUp(settings.GetUpHealth);
-                }
-
                 break;
             case Mode.Waiting:
                 agent.isStopped = true;
@@ -214,12 +229,13 @@ public sealed class Hound : MonoBehaviour, IInteractionVerb
             return;
         }
 
-        // What comes at the player comes first, whatever it was doing (a pup keeps behind them).
+        // What comes at the player comes first, whatever it was doing (a pup keeps behind them); a fetch or a trail is taken up again after.
         if (!IsPup && Current != Mode.Fight)
         {
             Damageable threat = Threat();
             if (threat != null)
             {
+                resume = Current == Mode.Fetch || Current == Mode.Track ? Current : Mode.Follow;
                 target = threat;
                 Current = Mode.Fight;
             }
@@ -254,7 +270,7 @@ public sealed class Hound : MonoBehaviour, IInteractionVerb
 
         bool sneaking = leader.TryGetComponent(out PlayerNoise noise) && noise.IsSneaking;
         Vector3 spot = player - leader.forward * settings.FollowDistance + leader.right * 1.2f;
-        agent.speed = distance > settings.CatchUpDistance ? settings.HoundRun : sneaking ? settings.HoundWalk * 0.8f : Mathf.Lerp(settings.HoundWalk, settings.HoundRun, Mathf.InverseLerp(settings.FollowDistance, settings.CatchUpDistance, distance));
+        agent.speed = distance > settings.CatchUpDistance ? RunSpeed() : sneaking ? settings.HoundWalk * 0.8f : Mathf.Lerp(settings.HoundWalk, RunSpeed(), Mathf.InverseLerp(settings.FollowDistance, settings.CatchUpDistance, distance));
         if (distance <= settings.FollowDistance + 0.5f)
         {
             agent.isStopped = true;
@@ -264,13 +280,26 @@ public sealed class Hound : MonoBehaviour, IInteractionVerb
         GoTo(spot);
     }
 
+    // Its run, or a galloping horse's pace when the player rides (it keeps up instead of falling behind and being brought along).
+    private float RunSpeed()
+    {
+        if (leader != null && leader.TryGetComponent(out PlayerRiding riding) && riding.IsRiding && riding.Riding != null)
+        {
+            return Mathf.Max(settings.HoundRun, riding.Riding.Stats.gallopSpeed * riding.Riding.SpeedScale + 0.5f);
+        }
+
+        return settings.HoundRun;
+    }
+
     private void Fight()
     {
-        if (target == null || !target.IsAlive || target.IsBroken || (leader.position - target.transform.position).sqrMagnitude > settings.GuardReach * settings.GuardReach * 2.25f)
+        float hold = BreachFight() ? settings.GuardReach * 3f : settings.GuardReach * 1.5f;
+        if (target == null || !target.IsAlive || target.IsBroken || (leader.position - target.transform.position).sqrMagnitude > hold * hold)
         {
             target = null;
             holding = false;
-            Current = Mode.Follow;
+            Current = resume;
+            resume = Mode.Follow;
             return;
         }
 
@@ -304,6 +333,7 @@ public sealed class Hound : MonoBehaviour, IInteractionVerb
         {
             holding = false;
             pinned.Stagger(settings.HoldStagger);
+            PlaytestLogger.Note(PlaytestLog.HoundOrder, "hold", 1, Record != null ? $"{Record.bond:0}" : "");
             GameMessages.Post($"{Name} has it by the leg: it can't turn. Now, from behind!", MessageKind.Gain);
         }
 
@@ -312,11 +342,32 @@ public sealed class Hound : MonoBehaviour, IInteractionVerb
         target.ApplyDamage(bite);
     }
 
-    // Something hunting the player or this hound, near the player: the nearest such creature.
+    // Something hunting the player or this hound, near the player: the nearest such creature. At home in a breach, any attacker near the
+    // hound too: it defends the Haven (Docs/TamingResearch_2026-12-05.md §5.2).
     private Damageable Threat()
     {
         Damageable best = null;
         float bestDistance = float.MaxValue;
+        WardBreachDirector breach = WardBreachDirector.Current;
+        if (breach != null && breach.IsActive && Place.InOwnHaven)
+        {
+            float reach = settings.GuardReach * 2f;
+            foreach (Damageable attacker in breach.Attackers)
+            {
+                float distance = attacker != null && attacker.IsAlive ? (attacker.transform.position - transform.position).sqrMagnitude : float.MaxValue;
+                if (distance <= reach * reach && distance < bestDistance)
+                {
+                    bestDistance = distance;
+                    best = attacker;
+                }
+            }
+
+            if (best != null)
+            {
+                return best;
+            }
+        }
+
         Damageable playerBody = leader.GetComponent<Damageable>();
         foreach (MonsterAI creature in MonsterAI.Active)
         {
@@ -342,6 +393,9 @@ public sealed class Hound : MonoBehaviour, IInteractionVerb
 
         return best;
     }
+
+    // A breach at home: it may fight farther from the player, as the Haven's guards do.
+    private static bool BreachFight() => WardBreachDirector.Current != null && WardBreachDirector.Current.IsActive && Place.InOwnHaven;
 
     private void FetchStep()
     {
@@ -375,9 +429,15 @@ public sealed class Hound : MonoBehaviour, IInteractionVerb
         }
 
         // At the player's feet: what it carried is theirs (taken as the player would take it, so what a body grants on opening is theirs).
-        if (fetching != null && !fetching.IsGone)
+        if (fetching == null || fetching.IsGone)
         {
+            GameMessages.Post($"{Name} comes back with nothing in its mouth: the body was gone.", MessageKind.Info);
+        }
+        else
+        {
+            int stacks = fetching.Items.CountItems() + fetching.Resources.Count;
             fetching.TakeAll(leader.gameObject, true);
+            PlaytestLogger.Note(PlaytestLog.HoundOrder, "fetch", stacks, Record != null ? $"{Record.bond:0}" : "");
             GameMessages.Post($"{Name} drops what it carried at your feet.", MessageKind.Gain);
             if (Record != null)
             {
@@ -409,7 +469,11 @@ public sealed class Hound : MonoBehaviour, IInteractionVerb
         nextTrack = Time.time + TrackEvery;
         agent.speed = settings.HoundRun * 0.7f;
         // A step along the way from the player toward the trail's end: it keeps Track Lead ahead of them, and waits there.
-        var path = new NavMeshPath();
+        if (path == null)
+        {
+            path = new NavMeshPath();
+        }
+
         if (NavMesh.CalculatePath(leader.position, trail, agent.areaMask, path) && path.corners.Length > 1)
         {
             GoTo(AlongPath(path.corners, settings.TrackLead));
@@ -483,6 +547,7 @@ public sealed class Hound : MonoBehaviour, IInteractionVerb
         }
 
         GameMessages.Post($"{Name} is down, hurt. Go to it.", MessageKind.Warning);
+        PlaytestLogger.Note(PlaytestLog.HoundDown, Name, RaidDirector.Current != null ? Mathf.RoundToInt(RaidDirector.Current.Session.Elapsed) : 0);
     }
 
     private void GetUp(float share)

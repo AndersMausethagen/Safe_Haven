@@ -26,7 +26,7 @@ public static class JournalNotices
     // ----- Fighting: each combat page opens the first time what it is about comes up (JournalPage.unlockedByTechnique) -----
 
     /// <summary>The keys a page can wait for.</summary>
-    public static readonly string[] Techniques = { "guard", "parry", "dodge", "stagger", "stamina", "hurt" };
+    public static readonly string[] Techniques = { "guard", "parry", "dodge", "stagger", "stamina", "hurt", "raven", "hound" };
 
     public static string TechniqueKey(string technique) => "technique:" + technique;
 

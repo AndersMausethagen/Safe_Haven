@@ -177,6 +177,21 @@ public static class PlaytestLog
     /// <summary>A raid's end: subject the companion's id, amount their share of the damage the two dealt (percent), detail 
     /// "dealt N player N downed N calls N knack ..." .</summary>
     public const string CompanionShare = "CompanionShare";
+    // The player's animals (Docs/TamingResearch_2026-12-05.md), to tune from real runs:
+    /// <summary>The raven took a share: subject its name, amount the shares so far, detail "tamed" when that one made it the player's.</summary>
+    public const string RavenShare = "RavenShare";
+    /// <summary>The raven was sent: subject "point", "map" or "dive", amount the creatures it showed (a dive: 1), detail its bond.</summary>
+    public const string RavenFlight = "RavenFlight";
+    /// <summary>The hound did as told: subject "fetch", "track" or "hold", amount the stacks brought (fetch), detail its bond.</summary>
+    public const string HoundOrder = "HoundOrder";
+    /// <summary>The hound was beaten down: subject its name, amount the seconds into the raid it went down (0 at home).</summary>
+    public const string HoundDown = "HoundDown";
+    /// <summary>An animal of the player's was lost on a raid: subject "horse" or "hound", detail its name.</summary>
+    public const string BeastLost = "BeastLost";
+    /// <summary>A lost animal was brought out again (coming home): subject "horse" or "hound", detail its name.</summary>
+    public const string BeastFound = "BeastFound";
+    /// <summary>A den's pup came home, or a pup grew up: subject "pup" or "grown", detail its name.</summary>
+    public const string HoundGrows = "HoundGrows";
     // Why players leave a raid (Docs/RaidLoopResearch_2026-11-22.md #1):
     /// <summary>A danger stage began: subject the stage, amount the seconds left on the clock, detail "exit N m" (to the nearest open one).</summary>
     public const string StageBegan = "StageBegan";

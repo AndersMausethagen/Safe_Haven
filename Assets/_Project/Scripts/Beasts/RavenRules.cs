@@ -64,6 +64,23 @@ public static class RavenRules
         return new Vector3(player.x + offset.x, pointed.y, player.z + offset.z);
     }
 
+    /// <summary>
+    /// The camera sits close over the player, so the cursor only reaches some 30-40 m: a spot pointed nearer than
+    /// <paramref name="nearPoint"/> sends it on along that line to its full <paramref name="reach"/> (review 2026-12-05). Farther, as pointed.
+    /// </summary>
+    public static Vector3 FlyOn(Vector3 player, Vector3 pointed, float nearPoint, float reach)
+    {
+        Vector3 offset = pointed - player;
+        offset.y = 0f;
+        if (offset.magnitude >= nearPoint || offset.sqrMagnitude < 0.01f)
+        {
+            return pointed;
+        }
+
+        Vector3 far = player + offset.normalized * reach;
+        return new Vector3(far.x, pointed.y, far.z);
+    }
+
     /// <summary>True when a creature at <paramref name="offset"/> from the player is behind them as the camera looks: Watch calls it.</summary>
     public static bool IsBehind(Vector3 offset, Vector3 viewForward, float angle)
     {

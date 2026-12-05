@@ -1193,7 +1193,11 @@ MonoBehaviour:
       A Stable keeps horses safe at night and mends them. A mare and a stallion stabled together, both fond of you, may foal. Deep water it swims, on its stamina.
 
 
-      Something else lives in the bog, and comes out at dusk.'
+      Something else lives in the bog, and comes out at dusk.
+
+
+
+      Wild horses come in herds round a lead stallion, better and warier: frighten one and the rest run. Watch a wild horse a moment to read it; the better your Animal Handling, the more you see. At a bond of 60 a horse snorts at creatures you haven''t seen yet; at 90 it is never left behind on a raid. A horse grazing in a Paddock feeds itself. Lost on a raid, word of it may come in a later raid''s briefing.'
     unlockedByQuest: {fileID: 11400000, guid: e9a34a9ca91ab4946b93ffe90aebd8c1, type: 2}
     unlockedByCreature: {fileID: 0}
     unlockedByResident: {fileID: 0}
@@ -1206,6 +1210,42 @@ MonoBehaviour:
     - '[{key:Sneak}] Come close crouched'
     - '[{key:Lasso}] Throw the lasso'
     - '[{key:Feed}] Barley when it tosses its head'
+  - group: Getting about
+    title: Your Hound
+    line: A pup from a den, grown at home
+    body: 'A wolf den in the woods may hold a pup. Take it and bring it to an exit: it grows up at home over a few raids, then goes with you.
+
+
+
+      It follows, bites what comes at you and growls at what hasn''t seen you yet. {key:Hound} on a body sends it to fetch what lies there; held, it follows a trail to your quest''s place; on a creature near you, it pins it for your backstab, each as its bond grows. It is never killed: when it is down, go to it ({key:Interact}).'
+    unlockedByQuest: {fileID: 0}
+    unlockedByCreature: {fileID: 0}
+    unlockedByResident: {fileID: 0}
+    foundInRaids: 0
+    unlockedBySkill: {fileID: 0}
+    unlockedByTechnique: hound
+    art: {fileID: 21300000, guid: 115e9890709b7c84ba2be218b6a0b26c, type: 3}
+    summary: A pup from a den, grown at home.
+    steps:
+    - '[{key:Hound}] Give your hound an order'
+  - group: Getting about
+    title: The One-eyed Raven
+    line: A share at a body, three times
+    body: 'After a kill, a one-eyed raven sometimes drops onto the body and waits. Leave it a share ({key:Interact}): the least filling food in your bag. A share on three different raids or days, and it stays.
+
+
+
+      Then {key:Raven} sends it to circle where you point (a near point sends it on, far out), or click the world map to send it anywhere near. It uncovers the land there and shows what moves. Its bond grows with each flight: a keen eye for caches, a watch on your back, and a dive that opens a creature to your backstab.'
+    unlockedByQuest: {fileID: 0}
+    unlockedByCreature: {fileID: 0}
+    unlockedByResident: {fileID: 0}
+    foundInRaids: 0
+    unlockedBySkill: {fileID: 0}
+    unlockedByTechnique: raven
+    art: {fileID: 0}
+    summary: A share at a body, three times.
+    steps:
+    - '[{key:Raven}] Send your raven'
   creatures:
   - {fileID: 11400000, guid: afbf4a58442496641826a078787f7e2e, type: 2}
   - {fileID: 11400000, guid: d81409527c39f9649b8213dbfa7fdf7c, type: 2}

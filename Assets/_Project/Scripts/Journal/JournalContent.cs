@@ -114,6 +114,13 @@ public static class JournalContent
             }
         }
 
+        // The player's animals first: where each stands and what its bond opens next (AnimalJournal).
+        HavenShelf animals = AnimalJournal.Shelf(progress, GameSession.Here);
+        if (animals != null)
+        {
+            shelves.Insert(0, animals);
+        }
+
         summary = known < settings.Mechanics.Count ? "How things work, as far as you've come" : "How things work";
         return shelves;
     }

@@ -131,7 +131,7 @@ public sealed class WorldMapHud : MonoBehaviour
         }
 
         string mapKey = GameInput.KeyLabel(GameInput.WorldMap);
-        help.text = (RaidDirector.Current != null ? "Doorways: exits  •  Rings: rough rumours  •  Stars: open events  •  " : "Quest names include their rank  •  Stars: places you have found  •  Hearths: boundary stones  •  ") + "Where you have been, the map is in colour  •  " + (string.IsNullOrEmpty(mapKey) ? "" : mapKey + " or ") + GameInput.Keys("{key:Back} to return");
+        help.text = (RaidDirector.Current != null ? "Doorways: exits  •  Rings: rough rumours  •  Stars: open events  •  " : "Quest names include their rank  •  Stars: places you have found  •  Hearths: boundary stones  •  ") + "Where you have been, the map is in colour  •  " + (GameSession.Progress.Beasts.raven.tamed ? "Click: send your raven there  •  " : "") + (string.IsNullOrEmpty(mapKey) ? "" : mapKey + " or ") + GameInput.Keys("{key:Back} to return");
     }
 
     private void OnDestroy()
@@ -298,6 +298,7 @@ public sealed class WorldMapHud : MonoBehaviour
 
         mapRect.sizeDelta = new Vector2(width, height);
         material.SetFloat(AspectId, width / Mathf.Max(1f, height));
+        SendRavenOnClick();
         // The raid doesn't stop for the map, and the map covers the clock.
         if (RaidDirector.Current != null)
         {
@@ -739,6 +740,39 @@ public sealed class WorldMapHud : MonoBehaviour
             words.anchoredPosition = label - root.anchoredPosition;
             placed.Add(label);
         }
+    }
+
+    /// <summary>The ground under a screen point on the map (its x and z; y is the terrain's there), or false off the map.</summary>
+    public bool TryGetWorldPoint(Vector2 screen, out Vector3 world)
+    {
+        world = default;
+        if (mapRect == null || !RectTransformUtility.ScreenPointToLocalPointInRectangle(mapRect, screen, null, out Vector2 local))
+        {
+            return false;
+        }
+
+        Vector2 size = mapRect.rect.size;
+        float u = local.x / Mathf.Max(1f, size.x) + 0.5f;
+        float v = local.y / Mathf.Max(1f, size.y) + 0.5f;
+        if (u < 0f || u > 1f || v < 0f || v > 1f)
+        {
+            return false;
+        }
+
+        world = RavenFlight.Ground(new Vector3(area.xMin + u * area.width, 0f, area.yMin + v * area.height));
+        return true;
+    }
+
+    // A click on the map sends the player's raven there (PlayerRaven.SendTo), when they have one.
+    private void SendRavenOnClick()
+    {
+        if (Mouse.current == null || !Mouse.current.leftButton.wasPressedThisFrame || !GameSession.Progress.Beasts.raven.tamed
+            || !TryGetWorldPoint(Mouse.current.position.ReadValue(), out Vector3 spot))
+        {
+            return;
+        }
+
+        PlayerRaven.SendTo(spot);
     }
 
     private Vector2 OnMap(Vector2 world, float width, float height) => new Vector2(

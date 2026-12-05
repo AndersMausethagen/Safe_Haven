@@ -3,9 +3,31 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
+/// One naming asked of the player: what is named, the dice's names, where its picture is, and what a name does (NameAsk). The horse's,
+/// the raven's and the hound's (Docs/TamingResearch_2026-12-05.md: name them yourself).
+/// </summary>
+public sealed class NameAsk
+{
+    public string Kicker = "A HORSE OF YOUR OWN";
+    public string Question = "What will you call it?";
+    public string Current = "";
+    public string Hint = "Its name...";
+    public string[] Names;
+    /// <summary>Shown live beside the question; null shows <see cref="Picture"/>, or only the painting.</summary>
+    public Transform Portrait;
+    /// <summary>A still picture beside the question when there is no live one (the raven).</summary>
+    public Sprite Picture;
+    public System.Action<string> Apply;
+    /// <summary>What it names: gone (destroyed), the ask is dropped.</summary>
+    public Object Owner;
+
+    public bool IsGone => !ReferenceEquals(Owner, null) && Owner == null;
+}
+
+/// <summary>
 /// Naming a horse: asked once it is tamed, and again from its menu. A name typed, or one from the dice (old northern
 /// horse names); left empty it keeps "Horse". Built in code the first time it is asked for. Hearthline 3: the horse itself
-/// beside the question, live before the painted meadow, as in its own window.
+/// beside the question, live before the painted meadow, as in its own window. The raven and the hound are named in it too (NameAsk).
 /// </summary>
 public sealed class HorseNameWindow : MonoBehaviour
 {
@@ -29,10 +51,13 @@ public sealed class HorseNameWindow : MonoBehaviour
     private TMP_InputField field;
     private TMP_Text question;
     private KitPortrait picture;
-    private Horse horse;
+    private TMP_Text kicker;
+    private TMP_Text hintText;
+    private Image still;
+    private NameAsk asking;
 
-    // Horses waiting to be named once the player is free (Offer).
-    private static readonly System.Collections.Generic.List<Horse> waiting = new System.Collections.Generic.List<Horse>();
+    // Names waiting to be asked once the player is free (Offer).
+    private static readonly System.Collections.Generic.List<NameAsk> waiting = new System.Collections.Generic.List<NameAsk>();
     private static HorseNameAsker asker;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -44,7 +69,23 @@ public sealed class HorseNameWindow : MonoBehaviour
     }
 
     /// <summary>True while it asks for this horse's name.</summary>
-    public static bool IsNaming(Horse horse) => current != null && horse != null && current.horse == horse && current.window != null && current.window.IsOpen;
+    public static bool IsNaming(Horse horse) => current != null && horse != null && current.asking != null && ReferenceEquals(current.asking.Owner, horse)
+        && current.window != null && current.window.IsOpen;
+
+    /// <summary>What naming a horse asks.</summary>
+    public static NameAsk For(Horse horse) => new NameAsk
+    {
+        Question = horse.HasName ? $"A new name for {horse.HorseName}?" : "What will you call it?",
+        Current = horse.HasName ? horse.HorseName : "",
+        Names = Names,
+        Portrait = horse.transform,
+        Owner = horse,
+        Apply = name =>
+        {
+            horse.Rename(name);
+            GameMessages.Post(horse.HasName ? $"You call it {horse.HorseName}." : "It stays nameless for now.", MessageKind.Gain);
+        },
+    };
 
     /// <summary>
     /// Asks for a new horse's name when the player is free: at once if they are, else once no fight, window, talk or cinematic
@@ -53,12 +94,23 @@ public sealed class HorseNameWindow : MonoBehaviour
     /// </summary>
     public static void Offer(Horse horse)
     {
-        if (horse == null || waiting.Contains(horse))
+        if (horse == null || waiting.Exists(ask => ReferenceEquals(ask.Owner, horse)))
         {
             return;
         }
 
-        waiting.Add(horse);
+        Offer(For(horse));
+    }
+
+    /// <summary>Asks this naming once the player is free, after any already waiting.</summary>
+    public static void Offer(NameAsk ask)
+    {
+        if (ask == null)
+        {
+            return;
+        }
+
+        waiting.Add(ask);
         if (asker == null)
         {
             asker = new GameObject("Horse Name Asker").AddComponent<HorseNameAsker>();
@@ -89,7 +141,7 @@ public sealed class HorseNameWindow : MonoBehaviour
             }
 
             nextLook = Time.unscaledTime + 0.5f;
-            waiting.RemoveAll(horse => horse == null);
+            waiting.RemoveAll(ask => ask.IsGone);
             if (waiting.Count == 0)
             {
                 asker = null;
@@ -99,7 +151,7 @@ public sealed class HorseNameWindow : MonoBehaviour
 
             if ((current == null || current.window == null || !current.window.IsOpen) && PlayerIsFree())
             {
-                Horse next = waiting[0];
+                NameAsk next = waiting[0];
                 waiting.RemoveAt(0);
                 Ask(next);
             }
@@ -109,7 +161,16 @@ public sealed class HorseNameWindow : MonoBehaviour
     /// <summary>Asks for this horse's name now (the player chose to, from its menu).</summary>
     public static void Ask(Horse horse)
     {
-        if (horse == null)
+        if (horse != null)
+        {
+            Ask(For(horse));
+        }
+    }
+
+    /// <summary>Asks this naming now.</summary>
+    public static void Ask(NameAsk ask)
+    {
+        if (ask == null || ask.IsGone)
         {
             return;
         }
@@ -128,10 +189,23 @@ public sealed class HorseNameWindow : MonoBehaviour
             root.SetActive(true);
         }
 
-        current.horse = horse;
-        current.question.text = horse.HasName ? $"A new name for {horse.HorseName}?" : "What will you call it?";
-        current.field.text = horse.HasName ? horse.HorseName : "";
-        current.picture.Show(horse.transform, HorsePanelWindow.Shot);
+        current.asking = ask;
+        current.kicker.text = ask.Kicker;
+        current.question.text = ask.Question;
+        current.hintText.text = ask.Hint;
+        current.field.text = ask.Current ?? "";
+        if (ask.Portrait != null)
+        {
+            current.picture.Show(ask.Portrait, HorsePanelWindow.Shot);
+        }
+        else
+        {
+            current.picture.Hide();
+        }
+
+        current.still.sprite = ask.Picture;
+        current.still.gameObject.SetActive(ask.Portrait == null && ask.Picture != null);
+
         current.window.Open();
         current.field.ActivateInputField();
     }
@@ -145,7 +219,13 @@ public sealed class HorseNameWindow : MonoBehaviour
         panel.gameObject.AddComponent<Image>();
         panel.gameObject.AddComponent<UIRole>().Set(UIRole.Kind.Window);
         picture = KitPortrait.Make(panel, "Picture", Margin - 6f, Margin - 6f, PictureWidth, Height - (Margin - 6f) * 2f, "HorseBackdrop");
-        TMP_Text kicker = CodeUI.Label("Kicker", panel, Left, 30f, 400f, 24f, 17f, style.Accent);
+        // A still picture in the same place, for what has no body to show live (the raven).
+        RectTransform stillRect = CodeUI.At("Still", panel, Margin, Margin, PictureWidth - 12f, Height - Margin * 2f);
+        still = stillRect.gameObject.AddComponent<Image>();
+        still.preserveAspect = true;
+        still.raycastTarget = false;
+        stillRect.gameObject.SetActive(false);
+        kicker = CodeUI.Label("Kicker", panel, Left, 30f, 400f, 24f, 17f, style.Accent);
         kicker.text = "A HORSE OF YOUR OWN";
         kicker.characterSpacing = 12f;
         question = CodeUI.Label("Question", panel, Left, 56f, Column, 46f, 32f, style.Text);
@@ -163,6 +243,7 @@ public sealed class HorseNameWindow : MonoBehaviour
         TMP_Text hint = CodeUI.Label("Hint", area, 0f, 0f, 300f, 40f, 24f, style.Muted);
         Fill((RectTransform)hint.transform);
         hint.text = "Its name...";
+        hintText = hint;
         field = box.gameObject.AddComponent<TMP_InputField>();
         field.textViewport = area;
         field.textComponent = text;
@@ -175,7 +256,11 @@ public sealed class HorseNameWindow : MonoBehaviour
         field.characterLimit = CharacterAppearance.MaximumNameLength;
         field.onSubmit.AddListener(_ => Done());
 
-        CodeUI.AddButton("Dice", panel, Width - Margin - 136f, 123f, 136f, UIRole.Kind.Button, () => field.text = Names[Random.Range(0, Names.Length)], out _).text = "Roll one";
+        CodeUI.AddButton("Dice", panel, Width - Margin - 136f, 123f, 136f, UIRole.Kind.Button, () =>
+        {
+            string[] names = asking != null && asking.Names != null && asking.Names.Length > 0 ? asking.Names : Names;
+            field.text = names[Random.Range(0, names.Length)];
+        }, out _).text = "Roll one";
         CodeUI.AddButton("Done", panel, Width - Margin - 200f, Height - 82f, 200f, UIRole.Kind.PrimaryButton, Done, out _).text = "Name it";
 
         window = root.gameObject.AddComponent<UIWindow>();
@@ -212,10 +297,11 @@ public sealed class HorseNameWindow : MonoBehaviour
 
     private void Done()
     {
-        if (horse != null)
+        NameAsk ask = asking;
+        asking = null;
+        if (ask != null && !ask.IsGone)
         {
-            horse.Rename(field.text);
-            GameMessages.Post(horse.HasName ? $"You call it {horse.HorseName}." : "It stays nameless for now.", MessageKind.Gain);
+            ask.Apply?.Invoke(field.text);
         }
 
         window.Close();

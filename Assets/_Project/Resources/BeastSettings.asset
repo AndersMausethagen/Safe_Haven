@@ -19,6 +19,8 @@ MonoBehaviour:
   visitSeconds: 90
   bondWhenTamed: 10
   ravenReach: 120
+  nearPoint: 50
+  mapReach: 250
   flightSpeed: 18
   circleSeconds: 20
   circleRadius: 10
@@ -35,12 +37,37 @@ MonoBehaviour:
   diveReach: 25
   diveAim: 3
   diveStagger: 2.5
+  ravenPicture: {fileID: 21300000, guid: 4ec9431fba422ed45927ab308f99ca08, type: 3}
+  houndPicture: {fileID: 21300000, guid: 115e9890709b7c84ba2be218b6a0b26c, type: 3}
+  pupPicture: {fileID: 21300000, guid: 68b0cdd73087c6e42860181dd67b52be, type: 3}
+  ravenNames:
+  - Huginn
+  - Muninn
+  - Krok
+  - Hrafn
+  - Svartr
+  - Kolfinn
+  - Nott
+  - Skuld
+  - Ravna
+  - Ask
   ravenColour: {r: 0.07, g: 0.07, b: 0.09, a: 1}
   ravenSize: 1.1
   caw: {fileID: 11400000, guid: 5e272fd89b8387547a3de4d30d61f847, type: 2}
   wings: {fileID: 11400000, guid: df03256653ecf0f4ab69712761d3dc4a, type: 2}
   houndPrefab: {fileID: 2017752637820971986, guid: ece2e43866320c346bb977a0e8016777, type: 3}
   houndName: Geri
+  houndNames:
+  - Geri
+  - Freki
+  - Garm
+  - Fenja
+  - Bjarki
+  - Ulva
+  - Skoll
+  - Hati
+  - Tyra
+  - Ylva
   pupSize: 0.55
   raidsToGrow: 3
   houndBondWhenFound: 10
@@ -71,5 +98,10 @@ MonoBehaviour:
   houndBondPerRaid: 6
   houndBondPerFetch: 2
   houndBondPerPat: 3
+  foundBond: 0.5
+  experiencePerTamed: 40
+  experiencePerFlight: 6
+  experiencePerFetch: 4
+  experiencePerPat: 2
   growl: {fileID: 11400000, guid: 3e0168fffdc6bde40b204dbc1035526c, type: 2}
   bark: {fileID: 11400000, guid: a4695132d800b0c479d5081b8c28da49, type: 2}

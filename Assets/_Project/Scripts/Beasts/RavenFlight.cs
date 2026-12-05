@@ -22,7 +22,14 @@ public sealed class RavenFlight : MonoBehaviour
 
     public enum Phase { Arriving, Perched, Leaving, Outward, Circling, Homeward, Diving }
 
+    [Tooltip("A model shown while it stands on the ground (a body it waits by); in the air it is the drawn bird. Optional.")]
+    [SerializeField] private Transform perchedModel;
+    [Tooltip("Seconds between pecks while it waits, fewest and most.")]
+    [SerializeField] private Vector2 peckEvery = new Vector2(1.5f, 4f);
+
     private ParticleSystem system;
+    private float nextPeck;
+    private float peckUntil;
     private readonly ParticleSystem.Particle[] particles = new ParticleSystem.Particle[2];
     private BeastSettings settings;
     private Vector3 position;
@@ -251,14 +258,43 @@ public sealed class RavenFlight : MonoBehaviour
         bool flying = Current != Phase.Perched;
         flapTime += Time.deltaTime;
         int picture = flying ? Flap[Mathf.FloorToInt(flapTime * FlapFramesPerSecond) % Flap.Length] : 0;
-        particles[0] = Particle(position, settings.RavenSize, settings.RavenColour, turn, picture);
-        int count = 1;
+        // On the ground, the model stands in for the drawn bird: facing its way, pecking now and then.
+        bool modelled = !flying && perchedModel != null;
+        if (perchedModel != null)
+        {
+            perchedModel.gameObject.SetActive(modelled);
+            if (modelled)
+            {
+                Peck();
+            }
+        }
+
+        int count = 0;
+        if (!modelled)
+        {
+            particles[count++] = Particle(position, settings.RavenSize, settings.RavenColour, turn, picture);
+        }
+
         if (flying)
         {
             particles[count++] = Particle(Ground(position) + Vector3.up * 0.05f, settings.RavenSize * ShadowShare, ShadowColour, turn, picture);
         }
 
         system.SetParticles(particles, count);
+    }
+
+    // A dip of the head and body toward the ground, a moment long, every few seconds; the way it faces turns with its hops.
+    private void Peck()
+    {
+        if (Time.time >= nextPeck)
+        {
+            nextPeck = Time.time + UnityEngine.Random.Range(peckEvery.x, peckEvery.y);
+            peckUntil = Time.time + 0.35f;
+        }
+
+        float dip = Time.time < peckUntil ? Mathf.Sin((peckUntil - Time.time) / 0.35f * Mathf.PI) * 35f : 0f;
+        Vector3 facing = heading.sqrMagnitude > 0.001f ? heading : Vector3.forward;
+        perchedModel.rotation = Quaternion.Slerp(perchedModel.rotation, Quaternion.LookRotation(facing) * Quaternion.Euler(dip, 0f, 0f), 12f * Time.deltaTime);
     }
 
     private static ParticleSystem.Particle Particle(Vector3 at, float size, Color32 colour, float turn, int picture) => new ParticleSystem.Particle

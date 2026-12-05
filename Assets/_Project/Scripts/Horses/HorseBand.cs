@@ -38,7 +38,6 @@ public sealed class HorseBand
         }
     }
 
-    /// <summary>A number made <paramref name="better"/> higher, kept within the top of its kind's range stretched a tenth (as a bred horse's is).</summary>
-    public static float Better(float value, Vector2 range, float better) =>
-        Mathf.Min(value * (1f + better), Mathf.Max(range.x, range.y) * 1.1f);
+    /// <summary>A number made <paramref name="better"/> higher, kept within what a bred horse may reach (HorseBreeding.Top).</summary>
+    public static float Better(float value, Vector2 range, float better) => Mathf.Min(value * (1f + better), HorseBreeding.Top(range));
 }

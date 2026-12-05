@@ -2318,7 +2318,17 @@ and lost animals got back. Scripts in `Beasts/`, numbers in `Resources/BeastSett
   Fetch takes a `LootableRemains` with `TakeAll(player)` when it is back at their feet, so what a body grants on opening is the player's.
   Rumours: Wolf Den (`StandPupOutcome` with two wolves `SpawnCreaturesOutcome` not hunting, choice `LeadPupOutcome`), Lost Hound
   (`StandLostBeastOutcome` kind Hound, choice `CallLostBeastOutcome`). Sounds: Hound Growl/Bark from `Tools/Audio/creatures.py`. Tests:
-  `HoundTests`. Open: the den and lost hound paintings are the journal wolf's; no pack of its own; not networked.
+  `HoundTests`. Open: no pack of its own; not networked.
+- **Refined (2026-12-05, second round):** `RavenRules.FlyOn` (a near point flies on to Raven Reach) and `WorldMapHud.TryGetWorldPoint` /
+  `PlayerRaven.SendTo` (a map click, Map Reach); `PlayerRaven.CountTheBand` (a breach's attackers counted and shown);
+  `RavenFlight` › Perched Model (the standing raven, pecking; the drawn bird in the air); `Hound.RunSpeed` (a gallop's pace when the
+  player rides), a fight resumes its fetch or trail, breach attackers near it (`WardBreachDirector`); `HoundRecord.staysHome` (journal
+  action); naming through `NameAsk` in `HorseNameWindow` (`HoundRecord.named`); `Journal/AnimalJournal` (the "Your animals" shelf atop
+  Mechanics, `JournalContent.Mechanics`) and the pages "The One-eyed Raven"/"Your Hound" (techniques "raven"/"hound" in
+  `JournalNotices.Techniques`); `BeastHud` (one line each beside the minimap); playtest rows `RavenShare`, `RavenFlight`, `HoundOrder`,
+  `HoundDown`, `BeastLost`, `BeastFound`, `HoundGrows`; `HorseSettings.LeadSize`. Review fixes: the reading aims with `CameraPointer`;
+  `FoundBeasts.ArriveHome(runner)` takes a horse off the ledger and saves a frame after it is spawned; report lines are kept with their
+  raid; `HoundRules.Brought`; `RaidReport.AddTransportLine`; `HorseBreeding.Top`; the hound's own Found Bond.
 
 ## The living world: how creatures and people behave
 

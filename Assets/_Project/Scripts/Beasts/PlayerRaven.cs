@@ -23,6 +23,8 @@ public sealed class PlayerRaven : MonoBehaviour
     private RavenFlight flying;
     private RavenFlight visitor;
     private float readyAt;
+    private string sentAs = "point";
+    private bool countedBand;
     private string countingOuting = "";
     private int kills;
     private string visitedOuting = "";
@@ -46,6 +48,12 @@ public sealed class PlayerRaven : MonoBehaviour
         DontDestroyOnLoad(holder);
         current = holder.AddComponent<PlayerRaven>();
     }
+
+    /// <summary>True while the player's raven is out flying (BeastHud).</summary>
+    public static bool IsOut => current != null && current.flying != null;
+
+    /// <summary>Seconds it still rests after a flight; 0 when ready (BeastHud).</summary>
+    public static float RestingSeconds => current != null ? Mathf.Max(0f, current.readyAt - Time.time) : 0f;
 
     /// <summary>The outing a share counts for now (RavenRules.OutingKey).</summary>
     public static string Outing() => RavenRules.OutingKey(Place.OnRaid, GameSession.Progress.Journal.RaidsEver, PlantedTrees.Today);
@@ -80,6 +88,48 @@ public sealed class PlayerRaven : MonoBehaviour
 
         Sweep();
         Watch(player);
+        CountTheBand();
+    }
+
+    // At home, as a breach begins, the raven goes up and counts what comes: how many, and of what (Docs/TamingResearch_2026-12-05.md
+    // §5.1 "at home"); they show on the minimap meanwhile.
+    private void CountTheBand()
+    {
+        WardBreachDirector breach = WardBreachDirector.Current;
+        bool active = breach != null && breach.IsActive && Place.InOwnHaven && Record.tamed;
+        if (!active)
+        {
+            countedBand = false;
+            return;
+        }
+
+        if (countedBand || breach.Attackers.Count == 0)
+        {
+            return;
+        }
+
+        countedBand = true;
+        var kinds = new Dictionary<string, int>();
+        foreach (Damageable attacker in breach.Attackers)
+        {
+            if (attacker == null || !attacker.TryGetComponent(out MonsterAI creature))
+            {
+                continue;
+            }
+
+            MinimapSightings.Show(creature, BeastSettings.Current.MarkSeconds);
+            string kind = creature.Definition != null ? creature.Definition.DisplayName : "creature";
+            kinds[kind] = kinds.TryGetValue(kind, out int n) ? n + 1 : 1;
+        }
+
+        var said = new List<string>();
+        foreach (KeyValuePair<string, int> kind in kinds)
+        {
+            said.Add(kind.Value == 1 ? $"a {kind.Key.ToLowerInvariant()}" : $"{kind.Value} {kind.Key.ToLowerInvariant()}s");
+        }
+
+        string way = breach.Lanes.Count > 0 && Player.Current != null ? " from the " + RumourWay.CompassPoint(breach.Lanes[0].Start - Player.Current.transform.position) : "";
+        GameMessages.Post($"{Record.name} goes up over the walls and cries out: {string.Join(", ", said)}{way}.", MessageKind.Warning);
     }
 
     // ----- Courting -----
@@ -116,6 +166,8 @@ public sealed class PlayerRaven : MonoBehaviour
 
         visitedOuting = outing;
         visitor.GetComponent<RavenVisitor>().Waiting = true;
+        // Its page opens with the first visit (a tutorial card: how it is courted, what it does).
+        JournalNotices.TriedTechnique("raven");
         GameMessages.Post(raven.gifts == 0
             ? "A one-eyed raven drops onto the body and watches you, head on one side. It is waiting for something."
             : "The one-eyed raven is back, on the body, watching you.", MessageKind.Info);
@@ -123,7 +175,17 @@ public sealed class PlayerRaven : MonoBehaviour
 
     // ----- Sending -----
 
-    private void Send(Player player)
+    /// <summary>Sends the player's raven to circle <paramref name="spot"/>, picked on the world map (within Map Reach of them).</summary>
+    public static void SendTo(Vector3 spot)
+    {
+        Player player = Player.Current;
+        if (current != null && player != null)
+        {
+            current.Send(player, spot);
+        }
+    }
+
+    private void Send(Player player, Vector3? picked = null)
     {
         RavenRecord raven = Record;
         BeastSettings settings = BeastSettings.Current;
@@ -146,11 +208,19 @@ public sealed class PlayerRaven : MonoBehaviour
         }
 
         Vector3 from = player.transform.position;
-        Vector3 pointed = Pointed(player, settings.RavenReach);
-        MonsterAI prey = RavenRules.Dives(raven.bond, settings) ? Prey(from, pointed, settings) : null;
+        Vector3 pointed = picked ?? Pointed(player, settings.RavenReach);
+        MonsterAI prey = !picked.HasValue && RavenRules.Dives(raven.bond, settings) ? Prey(from, pointed, settings) : null;
+        Vector3 spot = picked.HasValue
+            ? RavenRules.Target(from, pointed, settings.MapReach)
+            : RavenRules.Target(from, RavenRules.FlyOn(from, pointed, settings.NearPoint, settings.RavenReach), settings.RavenReach);
         flying = prey != null
             ? RavenFlight.Dive(player.transform, prey, Struck, CameBack)
-            : RavenFlight.Send(player.transform, RavenRules.Target(from, pointed, settings.RavenReach), Arrived, CameBack);
+            : RavenFlight.Send(player.transform, spot, Arrived, CameBack);
+        sentAs = prey != null ? "dive" : picked.HasValue ? "map" : "point";
+        if (prey != null && flying != null)
+        {
+            PlaytestLogger.Note(PlaytestLog.RavenFlight, sentAs, 1, $"{raven.bond:0}");
+        }
         if (flying == null)
         {
             GameMessages.Post($"{raven.name} won't fly here.", MessageKind.Info);
@@ -208,6 +278,7 @@ public sealed class PlayerRaven : MonoBehaviour
         }
 
         int seen = Spot(raven.Centre, settings);
+        PlaytestLogger.Note(PlaytestLog.RavenFlight, sentAs, seen, $"{Record.bond:0}");
         int found = RavenRules.HasKeenEye(Record.bond, settings) ? Glint(raven.Centre, settings) : 0;
         Player player = Player.Current;
         string way = player != null ? RumourWay.CompassPoint(raven.Centre - player.transform.position) : "far";

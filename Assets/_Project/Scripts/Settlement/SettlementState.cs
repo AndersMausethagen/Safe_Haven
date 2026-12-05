@@ -1744,24 +1744,6 @@ public sealed class SettlementState : IHavenView
     /// <summary>The player's animals lost on raids, and those on their way home (LostBeast). Saved.</summary>
     public IReadOnlyList<LostBeast> LostBeasts => lostBeasts;
 
-    /// <summary>The animal a raid's rumour can lead to next: the one lost longest ago, not already on its way home. Null with none.</summary>
-    public LostBeast LostBeastToFind
-    {
-        get
-        {
-            LostBeast longest = null;
-            foreach (LostBeast beast in lostBeasts)
-            {
-                if (!beast.comingHome && (longest == null || beast.lostAt < longest.lostAt))
-                {
-                    longest = beast;
-                }
-            }
-
-            return longest;
-        }
-    }
-
     /// <summary>The animal of this kind lost longest ago, not already on its way home; null with none.</summary>
     public LostBeast LostBeastOf(BeastKind kind)
     {

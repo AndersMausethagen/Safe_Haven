@@ -121,7 +121,7 @@ public sealed class HorseHerd : MonoBehaviour
         // Where wild horses roam, the HUD reads one the player watches (an eye for a horse).
         HorseHud.Ensure();
         // Animals of the player's lost on raids and found again (or faithful) are at the portal (FoundBeasts).
-        FoundBeasts.ArriveHome();
+        FoundBeasts.ArriveHome(this);
         NoteWildHorseMet();
         MarkSighted();
         if (clock == null)

@@ -24,7 +24,7 @@ MonoBehaviour:
   siteDistance: {x: 35, y: 70}
   nearWater: 0
   siteText: A hollow under the roots, the earth worn smooth at its mouth. Bones, and the smell of wolf. Something small whimpers in the dark of it.
-  artwork: {fileID: 21300000, guid: 3d1695c02a14ecf4bb127f270293a6cc, type: 3}
+  artwork: {fileID: 21300000, guid: 68b0cdd73087c6e42860181dd67b52be, type: 3}
   stakes:
     loot: 0
     danger: 0

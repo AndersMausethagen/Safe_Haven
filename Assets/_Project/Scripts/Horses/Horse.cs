@@ -227,8 +227,8 @@ public sealed class Horse : MonoBehaviour, ISaveable, ICargoHold, IStatusImmunit
         stats.maxStamina = Mathf.Round(HorseBand.Better(stats.maxStamina, definition.Stamina, better));
         stats.gallopSpeed = Mathf.Round(HorseBand.Better(stats.gallopSpeed, definition.GallopSpeed, better) * 10f) / 10f;
         stats.carryWeight = Mathf.Round(HorseBand.Better(stats.carryWeight, definition.CarryWeight, better));
-        Give(stats);
         LeadsBand = true;
+        Give(stats);
         Wariness++;
     }
 
@@ -357,7 +357,9 @@ public sealed class Horse : MonoBehaviour, ISaveable, ICargoHold, IStatusImmunit
     {
         if (body != null)
         {
-            body.localScale = bodyScale * (Stats.IsGrown ? 1f : Mathf.Max(0.3f, Stats.growth));
+            // A herd's lead stallion stands a little taller, so the herd shows its leader before anyone reads it.
+            float lead = LeadsBand ? HorseSettings.Current.LeadSize : 1f;
+            body.localScale = bodyScale * lead * (Stats.IsGrown ? 1f : Mathf.Max(0.3f, Stats.growth));
         }
     }
 

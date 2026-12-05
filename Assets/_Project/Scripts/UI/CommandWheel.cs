@@ -213,7 +213,7 @@ public sealed class CommandWheel : MonoBehaviour
 
         if (PlayerHound.Body != null && !PlayerHound.Body.IsPup)
         {
-            choices.Add(new Choice("Hound: fetch", () => PlayerHound.Order(false)));
+            choices.Add(new Choice("Hound: fetch or hold", () => PlayerHound.Order(false)));
             choices.Add(new Choice("Hound: track", () => PlayerHound.Order(true)));
         }
         if (StashQuickStack.CanStack(player != null ? player.gameObject : null))

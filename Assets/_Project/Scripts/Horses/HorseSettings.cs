@@ -90,6 +90,8 @@ public sealed class HorseSettings : GameSettings<HorseSettings>
     [Tooltip("The herd's lead stallion: this much better in each number than the herd, kept within the kind's top as a bred one is " +
              "(Horse Breeding), and warier (one more Wariness).")]
     [SerializeField, Range(0f, 0.5f)] private float leadBetter = 0.12f;
+    [Tooltip("How much bigger the lead stallion stands than the herd.")]
+    [SerializeField, Range(1f, 1.3f)] private float leadSize = 1.08f;
     [Tooltip("Metres within which a herd's horses bolt together when one is frightened or roped.")]
     [SerializeField, Min(1f)] private float herdSpookReach = 40f;
     [Tooltip("Metres apart a herd's horses come to graze.")]
@@ -334,6 +336,7 @@ public sealed class HorseSettings : GameSettings<HorseSettings>
     public float SentinelNear => sentinelNear;
     public float FaithfulBond => faithfulBond;
     public float LeadBetter => leadBetter;
+    public float LeadSize => leadSize;
     public float HerdSpookReach => herdSpookReach;
     public float HerdSpread => herdSpread;
     public float ReadSeconds => readSeconds;

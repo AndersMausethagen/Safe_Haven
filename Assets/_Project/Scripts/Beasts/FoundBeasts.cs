@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
@@ -19,7 +20,13 @@ public static class FoundBeasts
     private static Horse foundHorse;
     private static Hound foundHound;
     private static LostBeast foundEntry;
+    // What befell the player's animals on a raid, for its report: kept with the raid it was said on, so a raid quit before its end
+    // leaves nothing for the next one's.
     private static readonly List<string> lines = new List<string>();
+    private static RaidDirector linesFor;
+    // Horses set down at the portal this frame, taken off the ledger and saved a frame on (HorseTravel.Arrive's trap: saved in the frame
+    // it was spawned, a horse loads back wild and nameless).
+    private static readonly HashSet<LostBeast> arriving = new HashSet<LostBeast>();
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetForNewPlaySession()
@@ -28,6 +35,19 @@ public static class FoundBeasts
         foundHound = null;
         foundEntry = null;
         lines.Clear();
+        linesFor = null;
+        arriving.Clear();
+    }
+
+    private static void Note(string line)
+    {
+        if (linesFor != RaidDirector.Current)
+        {
+            lines.Clear();
+            linesFor = RaidDirector.Current;
+        }
+
+        lines.Add(line);
     }
 
     /// <summary>The lost horse standing in this raid, while it does; null otherwise.</summary>
@@ -42,6 +62,7 @@ public static class FoundBeasts
         }
 
         horse.Cargo?.Clear();
+        PlaytestLogger.Note(PlaytestLog.BeastLost, "horse", comingHome ? 1 : 0, horse.HorseName);
         GameSession.Home.AddLostBeast(new LostBeast
         {
             kind = BeastKind.Horse,
@@ -54,7 +75,7 @@ public static class FoundBeasts
         });
         if (comingHome)
         {
-            lines.Add($"{horse.HorseName} broke away wounded, and found its own way home.");
+            Note($"{horse.HorseName} broke away wounded, and found its own way home.");
         }
     }
 
@@ -165,19 +186,20 @@ public static class FoundBeasts
         if (hound != null && entry != null)
         {
             Player near = Player.Current;
-            bool brought = extracted && near != null && !hound.IsDown && hound.Current != Hound.Mode.Waiting
-                && hound.IsNear(near.transform.position, TransportSettings.Current.ExtractionRange);
+            bool brought = hound.Current != Hound.Mode.Waiting && near != null
+                && HoundRules.Brought(extracted, !hound.IsDown, hound.IsNear(near.transform.position, TransportSettings.Current.ExtractionRange));
             if (brought)
             {
                 HoundRecord record = hound.Record;
-                record.bond *= HorseSettings.Current.FoundBond;
+                record.bond *= BeastSettings.Current.FoundBond;
                 entry.state = JsonUtility.ToJson(record);
                 entry.comingHome = true;
-                lines.Add($"{entry.name} came home with you, close at your heel.");
+                PlaytestLogger.Note(PlaytestLog.BeastFound, "hound", 0, entry.name);
+                Note($"{entry.name} came home with you, close at your heel.");
             }
             else
             {
-                lines.Add($"You found {entry.name}, and left it out there.");
+                Note($"You found {entry.name}, and left it out there.");
             }
         }
 
@@ -197,39 +219,42 @@ public static class FoundBeasts
                 entry.state = horse.CaptureState();
                 entry.health = horse.Health.HealthFraction;
                 entry.comingHome = true;
-                lines.Add($"{entry.name} came home with you. It knows you, a little less than it did.");
+                PlaytestLogger.Note(PlaytestLog.BeastFound, "horse", 0, entry.name);
+                Note($"{entry.name} came home with you. It knows you, a little less than it did.");
             }
             else
             {
-                lines.Add($"You found {entry.name}, and left it out there.");
+                Note($"You found {entry.name}, and left it out there.");
             }
         }
 
-        if (report != null)
+        if (linesFor == RaidDirector.Current && report != null)
         {
             foreach (string line in lines)
             {
-                report.TransportLine = string.IsNullOrEmpty(report.TransportLine) ? line : report.TransportLine + " " + line;
+                report.AddTransportLine(line);
             }
         }
 
         lines.Clear();
+        linesFor = null;
     }
 
-    /// <summary>At home: every animal on its way home is at the portal now, off the ledger. Called by the Haven (HorseHerd) a few times a
-    /// minute; does nothing when none is coming, away from home, or before the portal stands.</summary>
-    public static void ArriveHome()
+    /// <summary>At home: every animal on its way home is at the portal now, off the ledger (a horse a frame on, then saved, on
+    /// <paramref name="runner"/>). Called by the Haven (HorseHerd) a few times a minute; does nothing when none is coming, away from home, or
+    /// before the portal stands.</summary>
+    public static void ArriveHome(MonoBehaviour runner)
     {
         IHavenView here = GameSession.Here;
         HomePortal portal = HomePortal.Current;
-        if (!Place.InOwnHaven || portal == null || here == null || Player.Current == null)
+        if (!Place.InOwnHaven || portal == null || here == null || Player.Current == null || runner == null || !AnyComing(here))
         {
             return;
         }
 
         foreach (LostBeast beast in new List<LostBeast>(here.LostBeasts))
         {
-            if (!beast.comingHome)
+            if (!beast.comingHome || arriving.Contains(beast))
             {
                 continue;
             }
@@ -270,8 +295,31 @@ public static class FoundBeasts
                 horse.Command(Horse.Orders.Graze);
             }
 
-            GameSession.Home.RemoveLostBeast(beast);
+            arriving.Add(beast);
+            runner.StartCoroutine(Settle(beast));
             GameMessages.Post($"{beast.name} is home, waiting by the portal.", MessageKind.Gain);
         }
+    }
+
+    private static bool AnyComing(IHavenView here)
+    {
+        foreach (LostBeast beast in here.LostBeasts)
+        {
+            if (beast.comingHome && !arriving.Contains(beast))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // A frame on, once the horse's components have started: off the ledger, and saved with it in the world.
+    private static IEnumerator Settle(LostBeast beast)
+    {
+        yield return null;
+        arriving.Remove(beast);
+        GameSession.Home.RemoveLostBeast(beast);
+        SaveGameService.SaveAfterArrival();
     }
 }

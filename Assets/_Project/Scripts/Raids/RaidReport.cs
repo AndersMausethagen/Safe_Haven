@@ -115,6 +115,15 @@ public sealed class RaidReport
     /// <summary>The last blows that mattered before the player fell (RecentBlows), oldest first; empty when they didn't. Not saved.</summary>
     public System.Collections.Generic.List<string> LastBlows { get; set; } = new System.Collections.Generic.List<string>();
     public string TransportLine { get; set; } = "";
+
+    /// <summary>Adds a sentence to what the report says of carts, horses and the player's animals.</summary>
+    public void AddTransportLine(string line)
+    {
+        if (!string.IsNullOrEmpty(line))
+        {
+            TransportLine = string.IsNullOrEmpty(TransportLine) ? line : TransportLine + " " + line;
+        }
+    }
     public bool TransportHome { get; set; }
     /// <summary>Who went along, or null.</summary>
     public ResidentDefinition Companion { get; set; }

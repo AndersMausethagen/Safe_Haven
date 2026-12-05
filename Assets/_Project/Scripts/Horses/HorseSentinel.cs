@@ -44,6 +44,12 @@ public sealed class HorseSentinel
             return;
         }
 
+        // A horse that lives long at home meets many creatures: the gone ones are let go.
+        if (warned.Count > 32)
+        {
+            warned.RemoveWhere(creature => creature == null || creature.CurrentState == MonsterAI.State.Dead);
+        }
+
         float reach = settings.SentinelReach * settings.SentinelReach;
         foreach (MonsterAI creature in MonsterAI.Active)
         {

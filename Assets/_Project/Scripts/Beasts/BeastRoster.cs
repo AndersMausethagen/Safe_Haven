@@ -54,6 +54,10 @@ public sealed class HoundRecord
     public float growth = 1f;
     /// <summary>The day it was last patted (one pat a day grows the bond).</summary>
     public float lastPat = -99f;
+    /// <summary>The player has been asked its name (once, the first time it is home).</summary>
+    public bool named;
+    /// <summary>Left at home when the player goes on a raid (the player's choice, from its journal entry).</summary>
+    public bool staysHome;
 
     public bool IsGrown => growth >= 0.999f;
 

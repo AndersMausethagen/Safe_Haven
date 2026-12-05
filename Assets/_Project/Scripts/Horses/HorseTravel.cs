@@ -186,8 +186,9 @@ public sealed class HorseTravel : MonoBehaviour
             }
 
             // A tied horse comes home whatever happens, but its saddlebags are carried things like any: a fall loses them, as it
-            // loses a cart's load. Kept, loot stuffed into a tied horse's bags slipped past the failed raid.
-            if (!extracted && horse.Cargo != null && horse.Cargo.CountItems() > 0)
+            // loses a cart's load. Kept, loot stuffed into a tied horse's bags slipped past the failed raid. A faithful horse that makes its
+            // own way leaves its load out there too: bringing loot to an exit is still the player's to do (review 2026-12-05).
+            if ((!extracted || !brought) && horse.Cargo != null && horse.Cargo.CountItems() > 0)
             {
                 horse.Cargo.Clear();
                 if (report != null)

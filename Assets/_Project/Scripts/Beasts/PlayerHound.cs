@@ -104,6 +104,38 @@ public sealed class PlayerHound : MonoBehaviour
         body = Instantiate(BeastSettings.Current.HoundPrefab, hit.position, player.transform.rotation);
         body.name = hound.name;
         body.Become(hound, player.transform);
+        AskItsName(hound, body);
+    }
+
+    // The first time it is home with the player, they name it (once: asked, it is never asked again by itself).
+    private static void AskItsName(HoundRecord hound, Hound body)
+    {
+        if (hound.named || !Place.InOwnHaven)
+        {
+            return;
+        }
+
+        hound.named = true;
+        BeastSettings settings = BeastSettings.Current;
+        HorseNameWindow.Offer(new NameAsk
+        {
+            Kicker = hound.IsGrown ? "A HOUND OF YOUR OWN" : "A PUP OF YOUR OWN",
+            Current = hound.name,
+            Names = settings.HoundNames,
+            Portrait = body.transform,
+            Owner = body,
+            Apply = name =>
+            {
+                string clean = CharacterAppearance.CleanName(name);
+                hound.name = string.IsNullOrWhiteSpace(clean) ? settings.HoundName : clean;
+                if (body != null)
+                {
+                    body.name = hound.name;
+                }
+
+                GameMessages.Post($"You call it {hound.name}. Its tail goes.", MessageKind.Gain);
+            },
+        });
     }
 
     // ----- The Hound key -----
@@ -246,6 +278,7 @@ public sealed class PlayerHound : MonoBehaviour
         }
 
         body.Track(to, what);
+        PlaytestLogger.Note(PlaytestLog.HoundOrder, "track", 0, $"{hound.bond:0}");
         GameMessages.Post($"{body.Name} has the scent: it leads toward {what}.", MessageKind.Info);
     }
 
@@ -345,11 +378,11 @@ public sealed class PlayerHound : MonoBehaviour
         foreach (RaidEventSite site in FindObjectsByType<RaidEventSite>(FindObjectsSortMode.None))
         {
             float distance = (site.transform.position - from).sqrMagnitude;
-            if (site.isActiveAndEnabled && distance > tooNear && distance < best)
+            if (site.isActiveAndEnabled && !site.IsResolved && distance > tooNear && distance < best)
             {
                 best = distance;
                 to = site.transform.position;
-                what = site.name;
+                what = site.DisplayName;
             }
         }
 
@@ -362,7 +395,9 @@ public sealed class PlayerHound : MonoBehaviour
     public static void StandPup(Vector3 position)
     {
         BeastSettings settings = BeastSettings.Current;
-        if (current == null || current.pup != null || settings.HoundPrefab == null || !NavMesh.SamplePosition(position, out NavMeshHit hit, 6f, NavMesh.AllAreas))
+        // A friend's game on the host's raid stands no pup: the Haven's hound is the host's (and it isn't shared yet).
+        if (current == null || current.pup != null || settings.HoundPrefab == null || Place.FollowingAHost
+            || !NavMesh.SamplePosition(position, out NavMeshHit hit, 6f, NavMesh.AllAreas))
         {
             return;
         }
@@ -375,7 +410,7 @@ public sealed class PlayerHound : MonoBehaviour
     /// <summary>The den's pup follows the player now (LeadPupOutcome).</summary>
     public static void LeadPup()
     {
-        if (current != null && current.pup != null && Player.Current != null)
+        if (current != null && current.pup != null && Player.Current != null && !Place.FollowingAHost)
         {
             current.pup.Follow(Player.Current.transform);
         }
@@ -406,10 +441,11 @@ public sealed class PlayerHound : MonoBehaviour
             if (HoundRules.ComesHome(extracted, !along.IsDown, near, hound.bond, settings))
             {
                 HoundRules.AfterRaid(hound, true, settings);
-                Say(report, extracted && near ? $"{hound.name} came home with you." : $"{hound.name} found its own way home.");
+                Say(report, HoundRules.Brought(extracted, !along.IsDown, near) ? $"{hound.name} came home with you." : $"{hound.name} found its own way home.");
             }
             else
             {
+                PlaytestLogger.Note(PlaytestLog.BeastLost, "hound", 0, hound.name);
                 FoundBeasts.LoseHound(hound);
                 Say(report, $"{hound.name} stayed behind in the forest. Word of it may come on a later raid.");
             }
@@ -420,6 +456,7 @@ public sealed class PlayerHound : MonoBehaviour
             HoundRules.AfterRaid(hound, false, settings);
             if (wasPup && hound.IsGrown)
             {
+                PlaytestLogger.Note(PlaytestLog.HoundGrows, "grown", 0, hound.name);
                 Say(report, $"{hound.name} is grown: it will go with you on raids now.");
             }
         }
@@ -432,17 +469,13 @@ public sealed class PlayerHound : MonoBehaviour
             if (extracted && near && !denPup.IsDown && denPup.Current != Hound.Mode.Waiting)
             {
                 GameSession.Home.SetHound(HoundRules.NewPup(settings));
+                JournalNotices.TriedTechnique("hound");
+                PlaytestLogger.Note(PlaytestLog.HoundGrows, "pup", 0, settings.HoundName);
                 PlayerHorsemanship.PractiseWith(settings.ExperiencePerTamed);
                 Say(report, $"The wolf pup came home with you. It needs a name, and it has one: {settings.HoundName}.");
             }
         }
     }
 
-    private static void Say(RaidReport report, string line)
-    {
-        if (report != null)
-        {
-            report.TransportLine = string.IsNullOrEmpty(report.TransportLine) ? line : report.TransportLine + " " + line;
-        }
-    }
+    private static void Say(RaidReport report, string line) => report?.AddTransportLine(line);
 }

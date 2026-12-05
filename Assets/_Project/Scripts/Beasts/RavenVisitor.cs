@@ -56,9 +56,23 @@ public sealed class RavenVisitor : MonoBehaviour, IInteractionVerb
         Waiting = false;
         flight.Caw();
         bool tamed = RavenRules.Give(raven, outing, settings);
+        PlaytestLogger.Note(PlaytestLog.RavenShare, raven.name, raven.gifts, tamed ? "tamed" : "");
         if (tamed)
         {
             PlayerHorsemanship.PractiseWith(settings.ExperiencePerTamed);
+            HorseNameWindow.Offer(new NameAsk
+            {
+                Kicker = "A RAVEN OF YOUR OWN",
+                Picture = settings.RavenPicture,
+                Current = raven.name,
+                Names = settings.RavenNames,
+                Apply = name =>
+                {
+                    string clean = CharacterAppearance.CleanName(name);
+                    raven.name = string.IsNullOrWhiteSpace(clean) ? settings.RavenName : clean;
+                    GameMessages.Post($"You call it {raven.name}. It cocks its head, as if it knew already.", MessageKind.Gain);
+                },
+            });
             GameMessages.Post($"The raven takes the {food.DisplayName.ToLowerInvariant()} and doesn't fly. It hops to your shoulder. It is yours now: {raven.name}.", MessageKind.Gain);
             GameMessages.Post($"{GameInput.KeyLabel(GameInput.Raven)}: send {raven.name} to circle where you point. It uncovers the land and shows what moves there.", MessageKind.Info);
         }

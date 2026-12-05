@@ -1,7 +1,8 @@
 {
   "_notes": [
     "Creatures that are not humanoids (2026-11-14): no T-pose, no rigger. The giant black widow's body only: its legs are made and walked procedurally in Unity (SpiderLegs), so the generated model must have no legs.",
-    "2026-11-17, the user: 'Create props and aditional monsters you need with LocalSpawn' for Troll Valley (the Brukam bridge troll boss, his bridge, club, hoard and bones, a ruined seter, a petrified troll) and the Moss Marsh after it (the corrupted Nøkk of the Black Pool, the deildegast, the lindorm's head and coils, boardwalk, peat, bloomery, rowboat, fiddle, boundary stone). Docs/TrollValleyPlan.md, Docs/NextRaidResearch_2026-11-17.md. The lindorm is only ever seen in part (head and humps out of the water), so these are parts, made to move procedurally."
+    "2026-11-17, the user: 'Create props and aditional monsters you need with LocalSpawn' for Troll Valley (the Brukam bridge troll boss, his bridge, club, hoard and bones, a ruined seter, a petrified troll) and the Moss Marsh after it (the corrupted Nøkk of the Black Pool, the deildegast, the lindorm's head and coils, boardwalk, peat, bloomery, rowboat, fiddle, boundary stone). Docs/TrollValleyPlan.md, Docs/NextRaidResearch_2026-11-17.md. The lindorm is only ever seen in part (head and humps out of the water), so these are parts, made to move procedurally.",
+    "2026-12-05: the player's raven (Docs/TamingResearch_2026-12-05.md), standing on the ground for when it comes down to a body; it flies as a drawn bird (RavenFlight), so the model has no rig."
   ],
   "art": "Assets/_Project/Art/Enemies/Downloaded",
   "common": "Isolated on a plain light grey background, the whole thing visible and centred. Dark realistic Nordic folk-tale style, not cute. Matte, softly lit, no glow, no shadows on the ground.",
@@ -36,6 +37,18 @@
           "key": "A",
           "seed": 8741,
           "prompt": "One hump of the long body of a lindorm, the great serpent dragon of Norwegian folklore: a single arched loop of a huge scaled serpent body, as thick as a barrel, rising in an arch and both ends cut off flat at the same level at the bottom, like a coil rising out of water, dark olive and bog-brown scales on the back, a low ragged dorsal fin along the top of the arch, paler belly scales underneath, strands of pondweed caught on it."
+        }
+      ]
+    },
+    {
+      "asset": "Raven",
+      "texture_size": 1024,
+      "mesh_budget": 4000,
+      "looks": [
+        {
+          "key": "A",
+          "seed": 5101,
+          "prompt": "A large black common raven standing on the ground, seen from the side, wings folded, thick heavy beak, shaggy throat feathers, one eye clouded milky white, glossy black plumage with a faint blue sheen, strong black legs and feet. Only the bird, nothing else."
         }
       ]
     }

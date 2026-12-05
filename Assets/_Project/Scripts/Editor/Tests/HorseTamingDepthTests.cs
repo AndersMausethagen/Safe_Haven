@@ -71,16 +71,19 @@ public sealed class HorseTamingDepthTests
     public void TheLedger_SeeksWhoIsLostLongest_NotOneOnItsWayHome()
     {
         var home = new SettlementState();
-        Assert.IsNull(home.LostBeastToFind);
+        Assert.IsNull(home.LostBeastOf(BeastKind.Horse));
         var recent = new LostBeast { prefabId = "a", name = "Sleet", lostAt = 5 };
         var longest = new LostBeast { prefabId = "b", name = "Ash", lostAt = 2 };
         var walking = new LostBeast { prefabId = "c", name = "Fern", lostAt = 0, comingHome = true };
+        var hound = new LostBeast { kind = BeastKind.Hound, prefabId = "hound", name = "Geri", lostAt = 1 };
         home.AddLostBeast(recent);
         home.AddLostBeast(longest);
         home.AddLostBeast(walking);
-        Assert.AreSame(longest, home.LostBeastToFind, "the one lost longest, never one already coming home");
+        home.AddLostBeast(hound);
+        Assert.AreSame(longest, home.LostBeastOf(BeastKind.Horse), "the horse lost longest, never one already coming home, never another kind");
+        Assert.AreSame(hound, home.LostBeastOf(BeastKind.Hound));
         home.RemoveLostBeast(longest);
-        Assert.AreSame(recent, home.LostBeastToFind);
+        Assert.AreSame(recent, home.LostBeastOf(BeastKind.Horse));
     }
 
     [Test]
@@ -95,6 +98,24 @@ public sealed class HorseTamingDepthTests
         Assert.IsTrue(rumour.CanComeUp(null, home, null));
         StringAssert.Contains("Sleet", rumour.BriefingFor(home));
         Assert.IsTrue(rumour.Site.OnStart.Any(outcome => outcome is StandLostBeastOutcome), "its site stands the lost horse there");
+
+        // Every rumour that seeks a lost animal stands that same kind at its site (the kind is written on both).
+        int seekers = 0;
+        foreach (string guid in AssetDatabase.FindAssets("t:RaidRumourDefinition"))
+        {
+            var seeker = AssetDatabase.LoadAssetAtPath<RaidRumourDefinition>(AssetDatabase.GUIDToAssetPath(guid));
+            if (seeker == null || !seeker.SeeksLostBeast)
+            {
+                continue;
+            }
+
+            seekers++;
+            var stand = seeker.Site.OnStart.OfType<StandLostBeastOutcome>().FirstOrDefault();
+            Assert.IsNotNull(stand, $"{seeker.name} stands its animal at its site");
+            Assert.AreEqual(seeker.LostBeastKind, stand.Kind, $"{seeker.name} seeks one kind and stands another");
+        }
+
+        Assert.GreaterOrEqual(seekers, 2, "the lost horse and the lost hound");
 
         int pools = AssetDatabase.FindAssets("t:RaidDefinition").Select(guid => AssetDatabase.LoadAssetAtPath<RaidDefinition>(AssetDatabase.GUIDToAssetPath(guid)))
             .Count(raid => raid != null && raid.GetSystem<RaidRumoursSystem>() != null && raid.GetSystem<RaidRumoursSystem>().Pool.Contains(rumour));
