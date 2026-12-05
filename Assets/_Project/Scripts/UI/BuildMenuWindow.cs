@@ -17,21 +17,22 @@ public sealed class BuildMenuWindow : MonoBehaviour
     private const float BottomGap = 24f;
     private const float ScreenMargin = 40f;
     private const float TabsLeft = 170f;
-    private const float TabWidth = 220f;
+    private const float TabWidth = 196f;
     private const float GridTop = 72f;
     private const float GridWidth = 980f;
     private const float GridHeight = 328f;
     private const float CardSize = 152f;
-    private const float CardGap = 12f;
+    private const float CardGap = 10f;
     private const float DetailLeft = 1040f;
     private const float DetailWidth = Width - DetailLeft - Margin;
     private const float RiseSeconds = 0.12f;
     private const float RiseUnits = 30f;
     private const float ReadSeconds = 0.5f;
 
-    // Decorations last of the things to build (appended to the enum so saved tab choices keep their numbers), then Manage.
+    // Decorations last of the things to build (appended to the enum so saved tab choices keep their numbers), then Manage. Defence
+    // (2026-12-05 review: torches, watch posts, traps and totems had been mixed in with homes and chests) beside Structures.
     private static readonly BuildCategory[] Tabs =
-        { BuildCategory.Stations, BuildCategory.Walls, BuildCategory.Structures, BuildCategory.Decorations, BuildCategory.Manage };
+        { BuildCategory.Stations, BuildCategory.Walls, BuildCategory.Structures, BuildCategory.Defence, BuildCategory.Decorations, BuildCategory.Manage };
     private static BuildCategory lastTab = BuildCategory.Stations;
 
     // Hearthline 3: framed tabs as KitTabs draws them, with the count of what is in each.
@@ -249,7 +250,7 @@ public sealed class BuildMenuWindow : MonoBehaviour
 
         if (category == BuildCategory.Manage)
         {
-            return builder.AllowsChanges ? 2 : 0;
+            return builder.AllowsChanges ? ManageCards : 0;
         }
 
         int count = 0;
@@ -271,6 +272,9 @@ public sealed class BuildMenuWindow : MonoBehaviour
 
         return count;
     }
+
+    // Upgrade or repair, Move, Take down.
+    private const int ManageCards = 3;
 
     private void ShowTab(BuildCategory category)
     {
@@ -294,21 +298,22 @@ public sealed class BuildMenuWindow : MonoBehaviour
         }
         else
         {
-            foreach (BuildingDefinition building in builder.Buildable())
+            // What goes together stands together: a station's extensions after it, a wall's gate after it (BuildCategories.CompareInTab).
+            List<BuildingDefinition> open = builder.Buildable();
+            open.RemoveAll(building => BuildCategories.Of(building) != category);
+            open.Sort(BuildCategories.CompareInTab);
+            foreach (BuildingDefinition building in open)
             {
-                if (BuildCategories.Of(building) == category)
-                {
-                    AddCard(new Card { Building = building, Title = building.DisplayName });
-                }
+                AddCard(new Card { Building = building, Title = building.DisplayName });
             }
 
             // Known but waiting (a building it needs, the rank): after what can be built, locked, saying what for.
-            foreach (BuildingDefinition building in builder.KnownNotOpen())
+            List<BuildingDefinition> waiting = builder.KnownNotOpen();
+            waiting.RemoveAll(building => BuildCategories.Of(building) != category);
+            waiting.Sort(BuildCategories.CompareInTab);
+            foreach (BuildingDefinition building in waiting)
             {
-                if (BuildCategories.Of(building) == category)
-                {
-                    AddCard(new Card { Building = building, Title = building.DisplayName, Locked = BuildingUnlocks.Missing(building) });
-                }
+                AddCard(new Card { Building = building, Title = building.DisplayName, Locked = BuildingUnlocks.Missing(building) });
             }
         }
 
@@ -404,6 +409,20 @@ public sealed class BuildMenuWindow : MonoBehaviour
     // The same as kit icons: a star for raising it, an axe for taking it down, a wheel for moving it.
     private static string ManageIcon(Card card) => card.ToDemolish ? "Axe" : card.ToUpgrade ? "Star" : "Wheel";
 
+    // Each tab's kit mark beside its name.
+    private static string TabIcon(BuildCategory category)
+    {
+        switch (category)
+        {
+            case BuildCategory.Stations: return "Hammer";
+            case BuildCategory.Walls: return "Fence";
+            case BuildCategory.Structures: return "House";
+            case BuildCategory.Defence: return "Sword";
+            case BuildCategory.Decorations: return "Bench";
+            default: return "Wheel";
+        }
+    }
+
     private static void Shrink(TMP_Text text, float smallest)
     {
         text.fontSizeMax = text.fontSize;
@@ -426,8 +445,9 @@ public sealed class BuildMenuWindow : MonoBehaviour
             int count = Count(tab.Category);
             bool on = tab.Category == shown;
             tab.Root.SetActive(tab.Category != BuildCategory.Manage || builder.AllowsChanges);
-            tab.Label.text = count > 0 ? $"{BuildCategories.Name(tab.Category)}  <color=#{ColorUtility.ToHtmlStringRGB(on ? style.Accent : style.Muted)}><size=85%>{count}</size></color>"
-                : BuildCategories.Name(tab.Category);
+            string name = HearthKit.InlineIcon(TabIcon(tab.Category)) + " " + BuildCategories.Name(tab.Category);
+            tab.Label.text = count > 0 ? $"{name}  <color=#{ColorUtility.ToHtmlStringRGB(on ? style.Accent : style.Muted)}><size=85%>{count}</size></color>"
+                : name;
             tab.Label.color = on ? style.AccentBright : count > 0 ? style.Text : style.Inactive;
             tab.Label.fontStyle = on ? FontStyles.Bold : FontStyles.Normal;
             tab.Fill.color = on ? Color.Lerp(style.Inset, style.AccentDeep, 0.55f) : style.Inset;
@@ -952,8 +972,9 @@ public sealed class BuildMenuWindow : MonoBehaviour
         HearthKit.Tint(button);
         UIHighlight.On(rect.gameObject);
         button.onClick.AddListener(() => ShowTab(category));
-        TMP_Text label = Label("Label", rect, 0f, 0f, TabWidth, 40f, 19f, style.Text, TextAlignmentOptions.Center);
+        TMP_Text label = Label("Label", rect, 8f, 0f, TabWidth - 16f, 40f, 19f, style.Text, TextAlignmentOptions.Center);
         style.Title(label);
+        Shrink(label, 14f);
         tabs.Add(new Tab { Category = category, Root = rect.gameObject, Label = label, Fill = fill, Rim = rim });
     }
 
@@ -979,6 +1000,8 @@ public sealed class BuildMenuWindow : MonoBehaviour
         fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
         scroll.content = grid;
         scroll.viewport = area;
+        // Two rows show at once; a thumb and chevrons say there are more (the user, 2026-12-05).
+        KitScrollHint.On(scroll);
 
         emptyNote = Paragraph("Empty", area, 20f, 30f, GridWidth - 40f, GridHeight - 60f, 19f, style.Muted);
     }

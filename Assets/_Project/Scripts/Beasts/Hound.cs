@@ -106,7 +106,22 @@ public sealed class Hound : MonoBehaviour, IInteractionVerb
         }
     }
 
-    public string Verb => IsDown ? $"Help {Name} up" : Current == Mode.Waiting ? $"Call {Name}" : $"Pat {Name}";
+    public string Verb => IsDown ? $"Help {Name} up" : Current == Mode.Waiting ? $"Call {Name}" : MayHarness(Player.Current) ? $"Put the harness on {Name}" : $"Pat {Name}";
+
+    // The Hound Harness, in the player's bag, for a grown hound of the Haven's that has none yet.
+    private bool MayHarness(Player player)
+    {
+        ItemDefinition harness = settings != null ? settings.HoundHarness : null;
+        return harness != null && Record != null && Record.IsGrown && !Record.harnessed && !puppetOnly && player != null && player.Bag != null
+            && player.Bag.Container.Count(harness) > 0;
+    }
+
+    // Its health and armour: grown or not, and the harness if it wears one.
+    private void SetStats(float growth)
+    {
+        combatant.Stats.SetBase(StatType.MaxHealth, HoundRules.MaxHealth(Record, growth, settings));
+        combatant.Stats.SetBase(StatType.Armor, HoundRules.Armour(Record, settings));
+    }
 
     private void Awake()
     {
@@ -158,7 +173,7 @@ public sealed class Hound : MonoBehaviour, IInteractionVerb
             animator.transform.localScale = bodyScale * growth;
         }
 
-        combatant.Stats.SetBase(StatType.MaxHealth, settings.HoundHealth * Mathf.Lerp(0.4f, 1f, growth));
+        SetStats(growth);
         health.SetHealthFraction(1f);
         // Never killed: beaten down, it lies hurt and gets up (GoDown).
         health.HoldFloor(floor, 1f);
@@ -629,6 +644,18 @@ public sealed class Hound : MonoBehaviour, IInteractionVerb
         {
             Follow(user.transform);
             BeastSay.Post("Lead", $"{Name} comes to you.", MessageKind.Gain);
+            return;
+        }
+
+        var player = user.GetComponent<Player>();
+        if (MayHarness(player) && player.Bag.Container.Remove(settings.HoundHarness, 1) > 0)
+        {
+            Record.harnessed = true;
+            float share = health.HealthFraction;
+            SetStats(Record.growth);
+            health.SetHealthFraction(share);
+            Bark();
+            BeastSay.Post("Bond", $"You buckle the harness on {Name}: tougher in a fight.", MessageKind.Gain);
             return;
         }
 

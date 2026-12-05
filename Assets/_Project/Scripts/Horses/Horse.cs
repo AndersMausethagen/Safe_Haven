@@ -155,6 +155,60 @@ public sealed class Horse : MonoBehaviour, ISaveable, ICargoHold, IStatusImmunit
     private bool holdsOnRaid;
     private static readonly LeaseKey RaidFloor = new LeaseKey("a horse's health floor on a raid: it runs off wounded (Horse.HoldOnRaid)");
 
+    // At home: beaten down, it goes lame instead of dying, and mends (the user, 2026-12-05: horses can't die at home).
+    private bool holdsAtHome;
+    private static readonly LeaseKey HomeFloor = new LeaseKey("a horse's health floor at home: it goes lame and mends (Horse.Lame)");
+
+    /// <summary>True while it is lame at home: beaten down there, it won't be ridden until it has mended (HorseSettings.LameUntil).</summary>
+    public bool IsLame { get; private set; }
+
+    // A tamed horse in the player's own Haven is never killed there; the floor goes with it when it leaves (a raid has its own).
+    private void HoldAtHome()
+    {
+        bool home = IsTamed && !IsPuppet && !holdsOnRaid && Place.InOwnHaven;
+        if (home == holdsAtHome)
+        {
+            return;
+        }
+
+        holdsAtHome = home;
+        if (home)
+        {
+            health.HoldFloor(HomeFloor, 1f);
+        }
+        else
+        {
+            health.ReleaseFloor(HomeFloor);
+            IsLame = false;
+        }
+    }
+
+    private void GoLame(Vector3 from)
+    {
+        IsLame = true;
+        if (Rider != null)
+        {
+            Rider.Dismount(thrown: true);
+        }
+
+        BeastSay.Post("Cross", $"{HorseName} is lame: let it mend before you ride.", MessageKind.Warning);
+        Motion.Flee(from, definition.FleeSeconds);
+        Changed?.Invoke(this);
+    }
+
+    // Lame: a little health back each second, sound again at LameUntil.
+    private void Mend()
+    {
+        HorseSettings settings = HorseSettings.Current;
+        health.Heal(health.MaxHealth * settings.LameMendPerSecond * Time.deltaTime);
+        if (health.HealthFraction >= settings.LameUntil)
+        {
+            IsLame = false;
+            BeastSay.Post("HorseHead", $"{HorseName} has mended: it can be ridden again.", MessageKind.Gain);
+            Changed?.Invoke(this);
+        }
+    }
+
     /// <summary>True once it has broken away wounded on a raid: gone into the forest, lost (FoundBeasts).</summary>
     public bool RanOff { get; private set; }
 
@@ -163,6 +217,7 @@ public sealed class Horse : MonoBehaviour, ISaveable, ICargoHold, IStatusImmunit
     public void HoldOnRaid()
     {
         holdsOnRaid = true;
+        HoldAtHome();
         health.HoldFloor(RaidFloor, 1f);
     }
 
@@ -318,6 +373,12 @@ public sealed class Horse : MonoBehaviour, ISaveable, ICargoHold, IStatusImmunit
         if (IsTamed)
         {
             (sentinel ??= new HorseSentinel(this)).Tick();
+        }
+
+        HoldAtHome();
+        if (IsLame)
+        {
+            Mend();
         }
 
         // A foal grows over its first days.
@@ -1362,6 +1423,16 @@ public sealed class Horse : MonoBehaviour, ISaveable, ICargoHold, IStatusImmunit
         if (holdsOnRaid && health.IsBroken)
         {
             RunOffWounded(from);
+            return;
+        }
+
+        if (holdsAtHome && health.IsBroken)
+        {
+            if (!IsLame)
+            {
+                GoLame(from);
+            }
+
             return;
         }
 

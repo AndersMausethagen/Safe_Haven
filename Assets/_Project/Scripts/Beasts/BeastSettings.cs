@@ -124,6 +124,22 @@ public sealed class BeastSettings : GameSettings<BeastSettings>
     [SerializeField, Min(0f)] private float experiencePerFetch = 4f;
     [SerializeField, Min(0f)] private float experiencePerPat = 2f;
 
+    [Header("Gear for the animals (made at the Hunter's Lodge)")]
+    [Tooltip("The Raven-eye Ring: worn on a finger, the raven's circle is Ring Reveal Scale times as wide. Its recipe is learnt once the raven is the player's.")]
+    [SerializeField] private ItemDefinition ravenEyeRing;
+    [SerializeField] private RecipeDefinition ravenEyeRingRecipe;
+    [SerializeField, Range(1f, 3f)] private float ringRevealScale = 1.5f;
+    [Tooltip("The Hound Harness: buckled on the Haven's grown hound from the bag (once; it keeps it), its health times Harness Health Scale and " +
+             "Harness Armour on it (100 armour halves a blow). Its recipe is learnt once the Haven has a hound.")]
+    [SerializeField] private ItemDefinition houndHarness;
+    [SerializeField] private RecipeDefinition houndHarnessRecipe;
+    [SerializeField, Range(1f, 3f)] private float harnessHealthScale = 1.4f;
+    [SerializeField, Min(0f)] private float harnessArmour = 40f;
+
+    [Header("Animal lines (AnimalTalk; recorded ahead, so never an animal's name)")]
+    [Tooltip("What the Haven says about the player's animals: a resident's in passing while its moment holds, the portal's (no speaker) once.")]
+    [SerializeField] private AnimalLine[] lines = System.Array.Empty<AnimalLine>();
+
     [Header("The hound: sounds")]
     [SerializeField] private SoundDefinition growl;
     [SerializeField] private SoundDefinition bark;
@@ -169,6 +185,14 @@ public sealed class BeastSettings : GameSettings<BeastSettings>
     public int RaidsToGrow => raidsToGrow;
     public float HoundBondWhenFound => houndBondWhenFound;
     public float HoundHealth => houndHealth;
+    public ItemDefinition RavenEyeRing => ravenEyeRing;
+    public RecipeDefinition RavenEyeRingRecipe => ravenEyeRingRecipe;
+    public float RingRevealScale => ringRevealScale;
+    public ItemDefinition HoundHarness => houndHarness;
+    public RecipeDefinition HoundHarnessRecipe => houndHarnessRecipe;
+    public float HarnessHealthScale => harnessHealthScale;
+    public float HarnessArmour => harnessArmour;
+    public System.Collections.Generic.IReadOnlyList<AnimalLine> Lines => lines;
     public float HoundWalk => houndWalk;
     public float HoundRun => houndRun;
     public float FollowDistance => followDistance;

@@ -6,6 +6,13 @@ using UnityEngine;
 /// </summary>
 public static class HoundRules
 {
+    /// <summary>Its health: less while small, more in the Hound Harness.</summary>
+    public static float MaxHealth(HoundRecord record, float growth, BeastSettings settings) =>
+        settings.HoundHealth * Mathf.Lerp(0.4f, 1f, Mathf.Clamp01(growth)) * (record != null && record.harnessed ? settings.HarnessHealthScale : 1f);
+
+    /// <summary>Its armour: the Hound Harness's, none without it.</summary>
+    public static float Armour(HoundRecord record, BeastSettings settings) => record != null && record.harnessed ? settings.HarnessArmour : 0f;
+
     public const float MostBond = 100f;
 
     /// <summary>A new pup of the Haven's: owned, small, a little fond already.</summary>

@@ -43,6 +43,7 @@ MonoBehaviour:
   yardSide: 0
   placeInLines: 0
   decoration: 0
+  defence: 1
   pathSpeed: 1
   paved: 0
   pathDecal: {fileID: 0}

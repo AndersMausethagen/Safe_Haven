@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 /// <summary>
 /// The player's own raven (Docs/TamingResearch_2026-12-05.md §5.1): how far the courting has gone, and once it is theirs, its bond.
@@ -28,13 +29,20 @@ public sealed class RavenRecord
 public sealed class BeastRoster
 {
     public RavenRecord raven = new RavenRecord();
+    /// <summary>The animal moments the portal has spoken of (AnimalTalk), each once a game.</summary>
+    public List<string> portalSaid = new List<string>();
 
-    public BeastRoster Copy() => new BeastRoster { raven = (raven ?? new RavenRecord()).Copy() };
+    public BeastRoster Copy() => new BeastRoster
+    {
+        raven = (raven ?? new RavenRecord()).Copy(),
+        portalSaid = new List<string>(portalSaid ?? new List<string>()),
+    };
 
     /// <summary>Takes on what a save had (a save from before any of this: a fresh roster).</summary>
     public void CopyFrom(BeastRoster saved)
     {
         raven = saved?.raven != null ? saved.raven.Copy() : new RavenRecord();
+        portalSaid = saved?.portalSaid != null ? new List<string>(saved.portalSaid) : new List<string>();
     }
 }
 
@@ -58,6 +66,8 @@ public sealed class HoundRecord
     public bool named;
     /// <summary>Left at home when the player goes on a raid (the player's choice, from its journal entry).</summary>
     public bool staysHome;
+    /// <summary>It wears the Hound Harness (buckled on from the bag; it keeps it, lost or not).</summary>
+    public bool harnessed;
 
     public bool IsGrown => growth >= 0.999f;
 

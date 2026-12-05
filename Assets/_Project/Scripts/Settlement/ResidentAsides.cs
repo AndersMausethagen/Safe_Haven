@@ -69,6 +69,10 @@ public sealed class ResidentAsides : MonoBehaviour
             {
                 line = festival.Lines[Random.Range(0, festival.Lines.Count)];
             }
+            else if (Random.value < AnimalShare && AnimalTalk.LineFor(npc.Resident) is string animal)
+            {
+                line = animal;
+            }
             else if (PersonalLine() is string own)
             {
                 line = own;
@@ -109,6 +113,9 @@ public sealed class ResidentAsides : MonoBehaviour
 
         return Random.value < 0.35f ? ResidentTraits.LineOf(record, Random.Range(0, 1000)) : null;
     }
+
+    // How often a word in passing is about the player's animals, when the resident has one to say (AnimalTalk).
+    private const float AnimalShare = 0.3f;
 
     // Entering Play doesn't reload scripts in this project, and Time.time starts again at 0: an old moment would silence residents.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

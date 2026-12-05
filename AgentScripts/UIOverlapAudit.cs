@@ -20,6 +20,20 @@ public static class UIOverlapAudit
         return Rect.MinMaxRect(c[0].x, c[0].y, c[2].x, c[2].y);
     }
 
+    // What of it is drawn: its rect cut to every RectMask2D above it (a scrolled list's rows outside its view aren't seen).
+    private static Rect Visible(RectTransform rect)
+    {
+        Rect r = ScreenRect(rect);
+        foreach (RectMask2D mask in rect.GetComponentsInParent<RectMask2D>())
+        {
+            if (mask.transform == rect || !mask.enabled) continue;
+            Rect m = ScreenRect(mask.rectTransform);
+            r = Rect.MinMaxRect(Mathf.Max(r.xMin, m.xMin), Mathf.Max(r.yMin, m.yMin), Mathf.Min(r.xMax, m.xMax), Mathf.Min(r.yMax, m.yMax));
+        }
+
+        return r;
+    }
+
     private static bool Shown(Component c)
     {
         if (!c.gameObject.activeInHierarchy) return false;
@@ -40,7 +54,7 @@ public static class UIOverlapAudit
         {
             Button button = buttons[bi];
             var rect = (RectTransform)button.transform;
-            Rect a = ScreenRect(rect);
+            Rect a = Visible(rect);
             if (a.width < 2f || a.height < 2f) continue;
             foreach (TMP_Text label in labels)
             {
@@ -63,7 +77,7 @@ public static class UIOverlapAudit
             {
                 Button other = buttons[oi];
                 if (other.transform.IsChildOf(button.transform) || button.transform.IsChildOf(other.transform)) continue;
-                Rect o = ScreenRect((RectTransform)other.transform);
+                Rect o = Visible((RectTransform)other.transform);
                 Rect hit = Rect.MinMaxRect(Mathf.Max(a.xMin, o.xMin), Mathf.Max(a.yMin, o.yMin), Mathf.Min(a.xMax, o.xMax), Mathf.Min(a.yMax, o.yMax));
                 if (hit.width > 3f && hit.height > 3f)
                 {

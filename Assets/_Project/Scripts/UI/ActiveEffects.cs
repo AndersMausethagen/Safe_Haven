@@ -39,9 +39,21 @@ public static class ActiveEffects
     public static List<ActiveEffect> On(Player player)
     {
         var list = new List<ActiveEffect>();
+        Fill(player, list, true);
+        return list;
+    }
+
+    /// <summary>
+    /// Fills <paramref name="list"/> (cleared first) with what is at work on <paramref name="player"/>, harmful things first and each
+    /// group in a steady order, so a row of them doesn't shuffle between reads. Without <paramref name="words"/> the source and what it
+    /// does are left empty (the HUD's tray shows pictures and times only).
+    /// </summary>
+    public static void Fill(Player player, List<ActiveEffect> list, bool words)
+    {
+        list.Clear();
         if (player == null)
         {
-            return list;
+            return;
         }
 
         if (player.TryGetComponent(out StatusEffects statuses))
@@ -53,12 +65,12 @@ public static class ActiveEffects
                     continue;
                 }
 
-                string from = status.Source != null ? Who(status.Source) : null;
+                string from = words && status.Source != null ? Who(status.Source) : null;
                 list.Add(new ActiveEffect
                 {
                     Name = status.Definition.DisplayName, Picture = status.Definition.Icon, Icon = "Skull", SecondsLeft = status.SecondsLeft,
-                    Source = from != null ? $"Laid on you by {from}" : "Taken in a fight",
-                    Does = string.IsNullOrWhiteSpace(status.Definition.Description) ? "Harms you while it lasts." : status.Definition.Description,
+                    Source = !words ? null : from != null ? $"Laid on you by {from}" : "Taken in a fight",
+                    Does = !words ? null : string.IsNullOrWhiteSpace(status.Definition.Description) ? "Harms you while it lasts." : status.Definition.Description,
                     Harmful = true,
                 });
             }
@@ -68,8 +80,8 @@ public static class ActiveEffects
         {
             list.Add(new ActiveEffect
             {
-                Name = "Mist-touched", Icon = "Skull", SecondsLeft = -1f, Source = "Staying long in the mist; it lifts when you go home",
-                Does = Bonuses(RaidDirector.Current.MistNow), Harmful = true,
+                Name = "Mist-touched", Icon = "Skull", SecondsLeft = -1f, Source = words ? "Staying long in the mist; it lifts when you go home" : null,
+                Does = words ? Bonuses(RaidDirector.Current.MistNow) : null, Harmful = true,
             });
         }
 
@@ -80,8 +92,8 @@ public static class ActiveEffects
             {
                 ItemDefinition item = Content() != null ? Content().FindItem(boon.Id) : null;
                 bool harmful = boon.Id == PlayerWarmth.ChillId;
-                string does = Bonuses(boon.Bonuses);
-                if (boon.HungerHeldLeft > 0f)
+                string does = words ? Bonuses(boon.Bonuses) : null;
+                if (words && boon.HungerHeldLeft > 0f)
                 {
                     does += $"\nYou won't hunger for {RaidStats.FormatTime(boon.HungerHeldLeft)} more.";
                 }
@@ -89,7 +101,7 @@ public static class ActiveEffects
                 list.Add(new ActiveEffect
                 {
                     Name = boon.Name, Picture = item != null && item.Icon != null ? item.Icon : icons.ForBoon(boon.Id), Icon = harmful ? "Snowflake" : "Star",
-                    SecondsLeft = boon.SecondsLeft, Source = SourceOf(boon, item), Does = does, Harmful = harmful,
+                    SecondsLeft = boon.SecondsLeft, Source = words ? SourceOf(boon, item) : null, Does = does, Harmful = harmful,
                 });
             }
         }
@@ -104,23 +116,38 @@ public static class ActiveEffects
                     continue;
                 }
 
-                var gives = new List<StatBonus>();
-                foreach (SkillStatBuff part in buff.Key.Buffs)
+                string does = null;
+                if (words)
                 {
-                    gives.Add(new StatBonus(part.stat, part.value, part.op));
+                    var gives = new List<StatBonus>();
+                    foreach (SkillStatBuff part in buff.Key.Buffs)
+                    {
+                        gives.Add(new StatBonus(part.stat, part.value, part.op));
+                    }
+
+                    does = Bonuses(gives);
                 }
 
                 list.Add(new ActiveEffect
                 {
                     Name = buff.Key.BuffName, Picture = buff.Key.Icon, Icon = "Spark", SecondsLeft = left,
-                    Source = $"Your skill: {buff.Key.DisplayName}", Does = Bonuses(gives),
+                    Source = words ? $"Your skill: {buff.Key.DisplayName}" : null, Does = does,
                 });
             }
         }
 
-        // The harmful ones first: they are what the player must see to.
-        list.Sort((a, b) => b.Harmful.CompareTo(a.Harmful));
-        return list;
+        // The harmful ones first: they are what the player must see to. A steady partition (List.Sort isn't stable), so each group
+        // keeps the order it was read in.
+        int harmfulAt = 0;
+        for (int i = 0; i < list.Count; i++)
+        {
+            if (list[i].Harmful)
+            {
+                ActiveEffect harmful = list[i];
+                list.RemoveAt(i);
+                list.Insert(harmfulAt++, harmful);
+            }
+        }
     }
 
     /// <summary>What gave a boon, in words: the meal eaten, the tonic drunk, the place, the festival. Pure but for the item, for tests.</summary>

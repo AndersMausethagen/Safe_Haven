@@ -1,5 +1,16 @@
 [
  {
+  "id": "c2eb7b722b6b",
+  "voice": "asa",
+  "text": "Your horse is favouring a leg. Let it rest. They heal, if you let them.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/asa/c2eb7b722b6b.wav"
+ },
+ {
   "id": "81534d1f18b7",
   "voice": "asa",
   "text": "Got it!",
@@ -920,6 +931,17 @@
    "pause": 0.4
   },
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/bjarne/c2b201f562db.wav"
+ },
+ {
+  "id": "9492fd8c1eae",
+  "voice": "eirik",
+  "text": "Your bird called out before the wolves came, last time. I heard it. Good bird.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/eirik/9492fd8c1eae.wav"
  },
  {
   "id": "29785ea6db14",
@@ -2226,6 +2248,39 @@
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/eirik/35cf24431724.wav"
  },
  {
+  "id": "aa0dedb843cf",
+  "voice": "gunnar",
+  "text": "An animal lost out there isn't dead. Not until you stop listening for it.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/gunnar/aa0dedb843cf.wav"
+ },
+ {
+  "id": "47d5b1dc806c",
+  "voice": "gunnar",
+  "text": "That one-eyed raven has been at every carcass I've left this month. Feed it once and it's yours for life.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/gunnar/47d5b1dc806c.wav"
+ },
+ {
+  "id": "5c491f6cfd3f",
+  "voice": "gunnar",
+  "text": "Wolf pups chew everything. My boots, mostly. Feed it well and one day it will keep you alive.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/gunnar/5c491f6cfd3f.wav"
+ },
+ {
   "id": "29cb4d135ccb",
   "voice": "gunnar",
   "text": "Fire's lit. Come and sit, if you've a moment.",
@@ -2522,6 +2577,17 @@
    "pause": 0.4
   },
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/gunnar/a954cd40cee8.wav"
+ },
+ {
+  "id": "5852367feda7",
+  "voice": "hild",
+  "text": "The pup dug under my new wall. Twice. I respect the persistence.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/hild/5852367feda7.wav"
  },
  {
   "id": "4e520c0e242a",
@@ -3135,6 +3201,18 @@
   }
  },
  {
+  "id": "f2b0df848fcb",
+  "voice": "ingrid",
+  "text": "It's reeling. Go!",
+  "engine": "acted",
+  "mood": "Yelling",
+  "effects": {
+   "gain": 3.0,
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/ingrid/f2b0df848fcb.wav"
+ },
+ {
   "id": "2dc4d4d0170d",
   "voice": "ingrid",
   "text": "Keep to the light after dark. That's all I'll say.",
@@ -3596,6 +3674,28 @@
    "pause": 0.4
   },
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/ingrid/4f416042f772.wav"
+ },
+ {
+  "id": "52f0c4b14cc7",
+  "voice": "liv",
+  "text": "A raven following you home? The old stories say they carry what the dead have seen. Be kind to it.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/liv/52f0c4b14cc7.wav"
+ },
+ {
+  "id": "e424b57f4d55",
+  "voice": "liv",
+  "text": "Ravens remember faces. That one has decided yours is worth remembering.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/liv/e424b57f4d55.wav"
  },
  {
   "id": "1fbcff1954ea",
@@ -4114,6 +4214,28 @@
    "pause": 0.4
   },
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/liv/3b3fa4b65e57.wav"
+ },
+ {
+  "id": "52a9a5ca65bc",
+  "voice": "runa",
+  "text": "Your hound reads a trail the way I do. Better, some days.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/runa/52a9a5ca65bc.wav"
+ },
+ {
+  "id": "ca9b226a69af",
+  "voice": "runa",
+  "text": "Your raven watches the tree line better than Eirik does. Don't tell him I said so.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/runa/ca9b226a69af.wav"
  },
  {
   "id": "2594ae66254b",
@@ -5207,6 +5329,17 @@
    "pause": 0.4
   },
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/runa/416711decc01.wav"
+ },
+ {
+  "id": "5ba1a25f061c",
+  "voice": "sigrid",
+  "text": "Take the hound when you go out. Two sets of eyes come home more often than one.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/sigrid/5ba1a25f061c.wav"
  },
  {
   "id": "534359605b4e",
@@ -6506,6 +6639,54 @@
    "pause": 0.4
   },
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/the_man_in_grey/17386e88b196.wav"
+ },
+ {
+  "id": "fe0482f21820",
+  "voice": "portal_g_mysterious",
+  "text": "A black bird watches over you now, little one. Its eyes go where my light cannot reach.",
+  "engine": "shaped",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/the_portal/fe0482f21820.wav",
+  "direction": "Calm"
+ },
+ {
+  "id": "7c64171c5371",
+  "voice": "portal_g_mysterious",
+  "text": "A small heart came home through me. It is warm, and it is yours. Keep it close.",
+  "engine": "shaped",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/the_portal/7c64171c5371.wav",
+  "direction": "Calm"
+ },
+ {
+  "id": "90992fc5b583",
+  "voice": "portal_g_mysterious",
+  "text": "One of yours is still out in the dark. I can feel it. Listen for it, when my way opens.",
+  "engine": "shaped",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/the_portal/90992fc5b583.wav",
+  "direction": "Calm"
+ },
+ {
+  "id": "e99483952adf",
+  "voice": "portal_g_mysterious",
+  "text": "The pup has grown teeth enough for the forest. Let it walk beside you.",
+  "engine": "shaped",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/the_portal/e99483952adf.wav",
+  "direction": "Calm"
  },
  {
   "id": "03b12203310a",
@@ -7972,6 +8153,17 @@
   "direction": "Calm"
  },
  {
+  "id": "05bfc4160b45",
+  "voice": "tor",
+  "text": "I left the stable door open. For the one still out there. Just in case.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/tor/05bfc4160b45.wav"
+ },
+ {
   "id": "767246a502c1",
   "voice": "tor",
   "text": "Behind you!",
@@ -8675,6 +8867,28 @@
    "pause": 0.4
   },
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/tor/6415ebd315c5.wav"
+ },
+ {
+  "id": "8c9cdcd754f1",
+  "voice": "yrsa",
+  "text": "That pup stole a whole sausage off my table. I've decided to be flattered.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/yrsa/8c9cdcd754f1.wav"
+ },
+ {
+  "id": "6b468189609f",
+  "voice": "yrsa",
+  "text": "The hound gets the bones. Don't look at me like that, it earned them.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/yrsa/6b468189609f.wav"
  },
  {
   "id": "f8ed2340fafb",

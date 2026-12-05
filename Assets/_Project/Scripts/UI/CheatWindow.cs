@@ -6,9 +6,14 @@ using UnityEngine.UI;
 using static CodeUI;
 
 /// <summary>
-/// The cheat menu (F1), for playtesting: tabs for the player, items, raids, creatures and the world, over the calls in Cheats. It
-/// pauses the game while open, so a raid's clock stands still while something is looked up. Built in code the first time it is
-/// asked for in a scene, and gone with the scene. It only draws and sends requests; what is on lives in Cheats.
+/// The cheat menu (F1), for playtesting: tabs for the player, items, raids, creatures, animals, the world and the people, over the calls in
+/// Cheats (and PeopleCheats, BeastCheats). It pauses the game while open, so a raid's clock stands still while something is looked up.
+/// <para>
+/// Hearthline, as the other windows (the UX pass of 2026-12-05: "no big buttons of text and walls of text"): every action is a small tile,
+/// a kit icon and a word or two, with what it does on hover; a switch is a tile with a light that is lit while it is on; creatures and raids
+/// are picture cards; long lists show they scroll (KitScrollHint). What was done is said in the strip at the foot.
+/// </para>
+/// Built in code the first time it is asked for in a scene, and gone with the scene. It only draws and sends requests.
 /// </summary>
 public sealed class CheatWindow : MonoBehaviour
 {
@@ -18,15 +23,21 @@ public sealed class CheatWindow : MonoBehaviour
     private const float TabHeight = 56f;
     private const float PageTop = 72f;
     private const float PageHeight = Height - PageTop - 92f;
-    private const float ButtonGap = 10f;
-    private const float RowStep = 56f;
+    private const float Gap = 10f;
+    private const float TileHeight = 46f;
+    private const float RowStep = TileHeight + Gap;
+    private const float HeadStep = 30f;
+    private const int Columns = 4;
     private const float ReadSeconds = 0.5f;
     private const float ScreenMargin = 24f;
     private const float RaidMinutes = 300f;
     private const float EndClockSeconds = 10f;
     private const float SpawnDistance = 7f;
+    private const float IconSize = 24f;
+    private const float LightSize = 16f;
 
-    private static readonly string[] TabNames = { "Player", "Items", "Raid", "Spawn", "World", "People" };
+    private static readonly (string Name, string Icon)[] TabNames =
+        { ("Player", "Heart"), ("Items", "Bags"), ("Raid", "Flag"), ("Spawn", "Skull"), ("Animals", "HorseHead"), ("World", "Sun"), ("People", "House") };
     private static readonly int[] Amounts = { 1, 10, 50, 99 };
     private static readonly int[] Counts = { 1, 3, 5 };
     private static readonly (string Name, float Hour)[] Hours = { ("Dawn", 6f), ("Noon", 12f), ("Dusk", 19.2f), ("Night", 23f) };
@@ -42,10 +53,9 @@ public sealed class CheatWindow : MonoBehaviour
 
     private sealed class Flip
     {
-        public UIRole Role;
+        public Image Rim;
+        public Image Light;
         public TMP_Text Label;
-        public string Name;
-        public bool ShowsState;
         public Func<bool> IsOn;
     }
 
@@ -167,23 +177,25 @@ public sealed class CheatWindow : MonoBehaviour
         nextRead = Time.unscaledTime + ReadSeconds;
         Rect screen = ((RectTransform)transform).rect;
         panel.localScale = Vector3.one * Mathf.Min(1f, (screen.width - ScreenMargin) / Width, (screen.height - ScreenMargin) / Height);
+        UIStyle style = UIStyle.Current;
         foreach (Flip flip in flips)
         {
+            // On: a bright rim, a bright word and a lit lamp, on the same dark tile (a gold fill drowned the word and the lamp).
             bool on = flip.IsOn();
-            flip.Label.text = flip.ShowsState ? $"{flip.Name}:  {(on ? "On" : "Off")}" : flip.Name;
-            flip.Role.Set(on ? UIRole.Kind.PrimaryButton : UIRole.Kind.Button);
-            flip.Label.fontStyle = on ? FontStyles.Bold : FontStyles.Normal;
+            flip.Rim.enabled = on;
+            flip.Label.color = on ? style.AccentBright : style.Text;
+            flip.Light.color = on ? style.Good : HearthKit.Faded(style.Muted, 0.5f);
         }
 
         RaidDirector director = RaidDirector.Current;
         raidState.text = director != null && director.IsRunning
-            ? $"In {director.Session.Definition.DisplayName}{RunKind(director.Session)}: {RaidStats.FormatTime(director.Session.TimeRemaining)} left."
-            : "No raid is running.";
+            ? $"{HearthKit.InlineIcon("Hourglass")} {director.Session.Definition.DisplayName}{RunKind(director.Session)} · {RaidStats.FormatTime(director.Session.TimeRemaining)} left"
+            : $"{HearthKit.InlineIcon("Info")} No raid is running";
     }
 
     private void Say(string words)
     {
-        status.text = words;
+        status.text = string.IsNullOrEmpty(words) ? "" : HearthKit.InlineIcon("Info") + " " + words;
         Read();
     }
 
@@ -201,14 +213,15 @@ public sealed class CheatWindow : MonoBehaviour
         panel.gameObject.AddComponent<Outline>().effectDistance = new Vector2(1f, -1f);
         panel.gameObject.AddComponent<UIRole>().Set(UIRole.Kind.Window);
 
+        float tabWidth = (Width - Margin * 2f - 6f * (TabNames.Length - 1)) / TabNames.Length;
         for (int i = 0; i < TabNames.Length; i++)
         {
             int tab = i;
-            Button button = AddTab(TabNames[i], panel, Margin + i * 178f, 8f, 170f, 44f, style, out TMP_Text label, out Image underline);
-            label.text = TabNames[i];
+            Button button = AddTab(TabNames[i].Name, panel, Margin + i * (tabWidth + 6f), 8f, tabWidth, 44f, style, out TMP_Text label, out Image underline);
+            label.text = HearthKit.InlineIcon(TabNames[i].Icon) + " " + TabNames[i].Name;
             button.onClick.AddListener(() => Show(tab));
             tabs.Add((label, underline));
-            pages.Add(At(TabNames[i] + " Page", panel, 0f, PageTop, Width, PageHeight).gameObject);
+            pages.Add(At(TabNames[i].Name + " Page", panel, 0f, PageTop, Width, PageHeight).gameObject);
         }
 
         Hairline(panel, Margin, TabHeight, Width - Margin * 2f, 1f, style);
@@ -216,13 +229,14 @@ public sealed class CheatWindow : MonoBehaviour
         BuildItems(pages[1].transform, style);
         BuildRaid(pages[2].transform, style);
         BuildSpawn(pages[3].transform, style);
-        BuildWorld(pages[4].transform, style);
-        BuildPeople(pages[5].transform, style);
+        BuildAnimals(pages[4].transform, style);
+        BuildWorld(pages[5].transform, style);
+        BuildPeople(pages[6].transform, style);
 
         Hairline(panel, Margin, Height - 80f, Width - Margin * 2f, 1f, style);
-        status = Label("Status", panel, Margin, Height - 66f, Width - Margin * 2f - 190f, 46f, 19f, style.Text);
-        status.text = "F1 closes this. The game is paused while it is open.";
-        AddButton("Close", panel, Width - Margin - 170f, Height - 66f, 170f, UIRole.Kind.Button, Close, out _).text = "Close";
+        status = Label("Status", panel, Margin, Height - 66f, Width - Margin * 2f - 150f, 46f, 18f, style.Text);
+        status.text = $"{HearthKit.InlineIcon("Info")} F1 closes this · the game is paused while it is open · point at a tile to see what it does";
+        AddButton("Close", panel, Width - Margin - 130f, Height - 66f, 130f, UIRole.Kind.Button, Close, out _).text = HearthKit.InlineIcon("Cross") + " Close";
 
         window = root.gameObject.AddComponent<UIWindow>();
         window.Configure(UIWindowId.Cheats, content.gameObject);
@@ -231,82 +245,132 @@ public sealed class CheatWindow : MonoBehaviour
 
     private static TMP_Text Title(string text, Transform page, float y, UIStyle style) => Heading(text, page, Margin, y, Width - Margin * 2f, style);
 
-    private void Action(Transform page, string text, float x, float y, float width, Func<string> run, bool closes = false)
+    // Where tile <paramref name="index"/> of a row of <paramref name="columns"/> sits, and how wide each is.
+    private static float TileWidth(int columns) => (Width - Margin * 2f - Gap * (columns - 1)) / columns;
+
+    private static float TileX(int index, int columns) => Margin + index % columns * (TileWidth(columns) + Gap);
+
+    // A tile: a kit icon and a word or two; what it does on hover. Returns its button (a switch lights it).
+    private static Button Tile(Transform page, string icon, string label, string tip, float x, float y, float width, Action pressed)
     {
-        AddButton(text, page, x, y, width, UIRole.Kind.Button, () =>
+        UIStyle style = UIStyle.Current;
+        RectTransform rect = At(label, page, x, y, width, TileHeight);
+        var image = rect.gameObject.AddComponent<Image>();
+        var button = rect.gameObject.AddComponent<Button>();
+        button.targetGraphic = image;
+        button.onClick.AddListener(() => pressed());
+        rect.gameObject.AddComponent<UIRole>().Set(UIRole.Kind.Button);
+        float left = 12f;
+        if (!string.IsNullOrEmpty(icon) && style.Icon(icon) != null)
+        {
+            Image glyph = At("Icon", rect, 12f, (TileHeight - IconSize) * 0.5f, IconSize, IconSize).gameObject.AddComponent<Image>();
+            glyph.sprite = style.Icon(icon);
+            glyph.color = HearthKit.IconColour(icon);
+            glyph.preserveAspect = true;
+            glyph.raycastTarget = false;
+            left = 12f + IconSize + 10f;
+        }
+
+        TMP_Text words = Label("Label", rect, left, 0f, width - left - 24f, TileHeight, 17f, style.Text);
+        words.text = label;
+        words.textWrappingMode = TextWrappingModes.NoWrap;
+        words.overflowMode = TextOverflowModes.Overflow;
+        if (!string.IsNullOrEmpty(tip))
+        {
+            HoverTips.Add(rect.gameObject, () => new HoverTips.Tip(label, tip, style.Icon(icon)));
+        }
+
+        return button;
+    }
+
+    private void Action(Transform page, string icon, string label, string tip, float x, float y, float width, Func<string> run, bool closes = false)
+    {
+        Tile(page, icon, label, tip, x, y, width, () =>
         {
             Say(run());
             if (closes)
             {
                 Close();
             }
-        }, out _).text = text;
+        });
     }
 
-    private void Switch(Transform page, string name, float x, float y, float width, Func<bool> isOn, Action<bool> set, bool showsState = true)
+    // Lays actions out in rows of Columns; returns the y under the last row.
+    private float Actions(Transform page, float y, params (string icon, string label, string tip, Func<string> run)[] actions)
     {
-        TMP_Text label = AddButton(name, page, x, y, width, UIRole.Kind.Button, () =>
+        for (int i = 0; i < actions.Length; i++)
+        {
+            Action(page, actions[i].icon, actions[i].label, actions[i].tip, TileX(i, Columns), y + i / Columns * RowStep, TileWidth(Columns), actions[i].run);
+        }
+
+        return y + Mathf.CeilToInt(actions.Length / (float)Columns) * RowStep;
+    }
+
+    // A switch: a tile with a light at its right, lit while it is on.
+    private void Switch(Transform page, string icon, string label, string tip, float x, float y, float width, Func<bool> isOn, Action<bool> set)
+    {
+        Button button = Tile(page, icon, label, tip, x, y, width, () =>
         {
             set(!isOn());
-            if (showsState)
-            {
-                status.text = $"{name}: {(isOn() ? "on" : "off")}.";
-            }
-
-            Read();
-        }, out Button button);
-        flips.Add(new Flip { Role = button.GetComponent<UIRole>(), Label = label, Name = name, ShowsState = showsState, IsOn = isOn });
+            Say($"{label}: {(isOn() ? "on" : "off")}");
+        });
+        Image light = At("Light", button.transform, width - 12f - LightSize, (TileHeight - LightSize) * 0.5f, LightSize, LightSize).gameObject.AddComponent<Image>();
+        // The kit's soft glow, small: a lamp, lit or dark.
+        light.sprite = UIStyle.Current.Glow;
+        light.raycastTarget = false;
+        Image rim = HearthKit.Rim((RectTransform)button.transform, 1f);
+        rim.color = UIStyle.Current.AccentBright;
+        rim.enabled = false;
+        flips.Add(new Flip { Rim = rim, Light = light, Label = button.transform.Find("Label").GetComponent<TMP_Text>(), IsOn = isOn });
     }
+
+    // A choice among several (an amount, a shape): a tile lit while it is the one chosen.
+    private void Choice(Transform page, string label, string tip, float x, float y, float width, Func<bool> isOn, Action choose) =>
+        Switch(page, null, label, tip, x, y, width, isOn, _ => choose());
 
     private void BuildPlayer(Transform page, UIStyle style)
     {
-        const float wide = 544f;
-        float right = Margin + wide + ButtonGap * 2f;
         Title("Switches", page, 8f, style);
-        float y = 40f;
-        Switch(page, "Invincible", Margin, y, wide, () => Cheats.Invincible, Cheats.SetInvincible);
-        Switch(page, "One-hit kills", right, y, wide, () => Cheats.OneHitKills, Cheats.SetOneHitKills);
-        y += RowStep;
-        Switch(page, "Endless stamina", Margin, y, wide, () => Cheats.EndlessStamina, Cheats.SetEndlessStamina);
-        Switch(page, "No hunger or thirst", right, y, wide, () => Cheats.NoNeeds, Cheats.SetNoNeeds);
-        y += RowStep;
-        Switch(page, "Move fast", Margin, y, wide, () => Cheats.Fast, Cheats.SetFast);
-        Switch(page, "Endless Focus", right, y, wide, () => Cheats.EndlessFocus, Cheats.SetEndlessFocus);
-        y += RowStep;
-        Switch(page, "Free building and crafting", Margin, y, wide, () => Cheats.FreeCosts, Cheats.SetFreeCosts);
-        Switch(page, "No building or tier requirements", right, y, wide, () => Cheats.NoRequirements, Cheats.SetNoRequirements);
-        y += RowStep + 8f;
+        float y = 8f + HeadStep;
+        (string icon, string label, string tip, Func<bool> on, Action<bool> set)[] switches =
+        {
+            ("Heart", "Invincible", "Nothing can hurt you.", () => Cheats.Invincible, Cheats.SetInvincible),
+            ("Sword", "One-hit kills", "Every blow of yours kills.", () => Cheats.OneHitKills, Cheats.SetOneHitKills),
+            ("Bolt", "Endless stamina", "Stamina never runs out.", () => Cheats.EndlessStamina, Cheats.SetEndlessStamina),
+            ("Spark", "Endless Focus", "Focus never runs out.", () => Cheats.EndlessFocus, Cheats.SetEndlessFocus),
+            ("Pot", "No needs", "No hunger or thirst.", () => Cheats.NoNeeds, Cheats.SetNoNeeds),
+            ("Path", "Move fast", "Run much faster.", () => Cheats.Fast, Cheats.SetFast),
+            ("Hammer", "Free building", "Building and crafting cost nothing.", () => Cheats.FreeCosts, Cheats.SetFreeCosts),
+            ("Lock", "No requirements", "No building or tier requirements.", () => Cheats.NoRequirements, Cheats.SetNoRequirements),
+        };
+        for (int i = 0; i < switches.Length; i++)
+        {
+            var s = switches[i];
+            Switch(page, s.icon, s.label, s.tip, TileX(i, Columns), y + i / Columns * RowStep, TileWidth(Columns), s.on, s.set);
+        }
 
+        y += 2 * RowStep + 8f;
         Title("Now", page, y, style);
-        y += 32f;
-        Action(page, "Heal and fill everything", Margin, y, wide, Cheats.Heal);
-        Action(page, "Learn every recipe and building", right, y, wide, Cheats.UnlockEverything);
-        y += RowStep;
-        Action(page, "500 Insight", Margin, y, wide, () => Cheats.GrantExperience(500));
-        Action(page, "50 of every essence", right, y, wide, () => Cheats.GiveEssences(50));
-        y += RowStep;
-        Action(page, "A wild horse nearby", Margin, y, wide, Cheats.WildHorse);
-        Action(page, "Lasso, barley and a saddle", right, y, wide, Cheats.HorseKit);
-        y += RowStep;
-        Action(page, "The bog's toxic horse nearby", Margin, y, wide, Cheats.ToxicHorse);
-        Action(page, "Your horses: full bond", right, y, wide, Cheats.BondHorses);
-        y += RowStep;
-        Action(page, "Learn every skill", Margin, y, wide, Cheats.LearnAllSkills);
-        y += RowStep + 8f;
+        y = Actions(page, y + HeadStep,
+            ("Heart", "Heal all", "Heal and fill everything.", Cheats.Heal),
+            ("Book", "Learn recipes", "Learn every recipe and building.", Cheats.UnlockEverything),
+            ("Book", "Learn skills", "Learn every skill.", Cheats.LearnAllSkills),
+            ("Star", "500 Insight", "500 Insight to spend.", () => Cheats.GrantExperience(500)),
+            ("Spark", "Essences ×50", "50 of every essence.", () => Cheats.GiveEssences(50))) + 8f;
 
-        Title("99 of every material, to the stash", page, y, style);
-        y += 32f;
-        float tierWidth = (Width - Margin * 2f - ButtonGap * 4f) / Tiers.Max;
+        Title("Materials to the stash", page, y, style);
+        y += HeadStep;
         for (int tier = 1; tier <= Tiers.Max; tier++)
         {
             int chosen = tier;
-            Action(page, $"Tier {Tiers.ToRoman(tier)}", Margin + (tier - 1) * (tierWidth + ButtonGap), y, tierWidth, () => Cheats.GiveMaterials(chosen, 99));
+            Action(page, "Weight", $"Tier {Tiers.ToRoman(tier)} ×99", $"99 of every tier {Tiers.ToRoman(tier)} material, to the stash.",
+                TileX(tier - 1, Tiers.Max), y, TileWidth(Tiers.Max), () => Cheats.GiveMaterials(chosen, 99));
         }
     }
 
     private void BuildItems(Transform page, UIStyle style)
     {
-        RectTransform field = At("Search", page, Margin, 4f, 330f, 46f);
+        RectTransform field = At("Search", page, Margin, 4f, 330f, TileHeight);
         field.gameObject.AddComponent<Image>();
         field.gameObject.AddComponent<UIRole>().Set(UIRole.Kind.Slot);
         RectTransform area = Stretch("Text Area", field);
@@ -331,11 +395,11 @@ public sealed class CheatWindow : MonoBehaviour
         foreach (int value in Amounts)
         {
             int chosen = value;
-            Switch(page, $"{value}", x, 4f, 86f, () => amount == chosen, _ => amount = chosen, showsState: false);
+            Choice(page, $"×{value}", $"Give {value} at a time.", x, 4f, 86f, () => amount == chosen, () => amount = chosen);
             x += 92f;
         }
 
-        Switch(page, "To the stash", x + 8f, 4f, 240f, () => toStash, on => toStash = on);
+        Switch(page, "Bags", "To the stash", "Give to the stash, not the bag.", x + 8f, 4f, 220f, () => toStash, on => toStash = on);
 
         string[] groups = { "All", "Materials", "Supplies", "Gear", "Tools", "Valuables", "Keepsakes", "Essences" };
         const float groupWidth = 130f;
@@ -354,17 +418,7 @@ public sealed class CheatWindow : MonoBehaviour
             });
         }
 
-        RectTransform list = At("List", page, Margin, 100f, Width - Margin * 2f, PageHeight - 106f);
-        var scroll = list.gameObject.AddComponent<ScrollRect>();
-        scroll.horizontal = false;
-        scroll.movementType = ScrollRect.MovementType.Clamped;
-        scroll.scrollSensitivity = 40f;
-        list.gameObject.AddComponent<RectMask2D>();
-        list.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0f);
-        itemContent = At("Rows", list, 0f, 0f, Width - Margin * 2f, 0f);
-        scroll.content = itemContent;
-        scroll.viewport = list;
-
+        itemContent = ScrollList(page, "List", 100f, PageHeight - 106f);
         var content = ContentDatabase.Current;
         var items = new List<ItemDefinition>(content.Items);
         items.RemoveAll(item => item == null);
@@ -385,6 +439,23 @@ public sealed class CheatWindow : MonoBehaviour
         }
 
         LayOutItems();
+    }
+
+    // A scrolling list in a page, with its scroll shown (KitScrollHint): its content, for rows to go in.
+    private static RectTransform ScrollList(Transform page, string name, float top, float height)
+    {
+        RectTransform list = At(name, page, Margin, top, Width - Margin * 2f, height);
+        var scroll = list.gameObject.AddComponent<ScrollRect>();
+        scroll.horizontal = false;
+        scroll.movementType = ScrollRect.MovementType.Clamped;
+        scroll.scrollSensitivity = 40f;
+        list.gameObject.AddComponent<RectMask2D>();
+        list.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0f);
+        RectTransform rows = At("Rows", list, 0f, 0f, Width - Margin * 2f - 16f, 0f);
+        scroll.content = rows;
+        scroll.viewport = list;
+        KitScrollHint.On(scroll);
+        return rows;
     }
 
     private static int GroupOf(ItemCategory category)
@@ -428,7 +499,7 @@ public sealed class CheatWindow : MonoBehaviour
         itemRows.Add(new ItemRow { Root = rect.gameObject, Name = name, Group = group });
     }
 
-    private const float ItemWidth = 364f;
+    private const float ItemWidth = 358f;
     private const float ItemHeight = 48f;
     private const int ItemColumns = 3;
 
@@ -458,11 +529,9 @@ public sealed class CheatWindow : MonoBehaviour
 
     private void BuildRaid(Transform page, UIStyle style)
     {
-        const float wide = 544f;
-        float right = Margin + wide + ButtonGap * 2f;
-        raidState = Label("State", page, Margin, 8f, Width - Margin * 2f, 30f, 21f, style.Text);
-        Title("Start", page, 48f, style);
-        float y = 80f;
+        raidState = Label("State", page, Margin, 8f, Width - Margin * 2f, 30f, 20f, style.Text);
+        Title("Next run", page, 44f, style);
+        float y = 44f + HeadStep;
 
         // The kind of run: every mood the raids' layout rules know, by name, and the shapes and sizes.
         var moods = new List<string> { null };
@@ -485,57 +554,77 @@ public sealed class CheatWindow : MonoBehaviour
         if (moods.Count > 1)
         {
             const int perRow = 7;
-            int across = Mathf.Min(perRow, moods.Count);
-            float width = (Width - Margin * 2f - ButtonGap * (across - 1)) / across;
             for (int i = 0; i < moods.Count; i++)
             {
                 string name = moods[i];
-                Switch(page, name ?? "Any type", Margin + i % perRow * (width + ButtonGap), y + i / perRow * RowStep, width, () => raidMood == name, _ => raidMood = name, showsState: false);
+                Choice(page, name ?? "Any type", name == null ? "The run rolls its own type." : $"The next run is {name}.",
+                    TileX(i, perRow), y + i / perRow * RowStep, TileWidth(perRow), () => raidMood == name, () => raidMood = name);
             }
 
             y += Mathf.CeilToInt(moods.Count / (float)perRow) * RowStep;
             const int choices = 8;
-            float narrow = (Width - Margin * 2f - ButtonGap * (choices - 1)) / choices;
-            Switch(page, "Any shape", Margin, y, narrow, () => raidShape == null, _ => raidShape = null, showsState: false);
+            Choice(page, "Any shape", "The run rolls its own shape.", TileX(0, choices), y, TileWidth(choices), () => raidShape == null, () => raidShape = null);
             for (int i = 0; i < ShapeNames.Length; i++)
             {
                 var shape = (RaidLayoutShape)i;
-                Switch(page, ShapeNames[i], Margin + (i + 1) * (narrow + ButtonGap), y, narrow, () => raidShape == shape, _ => raidShape = shape, showsState: false);
+                Choice(page, ShapeNames[i], $"The next run's map is a {ShapeNames[i]}.", TileX(i + 1, choices), y, TileWidth(choices), () => raidShape == shape, () => raidShape = shape);
             }
 
-            Switch(page, "Type's size", Margin + 5 * (narrow + ButtonGap), y, narrow, () => raidLarge == null, _ => raidLarge = null, showsState: false);
-            Switch(page, "Normal", Margin + 6 * (narrow + ButtonGap), y, narrow, () => raidLarge == false, _ => raidLarge = false, showsState: false);
-            Switch(page, "Large", Margin + 7 * (narrow + ButtonGap), y, narrow, () => raidLarge == true, _ => raidLarge = true, showsState: false);
+            Choice(page, "Type's size", "As large as its type makes it.", TileX(5, choices), y, TileWidth(choices), () => raidLarge == null, () => raidLarge = null);
+            Choice(page, "Normal", "A normal-sized map.", TileX(6, choices), y, TileWidth(choices), () => raidLarge == false, () => raidLarge = false);
+            Choice(page, "Large", "A large map.", TileX(7, choices), y, TileWidth(choices), () => raidLarge == true, () => raidLarge = true);
             y += RowStep;
         }
 
-        int column = 0;
+        // The raids as their paintings: point at one to see it, press to go.
+        var raids = new List<RaidDefinition>();
         foreach (RaidDefinition raid in CheatSettings.Current.Raids)
         {
             // Those without a scene are planned, not yet there to go to.
-            if (raid == null || string.IsNullOrEmpty(raid.SceneName))
+            if (raid != null && !string.IsNullOrEmpty(raid.SceneName))
             {
-                continue;
+                raids.Add(raid);
             }
-
-            RaidDefinition chosen = raid;
-            AddButton(raid.name, page, column == 0 ? Margin : right, y, wide, UIRole.Kind.Button, () => StartRaid(chosen), out _).text = $"Start {raid.DisplayName}";
-            column = 1 - column;
-            y += column == 0 ? RowStep : 0f;
         }
 
-        y += column == 1 ? RowStep : 0f;
-        y += 8f;
+        const float cardWidth = 170f;
+        const float pictureHeight = 96f;
+        for (int i = 0; i < raids.Count; i++)
+        {
+            RaidDefinition chosen = raids[i];
+            var card = new KitPictureCard(page, chosen.name, cardWidth, pictureHeight, 1, 16f, null, null);
+            card.Root.anchoredPosition = new Vector2(Margin + i * (cardWidth + Gap), -(y + 6f));
+            card.ShowPainting(chosen.PlaceArtwork);
+            card.SetName(chosen.DisplayName);
+            AddPress(card.Root.gameObject, () => StartRaid(chosen));
+            HoverTips.Add(card.Root.gameObject, () => new HoverTips.Tip(chosen.DisplayName, "Start this raid now, as the run chosen above."));
+        }
+
+        y += pictureHeight + 40f;
         Title("In a raid", page, y, style);
-        y += 32f;
-        Action(page, "Extract now", Margin, y, wide, Cheats.ExtractFromRaid, closes: true);
-        Action(page, "Fail the raid", right, y, wide, Cheats.FailRaid, closes: true);
-        y += RowStep;
-        Action(page, "5 more minutes", Margin, y, wide, () => Cheats.AddRaidTime(RaidMinutes));
-        Action(page, "10 seconds left", right, y, wide, () => Cheats.EndRaidClock(EndClockSeconds), closes: true);
-        y += RowStep;
-        Action(page, "Reveal the map", Margin, y, wide, Cheats.RevealMap);
-        Action(page, "Go to the nearest exit", right, y, wide, GoToExit, closes: true);
+        y += HeadStep;
+        (string icon, string label, string tip, Func<string> run, bool closes)[] inRaid =
+        {
+            ("Return", "Extract", "Extract now.", Cheats.ExtractFromRaid, true),
+            ("Skull", "Fail it", "End the raid as a loss, as dying does.", Cheats.FailRaid, true),
+            ("Hourglass", "+5 minutes", "Five more minutes on the clock.", () => Cheats.AddRaidTime(RaidMinutes), false),
+            ("Hourglass", "10 s left", "Ten seconds left on the clock.", () => Cheats.EndRaidClock(EndClockSeconds), true),
+            ("Eye", "Reveal map", "Uncover the whole map.", Cheats.RevealMap, false),
+            ("Path", "Nearest exit", "Go to the nearest exit.", GoToExit, true),
+        };
+        for (int i = 0; i < inRaid.Length; i++)
+        {
+            var a = inRaid[i];
+            Action(page, a.icon, a.label, a.tip, TileX(i, Columns), y + i / Columns * RowStep, TileWidth(Columns), a.run, a.closes);
+        }
+    }
+
+    private static void AddPress(GameObject target, Action pressed)
+    {
+        var button = target.AddComponent<Button>();
+        button.targetGraphic = target.GetComponent<Graphic>();
+        button.transition = Selectable.Transition.None;
+        button.onClick.AddListener(() => pressed());
     }
 
     // The mood, shape, size and seed of the run under way, for a report of what was tested.
@@ -582,15 +671,21 @@ public sealed class CheatWindow : MonoBehaviour
         foreach (int value in Counts)
         {
             int chosen = value;
-            Switch(page, $"{value} at a time", x, 4f, 180f, () => spawnCount == chosen, _ => spawnCount = chosen, showsState: false);
-            x += 188f;
+            Choice(page, $"×{value}", $"{value} at a time.", x, 4f, 110f, () => spawnCount == chosen, () => spawnCount = chosen);
+            x += 118f;
         }
 
-        Action(page, "Kill everything nearby", Width - Margin - 300f, 4f, 300f, Cheats.KillNearby);
-        Title("They appear in front of you when you close this", page, 62f, style);
-        const int columns = 3;
-        float width = (Width - Margin * 2f - ButtonGap * (columns - 1)) / columns;
+        Action(page, "Skull", "Kill nearby", "Kill everything nearby.", Width - Margin - 220f, 4f, 220f, Cheats.KillNearby);
+        Title("Point at one to see it · they appear in front of you when you close this", page, 62f, style);
+
+        // The creatures as their portraits, in a list that shows it scrolls.
+        RectTransform grid = ScrollList(page, "Creatures", 96f, PageHeight - 100f);
+        const int columns = 7;
+        // Square: the portraits are.
+        const float cardWidth = 148f;
+        const float pictureHeight = 148f;
         int index = 0;
+        float cardHeight = 0f;
         foreach (MonsterDefinition creature in CheatSettings.Current.Creatures)
         {
             if (creature == null || creature.Prefab == null)
@@ -599,80 +694,123 @@ public sealed class CheatWindow : MonoBehaviour
             }
 
             MonsterDefinition chosen = creature;
-            Action(page, creature.DisplayName, Margin + index % columns * (width + ButtonGap), 94f + index / columns * RowStep, width, () =>
+            var card = new KitPictureCard(grid, creature.name, cardWidth, pictureHeight, 2, 15f, null, null);
+            cardHeight = card.Height;
+            card.Root.anchoredPosition = new Vector2(index % columns * (cardWidth + 8f), -(index / columns) * (card.Height + 10f));
+            card.ShowPicture(creature.Portrait, "Skull");
+            card.SetName(creature.DisplayName);
+            AddPress(card.Root.gameObject, () =>
             {
                 int made = Cheats.Spawn(chosen.Prefab, spawnCount, SpawnDistance).Count;
-                return made > 0 ? $"{made} {chosen.DisplayName}." : "There is no player here.";
+                Say(made > 0 ? $"{made} {chosen.DisplayName}" : "There is no player here.");
             });
+            HoverTips.Add(card.Root.gameObject, () => new HoverTips.Tip(chosen.DisplayName, $"Spawn {spawnCount} in front of you.", chosen.Portrait));
             index++;
         }
+
+        grid.sizeDelta = new Vector2(grid.sizeDelta.x, Mathf.CeilToInt(index / (float)columns) * (cardHeight + 10f));
+    }
+
+    // The player's animals (BeastCheats): reach each one's states quickly.
+    private void BuildAnimals(Transform page, UIStyle style)
+    {
+        Title("Horses", page, 8f, style);
+        float y = Actions(page, 8f + HeadStep,
+            ("HorseHead", "Wild horse", "A wild horse a little way ahead.", Cheats.WildHorse),
+            ("HorseHead", "Wild herd", "A wild herd round its lead stallion, ahead.", BeastCheats.WildHerd),
+            ("Skull", "Toxic horse", "The bog's toxic horse a little way ahead, whatever the hour.", Cheats.ToxicHorse),
+            ("Saddle", "Horse kit", "A lasso, 8 barley and a hide saddle.", Cheats.HorseKit),
+            ("Bond", "Horses' bond", "Your horses nearby at full bond.", Cheats.BondHorses),
+            ("Cross", "Lose a horse", "Your nearest horse goes on the lost list: a raid's rumour may find it.", BeastCheats.LoseHorse)) + 8f;
+
+        Title("Raven", page, y, style);
+        y = Actions(page, y + HeadStep,
+            ("Eye", "Court it", "The one-eyed raven, not yet yours, waits in front of you for a share (have food).", BeastCheats.RavenVisit),
+            ("Eye", "Raven · 10", "Your raven, at bond 10: flights only.", () => BeastCheats.Raven(10f)),
+            ("Eye", "Raven · 55", "Your raven, at bond 55: keen eye and watch.", () => BeastCheats.Raven(55f)),
+            ("Eye", "Raven · 100", "Your raven, at full bond: everything, the dive too.", () => BeastCheats.Raven(100f)),
+            ("Hourglass", "Rested", "Your raven can fly at once.", BeastCheats.RavenRested)) + 8f;
+
+        Title("Hound", page, y, style);
+        y = Actions(page, y + HeadStep,
+            ("Heart", "A pup", "A wolf pup of the Haven's (it grows up over raids).", BeastCheats.Pup),
+            ("Bond", "Hound · 30", "A grown hound at bond 30: fetch.", () => BeastCheats.Hound(30f)),
+            ("Bond", "Hound · 80", "A grown hound at bond 80: fetch, track and hold.", () => BeastCheats.Hound(80f)),
+            ("Bond", "Hound · 100", "A grown hound at full bond: faithful too.", () => BeastCheats.Hound(100f)),
+            ("Cross", "Hound down", "Your hound lies hurt where it stands.", BeastCheats.HoundDown),
+            ("Cross", "Lose hound", "Your hound goes on the lost list: a raid's rumour may find it.", BeastCheats.LoseHound)) + 8f;
+
+        Title("All", page, y, style);
+        Actions(page, y + HeadStep, ("Bond", "Full bond", "Every animal of yours at full bond.", BeastCheats.FullBond));
     }
 
     // The people's states a playtest must reach quickly (PeopleCheats).
     private void BuildPeople(Transform page, UIStyle style)
     {
-        const float wide = 544f;
-        float right = Margin + wide + ButtonGap * 2f;
         Title("Your people", page, 8f, style);
-        float y = 40f;
-        Action(page, "Everyone inspired now", Margin, y, wide, PeopleCheats.InspireEveryone);
-        Action(page, "A people's morning now", right, y, wide, PeopleCheats.MorningNow);
-        y += RowStep;
-        Action(page, "+10 levels in each one's job skill", Margin, y, wide, () => PeopleCheats.JobLevels(10));
-        Action(page, "A passion to grow for each", right, y, wide, PeopleCheats.PickEach);
-        y += RowStep;
-        Action(page, "Bond +3 for each (to Trusted)", Margin, y, wide, () => PeopleCheats.BondEach(3f));
-        Action(page, "A small scene as soon as may be", right, y, wide, PeopleCheats.SceneSoon);
-        y += RowStep;
-        Action(page, "Friends become Friends, frictions Rivals", Margin, y, wide, PeopleCheats.Extremes);
-        Action(page, "Heal every hard mark", right, y, wide, PeopleCheats.HealEveryMark);
-        y += RowStep;
-        Action(page, "Everyone: Old Wound", Margin, y, wide, () => PeopleCheats.MarkEach("old_wound"));
-        Action(page, "Everyone: Troll-wary", right, y, wide, () => PeopleCheats.MarkEach("troll_wary"));
-        y += RowStep;
-        Action(page, "Bond +8 for each (to Sworn: both calling picks)", Margin, y, wide, () => PeopleCheats.BondEach(8f));
-        Action(page, "Oathbound: each one's stand opens", right, y, wide, PeopleCheats.OathEach);
-        y += RowStep;
-        Action(page, "+10 kills of every creature (lore)", Margin, y, wide, () => PeopleCheats.LoreEach(10));
-        Action(page, "Companion's signature ready now", right, y, wide, PeopleCheats.SignatureReady);
+        Actions(page, 8f + HeadStep,
+            ("Star", "Inspire all", "Everyone inspired now.", PeopleCheats.InspireEveryone),
+            ("Sun", "Morning now", "A people's morning now.", PeopleCheats.MorningNow),
+            ("Stats", "+10 job levels", "+10 levels in each one's job skill.", () => PeopleCheats.JobLevels(10)),
+            ("Heart", "A passion each", "A passion to grow for each.", PeopleCheats.PickEach),
+            ("Bond", "Bond +3", "Bond +3 for each: to Trusted.", () => PeopleCheats.BondEach(3f)),
+            ("Bond", "Bond +8", "Bond +8 for each: to Sworn, both calling picks.", () => PeopleCheats.BondEach(8f)),
+            ("Star", "Oathbound", "Each one's stand opens.", PeopleCheats.OathEach),
+            ("Book", "A small scene", "A small scene as soon as may be.", PeopleCheats.SceneSoon),
+            ("Bond", "Friends & rivals", "Friends become Friends, frictions Rivals.", PeopleCheats.Extremes),
+            ("Heart", "Heal marks", "Heal every hard mark.", PeopleCheats.HealEveryMark),
+            ("Cross", "Old Wound", "Everyone: Old Wound.", () => PeopleCheats.MarkEach("old_wound")),
+            ("Skull", "Troll-wary", "Everyone: Troll-wary.", () => PeopleCheats.MarkEach("troll_wary")),
+            ("Book", "Lore +10", "+10 kills of every creature (lore).", () => PeopleCheats.LoreEach(10)),
+            ("Spark", "Signature ready", "The companion's signature ready now.", PeopleCheats.SignatureReady));
     }
 
     private void BuildWorld(Transform page, UIStyle style)
     {
-        const float wide = 544f;
-        float right = Margin + wide + ButtonGap * 2f;
         Title("Time of day", page, 8f, style);
-        float width = (Width - Margin * 2f - ButtonGap * (Hours.Length - 1)) / Hours.Length;
+        float y = 8f + HeadStep;
         for (int i = 0; i < Hours.Length; i++)
         {
             float hour = Hours[i].Hour;
-            Action(page, Hours[i].Name, Margin + i * (width + ButtonGap), 40f, width, () => Cheats.SetHour(hour));
+            Action(page, i == 3 ? "Lantern" : "Sun", Hours[i].Name, $"Set the hour to {Hours[i].Name.ToLowerInvariant()}.", TileX(i, Hours.Length), y, TileWidth(Hours.Length), () => Cheats.SetHour(hour));
         }
 
-        Title("Weather", page, 100f, style);
+        y += RowStep + 8f;
+        Title("Weather", page, y, style);
+        y += HeadStep;
         IReadOnlyList<WeatherDefinition> weathers = CheatSettings.Current.Weathers;
-        const int columns = 4;
-        width = (Width - Margin * 2f - ButtonGap * (columns - 1)) / columns;
+        int shown = 0;
         for (int i = 0; i < weathers.Count; i++)
         {
             WeatherDefinition weather = weathers[i];
-            if (weather != null)
+            if (weather == null)
             {
-                Action(page, weather.name, Margin + i % columns * (width + ButtonGap), 132f + i / columns * RowStep, width, () => Cheats.SetWeather(weather));
+                continue;
             }
+
+            string icon = weather.name.IndexOf("Snow", StringComparison.OrdinalIgnoreCase) >= 0 ? "Snowflake"
+                : weather.name.IndexOf("Rain", StringComparison.OrdinalIgnoreCase) >= 0 || weather.name.IndexOf("Storm", StringComparison.OrdinalIgnoreCase) >= 0 ? "Drop" : "Sun";
+            Action(page, icon, weather.name, $"Set the weather: {weather.name}.", TileX(shown, Columns), y + shown / Columns * RowStep, TileWidth(Columns), () => Cheats.SetWeather(weather));
+            shown++;
         }
 
-        float y = 132f + (Mathf.CeilToInt(weathers.Count / (float)columns)) * RowStep + 8f;
+        y += Mathf.CeilToInt(shown / (float)Columns) * RowStep + 8f;
         Title("Safe Haven and the story", page, y, style);
-        y += 32f;
-        Action(page, "Finish all construction", Margin, y, wide, Cheats.FinishBuildings);
-        Action(page, "Finish all crafting", right, y, wide, Cheats.FinishCrafts);
-        y += RowStep;
-        Action(page, "Bring everyone home", Margin, y, wide, BringEveryoneHome);
-        Action(page, "Start a ward breach", right, y, wide, Cheats.BeginBreach, closes: true);
-        y += RowStep;
-        Action(page, "Complete the quests under way", Margin, y, wide, Cheats.CompleteActiveQuests);
-        Action(page, "Corruption creeps in", right, y, wide, Cheats.BeginCorruption, closes: true);
+        y += HeadStep;
+        (string icon, string label, string tip, Func<string> run, bool closes)[] story =
+        {
+            ("Hammer", "Finish building", "Finish all construction.", Cheats.FinishBuildings, false),
+            ("Hammer", "Finish crafting", "Finish all crafting.", Cheats.FinishCrafts, false),
+            ("House", "Everyone home", "Bring everyone of the expedition home.", BringEveryoneHome, false),
+            ("Star", "Finish quests", "Complete the quests under way.", Cheats.CompleteActiveQuests, false),
+            ("Flag", "Ward breach", "Start a ward breach.", Cheats.BeginBreach, true),
+            ("Skull", "Corruption", "Corruption creeps in.", Cheats.BeginCorruption, true),
+        };
+        for (int i = 0; i < story.Length; i++)
+        {
+            var a = story[i];
+            Action(page, a.icon, a.label, a.tip, TileX(i, Columns), y + i / Columns * RowStep, TileWidth(Columns), a.run, a.closes);
+        }
     }
 
     private static string BringEveryoneHome()

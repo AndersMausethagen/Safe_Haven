@@ -207,6 +207,12 @@ public sealed class HorseSettings : GameSettings<HorseSettings>
     [Tooltip("Share of its health a stabled horse gets back each in-game hour.")]
     [SerializeField, Range(0f, 1f)] private float stableHealPerHour = 0.08f;
 
+    [Header("Lame at Home")]
+    [Tooltip("In the player's own Haven a tamed horse is never killed (the user, 2026-12-05): beaten down, it goes lame, won't be ridden " +
+             "and mends. The share of its health it gets back each real second while lame, and the share at which it can be ridden again.")]
+    [SerializeField, Range(0f, 0.05f)] private float lameMendPerSecond = 0.004f;
+    [SerializeField, Range(0.1f, 1f)] private float lameUntil = 0.5f;
+
     [Header("Swimming")]
     [Tooltip("Metres a second it swims, the stamina a second that costs, and how deep water must be before it swims.")]
     [SerializeField, Min(0.1f)] private float swimSpeed = 2.6f;
@@ -247,6 +253,8 @@ public sealed class HorseSettings : GameSettings<HorseSettings>
     public float TroughMealHours => troughMealHours;
     public string SaddlebagsArt => saddlebagsArt;
     public string TroughArt => troughArt;
+    public float LameMendPerSecond => lameMendPerSecond;
+    public float LameUntil => lameUntil;
     public float TroughBondPerHour => troughBondPerHour;
     public float TradeBase => tradeBase;
     public float TradePerQuality => tradePerQuality;

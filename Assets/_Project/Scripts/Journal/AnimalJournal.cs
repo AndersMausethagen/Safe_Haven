@@ -98,6 +98,13 @@ public static class AnimalJournal
             (settings.KeenEyeBond, "Coin", "Keen eye", "caches glint"),
             (settings.WatchBond, "Eye", "Watch", "calls what's behind you"),
             (settings.DiveBond, "Sword", "Dive", "opens a backstab"))));
+        if (settings.RavenEyeRing != null)
+        {
+            bool worn = RavenRules.Wears(Player.Current, settings.RavenEyeRing);
+            entry.Details.Add(new HavenDetail("Gear", $"{HearthKit.InlineIcon(worn ? "Eye" : "Lock")} {settings.RavenEyeRing.DisplayName}: "
+                + (worn ? $"sees ×{settings.RingRevealScale:0.#} as wide" : "worn, it sees wider · Hunter's Lodge")));
+        }
+
         entry.Actions.Add(new HavenAction("Rename", () => HorseNameWindow.Ask(BeastNames.Raven()), true, true, false, true));
         return entry;
     }
@@ -121,6 +128,13 @@ public static class AnimalJournal
             (settings.TrackBond, "Path", "Track", "leads to your quest"),
             (settings.HoldBond, "Sword", "Hold", "opens a backstab"),
             (settings.HoundFaithfulBond, "Heart", "Faithful", "never lost"))));
+        if (settings.HoundHarness != null && hound.IsGrown)
+        {
+            entry.Details.Add(new HavenDetail("Gear", hound.harnessed
+                ? $"{HearthKit.InlineIcon("Bond")} {settings.HoundHarness.DisplayName}: tougher in a fight"
+                : $"{HearthKit.InlineIcon("Lock")} {settings.HoundHarness.DisplayName}: make it at the Hunter's Lodge, then pat"));
+        }
+
         // The Haven's own choices: not a visitor's to make in a friend's Haven.
         if (!HavenVisit.IsVisiting)
         {

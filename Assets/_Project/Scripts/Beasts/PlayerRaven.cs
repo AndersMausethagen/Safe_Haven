@@ -61,6 +61,15 @@ public sealed class PlayerRaven : MonoBehaviour
     /// <summary>Seconds it still rests after a flight; 0 when ready (BeastHud).</summary>
     public static float RestingSeconds => current != null ? Mathf.Max(0f, current.readyAt - Time.time) : 0f;
 
+    /// <summary>It can fly at once (the cheat menu).</summary>
+    public static void RestNow()
+    {
+        if (current != null)
+        {
+            current.readyAt = 0f;
+        }
+    }
+
     /// <summary>The raid is over (RaidDirector): a flight still out counts as flown when the player got out with it; on a fall it doesn't.</summary>
     public static void LeaveRaid(bool extracted)
     {
@@ -127,6 +136,7 @@ public sealed class PlayerRaven : MonoBehaviour
         Watch(player);
         CountTheBand();
     }
+
 
     // At home, as a breach begins, the raven goes up and counts what comes: how many, and of what (Docs/TamingResearch_2026-12-05.md
     // §5.1 "at home"); they show on the minimap meanwhile.
@@ -328,7 +338,7 @@ public sealed class PlayerRaven : MonoBehaviour
         ExplorationMap map = ExplorationMap.Current;
         if (map != null)
         {
-            map.RevealAround(raven.Centre, settings.RevealRadius);
+            map.RevealAround(raven.Centre, Radius(settings));
         }
 
         int seen = Spot(raven.Centre, settings);
@@ -353,10 +363,13 @@ public sealed class PlayerRaven : MonoBehaviour
         Spot(flying.Centre, BeastSettings.Current);
     }
 
+    // The circle it sees: wider while the player wears the Raven-eye Ring.
+    private static float Radius(BeastSettings settings) => RavenRules.RevealRadius(settings, RavenRules.Wears(Player.Current, settings.RavenEyeRing));
+
     private static int Spot(Vector3 centre, BeastSettings settings)
     {
         int seen = 0;
-        float reach = settings.RevealRadius * settings.RevealRadius;
+        float reach = Radius(settings) * Radius(settings);
         foreach (MonsterAI creature in MonsterAI.Active)
         {
             if (creature == null || creature.CurrentState == MonsterAI.State.Dead || !creature.TryGetComponent(out Combatant side) || side.Faction != Faction.Enemy)
@@ -380,7 +393,7 @@ public sealed class PlayerRaven : MonoBehaviour
     private static int Glint(Vector3 centre, BeastSettings settings)
     {
         int found = 0;
-        float reach = settings.RevealRadius * settings.RevealRadius;
+        float reach = Radius(settings) * Radius(settings);
         foreach (LootCache cache in FindObjectsByType<LootCache>(FindObjectsSortMode.None))
         {
             Vector3 offset = cache.transform.position - centre;

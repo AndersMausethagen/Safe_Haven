@@ -200,6 +200,12 @@ public sealed class PlayerRiding : MonoBehaviour, IPlayerActivity
             return false;
         }
 
+        if (horse.IsLame)
+        {
+            why = $"{horse.HorseName} is lame: let it mend first.";
+            return false;
+        }
+
         string holder = CoopHorses.HeldByFriend(horse);
         if (holder != null)
         {

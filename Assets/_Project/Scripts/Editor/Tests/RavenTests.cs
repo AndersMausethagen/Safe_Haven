@@ -98,4 +98,18 @@ public sealed class RavenTests
         Assert.IsNotNull(renderer != null ? renderer.sharedMaterial : null, "it is drawn with the flocks' bird sheet");
         Assert.IsNull(prefab.GetComponent<Birds>(), "it is one bird, not a flock");
     }
+
+    [Test]
+    public void TheRavenEyeRing_WidensItsCircle_OnlyWhileWorn()
+    {
+        BeastSettings settings = BeastSettings.Current;
+        Assert.AreEqual(settings.RevealRadius, RavenRules.RevealRadius(settings, false));
+        Assert.Greater(RavenRules.RevealRadius(settings, true), settings.RevealRadius * 1.2f, "the ring widens it");
+        Assert.IsFalse(RavenRules.Wears(null, settings.RavenEyeRing));
+        ItemDefinition ring = settings.RavenEyeRing;
+        Assert.IsNotNull(ring);
+        Assert.AreEqual(ring, settings.RavenEyeRingRecipe.Output);
+        Assert.AreEqual(CraftingStationType.Tannery, settings.RavenEyeRingRecipe.Station);
+        Assert.IsFalse(settings.RavenEyeRingRecipe.KnownFromStart, "learnt with the raven");
+    }
 }

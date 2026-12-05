@@ -336,6 +336,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 8a2732fd063bbe243973b6761d56dcde, type: 2}
   - {fileID: 11400000, guid: ed28380a05903fa498aee78f3468cdc4, type: 2}
   - {fileID: 11400000, guid: 9918a43105bcc7a489d19fb94edae647, type: 2}
+  - {fileID: 11400000, guid: ad38a530289c5f7489a2f472c5ab3146, type: 2}
+  - {fileID: 11400000, guid: ebf8496f6479e0f468bcba27e7789a26, type: 2}
   resourceCatalog: {fileID: 11400000, guid: 82528be8462042341acfc62489e5c91f, type: 2}
   recipeBook: {fileID: 11400000, guid: cd7724124d8b393439143345d7f2b45f, type: 2}
   saveablePrefabs:

@@ -163,4 +163,49 @@ public sealed class HoundTests
         Assert.IsNull(prefab.GetComponent<LootOnDeath>());
         Assert.IsNotNull(prefab.GetComponentInChildren<Animator>(), "it moves on the wolf's clips");
     }
+
+    [Test]
+    public void TheHarness_MakesAGrownHoundTougher_AndItsEntrySaysSo()
+    {
+        HoundRecord hound = HoundRules.NewPup(Settings);
+        hound.growth = 1f;
+        float bare = HoundRules.MaxHealth(hound, 1f, Settings);
+        Assert.AreEqual(0f, HoundRules.Armour(hound, Settings), "no armour without the harness");
+        var home = new SettlementState();
+        home.SetHound(hound);
+        HavenEntry entry = AnimalJournal.Shelf(new CharacterProgress(), home, home).Entries.Find(e => Equals(e.Key, "animal:hound"));
+        HavenDetail gear = entry.Details.Find(d => d.Heading == "Gear");
+        Assert.IsNotNull(gear, "the entry names the harness");
+        StringAssert.Contains("Hunter's Lodge", gear.Body, "unharnessed: where it is made");
+
+        home.Hound.harnessed = true;
+        Assert.Greater(HoundRules.MaxHealth(home.Hound, 1f, Settings), bare * 1.2f, "the harness adds health");
+        Assert.Greater(HoundRules.Armour(home.Hound, Settings), 0f, "and armour");
+        Assert.Less(HoundRules.MaxHealth(home.Hound, Settings.PupSize, Settings), HoundRules.MaxHealth(home.Hound, 1f, Settings), "a pup is still smaller");
+        entry = AnimalJournal.Shelf(new CharacterProgress(), home, home).Entries.Find(e => Equals(e.Key, "animal:hound"));
+        StringAssert.DoesNotContain("Hunter's Lodge", entry.Details.Find(d => d.Heading == "Gear").Body, "harnessed: it says it wears it");
+
+        RecipeDefinition recipe = Settings.HoundHarnessRecipe;
+        Assert.AreEqual(Settings.HoundHarness, recipe.Output, "the recipe makes the harness");
+        Assert.AreEqual(CraftingStationType.Tannery, recipe.Station, "at the Hunter's Lodge");
+        Assert.IsFalse(recipe.KnownFromStart, "learnt with a hound (AnimalTalk), not from the start");
+    }
+
+    [Test]
+    public void TheAnimalLines_AreRecordable_AndEachMomentHasThePortalsWordOnce()
+    {
+        var portal = new System.Collections.Generic.HashSet<AnimalMoment>();
+        foreach (AnimalLine line in Settings.Lines)
+        {
+            Assert.IsFalse(string.IsNullOrWhiteSpace(line.text), $"a {line.moment} line has words");
+            Assert.IsFalse(line.text.Contains("\n"), "never a line break: the recording would be cut in parts");
+            Assert.IsFalse(line.text.Contains("{"), "no name put in: the lines are recorded ahead");
+            if (line.speaker == null)
+            {
+                Assert.IsTrue(portal.Add(line.moment), $"the portal says one line for {line.moment}: it says each once");
+            }
+        }
+
+        Assert.IsNull(AnimalTalk.LineFor(null));
+    }
 }

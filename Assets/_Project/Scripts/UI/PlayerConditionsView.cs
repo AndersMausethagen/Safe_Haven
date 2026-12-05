@@ -4,9 +4,13 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// What is at work on the player, above the vitals, one line each with its icon: meals and tonics with their time left (their own item's
-/// icon), other boons (ConditionIconSettings), and poison, chill and roots in their own colour (StatusEffectDefinition's icon; GDD §10.6).
-/// A line without an icon keeps its words alone. Builds its own lines on the PlayerVitalsView it sits on and only reads.
+/// What is at work on the player, above the vitals, as a tray of picture chips (the user, 2026-12-05: "Make it easier for the player to see
+/// buffs and debuffs in the ui"): what harms them first, each on a dark red card with a red rim, then what helps them on the kit's card with
+/// a gold rim, a small gap between the two. Under each chip its time left, short ("4m", "38s"); a chip blinks through its last seconds, and
+/// a new one says its name beside the tray for a moment, so a player sees what has just come on without opening the character sheet (which
+/// keeps the full words: what gave it and what it does, ActiveEffects). The mist's grip on a raid shows as a debuff with no time. Pictures
+/// are the effect's own (a meal's item, a skill's icon, a status's icon), a kit icon when there is none. HUD density (HudRules): Minimal
+/// keeps only what harms. Builds its own chips on the PlayerVitalsView it sits on and only reads.
 /// </summary>
 [DisallowMultipleComponent]
 public sealed class PlayerConditionsView : MonoBehaviour
@@ -14,20 +18,28 @@ public sealed class PlayerConditionsView : MonoBehaviour
     private const float RefreshSeconds = 0.25f;
     private const string PanelName = "Vitals Panel";
 
-    private const float FontSize = 19f;
-    private const float LineHeight = 26f;
-    private const float IconSize = 22f;
-    private const float IconGap = 6f;
+    private const float Chip = 38f;
+    private const float Spacing = 6f;
+    private const float GroupGap = 14f;
+    private const float TimerHeight = 16f;
+    private const float RowStep = Chip + TimerHeight + 6f;
+    private const int PerRow = 8;
     private const float LiftGap = 4f;
+    private const float Inner = 4f;
+    private const float EndingSeconds = 10f;
+    private const float NewNameSeconds = 3f;
 
     private static readonly Vector2 Offset = new Vector2(6f, 8f);
-    private static Color BoonColor => UIStyle.Current.Accent;
 
-    private sealed class Row
+    private sealed class ChipView
     {
-        public GameObject Root;
-        public Image Icon;
-        public TMP_Text Label;
+        public RectTransform Root;
+        public Image Fill;
+        public Image Rim;
+        public Image Picture;
+        public TMP_Text Timer;
+        public CanvasGroup Fade;
+        public bool Ending;
     }
 
     /// <summary>
@@ -39,11 +51,17 @@ public sealed class PlayerConditionsView : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics() => ColumnTopPixels = 0f;
 
-    private readonly List<Row> rows = new List<Row>();
+    private readonly List<ChipView> chips = new List<ChipView>();
+    private readonly List<ActiveEffect> effects = new List<ActiveEffect>();
+    private readonly HashSet<string> seen = new HashSet<string>();
+    private readonly HashSet<string> seenNow = new HashSet<string>();
     private readonly Vector3[] corners = new Vector3[4];
     private Canvas canvas;
     private RectTransform holder;
+    private TMP_Text newName;
+    private float newNameUntil;
     private float nextRefresh;
+    private bool firstRead = true;
     private int used;
 
     private void Start()
@@ -59,13 +77,29 @@ public sealed class PlayerConditionsView : MonoBehaviour
         holder.anchoredPosition = Offset;
         holder.sizeDelta = new Vector2(0f, 110f);
         canvas = GetComponentInParent<Canvas>();
+
+        RectTransform nameRect = Corner("New Effect", holder, 0f, 0f, 320f, Chip);
+        newName = nameRect.gameObject.AddComponent<TextMeshProUGUI>();
+        newName.fontSize = 18f;
+        newName.alignment = TextAlignmentOptions.Left;
+        newName.textWrappingMode = TextWrappingModes.NoWrap;
+        newName.raycastTarget = false;
+        UIStyle.Current.Title(newName);
+        newName.gameObject.SetActive(false);
     }
 
     private void OnDisable() => ColumnTopPixels = 0f;
 
     private void Update()
     {
-        if (holder == null || Time.unscaledTime < nextRefresh)
+        if (holder == null)
+        {
+            return;
+        }
+
+        // The last seconds blink every frame; the rest is read a few times a second.
+        Blink();
+        if (Time.unscaledTime < nextRefresh)
         {
             return;
         }
@@ -79,51 +113,133 @@ public sealed class PlayerConditionsView : MonoBehaviour
             holder.anchoredPosition = at;
         }
 
+        ActiveEffects.Fill(Player.Current, effects, false);
         used = 0;
-        Player player = Player.Current;
-        if (player != null)
+        float x = 0f;
+        int inRow = 0;
+        int row = 0;
+        bool lastHarmful = true;
+        seenNow.Clear();
+        foreach (ActiveEffect effect in effects)
         {
-            if (player.TryGetComponent(out StatusEffects effects))
+            if (!effect.Harmful && HudRules.IsMinimal)
             {
-                foreach (StatusEffects.Active effect in effects.Current)
-                {
-                    Line(effect.Definition.Icon, effect.Definition.DisplayName, effect.SecondsLeft, effect.Definition.Color);
-                }
+                continue;
             }
 
-            if (player.Boons != null)
+            if (inRow == PerRow)
             {
-                ConditionIconSettings icons = ConditionIconSettings.Current;
-                List<BoonRecord> boons = player.Boons.Capture();
-                foreach (BoonRecord boon in boons)
-                {
-                    Line(icons.ForBoon(boon.Id), boon.Name, boon.SecondsLeft, BoonColor);
-                }
+                inRow = 0;
+                row++;
+                x = 0f;
+            }
+            else if (inRow > 0 && lastHarmful && !effect.Harmful)
+            {
+                x += GroupGap;
             }
 
-            // A skill's buff (a war cry, a blessing) for as long as it lasts, with the skill's own icon (the user, 2026-11-25).
-            if (player.Skills != null)
+            lastHarmful = effect.Harmful;
+            Show(effect, x, row);
+            x += Chip + Spacing;
+            inRow++;
+            Announce(effect);
+        }
+
+        seen.Clear();
+        seen.UnionWith(seenNow);
+        firstRead = false;
+        for (int i = used; i < chips.Count; i++)
+        {
+            if (chips[i].Root.gameObject.activeSelf)
             {
-                foreach (KeyValuePair<SkillDefinition, float> buff in player.Skills.ActiveBuffs)
-                {
-                    float left = buff.Value - Time.time;
-                    if (left > 0f)
-                    {
-                        Line(buff.Key.Icon, buff.Key.BuffName, left, BoonColor);
-                    }
-                }
+                chips[i].Root.gameObject.SetActive(false);
             }
         }
 
-        for (int i = used; i < rows.Count; i++)
+        // The new one's name beside the last chip of the bottom row, for a moment.
+        bool naming = used > 0 && Time.unscaledTime < newNameUntil;
+        newName.gameObject.SetActive(naming);
+        if (naming)
         {
-            if (rows[i].Root.activeSelf)
-            {
-                rows[i].Root.SetActive(false);
-            }
+            float rowEnd = Mathf.Min(used, PerRow) * (Chip + Spacing) + GroupGap;
+            ((RectTransform)newName.transform).anchoredPosition = new Vector2(rowEnd, TimerHeight);
         }
 
-        ColumnTopPixels = used > 0 ? TopOf((RectTransform)rows[used - 1].Root.transform) : lift > 0f ? BottomOf(holder) : 0f;
+        ColumnTopPixels = used > 0 ? TopOf((RectTransform)chips[used - 1].Root) : lift > 0f ? BottomOf(holder) : 0f;
+    }
+
+    // A chip that came on since the last read says its name (not those already on when the HUD first reads, after a load).
+    private void Announce(ActiveEffect effect)
+    {
+        string key = effect.Name ?? "";
+        seenNow.Add(key);
+        if (firstRead || seen.Contains(key))
+        {
+            return;
+        }
+
+        UIStyle style = UIStyle.Current;
+        newName.text = effect.Harmful ? key : "+ " + key;
+        newName.color = effect.Harmful ? style.Danger : style.AccentBright;
+        newNameUntil = Time.unscaledTime + NewNameSeconds;
+    }
+
+    private void Show(ActiveEffect effect, float x, int row)
+    {
+        UIStyle style = UIStyle.Current;
+        ChipView chip = used < chips.Count ? chips[used] : AddChip();
+        used++;
+        chip.Root.anchoredPosition = new Vector2(x, TimerHeight + row * RowStep);
+        if (!chip.Root.gameObject.activeSelf)
+        {
+            chip.Root.gameObject.SetActive(true);
+        }
+
+        Sprite picture = effect.Picture != null ? effect.Picture : style.Icon(effect.Icon);
+        chip.Picture.sprite = picture;
+        chip.Picture.enabled = picture != null;
+        // A kit icon takes the kit's colour; a picture of its own is shown as painted.
+        chip.Picture.color = effect.Picture != null ? Color.white : effect.Harmful ? style.Danger : HearthKit.IconColour(effect.Icon);
+        chip.Rim.color = effect.Harmful ? style.Danger : style.Accent;
+        // Opaque: dark see-through colours blend faintly on this canvas (Linear).
+        chip.Fill.color = effect.Harmful ? new Color(0.24f, 0.06f, 0.05f, 1f) : style.Inset;
+        string time = Short(effect.SecondsLeft);
+        if (chip.Timer.text != time)
+        {
+            chip.Timer.text = time;
+        }
+
+        chip.Timer.color = effect.Harmful ? style.Danger : style.Text;
+        chip.Fade.alpha = 1f;
+        chip.Ending = effect.SecondsLeft > 0f && effect.SecondsLeft < EndingSeconds;
+    }
+
+    private void Blink()
+    {
+        float pulse = 0.35f + 0.65f * Mathf.Abs(Mathf.Cos(Time.unscaledTime * 4f));
+        for (int i = 0; i < used; i++)
+        {
+            if (chips[i].Ending)
+            {
+                chips[i].Fade.alpha = pulse;
+            }
+        }
+    }
+
+    /// <summary>A time left in a few letters: "1h", "4m", "38s"; empty for what lasts as long as something else does. Public for tests.</summary>
+    public static string Short(float seconds)
+    {
+        if (seconds < 0f)
+        {
+            return "";
+        }
+
+        if (seconds >= 3600f)
+        {
+            return $"{Mathf.FloorToInt(seconds / 3600f)}h";
+        }
+
+        return seconds >= 60f ? $"{Mathf.CeilToInt(seconds / 60f)}m" : $"{Mathf.CeilToInt(seconds)}s";
     }
 
     private Camera CanvasCamera => canvas == null || canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
@@ -140,64 +256,42 @@ public sealed class PlayerConditionsView : MonoBehaviour
         return RectTransformUtility.WorldToScreenPoint(CanvasCamera, corners[0]).y;
     }
 
-    // Lines stack up from just above the vitals: status effects first, so the dangerous ones sit nearest the health bar.
-    private void Line(Sprite icon, string name, float seconds, Color color)
+    // A rect placed from the holder's bottom-left corner, as the chips stack up from the vitals.
+    private static RectTransform Corner(string name, Transform parent, float x, float y, float width, float height)
     {
-        Row row = used < rows.Count ? rows[used] : AddRow();
-        used++;
-        int fromBottom = used - 1;
-        ((RectTransform)row.Root.transform).anchoredPosition = new Vector2(0f, fromBottom * LineHeight);
-        if (!row.Root.activeSelf)
-        {
-            row.Root.SetActive(true);
-        }
-
-        row.Icon.sprite = icon;
-        row.Icon.enabled = icon != null;
-        var label = (RectTransform)row.Label.transform;
-        label.anchoredPosition = new Vector2(icon != null ? IconSize + IconGap : 0f, 0f);
-        string text = $"<color=#{ColorUtility.ToHtmlStringRGB(color)}>{name}  {RaidStats.FormatTime(seconds)}</color>";
-        if (row.Label.text != text)
-        {
-            row.Label.text = text;
-        }
+        var rect = (RectTransform)new GameObject(name, typeof(RectTransform)).transform;
+        rect.SetParent(parent, false);
+        rect.anchorMin = rect.anchorMax = Vector2.zero;
+        rect.pivot = Vector2.zero;
+        rect.anchoredPosition = new Vector2(x, y);
+        rect.sizeDelta = new Vector2(width, height);
+        return rect;
     }
 
-    private Row AddRow()
+    private ChipView AddChip()
     {
-        var root = new GameObject("Condition", typeof(RectTransform));
-        var rect = (RectTransform)root.transform;
-        rect.SetParent(holder, false);
-        rect.anchorMin = new Vector2(0f, 0f);
-        rect.anchorMax = new Vector2(1f, 0f);
-        rect.pivot = new Vector2(0f, 0f);
-        rect.sizeDelta = new Vector2(0f, LineHeight);
+        UIStyle style = UIStyle.Current;
+        var chip = new ChipView { Root = Corner("Effect", holder, 0f, 0f, Chip, Chip) };
+        chip.Fade = chip.Root.gameObject.AddComponent<CanvasGroup>();
+        chip.Fade.blocksRaycasts = false;
+        chip.Fill = HearthKit.Sliced(chip.Root.gameObject.AddComponent<Image>(), style.Card, 2f);
+        chip.Fill.raycastTarget = false;
 
-        var iconObject = new GameObject("Icon", typeof(RectTransform));
-        var iconRect = (RectTransform)iconObject.transform;
-        iconRect.SetParent(rect, false);
-        iconRect.anchorMin = iconRect.anchorMax = new Vector2(0f, 0.5f);
-        iconRect.pivot = new Vector2(0f, 0.5f);
-        iconRect.sizeDelta = new Vector2(IconSize, IconSize);
-        var image = iconObject.AddComponent<Image>();
-        image.preserveAspect = true;
-        image.raycastTarget = false;
+        RectTransform inner = CodeUI.Stretch("Picture", chip.Root);
+        inner.offsetMin = Vector2.one * Inner;
+        inner.offsetMax = -Vector2.one * Inner;
+        chip.Picture = inner.gameObject.AddComponent<Image>();
+        chip.Picture.preserveAspect = true;
+        chip.Picture.raycastTarget = false;
+        chip.Rim = HearthKit.Rim(chip.Root, 1f, 2f);
 
-        var labelObject = new GameObject("Label", typeof(RectTransform));
-        var labelRect = (RectTransform)labelObject.transform;
-        labelRect.SetParent(rect, false);
-        labelRect.anchorMin = new Vector2(0f, 0f);
-        labelRect.anchorMax = new Vector2(1f, 1f);
-        labelRect.pivot = new Vector2(0f, 0f);
-        labelRect.sizeDelta = Vector2.zero;
-        var label = labelObject.AddComponent<TextMeshProUGUI>();
-        label.fontSize = FontSize;
-        label.alignment = TextAlignmentOptions.BottomLeft;
-        label.raycastTarget = false;
-        label.textWrappingMode = TextWrappingModes.NoWrap;
-
-        var row = new Row { Root = root, Icon = image, Label = label };
-        rows.Add(row);
-        return row;
+        RectTransform timer = Corner("Time", chip.Root, -6f, -TimerHeight, Chip + 12f, TimerHeight);
+        chip.Timer = timer.gameObject.AddComponent<TextMeshProUGUI>();
+        chip.Timer.fontSize = 14f;
+        chip.Timer.alignment = TextAlignmentOptions.Center;
+        chip.Timer.textWrappingMode = TextWrappingModes.NoWrap;
+        chip.Timer.raycastTarget = false;
+        chips.Add(chip);
+        return chip;
     }
 }

@@ -47,6 +47,22 @@ public static class RavenRules
         raven.bond = Mathf.Clamp(raven.bond + settings.BondPerFlight, 0f, MostBond);
     }
 
+    /// <summary>How wide round its spot the raven sees: Reveal Radius, Ring Reveal Scale times that while the player wears the Raven-eye
+    /// Ring.</summary>
+    public static float RevealRadius(BeastSettings settings, bool wearsRing) => settings.RevealRadius * (wearsRing ? settings.RingRevealScale : 1f);
+
+    /// <summary>True while <paramref name="player"/> wears <paramref name="ring"/> on a finger.</summary>
+    public static bool Wears(Player player, ItemDefinition ring)
+    {
+        if (player == null || ring == null || player.Equipment == null)
+        {
+            return false;
+        }
+
+        GearSet gear = player.Equipment.Gear;
+        return gear.Get(GearSlot.Finger1).Item == ring || gear.Get(GearSlot.Finger2).Item == ring;
+    }
+
     public static bool HasKeenEye(float bond, BeastSettings settings) => bond >= settings.KeenEyeBond;
     public static bool Watches(float bond, BeastSettings settings) => bond >= settings.WatchBond;
     public static bool Dives(float bond, BeastSettings settings) => bond >= settings.DiveBond;

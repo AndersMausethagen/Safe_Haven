@@ -221,6 +221,9 @@ public sealed class BuildingDefinition : ScriptableObject, ICombatSounds
     [Tooltip("Shown under the build menu's Decorations: benches, woodpiles, flower beds, posts. Things that make the Haven " +
              "a home (comfort and renown) and do no work.")]
     [SerializeField] private bool decoration;
+    [Tooltip("Shown under the build menu's Defence: what holds the Haven in the night and in a breach (torches, watch posts, traps, " +
+             "ward totems). Walls stay with Fences & Paths, drawn in lines as they are.")]
+    [SerializeField] private bool defence;
 
     [Header("Path")]
     [Tooltip("A path drawn in lines (PathPiece): how much faster the player walks on it at home. 1 = not a path. Paths may cross " +
@@ -314,6 +317,7 @@ public sealed class BuildingDefinition : ScriptableObject, ICombatSounds
     public YardSide YardSide => yardSide;
     public bool PlaceInLines => placeInLines;
     public bool Decoration => decoration;
+    public bool Defence => defence;
     public CraftingStationType Station => station;
     public int OutputCapacity => Mathf.Max(1, outputCapacity);
     public int QueueLength => Mathf.Max(1, queueLength);

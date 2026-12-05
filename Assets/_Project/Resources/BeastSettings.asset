@@ -53,7 +53,7 @@ MonoBehaviour:
   - Ask
   ravenColour: {r: 0.07, g: 0.07, b: 0.09, a: 1}
   ravenSize: 1.1
-  caw: {fileID: 11400000, guid: 5e272fd89b8387547a3de4d30d61f847, type: 2}
+  caw: {fileID: 11400000, guid: ac716f1bc88b2d34ca82f265f9608001, type: 2}
   wings: {fileID: 11400000, guid: df03256653ecf0f4ab69712761d3dc4a, type: 2}
   houndPrefab: {fileID: 2017752637820971986, guid: ece2e43866320c346bb977a0e8016777, type: 3}
   houndName: Geri
@@ -103,5 +103,67 @@ MonoBehaviour:
   experiencePerFlight: 6
   experiencePerFetch: 4
   experiencePerPat: 2
+  ravenEyeRing: {fileID: 11400000, guid: ebf8496f6479e0f468bcba27e7789a26, type: 2}
+  ravenEyeRingRecipe: {fileID: 11400000, guid: 86c83be6d5b56284680b9dbe4c19e078, type: 2}
+  ringRevealScale: 1.5
+  houndHarness: {fileID: 11400000, guid: ad38a530289c5f7489a2f472c5ab3146, type: 2}
+  houndHarnessRecipe: {fileID: 11400000, guid: cd20223aeb03bdf488e4650271223d0f, type: 2}
+  harnessHealthScale: 1.4
+  harnessArmour: 40
+  lines:
+  - moment: 0
+    speaker: {fileID: 11400000, guid: 8adfc30233928ec499c01587419eabaa, type: 2}
+    text: A raven following you home? The old stories say they carry what the dead have seen. Be kind to it.
+  - moment: 0
+    speaker: {fileID: 11400000, guid: 9f83966b2e3c8fe42a58fd9d130cb08e, type: 2}
+    text: That one-eyed raven has been at every carcass I've left this month. Feed it once and it's yours for life.
+  - moment: 1
+    speaker: {fileID: 11400000, guid: 4260d606f7c62c042b848adc806c44d3, type: 2}
+    text: Your raven watches the tree line better than Eirik does. Don't tell him I said so.
+  - moment: 1
+    speaker: {fileID: 11400000, guid: 8adfc30233928ec499c01587419eabaa, type: 2}
+    text: Ravens remember faces. That one has decided yours is worth remembering.
+  - moment: 1
+    speaker: {fileID: 11400000, guid: 33e7204287863854f8c6ad025490f531, type: 2}
+    text: Your bird called out before the wolves came, last time. I heard it. Good bird.
+  - moment: 2
+    speaker: {fileID: 11400000, guid: 15e2a45207d23dd49a4a3a93e8bb8161, type: 2}
+    text: That pup stole a whole sausage off my table. I've decided to be flattered.
+  - moment: 2
+    speaker: {fileID: 11400000, guid: f8b63bb3e2db2fb44947d33b612f80f3, type: 2}
+    text: The pup dug under my new wall. Twice. I respect the persistence.
+  - moment: 2
+    speaker: {fileID: 11400000, guid: 9f83966b2e3c8fe42a58fd9d130cb08e, type: 2}
+    text: Wolf pups chew everything. My boots, mostly. Feed it well and one day it will keep you alive.
+  - moment: 3
+    speaker: {fileID: 11400000, guid: 4260d606f7c62c042b848adc806c44d3, type: 2}
+    text: Your hound reads a trail the way I do. Better, some days.
+  - moment: 3
+    speaker: {fileID: 11400000, guid: b230d041259b863428e4e973c6ff0d86, type: 2}
+    text: Take the hound when you go out. Two sets of eyes come home more often than one.
+  - moment: 3
+    speaker: {fileID: 11400000, guid: 15e2a45207d23dd49a4a3a93e8bb8161, type: 2}
+    text: The hound gets the bones. Don't look at me like that, it earned them.
+  - moment: 4
+    speaker: {fileID: 11400000, guid: 9f83966b2e3c8fe42a58fd9d130cb08e, type: 2}
+    text: An animal lost out there isn't dead. Not until you stop listening for it.
+  - moment: 4
+    speaker: {fileID: 11400000, guid: df34e8e1df8ff0241a216bfddf9b631c, type: 2}
+    text: I left the stable door open. For the one still out there. Just in case.
+  - moment: 5
+    speaker: {fileID: 11400000, guid: ec38b2d8e58d6d84899dfeda6a4f8aeb, type: 2}
+    text: Your horse is favouring a leg. Let it rest. They heal, if you let them.
+  - moment: 1
+    speaker: {fileID: 0}
+    text: <i>A black bird watches over you now, little one. Its eyes go where my light cannot reach.</i>
+  - moment: 2
+    speaker: {fileID: 0}
+    text: <i>A small heart came home through me. It is warm, and it is yours. Keep it close.</i>
+  - moment: 3
+    speaker: {fileID: 0}
+    text: <i>The pup has grown teeth enough for the forest. Let it walk beside you.</i>
+  - moment: 4
+    speaker: {fileID: 0}
+    text: <i>One of yours is still out in the dark. I can feel it. Listen for it, when my way opens.</i>
   growl: {fileID: 11400000, guid: 3e0168fffdc6bde40b204dbc1035526c, type: 2}
   bark: {fileID: 11400000, guid: a4695132d800b0c479d5081b8c28da49, type: 2}

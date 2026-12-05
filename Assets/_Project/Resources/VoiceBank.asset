@@ -30,6 +30,10 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: afe4ba779ad42c743bebb32425d22f0d, type: 3}
     mood: Neutral
   - speaker: Asa
+    text: Got it!
+    clip: {fileID: 8300000, guid: 3cfed93b749de4a4b85648a71a133e42, type: 3}
+    mood: Yelling
+  - speaker: Asa
     text: I can't go on... come back for me.
     clip: {fileID: 8300000, guid: b36487fd38043204799f3c41c1e04c39, type: 3}
     mood: Tired
@@ -64,6 +68,10 @@ MonoBehaviour:
   - speaker: Asa
     text: South, in the Hollow Pines. A longhouse with no roof. Look at their hearth.
     clip: {fileID: 8300000, guid: afa029a85acfe2e4c8b316207e6340e0, type: 3}
+    mood: Neutral
+  - speaker: Asa
+    text: Stay there.
+    clip: {fileID: 8300000, guid: c37ad34a127cb724da05432f3a63ace5, type: 3}
     mood: Neutral
   - speaker: Asa
     text: The barley came up thick on the east bed.
@@ -102,6 +110,10 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 19985c8d6f88e1f4ba4813cd3f31f11c, type: 3}
     mood: Neutral
   - speaker: Asa
+    text: Your horse is favouring a leg. Let it rest. They heal, if you let them.
+    clip: {fileID: 8300000, guid: 61a00dc32b7d1a943bdbe93a66419b6c, type: 3}
+    mood: Neutral
+  - speaker: Asa
     text: You're not from the village. Doesn't matter. Help me with this sack.
     clip: {fileID: 8300000, guid: 49803bdab1faf0841b79ab23ed61048b, type: 3}
     mood: Neutral
@@ -136,6 +148,14 @@ MonoBehaviour:
   - speaker: Bjarne
     text: Copper ore, tin ore and charcoal. Three bronze bars at the Smithy. Leave oak in the campfire for the coal.
     clip: {fileID: 8300000, guid: 9be84211d0ff3f74cb5b3ec668c78ed6, type: 3}
+    mood: Neutral
+  - speaker: Bjarne
+    text: Fire's lit. Come and sit, if you've a moment.
+    clip: {fileID: 8300000, guid: 963095799182034488d2d000c04f4b79, type: 3}
+    mood: Neutral
+  - speaker: Bjarne
+    text: Heard the deer down by the trees at first light.
+    clip: {fileID: 8300000, guid: 2713dcf4fdac96846883bbdb665ddc40, type: 3}
     mood: Neutral
   - speaker: Bjarne
     text: Here they come!
@@ -188,6 +208,10 @@ MonoBehaviour:
   - speaker: Bjarne
     text: It is soft. That's why it needs good nails.
     clip: {fileID: 8300000, guid: aab5a524627029e4b81c5a8a20686802, type: 3}
+    mood: Neutral
+  - speaker: Bjarne
+    text: Let it hit me.
+    clip: {fileID: 8300000, guid: 80463ef8140013348800599915b06718, type: 3}
     mood: Neutral
   - speaker: Bjarne
     text: Light Ravenwood's stone. It stands by the path through the wood.
@@ -310,6 +334,10 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 6ecc8a505d5c6f64ca3a09e0e95fa39c, type: 3}
     mood: Neutral
   - speaker: Bjarne
+    text: You killed it? Truly? Then what else is out there that we were told couldn't be?
+    clip: {fileID: 8300000, guid: 85c00f1e91b667d45afe5953e09e5a59, type: 3}
+    mood: Neutral
+  - speaker: Bjarne
     text: You took your time. Mind the hammer.
     clip: {fileID: 8300000, guid: 7866238e06ce11b48ab8cad7e274a72f, type: 3}
     mood: Glad
@@ -422,12 +450,20 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: ee4a459efdcd8fb449b1bccc7c9370e0, type: 3}
     mood: Joyful
   - speaker: Eirik
+    text: Face me, you!
+    clip: {fileID: 8300000, guid: 611c058dee4da2b40afc3bc507b55628, type: 3}
+    mood: Yelling
+  - speaker: Eirik
     text: Fewer empty places this winter.
     clip: {fileID: 8300000, guid: 71cda60c3a49e8742b644f5cfc19405b, type: 3}
     mood: Neutral
   - speaker: Eirik
     text: Finally, something I can hit.
     clip: {fileID: 8300000, guid: 327646bbfc4722a4c99ec49f29daec04, type: 3}
+    mood: Yelling
+  - speaker: Eirik
+    text: Finish it!
+    clip: {fileID: 8300000, guid: 9439f1230ce584e4f99206993834d0d5, type: 3}
     mood: Yelling
   - speaker: Eirik
     text: Go! I will hold them. Nobody gets left behind, not while I am standing.
@@ -478,6 +514,10 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 2d9f1bf9af8b9a749b2b79f361add32a, type: 3}
     mood: Calm
   - speaker: Eirik
+    text: If you find any good cloth out there, I'll not say no.
+    clip: {fileID: 8300000, guid: 8d2f2a988b723d64aa047a62e40aa9d9, type: 3}
+    mood: Neutral
+  - speaker: Eirik
     text: I'll hold this spot.
     clip: {fileID: 8300000, guid: 46a75a232524a2a4184e0e98383185e3, type: 3}
     mood: Neutral
@@ -505,6 +545,10 @@ MonoBehaviour:
     text: It's a wall. It'll be leaned on worse than that.
     clip: {fileID: 8300000, guid: 1e77d78d1d27c474cb2a6eda9c7398d9, type: 3}
     mood: Neutral
+  - speaker: Eirik
+    text: It's reeling. Go!
+    clip: {fileID: 8300000, guid: 7a73264dc5913774082c69dde2f44363, type: 3}
+    mood: Yelling
   - speaker: Eirik
     text: Light the Wolfwood's stone. Then I keep the watch out there.
     clip: {fileID: 8300000, guid: 9ca13e5245dc9e4408cf7bafe7deb1a8, type: 3}
@@ -584,6 +628,10 @@ MonoBehaviour:
   - speaker: Eirik
     text: Six logs from the slope north of the road. Walk up to a tree and get chopping.
     clip: {fileID: 8300000, guid: 6ee96e8ac3b389f458ccbedc9f0e6f8d, type: 3}
+    mood: Neutral
+  - speaker: Eirik
+    text: Someone's coming. The gate knew before we did.
+    clip: {fileID: 8300000, guid: 39ca183dbf2984146950451fb990728d, type: 3}
     mood: Neutral
   - speaker: Eirik
     text: Somewhere is enough for now. Thank you.
@@ -682,6 +730,10 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: eff5357bd850be4448f5824c5c1699d6, type: 3}
     mood: Neutral
   - speaker: Eirik
+    text: To me! Here!
+    clip: {fileID: 8300000, guid: 10ed2d18d4c79bb4ca04b3a95a313072, type: 3}
+    mood: Yelling
+  - speaker: Eirik
     text: Took you long enough. How many are behind you?
     clip: {fileID: 8300000, guid: e153e03342f07cd4090b72a6946d8548, type: 3}
     mood: Stern
@@ -718,6 +770,10 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 201b0b6816a430341b168b5b31b549b1, type: 3}
     mood: Neutral
   - speaker: Eirik
+    text: Watch the draug! It's winding up!
+    clip: {fileID: 8300000, guid: d053234f19e4c5049829b88b8353c575, type: 3}
+    mood: Yelling
+  - speaker: Eirik
     text: Watch your back!
     clip: {fileID: 8300000, guid: 13bb415a67faf2342a974ba12f277809, type: 3}
     mood: Yelling
@@ -750,6 +806,10 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 1f2b17393d3eeca43bb6a394d46d3fb6, type: 3}
     mood: Glad
   - speaker: Eirik
+    text: Your bird called out before the wolves came, last time. I heard it. Good bird.
+    clip: {fileID: 8300000, guid: f1d2f1375dfbdf74699a0de5bdf5a45a, type: 3}
+    mood: Neutral
+  - speaker: Eirik
     text: You're bleeding. Here.
     clip: {fileID: 8300000, guid: 91a8b2ae30b0dad448e9cc509eb967fe, type: 3}
     mood: Stern
@@ -768,6 +828,10 @@ MonoBehaviour:
   - speaker: Gunnar
     text: A raw hide rots. Cure four at the lodge and you'll see why the old hunters lived longer than the brave ones.
     clip: {fileID: 8300000, guid: cdddce7eabd744440aeb52c3a4cdeb77, type: 3}
+    mood: Neutral
+  - speaker: Gunnar
+    text: An animal lost out there isn't dead. Not until you stop listening for it.
+    clip: {fileID: 8300000, guid: 02402fb193e14004897301a03a72e385, type: 3}
     mood: Neutral
   - speaker: Gunnar
     text: Boar again?
@@ -822,6 +886,10 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 494a32d85f0cb314195f80f165efd519, type: 3}
     mood: Neutral
   - speaker: Gunnar
+    text: That one-eyed raven has been at every carcass I've left this month. Feed it once and it's yours for life.
+    clip: {fileID: 8300000, guid: 9c7e3c4c4e96c4a4caed1c13dc208a45, type: 3}
+    mood: Neutral
+  - speaker: Gunnar
     text: There's still water by the Haven. Fish it, if you like. Build a dock first, and don't say the name of the thing in the deep. It listens.
     clip: {fileID: 8300000, guid: 193e283f1af66294f8f751be9ff70437, type: 3}
     mood: Neutral
@@ -840,6 +908,14 @@ MonoBehaviour:
   - speaker: Gunnar
     text: Two of its pale hairs from the Moss Marsh reeds, and the Dock at Tier II.
     clip: {fileID: 8300000, guid: f8fac15a5637f40409819e628c88e9fa, type: 3}
+    mood: Neutral
+  - speaker: Gunnar
+    text: Weapons up!
+    clip: {fileID: 8300000, guid: ee6d781c07d811140b2aea9ffe1e0957, type: 3}
+    mood: Yelling
+  - speaker: Gunnar
+    text: Wolf pups chew everything. My boots, mostly. Feed it well and one day it will keep you alive.
+    clip: {fileID: 8300000, guid: 3341ee03ed2f2af4d95e377bddeab0c8, type: 3}
     mood: Neutral
   - speaker: Gunnar
     text: You felled the old pine by the east path. The deer used it.
@@ -874,6 +950,14 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 1eca11e68e4359a458971b6d18f086cb, type: 3}
     mood: Neutral
   - speaker: Hild
+    text: Finish it!
+    clip: {fileID: 8300000, guid: b6f637ebbf4e6c944969ab55090d1d36, type: 3}
+    mood: Yelling
+  - speaker: Hild
+    text: Here they come!
+    clip: {fileID: 8300000, guid: 52866629bbd0f314bbcb2103090a71ab, type: 3}
+    mood: Yelling
+  - speaker: Hild
     text: I can't go on... come back for me.
     clip: {fileID: 8300000, guid: d7d9b3b8034dfe7459ae23323ba494d4, type: 3}
     mood: Tired
@@ -881,6 +965,10 @@ MonoBehaviour:
     text: If you find any good cloth out there, I'll not say no.
     clip: {fileID: 8300000, guid: 533f03623418e55488e7c3cf11ed3e27, type: 3}
     mood: Neutral
+  - speaker: Hild
+    text: It's reeling. Go!
+    clip: {fileID: 8300000, guid: c13d400112d79084ca94f3161620c09e, type: 3}
+    mood: Yelling
   - speaker: Hild
     text: I've been watching how you set a beam. You were right about the snow.
     clip: {fileID: 8300000, guid: c0eb32c343d27b142a5501203229c242, type: 3}
@@ -894,6 +982,14 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 02d15a0b14337564e9c06baa333954d3, type: 3}
     mood: Neutral
   - speaker: Hild
+    text: Now! The draug's open!
+    clip: {fileID: 8300000, guid: 8299353da7bef9549a64917d55bb9d37, type: 3}
+    mood: Yelling
+  - speaker: Hild
+    text: Now! The small moss troll's open!
+    clip: {fileID: 8300000, guid: da49710ebad146f438fa9c39119f787d, type: 3}
+    mood: Yelling
+  - speaker: Hild
     text: Once. That was the once.
     clip: {fileID: 8300000, guid: c4cb835a1a16d9647bf9bf1ec57ffbb6, type: 3}
     mood: Neutral
@@ -904,6 +1000,10 @@ MonoBehaviour:
   - speaker: Hild
     text: Sing the half you have. The ground won't mind.
     clip: {fileID: 8300000, guid: 873ee0316bf8eea449be94b69def7ee3, type: 3}
+    mood: Neutral
+  - speaker: Hild
+    text: The pup dug under my new wall. Twice. I respect the persistence.
+    clip: {fileID: 8300000, guid: 0d0e4ad284094104b8c7a5f93385b8ae, type: 3}
     mood: Neutral
   - speaker: Hild
     text: The Workshop at Tier III, four Granite Blocks, and four lengths of Stone Wall.
@@ -917,6 +1017,10 @@ MonoBehaviour:
     text: There. Now the ground knows your voice.
     clip: {fileID: 8300000, guid: 9aa207fd82118a941820be15f6c886ba, type: 3}
     mood: Neutral
+  - speaker: Hild
+    text: Weapons up!
+    clip: {fileID: 8300000, guid: 76a9768f573711c4ba320810196e3604, type: 3}
+    mood: Yelling
   - speaker: Hild
     text: Whoever laid this hearth had never met a level. I'll stay.
     clip: {fileID: 8300000, guid: 2d2e0777309fdde4dbb1a9b0219694d0, type: 3}
@@ -1057,6 +1161,10 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 62a411731d22d62459e4a931023f8c14, type: 3}
     mood: Neutral
   - speaker: Ingrid
+    text: It's reeling. Go!
+    clip: {fileID: 8300000, guid: 4def25a99485b074c9a95c3d3dac8b68, type: 3}
+    mood: Yelling
+  - speaker: Ingrid
     text: It's you! I saw a light through the trees and thought the forest had finally taken my wits. Get me out of here.
     clip: {fileID: 8300000, guid: 171236ce7c4a21f4098e784cc7857a0b, type: 3}
     mood: Glad
@@ -1121,6 +1229,10 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 84c7107be6ed4e2409179676b74aa352, type: 3}
     mood: Neutral
   - speaker: Ingrid
+    text: Someone's coming. The gate knew before we did.
+    clip: {fileID: 8300000, guid: aebf2da8ebaff114d87a13e93deb9bc8, type: 3}
+    mood: Neutral
+  - speaker: Ingrid
     text: Something was singing down by the water last night.
     clip: {fileID: 8300000, guid: 9f28063769be2504382883bbc9abd05b, type: 3}
     mood: Neutral
@@ -1140,6 +1252,10 @@ MonoBehaviour:
     text: Thank you. I thought that was it.
     clip: {fileID: 8300000, guid: 210b2dc587df6c34c91a29a7698013af, type: 3}
     mood: Glad
+  - speaker: Ingrid
+    text: That squirrel has a lot to say for something so small.
+    clip: {fileID: 8300000, guid: a517727c213c59b4d965d793338076b0, type: 3}
+    mood: Neutral
   - speaker: Ingrid
     text: That's all of it. My grandmother would be appalled, and proud. Keep bringing me the curse; I'll keep it clean.
     clip: {fileID: 8300000, guid: 6c458e33b04829d4f8f2d2c027f9234d, type: 3}
@@ -1196,6 +1312,10 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 7aefb445ea1fd0b43b76b699d90a9315, type: 3}
     mood: Yelling
   - speaker: Ingrid
+    text: Whatever you carried back from that hollow, the portal wants it by the fire. I'd never have thought it.
+    clip: {fileID: 8300000, guid: 453bc57941b3b5349a96994d66f98b36, type: 3}
+    mood: Neutral
+  - speaker: Ingrid
     text: 'You came back for me. I won''t forget it. Let me be useful: give me the Alchemist''s work, and raise me an altar of rough stone where I can cleanse what the forest leaves on you. I''ll show you where.'
     clip: {fileID: 8300000, guid: 3b26faf0dcfa2784389051e8deefb505, type: 3}
     mood: Neutral
@@ -1214,6 +1334,10 @@ MonoBehaviour:
   - speaker: Liv
     text: '"Somewhere to sit. The stones read better when my feet are still."'
     clip: {fileID: 8300000, guid: 475261584e4b28c4bb3dced9e7bf1f56, type: 3}
+    mood: Neutral
+  - speaker: Liv
+    text: A raven following you home? The old stories say they carry what the dead have seen. Be kind to it.
+    clip: {fileID: 8300000, guid: 85063b831fd8c334ea28b577a6c1a6a0, type: 3}
     mood: Neutral
   - speaker: Liv
     text: Anything else?
@@ -1286,6 +1410,10 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 6d6a63ca09c32484f95815ad21577c17, type: 3}
     mood: Neutral
   - speaker: Liv
+    text: Isa.
+    clip: {fileID: 8300000, guid: 777c6ecdae07b2a459225d16227eae03, type: 3}
+    mood: Neutral
+  - speaker: Liv
     text: Keep the fire, and the wood keeps faith. I'll cut a rune at the stones now and then. They'll know what it's for.
     clip: {fileID: 8300000, guid: c5e29624d5206494fa8cda5e787b4e53, type: 3}
     mood: Neutral
@@ -1312,6 +1440,10 @@ MonoBehaviour:
   - speaker: Liv
     text: Point the way.
     clip: {fileID: 8300000, guid: 4a9549ed3555c6f4b8357e61be3dc18b, type: 3}
+    mood: Neutral
+  - speaker: Liv
+    text: Ravens remember faces. That one has decided yours is worth remembering.
+    clip: {fileID: 8300000, guid: 19b874ba115d72243b8f97acb6375251, type: 3}
     mood: Neutral
   - speaker: Liv
     text: Right behind you.
@@ -1414,6 +1546,10 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 246fc323bc90a6648a3cf8f44f556923, type: 3}
     mood: Glad
   - speaker: Runa
+    text: All of you. Out where I can see you.
+    clip: {fileID: 8300000, guid: a067d66a17fad4b45972f62a6ee910a0, type: 3}
+    mood: Neutral
+  - speaker: Runa
     text: An elk. An old bull, lame in the left hind.
     clip: {fileID: 8300000, guid: c06d5e5662e1b354781f51bddc99e394, type: 3}
     mood: Neutral
@@ -1476,6 +1612,10 @@ MonoBehaviour:
   - speaker: Runa
     text: Horses, running flat out, and not from us. Off the road!
     clip: {fileID: 8300000, guid: 441628f6e5a3f5e47b6726987fe7d7e5, type: 3}
+    mood: Neutral
+  - speaker: Runa
+    text: Huginn! Show me.
+    clip: {fileID: 8300000, guid: 03df70128e3554a4db7e88634fdff96d, type: 3}
     mood: Neutral
   - speaker: Runa
     text: I come home at dawn. I sleep at dawn.
@@ -1654,6 +1794,10 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 4ea73de70d4ed4b4dbef50bcab7d66a0, type: 3}
     mood: Glad
   - speaker: Runa
+    text: That squirrel has a lot to say for something so small.
+    clip: {fileID: 8300000, guid: 5204dcd8d7750cd46a0e1f32aea1314e, type: 3}
+    mood: Neutral
+  - speaker: Runa
     text: That's all of them. I think.
     clip: {fileID: 8300000, guid: 087f9d3db4e570049b9a94dd4bae4adb, type: 3}
     mood: Glad
@@ -1680,6 +1824,10 @@ MonoBehaviour:
   - speaker: Runa
     text: The shadows are wrong. They were behind us when we crossed the stream.
     clip: {fileID: 8300000, guid: 9c687087c94df444f89c669e99f40b99, type: 3}
+    mood: Neutral
+  - speaker: Runa
+    text: Then don't ask me what's out there tonight.
+    clip: {fileID: 8300000, guid: 44d9444bd56a6504bb9af6b9f042797e, type: 3}
     mood: Neutral
   - speaker: Runa
     text: Then walk with me tonight. Two sets of eyes.
@@ -1752,6 +1900,14 @@ MonoBehaviour:
   - speaker: Runa
     text: Your grandmother never saw wolves walk into a lit camp.
     clip: {fileID: 8300000, guid: 3ea329d713bc0364391d7b8cab265569, type: 3}
+    mood: Neutral
+  - speaker: Runa
+    text: Your hound reads a trail the way I do. Better, some days.
+    clip: {fileID: 8300000, guid: d959c0df9f3e7fe4baa8d49f811c21b2, type: 3}
+    mood: Neutral
+  - speaker: Runa
+    text: Your raven watches the tree line better than Eirik does. Don't tell him I said so.
+    clip: {fileID: 8300000, guid: 39896e33de8260f42aaaaa6e452387b1, type: 3}
     mood: Neutral
   - speaker: Runa
     text: You're bleeding. Here.
@@ -2062,6 +2218,10 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 0fa4667c4151f9e4d86ce4ced6dcb617, type: 3}
     mood: Scared
   - speaker: Sigrid
+    text: Take the hound when you go out. Two sets of eyes come home more often than one.
+    clip: {fileID: 8300000, guid: 5d0899bbf39306a46bfa492b60cbd353, type: 3}
+    mood: Neutral
+  - speaker: Sigrid
     text: Take what time you need, but not too much. It is a long walk, and I want to be at the forest by noon.
     clip: {fileID: 8300000, guid: 4531729940bf6a148ae3b338d8cf8c6c, type: 3}
     mood: Neutral
@@ -2214,6 +2374,10 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 8734635a8643cd04da68af6e73c285b5, type: 3}
     mood: Neutral
   - speaker: The Portal
+    text: <i>A black bird watches over you now, little one. Its eyes go where my light cannot reach.</i>
+    clip: {fileID: 8300000, guid: 7448863ceef0def4c9ec48547fad9b59, type: 3}
+    mood: Neutral
+  - speaker: The Portal
     text: '<i>A fire first, little one. Fallen branches and loose stones lie all around me: pick them up, open the build menu (G) and light it inside my ward. The sooner it burns, the sooner they can see it.</i>'
     clip: {fileID: 8300000, guid: a2b574d661a62a44f9bea6d4d4460fad, type: 3}
     mood: Neutral
@@ -2240,6 +2404,10 @@ MonoBehaviour:
   - speaker: The Portal
     text: <i>A saw, out where nobody saws. Your carpenter is hurt, but he is still measuring.</i>
     clip: {fileID: 8300000, guid: 28860f3391c68914082d49a4ff1be6cc, type: 3}
+    mood: Neutral
+  - speaker: The Portal
+    text: <i>A small heart came home through me. It is warm, and it is yours. Keep it close.</i>
+    clip: {fileID: 8300000, guid: 9fa2febe8ed5ebc4d89cf0dc07facfcc, type: 3}
     mood: Neutral
   - speaker: The Portal
     text: <i>A snare line, a mile of it, and at the end a man who did not mean to be caught.</i>
@@ -2362,10 +2530,6 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 027a97078d8c401408af36f08edc5178, type: 3}
     mood: Neutral
   - speaker: The Portal
-    text: '<i>I have not told you everything. The Heartroot was no monster. It was the forest''s guardian: its half of the pact. Your kind let the hearth beside me go cold a hundred winters ago. It kept its half for ninety winters after that, alone, until the hunger got into its roots.</i>'
-    clip: {fileID: 8300000, guid: 3fd5cc9260f173e4584b73dc9293c118, type: 3}
-    mood: Neutral
-  - speaker: The Portal
     text: '<i>I know where the first of his wrong doors opened: the Black Pool, in the marsh. The fen came through it and drowned everything it touched.</i>'
     clip: {fileID: 8300000, guid: da87b558245feee41b75aa31c601a3a7, type: 3}
     mood: Neutral
@@ -2400,10 +2564,6 @@ MonoBehaviour:
   - speaker: The Portal
     text: <i>It will. The pact gave the forest its room as well, and that is the one thing it has not forgotten. It will push against every stone you light. Hold what you take, and in time it leaves it be.</i>
     clip: {fileID: 8300000, guid: fc15045b39c8f71439b2236e255c0c0c, type: 3}
-    mood: Neutral
-  - speaker: The Portal
-    text: <i>Its last word was for you. Hearth-keeper. Nobody has called anyone that in a hundred winters, and I did not teach it to you. One day you will tell me why these stones woke for your hand.</i>
-    clip: {fileID: 8300000, guid: 099669a60861b47458c1d3c6209f2a32, type: 3}
     mood: Neutral
   - speaker: The Portal
     text: <i>Keep it high, little one. A light is only a promise while someone keeps it.</i>
@@ -2510,6 +2670,10 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 21e8cdb925678224a8f1046b169be691, type: 3}
     mood: Neutral
   - speaker: The Portal
+    text: <i>One of yours is still out in the dark. I can feel it. Listen for it, when my way opens.</i>
+    clip: {fileID: 8300000, guid: bba1a890aa831f34caa633b8faee0930, type: 3}
+    mood: Neutral
+  - speaker: The Portal
     text: '<i>One weapon is one answer, and it will not last for ever. Make a second at your workshop: a club stuns what a blade only cuts.</i>'
     clip: {fileID: 8300000, guid: 4a679f47d0d179e47b828af65dcf0861, type: 3}
     mood: Neutral
@@ -2602,6 +2766,10 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: e29c3bcb4b9dee646bdab9d4eee22e01, type: 3}
     mood: Neutral
   - speaker: The Portal
+    text: <i>The pup has grown teeth enough for the forest. Let it walk beside you.</i>
+    clip: {fileID: 8300000, guid: 38ff8c734fc4a734480809e28ad3afca, type: 3}
+    mood: Neutral
+  - speaker: The Portal
     text: <i>The stones are still out there. They only want a hand that keeps a fire.</i>
     clip: {fileID: 8300000, guid: 9e8868ab91a7f9a488bb0eaff7fd9825, type: 3}
     mood: Neutral
@@ -2634,10 +2802,6 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 9f5d6049f1881f54282f78fb229824e3, type: 3}
     mood: Neutral
   - speaker: The Portal
-    text: <i>With its roots gone quiet I can reach further. North, past the troll country, the road is open. The old one that broke my stones the night you fell walks that road. It came for the door then. Go carefully.</i>
-    clip: {fileID: 8300000, guid: 4e877300c3b743f4b80579f413f7d503, type: 3}
-    mood: Neutral
-  - speaker: The Portal
     text: '<i>With the marsh door shut I can see something under the valley''s old road: a warmth, like a room someone still keeps.</i>'
     clip: {fileID: 8300000, guid: b153a53afc0b89945b2272392ff1279e, type: 3}
     mood: Neutral
@@ -2648,10 +2812,6 @@ MonoBehaviour:
   - speaker: The Portal
     text: <i>Would you have woken it, knowing? It could not be saved, only stopped. Better by the hand of someone who keeps a hearth.</i>
     clip: {fileID: 8300000, guid: b8815cd1550a606419bb597f2f0190a0, type: 3}
-    mood: Neutral
-  - speaker: The Portal
-    text: <i>You brought it down. Lay what you carried out of the hollow by the fire, little one, where it can feel the warmth. It is owed that much.</i>
-    clip: {fileID: 8300000, guid: 3edca4d7723e4f943b009bce0bf73f03, type: 3}
     mood: Neutral
   - speaker: The Portal
     text: '<i>You brought the woods home on your back. Now make something of them: a lodge by the trees, a saw that turns logs into planks. The smithy and the walls start with a plank.</i>'
@@ -2786,9 +2946,17 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 5d5590b53adff9b4d8acbff10aa5b147, type: 3}
     mood: Neutral
   - speaker: Tor
+    text: I left the stable door open. For the one still out there. Just in case.
+    clip: {fileID: 8300000, guid: 8214539f13fe44e488b591b9869721e1, type: 3}
+    mood: Neutral
+  - speaker: Tor
     text: I owe you one.
     clip: {fileID: 8300000, guid: 65f8a5079f5fb6e4abae06a42de6eccd, type: 3}
     mood: Glad
+  - speaker: Tor
+    text: I'd have said nobody could. I'll say it about something else next time, and you can prove me wrong again.
+    clip: {fileID: 8300000, guid: 82e84e8b016993941bbb517a1604daac, type: 3}
+    mood: Neutral
   - speaker: Tor
     text: I'll hold this spot.
     clip: {fileID: 8300000, guid: 356a6042acc62a0488f6fc3168bfe2b8, type: 3}
@@ -2812,6 +2980,10 @@ MonoBehaviour:
   - speaker: Tor
     text: Logs are just weight until somebody cuts them true. Give me the Carpenter's work and a lodge by the trees, and I'll keep you in planks while you're out there.
     clip: {fileID: 8300000, guid: 8b2e62fe393235d498f31ea77b6aed5f, type: 3}
+    mood: Neutral
+  - speaker: Tor
+    text: Mist's thick in the hollows today. Mind your step.
+    clip: {fileID: 8300000, guid: af02d5518ac964344a769eb9d7a57474, type: 3}
     mood: Neutral
   - speaker: Tor
     text: More will come through that door, and they'll need a roof and somewhere to set down what they carry. A storage shed and a hut.
@@ -2902,6 +3074,10 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 953cd80be258bbd4492bbc6da24b504b, type: 3}
     mood: Neutral
   - speaker: Tor
+    text: The woods are quiet today. I don't like it quiet.
+    clip: {fileID: 8300000, guid: 60d8da1a827b1a34e8765c84fe91b39d, type: 3}
+    mood: Neutral
+  - speaker: Tor
     text: Then I'll build you something stone can't do. A boat.
     clip: {fileID: 8300000, guid: 7a7e3d6b806575f4f8a89756d73d8995, type: 3}
     mood: Neutral
@@ -2924,6 +3100,10 @@ MonoBehaviour:
   - speaker: Tor
     text: Up early? The portal hums louder before the sun.
     clip: {fileID: 8300000, guid: cd356b97372e16d46bfc2d854e44b816, type: 3}
+    mood: Neutral
+  - speaker: Tor
+    text: Watch my hands, not my face. There. (+115 Woodcutting)
+    clip: {fileID: 8300000, guid: 16a68c2cd451d6f4cb75081c3ef490ea, type: 3}
     mood: Neutral
   - speaker: Tor
     text: Watch your back!
@@ -2974,6 +3154,10 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 3b59f04ad12e19849b082275d1d9f516, type: 3}
     mood: Neutral
   - speaker: Yrsa
+    text: Behind you!
+    clip: {fileID: 8300000, guid: 9577911bf27624f4fbba1dcbd8d29ae0, type: 3}
+    mood: Yelling
+  - speaker: Yrsa
     text: Berries keep you walking. A meal keeps you fighting. Cook a broth at the Kitchen and eat it before you go through.
     clip: {fileID: 8300000, guid: f78a383034213d24888afb1bdeadfe83, type: 3}
     mood: Neutral
@@ -3010,6 +3194,10 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: c3620309df9847542b40cbd155230d2f, type: 3}
     mood: Neutral
   - speaker: Yrsa
+    text: My grandmother left bread on the old stones. Never hurts.
+    clip: {fileID: 8300000, guid: d6305892f60959e41a66425b4663aacd, type: 3}
+    mood: Neutral
+  - speaker: Yrsa
     text: My pot is for food. Your swamp water goes in your own.
     clip: {fileID: 8300000, guid: c4b4113608d940543a9ea8ff61059abb, type: 3}
     mood: Neutral
@@ -3026,8 +3214,20 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: 55f06ad2227ef364a94484691e3a3f1b, type: 3}
     mood: Neutral
   - speaker: Yrsa
+    text: That pup stole a whole sausage off my table. I've decided to be flattered.
+    clip: {fileID: 8300000, guid: afaf088c051ae3941b1671e9327d409b, type: 3}
+    mood: Neutral
+  - speaker: Yrsa
+    text: That squirrel has a lot to say for something so small.
+    clip: {fileID: 8300000, guid: cb6932c584a1aae429554c85aa37af98, type: 3}
+    mood: Neutral
+  - speaker: Yrsa
     text: The Fisher's Rest, east, on the shore. Their nets, and three fish.
     clip: {fileID: 8300000, guid: faa836884aa233d40a914e263bd0966f, type: 3}
+    mood: Neutral
+  - speaker: Yrsa
+    text: The hound gets the bones. Don't look at me like that, it earned them.
+    clip: {fileID: 8300000, guid: cc04117583031de4a8d61af96c4e54cb, type: 3}
     mood: Neutral
   - speaker: Yrsa
     text: The Kitchen. Bjarne's Smithy has to stand first, for the pots.
@@ -3045,6 +3245,10 @@ MonoBehaviour:
     text: They lit a lantern for their dead at the Netmender's Rest, south of the other, so the dead could find the isle. Go after dark.
     clip: {fileID: 8300000, guid: 6631befb24d6e91429c900e57d7d6a7a, type: 3}
     mood: Neutral
+  - speaker: Yrsa
+    text: Watch your back!
+    clip: {fileID: 8300000, guid: 321475647e469db4ebbbd3046b0c6f66, type: 3}
+    mood: Yelling
   - speaker: Yrsa
     text: Your fire's too small to cook on and too big to hide. Good. A fire is how lost people find a table.
     clip: {fileID: 8300000, guid: 7501579fca2a7d0468983cbb32456e85, type: 3}

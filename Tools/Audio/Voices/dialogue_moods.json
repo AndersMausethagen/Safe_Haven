@@ -5114,5 +5114,119 @@
   "text": "Watch your back!",
   "mood": "Yelling",
   "by": "kind"
+ },
+ "c2eb7b722b6b": {
+  "speaker": "Asa",
+  "text": "Your horse is favouring a leg. Let it rest. They heal, if you let them.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "9492fd8c1eae": {
+  "speaker": "Eirik",
+  "text": "Your bird called out before the wolves came, last time. I heard it. Good bird.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "aa0dedb843cf": {
+  "speaker": "Gunnar",
+  "text": "An animal lost out there isn't dead. Not until you stop listening for it.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "47d5b1dc806c": {
+  "speaker": "Gunnar",
+  "text": "That one-eyed raven has been at every carcass I've left this month. Feed it once and it's ",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "5c491f6cfd3f": {
+  "speaker": "Gunnar",
+  "text": "Wolf pups chew everything. My boots, mostly. Feed it well and one day it will keep you ali",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "5852367feda7": {
+  "speaker": "Hild",
+  "text": "The pup dug under my new wall. Twice. I respect the persistence.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "f2b0df848fcb": {
+  "speaker": "Ingrid",
+  "text": "It's reeling. Go!",
+  "mood": "Yelling",
+  "by": "kind"
+ },
+ "52f0c4b14cc7": {
+  "speaker": "Liv",
+  "text": "A raven following you home? The old stories say they carry what the dead have seen. Be kin",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "e424b57f4d55": {
+  "speaker": "Liv",
+  "text": "Ravens remember faces. That one has decided yours is worth remembering.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "52a9a5ca65bc": {
+  "speaker": "Runa",
+  "text": "Your hound reads a trail the way I do. Better, some days.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "ca9b226a69af": {
+  "speaker": "Runa",
+  "text": "Your raven watches the tree line better than Eirik does. Don't tell him I said so.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "5ba1a25f061c": {
+  "speaker": "Sigrid",
+  "text": "Take the hound when you go out. Two sets of eyes come home more often than one.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "fe0482f21820": {
+  "speaker": "The Portal",
+  "text": "A black bird watches over you now, little one. Its eyes go where my light cannot reach.",
+  "mood": "Calm",
+  "by": "kind"
+ },
+ "7c64171c5371": {
+  "speaker": "The Portal",
+  "text": "A small heart came home through me. It is warm, and it is yours. Keep it close.",
+  "mood": "Calm",
+  "by": "kind"
+ },
+ "90992fc5b583": {
+  "speaker": "The Portal",
+  "text": "One of yours is still out in the dark. I can feel it. Listen for it, when my way opens.",
+  "mood": "Calm",
+  "by": "kind"
+ },
+ "e99483952adf": {
+  "speaker": "The Portal",
+  "text": "The pup has grown teeth enough for the forest. Let it walk beside you.",
+  "mood": "Calm",
+  "by": "kind"
+ },
+ "05bfc4160b45": {
+  "speaker": "Tor",
+  "text": "I left the stable door open. For the one still out there. Just in case.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "8c9cdcd754f1": {
+  "speaker": "Yrsa",
+  "text": "That pup stole a whole sausage off my table. I've decided to be flattered.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "6b468189609f": {
+  "speaker": "Yrsa",
+  "text": "The hound gets the bones. Don't look at me like that, it earned them.",
+  "mood": "Neutral",
+  "by": "kind"
  }
 }

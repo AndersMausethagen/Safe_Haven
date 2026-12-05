@@ -140,6 +140,27 @@ def hound_bark(rng):
     return fade_end(drive(bark, 1.6) * bump(t, 0, 0.008, 0.07), 0.08)
 
 
+def raven_croak(rng):
+    """The player's raven: not a crow's thin caw but a raven's deep, hoarse "kronk", dropping at its end, with the hollow knock a raven
+    makes in its throat before it (one take in two). Big and black, so low and rough, through a narrow beak (few, close formants)."""
+    seconds = rng.uniform(0.36, 0.46)
+    t = times(seconds)
+    top = rng.uniform(380, 430)
+    croak = throat(seconds, lambda t: arch(t, seconds, top * 0.8, top, top * 0.62, 0.2), [(900, 760, 6, 1.0), (1700, 1450, 7, 0.55), (2900, 2600, 8, 0.2)], rng, rough=0.85, breath=0.18, under=0.25)
+    # The rattle a raven's call has: the voice catching many times a second.
+    rattle = 1 + 0.5 * np.sign(np.sin(TAU * rng.uniform(32, 40) * t)) * 0.5
+    call = fade_end(drive(croak * rattle, 1.5) * bump(t, 0, 0.015, seconds * 0.55), 0.1)
+    if rng.uniform() < 0.5:
+        return call
+    knock_seconds = 0.08
+    k = times(knock_seconds)
+    knock = norm(np.sin(TAU * np.cumsum(np.geomspace(rng.uniform(620, 700), 420, len(k))) / RATE) * decay(k, 0.018))
+    out = blank(seconds + 0.16)
+    place(out, knock, 0.0, 0.7)
+    place(out, call, 0.16, 1.0)
+    return out
+
+
 def paw_step(rng):
     seconds = 0.22
     t = times(seconds)
@@ -460,7 +481,7 @@ DARKER = {"Wolf": 1.0, "Hound": 1.2, "Troll": 3.0, "Stone": 3.0, "Shaman": 2.0, 
 # Name, recipe, takes, how much of it is the forest's echo.
 SOUNDS = [
     ("Wolf Snarl", wolf_snarl, 4, 0.12), ("Wolf Yelp", wolf_yelp, 4, 0.12), ("Wolf Dies", wolf_dies, 3, 0.14), ("Wolf Howl", wolf_howl, 3, 0.4), ("Paw Step", paw_step, 4, 0.05),
-    ("Hound Growl", hound_growl, 3, 0.1), ("Hound Bark", hound_bark, 4, 0.1),
+    ("Hound Growl", hound_growl, 3, 0.1), ("Hound Bark", hound_bark, 4, 0.1), ("Raven Croak", raven_croak, 4, 0.25),
     ("Troll Roar", troll_roar, 4, 0.16), ("Troll Hurt", troll_hurt, 4, 0.14), ("Troll Dies", troll_dies, 3, 0.18), ("Shaman Call", shaman_call, 2, 0.3),
     ("Draug Moan", draug_moan, 4, 0.22), ("Draug Hurt", draug_hurt, 4, 0.14), ("Draug Dies", draug_dies, 3, 0.2), ("Mail Tread", mail_tread_with_rings, 4, 0.07),
     ("Root Strain", root_strain, 4, 0.14), ("Root Hurt", root_hurt, 4, 0.12), ("Root Dies", root_dies, 3, 0.18),

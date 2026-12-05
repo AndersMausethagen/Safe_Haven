@@ -139,6 +139,15 @@ public static class DialogueVoices
             }
         }
 
+        // The Haven's lines about the player's animals (AnimalTalk): a resident's, or the portal's where none is named.
+        foreach (AnimalLine line in BeastSettings.Current.Lines)
+        {
+            if (!string.IsNullOrWhiteSpace(line.text))
+            {
+                Add(line.speaker != null ? line.speaker.DisplayName : HomePortal.SpeakerName, line.text, "animal line", "BeastSettings");
+            }
+        }
+
         foreach (string guid in AssetDatabase.FindAssets("t:PrologueDefinition"))
         {
             var prologue = AssetDatabase.LoadAssetAtPath<PrologueDefinition>(AssetDatabase.GUIDToAssetPath(guid));
