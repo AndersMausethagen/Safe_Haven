@@ -327,6 +327,7 @@ public sealed class SettlementState : IHavenView
     private readonly List<ResidentRecord> residents = new List<ResidentRecord>();
     private readonly List<FallenRecord> fallen = new List<FallenRecord>();
     private readonly List<LostBeast> lostBeasts = new List<LostBeast>();
+    private HoundRecord hound = new HoundRecord();
     private readonly HashSet<string> defeatedBosses = new HashSet<string>();
     // Modules taken off a building, kept to fit again (BuildingModules: "a removed module goes back as a spare"), one id per spare.
     private readonly List<string> spareModules = new List<string>();
@@ -1761,6 +1762,21 @@ public sealed class SettlementState : IHavenView
         }
     }
 
+    /// <summary>The animal of this kind lost longest ago, not already on its way home; null with none.</summary>
+    public LostBeast LostBeastOf(BeastKind kind)
+    {
+        LostBeast longest = null;
+        foreach (LostBeast beast in lostBeasts)
+        {
+            if (beast.kind == kind && !beast.comingHome && (longest == null || beast.lostAt < longest.lostAt))
+            {
+                longest = beast;
+            }
+        }
+
+        return longest;
+    }
+
     /// <summary>An animal of the player's is lost on a raid (or, coming home, finds its own way).</summary>
     public void AddLostBeast(LostBeast beast)
     {
@@ -1777,6 +1793,22 @@ public sealed class SettlementState : IHavenView
         Borrowed();
         lostBeasts.Remove(beast);
     }
+
+    /// <summary>The Haven's hound (owned false: none, or lost on a raid: then it is on the ledger). Saved.</summary>
+    public HoundRecord Hound => hound;
+
+    /// <summary>True while the Haven has a hound, at home or lost out there: no den is sought for another.</summary>
+    public bool HasHound => hound.owned || lostBeasts.Exists(beast => beast.kind == BeastKind.Hound);
+
+    /// <summary>The Haven's hound is this (a pup brought home, one found again), or none (null: lost).</summary>
+    public void SetHound(HoundRecord record)
+    {
+        Borrowed();
+        hound = record != null ? record.Copy() : new HoundRecord();
+    }
+
+    /// <summary>The hound as a save had it (an older save: none).</summary>
+    public void RestoreHound(HoundRecord saved) => hound = saved != null ? saved.Copy() : new HoundRecord();
 
     /// <summary>The lost animals as a save had them.</summary>
     public void RestoreLostBeasts(IEnumerable<LostBeast> saved)

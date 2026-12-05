@@ -210,6 +210,12 @@ public sealed class CommandWheel : MonoBehaviour
         {
             choices.Add(new Choice("Send the raven", () => GameInput.Press(GameInput.Raven)));
         }
+
+        if (PlayerHound.Body != null && !PlayerHound.Body.IsPup)
+        {
+            choices.Add(new Choice("Hound: fetch", () => PlayerHound.Order(false)));
+            choices.Add(new Choice("Hound: track", () => PlayerHound.Order(true)));
+        }
         if (StashQuickStack.CanStack(player != null ? player.gameObject : null))
         {
             choices.Add(new Choice("Store in chests", () => StashQuickStack.Stack(player.gameObject)));

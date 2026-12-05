@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0de871765cd6fce4c8fed103ef0082e3, type: 3}
+  m_Name: Hound Growl
+  m_EditorClassIdentifier: SafeHaven::SoundDefinition
+  displayName: Hound Growl
+  caption: Your hound growls
+  clips:
+  - {fileID: 8300000, guid: 1921968e246a39f48abed6b769964c3b, type: 3}
+  - {fileID: 8300000, guid: 26afe17b16c9cea4d9dfed9dfe7a375b, type: 3}
+  - {fileID: 8300000, guid: 72a18a101b4bdcb40adcd1634cd1076d, type: 3}
+  channel: 2
+  volume: 0.7
+  volumeVariation: 0.1
+  pitchRange: {x: 0.95, y: 1.05}
+  positional: 1
+  fullVolumeDistance: 5
+  audibleDistance: 24
+  maxAtOnce: 2
+  minimumGap: 0.12
+  priority: 2
+  takesTheMix: 0

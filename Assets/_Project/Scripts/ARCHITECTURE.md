@@ -2307,6 +2307,18 @@ and lost animals got back. Scripts in `Beasts/`, numbers in `Resources/BeastSett
   a spot or dives; `RavenVisitor` (an `Interactable` on it) takes the share (`OfferingStone.LeastFood`). Rules in `RavenRules` (tested by
   `RavenTests`). What it finds shows through `UI/MinimapSightings` (creatures; caches in gold). Its circle is under the camera (8 m: the
   camera is 13.6 m over the player). The look is the bird sheet in black: a 3D raven is open art work.
+- **The hound.** The Haven's (`SettlementState.Hound`, a `HoundRecord`; `HasHound` counts one lost on the ledger), so the den rumour
+  (`RaidRumourDefinition` › Wants Hound) agrees for every co-op friend. `PlayerHound` (made by itself, lives for the game) puts a `Hound`
+  body (Prefabs/Beasts/Hound: the ForestBittenWolf prefab without its monster parts, Faction Ally, coat and eyes in Art/Beasts/Hound) beside
+  the player in their own Haven and, grown, on their raids (never in co-op or a friend's Haven), reads the Hound key (`GameInput.Hound`, O:
+  tap Hold/Fetch, hold Track; `PlayerHound.Order` from the pad's wheel), and settles the raid's end from `RaidDirector.Finish` after
+  `FoundBeasts` (`HoundRules.ComesHome`, `AfterRaid` growing a pup; lost: `FoundBeasts.LoseHound` puts the record on the ledger as JSON).
+  `Hound` is its own small state machine (Follow, Fight, Fetch, Track, Down, Waiting), not a MonsterAI, so nothing counts it as a creature
+  met or a kill; it plays the Wolf controller's Speed/Attack/Resting. It holds a health floor of 1 (monsters let a broken Damageable go).
+  Fetch takes a `LootableRemains` with `TakeAll(player)` when it is back at their feet, so what a body grants on opening is the player's.
+  Rumours: Wolf Den (`StandPupOutcome` with two wolves `SpawnCreaturesOutcome` not hunting, choice `LeadPupOutcome`), Lost Hound
+  (`StandLostBeastOutcome` kind Hound, choice `CallLostBeastOutcome`). Sounds: Hound Growl/Bark from `Tools/Audio/creatures.py`. Tests:
+  `HoundTests`. Open: the den and lost hound paintings are the journal wolf's; no pack of its own; not networked.
 
 ## The living world: how creatures and people behave
 

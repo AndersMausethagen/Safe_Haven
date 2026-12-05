@@ -424,6 +424,8 @@ public static class SaveMapper
             into.lostBeasts.Add(beast.Copy());
         }
 
+        into.hound = settlement.Hound.Copy();
+
         foreach (KeyValuePair<string, float> pair in settlement.Standings.Values)
         {
             into.standings.Add(pair.Key + "|" + pair.Value.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
@@ -722,6 +724,7 @@ public static class SaveMapper
         }
 
         settlement.RestoreLostBeasts(saved.lostBeasts ?? new List<LostBeast>());
+        settlement.RestoreHound(saved.hound);
         // Standings as saved; a save from before them keeps the written friends and frictions every newcomer was given.
         if (saved.standings != null && saved.standings.Count > 0)
         {

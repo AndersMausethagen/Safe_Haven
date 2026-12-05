@@ -1,0 +1,118 @@
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+
+/// <summary>The Haven's hound (Docs/TamingResearch_2026-12-05.md §5.2): a pup that grows up over raids, its bond's orders, the raid's end,
+/// and the rumours that lead to a den or to a lost hound.</summary>
+public sealed class HoundTests
+{
+    private static BeastSettings Settings => BeastSettings.Current;
+    private const string Rumours = "Assets/_Project/Data/Raids/Rumours/";
+
+    [Test]
+    public void APup_GrowsUpOverItsRaids_ThenGoesAlong()
+    {
+        HoundRecord pup = HoundRules.NewPup(Settings);
+        Assert.IsTrue(pup.owned);
+        Assert.IsFalse(pup.IsGrown, "a pup comes home small");
+        Assert.IsFalse(HoundRules.GoesAlong(pup), "a pup stays home");
+        for (int raid = 1; raid < Settings.RaidsToGrow; raid++)
+        {
+            HoundRules.AfterRaid(pup, false, Settings);
+            Assert.IsFalse(pup.IsGrown, $"not grown after {raid} raids");
+        }
+
+        HoundRules.AfterRaid(pup, false, Settings);
+        Assert.IsTrue(pup.IsGrown, $"grown after {Settings.RaidsToGrow} raids");
+        Assert.IsTrue(HoundRules.GoesAlong(pup));
+        float bond = pup.bond;
+        HoundRules.AfterRaid(pup, true, Settings);
+        Assert.Greater(pup.bond, bond, "a raid along makes it fonder");
+    }
+
+    [Test]
+    public void APat_CountsOnceADay()
+    {
+        var hound = new HoundRecord { owned = true };
+        Assert.IsTrue(HoundRules.Pat(hound, 3.2f, Settings));
+        Assert.IsFalse(HoundRules.Pat(hound, 3.9f, Settings), "the same day again");
+        Assert.IsTrue(HoundRules.Pat(hound, 4.1f, Settings));
+        Assert.AreEqual(2f * Settings.HoundBondPerPat, hound.bond, 0.001f);
+    }
+
+    [Test]
+    public void ItsBond_OpensFetchTrackAndHold_InThatOrder()
+    {
+        Assert.Less(Settings.FetchBond, Settings.TrackBond);
+        Assert.Less(Settings.TrackBond, Settings.HoldBond);
+        Assert.Less(Settings.HoldBond, Settings.HoundFaithfulBond, "never lost is the last thing a bond gives");
+        Assert.IsFalse(HoundRules.Fetches(Settings.FetchBond - 1f, Settings));
+        Assert.IsTrue(HoundRules.Fetches(Settings.FetchBond, Settings));
+    }
+
+    [Test]
+    public void TheRaidsEnd_BringsItHome_OnlyUpAndNearAtAnExtraction_UnlessFaithful()
+    {
+        float bond = Settings.HoundFaithfulBond - 1f;
+        Assert.IsTrue(HoundRules.ComesHome(true, true, true, bond, Settings));
+        Assert.IsFalse(HoundRules.ComesHome(true, false, true, bond, Settings), "down when the raid ends: lost");
+        Assert.IsFalse(HoundRules.ComesHome(true, true, false, bond, Settings), "far from the player: lost");
+        Assert.IsFalse(HoundRules.ComesHome(false, true, true, bond, Settings), "a failed raid: lost");
+        Assert.IsTrue(HoundRules.ComesHome(false, false, false, Settings.HoundFaithfulBond, Settings), "a faithful hound always finds its way");
+    }
+
+    [Test]
+    public void Tracking_LeadsAStepAlongThePath()
+    {
+        var corners = new[] { Vector3.zero, new Vector3(4f, 0f, 0f), new Vector3(4f, 0f, 10f) };
+        Vector3 ahead = Hound.AlongPath(corners, 7f);
+        Assert.AreEqual(4f, ahead.x, 0.001f, "round the first corner");
+        Assert.AreEqual(3f, ahead.z, 0.001f);
+        Assert.AreEqual(corners[2], Hound.AlongPath(corners, 50f), "no farther than the trail's end");
+    }
+
+    [Test]
+    public void TheDen_IsSoughtOnlyWhileTheHavenHasNoHound()
+    {
+        var den = AssetDatabase.LoadAssetAtPath<RaidRumourDefinition>(Rumours + "WolfDen.asset");
+        Assert.IsNotNull(den);
+        Assert.IsTrue(den.WantsHound);
+        var home = new SettlementState();
+        for (int i = 0; i < 3; i++)
+        {
+            home.RecordExtraction();
+        }
+
+        Assert.IsTrue(den.CanComeUp(null, home, null), "no hound: a den may be found");
+        home.SetHound(HoundRules.NewPup(Settings));
+        Assert.IsFalse(den.CanComeUp(null, home, null), "a hound at home: no den");
+        home.SetHound(null);
+        home.AddLostBeast(new LostBeast { kind = BeastKind.Hound, prefabId = "hound", name = "Geri" });
+        Assert.IsTrue(home.HasHound, "one lost out there is still the Haven's");
+        Assert.IsFalse(den.CanComeUp(null, home, null), "lost, it is sought, not replaced");
+        Assert.IsTrue(den.Site.OnStart.Count > 0, "the den has its pup");
+    }
+
+    [Test]
+    public void ALostHound_IsSoughtByItsOwnRumour_NotTheHorses()
+    {
+        var hound = AssetDatabase.LoadAssetAtPath<RaidRumourDefinition>(Rumours + "LostHound.asset");
+        var horse = AssetDatabase.LoadAssetAtPath<RaidRumourDefinition>(Rumours + "LostHorse.asset");
+        var home = new SettlementState();
+        home.AddLostBeast(new LostBeast { kind = BeastKind.Hound, prefabId = "hound", name = "Geri" });
+        Assert.IsTrue(hound.CanComeUp(null, home, null));
+        StringAssert.Contains("Geri", hound.BriefingFor(home));
+        Assert.IsFalse(horse.CanComeUp(null, home, null), "a horse's words aren't said of a hound");
+    }
+
+    [Test]
+    public void TheHoundPrefab_IsOnThePlayersSide_AndNoMonster()
+    {
+        Hound prefab = Settings.HoundPrefab;
+        Assert.IsNotNull(prefab, "BeastSettings names the hound");
+        Assert.AreEqual(Faction.Ally, prefab.GetComponent<Combatant>().Faction);
+        Assert.IsNull(prefab.GetComponent<MonsterAI>(), "it is not a monster: nothing counts it as a kill or a creature met");
+        Assert.IsNull(prefab.GetComponent<LootOnDeath>());
+        Assert.IsNotNull(prefab.GetComponentInChildren<Animator>(), "it moves on the wolf's clips");
+    }
+}

@@ -37,3 +37,25 @@ public sealed class BeastRoster
         raven = saved?.raven != null ? saved.raven.Copy() : new RavenRecord();
     }
 }
+
+/// <summary>
+/// The Haven's hound (Docs/TamingResearch_2026-12-05.md §5.2): a wolf pup brought home from a den that grows up over raids, then goes along
+/// on them. It lives at the Haven as the horses do, so it is kept on the SettlementState and saved with it; lost on a raid, it goes on the
+/// Haven's ledger (LostBeast) with this record as its state, and comes back with it.
+/// </summary>
+[Serializable]
+public sealed class HoundRecord
+{
+    public bool owned;
+    public string name = "";
+    /// <summary>Its bond, 0-100: grows with raids along, fetches and a pat a day. What it does at each step is in BeastSettings.</summary>
+    public float bond;
+    /// <summary>How grown it is: Pup Size when it comes home, 1 grown (HoundRules.AfterRaid, a step a raid).</summary>
+    public float growth = 1f;
+    /// <summary>The day it was last patted (one pat a day grows the bond).</summary>
+    public float lastPat = -99f;
+
+    public bool IsGrown => growth >= 0.999f;
+
+    public HoundRecord Copy() => (HoundRecord)MemberwiseClone();
+}

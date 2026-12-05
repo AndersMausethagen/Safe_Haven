@@ -1,0 +1,68 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d2f02987ee9197d4682f5db8cbc7a967, type: 3}
+  m_Name: WolfDen
+  m_EditorClassIdentifier: SafeHaven::RaidEventDefinition
+  id: rumour.wolfden
+  displayName: A Wolf Den
+  weight: 0
+  earliestSeconds: 30
+  latestSecondsLeft: 60
+  minimumStage: 0
+  warning: 
+  warningSound: {fileID: 0}
+  sitePrefab: {fileID: 6300785177508054535, guid: f6b55623a86789d4596845f67db2bf63, type: 3}
+  siteDistance: {x: 35, y: 70}
+  nearWater: 0
+  siteText: A hollow under the roots, the earth worn smooth at its mouth. Bones, and the smell of wolf. Something small whimpers in the dark of it.
+  artwork: {fileID: 21300000, guid: 3d1695c02a14ecf4bb127f270293a6cc, type: 3}
+  stakes:
+    loot: 0
+    danger: 0
+    time: 0
+  onStart:
+  - rid: 3697217883007090836
+  - rid: 3697217883007090837
+  choices:
+  - label: Take the pup
+    detail: It will follow you. Bring it to an exit and it is yours; it grows up at home over a few raids.
+    cost: []
+    requires: []
+    hiddenUntilMet: 0
+    leavesSiteOpen: 0
+    result: It is warm, and all bones and paws. It squirms, then settles against you.
+    outcomes:
+    - rid: 3697217883007090838
+  needsMark: 
+  blockedByMark: 
+  oncePerSave: 0
+  moreLikelyWhen: []
+  moreLikelyWithMark: []
+  legendPage: 
+  raisesWhenChosen: {fileID: 0}
+  references:
+    version: 2
+    RefIds:
+    - rid: 3697217883007090836
+      type: {class: SpawnCreaturesOutcome, ns: , asm: SafeHaven}
+      data:
+        prefabs:
+        - {fileID: 7477446688404098989, guid: 237fc76d161bb114aa2049a864298943, type: 3}
+        count: 2
+        radius: 7
+        hunt: 0
+    - rid: 3697217883007090837
+      type: {class: StandPupOutcome, ns: , asm: SafeHaven}
+      data: 
+    - rid: 3697217883007090838
+      type: {class: LeadPupOutcome, ns: , asm: SafeHaven}
+      data: 

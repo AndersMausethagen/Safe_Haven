@@ -1,8 +1,8 @@
 using UnityEngine;
 
 /// <summary>
-/// The player's animals beside the horse (Resources/BeastSettings; Docs/TamingResearch_2026-12-05.md §5): the raven that scouts from above.
-/// Horses keep their own HorseSettings.
+/// The player's animals beside the horse (Resources/BeastSettings; Docs/TamingResearch_2026-12-05.md §5): the raven that scouts from above,
+/// and the Haven's hound that fetches, tracks, warns and fights at the player's side. Horses keep their own HorseSettings.
 /// </summary>
 [CreateAssetMenu(menuName = "Safe Haven/Beasts/Beast Settings", fileName = "BeastSettings")]
 public sealed class BeastSettings : GameSettings<BeastSettings>
@@ -54,6 +54,60 @@ public sealed class BeastSettings : GameSettings<BeastSettings>
     [SerializeField] private SoundDefinition caw;
     [SerializeField] private SoundDefinition wings;
 
+    [Header("The hound: getting one, growing up")]
+    [Tooltip("Its body: the wolf's model and clips with a hound's coat (Hound).")]
+    [SerializeField] private Hound houndPrefab;
+    [SerializeField] private string houndName = "Geri";
+    [Tooltip("A pup's size when it comes home, and the raids the player comes home from before it is grown (and goes along).")]
+    [SerializeField, Range(0.3f, 0.9f)] private float pupSize = 0.55f;
+    [SerializeField, Min(1)] private int raidsToGrow = 3;
+    [SerializeField, Range(0f, 100f)] private float houndBondWhenFound = 10f;
+
+    [Header("The hound: its body")]
+    [SerializeField, Min(10f)] private float houndHealth = 160f;
+    [SerializeField, Min(0.5f)] private float houndWalk = 2.2f;
+    [SerializeField, Min(1f)] private float houndRun = 7.5f;
+    [Tooltip("Metres behind the player it keeps, and how far before it runs to catch up, and before it is brought to them (stuck or far).")]
+    [SerializeField, Min(1f)] private float followDistance = 3f;
+    [SerializeField, Min(2f)] private float catchUpDistance = 9f;
+    [SerializeField, Min(10f)] private float warpDistance = 45f;
+
+    [Header("The hound: in a fight")]
+    [Tooltip("It bites what comes at the player (or at it) within Guard Reach of them: this much a bite (times its growth), this often.")]
+    [SerializeField, Min(0f)] private float biteDamage = 14f;
+    [SerializeField, Min(0.3f)] private float biteEvery = 1.4f;
+    [SerializeField, Min(0.5f)] private float biteReach = 1.8f;
+    [SerializeField, Min(2f)] private float guardReach = 12f;
+    [Tooltip("On a raid it isn't killed: beaten down it lies hurt this long (E helps it up sooner), then gets up with this share of health.")]
+    [SerializeField, Min(5f)] private float downedSeconds = 40f;
+    [SerializeField, Range(0.05f, 1f)] private float getUpHealth = 0.3f;
+    [Tooltip("It growls toward a creature within Warn Reach that hasn't noticed anyone yet, and it shows on the minimap this long.")]
+    [SerializeField, Min(5f)] private float warnReach = 25f;
+    [SerializeField, Min(1f)] private float warnSeconds = 10f;
+
+    [Header("The hound: what its bond opens")]
+    [Tooltip("Fetch (the Hound key): it brings back what lies on a body near where the player points, within Fetch Reach of them.")]
+    [SerializeField, Range(0f, 100f)] private float fetchBond = 25f;
+    [SerializeField, Min(5f)] private float fetchReach = 35f;
+    [SerializeField, Min(1f)] private float fetchAim = 8f;
+    [Tooltip("Track (hold the Hound key): it picks up the trail to the nearest place a quest or a rumour asks for and leads the way.")]
+    [SerializeField, Range(0f, 100f)] private float trackBond = 50f;
+    [SerializeField, Min(3f)] private float trackLead = 10f;
+    [Tooltip("Hold (the Hound key on a creature near the player): it pins it for a backstab. Never an elite.")]
+    [SerializeField, Range(0f, 100f)] private float holdBond = 75f;
+    [SerializeField, Min(2f)] private float holdReach = 12f;
+    [SerializeField, Min(0.5f)] private float holdStagger = 2f;
+    [SerializeField, Min(1f)] private float holdCooldown = 20f;
+    [Tooltip("From this bond it is never lost on a raid: it finds its way home.")]
+    [SerializeField, Range(0f, 100f)] private float houndFaithfulBond = 90f;
+    [SerializeField, Min(0f)] private float houndBondPerRaid = 6f;
+    [SerializeField, Min(0f)] private float houndBondPerFetch = 2f;
+    [SerializeField, Min(0f)] private float houndBondPerPat = 3f;
+
+    [Header("The hound: sounds")]
+    [SerializeField] private SoundDefinition growl;
+    [SerializeField] private SoundDefinition bark;
+
     public RavenFlight RavenPrefab => ravenPrefab;
     public string RavenName => string.IsNullOrWhiteSpace(ravenName) ? "the raven" : ravenName;
     public int KillsBeforeVisit => killsBeforeVisit;
@@ -81,4 +135,39 @@ public sealed class BeastSettings : GameSettings<BeastSettings>
     public float RavenSize => ravenSize;
     public SoundDefinition Caw => caw;
     public SoundDefinition Wings => wings;
+
+    public Hound HoundPrefab => houndPrefab;
+    public string HoundName => string.IsNullOrWhiteSpace(houndName) ? "the hound" : houndName;
+    public float PupSize => pupSize;
+    public int RaidsToGrow => raidsToGrow;
+    public float HoundBondWhenFound => houndBondWhenFound;
+    public float HoundHealth => houndHealth;
+    public float HoundWalk => houndWalk;
+    public float HoundRun => houndRun;
+    public float FollowDistance => followDistance;
+    public float CatchUpDistance => catchUpDistance;
+    public float WarpDistance => warpDistance;
+    public float BiteDamage => biteDamage;
+    public float BiteEvery => biteEvery;
+    public float BiteReach => biteReach;
+    public float GuardReach => guardReach;
+    public float DownedSeconds => downedSeconds;
+    public float GetUpHealth => getUpHealth;
+    public float WarnReach => warnReach;
+    public float WarnSeconds => warnSeconds;
+    public float FetchBond => fetchBond;
+    public float FetchReach => fetchReach;
+    public float FetchAim => fetchAim;
+    public float TrackBond => trackBond;
+    public float TrackLead => trackLead;
+    public float HoldBond => holdBond;
+    public float HoldReach => holdReach;
+    public float HoldStagger => holdStagger;
+    public float HoldCooldown => holdCooldown;
+    public float HoundFaithfulBond => houndFaithfulBond;
+    public float HoundBondPerRaid => houndBondPerRaid;
+    public float HoundBondPerFetch => houndBondPerFetch;
+    public float HoundBondPerPat => houndBondPerPat;
+    public SoundDefinition Growl => growl;
+    public SoundDefinition Bark => bark;
 }

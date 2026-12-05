@@ -486,14 +486,45 @@ public sealed class StandTheLostOutcome : RaidEventOutcome
     public override void Apply(RaidEventContext context) => context.Director?.Companions.StandLostAt(context.Position);
 }
 
-/// <summary>The animal of the player's lost longest stands here (SettlementState.LostBeastToFind): brought to an exit, it comes home
-/// (FoundBeasts). Goes in an event's On Start.</summary>
+/// <summary>The animal of the player's of this kind lost longest stands here (SettlementState.LostBeastOf): brought to an exit, it comes
+/// home (FoundBeasts). Goes in an event's On Start.</summary>
 [Serializable]
 public sealed class StandLostBeastOutcome : RaidEventOutcome
 {
+    [SerializeField] private BeastKind kind = BeastKind.Horse;
+
     public override string DisplayName => "A Lost Animal Stands Here";
 
-    public override void Apply(RaidEventContext context) => FoundBeasts.StandAt(context.Position);
+    public BeastKind Kind => kind;
+
+    public override void Apply(RaidEventContext context) => FoundBeasts.StandAt(context.Position, kind);
+}
+
+/// <summary>The lost hound standing here follows the player (FoundBeasts.CallFound): brought to an exit, it comes home.</summary>
+[Serializable]
+public sealed class CallLostBeastOutcome : RaidEventOutcome
+{
+    public override string DisplayName => "Call the Lost Animal";
+
+    public override void Apply(RaidEventContext context) => FoundBeasts.CallFound();
+}
+
+/// <summary>A wolf pup waits at its den (PlayerHound.StandPup). Goes in an event's On Start.</summary>
+[Serializable]
+public sealed class StandPupOutcome : RaidEventOutcome
+{
+    public override string DisplayName => "A Wolf Pup Waits Here";
+
+    public override void Apply(RaidEventContext context) => PlayerHound.StandPup(context.Position);
+}
+
+/// <summary>The den's pup follows the player: brought to an exit, it is the Haven's hound (PlayerHound.LeaveRaid).</summary>
+[Serializable]
+public sealed class LeadPupOutcome : RaidEventOutcome
+{
+    public override string DisplayName => "Take the Pup";
+
+    public override void Apply(RaidEventContext context) => PlayerHound.LeadPup();
 }
 
 /// <summary>Whoever stands here follows the player: they come home only if they reach an exit alive with them. The rest stays as it was.</summary>

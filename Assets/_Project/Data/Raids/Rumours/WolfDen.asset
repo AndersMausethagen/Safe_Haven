@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 29a4813b55e8bc543a181501cef14e82, type: 3}
+  m_Name: WolfDen
+  m_EditorClassIdentifier: SafeHaven::RaidRumourDefinition
+  id: rumour.wolfden
+  briefing: Wolves have denned in these woods. Where there is a den this time of year, there are pups.
+  site: {fileID: 11400000, guid: 17d8444f7008cec4fae8b359ee87f0de, type: 2}
+  setPiece: {fileID: 0}
+  weight: 1
+  appearsAtStage: 0
+  hour: 0
+  seeks: {fileID: 0}
+  afterHome: {fileID: 0}
+  teaches: {fileID: 0}
+  breachComing: 0
+  afterExtractions: 2
+  needsBuilding: {fileID: 0}
+  needsTier: 1
+  untilBeaten: {fileID: 0}
+  urgent: 0
+  seeksLost: 0
+  seeksLostBeast: 0
+  lostBeastKind: 1
+  wantsHound: 1
+  forestPushing: 0
+  whileQuest: {fileID: 0}
+  takenByNight: 0

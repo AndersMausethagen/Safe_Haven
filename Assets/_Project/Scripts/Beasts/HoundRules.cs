@@ -1,0 +1,66 @@
+using UnityEngine;
+
+/// <summary>
+/// The hound's rules as plain C#, tested (Docs/TamingResearch_2026-12-05.md §5.2): a pup grows a step each raid the player comes home from
+/// until grown; a grown hound goes along; its bond opens Fetch, Track and Hold, and at Faithful Bond it is never lost.
+/// </summary>
+public static class HoundRules
+{
+    public const float MostBond = 100f;
+
+    /// <summary>A new pup of the Haven's: owned, small, a little fond already.</summary>
+    public static HoundRecord NewPup(BeastSettings settings) => new HoundRecord
+    {
+        owned = true,
+        name = settings.HoundName,
+        bond = settings.HoundBondWhenFound,
+        growth = settings.PupSize,
+    };
+
+    /// <summary>A raid is over: a pup grows a step (Raids To Grow from Pup Size to grown); one along grows fonder.</summary>
+    public static void AfterRaid(HoundRecord hound, bool wentAlong, BeastSettings settings)
+    {
+        if (hound == null || !hound.owned)
+        {
+            return;
+        }
+
+        if (!hound.IsGrown)
+        {
+            float step = (1f - settings.PupSize) / Mathf.Max(1, settings.RaidsToGrow);
+            hound.growth = Mathf.Min(1f, hound.growth + step + 0.0001f);
+        }
+
+        if (wentAlong)
+        {
+            Befriend(hound, settings.HoundBondPerRaid);
+        }
+    }
+
+    public static void Befriend(HoundRecord hound, float amount) => hound.bond = Mathf.Clamp(hound.bond + amount, 0f, MostBond);
+
+    /// <summary>A pat: once a day it grows fonder. True when it counted.</summary>
+    public static bool Pat(HoundRecord hound, float today, BeastSettings settings)
+    {
+        if (hound == null || Mathf.Floor(today) <= Mathf.Floor(hound.lastPat))
+        {
+            return false;
+        }
+
+        hound.lastPat = today;
+        Befriend(hound, settings.HoundBondPerPat);
+        return true;
+    }
+
+    /// <summary>True when it goes along on a raid: the Haven's, grown, and at home.</summary>
+    public static bool GoesAlong(HoundRecord hound) => hound != null && hound.owned && hound.IsGrown;
+
+    public static bool Fetches(float bond, BeastSettings settings) => bond >= settings.FetchBond;
+    public static bool Tracks(float bond, BeastSettings settings) => bond >= settings.TrackBond;
+    public static bool Holds(float bond, BeastSettings settings) => bond >= settings.HoldBond;
+    public static bool IsFaithful(float bond, BeastSettings settings) => bond >= settings.HoundFaithfulBond;
+
+    /// <summary>How the raid's end leaves it: home with the player (up and near at an extraction; faithful, always), or lost.</summary>
+    public static bool ComesHome(bool extracted, bool up, bool near, float bond, BeastSettings settings) =>
+        IsFaithful(bond, settings) || (extracted && up && near);
+}

@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0de871765cd6fce4c8fed103ef0082e3, type: 3}
+  m_Name: Hound Bark
+  m_EditorClassIdentifier: SafeHaven::SoundDefinition
+  displayName: Hound Bark
+  caption: Your hound barks
+  clips:
+  - {fileID: 8300000, guid: e61b33cae4e93474296a7b441cebe431, type: 3}
+  - {fileID: 8300000, guid: b803d7567f62d0d438276d14ef6b8235, type: 3}
+  - {fileID: 8300000, guid: faa445dcaf9ac4e4abffc932a829588e, type: 3}
+  - {fileID: 8300000, guid: dc19ee4f31a99c6449dc5d2baa3c04ef, type: 3}
+  channel: 2
+  volume: 0.75
+  volumeVariation: 0.1
+  pitchRange: {x: 0.95, y: 1.05}
+  positional: 1
+  fullVolumeDistance: 5
+  audibleDistance: 30
+  maxAtOnce: 2
+  minimumGap: 0.12
+  priority: 2
+  takesTheMix: 0

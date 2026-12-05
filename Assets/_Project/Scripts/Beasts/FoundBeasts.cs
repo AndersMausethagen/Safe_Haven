@@ -13,8 +13,11 @@ public static class FoundBeasts
 {
     private const float NearPortal = 6f;
 
-    // The lost animal standing in this raid, with its ledger entry.
+    private const string HoundPrefabId = "hound";
+
+    // The lost animal standing in this raid (a horse or a hound), with its ledger entry.
     private static Horse foundHorse;
+    private static Hound foundHound;
     private static LostBeast foundEntry;
     private static readonly List<string> lines = new List<string>();
 
@@ -22,6 +25,7 @@ public static class FoundBeasts
     private static void ResetForNewPlaySession()
     {
         foundHorse = null;
+        foundHound = null;
         foundEntry = null;
         lines.Clear();
     }
@@ -54,6 +58,34 @@ public static class FoundBeasts
         }
     }
 
+    /// <summary>The Haven's hound is lost on a raid: on the ledger with its record as its state, and the Haven has none at home.</summary>
+    public static void LoseHound(HoundRecord hound)
+    {
+        if (hound == null || !hound.owned || Place.FollowingAHost)
+        {
+            return;
+        }
+
+        GameSession.Home.AddLostBeast(new LostBeast
+        {
+            kind = BeastKind.Hound,
+            prefabId = HoundPrefabId,
+            state = JsonUtility.ToJson(hound),
+            name = hound.name,
+            lostAt = GameSession.Here.SuccessfulExtractions,
+        });
+        GameSession.Home.SetHound(null);
+    }
+
+    /// <summary>The lost hound standing in this raid follows the player now (CallLostBeastOutcome; E on it does the same).</summary>
+    public static void CallFound()
+    {
+        if (foundHound != null && Player.Current != null)
+        {
+            foundHound.Follow(Player.Current.transform);
+        }
+    }
+
     /// <summary>The found horse ran off again before it was brought out: it is still lost, as it was.</summary>
     public static void RanOff(Horse horse)
     {
@@ -64,12 +96,18 @@ public static class FoundBeasts
         }
     }
 
-    /// <summary>The animal lost longest stands here, as a rumour said (StandLostBeastOutcome).</summary>
-    public static void StandAt(Vector3 position)
+    /// <summary>The animal of <paramref name="kind"/> lost longest stands here, as a rumour said (StandLostBeastOutcome).</summary>
+    public static void StandAt(Vector3 position, BeastKind kind = BeastKind.Horse)
     {
-        LostBeast lost = GameSession.Here.LostBeastToFind;
-        if (lost == null || foundHorse != null || Place.FollowingAHost || lost.kind != BeastKind.Horse)
+        LostBeast lost = GameSession.Here.LostBeastOf(kind);
+        if (lost == null || foundHorse != null || foundHound != null || Place.FollowingAHost)
         {
+            return;
+        }
+
+        if (lost.kind == BeastKind.Hound)
+        {
+            StandHound(lost, position);
             return;
         }
 
@@ -95,6 +133,23 @@ public static class FoundBeasts
         foundEntry = lost;
     }
 
+    // A lost hound waits here, for the player to call it (Hound: E), then follows them.
+    private static void StandHound(LostBeast lost, Vector3 position)
+    {
+        Hound prefab = BeastSettings.Current.HoundPrefab;
+        if (prefab == null || !NavMesh.SamplePosition(position + Vector3.right * 2f, out NavMeshHit hit, 8f, NavMesh.AllAreas))
+        {
+            return;
+        }
+
+        var record = JsonUtility.FromJson<HoundRecord>(lost.state) ?? new HoundRecord { name = lost.name };
+        record.owned = true;
+        foundHound = Object.Instantiate(prefab, hit.position, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
+        foundHound.name = lost.name;
+        foundHound.Become(record, null);
+        foundEntry = lost;
+    }
+
     /// <summary>
     /// The raid is over: a found horse brought out (ridden, or near the player at an extraction) is on its way home, with a share of its bond;
     /// otherwise it stays lost. What else happened to the player's animals this raid joins the report.
@@ -102,9 +157,30 @@ public static class FoundBeasts
     public static void LeaveRaid(RaidReport report, bool extracted)
     {
         Horse horse = foundHorse;
+        Hound hound = foundHound;
         LostBeast entry = foundEntry;
         foundHorse = null;
+        foundHound = null;
         foundEntry = null;
+        if (hound != null && entry != null)
+        {
+            Player near = Player.Current;
+            bool brought = extracted && near != null && !hound.IsDown && hound.Current != Hound.Mode.Waiting
+                && hound.IsNear(near.transform.position, TransportSettings.Current.ExtractionRange);
+            if (brought)
+            {
+                HoundRecord record = hound.Record;
+                record.bond *= HorseSettings.Current.FoundBond;
+                entry.state = JsonUtility.ToJson(record);
+                entry.comingHome = true;
+                lines.Add($"{entry.name} came home with you, close at your heel.");
+            }
+            else
+            {
+                lines.Add($"You found {entry.name}, and left it out there.");
+            }
+        }
+
         if (horse != null && entry != null && horse.IsAlive && !horse.RanOff)
         {
             Player player = Player.Current;
@@ -155,6 +231,20 @@ public static class FoundBeasts
         {
             if (!beast.comingHome)
             {
+                continue;
+            }
+
+            if (beast.kind == BeastKind.Hound)
+            {
+                var hound = JsonUtility.FromJson<HoundRecord>(beast.state) ?? new HoundRecord { name = beast.name };
+                hound.owned = true;
+                GameSession.Home.RemoveLostBeast(beast);
+                if (!GameSession.Here.Hound.owned)
+                {
+                    GameSession.Home.SetHound(hound);
+                    GameMessages.Post($"{beast.name} is home, and won't leave your side.", MessageKind.Gain);
+                }
+
                 continue;
             }
 

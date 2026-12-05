@@ -59,6 +59,10 @@ public sealed class RaidRumourDefinition : ScriptableObject
     [SerializeField] private bool seeksLost;
     [Tooltip("Only while an animal of the player's lost on a raid is still out there (LostBeast). {0} in the briefing is its name.")]
     [SerializeField] private bool seeksLostBeast;
+    [Tooltip("Seeks Lost Beast: which kind of animal (its words and its site are for that kind).")]
+    [SerializeField] private BeastKind lostBeastKind = BeastKind.Horse;
+    [Tooltip("Only while the Haven has no hound, at home or lost (a wolf den's pup).")]
+    [SerializeField] private bool wantsHound;
     [Tooltip("Only while the forest is gathering to push on one of the Haven's lands (Territory). {0} in the briefing is the region.")]
     [SerializeField] private bool forestPushing;
     [Tooltip("Only while this quest is under way (started, not yet done): a rumour that leads the quest on, such as the hollow it asks " +
@@ -87,6 +91,8 @@ public sealed class RaidRumourDefinition : ScriptableObject
     public string Briefing => briefing;
     public bool SeeksLost => seeksLost;
     public bool SeeksLostBeast => seeksLostBeast;
+    public BeastKind LostBeastKind => lostBeastKind;
+    public bool WantsHound => wantsHound;
     public bool ForestPushing => forestPushing;
 
     /// <summary>The line in the briefing as this game has it: the name of whoever it leads to.</summary>
@@ -98,7 +104,7 @@ public sealed class RaidRumourDefinition : ScriptableObject
             return string.Format(briefing, lost.Resident.DisplayName);
         }
 
-        LostBeast beast = seeksLostBeast ? settlement.LostBeastToFind : null;
+        LostBeast beast = seeksLostBeast ? settlement.LostBeastOf(lostBeastKind) : null;
         if (beast != null)
         {
             return string.Format(briefing, beast.name);
@@ -140,7 +146,12 @@ public sealed class RaidRumourDefinition : ScriptableObject
             return false;
         }
 
-        if (seeksLostBeast && settlement.LostBeastToFind == null)
+        if (seeksLostBeast && settlement.LostBeastOf(lostBeastKind) == null)
+        {
+            return false;
+        }
+
+        if (wantsHound && settlement.HasHound)
         {
             return false;
         }

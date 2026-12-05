@@ -109,6 +109,10 @@ public interface IHavenView
     /// <summary>The player's animals lost on raids or on their way home (LostBeast).</summary>
     IReadOnlyList<LostBeast> LostBeasts { get; }
     LostBeast LostBeastToFind { get; }
+    LostBeast LostBeastOf(BeastKind kind);
+    /// <summary>The Haven's hound (HoundRecord; owned false with none), and whether it has one at all, home or lost.</summary>
+    HoundRecord Hound { get; }
+    bool HasHound { get; }
     bool IsFallen(ResidentDefinition resident);
     FallenRecord RecentLoss(int raidsItLasts);
 

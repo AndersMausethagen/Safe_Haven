@@ -1,0 +1,546 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.AI;
+
+/// <summary>
+/// A hound's body at the player's side (Docs/TamingResearch_2026-12-05.md §5.2): the wolf's model and clips with a hound's coat, on the
+/// player's side (Combatant: Ally), so creatures hunt it as they hunt companions. It follows, bites what comes at the player, growls
+/// toward what hasn't noticed anyone, and on the player's word fetches what lies on a body, picks up a trail, or pins a creature. It is
+/// never killed: beaten down it lies hurt (E helps it up) and gets up after a while. A pup only follows. What it is (name, bond, growth)
+/// is its HoundRecord; PlayerHound puts it where the player is and gives it its orders. Nothing on it is saved.
+/// </summary>
+[DisallowMultipleComponent]
+[RequireComponent(typeof(NavMeshAgent), typeof(Damageable), typeof(Combatant))]
+[RequireComponent(typeof(Interactable))]
+[InAFriendsHaven(HavenUse.Anyone, "a hound follows only its own player")]
+public sealed class Hound : MonoBehaviour, IInteractionVerb
+{
+    private const float ThinkEvery = 0.25f;
+    private const float WarnEvery = 0.5f;
+    private const float TrackEvery = 1f;
+    private const float HandOver = 2.6f;
+    private const float AtBody = 1.6f;
+    /// <summary>Metres from a trail's end at which the player has got there (and a trail that near isn't worth following).</summary>
+    public const float TrackArrived = 8f;
+    private static readonly int SpeedHash = Animator.StringToHash("Speed");
+    private static readonly int AttackHash = Animator.StringToHash("Attack");
+    private static readonly int RestingHash = Animator.StringToHash("Resting");
+    private static readonly int StrideHash = Animator.StringToHash("StrideRate");
+    private static readonly int ActionSpeedHash = Animator.StringToHash("ActionSpeed");
+
+    public enum Mode { Follow, Fight, Fetch, Track, Down, Waiting }
+
+    private NavMeshAgent agent;
+    private Damageable health;
+    private Combatant combatant;
+    private Interactable interactable;
+    private Animator animator;
+    private BeastSettings settings;
+    private Vector3 bodyScale = Vector3.one;
+    private readonly object floor = new object();
+    private readonly HashSet<MonsterAI> warned = new HashSet<MonsterAI>();
+
+    private Transform leader;
+    private Damageable target;
+    private ILootSource fetching;
+    private bool carrying;
+    private Vector3 trail;
+    private string trailName;
+    private float nextThink;
+    private float nextWarn;
+    private float nextTrack;
+    private float nextBite;
+    private float downUntil;
+    private bool holding;
+
+    /// <summary>What it is: its name, bond and growth (the Haven's hound, a found one's, a den pup's).</summary>
+    public HoundRecord Record { get; private set; }
+    public Mode Current { get; private set; } = Mode.Waiting;
+    public bool IsDown => Current == Mode.Down;
+    public bool IsPup => Record == null || !Record.IsGrown;
+    public string Name => Record != null && !string.IsNullOrWhiteSpace(Record.name) ? Record.name : "the pup";
+    public Damageable Health => health;
+
+    public string Verb => IsDown ? $"Help {Name} up" : Current == Mode.Waiting ? $"Call {Name}" : $"Pat {Name}";
+
+    private void Awake()
+    {
+        agent = GetComponent<NavMeshAgent>();
+        health = GetComponent<Damageable>();
+        combatant = GetComponent<Combatant>();
+        interactable = GetComponent<Interactable>();
+        animator = GetComponentInChildren<Animator>();
+        settings = BeastSettings.Current;
+        if (animator != null)
+        {
+            bodyScale = animator.transform.localScale;
+        }
+
+        interactable.Configure(InteractionAnimation.GatherLow, 0f, 2.5f, false, InteractionKind.Use);
+    }
+
+    private void OnEnable()
+    {
+        health.Damaged += OnDamaged;
+        interactable.Completed.AddListener(OnUsed);
+    }
+
+    private void OnDisable()
+    {
+        health.Damaged -= OnDamaged;
+        interactable.Completed.RemoveListener(OnUsed);
+    }
+
+    /// <summary>Gives it what it is and whom it follows (null: it waits where it stands until called).</summary>
+    public void Become(HoundRecord record, Transform follows)
+    {
+        Record = record;
+        combatant.SetFaction(Faction.Ally);
+        float growth = Mathf.Clamp(record != null ? record.growth : settings.PupSize, 0.2f, 1f);
+        if (animator != null)
+        {
+            animator.transform.localScale = bodyScale * growth;
+        }
+
+        combatant.Stats.SetBase(StatType.MaxHealth, settings.HoundHealth * Mathf.Lerp(0.4f, 1f, growth));
+        health.SetHealthFraction(1f);
+        // Never killed: beaten down, it lies hurt and gets up (GoDown).
+        health.HoldFloor(floor, 1f);
+        leader = follows;
+        Current = follows != null ? Mode.Follow : Mode.Waiting;
+    }
+
+    /// <summary>It follows <paramref name="player"/> from now on (a den pup taken, a lost hound called).</summary>
+    public void Follow(Transform player)
+    {
+        leader = player;
+        if (Current != Mode.Down)
+        {
+            Current = Mode.Follow;
+        }
+    }
+
+    /// <summary>Fetch: it runs to <paramref name="source"/> and brings back what lies there. False when it can't now.</summary>
+    public bool Fetch(ILootSource source)
+    {
+        if (source == null || IsDown || IsPup || leader == null)
+        {
+            return false;
+        }
+
+        fetching = source;
+        carrying = false;
+        Current = Mode.Fetch;
+        Bark();
+        return true;
+    }
+
+    /// <summary>Track: it leads the way toward <paramref name="to"/> (<paramref name="what"/> for the words).</summary>
+    public bool Track(Vector3 to, string what)
+    {
+        if (IsDown || IsPup || leader == null)
+        {
+            return false;
+        }
+
+        trail = to;
+        trailName = what;
+        nextTrack = 0f;
+        Current = Mode.Track;
+        return true;
+    }
+
+    /// <summary>Hold: it goes for <paramref name="creature"/> and pins it as it gets there: a backstab's opening.</summary>
+    public bool Hold(MonsterAI creature)
+    {
+        if (creature == null || IsDown || IsPup)
+        {
+            return false;
+        }
+
+        target = creature.GetComponent<Damageable>();
+        holding = target != null;
+        Current = holding ? Mode.Fight : Current;
+        return holding;
+    }
+
+    /// <summary>True while it is near enough the player to leave a raid with them (an extraction's reach).</summary>
+    public bool IsNear(Vector3 player, float reach) => (transform.position - player).sqrMagnitude <= reach * reach;
+
+    private void Update()
+    {
+        if (agent == null || !agent.isOnNavMesh)
+        {
+            Animate();
+            return;
+        }
+
+        switch (Current)
+        {
+            case Mode.Down:
+                if (Time.time >= downUntil)
+                {
+                    GetUp(settings.GetUpHealth);
+                }
+
+                break;
+            case Mode.Waiting:
+                agent.isStopped = true;
+                break;
+            default:
+                if (Time.time >= nextThink)
+                {
+                    nextThink = Time.time + ThinkEvery;
+                    Think();
+                }
+
+                break;
+        }
+
+        if (Time.time >= nextWarn && !IsPup && Current != Mode.Down)
+        {
+            nextWarn = Time.time + WarnEvery;
+            Warn();
+        }
+
+        Animate();
+    }
+
+    private void Think()
+    {
+        if (leader == null)
+        {
+            Current = Mode.Waiting;
+            return;
+        }
+
+        // What comes at the player comes first, whatever it was doing (a pup keeps behind them).
+        if (!IsPup && Current != Mode.Fight)
+        {
+            Damageable threat = Threat();
+            if (threat != null)
+            {
+                target = threat;
+                Current = Mode.Fight;
+            }
+        }
+
+        switch (Current)
+        {
+            case Mode.Fight:
+                Fight();
+                break;
+            case Mode.Fetch:
+                FetchStep();
+                break;
+            case Mode.Track:
+                TrackStep();
+                break;
+            default:
+                FollowStep();
+                break;
+        }
+    }
+
+    private void FollowStep()
+    {
+        Vector3 player = leader.position;
+        float distance = Vector3.Distance(transform.position, player);
+        if (distance > settings.WarpDistance && NavMesh.SamplePosition(player - leader.forward * settings.FollowDistance, out NavMeshHit near, 4f, agent.areaMask))
+        {
+            agent.Warp(near.position);
+            return;
+        }
+
+        bool sneaking = leader.TryGetComponent(out PlayerNoise noise) && noise.IsSneaking;
+        Vector3 spot = player - leader.forward * settings.FollowDistance + leader.right * 1.2f;
+        agent.speed = distance > settings.CatchUpDistance ? settings.HoundRun : sneaking ? settings.HoundWalk * 0.8f : Mathf.Lerp(settings.HoundWalk, settings.HoundRun, Mathf.InverseLerp(settings.FollowDistance, settings.CatchUpDistance, distance));
+        if (distance <= settings.FollowDistance + 0.5f)
+        {
+            agent.isStopped = true;
+            return;
+        }
+
+        GoTo(spot);
+    }
+
+    private void Fight()
+    {
+        if (target == null || !target.IsAlive || target.IsBroken || (leader.position - target.transform.position).sqrMagnitude > settings.GuardReach * settings.GuardReach * 2.25f)
+        {
+            target = null;
+            holding = false;
+            Current = Mode.Follow;
+            return;
+        }
+
+        Vector3 offset = target.transform.position - transform.position;
+        offset.y = 0f;
+        agent.speed = settings.HoundRun;
+        if (offset.magnitude > settings.BiteReach + agent.radius)
+        {
+            GoTo(target.transform.position);
+            return;
+        }
+
+        agent.isStopped = true;
+        if (offset.sqrMagnitude > 0.01f)
+        {
+            transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(offset), 540f * ThinkEvery);
+        }
+
+        if (Time.time < nextBite)
+        {
+            return;
+        }
+
+        nextBite = Time.time + settings.BiteEvery;
+        if (animator != null)
+        {
+            animator.SetTrigger(AttackHash);
+        }
+
+        if (holding && target.TryGetComponent(out MonsterAI pinned))
+        {
+            holding = false;
+            pinned.Stagger(settings.HoldStagger);
+            GameMessages.Post($"{Name} has it by the leg: it can't turn. Now, from behind!", MessageKind.Gain);
+        }
+
+        var bite = new DamageInfo(combatant, null, settings.BiteDamage * Mathf.Clamp01(Record != null ? Record.growth : 1f), DamageType.Physical, false,
+            target.transform.position + Vector3.up * 0.8f, offset.normalized, 8f, HitTechnique.None);
+        target.ApplyDamage(bite);
+    }
+
+    // Something hunting the player or this hound, near the player: the nearest such creature.
+    private Damageable Threat()
+    {
+        Damageable best = null;
+        float bestDistance = float.MaxValue;
+        Damageable playerBody = leader.GetComponent<Damageable>();
+        foreach (MonsterAI creature in MonsterAI.Active)
+        {
+            if (creature == null || creature.CurrentState == MonsterAI.State.Dead || !creature.TryGetComponent(out Combatant side) || side.Faction != Faction.Enemy)
+            {
+                continue;
+            }
+
+            bool atUs = (playerBody != null && ReferenceEquals(creature.Target, playerBody)) || ReferenceEquals(creature.Target, health);
+            float fromPlayer = (creature.transform.position - leader.position).sqrMagnitude;
+            if (!atUs || fromPlayer > settings.GuardReach * settings.GuardReach)
+            {
+                continue;
+            }
+
+            float distance = (creature.transform.position - transform.position).sqrMagnitude;
+            if (distance < bestDistance && creature.TryGetComponent(out Damageable body))
+            {
+                bestDistance = distance;
+                best = body;
+            }
+        }
+
+        return best;
+    }
+
+    private void FetchStep()
+    {
+        agent.speed = settings.HoundRun;
+        if (!carrying)
+        {
+            if (fetching == null || fetching.IsGone)
+            {
+                GameMessages.Post($"{Name} comes back with nothing: it was gone.", MessageKind.Info);
+                fetching = null;
+                Current = Mode.Follow;
+                return;
+            }
+
+            if ((fetching.Position - transform.position).sqrMagnitude <= AtBody * AtBody)
+            {
+                carrying = true;
+            }
+            else
+            {
+                GoTo(fetching.Position);
+            }
+
+            return;
+        }
+
+        if ((leader.position - transform.position).sqrMagnitude > HandOver * HandOver)
+        {
+            GoTo(leader.position);
+            return;
+        }
+
+        // At the player's feet: what it carried is theirs (taken as the player would take it, so what a body grants on opening is theirs).
+        if (fetching != null && !fetching.IsGone)
+        {
+            fetching.TakeAll(leader.gameObject, true);
+            GameMessages.Post($"{Name} drops what it carried at your feet.", MessageKind.Gain);
+            if (Record != null)
+            {
+                HoundRules.Befriend(Record, settings.HoundBondPerFetch);
+            }
+        }
+
+        fetching = null;
+        carrying = false;
+        Current = Mode.Follow;
+    }
+
+    private void TrackStep()
+    {
+        if ((leader.position - trail).sqrMagnitude <= TrackArrived * TrackArrived)
+        {
+            GameMessages.Post($"{Name} sits down and looks at you: this is the place.", MessageKind.Info);
+            Current = Mode.Follow;
+            return;
+        }
+
+        if (Time.time < nextTrack)
+        {
+            return;
+        }
+
+        nextTrack = Time.time + TrackEvery;
+        agent.speed = settings.HoundRun * 0.7f;
+        // A step along the way from the player toward the trail's end: it keeps Track Lead ahead of them, and waits there.
+        var path = new NavMeshPath();
+        if (NavMesh.CalculatePath(leader.position, trail, agent.areaMask, path) && path.corners.Length > 1)
+        {
+            GoTo(AlongPath(path.corners, settings.TrackLead));
+        }
+        else
+        {
+            GoTo(leader.position + (trail - leader.position).normalized * settings.TrackLead);
+        }
+    }
+
+    /// <summary>The point <paramref name="ahead"/> metres along a path's corners (its end when shorter).</summary>
+    public static Vector3 AlongPath(Vector3[] corners, float ahead)
+    {
+        for (int i = 1; i < corners.Length; i++)
+        {
+            float leg = Vector3.Distance(corners[i - 1], corners[i]);
+            if (leg >= ahead)
+            {
+                return Vector3.Lerp(corners[i - 1], corners[i], ahead / Mathf.Max(0.001f, leg));
+            }
+
+            ahead -= leg;
+        }
+
+        return corners[corners.Length - 1];
+    }
+
+    // A growl toward each creature near that hasn't noticed anyone yet, once (HorseSentinel's rule).
+    private void Warn()
+    {
+        float reach = settings.WarnReach * settings.WarnReach;
+        foreach (MonsterAI creature in MonsterAI.Active)
+        {
+            if (creature == null || warned.Contains(creature) || !HorseSentinel.Unnoticing(creature.CurrentState)
+                || (creature.transform.position - transform.position).sqrMagnitude > reach
+                || !creature.TryGetComponent(out Combatant side) || side.Faction != Faction.Enemy)
+            {
+                continue;
+            }
+
+            warned.Add(creature);
+            MinimapSightings.Show(creature, settings.WarnSeconds);
+            if (settings.Growl != null)
+            {
+                AudioManager.Play(settings.Growl, transform.position);
+            }
+
+            GameMessages.Post($"{Name} growls low toward the {RumourWay.CompassPoint(creature.transform.position - transform.position)}.", MessageKind.Warning);
+            return;
+        }
+    }
+
+    private void OnDamaged(DamageInfo damage, DamageResult result)
+    {
+        if (Current != Mode.Down && health.IsBroken)
+        {
+            GoDown();
+        }
+    }
+
+    private void GoDown()
+    {
+        Current = Mode.Down;
+        downUntil = Time.time + settings.DownedSeconds;
+        target = null;
+        fetching = null;
+        holding = false;
+        if (agent.isOnNavMesh)
+        {
+            agent.isStopped = true;
+        }
+
+        GameMessages.Post($"{Name} is down, hurt. Go to it.", MessageKind.Warning);
+    }
+
+    private void GetUp(float share)
+    {
+        health.SetHealthFraction(Mathf.Max(health.HealthFraction, share));
+        Current = leader != null ? Mode.Follow : Mode.Waiting;
+        GameMessages.Post($"{Name} is up again.", MessageKind.Info);
+    }
+
+    private void OnUsed()
+    {
+        GameObject user = interactable.Interactor;
+        if (user == null || !Player.IsPlayer(user))
+        {
+            return;
+        }
+
+        if (IsDown)
+        {
+            GetUp(Mathf.Max(settings.GetUpHealth, 0.5f));
+            return;
+        }
+
+        if (Current == Mode.Waiting)
+        {
+            Follow(user.transform);
+            GameMessages.Post($"{Name} looks at you a long moment, then comes.", MessageKind.Gain);
+            return;
+        }
+
+        Bark();
+        bool fonder = Record != null && HoundRules.Pat(Record, PlantedTrees.Today, settings);
+        GameMessages.Post(fonder ? $"You ruffle {Name}'s neck. Its tail thumps the ground." : $"{Name} leans into your hand.", MessageKind.Info);
+    }
+
+    private void GoTo(Vector3 point)
+    {
+        agent.isStopped = false;
+        agent.SetDestination(point);
+    }
+
+    private void Bark()
+    {
+        if (settings.Bark != null)
+        {
+            AudioManager.Play(settings.Bark, transform.position);
+        }
+    }
+
+    private void Animate()
+    {
+        if (animator == null)
+        {
+            return;
+        }
+
+        float speed = agent != null && agent.isOnNavMesh ? agent.velocity.magnitude : 0f;
+        animator.SetFloat(SpeedHash, speed, 0.1f, Time.deltaTime);
+        animator.SetFloat(StrideHash, 1f);
+        animator.SetFloat(ActionSpeedHash, 1f);
+        animator.SetBool(RestingHash, Current == Mode.Down || (Current == Mode.Waiting && speed < 0.1f));
+    }
+}

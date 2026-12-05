@@ -1134,6 +1134,8 @@ MonoBehaviour:
         - {fileID: 11400000, guid: 8d709430ba1666848bf4e2f29abfa037, type: 2}
         - {fileID: 11400000, guid: 6ffd69e053a15024aa71510ce1670650, type: 2}
         - {fileID: 11400000, guid: 94eff812f6bb57c4fa1d45111712c9aa, type: 2}
+        - {fileID: 11400000, guid: b5a869589c28b3d478863625a1a2e5d8, type: 2}
+        - {fileID: 11400000, guid: d9d07323ef5b89f448ff2fe5309c35c9, type: 2}
         count: 2
     - rid: 2623125911485546600
       type: {class: TerrainEventsSystem, ns: , asm: SafeHaven}

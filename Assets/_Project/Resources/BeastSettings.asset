@@ -39,3 +39,37 @@ MonoBehaviour:
   ravenSize: 1.1
   caw: {fileID: 11400000, guid: 5e272fd89b8387547a3de4d30d61f847, type: 2}
   wings: {fileID: 11400000, guid: df03256653ecf0f4ab69712761d3dc4a, type: 2}
+  houndPrefab: {fileID: 2017752637820971986, guid: ece2e43866320c346bb977a0e8016777, type: 3}
+  houndName: Geri
+  pupSize: 0.55
+  raidsToGrow: 3
+  houndBondWhenFound: 10
+  houndHealth: 160
+  houndWalk: 2.2
+  houndRun: 7.5
+  followDistance: 3
+  catchUpDistance: 9
+  warpDistance: 45
+  biteDamage: 14
+  biteEvery: 1.4
+  biteReach: 1.8
+  guardReach: 12
+  downedSeconds: 40
+  getUpHealth: 0.3
+  warnReach: 25
+  warnSeconds: 10
+  fetchBond: 25
+  fetchReach: 35
+  fetchAim: 8
+  trackBond: 50
+  trackLead: 10
+  holdBond: 75
+  holdReach: 12
+  holdStagger: 2
+  holdCooldown: 20
+  houndFaithfulBond: 90
+  houndBondPerRaid: 6
+  houndBondPerFetch: 2
+  houndBondPerPat: 3
+  growl: {fileID: 11400000, guid: 3e0168fffdc6bde40b204dbc1035526c, type: 2}
+  bark: {fileID: 11400000, guid: a4695132d800b0c479d5081b8c28da49, type: 2}

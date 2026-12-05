@@ -122,6 +122,24 @@ def wolf_howl(rng):
     return fade_end(call * bump(t, 0, 0.3, 1.1), 0.25)
 
 
+def hound_growl(rng):
+    """A warning, not a strike: low and held through a closed mouth, rolling as the breath goes in and out (the hound's, at a creature it saw)."""
+    seconds = 1.2
+    t = times(seconds)
+    growl = throat(seconds, lambda t: arch(t, seconds, 92, rng.uniform(118, 128), 104, 0.4), [(380, 460, 4, 1.0), (980, 1150, 5, 0.5), (2300, 2400, 6, 0.15)], rng, rough=1.0, breath=0.25, under=0.35)
+    roll = 1 + 0.45 * np.sin(TAU * rng.uniform(22, 27) * t)
+    return fade_end(drive(growl * roll, 1.8) * bump(t, 0.02, 0.12, 0.75), 0.25)
+
+
+def hound_bark(rng):
+    """One sharp bark: up quick through an open mouth and gone, with a little chest under it."""
+    seconds = 0.24
+    t = times(seconds)
+    top = rng.uniform(470, 540)
+    bark = throat(seconds, lambda t: arch(t, seconds, 300, top, 260, 0.25), [(720, 900, 5, 1.0), (1500, 1700, 6, 0.6), (2700, 2800, 7, 0.25)], rng, rough=0.55, breath=0.25, under=0.3)
+    return fade_end(drive(bark, 1.6) * bump(t, 0, 0.008, 0.07), 0.08)
+
+
 def paw_step(rng):
     seconds = 0.22
     t = times(seconds)
@@ -437,11 +455,12 @@ def huldra_dies(rng):
 
 
 # How much of the top end a throat keeps: a growl's roughness makes noise far above what a big chest would let out. By the first word of the name.
-DARKER = {"Wolf": 1.0, "Troll": 3.0, "Stone": 3.0, "Shaman": 2.0, "Draug": 2.5, "Root": 1.5, "Boar": 1.0, "Bog": 1.5}
+DARKER = {"Wolf": 1.0, "Hound": 1.2, "Troll": 3.0, "Stone": 3.0, "Shaman": 2.0, "Draug": 2.5, "Root": 1.5, "Boar": 1.0, "Bog": 1.5}
 
 # Name, recipe, takes, how much of it is the forest's echo.
 SOUNDS = [
     ("Wolf Snarl", wolf_snarl, 4, 0.12), ("Wolf Yelp", wolf_yelp, 4, 0.12), ("Wolf Dies", wolf_dies, 3, 0.14), ("Wolf Howl", wolf_howl, 3, 0.4), ("Paw Step", paw_step, 4, 0.05),
+    ("Hound Growl", hound_growl, 3, 0.1), ("Hound Bark", hound_bark, 4, 0.1),
     ("Troll Roar", troll_roar, 4, 0.16), ("Troll Hurt", troll_hurt, 4, 0.14), ("Troll Dies", troll_dies, 3, 0.18), ("Shaman Call", shaman_call, 2, 0.3),
     ("Draug Moan", draug_moan, 4, 0.22), ("Draug Hurt", draug_hurt, 4, 0.14), ("Draug Dies", draug_dies, 3, 0.2), ("Mail Tread", mail_tread_with_rings, 4, 0.07),
     ("Root Strain", root_strain, 4, 0.14), ("Root Hurt", root_hurt, 4, 0.12), ("Root Dies", root_dies, 3, 0.18),
