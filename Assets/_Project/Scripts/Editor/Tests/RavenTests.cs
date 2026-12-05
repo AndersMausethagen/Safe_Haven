@@ -106,6 +106,8 @@ public sealed class RavenTests
         Assert.AreEqual(settings.RevealRadius, RavenRules.RevealRadius(settings, false));
         Assert.Greater(RavenRules.RevealRadius(settings, true), settings.RevealRadius * 1.2f, "the ring widens it");
         Assert.IsFalse(RavenRules.Wears(null, settings.RavenEyeRing));
+        Assert.Less(RavenRules.Cooldown(settings, true), RavenRules.Cooldown(settings, false), "worn, it rests less between flights");
+        Assert.AreEqual(settings.Cooldown, RavenRules.Cooldown(settings, false));
         ItemDefinition ring = settings.RavenEyeRing;
         Assert.IsNotNull(ring);
         Assert.AreEqual(ring, settings.RavenEyeRingRecipe.Output);

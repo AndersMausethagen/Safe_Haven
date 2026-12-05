@@ -81,7 +81,21 @@ public sealed class Horse : MonoBehaviour, ISaveable, ICargoHold, IStatusImmunit
 
     public HorseDefinition Definition => definition;
     public HorseStats Stats { get; private set; }
-    public Mode State { get; private set; } = Mode.Wild;
+    public Mode State
+    {
+        get => state;
+        private set
+        {
+            state = value;
+            // Its home floor at once, not at its next Update: a horse hit the frame it is tamed or loaded died (the probe of 2026-12-05).
+            if (health != null)
+            {
+                HoldAtHome();
+            }
+        }
+    }
+
+    private Mode state = Mode.Wild;
     public bool IsTamed => State == Mode.Tamed;
     public bool IsWild => State == Mode.Wild;
     /// <summary>A wild horse the player has been told of or has come near: marked on the minimap and the world map until it goes.</summary>
@@ -162,10 +176,12 @@ public sealed class Horse : MonoBehaviour, ISaveable, ICargoHold, IStatusImmunit
     /// <summary>True while it is lame at home: beaten down there, it won't be ridden until it has mended (HorseSettings.LameUntil).</summary>
     public bool IsLame { get; private set; }
 
-    // A tamed horse in the player's own Haven is never killed there; the floor goes with it when it leaves (a raid has its own).
+    // A tamed horse in a Haven is never killed there: in the player's own, or in a host's that a friend's game runs while they hold it
+    // (the bug review of 2026-12-05: a guest's copy had no floor). The floor goes with it when it leaves (a raid has its own). Lameness
+    // stays until it has mended (saved, and shared with a friend's copy), whoever holds it meanwhile.
     private void HoldAtHome()
     {
-        bool home = IsTamed && !IsPuppet && !holdsOnRaid && Place.InOwnHaven;
+        bool home = IsTamed && !IsPuppet && !holdsOnRaid && Place.InAHaven;
         if (home == holdsAtHome)
         {
             return;
@@ -179,7 +195,6 @@ public sealed class Horse : MonoBehaviour, ISaveable, ICargoHold, IStatusImmunit
         else
         {
             health.ReleaseFloor(HomeFloor);
-            IsLame = false;
         }
     }
 
@@ -344,6 +359,10 @@ public sealed class Horse : MonoBehaviour, ISaveable, ICargoHold, IStatusImmunit
     private void OnEnable()
     {
         all.Add(this);
+        if (health != null)
+        {
+            HoldAtHome();
+        }
         health.Damaged += OnDamaged;
         health.Died += OnDied;
         if (interactable != null)
@@ -376,7 +395,8 @@ public sealed class Horse : MonoBehaviour, ISaveable, ICargoHold, IStatusImmunit
         }
 
         HoldAtHome();
-        if (IsLame)
+        // The game that runs it mends it; a friend's copy is told.
+        if (IsLame && !IsPuppet)
         {
             Mend();
         }
@@ -1652,6 +1672,10 @@ public sealed class Horse : MonoBehaviour, ISaveable, ICargoHold, IStatusImmunit
         public bool arriving;
         /// <summary>Its health as a share of its maximum; -1 in saves from before (2026-11-16).</summary>
         public float healthShare = -1f;
+        /// <summary>Lame at home, not yet mended (Horse.IsLame).</summary>
+        public bool lame;
+        /// <summary>It led a wild herd: it stands taller (HorseSettings.LeadSize).</summary>
+        public bool leadsBand;
     }
 
     string ISaveable.SaveKey => "horse";
@@ -1666,6 +1690,7 @@ public sealed class Horse : MonoBehaviour, ISaveable, ICargoHold, IStatusImmunit
             order = (int)Order, job = Job, workAt = WorkAt, roughMetres = roughMetres, swumMetres = swumMetres, rodeMetres = rodeMetres, hurtRidden = hurtRidden,
             owner = ownerId, ownerName = ownerName, arriving = arriving,
             healthShare = health != null ? health.HealthFraction : -1f,
+            lame = IsLame, leadsBand = LeadsBand,
         };
         if (Cargo != null)
         {
@@ -1685,6 +1710,8 @@ public sealed class Horse : MonoBehaviour, ISaveable, ICargoHold, IStatusImmunit
 
         restored = true;
         State = Mode.Tamed;
+        IsLame = saved.lame;
+        LeadsBand = saved.leadsBand;
         BornOn = saved.bornOn;
         Bond = saved.bond;
         LastCared = saved.lastCared;

@@ -43,6 +43,21 @@ public sealed class AnimalTalk : MonoBehaviour
     private static AnimalTalk current;
     private static readonly List<string> choices = new List<string>();
     private float nextLook;
+    // What the last look saw, so a step crossed since is announced once (not on a load: the first look only takes note).
+    private bool noted;
+    private bool ravenTamedSeen;
+    private float ravenBondSeen;
+    private float houndBondSeen;
+    private bool houndGrownSeen;
+
+    /// <summary>Another game begins (GameSession.Reset): its animals are taken note of afresh, not announced.</summary>
+    public static void ForgetGame()
+    {
+        if (current != null)
+        {
+            current.noted = false;
+        }
+    }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetForNewPlaySession()
@@ -148,6 +163,7 @@ public sealed class AnimalTalk : MonoBehaviour
 
         TeachGear(player);
         PortalSpeaks(player);
+        AnnounceSteps();
     }
 
     // The animals' gear is learnt with the animals, in a game where they already were the first time this looks.
@@ -169,6 +185,59 @@ public sealed class AnimalTalk : MonoBehaviour
         if (due && recipe != null && !crafting.IsKnown(recipe))
         {
             crafting.Unlock(new[] { recipe });
+        }
+    }
+
+    // A bond step reached is a moment (the design review of 2026-12-05: found only as a number in the journal): its icon, its name, and
+    // the key that uses it. A pup grown says it will follow now.
+    private void AnnounceSteps()
+    {
+        RavenRecord raven = GameSession.Progress.Beasts.raven;
+        HoundRecord hound = GameSession.Here.Hound;
+        BeastSettings settings = BeastSettings.Current;
+        float houndBond = hound.owned ? hound.bond : 0f;
+        bool grown = hound.owned && hound.IsGrown;
+        if (noted && raven.tamed && ravenTamedSeen)
+        {
+            string send = GameInput.Raven != null ? $"[{GameInput.KeyLabel(GameInput.Raven)}]" : "Send it";
+            Step(raven.name, ravenBondSeen, raven.bond, settings.KeenEyeBond, "Coin", "Keen Eye: caches glint under its circle.");
+            Step(raven.name, ravenBondSeen, raven.bond, settings.WatchBond, "Eye", "Watch: it calls what comes at you from behind.");
+            Step(raven.name, ravenBondSeen, raven.bond, settings.DiveBond, "Sword", $"Dive: {send} at a creature near you blinds it.");
+        }
+
+        if (noted && hound.owned && !HavenVisit.InHostsHaven)
+        {
+            string key = GameInput.Hound != null ? $"[{GameInput.KeyLabel(GameInput.Hound)}]" : "Its key";
+            if (grown && !houndGrownSeen)
+            {
+                BeastSay.Post("Bond", $"{hound.name} is grown: it follows you on raids now.", MessageKind.Gain);
+            }
+
+            if (grown)
+            {
+                Step(hound.name, houndBondSeen, houndBond, settings.FetchBond, "Bags", $"Fetch: {key} at a body brings you its loot.");
+                Step(hound.name, houndBondSeen, houndBond, settings.TrackBond, "Path", $"Track: hold {key} and it leads to your quest.");
+                Step(hound.name, houndBondSeen, houndBond, settings.HoldBond, "Sword", $"Hold: {key} at a creature pins it for a backstab.");
+                Step(hound.name, houndBondSeen, houndBond, settings.HoundFaithfulBond, "Heart", "Faithful: it always finds its way home.");
+            }
+        }
+
+        noted = true;
+        ravenTamedSeen = raven.tamed;
+        ravenBondSeen = raven.bond;
+        // A friend's Haven's hound is theirs: what is noted of the player's own stays as it was.
+        if (!HavenVisit.InHostsHaven)
+        {
+            houndBondSeen = grown ? houndBond : 0f;
+            houndGrownSeen = grown;
+        }
+    }
+
+    private static void Step(string name, float before, float now, float step, string icon, string what)
+    {
+        if (before < step && now >= step)
+        {
+            BeastSay.Post(icon, $"{name}: {what}", MessageKind.Gain);
         }
     }
 

@@ -21,6 +21,9 @@ public sealed class PlayerRaven : MonoBehaviour
 
     private static PlayerRaven current;
     private RavenFlight flying;
+    // The flight under way saw something, dived, or flew on a raid: only such a flight grows its bond (the design review of 2026-12-05:
+    // flights over an empty Haven every rest were a bond farm).
+    private bool flightCounts;
     private RavenFlight visitor;
     private float readyAt;
     private string sentAs = "point";
@@ -88,6 +91,7 @@ public sealed class PlayerRaven : MonoBehaviour
         }
 
         current.flying = null;
+        current.flightCounts = false;
         current.readyAt = 0f;
         current.kills = 0;
         current.countingOuting = "";
@@ -280,6 +284,7 @@ public sealed class PlayerRaven : MonoBehaviour
         Vector3 spot = picked.HasValue
             ? RavenRules.Target(from, pointed, settings.MapReach)
             : RavenRules.Target(from, RavenRules.FlyOn(from, pointed, settings.NearPoint, settings.RavenReach), settings.RavenReach);
+        flightCounts = false;
         flying = prey != null
             ? RavenFlight.Dive(player.transform, prey, Struck, CameBack)
             : RavenFlight.Send(player.transform, spot, Arrived, CameBack);
@@ -344,6 +349,7 @@ public sealed class PlayerRaven : MonoBehaviour
         int seen = Spot(raven.Centre, settings);
         PlaytestLogger.Note(PlaytestLog.RavenFlight, sentAs, seen, $"{Record.bond:0}");
         int found = RavenRules.HasKeenEye(Record.bond, settings) ? Glint(raven.Centre, settings) : 0;
+        flightCounts |= seen > 0 || found > 0 || Place.OnRaid;
         Player player = Player.Current;
         string way = player != null ? RumourWay.CompassPoint(raven.Centre - player.transform.position) : "far";
         string creatures = seen == 0 ? "nothing moving" : seen == 1 ? "1 creature" : $"{seen} creatures";
@@ -417,6 +423,7 @@ public sealed class PlayerRaven : MonoBehaviour
         }
 
         prey.Stagger(BeastSettings.Current.DiveStagger);
+        flightCounts = true;
         BeastSay.Post("Sword", $"{Record.name} blinds it: strike from behind!", MessageKind.Gain);
     }
 
@@ -427,9 +434,15 @@ public sealed class PlayerRaven : MonoBehaviour
             flying = null;
         }
 
-        RavenRules.Flown(Record, BeastSettings.Current);
-        PlayerHorsemanship.PractiseWith(BeastSettings.Current.ExperiencePerFlight);
-        readyAt = Time.time + BeastSettings.Current.Cooldown;
+        BeastSettings settings = BeastSettings.Current;
+        if (flightCounts)
+        {
+            RavenRules.Flown(Record, settings);
+            PlayerHorsemanship.PractiseWith(settings.ExperiencePerFlight);
+        }
+
+        flightCounts = false;
+        readyAt = Time.time + RavenRules.Cooldown(settings, RavenRules.Wears(Player.Current, settings.RavenEyeRing));
     }
 
     // ----- Watch -----

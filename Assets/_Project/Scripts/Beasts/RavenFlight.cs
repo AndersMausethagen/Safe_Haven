@@ -151,8 +151,13 @@ public sealed class RavenFlight : MonoBehaviour
         }
     }
 
-    /// <summary>Its raid is over with the player out of it: it counts as back.</summary>
-    public void Recall() => Report();
+    /// <summary>Its raid is over with the player out of it: it counts as back, and has nothing more to report (an arrival after this
+    /// would uncover the map and post under the results).</summary>
+    public void Recall()
+    {
+        Report();
+        arrived = null;
+    }
 
     /// <summary>Calls once, where it is.</summary>
     public void Caw() => Call(settings.Caw);

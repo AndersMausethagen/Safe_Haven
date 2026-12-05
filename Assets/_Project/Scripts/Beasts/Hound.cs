@@ -112,7 +112,9 @@ public sealed class Hound : MonoBehaviour, IInteractionVerb
     private bool MayHarness(Player player)
     {
         ItemDefinition harness = settings != null ? settings.HoundHarness : null;
-        return harness != null && Record != null && Record.IsGrown && !Record.harnessed && !puppetOnly && player != null && player.Bag != null
+        // Only the Haven's own hound: a found one's record is a copy until it is brought home (the harness would be lost with it).
+        return harness != null && Record != null && Record == GameSession.Here.Hound && Record.IsGrown && !Record.harnessed && !puppetOnly
+            && player != null && player.Bag != null
             && player.Bag.Container.Count(harness) > 0;
     }
 

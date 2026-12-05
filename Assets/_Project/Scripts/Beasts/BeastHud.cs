@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -33,6 +34,7 @@ public sealed class BeastHud : MonoBehaviour
         public RectTransform Bar;
         public Image BarFill;
         public CanvasGroup Fade;
+        public TMP_Text Key;
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -144,7 +146,30 @@ public sealed class BeastHud : MonoBehaviour
             card.BarFill.raycastTarget = false;
         }
 
+        // Its key, small in the top-left corner on a dark plate (the design review of 2026-12-05: the keys were taught once, in the feed).
+        RectTransform plate = CodeUI.At("Key", card.Root, -4f, -4f, 22f, 16f);
+        Image plateImage = HearthKit.Sliced(plate.gameObject.AddComponent<Image>(), style.Card, 2f);
+        plateImage.color = style.Panel;
+        plateImage.raycastTarget = false;
+        card.Key = CodeUI.Label("Label", plate, 0f, 0f, 22f, 16f, 12f, style.AccentBright, TMPro.TextAlignmentOptions.Center);
+        card.Key.fontStyle = FontStyles.Bold;
+        card.Key.overflowMode = TextOverflowModes.Overflow;
         return card;
+    }
+
+    // The key's label on a chip's plate; the plate hides when the key does nothing yet (or has no binding).
+    private static void ShowKey(Card card, UnityEngine.InputSystem.InputAction action, bool works)
+    {
+        string label = works && action != null ? GameInput.KeyLabel(action) : null;
+        bool shown = !string.IsNullOrEmpty(label);
+        card.Key.transform.parent.gameObject.SetActive(shown);
+        if (shown && card.Key.text != label)
+        {
+            card.Key.text = label;
+            var plate = (RectTransform)card.Key.transform.parent;
+            plate.sizeDelta = new Vector2(Mathf.Max(22f, card.Key.preferredWidth + 8f), plate.sizeDelta.y);
+            card.Key.rectTransform.sizeDelta = plate.sizeDelta;
+        }
     }
 
     private void Update()
@@ -183,7 +208,10 @@ public sealed class BeastHud : MonoBehaviour
         raven.Picture.sprite = settings.RavenPicture;
         raven.Sweep.fillAmount = isOut ? 0f : Mathf.Clamp01(resting / Mathf.Max(1f, settings.Cooldown));
         float breath = isOut ? 0.55f + 0.45f * Mathf.Abs(Mathf.Sin(Time.time * 2.2f)) : 1f;
-        raven.Picture.color = new Color(1f, 1f, 1f, breath);
+        // Resting, the whole picture dims under the wedge, so the wedge reads as the rest still to come.
+        float shade = resting > 0f ? 0.45f : 1f;
+        raven.Picture.color = new Color(shade, shade, shade, breath);
+        ShowKey(raven, GameInput.Raven, true);
         raven.Rim.color = isOut || resting > 0f ? UIStyle.Current.Muted : UIStyle.Current.Accent;
         bool justReady = Time.time - readySince < ReadyLingers;
         return HudRules.ShowsEverything || (!HudRules.IsMinimal && (isOut || resting > 0f || justReady));
@@ -208,6 +236,7 @@ public sealed class BeastHud : MonoBehaviour
         hound.Rim.color = down ? style.Danger : style.Accent;
         hound.BarFill.color = down || share < 0.35f ? style.Danger : share < 0.7f ? style.Warning : style.Good;
         hound.BarFill.rectTransform.anchorMax = new Vector2(down ? 0f : share, 1f);
+        ShowKey(hound, GameInput.Hound, body.Record != null && body.Record.bond >= settings.FetchBond);
         bool hurt = down || share < 0.999f;
         return down || HudRules.ShowsEverything || (!HudRules.IsMinimal && hurt);
     }

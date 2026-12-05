@@ -97,8 +97,9 @@ public sealed class HorseTravel : MonoBehaviour
         {
             float distance = horse != null ? (horse.transform.position - player.transform.position).sqrMagnitude : float.MaxValue;
             // Not one in its stall (stabling keeps the last order), nor a friend's horse following them.
+            // Nor a lame one: it stays home until it has mended.
             if (horse != null && horse.IsAlive && horse.IsTamed && horse.Order == Horse.Orders.Follow && !horse.IsStabled && horse.IsMine
-                && distance < bestDistance)
+                && !horse.IsLame && distance < bestDistance)
             {
                 best = horse;
                 bestDistance = distance;

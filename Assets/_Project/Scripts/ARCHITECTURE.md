@@ -2359,6 +2359,15 @@ and lost animals got back. Scripts in `Beasts/`, numbers in `Resources/BeastSett
   `ActiveEffects.Fill` (no words, a steady harmful-first order); the build menu has a **Defence** tab (`BuildingDefinition.defence`:
   torch, watch post, traps, ward totem), icons on its tabs, and keeps a station's add-ons and a wall's gate right after it
   (`BuildCategories.CompareInTab`); its Manage count matches its three cards.
+- **Reviews of the fourth round (2026-12-05):** design: a raven flight grows its bond only when it saw something, dived, or flew on a
+  raid (`PlayerRaven.flightCounts`: flights over an empty Haven were a bond farm); the ring also shortens its rest
+  (`RavenRules.Cooldown`, `RingCooldownScale`); a bond step reached is announced with its key and a pup grown says it follows now
+  (`AnimalTalk.AnnounceSteps`, `ForgetGame`); `BeastHud` chips carry their key on a plate and the resting raven's picture dims; the F1
+  tiles are named by the bond steps. Bugs: a horse's lameness and lead size are saved and shared (`Horse.Saved.lame/leadsBand`), its
+  home floor holds in any Haven (a guest's copy too) and is set the moment it is tamed or loaded (`State`'s setter; a horse hit that
+  frame died), only mending clears lameness, a lame horse doesn't follow to a raid (`HorseTravel.Coming`); the hound's body follows a
+  replaced record (`PlayerHound.Ensure`); the harness goes only on the Haven's own hound; a recalled raven reports nothing more; the
+  buff tray announces nothing already on at a load.
 
 ## The living world: how creatures and people behave
 

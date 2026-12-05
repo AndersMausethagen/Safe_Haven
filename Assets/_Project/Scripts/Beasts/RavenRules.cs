@@ -51,6 +51,9 @@ public static class RavenRules
     /// Ring.</summary>
     public static float RevealRadius(BeastSettings settings, bool wearsRing) => settings.RevealRadius * (wearsRing ? settings.RingRevealScale : 1f);
 
+    /// <summary>How long it rests after a flight: Cooldown, Ring Cooldown Scale times that with the Raven-eye Ring worn.</summary>
+    public static float Cooldown(BeastSettings settings, bool wearsRing) => settings.Cooldown * (wearsRing ? settings.RingCooldownScale : 1f);
+
     /// <summary>True while <paramref name="player"/> wears <paramref name="ring"/> on a finger.</summary>
     public static bool Wears(Player player, ItemDefinition ring)
     {

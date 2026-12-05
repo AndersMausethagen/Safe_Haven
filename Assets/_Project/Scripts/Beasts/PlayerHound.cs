@@ -91,6 +91,26 @@ public sealed class PlayerHound : MonoBehaviour
     private void Ensure(Player player)
     {
         HoundRecord hound = GameSession.Here.Hound;
+        // The Haven's record was replaced (a cheat, a hound lost or found): the body follows the new one, or goes with the old
+        // (the bug review of 2026-12-05: it kept the old record, so pats and the harness were written to nothing).
+        if (body != null && body.Record != hound && !body.IsPuppet)
+        {
+            if (MayBeHere(hound))
+            {
+                float share = body.Health.HealthFraction;
+                body.Become(hound, player.transform);
+                body.Health.SetHealthFraction(share);
+                body.name = hound.name;
+            }
+            else
+            {
+                Destroy(body.gameObject);
+                body = null;
+            }
+
+            return;
+        }
+
         if (body != null || !MayBeHere(hound) || BeastSettings.Current.HoundPrefab == null)
         {
             return;

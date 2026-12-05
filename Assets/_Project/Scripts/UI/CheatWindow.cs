@@ -714,6 +714,7 @@ public sealed class CheatWindow : MonoBehaviour
     // The player's animals (BeastCheats): reach each one's states quickly.
     private void BuildAnimals(Transform page, UIStyle style)
     {
+        BeastSettings beasts = BeastSettings.Current;
         Title("Horses", page, 8f, style);
         float y = Actions(page, 8f + HeadStep,
             ("HorseHead", "Wild horse", "A wild horse a little way ahead.", Cheats.WildHorse),
@@ -726,17 +727,19 @@ public sealed class CheatWindow : MonoBehaviour
         Title("Raven", page, y, style);
         y = Actions(page, y + HeadStep,
             ("Eye", "Court it", "The one-eyed raven, not yet yours, waits in front of you for a share (have food).", BeastCheats.RavenVisit),
-            ("Eye", "Raven · 10", "Your raven, at bond 10: flights only.", () => BeastCheats.Raven(10f)),
-            ("Eye", "Raven · 55", "Your raven, at bond 55: keen eye and watch.", () => BeastCheats.Raven(55f)),
-            ("Eye", "Raven · 100", "Your raven, at full bond: everything, the dive too.", () => BeastCheats.Raven(100f)),
+            ("Eye", "Tamed", "Your raven, just tamed: flights only.", () => BeastCheats.Raven(beasts.BondWhenTamed)),
+            ("Coin", "Keen Eye", $"Your raven at bond {beasts.KeenEyeBond:0}: caches glint.", () => BeastCheats.Raven(beasts.KeenEyeBond)),
+            ("Eye", "Watch", $"Your raven at bond {beasts.WatchBond:0}: it calls what's behind you.", () => BeastCheats.Raven(beasts.WatchBond)),
+            ("Sword", "Dive", $"Your raven at bond {beasts.DiveBond:0}: everything, the dive too.", () => BeastCheats.Raven(beasts.DiveBond)),
             ("Hourglass", "Rested", "Your raven can fly at once.", BeastCheats.RavenRested)) + 8f;
 
         Title("Hound", page, y, style);
         y = Actions(page, y + HeadStep,
             ("Heart", "A pup", "A wolf pup of the Haven's (it grows up over raids).", BeastCheats.Pup),
-            ("Bond", "Hound · 30", "A grown hound at bond 30: fetch.", () => BeastCheats.Hound(30f)),
-            ("Bond", "Hound · 80", "A grown hound at bond 80: fetch, track and hold.", () => BeastCheats.Hound(80f)),
-            ("Bond", "Hound · 100", "A grown hound at full bond: faithful too.", () => BeastCheats.Hound(100f)),
+            ("Bags", "Fetch", $"A grown hound at bond {beasts.FetchBond:0}: fetch.", () => BeastCheats.Hound(beasts.FetchBond)),
+            ("Path", "Track", $"A grown hound at bond {beasts.TrackBond:0}: fetch and track.", () => BeastCheats.Hound(beasts.TrackBond)),
+            ("Sword", "Hold", $"A grown hound at bond {beasts.HoldBond:0}: fetch, track and hold.", () => BeastCheats.Hound(beasts.HoldBond)),
+            ("Heart", "Faithful", $"A grown hound at bond {beasts.HoundFaithfulBond:0}: faithful too.", () => BeastCheats.Hound(beasts.HoundFaithfulBond)),
             ("Cross", "Hound down", "Your hound lies hurt where it stands.", BeastCheats.HoundDown),
             ("Cross", "Lose hound", "Your hound goes on the lost list: a raid's rumour may find it.", BeastCheats.LoseHound)) + 8f;
 

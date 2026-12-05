@@ -129,6 +129,8 @@ public sealed class BeastSettings : GameSettings<BeastSettings>
     [SerializeField] private ItemDefinition ravenEyeRing;
     [SerializeField] private RecipeDefinition ravenEyeRingRecipe;
     [SerializeField, Range(1f, 3f)] private float ringRevealScale = 1.5f;
+    [Tooltip("Worn, the ring also shortens the raven's rest between flights to this share (a ring slot is dear: it must earn it).")]
+    [SerializeField, Range(0.2f, 1f)] private float ringCooldownScale = 0.67f;
     [Tooltip("The Hound Harness: buckled on the Haven's grown hound from the bag (once; it keeps it), its health times Harness Health Scale and " +
              "Harness Armour on it (100 armour halves a blow). Its recipe is learnt once the Haven has a hound.")]
     [SerializeField] private ItemDefinition houndHarness;
@@ -188,6 +190,7 @@ public sealed class BeastSettings : GameSettings<BeastSettings>
     public ItemDefinition RavenEyeRing => ravenEyeRing;
     public RecipeDefinition RavenEyeRingRecipe => ravenEyeRingRecipe;
     public float RingRevealScale => ringRevealScale;
+    public float RingCooldownScale => ringCooldownScale;
     public ItemDefinition HoundHarness => houndHarness;
     public RecipeDefinition HoundHarnessRecipe => houndHarnessRecipe;
     public float HarnessHealthScale => harnessHealthScale;

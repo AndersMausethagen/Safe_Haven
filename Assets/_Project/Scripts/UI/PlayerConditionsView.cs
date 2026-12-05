@@ -147,7 +147,8 @@ public sealed class PlayerConditionsView : MonoBehaviour
 
         seen.Clear();
         seen.UnionWith(seenNow);
-        firstRead = false;
+        // What is on when the player is first there (a load) is taken note of, not announced; before then nothing is read.
+        firstRead &= Player.Current == null;
         for (int i = used; i < chips.Count; i++)
         {
             if (chips[i].Root.gameObject.activeSelf)

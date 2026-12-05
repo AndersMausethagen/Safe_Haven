@@ -260,6 +260,7 @@ public static class GameSession
         // Haven and home again): what must outlive a visit doesn't belong here (the rowing hint came back after every visit).
         global::Territory.ForgetGame();
         CreatureRecords.ForgetGame();
+        AnimalTalk.ForgetGame();
         CorruptionNights.ForgetGame();
         StoreFlows.ForgetGame();
         QuestTimers.ForgetGame();
