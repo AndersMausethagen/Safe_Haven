@@ -104,26 +104,6 @@ public static class CompanionCallings
         }
     }
 
-    /// <summary>True when <paramref name="item"/> is the heirloom of someone in the Haven here: given once, never had again (a thief leaves it).</summary>
-    public static bool IsHeirloom(ItemDefinition item)
-    {
-        if (item == null || GameSession.Here == null)
-        {
-            return false;
-        }
-
-        foreach (ResidentRecord record in GameSession.Here.Residents)
-        {
-            CompanionCalling calling = CallingOf(record);
-            if (calling != null && calling.Heirloom == item)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
     /// <summary>True when <paramref name="leader"/> wears <paramref name="calling"/>'s heirloom in any gear slot.</summary>
     public static bool WearsHeirloom(Player leader, CompanionCalling calling)
     {

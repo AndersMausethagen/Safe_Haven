@@ -806,7 +806,7 @@ public sealed class QuestManager : MonoBehaviour, IGameSystem
         string take = string.Join(" and ", begun);
         if (finish.Length == 0 && take.Length == 0 && !QuestLog.BondMet(quest))
         {
-            return $"Not yet: {quest.BondWith.DisplayName} tells this only to someone they have been through more with.";
+            return $"Not yet: this is for someone {quest.BondWith.DisplayName} has been through more with.";
         }
 
         return finish.Length > 0 && take.Length > 0 ? $"Not yet: take up {take} and finish {finish} first."

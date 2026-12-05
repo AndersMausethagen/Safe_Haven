@@ -34,7 +34,7 @@ public static class TradeRules
         }
 
         ItemDefinition item = stack.Item;
-        if (item == settings.Coin || item.Category == ItemCategory.Quest || item.IsWaterMeasure || item.Value <= 0)
+        if (item == settings.Coin || item.IsKeepsake || item.IsWaterMeasure || item.Value <= 0)
         {
             return false;
         }

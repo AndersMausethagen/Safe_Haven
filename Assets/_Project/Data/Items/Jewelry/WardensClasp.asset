@@ -16,6 +16,7 @@ MonoBehaviour:
   displayName: The Warden's Clasp
   description: Eirik's cloak clasp, worn smooth by his thumb on long watches. Worn with Eirik along, his signature comes back sooner.
   category: 0
+  keepsake: 1
   tier: 3
   rarity: 2
   value: 60

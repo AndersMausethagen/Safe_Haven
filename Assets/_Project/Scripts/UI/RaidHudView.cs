@@ -101,6 +101,9 @@ public sealed class RaidHudView : MonoBehaviour
     private void OnDisable()
     {
         LeftLinesHeight = 0f;
+        // Laid out again when shown again, even with the same words.
+        stackedRisk = null;
+        stackedCompanion = null;
         if (director != null)
         {
             director.Ended -= OnRaidEnded;

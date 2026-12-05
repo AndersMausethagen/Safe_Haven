@@ -16,6 +16,7 @@ MonoBehaviour:
   displayName: Raven-feather Ring
   description: 'Black feathers bound in silver: Runa''s mark on the trees. Worn with Runa along, her signature comes back sooner.'
   category: 0
+  keepsake: 1
   tier: 3
   rarity: 2
   value: 60

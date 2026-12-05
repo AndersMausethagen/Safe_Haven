@@ -16,6 +16,7 @@ MonoBehaviour:
   displayName: Ingrid's Phial
   description: The last of the draught against the mist, stoppered and on a cord. Worn with Ingrid along, her signature comes back sooner.
   category: 0
+  keepsake: 1
   tier: 3
   rarity: 2
   value: 60

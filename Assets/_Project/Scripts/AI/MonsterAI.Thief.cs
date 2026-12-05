@@ -183,9 +183,8 @@ public sealed partial class MonsterAI
         AudioManager.Play(AudioManager.Sounds?.ItemDropped, transform.position);
     }
 
-    /// <summary>What a thief may take: not a quest's keepsake, nor a person's heirloom (CompanionCallings.IsHeirloom).</summary>
-    public static bool CanLift(ItemDefinition item) =>
-        item != null && item.Category != ItemCategory.Quest && !CompanionCallings.IsHeirloom(item);
+    /// <summary>What a thief may take: not a keepsake (a quest's thing, a person's heirloom: ItemDefinition.IsKeepsake), whoever owns it.</summary>
+    public static bool CanLift(ItemDefinition item) => item != null && !item.IsKeepsake;
 
     // "your Warden's Clasp", not "your The Warden's Clasp".
     private static string Yours(string name) =>

@@ -614,9 +614,13 @@ public sealed class PlayerInputHandler : MonoBehaviour
 
     // ...and while placing a building its triggers and bumpers place and turn it (BuildPlacer), so they don't fight or
     // open wheels. The keyboard and mouse are unchanged: their clicks are sorted out in ProcessPendingMouseClicks.
-    // Both bumpers together call on the companion (PadChord), so neither bumper's own tap or hold fires with it.
+    // Both bumpers together call on the companion (PadChord), so neither bumper's own tap or hold fires with it; every other button
+    // (guard, attack, skills) goes on as ever (review 2026-12-05: guarding while calling was dropped).
     private static bool PadBusy(InputAction.CallbackContext context) =>
-        FromPad(context) && (PadCursor.IsActive || BuildPlacer.IsBusy || PadChord.Swallows);
+        FromPad(context) && (PadCursor.IsActive || BuildPlacer.IsBusy || (PadChord.Swallows && IsBumper(context)));
+
+    private static bool IsBumper(InputAction.CallbackContext context) =>
+        context.control?.device is Gamepad pad && (context.control == pad.leftShoulder || context.control == pad.rightShoulder);
 
     // The UI can't be queried from inside an input callback (it reports last frame's state), so mouse clicks are
     // recorded there and checked here. Clicks on UI (resource tabs, scrollbar) must not also swing the weapon.

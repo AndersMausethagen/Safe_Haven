@@ -250,7 +250,8 @@ public sealed class MessageFeedView : MonoBehaviour
     private float AboveTheColumn()
     {
         float top = PlayerConditionsView.ColumnTopPixels;
-        if (top <= 0f || areaParent == null)
+        // Only a feed on the left, over the column; the bottom-right one has nothing under it.
+        if (top <= 0f || areaParent == null || area.anchorMin.x >= 0.5f)
         {
             return 0f;
         }

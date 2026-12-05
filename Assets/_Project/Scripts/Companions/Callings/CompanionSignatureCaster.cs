@@ -189,7 +189,8 @@ public sealed class CompanionSignatureCaster
         }
 
         // On a controller, both bumpers together (PadChord): every pad button already has a meaning.
-        bool chord = PadChord.PressedThisFrame;
+        // Only where the key itself would work: not under a window (PadCursor turns tabs with the bumpers) nor paused.
+        bool chord = key.enabled && !PadCursor.IsActive && !GamePause.IsPaused && PadChord.PressedThisFrame;
         if (GameInput.WasPressed(key) || chord)
         {
             heldSince = Time.unscaledTime;

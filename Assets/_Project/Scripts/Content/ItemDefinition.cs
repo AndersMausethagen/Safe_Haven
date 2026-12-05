@@ -37,6 +37,8 @@ public sealed class ItemDefinition : ScriptableObject, IStackDefinition
     [SerializeField] private string displayName;
     [SerializeField, TextArea] private string description;
     [SerializeField] private ItemCategory category;
+    [Tooltip("Given once and never had again (a person's heirloom): no thief takes it and no trader buys it. Quest items are always kept so.")]
+    [SerializeField] private bool keepsake;
     [Tooltip("Progression tier, shown on the item. Usually the tier of the materials it is made from.")]
     [SerializeField, Range(Tiers.Min, Tiers.Max)] private int tier = 1;
 
@@ -228,6 +230,9 @@ public sealed class ItemDefinition : ScriptableObject, IStackDefinition
     public string DisplayName => string.IsNullOrWhiteSpace(displayName) ? name : displayName;
     public string Description => description;
     public ItemCategory Category => category;
+
+    /// <summary>Never stolen nor sold: a Quest item, or one ticked Keepsake (an heirloom).</summary>
+    public bool IsKeepsake => keepsake || category == ItemCategory.Quest;
     public int Tier => tier;
     public ItemRarity Rarity => rarity;
     public int Value => value;

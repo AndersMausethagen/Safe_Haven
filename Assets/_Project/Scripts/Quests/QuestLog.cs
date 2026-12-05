@@ -223,7 +223,8 @@ public sealed class QuestLog
             return true;
         }
 
-        ResidentRecord record = HavenPeople.RecordOf(quest.BondWith.Id);
+        // One's own people (as Swear reads them): a friend's are not one's to be sworn to.
+        ResidentRecord record = GameSession.Home != null ? GameSession.Home.Find(quest.BondWith) : null;
         return record != null && record.Bond + 0.0001f >= quest.BondAtLeast;
     }
 
