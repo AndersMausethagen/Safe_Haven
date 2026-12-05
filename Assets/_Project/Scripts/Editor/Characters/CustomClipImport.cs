@@ -9,9 +9,15 @@ using UnityEditor;
 /// Mecanim moves a Humanoid clip onto any Humanoid character, so one clip serves the player, the residents and the
 /// humanoid monsters alike.
 /// </summary>
+// Animals (2026-12-05, LocalSpawn's Motion tab with Kirin: a prototype source): an FBX in AnimalFolder is a clip on
+// one four-legged rig (the Pony, the Wolf...), so it imports as a Generic clip with that rig's own avatar; it plays on
+// models with the same bone names and hierarchy.
 public sealed class CustomClipImport : AssetPostprocessor
 {
     public const string Folder = "Assets/_Project/Art/Animations/Custom/";
+    public const string AnimalFolder = Folder + "Animals/";
+
+    private bool IsAnimal => assetPath.StartsWith(AnimalFolder, System.StringComparison.OrdinalIgnoreCase);
 
     /// <summary>True for a clip that should loop, by its name.</summary>
     public static bool Loops(string clipName)
@@ -31,7 +37,11 @@ public sealed class CustomClipImport : AssetPostprocessor
         }
 
         var importer = (ModelImporter)assetImporter;
-        importer.animationType = ModelImporterAnimationType.Human;
+        importer.animationType = IsAnimal ? ModelImporterAnimationType.Generic : ModelImporterAnimationType.Human;
+        // A clip's FBX holds only the armature, a single root node that Unity would otherwise reuse as the model's root:
+        // the armature's own name (the Wolf's AnimalArmature) would drop out of every curve path, and a Generic clip,
+        // bound by path, would move nothing on the real model (whose meshes sit beside the armature).
+        importer.preserveHierarchy = IsAnimal;
         importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
         importer.materialImportMode = ModelImporterMaterialImportMode.None;
         importer.importAnimation = true;
@@ -50,6 +60,11 @@ public sealed class CustomClipImport : AssetPostprocessor
         {
             clip.loopTime = Loops(clip.name);
             clip.loopPose = clip.loopTime;
+            if (IsAnimal)
+            {
+                continue; // a Generic clip: its root curves stay as made (the root-motion settings are Humanoid's)
+            }
+
             // Height and facing are part of the move (a crouch, a jump, a turn) and baked into the pose, as recorded; the way
             // across the ground stays root motion, which the player doesn't apply, so the body stays over its collider as
             // with the other combat clips (CombatAnimationSetup.InPlace). Without the bake a crouch lifted the feet instead.
