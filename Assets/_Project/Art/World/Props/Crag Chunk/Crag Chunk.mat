@@ -47,35 +47,35 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _L1Color:
-        m_Texture: {fileID: 2800000, guid: 62b563f855840b845831f2565d0f83d9, type: 3}
+        m_Texture: {fileID: 2800000, guid: 8cd7f139660ea214eba664817dcfcf9d, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _L1Height:
-        m_Texture: {fileID: 2800000, guid: d5c9cb2ac838b8a4d86ebc172fa5c1d1, type: 3}
+        m_Texture: {fileID: 2800000, guid: b689bc2e0481aca429aa6b8853c43bf6, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _L1MetallicGloss:
-        m_Texture: {fileID: 2800000, guid: 2dcc61b7c0e81594ba654f274115fb1a, type: 3}
+        m_Texture: {fileID: 2800000, guid: b689bc2e0481aca429aa6b8853c43bf6, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _L1Normal:
-        m_Texture: {fileID: 2800000, guid: e64424574e27a5147b543f0f44d2c6bd, type: 3}
+        m_Texture: {fileID: 2800000, guid: b8343e0ed8a054146861c57a9c104f3d, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _L2Color:
-        m_Texture: {fileID: 0}
+        m_Texture: {fileID: 2800000, guid: 62b563f855840b845831f2565d0f83d9, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _L2Height:
-        m_Texture: {fileID: 0}
+        m_Texture: {fileID: 2800000, guid: d5c9cb2ac838b8a4d86ebc172fa5c1d1, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _L2MetallicGloss:
-        m_Texture: {fileID: 0}
+        m_Texture: {fileID: 2800000, guid: 2dcc61b7c0e81594ba654f274115fb1a, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _L2Normal:
-        m_Texture: {fileID: 0}
+        m_Texture: {fileID: 2800000, guid: e64424574e27a5147b543f0f44d2c6bd, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _MetallicGlossMap:
@@ -114,30 +114,30 @@ Material:
     - _GlossMapScale: 1
     - _Glossiness: 0.5
     - _GlossyReflections: 1
-    - _L1Amount: 0.3
+    - _L1Amount: 0.75
     - _L1HeightBlend: 0.6
-    - _L1HeightChannel: 0
+    - _L1HeightChannel: 2
     - _L1Metallic: 0
     - _L1NormalScale: 1
-    - _L1PatchScale: 3
-    - _L1Patchiness: 0.5
-    - _L1Sharpness: 6
-    - _L1Smoothness: 0.2
-    - _L1Source: 3
-    - _L1Tiling: 1.2
-    - _L1Upward: 0.3
-    - _L2Amount: 0
+    - _L1PatchScale: 0.6
+    - _L1Patchiness: 0.35
+    - _L1Sharpness: 4
+    - _L1Smoothness: 0.6
+    - _L1Source: 4
+    - _L1Tiling: 0.2
+    - _L1Upward: 0
+    - _L2Amount: 0.3
     - _L2HeightBlend: 0.6
     - _L2HeightChannel: 0
     - _L2Metallic: 0
     - _L2NormalScale: 1
-    - _L2PatchScale: 0.5
-    - _L2Patchiness: 0.7
+    - _L2PatchScale: 3
+    - _L2Patchiness: 0.5
     - _L2Sharpness: 6
     - _L2Smoothness: 0.2
-    - _L2Source: 1
-    - _L2Tiling: 2
-    - _L2Upward: 0
+    - _L2Source: 3
+    - _L2Tiling: 1.2
+    - _L2Upward: 0.3
     - _LayerTriplanar: 1
     - _Metallic: 1
     - _Mode: 0

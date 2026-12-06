@@ -84,8 +84,13 @@ public sealed class WorldToolsWindow : EditorWindow
 
     public static WorldToolsWindow Open(Tab tab)
     {
-        var window = GetWindow<WorldToolsWindow>("World Tools");
-        window.minSize = new Vector2(340f, 360f);
+        // The first time, docked as a tab beside the Inspector (a side column, not a floating window); after that
+        // wherever the user put it.
+        System.Type inspector = System.Type.GetType("UnityEditor.InspectorWindow,UnityEditor");
+        var window = HasOpenInstances<WorldToolsWindow>() || inspector == null
+            ? GetWindow<WorldToolsWindow>("World Tools")
+            : GetWindow<WorldToolsWindow>("World Tools", true, inspector);
+        window.minSize = new Vector2(240f, 200f);
         window.tab = tab;
         if (tab == Tab.Scene)
         {
@@ -98,6 +103,7 @@ public sealed class WorldToolsWindow : EditorWindow
 
     private void OnEnable()
     {
+        tileSize = EditorPrefs.GetFloat("SafeHaven.Place.TileSize", 72f);
         kind = ScenePlayability.Detect(SceneManager.GetActiveScene()) ?? ScenePlayability.Kind.SafeHaven;
         EditorApplication.projectChanged += PrefabCatalog.Refresh;
         EditorApplication.projectChanged += ForgetBiomes;
@@ -115,7 +121,7 @@ public sealed class WorldToolsWindow : EditorWindow
 
     private void OnGUI()
     {
-        tab = (Tab)GUILayout.Toolbar((int)tab, TabNames);
+        tab = (Tab)GUILayout.SelectionGrid((int)tab, TabNames, position.width < 420f ? 3 : TabNames.Length, EditorStyles.miniButton);
         EditorGUILayout.Space(4f);
         switch (tab)
         {
@@ -154,8 +160,18 @@ public sealed class WorldToolsWindow : EditorWindow
 
     private void DrawPlace()
     {
-        DrawPlacementSettings();
-        EditorGUILayout.Space(4f);
+        bool settingsOpen = EditorPrefs.GetBool("SafeHaven.Place.SettingsOpen", true);
+        settingsOpen = EditorGUILayout.Foldout(settingsOpen, "Placement settings", true);
+        EditorPrefs.SetBool("SafeHaven.Place.SettingsOpen", settingsOpen);
+        if (settingsOpen)
+        {
+            using (new EditorGUI.IndentLevelScope())
+            {
+                DrawPlacementSettings();
+            }
+        }
+
+        EditorGUILayout.Space(2f);
         using (new EditorGUILayout.HorizontalScope())
         {
             search = EditorGUILayout.TextField(search, EditorStyles.toolbarSearchField);
@@ -167,7 +183,7 @@ public sealed class WorldToolsWindow : EditorWindow
 
         string[] categories = new[] { "All" }.Concat(PrefabCatalog.Categories).ToArray();
         int index = Mathf.Max(0, Array.IndexOf(categories, category));
-        index = GUILayout.SelectionGrid(index, categories, 3, EditorStyles.miniButton);
+        index = GUILayout.SelectionGrid(index, categories, position.width < 330f ? 2 : 3, EditorStyles.miniButton);
         category = categories[index];
         string[] sets = new[] { "All" }.Concat(PrefabCatalog.Sets).ToArray();
         int setIndex = Mathf.Max(0, Array.IndexOf(sets, set));
@@ -179,11 +195,16 @@ public sealed class WorldToolsWindow : EditorWindow
             .Where(e => set == "All" || e.Set == set)
             .Where(e => string.IsNullOrWhiteSpace(search) || e.Name.IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0)
             .ToList();
-        EditorGUILayout.LabelField($"{shown.Count} prefab(s): click one, then click in the Scene view (a rock with several looks puts down a new look each click). Or drag it in.", EditorStyles.miniLabel);
+        using (new EditorGUILayout.HorizontalScope())
+        {
+            EditorGUILayout.LabelField(new GUIContent($"{shown.Count} · click one, then in the Scene view", "Click a picture, then click in the Scene view to place it (the keys are under Placement settings). Or drag it in."), EditorStyles.miniLabel);
+            tileSize = GUILayout.HorizontalSlider(tileSize, 48f, 112f, GUILayout.Width(70f));
+            EditorPrefs.SetFloat("SafeHaven.Place.TileSize", tileSize);
+        }
 
         scroll = EditorGUILayout.BeginScrollView(scroll);
-        const float tile = 84f;
-        const float rowHeight = tile + 22f; // the picture and its name
+        float tile = tileSize;
+        float rowHeight = tile + 22f; // the picture and its name
         int columns = Mathf.Max(1, Mathf.FloorToInt((position.width - 24f) / (tile + 6f)));
         bool loading = false;
         for (int i = 0, row = 0; i < shown.Count; i += columns, row++)
@@ -271,7 +292,8 @@ public sealed class WorldToolsWindow : EditorWindow
         return loading;
     }
 
-    private static bool showKeys = true;
+    private static bool showKeys;
+    private float tileSize = 72f;
 
     public static void DrawPlacementSettings()
     {

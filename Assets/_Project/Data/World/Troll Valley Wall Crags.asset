@@ -43,58 +43,93 @@ MonoBehaviour:
     faceYaw: -97.164375
     faceTilt: 0
     size: {x: 3.8024392, y: 5.433296, z: 3.2217007}
+  - prefab: {fileID: 2779867066544642697, guid: f415a01671baf12499d0353bd5ba024f, type: 3}
+    weight: 0.17777778
+    faceYaw: -33.228466
+    faceTilt: 0
+    size: {x: 6.3341045, y: 3.4694037, z: 6.4276466}
+  - prefab: {fileID: 933931987068378925, guid: 6c5d04a059ceef44695764e7f15df6ef, type: 3}
+    weight: 0.17777778
+    faceYaw: 40.660088
+    faceTilt: 0
+    size: {x: 6.224176, y: 4.3115406, z: 5.6054287}
   - prefab: {fileID: 7128921816331773804, guid: b2abac8dd8390714c8299d0a84e26f33, type: 3}
-    weight: 0.26666668
+    weight: 0.17777778
     faceYaw: 5.5965714
     faceTilt: 0
     size: {x: 4.969857, y: 4.563524, z: 6.028024}
   - prefab: {fileID: 3426129294515680312, guid: 8ea80935a70d1fa4e949b33bb8148da2, type: 3}
-    weight: 0.26666668
+    weight: 0.17777778
     faceYaw: -43.61405
     faceTilt: 0
     size: {x: 5.1289477, y: 5.9938955, z: 4.9547863}
   - prefab: {fileID: 5456500999603414691, guid: d481eebb5ceed4341a0ab3c5d2b7b71c, type: 3}
-    weight: 0.26666668
+    weight: 0.17777778
     faceYaw: 17.569227
     faceTilt: 0
     size: {x: 7.0280476, y: 3.4236128, z: 6.420228}
   - prefab: {fileID: 2843194738443966459, guid: 75d63266fff36304dab8a10086a05849, type: 3}
-    weight: 0.26666668
+    weight: 0.17777778
     faceYaw: -97.68575
     faceTilt: 0
     size: {x: 5.8435893, y: 5.994949, z: 5.5599003}
+  - prefab: {fileID: 1996571898524325767, guid: 73ac3ca02d7053248a69dd47ac53e660, type: 3}
+    weight: 0.17777778
+    faceYaw: 114.1258
+    faceTilt: 0
+    size: {x: 5.786316, y: 3.4306393, z: 5.9318476}
   - prefab: {fileID: 5249648472555533877, guid: c6788d3f1dd4c9f47a62286373011af3, type: 3}
-    weight: 0.26666668
+    weight: 0.17777778
     faceYaw: 21.378729
     faceTilt: 0
     size: {x: 5.9438105, y: 3.373199, z: 5.569703}
   - prefab: {fileID: 3235757904737474602, guid: 9c3ad614d309be942b930d6482b21a98, type: 3}
-    weight: 0.26666668
+    weight: 0.17777778
     faceYaw: 0
     faceTilt: 0
     size: {x: 1.802585, y: 5.997958, z: 2.901999}
+  - prefab: {fileID: 3433774328949502809, guid: ccbe73a15366ba143ba8510de6df80ba, type: 3}
+    weight: 0.15555555
+    faceYaw: -54.685513
+    faceTilt: 0
+    size: {x: 6.458639, y: 1.6815065, z: 6.716004}
+  - prefab: {fileID: 107364474665952278, guid: 85f8cbe25509cba49b0ff781627c301e, type: 3}
+    weight: 0.15555555
+    faceYaw: 0
+    faceTilt: 0
+    size: {x: 6.995656, y: 2.4873774, z: 5.178226}
+  - prefab: {fileID: 1815778182333141521, guid: 159428f2720853e439a2f62e6a66b371, type: 3}
+    weight: 0.15555555
+    faceYaw: 0
+    faceTilt: 0
+    size: {x: 6.9989448, y: 2.4633703, z: 5.0341244}
   - prefab: {fileID: 7891968305072699752, guid: 68e328cc4d9261142ac75552c9e59d5b, type: 3}
-    weight: 0.28
+    weight: 0.15555555
     faceYaw: -2.3793213
     faceTilt: 0
     size: {x: 2.9002504, y: 3.4945273, z: 3.3940601}
   - prefab: {fileID: 5230765060480388855, guid: bd5dceadbd6bab244b07a3c95b99223d, type: 3}
-    weight: 0.28
+    weight: 0.15555555
     faceYaw: 0
     faceTilt: 0
     size: {x: 4.3073883, y: 2.0477514, z: 6.9980006}
   - prefab: {fileID: 5281325535236453357, guid: b5ba445a35a2e094fbdc762673fa81f5, type: 3}
-    weight: 0.28
+    weight: 0.15555555
     faceYaw: 127.634544
     faceTilt: 0
     size: {x: 6.3806896, y: 2.9221272, z: 6.7754707}
   - prefab: {fileID: 4083621531352178584, guid: f981c4556d05a0a4e81e7d320b8a99a8, type: 3}
-    weight: 0.28
+    weight: 0.15555555
     faceYaw: 0
     faceTilt: 0
     size: {x: 2.8619246, y: 3.3445616, z: 6.9909916}
+  - prefab: {fileID: 5157941499120412776, guid: 3b4b642a1292e8a4c8b71307a662b42e, type: 3}
+    weight: 0.15555555
+    faceYaw: 21.710508
+    faceTilt: 0
+    size: {x: 7.2285185, y: 2.0636258, z: 5.391671}
   - prefab: {fileID: 6053555343574101218, guid: b9a269f00f4f6ed40b3cf923f2df5ab8, type: 3}
-    weight: 0.28
+    weight: 0.15555555
     faceYaw: -159.53563
     faceTilt: 0
     size: {x: 5.5137367, y: 3.4910092, z: 5.300559}
