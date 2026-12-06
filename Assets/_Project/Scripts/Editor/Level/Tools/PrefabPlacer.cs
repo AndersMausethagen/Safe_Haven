@@ -79,6 +79,7 @@ public static class PrefabPlacer
 
     // Click and drag: pressed at a point, the drag direction turns it; Shift: painting a row.
     private static bool pressed;
+    private static int heldControl; // the control holding the mouse during a press or drag
     private static bool dragging;
     private static bool painting;
     private static Vector2 pressMouse;
@@ -129,6 +130,14 @@ public static class PrefabPlacer
 
     public static void Stop()
     {
+        // Stopped mid-drag (Esc during a painted row, another tool picked): let go of the mouse, or the Scene view keeps
+        // holding it (no clicks, and the World Builder waits for it before rebuilding).
+        if (heldControl != 0 && GUIUtility.hotControl == heldControl)
+        {
+            GUIUtility.hotControl = 0;
+        }
+
+        heldControl = 0;
         prefab = null;
         looks = new List<GameObject>();
         parts.Clear();
@@ -378,7 +387,7 @@ public static class PrefabPlacer
         EventType type = e.GetTypeForControl(id);
         if (type == EventType.MouseDown && e.button == 0 && !e.alt && aiming)
         {
-            GUIUtility.hotControl = id;
+            GUIUtility.hotControl = heldControl = id;
             if (e.control && e.shift)
             {
                 Erase(e.mousePosition);
@@ -614,6 +623,9 @@ public static class PrefabPlacer
             Undo.DestroyObjectImmediate(t.gameObject);
         }
     }
+
+    /// <summary>Where the placer puts props in this scene (null when nothing was placed yet).</summary>
+    public static Transform PropsFolder(Scene scene) => ParentFor(scene, false);
 
     /// <summary>"Level Props" at the scene root, or Map Content › Props in a raid map (so it turns with the map); made
     /// when asked to and missing.</summary>

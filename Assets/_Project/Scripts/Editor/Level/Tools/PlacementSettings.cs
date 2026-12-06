@@ -8,19 +8,45 @@ public static class PlacementSettings
     private const string Prefix = "SafeHaven.Place.";
 
     // The Place tab and the World tool panel assign every setting on each redraw, which while placing is every mouse
-    // move: EditorPrefs (the registry on Windows) is written only when a value really changed.
+    // move, and the placer reads several per repaint: the values are kept in memory, and EditorPrefs (the registry on
+    // Windows) is read once and written only when a value really changed.
+    private static readonly System.Collections.Generic.Dictionary<string, bool> bools = new System.Collections.Generic.Dictionary<string, bool>();
+    private static readonly System.Collections.Generic.Dictionary<string, float> floats = new System.Collections.Generic.Dictionary<string, float>();
+
+    private static bool GetBool(string key, bool fallback)
+    {
+        if (!bools.TryGetValue(key, out bool value))
+        {
+            bools[key] = value = EditorPrefs.GetBool(key, fallback);
+        }
+
+        return value;
+    }
+
+    private static float GetFloat(string key, float fallback)
+    {
+        if (!floats.TryGetValue(key, out float value))
+        {
+            floats[key] = value = EditorPrefs.GetFloat(key, fallback);
+        }
+
+        return value;
+    }
+
     private static void SetBool(string key, bool value)
     {
-        if (EditorPrefs.GetBool(key, !value) != value)
+        if (!bools.TryGetValue(key, out bool known) || known != value)
         {
+            bools[key] = value;
             EditorPrefs.SetBool(key, value);
         }
     }
 
     private static void SetFloat(string key, float value)
     {
-        if (!EditorPrefs.HasKey(key) || !Mathf.Approximately(EditorPrefs.GetFloat(key), value))
+        if (!floats.TryGetValue(key, out float known) || !Mathf.Approximately(known, value))
         {
+            floats[key] = value;
             EditorPrefs.SetFloat(key, value);
         }
     }
@@ -29,28 +55,28 @@ public static class PlacementSettings
     /// ground under them (by the bottom of their meshes).</summary>
     public static bool StickToGround
     {
-        get => EditorPrefs.GetBool(Prefix + "Stick", true);
+        get => GetBool(Prefix + "Stick", true);
         set => SetBool(Prefix + "Stick", value);
     }
 
     /// <summary>Tilt placed objects with the slope they stand on.</summary>
     public static bool AlignToSlope
     {
-        get => EditorPrefs.GetBool(Prefix + "Align", false);
+        get => GetBool(Prefix + "Align", false);
         set => SetBool(Prefix + "Align", value);
     }
 
     /// <summary>Turn each placed object to a random direction.</summary>
     public static bool RandomTurn
     {
-        get => EditorPrefs.GetBool(Prefix + "RandomTurn", true);
+        get => GetBool(Prefix + "RandomTurn", true);
         set => SetBool(Prefix + "RandomTurn", value);
     }
 
     /// <summary>Random size between these for each placed object (1 = as made).</summary>
     public static Vector2 ScaleRange
     {
-        get => new Vector2(EditorPrefs.GetFloat(Prefix + "ScaleMin", 0.9f), EditorPrefs.GetFloat(Prefix + "ScaleMax", 1.15f));
+        get => new Vector2(GetFloat(Prefix + "ScaleMin", 0.9f), GetFloat(Prefix + "ScaleMax", 1.15f));
         set
         {
             SetFloat(Prefix + "ScaleMin", Mathf.Max(0.05f, Mathf.Min(value.x, value.y)));
@@ -61,7 +87,7 @@ public static class PlacementSettings
     /// <summary>Up to this many degrees of random lean each way: rocks that don't all stand straight.</summary>
     public static float RandomTilt
     {
-        get => EditorPrefs.GetFloat(Prefix + "RandomTilt", 0f);
+        get => GetFloat(Prefix + "RandomTilt", 0f);
         set => SetFloat(Prefix + "RandomTilt", Mathf.Clamp(value, 0f, 45f));
     }
 
@@ -69,7 +95,7 @@ public static class PlacementSettings
     /// the slope it is set into: cliff faces and ledges along a wall. Random Turn then only varies it a little.</summary>
     public static bool FaceOutOfSlope
     {
-        get => EditorPrefs.GetBool(Prefix + "FaceOut", false);
+        get => GetBool(Prefix + "FaceOut", false);
         set => SetBool(Prefix + "FaceOut", value);
     }
 
@@ -77,28 +103,28 @@ public static class PlacementSettings
     /// Tab changes it).</summary>
     public static bool NewLookEachTime
     {
-        get => EditorPrefs.GetBool(Prefix + "NewLook", false);
+        get => GetBool(Prefix + "NewLook", false);
         set => SetBool(Prefix + "NewLook", value);
     }
 
     /// <summary>The placing keys shown in the Scene view's corner while placing (Place tab › Show the keys).</summary>
     public static bool ShowKeys
     {
-        get => EditorPrefs.GetBool(Prefix + "ShowKeys", true);
+        get => GetBool(Prefix + "ShowKeys", true);
         set => SetBool(Prefix + "ShowKeys", value);
     }
 
     /// <summary>Shift-drag paints a row: one piece every this many of its own widths (1 = edge to edge).</summary>
     public static float PaintSpacing
     {
-        get => EditorPrefs.GetFloat(Prefix + "PaintSpacing", 1.2f);
+        get => GetFloat(Prefix + "PaintSpacing", 1.2f);
         set => SetFloat(Prefix + "PaintSpacing", Mathf.Clamp(value, 0.3f, 5f));
     }
 
     /// <summary>Metres sunk into the ground, so nothing hovers over a bump (big rocks look set in at a metre or more).</summary>
     public static float Sink
     {
-        get => EditorPrefs.GetFloat(Prefix + "Sink", 0.05f);
+        get => GetFloat(Prefix + "Sink", 0.05f);
         set => SetFloat(Prefix + "Sink", Mathf.Max(0f, value));
     }
 }

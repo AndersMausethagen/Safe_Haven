@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.UIElements;
 
 /// <summary>The "Safe Haven World" panel in the Scene view (shown by default; hide or dock it from the Scene view's
-/// overlay menu, the ⋮ or the ` key): World mode (Place, Scatter, Biome), the World Tools, Stick to Ground, dropping the
+/// overlay menu, the ⋮ or the ` key): World mode (Place, Scatter, Biome, Select), the World Tools, Stick to Ground, dropping the
 /// selection on the ground, sculpting, building the world and checking the scene, without leaving the Scene view. The
 /// working tool's settings show in the "World tool" panel (<see cref="WorldToolSettingsOverlay"/>).</summary>
 [Overlay(typeof(SceneView), Id, "Safe Haven World", true)]
@@ -44,10 +44,17 @@ public sealed class WorldToolsOverlay : Overlay
             }
 
             bool biome = WorldMode.IsActive<BiomeTool>();
-            if (GUILayout.Toggle(biome, new GUIContent("Biome", "Paint a biome's ground, plants and props at once (meadow, forest floor, riverbank)"), EditorStyles.miniButtonRight) != biome)
+            if (GUILayout.Toggle(biome, new GUIContent("Biome", "Paint a biome's ground, plants and props at once (meadow, forest floor, riverbank)"), EditorStyles.miniButtonMid) != biome)
             {
                 if (biome) BiomeBrush.StopPainting();
                 else BiomeBrush.StartPainting(true);
+            }
+
+            bool selecting = WorldMode.IsActive<SelectTool>();
+            if (GUILayout.Toggle(selecting, new GUIContent("Select", "Brush over placed and painted props to select them, then Reapply, Replace, Drop, Thin out or Delete; or pick the floating ones"), EditorStyles.miniButtonRight) != selecting)
+            {
+                if (selecting) WorldMode.Leave<SelectTool>();
+                else WorldMode.Enter<SelectTool>();
             }
         }
 

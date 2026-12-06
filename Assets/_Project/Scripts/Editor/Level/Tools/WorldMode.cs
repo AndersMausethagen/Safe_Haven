@@ -6,7 +6,7 @@ using UnityEngine;
 using UnityEngine.UIElements;
 
 /// <summary>
-/// World mode: placing (World Tools › Place), the Scatter Brush and the Biome Brush are Unity tools, like Move and Rotate
+/// World mode: placing (World Tools › Place), the Scatter Brush, the Biome Brush and World: Select are Unity tools, like Move and Rotate
 /// (the way Unreal's modes and Polybrush work). Only one works at a time; picking another tool (W, E, R, the Tools
 /// overlay) ends the one working cleanly, Esc goes back to the tool used before, and while one works the Move handles
 /// are gone, so a click in the Scene view never drags something by mistake.
@@ -21,13 +21,16 @@ public static class WorldMode
     private static Type returnType;
     private static int deactivating;
     private static bool leaveQueued;
-    private static readonly double loadedAt = EditorApplication.timeSinceStartup;
+    private static bool reloading = true;
 
-    /// <summary>Just after a script reload, when Unity puts back the tool that was active: no windows popping open.</summary>
-    internal static bool JustReloaded => EditorApplication.timeSinceStartup - loadedAt < 3.0;
+    /// <summary>Just after a script reload, while Unity puts back the tool that was active: no windows popping open.
+    /// Over once the Editor has run its first frames after the reload (not a timer, so a quick pick still works).</summary>
+    internal static bool JustReloaded => reloading;
 
     static WorldMode()
     {
+        EditorApplication.delayCall += () => EditorApplication.delayCall += () => reloading = false;
+
         // The world tools are for editing: entering Play mode stops them (Biome paint writes the terrain asset itself,
         // which would outlive Play mode).
         EditorApplication.playModeStateChanged += state =>
@@ -51,7 +54,8 @@ public static class WorldMode
         };
     }
 
-    public static bool IsWorldTool(Type type) => type == typeof(PlaceTool) || type == typeof(ScatterTool) || type == typeof(BiomeTool);
+    public static bool IsWorldTool(Type type) =>
+        type == typeof(PlaceTool) || type == typeof(ScatterTool) || type == typeof(BiomeTool) || type == typeof(SelectTool);
 
     public static bool IsActive<T>() where T : EditorTool => ToolManager.activeToolType == typeof(T);
 
@@ -232,6 +236,10 @@ public sealed class WorldToolSettingsOverlay : Overlay, ITransientOverlay
         else if (WorldMode.IsActive<BiomeTool>())
         {
             BiomeBrush.DrawQuickSettings();
+        }
+        else if (WorldMode.IsActive<SelectTool>())
+        {
+            WorldSelect.DrawQuickSettings();
         }
     }
 }

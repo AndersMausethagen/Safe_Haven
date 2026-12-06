@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Linq;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -20,7 +19,6 @@ public static class SceneKeys
 
     private static readonly List<Handler> handlers = new List<Handler>();
     private static readonly HashSet<VisualElement> hooked = new HashSet<VisualElement>();
-    private static int sceneViewsSeen = -1;
     private static bool windowsChanged = true;
 
     /// <summary>The tool's keys go to <paramref name="handler"/> until <see cref="Release"/> (the newest first).</summary>
@@ -47,27 +45,37 @@ public static class SceneKeys
     public static void WindowOpened() => windowsChanged = true;
 
     /// <summary>Listens on every Scene view and World Tools window open now. A tool calls it as it draws, for a window
-    /// opened while it works: cheap then, it looks again only when the number of Scene views changed or a World Tools
-    /// window opened.</summary>
+    /// opened while it works, or a Scene view maximized or docked elsewhere (which moves it into a new panel): cheap then,
+    /// it only checks each Scene view's panel; the World Tools windows are looked for again only when one opened.</summary>
     public static void Hook()
     {
-        if (handlers.Count == 0 || !windowsChanged && SceneView.sceneViews.Count == sceneViewsSeen)
+        if (handlers.Count == 0)
         {
             return;
         }
 
-        windowsChanged = false;
-        sceneViewsSeen = SceneView.sceneViews.Count;
-        hooked.RemoveWhere(top => top == null || top.panel == null); // closed windows
-        IEnumerable<EditorWindow> windows = SceneView.sceneViews.Cast<EditorWindow>()
-            .Concat(Resources.FindObjectsOfTypeAll<WorldToolsWindow>());
-        foreach (EditorWindow window in windows)
+        foreach (SceneView view in SceneView.sceneViews)
         {
-            VisualElement top = window != null ? window.rootVisualElement.panel?.visualTree : null;
-            if (top != null && hooked.Add(top))
+            Add(view);
+        }
+
+        if (windowsChanged)
+        {
+            windowsChanged = false;
+            hooked.RemoveWhere(top => top == null || top.panel == null); // closed windows
+            foreach (WorldToolsWindow window in Resources.FindObjectsOfTypeAll<WorldToolsWindow>())
             {
-                top.RegisterCallback<KeyDownEvent>(OnKeyDown, TrickleDown.TrickleDown);
+                Add(window);
             }
+        }
+    }
+
+    private static void Add(EditorWindow window)
+    {
+        VisualElement top = window != null ? window.rootVisualElement.panel?.visualTree : null;
+        if (top != null && hooked.Add(top))
+        {
+            top.RegisterCallback<KeyDownEvent>(OnKeyDown, TrickleDown.TrickleDown);
         }
     }
 
@@ -79,7 +87,6 @@ public static class SceneKeys
         }
 
         hooked.Clear();
-        sceneViewsSeen = -1;
         windowsChanged = true;
     }
 

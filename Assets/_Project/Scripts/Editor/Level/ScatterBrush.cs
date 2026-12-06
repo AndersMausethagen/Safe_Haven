@@ -23,7 +23,8 @@ public sealed class ScatterBrush : EditorWindow
     private bool painting;
     private Vector3 lastDab;
     private bool stroking;
-    private bool strokeErases; // decided when the stroke starts (Shift then), not by Shift on each move
+    private bool strokeErases;
+    private int strokeControl; // the control holding the mouse during a stroke // decided when the stroke starts (Shift then), not by Shift on each move
     private bool placedSaveable;
     private System.Random random = new System.Random();
     private List<ScatterPalette> palettes;
@@ -268,6 +269,15 @@ public sealed class ScatterBrush : EditorWindow
             }
         }
 
+        // The release first, before anything that may return (the mouse let go over the sky or off the terrain):
+        // otherwise the stroke never ends and the Scene view keeps holding the mouse.
+        if (e.GetTypeForControl(control) == EventType.MouseUp && stroking && GUIUtility.hotControl == control)
+        {
+            EndStroke();
+            e.Use();
+            return;
+        }
+
         if (!MouseGround(e.mousePosition, out Vector3 point, out Vector3 normal))
         {
             return;
@@ -283,13 +293,6 @@ public sealed class ScatterBrush : EditorWindow
         // The stroke holds the mouse (hotControl) from press to release, so letting go outside the Scene view still
         // ends it: the undo step is named and painted nodes get their save ids.
         EventType type = e.GetTypeForControl(control);
-        if (type == EventType.MouseUp && stroking && GUIUtility.hotControl == control)
-        {
-            EndStroke();
-            GUIUtility.hotControl = 0;
-            e.Use();
-        }
-
         if (e.alt || e.button != 0)
         {
             return;
@@ -297,7 +300,7 @@ public sealed class ScatterBrush : EditorWindow
 
         if (type == EventType.MouseDown)
         {
-            GUIUtility.hotControl = control;
+            GUIUtility.hotControl = strokeControl = control;
             Undo.IncrementCurrentGroup();
             stroking = true;
             strokeErases = erase;
@@ -326,6 +329,12 @@ public sealed class ScatterBrush : EditorWindow
     private void EndStroke()
     {
         stroking = false;
+        if (strokeControl != 0 && GUIUtility.hotControl == strokeControl)
+        {
+            GUIUtility.hotControl = 0;
+        }
+
+        strokeControl = 0;
         Undo.SetCurrentGroupName(strokeErases ? "Scatter Erase" : "Scatter Paint");
         if (placedSaveable)
         {
