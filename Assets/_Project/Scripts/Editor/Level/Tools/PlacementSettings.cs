@@ -55,6 +55,20 @@ public static class PlacementSettings
         set => EditorPrefs.SetBool(Prefix + "FaceOut", value);
     }
 
+    /// <summary>The placing keys shown in the Scene view's corner (H toggles them while placing).</summary>
+    public static bool ShowKeys
+    {
+        get => EditorPrefs.GetBool(Prefix + "ShowKeys", true);
+        set => EditorPrefs.SetBool(Prefix + "ShowKeys", value);
+    }
+
+    /// <summary>Shift-drag paints a row: one piece every this many of its own widths (1 = edge to edge).</summary>
+    public static float PaintSpacing
+    {
+        get => EditorPrefs.GetFloat(Prefix + "PaintSpacing", 1.2f);
+        set => EditorPrefs.SetFloat(Prefix + "PaintSpacing", Mathf.Clamp(value, 0.3f, 5f));
+    }
+
     /// <summary>Metres sunk into the ground, so nothing hovers over a bump (big rocks look set in at a metre or more).</summary>
     public static float Sink
     {
