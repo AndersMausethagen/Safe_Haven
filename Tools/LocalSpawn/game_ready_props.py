@@ -43,6 +43,7 @@ LOW_CANDIDATES = (300, 500)
 # own result 3.45), the Rune Stone 3.38 at 749 (meshoptimizer 3.36). So the reference ingest is made only for a look
 # that misses the plain threshold, and only a look that also loses against it is ingested again, one candidate higher.
 INGEST_ALLOWANCE = 0.5
+MAX_RAISES = 2  # candidates above the measured budget the ingest check may add
 
 
 def group_paths(group):
@@ -166,9 +167,10 @@ def measure(group, asset_entry, log=print, force=False):
             records[key] = record
             continue
         started = time.time()
-        stale = os.path.join(reference_dir(out, name), f"{key}_lod0.glb")
-        if os.path.isfile(stale):
-            os.remove(stale)  # a reference ingest of the old source
+        for stale in (os.path.join(reference_dir(out, name), f"{key}_lod0.glb"),
+                      os.path.join(work_dir(out, name), f"{key}_lod0.glb")):
+            if os.path.isfile(stale):
+                os.remove(stale)  # an ingest of the old source
         promised = os.path.join(work_dir(out, name), f"{key}_meshopt.glb")
         os.makedirs(work_dir(out, name), exist_ok=True)
         try:
@@ -200,7 +202,11 @@ def check(group, asset_entry, log=print):
         src = source_glb(out, name, key)
         if record is None or not src or not os.path.isfile(lod0):
             continue
-        scorer = game_ready.Look(src)
+        try:
+            scorer = game_ready.Look(src)
+        except Exception as error:
+            log(f"GAME READY CHECK {name} {key}: not scored ({type(error).__name__}: {error})")
+            continue
         try:
             record["ingested_diff"] = scorer.diff(lod0)
             promised = os.path.join(work_dir(out, name), f"{key}_meshopt.glb")
@@ -242,8 +248,13 @@ def raise_budget(group, asset_entry, key):
     cap = asset_entry.get("lod0_triangles")
     if current is None or look.get("lod0_budget") or asset_entry.get("lod0_budget") or (cap and current >= cap):
         return None  # the manifest decides this look's count: a higher candidate would change nothing
-    higher = [c for c in LOW_CANDIDATES + tuple(game_ready.CANDIDATES) if c > current and c < record.get("seen", 10 ** 9)]
-    record["raised_to"] = higher[0] if higher else None
+    options = LOW_CANDIDATES + tuple(game_ready.CANDIDATES)
+    if sum(1 for c in options if (record.get("budget") or 0) < c <= current) >= MAX_RAISES:
+        return None  # raised twice already on this source, across reruns too
+    higher = [c for c in options if c > current and c < record.get("seen", 10 ** 9)]
+    if not higher:
+        return None  # at the top: the raise it has stays
+    record["raised_to"] = higher[0]
     record.setdefault("raised_from", record.get("budget"))
     save_record(out, asset_entry["asset"], key, record)
     return record["raised_to"]

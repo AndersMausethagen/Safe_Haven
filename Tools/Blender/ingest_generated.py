@@ -540,7 +540,9 @@ VENV_PYTHON = os.environ.get("SH_VENV_PYTHON") or r"D:\ComfyUI\.venv\Scripts\pyt
 GAME_READY_STEP = os.path.join(ROOT, "Tools", "LocalSpawn", "game_ready_props.py")
 # manifest game_ready_hide false: a prop that is held or moves (its underside shows) keeps the faces the fixed cameras
 # never see, and its budget grows by the share they are.
-HIDE_UNSEEN = manifest_value("game_ready_hide") is not False
+# A laid-flat look (lay_flat) keeps them too: hidden faces would be found lying down, but the check scores the source's
+# own frame, where the cut underside faces the cameras (Old Bone 7.76 against 2.43 for the full mesh).
+HIDE_UNSEEN = manifest_value("game_ready_hide") is not False and not manifest_value("lay_flat")
 
 
 def game_ready_record(key):
@@ -806,6 +808,13 @@ def no_moss_where_glowing(out, w, h, folder):
     mask.save()
 
 
+def look_key(k):
+    """The manifest key of the k-th GLB: generate_gathering passes them (a look without a GLB is skipped, so C may come
+    second); without SH_LOOK_KEYS the old A, B, C order."""
+    keys = [s for s in os.environ.get("SH_LOOK_KEYS", "").split(",") if s]
+    return keys[k] if k < len(keys) else chr(65 + k)
+
+
 UNWRAP = os.environ.get("SH_UNWRAP") or manifest_value("unwrap") or 'regions'
 
 
@@ -814,11 +823,11 @@ def main():
     coll = collection(NAME)
     if os.environ.get("SH_BUDGET_ONLY"):
         for k, path in enumerate(GLBS):
-            budget(import_look(path, chr(65 + k), TURNS[k] if k < len(TURNS) else 0.0, coll))
+            budget(import_look(path, look_key(k), TURNS[k] if k < len(TURNS) else 0.0, coll))
         return
 
     def builder(c, from_high=True):
-        highs = [import_look(path, chr(65 + k), TURNS[k] if k < len(TURNS) else 0.0, c) for k, path in enumerate(GLBS)]
+        highs = [import_look(path, look_key(k), TURNS[k] if k < len(TURNS) else 0.0, c) for k, path in enumerate(GLBS)]
         highs = [part for high in highs for part in cut_wheels(high)]
         lows = [budget(high) for high in highs]
         if from_high:

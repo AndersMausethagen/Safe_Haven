@@ -49,7 +49,7 @@ MANIFEST = os.path.join(HERE, f"{GROUP}_manifest.json")
 # 2026-12-06, the Haven's structures would rise from 55,593 to 68,500 triangles (15 of 23 looks up) and the gathering
 # nodes from 40,565 to 48,000 (Small Rocks to 3,000, over ModelBudgetTests' 2,500 for a node under a metre): their old
 # view budgets sit below the look threshold. Add a group here once that trade is decided (SH_GAME_READY_GROUPS too).
-GAME_READY_GROUPS = set(filter(None, os.environ.get("SH_GAME_READY_GROUPS", "props").split(",")))
+GAME_READY_GROUPS = set(filter(None, (g.strip().lower() for g in os.environ.get("SH_GAME_READY_GROUPS", "props").split(","))))
 OUT = os.path.join(HERE, GROUP.capitalize())
 
 
@@ -141,17 +141,18 @@ def ingest(manifest, wanted):
     for asset in manifest["assets"]:
         if wanted and asset["asset"] not in wanted:
             continue
-        glbs, turns = [], []
+        glbs, turns, keys = [], [], []
         for look in asset["looks"]:
             found = sorted(glob.glob(os.path.join(OUT, asset["asset"], look["key"], "**", "*.glb"), recursive=True))
             if found:
                 glbs.append(found[-1])
+                keys.append(look["key"])
                 turns += ["--turn", str(look.get("turn", 0))]
         if not glbs:
             continue
         glow = asset.get("glow")
         glow_args = ["--glow-json", json.dumps(glow)] if glow else []
-        env = {"SH_MANIFEST": MANIFEST, "SH_ART": os.path.join(ROOT, *manifest.get("art", "Assets/_Project/Art/Gathering").split("/"))}
+        env = {"SH_LOOK_KEYS": ",".join(keys), "SH_MANIFEST": MANIFEST, "SH_ART": os.path.join(ROOT, *manifest.get("art", "Assets/_Project/Art/Gathering").split("/"))}
         # The measured game-ready budget per look (game_ready_props.py): measured on each look's source first, used by
         # the ingest, then the ingested LOD0 is scored the same way; a look that lost more in the ingest than the
         # allowance is ingested again one candidate higher (at most twice).
@@ -187,11 +188,12 @@ def ingest_measured(asset, command, log, env):
         return sum(r["ingested_diff"] for r in (results or {}).values()) if results else float("inf")
 
     game_ready_props.clear_reference(OUT, asset)
-    unwrap = game_ready_props.chosen_unwrap(OUT, asset) or "regions"
+    chosen = game_ready_props.chosen_unwrap(OUT, asset)
+    unwrap = chosen or "regions"
     results = attempt(unwrap)
     if results is None:
         return
-    if missing(results) and unwrap == "regions":
+    if missing(results) and chosen is None:  # decided once per source (a new source clears the record)
         smart = attempt("smart")
         if total(smart) + 0.25 < total(results):
             results, unwrap = smart, "smart"
@@ -210,10 +212,10 @@ def ingest_measured(asset, command, log, env):
                                            SH_ART=os.path.join(folder, "art")))
             results = game_ready_props.check(GROUP, asset)
         tried.append((total(results), raised()))
-        raised = [k for k in missing(results) if raises < 2 and game_ready_props.raise_budget(GROUP, asset, k)]
-        if not raised:
+        to_raise = [k for k in missing(results) if raises < 2 and game_ready_props.raise_budget(GROUP, asset, k)]
+        if not to_raise:
             break
-        print(f"  {asset['asset']}: the ingest lost more than the measurement on {raised}: again, one candidate higher", flush=True)
+        print(f"  {asset['asset']}: the ingest lost more than the measurement on {to_raise}: again, one candidate higher", flush=True)
         results = attempt(unwrap)
         if results is None:
             return
