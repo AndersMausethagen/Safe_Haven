@@ -10,6 +10,8 @@ to share one (five meals shared the stew).
   all   [--model NAME]  Every item in item_icons.json that has no icon yet -> Tools/LocalSpawn/ItemIcons/<id>.png
                       (default model chroma: the user's pick for game icons, 2026-11-25)
                       (--force paints them again; item ids are listed to paint only those)
+                      (--model h3-image --style-refs "Safe Haven icons": MiniMax H3 Image with the approved icons as
+                      style references, so new icons match; prototype licence: not for a release)
   --set NAME          Another kind of icon (default items), each with its own list and folder (SETS below):
                       buildings, skills (combat skills), proficiencies (the 13 skills), perks, resources, conditions, boons,
                       modules (building modules)
@@ -54,6 +56,14 @@ SETS = {
     "regions": ("region_icons.json", "RegionIcons"),
 }
 SET = sys.argv[sys.argv.index("--set") + 1] if "--set" in sys.argv else "items"
+# h3-image: approved icons (LocalSpawn's style_refs.json set) sent along, so new icons match the old ones.
+STYLE_REFS = sys.argv[sys.argv.index("--style-refs") + 1] if "--style-refs" in sys.argv else None
+
+
+def style_args(model):
+    if model != "h3-image":
+        return []
+    return ["--megapixels", "4"] + (["--style-refs", STYLE_REFS] if STYLE_REFS else [])
 WANTED = os.path.join(HERE, SETS[SET][0])
 ICONS = os.path.join(HERE, SETS[SET][1])
 TEST = os.path.join(ICONS, "_test")
@@ -107,7 +117,7 @@ def paint(item_id, prompt, model, target):
                              "--model", model[:-6] if draft else model] + (["--draft"] if draft else []) + [
                              "--width", str(SIZE), "--height", str(SIZE), "--seed", str(seed_of(item_id)),
                              "--transparent", "--name", file_name(item_id)[:-4], "--out-dir", scratch, "--keep-loaded",
-                             "--timeout", "900"],
+                             "--timeout", "900"] + style_args(model),
                             cwd=AGENT, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=1800)
     made = [f for f in os.listdir(scratch) if f.endswith("_transparent.png")]
     if not made:
@@ -129,7 +139,8 @@ def paint_whole(item_id, prompt, model, target):
     size = NATIVE.get(model, 1024)
     result = subprocess.run([PYTHON, "generate_image.py", "--prompt-file", prompt_file, "--style", OWN_STYLE[SET], "--model", model,
                              "--width", str(size), "--height", str(size), "--seed", str(seed_of(item_id)),
-                             "--name", file_name(item_id)[:-4], "--out-dir", scratch, "--keep-loaded", "--timeout", "900"],
+                             "--name", file_name(item_id)[:-4], "--out-dir", scratch, "--keep-loaded", "--timeout", "900"]
+                            + style_args(model),
                             cwd=AGENT, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=1800)
     made = [f for f in os.listdir(scratch) if f.endswith(".png")]
     if not made:
@@ -145,7 +156,7 @@ def stop():
 
 
 def main():
-    valued = {"--model", "--set"}
+    valued = {"--model", "--set", "--style-refs"}
     args = [a for i, a in enumerate(sys.argv[1:], 1) if not a.startswith("--") and sys.argv[i - 1] not in valued]
     step = args[0] if args else "test"
     wanted = {k: v for k, v in json.load(open(WANTED, encoding="utf-8")).items() if not k.startswith("_")}
