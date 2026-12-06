@@ -113,7 +113,7 @@ def shapes(manifest, wanted):
         run([PYTHON, "generate_3d.py", "--image", concept, "--model", model,
              "--quality", look.get("quality", asset.get("quality", "game"))] + texture + [
              "--texture-size", str(asset.get("texture_size", 2048)), "--normal-map", "high", "--target", "unity", "--format", "glb", "--out-dir", folder,
-             "--name", "model", "--seed", str(look["seed"]), "--keep-loaded"] + extra, cwd=AGENT,
+             "--name", "model", "--seed", str(look.get("shape_seed", look["seed"])), "--keep-loaded"] + extra, cwd=AGENT,
             log=os.path.join(folder, "3d.log"))
     if started:
         run([PYTHON, "generate_image.py", "--stop"], cwd=AGENT)  # the server holds ~13 GB of RAM and the GPU

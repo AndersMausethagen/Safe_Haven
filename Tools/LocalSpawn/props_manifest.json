@@ -1043,7 +1043,7 @@
       "shape_deviation": 0.008,
       "shape_silhouette": 0.98,
       "looks": [
-        {"key": "A", "seed": 26214, "prompt": "A rugged granite tor in the Nordic highlands: a pile of four irregular broken slabs of weathered grey granite of different sizes and thicknesses, stacked crookedly with sharp angular corners and fractured edges sticking out, dark shadowed cracks between the slabs, the top slab tilted. No rounded or pillow shapes, no regular bricks. Crusty ochre-yellow lichen on the tops only. No pebbles, no grass, no moss carpet, no soil. One solid rock."},
+        {"key": "A", "seed": 26214, "shape_seed": 7, "prompt": "A rugged granite tor in the Nordic highlands: a pile of four irregular broken slabs of weathered grey granite of different sizes and thicknesses, stacked crookedly with sharp angular corners and fractured edges sticking out, dark shadowed cracks between the slabs, the top slab tilted. No rounded or pillow shapes, no regular bricks. Crusty ochre-yellow lichen on the tops only. No pebbles, no grass, no moss carpet, no soil. One solid rock."},
         {"key": "B", "seed": 26212, "prompt": "A granite tor: a squat stack of three huge blocky slabs of grey Nordic granite, the middle one sticking out to one side, sharp angular edges, deep shadowed horizontal joints and one vertical crack through all three, crusty patches of ochre-yellow and pale grey-green lichen on the top surfaces only. Hard, angular rock with fine grain, no rounded shapes, no pebbles, no grass, no moss carpet, no tree, no soil. One solid stone."},
         {"key": "C", "seed": 26216, "prompt": "A rugged rock tor of dark grey weathered schist: three big broken angular blocks piled crookedly, the top one a thick tilted slab overhanging one side as a sharp jagged lip over a dark shadow, fractured faces with thin layer lines, hard straight edges. No rounded or pillow shapes. Crusty ochre-yellow lichen on the tops only. No pebbles, no grass, no moss carpet, no soil. One solid rock."}
       ]
@@ -1174,7 +1174,7 @@
       "shape_silhouette": 0.98,
       "looks": [
         {"key": "A", "seed": 26425, "prompt": "A long fallen dead pine trunk on dry open ground, sun-bleached silver-white like old driftwood, no bark, deep twisted grain, a few thick broken branch stubs, a jagged splintered broken end and a mass of thick bleached roots at the other end, lying on pale dry earth with short dry yellow grass along it. Everything grown together into one solid piece, nothing loose or floating."},
-        {"key": "B", "seed": 26426, "prompt": "A short thick fallen log on dry rocky ground, sun-bleached pale grey and cracked along its length, no bark, both ends broken and splintered, resting across two pale grey stones, pale yellow lichen on its top, short dry yellow-green grass at its foot. Everything grown together into one solid piece, nothing loose or floating."}
+        {"key": "B", "seed": 26426, "shape_seed": 7, "prompt": "A short thick fallen log on dry rocky ground, sun-bleached pale grey and cracked along its length, no bark, both ends broken and splintered, resting across two pale grey stones, pale yellow lichen on its top, short dry yellow-green grass at its foot. Everything grown together into one solid piece, nothing loose or floating."}
       ]
     },
     {
