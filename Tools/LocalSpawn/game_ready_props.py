@@ -229,8 +229,10 @@ def raise_budget(group, asset_entry, key):
     _, out = group_paths(group)
     record = load_record(out, asset_entry["asset"], key)
     current = record.get("raised_to") or record.get("budget")
-    if current is None:
-        return None
+    look = next((l for l in asset_entry["looks"] if l["key"] == key), {})
+    cap = asset_entry.get("lod0_triangles")
+    if current is None or look.get("lod0_budget") or asset_entry.get("lod0_budget") or (cap and current >= cap):
+        return None  # the manifest decides this look's count: a higher candidate would change nothing
     higher = [c for c in LOW_CANDIDATES + tuple(game_ready.CANDIDATES) if c > current and c < record.get("seen", 10 ** 9)]
     record["raised_to"] = higher[0] if higher else None
     record.setdefault("raised_from", record.get("budget"))
