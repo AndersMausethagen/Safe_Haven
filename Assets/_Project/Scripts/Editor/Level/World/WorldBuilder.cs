@@ -801,8 +801,16 @@ public static class WorldBuilder
         {
             Transform root = builder.Feature.GeneratedRoot(true);
             Undo.RegisterCreatedObjectUndo(root.gameObject, "Build World");
-            builder.Objects(root, context);
-            FeatureEdits.Apply(builder.Feature, root); // hand edits (removed, replaced, moved) kept through rebuilds
+            FeatureEdits.BeginBuild(builder.Feature); // hand edits (cleared, replaced, moved spots) applied as it places
+            try
+            {
+                builder.Objects(root, context);
+            }
+            finally
+            {
+                FeatureEdits.EndBuild();
+            }
+
             return;
         }
 
@@ -816,8 +824,16 @@ public static class WorldBuilder
         old.gameObject.SetActive(false);
         Transform fresh = builder.Feature.GeneratedRoot(true);
         Undo.RegisterCreatedObjectUndo(fresh.gameObject, "Build World");
-        builder.Objects(fresh, context);
-        FeatureEdits.Apply(builder.Feature, fresh); // hand edits first, so edited objects that stayed are kept as they are
+        FeatureEdits.BeginBuild(builder.Feature); // hand edits (cleared, replaced, moved spots) applied as it places
+        try
+        {
+            builder.Objects(fresh, context);
+        }
+        finally
+        {
+            FeatureEdits.EndBuild();
+        }
+
         if (!GeneratedObjects.CanReconcile(old, fresh))
         {
             Undo.DestroyObjectImmediate(old.gameObject);

@@ -194,9 +194,49 @@ public sealed class WorldFeatureEditor : Editor
         DrawPropertiesExcluding(serializedObject, "m_Script");
         serializedObject.ApplyModifiedProperties();
 
+        DrawHandEdits(feature);
+
         if (feature is CliffFeature cliff && cliff.Kit == null)
         {
             EditorGUILayout.HelpBox("No rock pieces: the face is the shaped terrain in its Rock Layer (Cliff Rock, tessellated), rubble at its foot. Set a Kit (the looks' Crags, Rock Faces in Data/World) to stand pieces along it.", MessageType.None);
+        }
+    }
+
+    /// <summary>Stable Spots: how many of its objects were edited by hand (kept through rebuilds), and how many of those
+    /// edits the last build found no spot for (the shape changed there).</summary>
+    private static void DrawHandEdits(WorldFeature feature)
+    {
+        if (!feature.StableSpots)
+        {
+            EditorGUILayout.HelpBox("Objects removed, replaced or moved by hand are made again by the next rebuild. Turn on " +
+                                    "Stable Spots to keep such hand edits (the objects are laid out anew once).", MessageType.None);
+            return;
+        }
+
+        (int count, int unmatched) = FeatureEdits.Count(feature);
+        if (count == 0)
+        {
+            EditorGUILayout.HelpBox("No hand edits. Remove, replace or move its objects (World: Select, or the Move tool) " +
+                                    "and they stay that way through rebuilds.", MessageType.None);
+            return;
+        }
+
+        using (new EditorGUILayout.HorizontalScope())
+        {
+            string text = unmatched > 0 ? $"{count} hand edit(s); {unmatched} no longer apply (the shape changed there)"
+                : unmatched < 0 ? $"{count} hand edit(s) (build to check they still apply)" : $"{count} hand edit(s), all applied";
+            EditorGUILayout.LabelField(text, EditorStyles.miniLabel);
+            if (unmatched > 0 && GUILayout.Button(new GUIContent("Clear those", "Forget the edits whose spots are no longer made"), EditorStyles.miniButtonLeft, GUILayout.Width(80f)))
+            {
+                FeatureEdits.Clear(feature, true);
+            }
+
+            if (GUILayout.Button(new GUIContent("Clear all", "Forget every hand edit: the next build makes everything as the builder would"),
+                                 unmatched > 0 ? EditorStyles.miniButtonRight : EditorStyles.miniButton, GUILayout.Width(64f)))
+            {
+                FeatureEdits.Clear(feature, false);
+                WorldBuilder.Schedule(0.05);
+            }
         }
     }
 

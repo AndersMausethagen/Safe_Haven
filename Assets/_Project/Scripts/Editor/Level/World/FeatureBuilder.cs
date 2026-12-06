@@ -119,6 +119,11 @@ public abstract class FeatureBuilder
             return 0;
         }
 
+        if (Feature.StableSpots)
+        {
+            return ScatterAlongSpots(palette, per10m, root, context, offset, accept, extraSink);
+        }
+
         int wanted = Mathf.RoundToInt(Line.Length / 10f * per10m);
         int placed = 0;
         for (int attempt = 0; attempt < wanted * 4 && placed < wanted; attempt++)
@@ -145,6 +150,111 @@ public abstract class FeatureBuilder
         }
 
         return placed;
+    }
+
+    // Stable Spots: each stage (a palette's scatter along the line) is cut into steps per knot span, and each step has its
+    // own random numbers, from the seed, the stage, the span and the step. Moving one knot changes only the two spans
+    // beside it; a hand edit on a step's object stays with that step (FeatureEdits).
+    private Transform spotsRoot;
+    private readonly Dictionary<string, int> spotStages = new Dictionary<string, int>();
+
+    private int ScatterAlongSpots(ScatterPalette palette, float per10m, Transform root, BuildContext context,
+                                  System.Func<int, float, float> offset, System.Func<Vector3, bool> accept, float extraSink)
+    {
+        if (root != spotsRoot)
+        {
+            spotsRoot = root;
+            spotStages.Clear();
+        }
+
+        // The stage: the palette's name, numbered when one builder scatters the same palette twice.
+        spotStages.TryGetValue(palette.name, out int repeat);
+        spotStages[palette.name] = repeat + 1;
+        string stage = repeat == 0 ? palette.name : palette.name + "#" + repeat;
+        int stageHash = SpotRandom.Hash(stage);
+
+        float[] knotAlong = KnotAlong();
+        float step = 10f / per10m;
+        int placed = 0;
+        System.Random shared = Random;
+        try
+        {
+            for (int span = 0; span + 1 < knotAlong.Length; span++)
+            {
+                float from = knotAlong[span], length = knotAlong[span + 1] - from;
+                if (length <= 0.01f)
+                {
+                    continue;
+                }
+
+                int steps = Mathf.Max(1, Mathf.RoundToInt(length / step));
+                float each = length / steps;
+                for (int i = 0; i < steps; i++)
+                {
+                    System.Random random = SpotRandom.For(Feature.Seed, stageHash, span, i);
+                    Random = random; // what the builder's offset and accept draw comes from the spot too
+                    for (int attempt = 0; attempt < 3; attempt++) // as the shared stream tried again, a few times per step
+                    {
+                        float along = from + (i + (float)random.NextDouble()) * each;
+                        int segment = SegmentAt(along, out float f);
+                        Vector2 direction = Line.Directions[segment];
+                        Vector2 left = new Vector2(-direction.y, direction.x);
+                        Vector2 xz = SplineLine.Flat(Line.PointAt(segment, f)) + left * offset(segment, f);
+                        ScatterPalette.Entry entry = palette.Pick(random);
+                        float clear = entry != null ? Mathf.Max(palette.spacing * 0.5f, WorldScatter.Footprint(entry)) : 0f;
+                        if (entry == null || !context.Spacing.IsFree(xz, clear) ||
+                            !WorldGround.TryGround(xz, out Vector3 ground, out Vector3 normal) || (accept != null && !accept(ground)))
+                        {
+                            continue;
+                        }
+
+                        // A cleared spot keeps its room: nothing else grows into the gap made by hand.
+                        if (FeatureEdits.Place($"{stage}:{span}:{i}", entry, ground, normal, root, random, extraSink) != null)
+                        {
+                            placed++;
+                        }
+
+                        context.Spacing.Add(xz, clear);
+                        break;
+                    }
+                }
+            }
+        }
+        finally
+        {
+            Random = shared;
+        }
+
+        return placed;
+    }
+
+    /// <summary>How far along the line each knot is (the first at 0, the last at the length; a closed loop ends where it
+    /// started).</summary>
+    protected float[] KnotAlong()
+    {
+        int spans = Line.Closed ? Line.KnotCount : Line.KnotCount - 1;
+        var along = new float[Mathf.Max(spans, 0) + 1];
+        int sample = 0;
+        for (int k = 1; k < along.Length; k++)
+        {
+            while (sample + 1 < Line.Count && Line.KnotT[sample + 1] < k)
+            {
+                sample++;
+            }
+
+            if (sample + 1 >= Line.Count)
+            {
+                along[k] = Line.Length;
+                continue;
+            }
+
+            float t0 = Line.KnotT[sample], t1 = Line.KnotT[sample + 1];
+            float f = t1 > t0 ? Mathf.Clamp01((k - t0) / (t1 - t0)) : 0f;
+            along[k] = Mathf.Lerp(Line.Along[sample], Line.Along[sample + 1], f);
+        }
+
+        along[along.Length - 1] = Line.Length;
+        return along;
     }
 
     protected int SegmentAt(float along, out float fraction)

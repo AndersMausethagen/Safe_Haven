@@ -740,3 +740,22 @@ companion, a howl booking nothing) and could give back a blow that had landed: c
 added (`PressureBudget.Book` says so). An heirloom in the safe pocket was still taken by Harsh. A wider reveal was kept even when the new
 one was cast elsewhere: only when it holds all of the new one. The three live tests (every scene, the game loop, quit to the menu) passed.
 
+
+## Editor tools (2026-12-07): World Tools parity reviews
+
+Two traps found while building World mode, each crashed or broke the live Editor:
+
+- **An Undo record left on an object a test destroys crashes the Editor.** The test runner reverts each test's Undo group
+  (`Undo.RevertAllDownToGroup`); a record pointing at an object the test removed with `Object.DestroyImmediate` (here a
+  component added with `Undo.AddComponent` by the code under test) crashed Unity natively. Guard: a test that destroys
+  objects the code under test recorded for Undo calls `Undo.ClearUndo` on them (the GameObjects and their components)
+  first, or destroys them with `Undo.DestroyObjectImmediate` (`StableSpotsTests.TearDown`).
+- **`Tools.current` read inside `ToolManager.activeToolChanging` can throw.** On a fresh Editor it makes Unity pick a
+  tool again in the middle of the switch ("Attempting to set the active tool from EditorTool.OnActivate"). Guard: in
+  tool-change callbacks read only `ToolManager.activeToolType` (`WorldMode.BuiltIn` maps Unity's own tool types).
+
+Also from the three reviews: a stroke's mouse release must be handled before any raycast or early return (else
+`GUIUtility.hotControl` stays held: no clicks, and the World Builder waits for it); a selection mirrored to Unity's is
+reported back a frame later, so compare with what was pushed instead of a "pushing" flag; and generated objects need
+spots of their own (`SpotRandom`) before hand edits on them can be kept: one shared random stream moves every object when
+one knot moves.

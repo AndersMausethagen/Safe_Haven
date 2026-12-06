@@ -23,6 +23,10 @@ public abstract class WorldFeature : MonoBehaviour
     [Tooltip("Keep the generated objects (rocks, water, plants) as they are, so you can move single pieces by hand. " +
              "The terrain still follows the spline; turn this off to generate them again.")]
     [SerializeField] private bool freezeObjects;
+    [Tooltip("Each spot of its objects decided on its own (by its place along the line or its cell on the ground), so " +
+             "moving one knot or the outline changes only the objects near the change, and hand edits (World: Select, " +
+             "or moving one with the Move tool) are kept through rebuilds. Turning it on lays the objects out anew once.")]
+    [SerializeField] private bool stableSpots;
 
     private SplineContainer container;
 
@@ -32,6 +36,7 @@ public abstract class WorldFeature : MonoBehaviour
     public int Order => order >= 0 ? order : DefaultOrder;
     public int Seed => seed;
     public bool FreezeObjects => freezeObjects;
+    public bool StableSpots => stableSpots;
 
     public SplineContainer Container => container != null ? container : container = GetComponent<SplineContainer>();
 

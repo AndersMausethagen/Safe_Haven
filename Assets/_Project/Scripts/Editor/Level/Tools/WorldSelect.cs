@@ -24,6 +24,10 @@ public static class WorldSelect
     public static float Radius = 4f;
     public static bool OneKind;
     public static float ThinShare = 0.3f;
+
+    /// <summary>The objects of World Builder features with Stable Spots on (their trees, rubble, bank stones) can be
+    /// selected too; what is done to them is kept through rebuilds (FeatureEdits).</summary>
+    public static bool IncludeWorldBuilder = true;
     public static GameObject ReplaceWith;
 
     // Reapply changes only what is ticked (Unreal's per-property Reapply): a hand-turned cliff face keeps its turn.
@@ -121,6 +125,10 @@ public static class WorldSelect
         {
             candidates.Clear();
             candidates.AddRange(Props(SceneManager.GetActiveScene()));
+            if (IncludeWorldBuilder)
+            {
+                candidates.AddRange(FeatureEdits.Editable(SceneManager.GetActiveScene()));
+            }
             candidateSet.Clear();
             candidateSet.UnionWith(candidates);
             candidatesStale = false;
@@ -464,6 +472,7 @@ public static class WorldSelect
         {
             Transform t = prop.transform;
             Undo.RecordObject(t, "Reapply");
+            Matrix4x4 before = t.localToWorldMatrix;
             var source = KindOf(prop) as GameObject;
             Vector3 baseScale = source != null ? source.transform.localScale : Vector3.one;
             (Vector2 range, bool randomTurn, float align, float sink) = RulesFor(prop);
@@ -496,6 +505,8 @@ public static class WorldSelect
             {
                 GroundPlacement.Drop(t, false, sink);
             }
+
+            FeatureEdits.Moved(prop, before); // a World Builder object keeps it through rebuilds
         }
 
         Undo.SetCurrentGroupName("Reapply placement");
@@ -528,6 +539,7 @@ public static class WorldSelect
             instance.transform.localScale = Divide(look.transform.localScale * size, instance.transform.parent);
             GroundPlacement.Drop(instance.transform, false, PlacementSettings.Sink);
             saveable |= instance.GetComponentInChildren<SaveableEntity>(true) != null;
+            FeatureEdits.Replaced(old, instance); // a World Builder object's spot makes the new prefab through rebuilds
             Undo.DestroyObjectImmediate(old);
             made.Add(instance);
         }
@@ -549,7 +561,9 @@ public static class WorldSelect
         foreach (GameObject prop in props.Where(p => p != null))
         {
             (_, _, float align, float sink) = RulesFor(prop); // a painted one by its palette's slope and sink
+            Matrix4x4 before = prop.transform.localToWorldMatrix;
             GroundPlacement.Drop(prop.transform, align > 0.5f, sink);
+            FeatureEdits.Moved(prop, before); // a World Builder object keeps it through rebuilds
         }
 
         Undo.SetCurrentGroupName("Drop to ground");
@@ -565,6 +579,7 @@ public static class WorldSelect
         Undo.IncrementCurrentGroup();
         foreach (GameObject go in doomed)
         {
+            FeatureEdits.Exclude(go); // a World Builder object's spot stays clear through rebuilds
             Undo.DestroyObjectImmediate(go);
         }
 
@@ -577,6 +592,7 @@ public static class WorldSelect
         Undo.IncrementCurrentGroup();
         foreach (GameObject go in props.Where(p => p != null).ToList())
         {
+            FeatureEdits.Exclude(go); // a World Builder object's spot stays clear through rebuilds
             Undo.DestroyObjectImmediate(go);
         }
 
@@ -612,6 +628,13 @@ public static class WorldSelect
         }
 
         Radius = EditorGUILayout.Slider(new GUIContent("Radius", "[ ]  or  Shift + wheel"), Radius, 0.5f, 40f);
+        bool include = EditorGUILayout.ToggleLeft(new GUIContent("World Builder objects too", "Trees, rubble and bank stones of features with Stable Spots on: what you do to them is kept through rebuilds"), IncludeWorldBuilder);
+        if (include != IncludeWorldBuilder)
+        {
+            IncludeWorldBuilder = include;
+            candidatesStale = true;
+        }
+
         OneKind = EditorGUILayout.ToggleLeft(new GUIContent("Only one kind", "The brush keeps to the kind of the first prop it touches (hold Ctrl when starting a stroke to keep the kind from before)"), OneKind);
         using (new EditorGUILayout.HorizontalScope())
         {

@@ -5,28 +5,118 @@ using UnityEngine;
 
 /// <summary>
 /// Hand edits on World Builder objects that survive rebuilds (World Tools research item 2, after Unreal 5.8's PCG manual
-/// editing). Removing (World: Select › Delete or Thin out), replacing (World: Select › Replace) or moving (the Move,
-/// Rotate and Scale tools, World: Select › Reapply or Drop) an object a feature made is written to the feature's
-/// <see cref="GeneratedEdits"/>; every rebuild makes the objects again and then applies the edits.
-/// <para>An edit is keyed by where the builder put the object: the path of containers under the feature's Generated
-/// root, the prefab and its spot on the ground (to 10 cm). The builder is seeded, so an unchanged stretch makes the same
-/// objects in the same spots and the edits find them; where the shape changed they no longer match (counted on the
-/// feature, and cleared from its Inspector).</para>
+/// editing). For a feature with Stable Spots on, each object it makes has a spot of its own, named at the end of the
+/// object's name (" · L0:12:-4" for a layer cell, " · River Stones:3:5" for a stage, knot span and step). Removing it
+/// (World: Select › Delete or Thin out), replacing it (World: Select › Replace) or moving, turning or resizing it (the
+/// Move, Rotate and Scale tools; World: Select › Reapply or Drop) is written to the feature's <see cref="GeneratedEdits"/>,
+/// and the builder applies the edits as it makes each spot (<see cref="Place"/>): a cleared spot keeps its room, so
+/// nothing else grows into it; a moved one keeps its change from where the builder puts it, so it follows the line.
+/// <para>The key lives in the name, not in a marker component: an added component would make every object look changed
+/// to the rebuild (GeneratedObjects), replacing them all and losing their save ids.</para>
 /// </summary>
 [InitializeOnLoad]
 public static class FeatureEdits
 {
-    private const float Near = 0.01f;
+    /// <summary>Between an object's name and its spot.</summary>
+    public const string Mark = " · ";
 
-    // Recording Move-tool edits waits for stable keys (the builders' shared random stream moves every object when one
-    // knot moves): until then only World: Select records, through the opt-in below.
-    internal static void ListenForMoves() => Undo.postprocessModifications += OnModifications;
+    static FeatureEdits()
+    {
+        Undo.postprocessModifications += OnModifications;
+    }
 
-    /// <summary>The feature and its Generated root when <paramref name="go"/> is one of the objects a feature made (a
-    /// prefab instance under its Generated root); else nulls.</summary>
-    public static (WorldFeature Feature, Transform Root) Owner(GameObject go)
+    // ------------------------------------------------------------------ during a build (the builders call these)
+
+    private static WorldFeature building;
+    private static Dictionary<string, GeneratedEdits.Edit> buildingEdits;
+    private static HashSet<string> seen;
+
+    /// <summary>The feature's objects are about to be made: its edits by spot.</summary>
+    public static void BeginBuild(WorldFeature feature)
+    {
+        building = feature;
+        seen = new HashSet<string>();
+        buildingEdits = new Dictionary<string, GeneratedEdits.Edit>();
+        GeneratedEdits edits = feature != null ? feature.GetComponent<GeneratedEdits>() : null;
+        if (edits != null)
+        {
+            foreach (GeneratedEdits.Edit edit in edits.Edits)
+            {
+                buildingEdits[edit.key] = edit;
+            }
+        }
+    }
+
+    /// <summary>The feature's objects are made: which spots were, for the Inspector's count of edits that no longer apply.</summary>
+    public static void EndBuild()
+    {
+        GeneratedEdits edits = building != null ? building.GetComponent<GeneratedEdits>() : null;
+        if (edits != null)
+        {
+            edits.LastSeen = seen;
+        }
+
+        building = null;
+        buildingEdits = null;
+        seen = null;
+    }
+
+    /// <summary>
+    /// Makes the object for a spot the way <see cref="WorldScatter.Place"/> does, with the spot's hand edit: none when
+    /// cleared (returns null; the caller still keeps its room), another prefab when replaced, the hand change on top of
+    /// the builder's pose when moved. The object is named after its spot.
+    /// </summary>
+    public static GameObject Place(string key, ScatterPalette.Entry entry, Vector3 ground, Vector3 normal, Transform parent,
+                                   System.Random random, float extraSink = 0f)
+    {
+        seen?.Add(key);
+        GeneratedEdits.Edit edit = null;
+        buildingEdits?.TryGetValue(key, out edit);
+        if (edit != null && edit.excluded)
+        {
+            return null;
+        }
+
+        ScatterPalette.Entry use = entry;
+        if (edit != null && edit.replacement != null)
+        {
+            use = new ScatterPalette.Entry
+            {
+                prefab = edit.replacement, weight = entry.weight, scale = entry.scale, alignToSlope = entry.alignToSlope,
+                sink = entry.sink, randomYaw = entry.randomYaw,
+            };
+        }
+
+        GameObject made = WorldScatter.Place(use, ground, normal, parent, random, extraSink);
+        made.name = use.prefab.name + Mark + key;
+        if (edit != null)
+        {
+            Transform t = made.transform;
+            edit.builtPosition = t.position;
+            edit.builtRotation = t.rotation;
+            edit.builtScale = t.lossyScale;
+            edit.built = true;
+            if (edit.moved)
+            {
+                SetWorld(t, Built(edit) * Matrix4x4.TRS(edit.position, edit.rotation, edit.scale));
+            }
+        }
+
+        return made;
+    }
+
+    // ------------------------------------------------------------------ which objects are editable
+
+    /// <summary>The feature and its spot when <paramref name="go"/> is an object a Stable Spots feature made; else nulls.</summary>
+    public static (WorldFeature Feature, string Key) Owner(GameObject go)
     {
         if (go == null || !PrefabUtility.IsOutermostPrefabInstanceRoot(go))
+        {
+            return (null, null);
+        }
+
+        int mark = go.name.LastIndexOf(Mark, System.StringComparison.Ordinal);
+        if (mark < 0)
         {
             return (null, null);
         }
@@ -35,53 +125,59 @@ public static class FeatureEdits
         {
             if (t.name == WorldFeature.GeneratedName && t.parent != null && t.parent.TryGetComponent(out WorldFeature feature))
             {
-                return (feature, t);
+                return feature.StableSpots ? (feature, go.name.Substring(mark + Mark.Length)) : (null, null);
             }
         }
 
         return (null, null);
     }
 
-    public static bool IsGenerated(GameObject go) => Owner(go).Feature != null;
+    public static bool IsEditable(GameObject go) => Owner(go).Feature != null;
 
-    private static string PathOf(Transform t, Transform root)
+    /// <summary>The objects of every Stable Spots feature in the scene (what World: Select can work on beside the props).</summary>
+    public static List<GameObject> Editable(UnityEngine.SceneManagement.Scene scene)
     {
-        var names = new List<string>();
-        for (Transform p = t.parent; p != null && p != root; p = p.parent)
+        var found = new List<GameObject>();
+        foreach (WorldFeature feature in Object.FindObjectsByType<WorldFeature>(FindObjectsInactive.Exclude))
         {
-            names.Add(p.name);
+            if (!feature.StableSpots || feature.gameObject.scene != scene)
+            {
+                continue;
+            }
+
+            Transform root = feature.GeneratedRoot(false);
+            if (root == null)
+            {
+                continue;
+            }
+
+            var stack = new Stack<Transform>();
+            stack.Push(root);
+            while (stack.Count > 0)
+            {
+                foreach (Transform child in stack.Pop())
+                {
+                    if (PrefabUtility.IsOutermostPrefabInstanceRoot(child.gameObject))
+                    {
+                        if (child.name.Contains(Mark))
+                        {
+                            found.Add(child.gameObject);
+                        }
+                    }
+                    else
+                    {
+                        stack.Push(child);
+                    }
+                }
+            }
         }
 
-        names.Reverse();
-        return string.Join("/", names);
+        return found;
     }
 
-    private static string Guid(GameObject go)
-    {
-        string path = PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(go);
-        return string.IsNullOrEmpty(path) ? go.name : AssetDatabase.AssetPathToGUID(path);
-    }
+    // ------------------------------------------------------------------ recording
 
-    /// <summary>Where the builder put an object: its container path, prefab and spot (local x and z to 10 cm).</summary>
-    public static string Key(Transform t, Transform root, Vector3 localPosition) =>
-        $"{PathOf(t, root)}|{Guid(t.gameObject)}|{Mathf.RoundToInt(localPosition.x * 10f)}|{Mathf.RoundToInt(localPosition.z * 10f)}";
-
-    /// <summary>The edit that already covers this live object (found by where it stands now), if any.</summary>
-    private static GeneratedEdits.Edit EditAt(GeneratedEdits edits, Transform t, Transform root, Vector3 localPosition)
-    {
-        if (edits == null)
-        {
-            return null;
-        }
-
-        string path = PathOf(t, root) + "|";
-        return edits.Edits.FirstOrDefault(e => !e.excluded && (e.moved || e.replacement != null)
-                                               && e.key.StartsWith(path, System.StringComparison.Ordinal)
-                                               && (e.position - localPosition).sqrMagnitude < Near * Near)
-               ?? edits.Edits.FirstOrDefault(e => e.key == Key(t, root, localPosition));
-    }
-
-    private static GeneratedEdits.Edit EditFor(WorldFeature feature, Transform t, Transform root, Vector3 localPosition)
+    private static GeneratedEdits.Edit EditFor(WorldFeature feature, string key)
     {
         GeneratedEdits edits = feature.GetComponent<GeneratedEdits>();
         if (edits == null)
@@ -90,10 +186,10 @@ public static class FeatureEdits
         }
 
         Undo.RecordObject(edits, "Edit World Builder object");
-        GeneratedEdits.Edit edit = EditAt(edits, t, root, localPosition);
+        GeneratedEdits.Edit edit = edits.Edits.FirstOrDefault(e => e.key == key);
         if (edit == null)
         {
-            edit = new GeneratedEdits.Edit { key = Key(t, root, localPosition) };
+            edit = new GeneratedEdits.Edit { key = key };
             edits.Edits.Add(edit);
         }
 
@@ -101,70 +197,87 @@ public static class FeatureEdits
         return edit;
     }
 
-    // ------------------------------------------------------------------ recording
-
-    /// <summary>The object is about to be removed by hand: it stays removed through rebuilds. False when it is no
-    /// World Builder object.</summary>
+    /// <summary>The object is about to be removed by hand: its spot stays clear through rebuilds. False when it is no
+    /// Stable Spots object.</summary>
     public static bool Exclude(GameObject go)
     {
-        (WorldFeature feature, Transform root) = Owner(go);
+        (WorldFeature feature, string key) = Owner(go);
         if (feature == null)
         {
             return false;
         }
 
-        GeneratedEdits.Edit edit = EditFor(feature, go.transform, root, go.transform.localPosition);
+        GeneratedEdits.Edit edit = EditFor(feature, key);
         edit.excluded = true;
         edit.replacement = null;
         edit.moved = false;
         return true;
     }
 
-    /// <summary><paramref name="made"/> took the place of <paramref name="old"/> (both in the same container): rebuilds
-    /// make it as that prefab, at its pose.</summary>
+    /// <summary><paramref name="made"/> took the place of <paramref name="old"/> (same container): rebuilds make that
+    /// prefab at the spot. <paramref name="made"/> is named after the spot.</summary>
     public static bool Replaced(GameObject old, GameObject made)
     {
-        (WorldFeature feature, Transform root) = Owner(old);
+        (WorldFeature feature, string key) = Owner(old);
         if (feature == null || made == null)
         {
             return false;
         }
 
-        GeneratedEdits.Edit edit = EditFor(feature, old.transform, root, old.transform.localPosition);
-        edit.replacement = PrefabUtility.GetCorrespondingObjectFromSource(made);
-        Pose(edit, made.transform);
+        GeneratedEdits.Edit edit = EditFor(feature, key);
+        GameObject source = PrefabUtility.GetCorrespondingObjectFromSource(made);
+        edit.replacement = source != null ? source : made;
+        made.name = edit.replacement.name + Mark + key;
         return true;
     }
 
-    /// <summary>The object was moved, turned or resized by hand from <paramref name="before"/> (its local position then):
-    /// rebuilds put it where it is now.</summary>
-    public static bool Moved(GameObject go, Vector3 before)
+    /// <summary>
+    /// The object was moved, turned or resized by hand from <paramref name="before"/> (its world pose then): rebuilds
+    /// put the same change on the builder's pose for the spot. The builder's pose is the one recorded at the spot's last
+    /// build, or, for a spot never edited, where it stood before this change.
+    /// </summary>
+    public static bool Moved(GameObject go, Matrix4x4 before)
     {
-        (WorldFeature feature, Transform root) = Owner(go);
+        (WorldFeature feature, string key) = Owner(go);
         if (feature == null)
         {
             return false;
         }
 
-        GeneratedEdits.Edit edit = EditFor(feature, go.transform, root, before);
+        GeneratedEdits.Edit edit = EditFor(feature, key);
         if (edit.excluded)
         {
             return false;
         }
 
-        Pose(edit, go.transform);
+        if (!edit.built)
+        {
+            edit.builtPosition = before.GetColumn(3);
+            edit.builtRotation = before.rotation;
+            edit.builtScale = before.lossyScale;
+            edit.built = true;
+        }
+
+        Matrix4x4 change = Built(edit).inverse * go.transform.localToWorldMatrix;
+        edit.moved = true;
+        edit.position = change.GetColumn(3);
+        edit.rotation = change.rotation;
+        edit.scale = change.lossyScale;
         return true;
     }
 
-    private static void Pose(GeneratedEdits.Edit edit, Transform t)
+    private static Matrix4x4 Built(GeneratedEdits.Edit edit) => Matrix4x4.TRS(edit.builtPosition, edit.builtRotation, edit.builtScale);
+
+    private static void SetWorld(Transform t, Matrix4x4 world)
     {
-        edit.moved = true;
-        edit.position = t.localPosition;
-        edit.rotation = t.localRotation;
-        edit.scale = t.localScale;
+        t.SetPositionAndRotation(world.GetColumn(3), world.rotation);
+        Vector3 scale = world.lossyScale;
+        Vector3 parent = t.parent != null ? t.parent.lossyScale : Vector3.one;
+        t.localScale = new Vector3(scale.x / parent.x, scale.y / parent.y, scale.z / parent.z);
     }
 
-    /// <summary>Forgets the feature's hand edits (the next build makes everything as the builder would).</summary>
+    /// <summary>Forgets the feature's hand edits: all, or only those whose spot the last build did not make (the shape
+    /// changed there). Returns how many.</summary>
     public static int Clear(WorldFeature feature, bool onlyUnmatched)
     {
         GeneratedEdits edits = feature != null ? feature.GetComponent<GeneratedEdits>() : null;
@@ -177,131 +290,39 @@ public static class FeatureEdits
         int before = edits.Edits.Count;
         if (onlyUnmatched)
         {
-            HashSet<string> live = LiveKeys(feature);
-            edits.Edits.RemoveAll(e => !live.Contains(e.key));
+            if (edits.LastSeen == null)
+            {
+                return 0; // not built since the scene opened: unknown
+            }
+
+            edits.Edits.RemoveAll(e => !edits.LastSeen.Contains(e.key));
         }
         else
         {
             edits.Edits.Clear();
         }
 
-        edits.Unmatched = 0;
         EditorUtility.SetDirty(edits);
         return before - edits.Edits.Count;
     }
 
-    private static HashSet<string> LiveKeys(WorldFeature feature)
+    /// <summary>How many hand edits the feature has, and how many of them the last build found no spot for (-1: unknown).</summary>
+    public static (int Count, int Unmatched) Count(WorldFeature feature)
     {
-        var keys = new HashSet<string>();
-        GeneratedEdits edits = feature.GetComponent<GeneratedEdits>();
-        Transform root = feature.GeneratedRoot(false);
-        if (root == null)
+        GeneratedEdits edits = feature != null ? feature.GetComponent<GeneratedEdits>() : null;
+        if (edits == null)
         {
-            return keys;
+            return (0, 0);
         }
 
-        foreach (Transform t in Instances(root))
-        {
-            GeneratedEdits.Edit edit = EditAt(edits, t, root, t.localPosition);
-            keys.Add(edit != null ? edit.key : Key(t, root, t.localPosition));
-        }
-
-        // Removed ones have no live object; they still match while their spot is still made (unknown until a build).
-        foreach (GeneratedEdits.Edit e in edits != null ? edits.Edits.Where(e => e.excluded) : Enumerable.Empty<GeneratedEdits.Edit>())
-        {
-            keys.Add(e.key);
-        }
-
-        return keys;
-    }
-
-    // ------------------------------------------------------------------ applying (after each build of a feature's objects)
-
-    /// <summary>The feature's hand edits on the objects just made under <paramref name="root"/>. Returns how many applied.</summary>
-    public static int Apply(WorldFeature feature, Transform root)
-    {
-        GeneratedEdits edits = feature.GetComponent<GeneratedEdits>();
-        if (edits == null || edits.Edits.Count == 0 || root == null)
-        {
-            return 0;
-        }
-
-        var byKey = new Dictionary<string, GeneratedEdits.Edit>();
-        foreach (GeneratedEdits.Edit e in edits.Edits)
-        {
-            byKey[e.key] = e;
-        }
-
-        int applied = 0;
-        foreach (Transform t in Instances(root))
-        {
-            if (!byKey.TryGetValue(Key(t, root, t.localPosition), out GeneratedEdits.Edit edit))
-            {
-                continue;
-            }
-
-            applied++;
-            if (edit.excluded)
-            {
-                Undo.DestroyObjectImmediate(t.gameObject);
-                continue;
-            }
-
-            Transform target = t;
-            if (edit.replacement != null)
-            {
-                var made = (GameObject)PrefabUtility.InstantiatePrefab(edit.replacement, t.gameObject.scene);
-                Undo.RegisterCreatedObjectUndo(made, "Build World");
-                made.transform.SetParent(t.parent, false);
-                made.transform.SetSiblingIndex(t.GetSiblingIndex());
-                made.transform.localPosition = t.localPosition;
-                made.transform.localRotation = t.localRotation;
-                made.transform.localScale = t.localScale;
-                Undo.DestroyObjectImmediate(t.gameObject);
-                target = made.transform;
-            }
-
-            if (edit.moved)
-            {
-                target.localPosition = edit.position;
-                target.localRotation = edit.rotation;
-                target.localScale = edit.scale;
-            }
-        }
-
-        edits.Unmatched = edits.Edits.Count - applied;
-        return applied;
-    }
-
-    /// <summary>The objects a feature made: the prefab instances under its Generated root (inside containers too).</summary>
-    private static List<Transform> Instances(Transform root)
-    {
-        var found = new List<Transform>();
-        var stack = new Stack<Transform>();
-        stack.Push(root);
-        while (stack.Count > 0)
-        {
-            foreach (Transform child in stack.Pop())
-            {
-                if (PrefabUtility.IsOutermostPrefabInstanceRoot(child.gameObject))
-                {
-                    found.Add(child);
-                }
-                else
-                {
-                    stack.Push(child);
-                }
-            }
-        }
-
-        return found;
+        return (edits.Edits.Count, edits.LastSeen == null ? -1 : edits.Edits.Count(e => !edits.LastSeen.Contains(e.key)));
     }
 
     // ------------------------------------------------------------------ the Move, Rotate and Scale tools
 
-    private static readonly Dictionary<Transform, Vector3> movedFrom = new Dictionary<Transform, Vector3>();
+    private static readonly Dictionary<Transform, Matrix4x4> movedFrom = new Dictionary<Transform, Matrix4x4>();
 
-    /// <summary>A World Builder object moved, turned or resized by hand (not by a build): remembered once the change has
+    /// <summary>A Stable Spots object moved, turned or resized by hand (not by a build): recorded once the change has
     /// settled (after the drag, and after Stick to Ground set it down).</summary>
     private static UndoPropertyModification[] OnModifications(UndoPropertyModification[] modifications)
     {
@@ -312,27 +333,14 @@ public static class FeatureEdits
 
         foreach (UndoPropertyModification modification in modifications)
         {
-            PropertyModification before = modification.previousValue;
-            if (!(before?.target is Transform t) || !before.propertyPath.StartsWith("m_Local", System.StringComparison.Ordinal)
-                || movedFrom.ContainsKey(t) || !IsGenerated(t.gameObject))
+            PropertyModification changed = modification.previousValue;
+            if (!(changed?.target is Transform t) || !changed.propertyPath.StartsWith("m_Local", System.StringComparison.Ordinal)
+                || movedFrom.ContainsKey(t) || !IsEditable(t.gameObject))
             {
                 continue;
             }
 
-            // Its local position before this change: the current one with the axes the change recorded put back.
-            Vector3 from = t.localPosition;
-            foreach (UndoPropertyModification m in modifications)
-            {
-                PropertyModification p = m.previousValue;
-                if (p?.target == t && float.TryParse(p.value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float v))
-                {
-                    if (p.propertyPath == "m_LocalPosition.x") from.x = v;
-                    else if (p.propertyPath == "m_LocalPosition.y") from.y = v;
-                    else if (p.propertyPath == "m_LocalPosition.z") from.z = v;
-                }
-            }
-
-            movedFrom[t] = from;
+            movedFrom[t] = Before(t, modifications);
             if (movedFrom.Count == 1)
             {
                 EditorApplication.delayCall += RecordMoves;
@@ -340,6 +348,38 @@ public static class FeatureEdits
         }
 
         return modifications;
+    }
+
+    /// <summary>The object's world pose before this change: its local pose now with the values the change recorded put back.</summary>
+    private static Matrix4x4 Before(Transform t, UndoPropertyModification[] modifications)
+    {
+        Vector3 position = t.localPosition, scale = t.localScale;
+        Quaternion rotation = t.localRotation;
+        foreach (UndoPropertyModification m in modifications)
+        {
+            PropertyModification p = m.previousValue;
+            if (p?.target != t || !float.TryParse(p.value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float v))
+            {
+                continue;
+            }
+
+            switch (p.propertyPath)
+            {
+                case "m_LocalPosition.x": position.x = v; break;
+                case "m_LocalPosition.y": position.y = v; break;
+                case "m_LocalPosition.z": position.z = v; break;
+                case "m_LocalRotation.x": rotation.x = v; break;
+                case "m_LocalRotation.y": rotation.y = v; break;
+                case "m_LocalRotation.z": rotation.z = v; break;
+                case "m_LocalRotation.w": rotation.w = v; break;
+                case "m_LocalScale.x": scale.x = v; break;
+                case "m_LocalScale.y": scale.y = v; break;
+                case "m_LocalScale.z": scale.z = v; break;
+            }
+        }
+
+        Matrix4x4 parent = t.parent != null ? t.parent.localToWorldMatrix : Matrix4x4.identity;
+        return parent * Matrix4x4.TRS(position, rotation.normalized, scale);
     }
 
     private static void RecordMoves()
@@ -350,7 +390,7 @@ public static class FeatureEdits
             return;
         }
 
-        foreach (KeyValuePair<Transform, Vector3> moved in movedFrom.ToList())
+        foreach (KeyValuePair<Transform, Matrix4x4> moved in movedFrom.ToList())
         {
             if (moved.Key != null)
             {
@@ -359,5 +399,41 @@ public static class FeatureEdits
         }
 
         movedFrom.Clear();
+    }
+}
+
+/// <summary>Random numbers of a spot's own (Stable Spots): the same for the same seed and spot in every session, so a
+/// spot is made the same way on every rebuild whatever happens elsewhere.</summary>
+public static class SpotRandom
+{
+    /// <summary>A stable hash of a name (FNV-1a; string.GetHashCode may differ between runs).</summary>
+    public static int Hash(string text)
+    {
+        unchecked
+        {
+            uint hash = 2166136261;
+            foreach (char c in text)
+            {
+                hash = (hash ^ c) * 16777619;
+            }
+
+            return (int)hash;
+        }
+    }
+
+    public static System.Random For(int seed, int a, int b, int c)
+    {
+        unchecked
+        {
+            uint h = 2166136261;
+            foreach (int v in new[] { seed, a, b, c })
+            {
+                h = (h ^ (uint)v) * 16777619;
+                h ^= h >> 15;
+                h *= 2246822519;
+            }
+
+            return new System.Random((int)(h ^ (h >> 13)));
+        }
     }
 }

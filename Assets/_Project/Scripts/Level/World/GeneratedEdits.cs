@@ -3,13 +3,13 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Hand edits to the objects a World Builder feature made (its trees, rubble, bank stones), kept through rebuilds: an
-/// object removed, swapped for another prefab, or moved, turned or resized by hand. The World Builder makes the objects
-/// again on every rebuild and then applies these (Editor: FeatureEdits), the way Unreal's PCG keeps manual edits on its
-/// generated points. Each edit is found again by where the builder put the object (its container, prefab and spot): where
-/// the shape is redrawn and the builder puts things elsewhere, the edits there no longer match, and the feature's
-/// Inspector says how many.
-/// <para>Data only, written by the Editor tools (World: Select, and the Move tool on a generated object).</para>
+/// Hand edits to the objects a World Builder feature made (its trees, rubble, bank stones), kept through rebuilds: a spot
+/// cleared, made as another prefab, or its object moved, turned or resized by hand. Only for a feature with Stable Spots
+/// on: each object then has a spot of its own (its key, at the end of its name), which the builder decides the same way
+/// on every rebuild, and these edits are applied as the builder makes each spot (Editor: FeatureEdits, after Unreal's PCG
+/// manual editing). Where the shape is redrawn so a spot is no longer made, its edit no longer applies; the feature's
+/// Inspector says how many and can clear them.
+/// <para>Data only, written by the Editor tools (World: Select, and the Move, Rotate and Scale tools).</para>
 /// </summary>
 [DisallowMultipleComponent, AddComponentMenu("")]
 public sealed class GeneratedEdits : MonoBehaviour
@@ -17,27 +17,34 @@ public sealed class GeneratedEdits : MonoBehaviour
     [Serializable]
     public sealed class Edit
     {
-        [Tooltip("Where the builder put it: its container, prefab and spot.")]
+        [Tooltip("The spot: which part of the feature made it (a layer and cell, or a stage, knot span and step).")]
         public string key;
 
-        [Tooltip("Removed by hand: not made again.")]
+        [Tooltip("Cleared by hand: nothing is made there (and nothing else fills it).")]
         public bool excluded;
 
         [Tooltip("Made as this prefab instead.")]
         public GameObject replacement;
 
-        [Tooltip("Moved, turned or resized by hand: put at the pose below.")]
+        [Tooltip("Moved, turned or resized by hand: the change below, from where the builder puts it.")]
         public bool moved;
 
+        // The hand change, in the frame of the pose the builder gives the spot (so it follows the spot when the line moves).
         public Vector3 position;
         public Quaternion rotation = Quaternion.identity;
         public Vector3 scale = Vector3.one;
+
+        // The pose the builder gave the spot in the last build (world), to work out the next hand change from.
+        public Vector3 builtPosition;
+        public Quaternion builtRotation = Quaternion.identity;
+        public Vector3 builtScale = Vector3.one;
+        public bool built;
     }
 
     [SerializeField] private List<Edit> edits = new List<Edit>();
 
     public List<Edit> Edits => edits;
 
-    /// <summary>Edits the last build found no object for (the shape changed there).</summary>
-    [NonSerialized] public int Unmatched;
+    /// <summary>The spots the last build made (or kept clear); edits for any other spot no longer apply.</summary>
+    [NonSerialized] public HashSet<string> LastSeen;
 }

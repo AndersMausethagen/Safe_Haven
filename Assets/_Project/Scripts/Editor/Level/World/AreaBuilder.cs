@@ -67,6 +67,12 @@ public sealed class AreaBuilder : FeatureBuilder
             float cell = Mathf.Sqrt(100f / layer.density);
             float radius = layer.palette.spacing * 0.5f;
             int seed = Feature.Seed + layerIndex * 101;
+            if (Feature.StableSpots)
+            {
+                ObjectsInSpots(layer, layerIndex, cell, radius, seed, bounds, root, context, hits);
+                continue;
+            }
+
             for (float z = bounds.yMin; z < bounds.yMax; z += cell)
             {
                 for (float x = bounds.xMin; x < bounds.xMax; x += cell)
@@ -95,6 +101,64 @@ public sealed class AreaBuilder : FeatureBuilder
                     WorldScatter.Place(entry, ground, normal, root, Random);
                     context.Spacing.Add(xz, radius);
                 }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Stable Spots: the layer's cells sit on a grid fixed to the world (not to the outline's corner), and each cell has its
+    /// own random numbers, from the seed, the layer and the cell. Moving the outline adds or drops cells at the edge and
+    /// leaves the rest as they were; a hand edit on a cell's object stays with that cell (FeatureEdits).
+    /// </summary>
+    private void ObjectsInSpots(BiomeArea.Layer layer, int layerIndex, float cell, float radius, int seed, Rect bounds,
+                                Transform root, BuildContext context, Collider[] hits)
+    {
+        System.Random shared = Random;
+        try
+        {
+            SpotCells(layer, layerIndex, cell, radius, seed, bounds, root, context, hits);
+        }
+        finally
+        {
+            Random = shared;
+        }
+    }
+
+    private void SpotCells(BiomeArea.Layer layer, int layerIndex, float cell, float radius, int seed, Rect bounds,
+                           Transform root, BuildContext context, Collider[] hits)
+    {
+        int x0 = Mathf.FloorToInt(bounds.xMin / cell), x1 = Mathf.CeilToInt(bounds.xMax / cell);
+        int z0 = Mathf.FloorToInt(bounds.yMin / cell), z1 = Mathf.CeilToInt(bounds.yMax / cell);
+        for (int cz = z0; cz < z1; cz++)
+        {
+            for (int cx = x0; cx < x1; cx++)
+            {
+                System.Random random = SpotRandom.For(Feature.Seed, layerIndex, cx, cz);
+                Random = random; // anything the builder draws for this cell comes from the cell too
+                var xz = new Vector2((cx + (float)random.NextDouble()) * cell, (cz + (float)random.NextDouble()) * cell);
+                float roll = (float)random.NextDouble();
+                ScatterPalette.Entry entry = layer.palette.Pick(random);
+                if (entry == null || !Line.Inside(xz))
+                {
+                    continue;
+                }
+
+                float chance = layer.edgeFade > 0f ? WorldNoise2D.Smooth(Line.Nearest(xz, out _, out _) / layer.edgeFade) : 1f;
+                chance *= ClumpChance(WorldNoise2D.Fbm(xz.x / layer.clumpSize, xz.y / layer.clumpSize, seed), layer.clumping);
+                if (roll > chance || !context.Spacing.IsFree(xz, radius) ||
+                    !WorldGround.TryGround(xz, out Vector3 ground, out Vector3 normal) || !Allowed(layer, xz, ground, normal, context))
+                {
+                    continue;
+                }
+
+                if (area.RoomAroundObjects > 0f && Blocked(ground, area.RoomAroundObjects + radius * 0.5f, root, hits))
+                {
+                    continue;
+                }
+
+                // A cleared cell keeps its room: nothing else grows into the gap made by hand.
+                FeatureEdits.Place($"L{layerIndex}:{cx}:{cz}", entry, ground, normal, root, random);
+                context.Spacing.Add(xz, radius);
             }
         }
     }

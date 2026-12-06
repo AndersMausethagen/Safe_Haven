@@ -45,16 +45,30 @@ public static class WorldMode
             }
         };
 
-        // The tool to go back to: the last one before a world tool took over.
+        // The tool to go back to: the last one before a world tool took over. Only its type is read here: Tools.current
+        // during a switch can make Unity pick a tool again inside the switch, which it refuses.
         ToolManager.activeToolChanging += () =>
         {
-            if (!IsWorldTool(ToolManager.activeToolType))
+            Type type = ToolManager.activeToolType;
+            if (type != null && !IsWorldTool(type))
             {
-                returnTool = Tools.current;
-                returnType = ToolManager.activeToolType;
+                returnType = type;
+                returnTool = BuiltIn(type);
             }
         };
     }
+
+    /// <summary>Unity's own tool for its tool type (MoveTool is Move...); Custom for any other.</summary>
+    internal static Tool BuiltIn(Type type) => type?.Name switch
+    {
+        "MoveTool" => Tool.Move,
+        "RotateTool" => Tool.Rotate,
+        "ScaleTool" => Tool.Scale,
+        "RectTool" => Tool.Rect,
+        "TransformTool" => Tool.Transform,
+        "ViewModeTool" => Tool.View,
+        _ => Tool.Custom,
+    };
 
     public static bool IsWorldTool(Type type) =>
         type == typeof(PlaceTool) || type == typeof(ScatterTool) || type == typeof(BiomeTool) || type == typeof(SelectTool)
