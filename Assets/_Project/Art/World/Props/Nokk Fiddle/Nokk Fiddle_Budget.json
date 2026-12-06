@@ -4,19 +4,19 @@
   "Nokk Fiddle A": {
    "source": 9986,
    "view": null,
-   "triangles": 1493,
+   "triangles": 1484,
    "shape_limited": false,
-   "check": "(game-ready: capped by lod0_triangles (measured 3000), 1011 unseen faces removed)",
+   "check": "(game-ready: capped by lod0_triangles (measured 3206), 0 unseen faces removed)",
    "game_ready_budget": 1500,
-   "game_ready_why": "capped by lod0_triangles (measured 3000)",
+   "game_ready_why": "capped by lod0_triangles (measured 3206)",
    "game_ready_diff": 2.49,
-   "hidden_removed": 1011,
-   "bake_gap": 0.0055,
+   "hidden_removed": 0,
+   "bake_gap": 0.0039,
    "holes_generated": 0,
    "holes_filled": 0,
-   "holes": 51,
-   "largest_hole": 0.244,
-   "non_manifold_edges": 10,
+   "holes": 7,
+   "largest_hole": 0.051,
+   "non_manifold_edges": 13,
    "unwrap": "regions"
   }
  }
