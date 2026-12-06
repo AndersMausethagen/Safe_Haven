@@ -37,26 +37,37 @@ public static class WorldSelect
     public const int MostInUnitySelection = 300;
 
     private static readonly HashSet<GameObject> picked = new HashSet<GameObject>();
-    private static bool pushing;
+    private static readonly HashSet<GameObject> pushed = new HashSet<GameObject>(); // what the tool last gave Unity's selection
 
-    private static GameObject kind;              // "Only one kind": the source prefab of the first one brushed
+    private static Object kind;                  // "Only one kind": the source prefab of the first one brushed
     private static readonly List<GameObject> candidates = new List<GameObject>();
+    private static readonly HashSet<GameObject> candidateSet = new HashSet<GameObject>();
     private static bool candidatesStale = true;
-    private static bool stroking;
+    private static bool pressed;
+    private static bool stroking;                // pressed and dragged past a few pixels: brushing
     private static bool strokeRemoves;
+    private static Vector2 pressedAt;
     private static readonly System.Random random = new System.Random();
 
     static WorldSelect()
     {
         EditorApplication.hierarchyChanged += () => candidatesStale = true;
-        // Picked in the Hierarchy or the Scene view by other means: the tool's selection follows (only world props).
+        // Picked in the Hierarchy or the Scene view by other means: the tool's selection follows (only world props). Not
+        // when the change is the tool's own (Unity reports it a frame later), and never emptied while the tool holds more
+        // than Unity's selection shows.
         Selection.selectionChanged += () =>
         {
-            if (!pushing && WorldMode.IsActive<SelectTool>() && Selection.objects.Length <= MostInUnitySelection)
+            if (!WorldMode.IsActive<SelectTool>() || pushed.SetEquals(Selection.gameObjects))
             {
-                var props = new HashSet<GameObject>(Candidates());
+                return;
+            }
+
+            if (Selection.objects.Length <= MostInUnitySelection)
+            {
                 picked.Clear();
-                picked.UnionWith(Selection.gameObjects.Where(props.Contains));
+                picked.UnionWith(Selection.gameObjects.Where(CandidateSet().Contains));
+                pushed.Clear();
+                pushed.UnionWith(Selection.gameObjects);
             }
         };
     }
@@ -66,15 +77,18 @@ public static class WorldSelect
     {
         picked.Clear();
         picked.UnionWith(props.Where(p => p != null));
-        pushing = true;
-        try
+        PushToUnity();
+    }
+
+    private static void PushToUnity()
+    {
+        pushed.Clear();
+        if (picked.Count <= MostInUnitySelection)
         {
-            Selection.objects = picked.Count <= MostInUnitySelection ? picked.ToArray<Object>() : new Object[0];
+            pushed.UnionWith(picked);
         }
-        finally
-        {
-            pushing = false;
-        }
+
+        Selection.objects = pushed.ToArray<Object>();
     }
 
     /// <summary>The world props of the scene: the children of the placer's props folder and of each Level Scatter palette
@@ -106,6 +120,8 @@ public static class WorldSelect
         {
             candidates.Clear();
             candidates.AddRange(Props(SceneManager.GetActiveScene()));
+            candidateSet.Clear();
+            candidateSet.UnionWith(candidates);
             candidatesStale = false;
         }
 
@@ -113,8 +129,38 @@ public static class WorldSelect
         return candidates;
     }
 
+    private static HashSet<GameObject> CandidateSet()
+    {
+        Candidates();
+        return candidateSet;
+    }
+
+    /// <summary>The world prop a collider belongs to (null when it is no prop: the ground, a building).</summary>
+    private static GameObject PropOf(Transform t)
+    {
+        HashSet<GameObject> set = CandidateSet();
+        for (; t != null; t = t.parent)
+        {
+            if (set.Contains(t.gameObject))
+            {
+                return t.gameObject;
+            }
+        }
+
+        return null;
+    }
+
     /// <summary>The prefab a prop was made from (itself when it is no prefab instance).</summary>
-    public static Object KindOf(GameObject go) => PrefabUtility.GetCorrespondingObjectFromSource(go) ?? (Object)go;
+    public static Object KindOf(GameObject go)
+    {
+        if (go == null)
+        {
+            return null;
+        }
+
+        GameObject source = PrefabUtility.GetCorrespondingObjectFromSource(go);
+        return source != null ? source : go; // explicit: ?? would let a destroyed (fake-null) prefab through
+    }
 
     /// <summary>The props inside the circle (on the ground plane), of <paramref name="only"/>'s kind when given.</summary>
     public static List<GameObject> InCircle(IEnumerable<GameObject> props, Vector3 centre, float radius, Object only = null)
@@ -147,12 +193,22 @@ public static class WorldSelect
             }
         }
 
-        // The release first, before anything that may return (let go over the sky): otherwise the Scene view keeps
-        // holding the mouse.
-        if (e.GetTypeForControl(control) == EventType.MouseUp && stroking && GUIUtility.hotControl == control)
+        // The release first, before anything that may return (let go over the sky), whatever control id it carries:
+        // otherwise the Scene view keeps holding the mouse.
+        if (e.rawType == EventType.MouseUp && pressed)
         {
-            stroking = false;
-            GUIUtility.hotControl = 0;
+            if (!stroking)
+            {
+                Click(e.mousePosition, e.shift, e.control || e.command);
+            }
+
+            pressed = stroking = false;
+            if (GUIUtility.hotControl == control)
+            {
+                GUIUtility.hotControl = 0;
+            }
+
+            PushToUnity(); // the stroke changed only the tool's own set: Unity's selection (and the Inspector) once, now
             e.Use();
             return;
         }
@@ -163,29 +219,44 @@ public static class WorldSelect
             return;
         }
 
-        bool removing = stroking ? strokeRemoves : e.shift;
+        bool removing = pressed ? strokeRemoves : e.shift;
         Handles.color = removing ? new Color(1f, 0.45f, 0.35f, 0.9f) : new Color(0.45f, 0.75f, 1f, 0.9f);
         Handles.DrawWireDisc(point, normal, Radius);
         string label = removing ? "Deselect" : OneKind && kind != null ? "Select: " + kind.name : "Select";
-        Handles.Label(point + Vector3.up * 0.5f, $"{label}  ·  {Selected().Count} selected", EditorStyles.whiteMiniLabel);
+        Handles.Label(point + Vector3.up * 0.5f, $"{label}  ·  {picked.Count} selected", EditorStyles.whiteMiniLabel);
 
         EventType type = e.GetTypeForControl(control);
         if (type == EventType.MouseDown && e.button == 0 && !e.alt)
         {
+            // A click picks the one prop under the mouse (Ctrl adds, Shift removes); a drag brushes.
             GUIUtility.hotControl = control;
-            stroking = true;
+            pressed = true;
+            stroking = false;
+            pressedAt = e.mousePosition;
             strokeRemoves = e.shift;
             if (!strokeRemoves && !e.control)
             {
                 kind = null; // a new stroke without Ctrl starts a new selection's kind
             }
 
-            Brush(point, strokeRemoves);
             e.Use();
         }
-        else if (type == EventType.MouseDrag && stroking && GUIUtility.hotControl == control)
+        else if (type == EventType.MouseDrag && pressed && GUIUtility.hotControl == control)
         {
-            Brush(point, strokeRemoves);
+            if (!stroking && (e.mousePosition - pressedAt).sqrMagnitude > 16f)
+            {
+                stroking = true;
+                if (!strokeRemoves && !e.control)
+                {
+                    picked.Clear(); // a plain stroke starts a new selection, as a plain click does
+                }
+            }
+
+            if (stroking)
+            {
+                Brush(point, strokeRemoves);
+            }
+
             e.Use();
         }
 
@@ -195,35 +266,51 @@ public static class WorldSelect
         }
     }
 
+    /// <summary>A click: the prop under the mouse becomes the selection (Ctrl: added, Shift: removed); on bare ground, a
+    /// plain click clears it.</summary>
+    private static void Click(Vector2 mouse, bool remove, bool add)
+    {
+        GameObject hit = HandleUtility.PickGameObject(mouse, false);
+        GameObject prop = hit != null ? PropOf(hit.transform) : null;
+        if (remove)
+        {
+            if (prop != null) picked.Remove(prop);
+            return;
+        }
+
+        if (!add)
+        {
+            picked.Clear();
+        }
+
+        if (prop != null)
+        {
+            picked.Add(prop);
+        }
+    }
+
+    /// <summary>The brush over the ground: the props inside it join the tool's own selection (or leave it).</summary>
     private static void Brush(Vector3 point, bool remove)
     {
         List<GameObject> props = Candidates();
         if (OneKind && kind == null && !remove)
         {
             GameObject first = InCircle(props, point, Radius).OrderBy(p => (p.transform.position - point).sqrMagnitude).FirstOrDefault();
-            kind = first != null ? KindOf(first) as GameObject ?? first : null;
+            kind = KindOf(first); // the source prefab once: compared as it is (a variant stays the variant)
+            if (kind == null)
+            {
+                return; // nothing under the brush yet to take the kind from
+            }
         }
 
-        List<GameObject> touched = InCircle(props, point, Radius, OneKind ? KindOf(kind) : null);
-        if (touched.Count == 0)
-        {
-            return;
-        }
-
-        var selected = new HashSet<GameObject>(Selected());
-        int before = selected.Count;
+        List<GameObject> touched = InCircle(props, point, Radius, OneKind ? kind : null);
         if (remove)
         {
-            selected.ExceptWith(touched);
+            picked.ExceptWith(touched);
         }
         else
         {
-            selected.UnionWith(touched);
-        }
-
-        if (selected.Count != before)
-        {
-            Pick(selected);
+            picked.UnionWith(touched);
         }
     }
 
@@ -252,7 +339,7 @@ public static class WorldSelect
         Ray ray = HandleUtility.GUIPointToWorldRay(mouse);
         foreach (RaycastHit hit in Physics.RaycastAll(ray, 5000f, ~0, QueryTriggerInteraction.Ignore).OrderBy(h => h.distance))
         {
-            if (hit.collider is TerrainCollider || !Candidates().Contains(SceneFolders.TopOf(hit.transform).gameObject))
+            if (hit.collider is TerrainCollider || PropOf(hit.transform) == null) // the brush lies on the ground, not on props
             {
                 point = hit.point;
                 normal = hit.normal;
@@ -298,10 +385,66 @@ public static class WorldSelect
     }
 
     /// <summary>Unreal's "Select Invalid": props floating more than <paramref name="tolerance"/> metres above the ground
-    /// (a terrain edit or a World Builder rebuild left them in the air), or with no ground under them at all.</summary>
+    /// (a terrain edit or a World Builder rebuild left them in the air), buried under it (the ground raised over them),
+    /// or with no ground under them at all.</summary>
     public static List<GameObject> Invalid(IEnumerable<GameObject> props, float tolerance = 0.15f) =>
         props.Where(p => p != null && (!GroundPlacement.TryGround(p.transform.position, out _, out _, p.transform)
-                                       || GroundPlacement.TryRestingGap(p.transform, out float gap) && gap > tolerance)).ToList();
+                                       || GroundPlacement.TryRestingGap(p.transform, out float gap) && gap > tolerance
+                                       || Buried(p))).ToList();
+
+    /// <summary>Its whole mesh is below the ground under it.</summary>
+    private static bool Buried(GameObject prop)
+    {
+        Renderer[] renderers = prop.GetComponentsInChildren<Renderer>();
+        if (renderers.Length == 0)
+        {
+            return false;
+        }
+
+        Bounds bounds = renderers[0].bounds;
+        foreach (Renderer r in renderers)
+        {
+            bounds.Encapsulate(r.bounds);
+        }
+
+        // From above the mesh down, ignoring the prop: the ground surface over it.
+        Vector3 top = new Vector3(bounds.center.x, bounds.max.y, bounds.center.z);
+        return GroundPlacement.TryGround(top, out Vector3 ground, out _, prop.transform) && ground.y > bounds.max.y + 0.05f;
+    }
+
+    /// <summary>How a prop was put down, for Reapply: a painted one by its palette's entry (its own size range, turn,
+    /// slope and sink, as Unreal re-applies each instance's own Foliage Type); a placed one by the Place settings.</summary>
+    internal static (Vector2 Scale, bool RandomTurn, float Align, float Sink) RulesFor(GameObject prop)
+    {
+        Transform folder = prop.transform.parent;
+        if (folder != null && folder.parent != null && folder.parent.name == ScatterBrush.RootName)
+        {
+            ScatterPalette palette = PaletteNamed(folder.name);
+            Object source = KindOf(prop);
+            ScatterPalette.Entry entry = palette != null ? palette.entries.FirstOrDefault(e => e.prefab != null && e.prefab == source) : null;
+            if (entry != null)
+            {
+                return (entry.scale, entry.randomYaw, entry.alignToSlope, entry.sink);
+            }
+        }
+
+        return (PlacementSettings.ScaleRange, PlacementSettings.RandomTurn, PlacementSettings.AlignToSlope ? 1f : 0f, PlacementSettings.Sink);
+    }
+
+    private static readonly Dictionary<string, ScatterPalette> palettes = new Dictionary<string, ScatterPalette>();
+
+    private static ScatterPalette PaletteNamed(string name)
+    {
+        if (!palettes.TryGetValue(name, out ScatterPalette palette) || palette == null)
+        {
+            palette = AssetDatabase.FindAssets("t:" + nameof(ScatterPalette))
+                .Select(g => AssetDatabase.LoadAssetAtPath<ScatterPalette>(AssetDatabase.GUIDToAssetPath(g)))
+                .FirstOrDefault(p => p != null && p.name == name);
+            palettes[name] = palette;
+        }
+
+        return palette;
+    }
 
     /// <summary>A new size, turn and lean from the Place settings (each only when ticked), then set down on the ground
     /// with its sink and slope (when Ground is ticked).</summary>
@@ -315,21 +458,24 @@ public static class WorldSelect
             Undo.RecordObject(t, "Reapply");
             var source = KindOf(prop) as GameObject;
             Vector3 baseScale = source != null ? source.transform.localScale : Vector3.one;
-            Vector2 range = PlacementSettings.ScaleRange;
+            (Vector2 range, bool randomTurn, float align, float sink) = RulesFor(prop);
             float size = Mathf.Lerp(range.x, range.y, (float)random.NextDouble());
-            float yaw = ReapplyTurn && PlacementSettings.RandomTurn ? (float)random.NextDouble() * 360f : t.eulerAngles.y;
+            // Its heading: where its front points on the ground (eulerAngles.y is not that once a piece leans).
+            Vector3 front = Vector3.ProjectOnPlane(t.forward, Vector3.up);
+            float heading = front.sqrMagnitude > 1e-6f ? Mathf.Atan2(front.x, front.z) * Mathf.Rad2Deg : t.eulerAngles.y;
+            float yaw = ReapplyTurn && randomTurn ? (float)random.NextDouble() * 360f : heading;
             if (ReapplyTurn || ReapplyLean)
             {
                 float tilt = PlacementSettings.RandomTilt;
                 Quaternion lean = tilt > 0f ? Quaternion.Euler(Lerp(-tilt, tilt), 0f, Lerp(-tilt, tilt)) : Quaternion.identity;
                 Quaternion slope = Quaternion.identity;
-                if (PlacementSettings.AlignToSlope && GroundPlacement.TryGround(t.position, out _, out Vector3 normal, t))
+                if (align > 0f && GroundPlacement.TryGround(t.position, out _, out Vector3 normal, t))
                 {
-                    slope = Quaternion.FromToRotation(Vector3.up, normal);
+                    slope = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(Vector3.up, normal), align);
                 }
 
                 // Without Lean ticked the turn changes and the piece stands as it did (no new lean or slope).
-                Quaternion keepLean = Quaternion.Inverse(Quaternion.Euler(0f, t.eulerAngles.y, 0f)) * t.rotation;
+                Quaternion keepLean = Quaternion.Inverse(Quaternion.Euler(0f, heading, 0f)) * t.rotation;
                 t.rotation = ReapplyLean ? slope * Quaternion.Euler(0f, yaw, 0f) * lean : Quaternion.Euler(0f, yaw, 0f) * keepLean;
             }
 
@@ -340,7 +486,7 @@ public static class WorldSelect
 
             if (ReapplyGround)
             {
-                GroundPlacement.Drop(t, false, PlacementSettings.Sink);
+                GroundPlacement.Drop(t, false, sink);
             }
         }
 
@@ -394,7 +540,8 @@ public static class WorldSelect
         Undo.IncrementCurrentGroup();
         foreach (GameObject prop in props.Where(p => p != null))
         {
-            GroundPlacement.Drop(prop.transform, PlacementSettings.AlignToSlope, PlacementSettings.Sink);
+            (_, _, float align, float sink) = RulesFor(prop); // a painted one by its palette's slope and sink
+            GroundPlacement.Drop(prop.transform, align > 0.5f, sink);
         }
 
         Undo.SetCurrentGroupName("Drop to ground");
@@ -516,12 +663,19 @@ public static class WorldSelect
 
             using (new EditorGUILayout.HorizontalScope())
             {
-                ReplaceWith = (GameObject)EditorGUILayout.ObjectField(ReplaceWith ?? PrefabPlacer.Active, typeof(GameObject), false);
-                using (new EditorGUI.DisabledScope(ReplaceWith == null && PrefabPlacer.Active == null))
+                // The default follows the last tile picked in World Tools › Place until something is set here.
+                GameObject shown = ReplaceWith != null ? ReplaceWith : PrefabPlacer.LastPicked;
+                var chosen = (GameObject)EditorGUILayout.ObjectField(shown, typeof(GameObject), false);
+                if (chosen != shown)
+                {
+                    ReplaceWith = chosen;
+                }
+
+                using (new EditorGUI.DisabledScope(shown == null))
                 {
                     if (GUILayout.Button(new GUIContent("Replace", "With this prefab (or its looks, for a rock with several); the last picked Place tile by default"), GUILayout.Width(70f)))
                     {
-                        Pick(Replace(selected, LooksOf(ReplaceWith ?? PrefabPlacer.Active)));
+                        Pick(Replace(selected, LooksOf(shown)));
                     }
                 }
             }

@@ -23,8 +23,8 @@ public sealed class ScatterBrush : EditorWindow
     private bool painting;
     private Vector3 lastDab;
     private bool stroking;
-    private bool strokeErases;
-    private int strokeControl; // the control holding the mouse during a stroke // decided when the stroke starts (Shift then), not by Shift on each move
+    private bool strokeErases; // decided when the stroke starts (Shift then), not by Shift on each move
+    private int strokeControl; // the control holding the mouse during a stroke
     private bool placedSaveable;
     private System.Random random = new System.Random();
     private List<ScatterPalette> palettes;
@@ -271,7 +271,7 @@ public sealed class ScatterBrush : EditorWindow
 
         // The release first, before anything that may return (the mouse let go over the sky or off the terrain):
         // otherwise the stroke never ends and the Scene view keeps holding the mouse.
-        if (e.GetTypeForControl(control) == EventType.MouseUp && stroking && GUIUtility.hotControl == control)
+        if (e.rawType == EventType.MouseUp && stroking) // whatever control id: the stroke is ours
         {
             EndStroke();
             e.Use();

@@ -184,7 +184,10 @@ public static class WorldMenus
         Debug.Log($"World Builder: gave {released} hand-painted ground and grass cell(s) back to the features.");
     }
 
-    public static T Create<T>(string name) where T : WorldFeature
+    public static T Create<T>(string name) where T : WorldFeature => (T)Create(typeof(T), name);
+
+    /// <summary>A new feature of this kind under the scene's World object, drawing started (Enter finishes).</summary>
+    public static WorldFeature Create(System.Type type, string name)
     {
         WorldAssets.EnsureAll();
         Transform root = Root();
@@ -194,7 +197,7 @@ public static class WorldMenus
         go.transform.position = SceneCentre();
         var container = go.GetComponent<SplineContainer>();
         container.Spline.Clear();
-        var feature = Undo.AddComponent<T>(go);
+        var feature = (WorldFeature)Undo.AddComponent(go, type);
         WorldFeatureEditor.StartDrawing(feature);
         return feature;
     }

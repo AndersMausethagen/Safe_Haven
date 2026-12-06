@@ -40,6 +40,7 @@ public static class WorldMode
                 PrefabPlacer.Stop();
                 ScatterBrush.StopPainting();
                 BiomeBrush.StopPainting();
+                Leave<SelectTool>(); // Delete, Replace and Thin on play-mode objects would be lost on exit
             }
         };
 

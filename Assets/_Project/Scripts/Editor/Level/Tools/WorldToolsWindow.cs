@@ -108,6 +108,7 @@ public sealed class WorldToolsWindow : EditorWindow
         kind = ScenePlayability.Detect(SceneManager.GetActiveScene()) ?? ScenePlayability.Kind.SafeHaven;
         EditorApplication.projectChanged += PrefabCatalog.Refresh;
         EditorApplication.projectChanged += ForgetBiomes;
+        EditorApplication.projectChanged += FeaturePresets.Forget;
     }
 
     private void OnSelectionChange() => Repaint(); // the selection decides what several tabs offer
@@ -116,6 +117,7 @@ public sealed class WorldToolsWindow : EditorWindow
     {
         EditorApplication.projectChanged -= PrefabCatalog.Refresh;
         EditorApplication.projectChanged -= ForgetBiomes;
+        EditorApplication.projectChanged -= FeaturePresets.Forget;
         if (fogEditor != null) DestroyImmediate(fogEditor);
         if (mistEditor != null) DestroyImmediate(mistEditor);
     }
@@ -440,9 +442,69 @@ public sealed class WorldToolsWindow : EditorWindow
             }
         }
 
+        DrawPresets(current);
         DrawBiomes(current);
         DrawBuildControls(terrain);
         DrawFeatureList();
+    }
+
+    /// <summary>Feature presets as one-click tiles (a creek, a wide ford, a low crag...): click, draw, Enter. The feature
+    /// selected in the scene can be saved as a new one. Right-click a tile to find or delete it.</summary>
+    private void DrawPresets(WorldLook current)
+    {
+        Section("Presets", "Features with their settings ready: click one, then draw it in the Scene view (Enter finishes)");
+        List<FeaturePresets.Preset> presets = FeaturePresets.For(current);
+        if (presets.Count == 0)
+        {
+            if (GUILayout.Button(new GUIContent("Make the ready-made presets", "Creeks, fords, trails, crags and cliffs for both looks, in Data/World/Feature Presets")))
+            {
+                FeaturePresets.EnsureDefaults();
+                GUIUtility.ExitGUI();
+            }
+        }
+
+        int columns = Mathf.Max(1, Mathf.FloorToInt((position.width - 12f) / 110f));
+        for (int i = 0; i < presets.Count; i += columns)
+        {
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                for (int j = i; j < Mathf.Min(i + columns, presets.Count); j++)
+                {
+                    FeaturePresets.Preset preset = presets[j];
+                    var content = new GUIContent(preset.Name, $"{preset.Kind}: {preset.Description}");
+                    Rect rect = GUILayoutUtility.GetRect(content, GUI.skin.button, GUILayout.Height(24f), GUILayout.MinWidth(60f));
+                    Event e = Event.current;
+                    if (e.type == EventType.ContextClick && rect.Contains(e.mousePosition))
+                    {
+                        var menu = new GenericMenu();
+                        menu.AddItem(new GUIContent("Show in Project"), false, () => EditorGUIUtility.PingObject(preset.Prefab));
+                        menu.AddItem(new GUIContent("Delete preset"), false, () =>
+                        {
+                            if (EditorUtility.DisplayDialog("Delete preset", $"Delete the preset {preset.Name}? Features already drawn with it stay.", "Delete", "Keep"))
+                            {
+                                AssetDatabase.DeleteAsset(AssetDatabase.GetAssetPath(preset.Prefab));
+                                FeaturePresets.Forget();
+                            }
+                        });
+                        menu.ShowAsContext();
+                        e.Use();
+                    }
+                    else if (GUI.Button(rect, content))
+                    {
+                        FeaturePresets.Use(preset);
+                        GUIUtility.ExitGUI(); // the selection changed under this layout
+                    }
+                }
+            }
+        }
+
+        WorldFeature selected = Selection.activeGameObject != null ? Selection.activeGameObject.GetComponent<WorldFeature>() : null;
+        if (selected != null && GUILayout.Button(new GUIContent($"Save {selected.name} as a preset",
+                "Its settings (sizes, ground, palettes, kits; not its shape) as a new tile here, named after it (rename the prefab in Data/World/Feature Presets)")))
+        {
+            FeaturePresets.Save(selected, selected.name);
+            GUIUtility.ExitGUI();
+        }
     }
 
     private static void DrawButton(string label, string tooltip, Func<WorldFeature> create)

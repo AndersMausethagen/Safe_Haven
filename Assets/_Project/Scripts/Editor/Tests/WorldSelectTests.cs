@@ -154,6 +154,37 @@ public sealed class WorldSelectTests
         Assert.That(size, Is.InRange(range.x - 1e-3f, range.y + 1e-3f), "a size from the Place settings");
     }
 
+    [UnityEngine.TestTools.UnityTest]
+    public System.Collections.IEnumerator ABigSelectionIsKeptPastUnitysCap()
+    {
+        (Transform placed, _) = Folders();
+        var many = new List<GameObject>();
+        for (int i = 0; i < WorldSelect.MostInUnitySelection + 1; i++)
+        {
+            var go = new GameObject("Prop " + i);
+            go.transform.SetParent(placed, false);
+            many.Add(go);
+        }
+
+        Tool toolBefore = Tools.current;
+        Object[] selectionBefore = Selection.objects;
+        WorldMode.Enter<SelectTool>(); // its selection follows Unity's only while it works
+        try
+        {
+            WorldSelect.Pick(many);
+            Assert.AreEqual(0, Selection.objects.Length, "too many for the Inspector");
+            yield return null; // Unity reports the selection change a frame later
+            yield return null;
+            Assert.AreEqual(many.Count, WorldSelect.Selected().Count, "the tool's own selection was not emptied by it");
+        }
+        finally
+        {
+            WorldSelect.Pick(new GameObject[0]);
+            Tools.current = toolBefore == Tool.None || toolBefore == Tool.Custom ? Tool.Move : toolBefore;
+            Selection.objects = selectionBefore;
+        }
+    }
+
     [Test]
     public void ReplaceKeepsThePlaceAndThinOutRemovesAShare()
     {

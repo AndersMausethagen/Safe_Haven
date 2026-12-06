@@ -92,6 +92,9 @@ public static class PrefabPlacer
     /// <summary>What is being placed: the first look (the Place tab's tile for it).</summary>
     public static GameObject Active => looks.Count > 0 ? looks[0] : null;
 
+    /// <summary>The last thing picked to place, kept after placing stops (World: Select's Replace offers it).</summary>
+    public static GameObject LastPicked { get; private set; }
+
     /// <summary>The look shown now (index into the looks, and how many there are).</summary>
     internal static (int Look, int Count) Showing => (look, looks.Count);
 
@@ -113,6 +116,7 @@ public static class PrefabPlacer
             return;
         }
 
+        LastPicked = looks[0];
         ResetExtras();
         Reroll();
         SceneKeys.Listen(OnPlacerKey);

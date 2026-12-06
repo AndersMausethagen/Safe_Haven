@@ -1,0 +1,111 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &7697492187666379843
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 9068511590600783460}
+  - component: {fileID: 7064047528665999650}
+  - component: {fileID: 6192333954753490083}
+  m_Layer: 0
+  m_Name: Haven Creek
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!4 &9068511590600783460
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7697492187666379843}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7064047528665999650
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7697492187666379843}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dab5c7d4c32e743048dfca98e2d5914f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Splines::UnityEngine.Splines.SplineContainer
+  m_Spline:
+    m_EditModeType: 1
+    m_Knots: []
+    m_MetaData: []
+    m_Closed: 0
+    m_IntData:
+      m_Data: []
+    m_FloatData:
+      m_Data: []
+    m_Float4Data:
+      m_Data: []
+    m_ObjectData:
+      m_Data: []
+  m_Splines:
+  - m_EditModeType: 1
+    m_Knots: []
+    m_MetaData: []
+    m_Closed: 0
+    m_IntData:
+      m_Data: []
+    m_FloatData:
+      m_Data: []
+    m_Float4Data:
+      m_Data: []
+    m_ObjectData:
+      m_Data: []
+  m_Knots:
+    m_KnotsLink: []
+--- !u!114 &6192333954753490083
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7697492187666379843}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cfafc498517bf454aa63ec9f5058ada2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SafeHaven::RiverFeature
+  order: 20
+  seed: 48826
+  freezeObjects: 0
+  width: 2
+  depth: 0.6
+  bankWidth: 1.8
+  surface: 0
+  surfaceBelowGround: 0.35
+  widthAtKnots:
+    values: []
+  depthAtKnots:
+    values: []
+  water: {fileID: 2100000, guid: 7b22eab10095b3c439a6f3fe5af05797, type: 2}
+  flowSpeed: 1.4
+  waterfallDrop: 1.5
+  bedLayer: {fileID: 8574412962073106934, guid: bc65bad0800ac7c459bfb48e695d1416, type: 2}
+  bankLayer: {fileID: 8574412962073106934, guid: 86f7fa99e216f4b4db7ca5cc7eeb426e, type: 2}
+  bankPaint: 2
+  clearGrass: 1
+  removeTrees: 1
+  stones: {fileID: 11400000, guid: 1ea5d5111ebfdc94385746a48ba2cb70, type: 2}
+  stonesPer10m: 4
+  bankScatter: {fileID: 11400000, guid: f087e9b5d07ab364b8d1b2b6d13e240a, type: 2}
+  bankScatterPer10m: 3
