@@ -91,6 +91,7 @@ public static class GeneratedGear
         public string albedo;
         public string normal;
         public string metallicSmoothness;
+        public string part; // which garment of a look this mesh is ("chest", "legs": a body armour's trousers)
         public string wornAlbedo; // the same albedo worn (grime, scratches, rust): GearSurface
         public string emissionMask; // engraved inscriptions, lit in the work's colour: GearSurface
         public bool twoSided;
@@ -482,10 +483,14 @@ public static class GeneratedGear
 
                 var male = new List<WornPiece>();
                 var female = new List<WornPiece>();
+                // A look may carry several garments (a body armour's tunic and trousers): each its own material and prefab,
+                // named by its part; a colour version dyes the first garment only.
+                string mainPart = gear.meshes[0].part ?? "";
+                bool parts = gear.meshes.Any(m => (m.part ?? "") != mainPart);
                 foreach (GearMesh source in gear.meshes)
                 {
                     GearMesh piece = source;
-                    if (albedo != null)
+                    if (albedo != null && (source.part ?? "") == mainPart)
                     {
                         piece = JsonUtility.FromJson<GearMesh>(JsonUtility.ToJson(source)); // a copy with its own albedo
                         piece.albedo = albedo;
@@ -494,7 +499,8 @@ public static class GeneratedGear
 
                     CharacterGender gender = piece.gender == "Female" ? CharacterGender.Female : CharacterGender.Male;
                     CharacterBodyDefinition body = catalog.Body(gender);
-                    string tag = gender == CharacterGender.Female ? "F" : "M";
+                    string tag = (parts && !string.IsNullOrEmpty(piece.part) ? piece.part + "_" : "") +
+                                 (gender == CharacterGender.Female ? "F" : "M");
                     Material material = MaterialFor(piece, packageFolder, art, $"{safe}{suffix}_{tag}");
                     Texture2D wornAlbedo = WornAlbedoFor(piece, packageFolder, art, $"{safe}{suffix}_{tag}");
                     GameObject prefab = BuildPrefab(piece, body, material, preview, $"{art}/{safe}{suffix}_{tag}", out string note,
