@@ -618,17 +618,7 @@ public static class GeneratedGear
             mesh.RecalculateTangents();
             mesh.RecalculateBounds();
             string meshPath = $"{art}/{tag}_Mesh.asset";
-            var old = AssetDatabase.LoadAssetAtPath<Mesh>(meshPath);
-            if (old != null)
-            {
-                EditorUtility.CopySerialized(mesh, old);
-                UnityEngine.Object.DestroyImmediate(mesh);
-                mesh = old;
-            }
-            else
-            {
-                AssetDatabase.CreateAsset(mesh, meshPath);
-            }
+            mesh = SaveMesh(mesh, meshPath);
 
             var root = new GameObject($"{held.name} {model.tier} Model");
             try
@@ -833,6 +823,29 @@ public static class GeneratedGear
         return material;
     }
 
+    // The mesh saved at path: copied into the asset already there when it has the same vertices and triangles (its
+    // GUID and every reference kept), else made anew. Copied over a mesh of another size, a skinned garment came out
+    // invisible in the game (the asset kept the old mesh's skinning buffers).
+    private static Mesh SaveMesh(Mesh mesh, string path)
+    {
+        var old = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+        if (old != null && old.vertexCount == mesh.vertexCount && old.subMeshCount == mesh.subMeshCount &&
+            old.GetIndexCount(0) == mesh.GetIndexCount(0))
+        {
+            EditorUtility.CopySerialized(mesh, old);
+            UnityEngine.Object.DestroyImmediate(mesh);
+            return old;
+        }
+
+        if (old != null)
+        {
+            AssetDatabase.DeleteAsset(path);
+        }
+
+        AssetDatabase.CreateAsset(mesh, path);
+        return mesh;
+    }
+
     private static Vector3 Vector(float[] xyz) => xyz != null && xyz.Length == 3 ? new Vector3(xyz[0], xyz[1], xyz[2]) : Vector3.zero;
 
     // The material lights engraved inscriptions (an emission map from the package).
@@ -877,17 +890,7 @@ public static class GeneratedGear
         holder.transform.SetParent(root.transform, false);
         Mesh mesh = BuildMesh(piece, bones, holder.transform, Path.GetFileName(pathNoExt));
         string meshPath = pathNoExt + "_Mesh.asset";
-        var old = AssetDatabase.LoadAssetAtPath<Mesh>(meshPath);
-        if (old != null)
-        {
-            EditorUtility.CopySerialized(mesh, old);
-            UnityEngine.Object.DestroyImmediate(mesh);
-            mesh = old;
-        }
-        else
-        {
-            AssetDatabase.CreateAsset(mesh, meshPath);
-        }
+        mesh = SaveMesh(mesh, meshPath);
 
         var skin = holder.AddComponent<SkinnedMeshRenderer>();
         skin.sharedMesh = mesh;
@@ -944,17 +947,7 @@ public static class GeneratedGear
             patchHolder.transform.SetParent(root.transform, false);
             Mesh patchMesh = BuildMesh(patch, patchBones, patchHolder.transform, Path.GetFileName(pathNoExt) + "_Body");
             string patchPath = pathNoExt + "_Body.asset";
-            var oldPatch = AssetDatabase.LoadAssetAtPath<Mesh>(patchPath);
-            if (oldPatch != null)
-            {
-                EditorUtility.CopySerialized(patchMesh, oldPatch);
-                UnityEngine.Object.DestroyImmediate(patchMesh);
-                patchMesh = oldPatch;
-            }
-            else
-            {
-                AssetDatabase.CreateAsset(patchMesh, patchPath);
-            }
+            patchMesh = SaveMesh(patchMesh, patchPath);
 
             var patchSkin = patchHolder.AddComponent<SkinnedMeshRenderer>();
             patchSkin.sharedMesh = patchMesh;
