@@ -22,19 +22,19 @@
   "Root-split Stump B": {
    "source": 9992,
    "view": null,
-   "triangles": 4451,
+   "triangles": 4452,
    "shape_limited": false,
    "check": "(game-ready: measured, 479 unseen faces removed)",
    "game_ready_budget": 4500,
    "game_ready_why": "measured",
    "game_ready_diff": 2.45,
    "hidden_removed": 479,
-   "bake_gap": 0.0062,
+   "bake_gap": 0.0097,
    "holes_generated": 0,
    "holes_filled": 0,
-   "holes": 56,
+   "holes": 57,
    "largest_hole": 0.316,
-   "non_manifold_edges": 60,
+   "non_manifold_edges": 62,
    "unwrap": "smart"
   }
  }
