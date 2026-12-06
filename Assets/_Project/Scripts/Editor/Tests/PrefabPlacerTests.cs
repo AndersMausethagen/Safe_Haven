@@ -3,63 +3,51 @@ using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 
-/// <summary>World Tools › Place: its keys, the wheel, a painted row's spacing, and the key list it shows (every key it
-/// answers is listed, so the help never lies).</summary>
+/// <summary>World Tools › Place: its keys (only ones Unity leaves free), the wheel, a painted row's spacing, and the key
+/// list it shows (every key it answers is listed, so the help never lies).</summary>
 public sealed class PrefabPlacerTests
 {
-    private bool align;
-    private bool faceOut;
-    private bool showKeys;
-
     [SetUp]
-    public void Remember()
-    {
-        align = PlacementSettings.AlignToSlope;
-        faceOut = PlacementSettings.FaceOutOfSlope;
-        showKeys = PlacementSettings.ShowKeys;
-        PrefabPlacer.ResetExtras();
-    }
+    public void Remember() => PrefabPlacer.ResetExtras();
 
     [TearDown]
-    public void Restore()
-    {
-        PlacementSettings.AlignToSlope = align;
-        PlacementSettings.FaceOutOfSlope = faceOut;
-        PlacementSettings.ShowKeys = showKeys;
-        PrefabPlacer.ResetExtras();
-    }
+    public void Restore() => PrefabPlacer.ResetExtras();
 
     [Test]
-    public void KeysTurnResizeRaiseAndToggle()
+    public void KeysRaiseSinkAndReset()
     {
-        Assert.IsTrue(PrefabPlacer.HandleKey(KeyCode.R, false));
-        Assert.IsTrue(PrefabPlacer.HandleKey(KeyCode.R, false));
-        Assert.IsTrue(PrefabPlacer.HandleKey(KeyCode.R, true));
-        Assert.AreEqual(15f, PrefabPlacer.ExtraYaw, 1e-4f, "R twice, Shift+R once");
-        PrefabPlacer.HandleKey(KeyCode.RightBracket, false);
-        Assert.AreEqual(1.1f, PrefabPlacer.ExtraScale, 1e-4f);
-        PrefabPlacer.HandleKey(KeyCode.LeftBracket, false);
-        Assert.AreEqual(1f, PrefabPlacer.ExtraScale, 1e-4f);
-        PrefabPlacer.HandleKey(KeyCode.PageUp, false);
-        PrefabPlacer.HandleKey(KeyCode.PageDown, true);
+        Assert.IsTrue(PrefabPlacer.HandleKey(KeyCode.PageUp, false));
+        Assert.IsTrue(PrefabPlacer.HandleKey(KeyCode.PageDown, true));
         Assert.AreEqual(-0.4f, PrefabPlacer.ExtraHeight, 1e-4f, "up 0.1, Shift-down 0.5");
-        PrefabPlacer.HandleKey(KeyCode.T, false);
-        Assert.AreEqual(!align, PlacementSettings.AlignToSlope);
-        PrefabPlacer.HandleKey(KeyCode.O, false);
-        Assert.AreEqual(!faceOut, PlacementSettings.FaceOutOfSlope);
-        PrefabPlacer.HandleKey(KeyCode.Backspace, false);
-        Assert.AreEqual((0f, 1f, 0f), (PrefabPlacer.ExtraYaw, PrefabPlacer.ExtraScale, PrefabPlacer.ExtraHeight), "Backspace undoes them");
-        Assert.IsFalse(PrefabPlacer.HandleKey(KeyCode.W, false), "W, E, Q... stay the Scene view's");
+        PrefabPlacer.HandleWheel(1f, true, false);
+        Assert.IsTrue(PrefabPlacer.HandleKey(KeyCode.Home, false));
+        Assert.AreEqual((0f, 1f, 0f), (PrefabPlacer.ExtraYaw, PrefabPlacer.ExtraScale, PrefabPlacer.ExtraHeight), "Home undoes them");
     }
 
     [Test]
-    public void ShiftWheelTurnsCtrlWheelResizesAPlainWheelZooms()
+    public void UnitysOwnKeysAreLeftAlone()
+    {
+        // R scale tool, T rect tool, V vertex snapping, H visibility, Space playback, [ ] terrain brush, Backspace
+        // ProBuilder, W/E/Q tools, F frame: taking them clashed with the Editor's own shortcuts.
+        foreach (KeyCode key in new[] { KeyCode.R, KeyCode.T, KeyCode.V, KeyCode.H, KeyCode.Space, KeyCode.LeftBracket,
+                                        KeyCode.RightBracket, KeyCode.Backspace, KeyCode.W, KeyCode.E, KeyCode.Q, KeyCode.F })
+        {
+            Assert.IsFalse(PrefabPlacer.HandleKey(key, false), $"{key} is the Editor's");
+            Assert.IsFalse(PrefabPlacer.HandleKey(key, true), $"Shift+{key} is the Editor's");
+        }
+    }
+
+    [Test]
+    public void ShiftWheelResizesCtrlWheelTurnsAltWheelRaisesAPlainWheelZooms()
     {
         Assert.IsFalse(PrefabPlacer.HandleWheel(1f, false, false), "a plain wheel is the camera's zoom");
-        Assert.IsTrue(PrefabPlacer.HandleWheel(1f, true, false));
-        Assert.AreEqual(15f, PrefabPlacer.ExtraYaw, 1e-4f);
-        Assert.IsTrue(PrefabPlacer.HandleWheel(-3f, false, true));
-        Assert.Greater(PrefabPlacer.ExtraScale, 1f, "wheel up (negative delta) grows it");
+        Assert.IsTrue(PrefabPlacer.HandleWheel(-3f, true, false));
+        Assert.Greater(PrefabPlacer.ExtraScale, 1f, "Shift + wheel up grows it");
+        Assert.AreEqual(0f, PrefabPlacer.ExtraYaw, "and does not turn it");
+        Assert.IsTrue(PrefabPlacer.HandleWheel(1f, false, true));
+        Assert.AreEqual(15f, PrefabPlacer.ExtraYaw, 1e-4f, "Ctrl + wheel turns");
+        Assert.IsTrue(PrefabPlacer.HandleWheel(-1f, false, false, true));
+        Assert.AreEqual(0.1f, PrefabPlacer.ExtraHeight, 1e-4f, "Alt + wheel up raises");
     }
 
     [Test]
@@ -80,33 +68,18 @@ public sealed class PrefabPlacerTests
     }
 
     [Test]
-    public void ThePlacingKeysAreShortcutsThatWinWhilePlacing()
-    {
-        // The Shortcut Manager sees keys before the Scene view: R (scale tool), T (rect tool) and V would never arrive
-        // otherwise. In their own context they win while placing, and can be rebound under Edit › Shortcuts.
-        var ids = UnityEditor.ShortcutManagement.ShortcutManager.instance.GetAvailableShortcutIds().ToList();
-        foreach (string id in new[] { "Turn", "Turn Back", "Smaller", "Larger", "Raise", "Sink", "Next Look", "Previous Look",
-                                      "Re-roll", "Tilt With Slope", "Face Out of Slope", "Reset Changes", "Show Keys", "Stop" })
-        {
-            CollectionAssert.Contains(ids, "Safe Haven/Placing/" + id);
-        }
-    }
-
-    [Test]
     public void TheKeyListNamesEveryKeyThePlacerAnswers()
     {
         string listed = string.Join(" ", PrefabPlacer.Keys.Select(k => k.Keys));
         var named = new Dictionary<KeyCode, string>
         {
-            { KeyCode.R, "R" }, { KeyCode.LeftBracket, "[" }, { KeyCode.RightBracket, "]" }, { KeyCode.PageUp, "Page Up" },
-            { KeyCode.PageDown, "Page Down" }, { KeyCode.V, "V" }, { KeyCode.Space, "Space" }, { KeyCode.T, "T" },
-            { KeyCode.O, "O" }, { KeyCode.Backspace, "Backspace" }, { KeyCode.H, "H" },
+            { KeyCode.Tab, "Tab" }, { KeyCode.PageUp, "Page Up" }, { KeyCode.PageDown, "Page" }, { KeyCode.Home, "Home" },
+            { KeyCode.B, "B" },
         };
         foreach (KeyCode key in System.Enum.GetValues(typeof(KeyCode)).Cast<KeyCode>().Distinct())
         {
             bool answered = PrefabPlacer.HandleKey(key, false);
-            Restore();
-            Remember();
+            PrefabPlacer.ResetExtras();
             if (!answered)
             {
                 continue;
@@ -116,8 +89,9 @@ public sealed class PrefabPlacerTests
             StringAssert.Contains(named[key], listed, $"{key} is answered but not in the key list");
         }
 
-        StringAssert.Contains("Esc", listed);
-        StringAssert.Contains("Ctrl + click", listed);
-        StringAssert.Contains("Shift + drag", listed);
+        foreach (string move in new[] { "Esc", "Shift + wheel", "Ctrl + wheel", "Alt + wheel", "Ctrl + Shift + click", "Shift + drag" })
+        {
+            StringAssert.Contains(move, listed);
+        }
     }
 }

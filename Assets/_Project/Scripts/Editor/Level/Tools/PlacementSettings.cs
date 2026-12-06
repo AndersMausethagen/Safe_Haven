@@ -55,7 +55,15 @@ public static class PlacementSettings
         set => EditorPrefs.SetBool(Prefix + "FaceOut", value);
     }
 
-    /// <summary>The placing keys shown in the Scene view's corner (H toggles them while placing).</summary>
+    /// <summary>A thing with several looks puts down a new random look after each placement (off: the look stays until
+    /// Tab changes it).</summary>
+    public static bool NewLookEachTime
+    {
+        get => EditorPrefs.GetBool(Prefix + "NewLook", false);
+        set => EditorPrefs.SetBool(Prefix + "NewLook", value);
+    }
+
+    /// <summary>The placing keys shown in the Scene view's corner while placing (Place tab › Show the keys).</summary>
     public static bool ShowKeys
     {
         get => EditorPrefs.GetBool(Prefix + "ShowKeys", true);

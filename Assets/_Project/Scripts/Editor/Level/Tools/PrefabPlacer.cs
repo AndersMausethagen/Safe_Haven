@@ -1,9 +1,9 @@
 using System.Collections.Generic;
 using System.Linq;
 using UnityEditor;
-using UnityEditor.ShortcutManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UIElements;
 
 /// <summary>
 /// Placing prefabs in the Scene view (World Tools › Place), done the way the established placement tools do it (Prefab
@@ -13,10 +13,11 @@ using UnityEngine.SceneManagement;
 /// <item>Navigation never stops placing: right-drag looks around, Alt-drag orbits, middle-drag pans, the wheel zooms.
 /// Only Esc (or the Stop button) ends it.</item>
 /// <item>Click places one; click and drag aims it (the drag direction turns it); Shift-drag paints a row spaced by the
-/// piece's size; Ctrl-click erases a placed prop under the mouse.</item>
-/// <item>Shift-wheel turns, Ctrl-wheel resizes; keys turn, resize, raise or sink, change the look, tilt with the slope,
-/// face out of the slope and re-roll (<see cref="Keys"/>, shown in the Scene view and in the Place tab).</item>
-/// <item>A thing with several looks (Shard Rock A to K) puts down a different look each time.</item>
+/// piece's size; Ctrl + Shift + click erases a placed prop under the mouse.</item>
+/// <item>Shift-wheel resizes, Ctrl-wheel turns, Alt-wheel raises or sinks; a few keys Unity leaves free change the look, raise,
+/// re-roll and reset (<see cref="Keys"/>, shown in the Scene view and in the Place tab).</item>
+/// <item>A thing with several looks (Shard Rock A to K): Tab picks the look; a new one each time only with New look each
+/// time on.</item>
 /// <item>Placed objects go under "Level Props" (or, in a raid map, under its Map Content, so they turn with the map); every
 /// placement and erase is one Undo step.</item>
 /// <item>The preview is only drawn, never added to the scene, so looking around leaves the scene unchanged.</item>
@@ -27,24 +28,22 @@ public static class PrefabPlacer
 {
     private const string PropsRoot = "Level Props";
 
-    /// <summary>The keys and mouse moves while placing, shown in the Scene view (H hides it) and in the Place tab.</summary>
+    /// <summary>The keys and mouse moves while placing, shown in the Scene view (Place tab › Show the keys) and in the
+    /// Place tab.</summary>
     public static readonly (string Keys, string Does)[] Keys =
     {
         ("Click", "place one"),
         ("Click + drag", "place, turned the way you drag"),
         ("Shift + drag", "paint a row (spacing in the Place tab)"),
-        ("Ctrl + click", "erase a placed prop"),
+        ("Ctrl + Shift + click", "erase a placed prop"),
         ("Right-drag · Alt-drag · wheel", "look around, orbit, zoom (keeps placing)"),
-        ("Shift + wheel  ·  R / Shift+R", "turn 15°"),
-        ("Ctrl + wheel  ·  [ / ]", "smaller / larger"),
-        ("Page Up / Page Down", "raise / sink 0.1 m (Shift: 0.5 m)"),
-        ("V / Shift+V", "next / previous look"),
-        ("Space", "new random turn, size, tilt and look"),
-        ("T", "tilt with the slope on/off"),
-        ("O", "face out of the slope on/off"),
-        ("Backspace", "undo your turn, size and height changes"),
+        ("Shift + wheel", "smaller / larger"),
+        ("Ctrl + wheel", "turn 15°"),
+        ("Alt + wheel  ·  Page Up / Down", "raise / sink 0.1 m (Shift+Page: 0.5 m)"),
+        ("Tab / Shift+Tab", "next / previous look"),
+        ("B", "new random turn and size"),
+        ("Home", "undo your size, turn and height changes"),
         ("Ctrl+Z", "undo the last placed or erased"),
-        ("H", "hide / show these keys"),
         ("Esc", "stop placing"),
     };
 
@@ -96,41 +95,6 @@ public static class PrefabPlacer
     /// <summary>The look shown now (index into the looks, and how many there are).</summary>
     internal static (int Look, int Count) Showing => (look, looks.Count);
 
-    /// <summary>Active while placing, so its keys win over the Editor's own (R scale tool, T rect tool...); rebindable
-    /// under Edit › Shortcuts › Safe Haven/Placing.</summary>
-    private sealed class PlacingContext : IShortcutContext
-    {
-        public bool active => Active != null;
-    }
-
-    private static readonly PlacingContext context = new PlacingContext();
-    private static bool contextOn;
-
-    private static void Shortcut(KeyCode key, bool shift = false)
-    {
-        if (HandleKey(key, shift))
-        {
-            SceneView.RepaintAll();
-        }
-    }
-
-    [Shortcut("Safe Haven/Placing/Turn", typeof(PlacingContext), KeyCode.R)] private static void TurnKey() => Shortcut(KeyCode.R);
-    [Shortcut("Safe Haven/Placing/Turn Back", typeof(PlacingContext), KeyCode.R, ShortcutModifiers.Shift)] private static void TurnBackKey() => Shortcut(KeyCode.R, true);
-    [Shortcut("Safe Haven/Placing/Smaller", typeof(PlacingContext), KeyCode.LeftBracket)] private static void SmallerKey() => Shortcut(KeyCode.LeftBracket);
-    [Shortcut("Safe Haven/Placing/Larger", typeof(PlacingContext), KeyCode.RightBracket)] private static void LargerKey() => Shortcut(KeyCode.RightBracket);
-    [Shortcut("Safe Haven/Placing/Raise", typeof(PlacingContext), KeyCode.PageUp)] private static void RaiseKey() => Shortcut(KeyCode.PageUp);
-    [Shortcut("Safe Haven/Placing/Raise More", typeof(PlacingContext), KeyCode.PageUp, ShortcutModifiers.Shift)] private static void RaiseMoreKey() => Shortcut(KeyCode.PageUp, true);
-    [Shortcut("Safe Haven/Placing/Sink", typeof(PlacingContext), KeyCode.PageDown)] private static void SinkKey() => Shortcut(KeyCode.PageDown);
-    [Shortcut("Safe Haven/Placing/Sink More", typeof(PlacingContext), KeyCode.PageDown, ShortcutModifiers.Shift)] private static void SinkMoreKey() => Shortcut(KeyCode.PageDown, true);
-    [Shortcut("Safe Haven/Placing/Next Look", typeof(PlacingContext), KeyCode.V)] private static void NextLookKey() => Shortcut(KeyCode.V);
-    [Shortcut("Safe Haven/Placing/Previous Look", typeof(PlacingContext), KeyCode.V, ShortcutModifiers.Shift)] private static void PreviousLookKey() => Shortcut(KeyCode.V, true);
-    [Shortcut("Safe Haven/Placing/Re-roll", typeof(PlacingContext), KeyCode.Space)] private static void RerollKey() => Shortcut(KeyCode.Space);
-    [Shortcut("Safe Haven/Placing/Tilt With Slope", typeof(PlacingContext), KeyCode.T)] private static void TiltKey() => Shortcut(KeyCode.T);
-    [Shortcut("Safe Haven/Placing/Face Out of Slope", typeof(PlacingContext), KeyCode.O)] private static void FaceOutKey() => Shortcut(KeyCode.O);
-    [Shortcut("Safe Haven/Placing/Reset Changes", typeof(PlacingContext), KeyCode.Backspace)] private static void ResetKey() => Shortcut(KeyCode.Backspace);
-    [Shortcut("Safe Haven/Placing/Show Keys", typeof(PlacingContext), KeyCode.H)] private static void KeysKey() => Shortcut(KeyCode.H);
-    [Shortcut("Safe Haven/Placing/Stop", typeof(PlacingContext), KeyCode.Escape)] private static void StopKey() => Stop();
-
     static PrefabPlacer()
     {
         SceneView.duringSceneGui += OnSceneGui;
@@ -151,12 +115,7 @@ public static class PrefabPlacer
 
         ResetExtras();
         Reroll();
-        if (!contextOn)
-        {
-            ShortcutManager.RegisterContext(context);
-            contextOn = true;
-        }
-
+        HookKeys();
         SceneView.lastActiveSceneView?.Focus();
         SceneView.RepaintAll();
     }
@@ -168,12 +127,7 @@ public static class PrefabPlacer
         parts.Clear();
         pressed = dragging = painting = false;
         dragYaw = null;
-        if (contextOn)
-        {
-            ShortcutManager.UnregisterContext(context);
-            contextOn = false;
-        }
-
+        UnhookKeys();
         SceneView.RepaintAll();
     }
 
@@ -184,9 +138,11 @@ public static class PrefabPlacer
         ExtraHeight = 0f;
     }
 
-    private static void Reroll()
+    /// <summary>A new random turn, size and lean; and a new look when newLook (Start, and after each placement when
+    /// New look each time is on).</summary>
+    private static void Reroll(bool newLook = true)
     {
-        if (looks.Count > 0)
+        if (looks.Count > 0 && (newLook || prefab == null))
         {
             ShowLook(Random.Range(0, looks.Count));
         }
@@ -215,50 +171,39 @@ public static class PrefabPlacer
     {
         switch (key)
         {
-            case KeyCode.R:
-                ExtraYaw += shift ? -15f : 15f;
-                return true;
-            case KeyCode.LeftBracket:
-            case KeyCode.RightBracket:
-                ExtraScale = Mathf.Clamp(ExtraScale * (key == KeyCode.RightBracket ? 1.1f : 1f / 1.1f), 0.2f, 5f);
+            case KeyCode.Tab:
+                ShowLook(look + (shift ? -1 : 1));
                 return true;
             case KeyCode.PageUp:
             case KeyCode.PageDown:
                 ExtraHeight += (key == KeyCode.PageUp ? 1f : -1f) * (shift ? 0.5f : 0.1f);
                 return true;
-            case KeyCode.V:
-                ShowLook(look + (shift ? -1 : 1));
-                return true;
-            case KeyCode.Space:
-                Reroll();
-                return true;
-            case KeyCode.T:
-                PlacementSettings.AlignToSlope = !PlacementSettings.AlignToSlope;
-                return true;
-            case KeyCode.O:
-                PlacementSettings.FaceOutOfSlope = !PlacementSettings.FaceOutOfSlope;
-                return true;
-            case KeyCode.Backspace:
+            case KeyCode.Home:
                 ResetExtras();
                 return true;
-            case KeyCode.H:
-                PlacementSettings.ShowKeys = !PlacementSettings.ShowKeys;
+            case KeyCode.B:
+                Reroll(false);
                 return true;
         }
 
         return false;
     }
 
-    /// <summary>Shift-wheel turns, Ctrl-wheel resizes; true when the wheel was ours (a plain wheel zooms the view).</summary>
-    internal static bool HandleWheel(float delta, bool shift, bool control)
+    /// <summary>Shift-wheel resizes, Ctrl-wheel turns, Alt-wheel raises or sinks; true when the wheel was ours (a plain
+    /// wheel zooms the view). Each has a modifier of its own: none is shared with erasing (Ctrl + Shift + click).</summary>
+    internal static bool HandleWheel(float delta, bool shift, bool control, bool alt = false)
     {
-        if (delta == 0f || !(shift || control))
+        if (delta == 0f || !(shift || control || alt))
         {
             return false;
         }
 
         float steps = Mathf.Sign(delta);
-        if (control)
+        if (alt)
+        {
+            ExtraHeight -= 0.1f * steps;
+        }
+        else if (shift)
         {
             ExtraScale = Mathf.Clamp(ExtraScale * Mathf.Pow(1.05f, -steps), 0.2f, 5f);
         }
@@ -341,6 +286,70 @@ public static class PrefabPlacer
         return widest * scale * ExtraScale * prefab.transform.localScale.x;
     }
 
+    // The Scene view is drawn in a UI Toolkit panel: its IMGUI (duringSceneGui) gets keys only while its drawing surface
+    // has the keyboard focus, and Esc and Tab go to UI Toolkit's navigation first. A key listener on the panel's top
+    // element (the whole window; rootVisualElement holds only overlays) that trickles down gets every key first, whatever
+    // has the focus, and stops ours going further.
+    private static readonly HashSet<VisualElement> hooked = new HashSet<VisualElement>();
+
+    private static void HookKeys()
+    {
+        foreach (SceneView view in SceneView.sceneViews)
+        {
+            VisualElement top = view != null ? view.rootVisualElement.panel?.visualTree : null;
+            if (top != null && hooked.Add(top))
+            {
+                top.RegisterCallback<KeyDownEvent>(OnKeyDown, TrickleDown.TrickleDown);
+            }
+        }
+    }
+
+    private static void UnhookKeys()
+    {
+        foreach (VisualElement top in hooked)
+        {
+            top?.UnregisterCallback<KeyDownEvent>(OnKeyDown, TrickleDown.TrickleDown);
+        }
+
+        hooked.Clear();
+    }
+
+    /// <summary>A key in the Scene view while placing: Esc stops, ours (<see cref="HandleKey"/>) act; true when used.</summary>
+    internal static bool OnKey(KeyCode key, bool shift, bool control, bool alt)
+    {
+        if (prefab == null || control || alt || Tools.viewTool == ViewTool.FPS)
+        {
+            return false; // right-drag flies with WASD/QE; Ctrl and Alt keys stay the Editor's
+        }
+
+        if (key == KeyCode.Escape)
+        {
+            Stop();
+            return true;
+        }
+
+        if (HandleKey(key, shift))
+        {
+            SceneView.RepaintAll();
+            return true;
+        }
+
+        return false;
+    }
+
+    private static void OnKeyDown(KeyDownEvent k)
+    {
+        if (!(EditorWindow.focusedWindow is SceneView))
+        {
+            return; // a window docked beside it: its keys are its own
+        }
+
+        if (OnKey(k.keyCode, k.shiftKey, k.ctrlKey || k.commandKey, k.altKey))
+        {
+            k.StopImmediatePropagation();
+        }
+    }
+
     private static void OnSceneGui(SceneView view)
     {
         if (prefab == null)
@@ -348,6 +357,7 @@ public static class PrefabPlacer
             return;
         }
 
+        HookKeys(); // a Scene view opened while placing
         Event e = Event.current;
         int id = GUIUtility.GetControlID(FocusType.Passive);
         if (e.type == EventType.Layout)
@@ -357,9 +367,20 @@ public static class PrefabPlacer
 
         DrawKeys();
 
-        // The keys are shortcuts of the placing context (above): the Shortcut Manager sees them before the Scene view.
+        // Keys: only ones Unity's own shortcuts leave free in the Scene view (Esc, Tab, Page Up/Down, Home, B; R, T, V, H,
+        // Space, [ ] and Backspace are its tools, snapping, visibility, playback, terrain brush and ProBuilder). Not while
+        // the right mouse flies the camera: its keys are WASD/QE then.
+        // (The root's key listener gets them first; this is for a key that reaches the IMGUI directly.)
+        if (e.type == EventType.KeyDown && OnKey(e.keyCode, e.shift, e.control || e.command, e.alt))
+        {
+            e.Use();
+            if (prefab == null)
+            {
+                return; // Esc stopped placing
+            }
+        }
 
-        if (e.type == EventType.ScrollWheel && HandleWheel(e.delta.y != 0f ? e.delta.y : e.delta.x, e.shift, e.control))
+        if (e.type == EventType.ScrollWheel && HandleWheel(e.delta.y != 0f ? e.delta.y : e.delta.x, e.shift, e.control, e.alt))
         {
             e.Use();
             view.Repaint();
@@ -379,7 +400,7 @@ public static class PrefabPlacer
         if (type == EventType.MouseDown && e.button == 0 && !e.alt && aiming)
         {
             GUIUtility.hotControl = id;
-            if (e.control)
+            if (e.control && e.shift)
             {
                 Erase(e.mousePosition);
                 GUIUtility.hotControl = 0;
@@ -448,7 +469,8 @@ public static class PrefabPlacer
             e.Use();
         }
 
-        if (e.type == EventType.Repaint && aiming && !e.control)
+        bool erasing = e.control && e.shift && !pressed;
+        if (e.type == EventType.Repaint && aiming && !erasing)
         {
             Vector3 at = dragging ? pressPoint : aimPoint;
             Vector3 up = dragging ? pressNormal : aimNormal;
@@ -471,14 +493,14 @@ public static class PrefabPlacer
                 Handles.DrawLine(pressPoint, aimPoint);
             }
         }
-        else if (e.type == EventType.Repaint && aiming && e.control)
+        else if (e.type == EventType.Repaint && aiming && erasing)
         {
             Handles.color = new Color(1f, 0.35f, 0.3f, 0.9f); // erasing
             Handles.DrawWireDisc(aimPoint, aimNormal, 0.6f);
         }
     }
 
-    /// <summary>The keys in the Scene view's corner, with what is set now (H hides them, leaving one line).</summary>
+    /// <summary>The keys in the Scene view's corner, with what is set now (Show the keys off: that one line).</summary>
     private static void DrawKeys()
     {
         Handles.BeginGUI();
@@ -489,7 +511,7 @@ public static class PrefabPlacer
         GUIStyle box = EditorStyles.helpBox;
         if (!PlacementSettings.ShowKeys)
         {
-            GUI.Label(new Rect(10, 10, 820, 22), state + "  ·  H: keys  ·  Esc: stop", box);
+            GUI.Label(new Rect(10, 10, 820, 22), state + "  ·  Esc: stop", box);
             Handles.EndGUI();
             return;
         }
@@ -585,10 +607,10 @@ public static class PrefabPlacer
             SaveableEntityTools.AssignSceneIds(scene);
         }
 
-        Reroll();
+        Reroll(PlacementSettings.NewLookEachTime);
     }
 
-    /// <summary>Ctrl-click: the placed prop under the mouse removed (one Undo step). Only what lives under the props
+    /// <summary>Ctrl + Shift + click: the placed prop under the mouse removed (one Undo step). Only what lives under the props
     /// folder this tool places into, so the terrain, buildings and the World Builder's objects are safe.</summary>
     private static void Erase(Vector2 mouse)
     {

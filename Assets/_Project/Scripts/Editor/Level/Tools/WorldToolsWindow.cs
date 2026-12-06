@@ -280,7 +280,7 @@ public sealed class WorldToolsWindow : EditorWindow
             PlacementSettings.StickToGround);
         using (new EditorGUILayout.HorizontalScope())
         {
-            PlacementSettings.AlignToSlope = EditorGUILayout.ToggleLeft(new GUIContent("Align to slope (T)", "Tilt with the ground"),
+            PlacementSettings.AlignToSlope = EditorGUILayout.ToggleLeft(new GUIContent("Align to slope", "Tilt with the ground"),
                                                                         PlacementSettings.AlignToSlope, GUILayout.Width(140f));
             PlacementSettings.RandomTurn = EditorGUILayout.ToggleLeft(new GUIContent("Random turn", "Each placed object faces a new way"),
                                                                       PlacementSettings.RandomTurn, GUILayout.Width(110f));
@@ -302,11 +302,17 @@ public sealed class WorldToolsWindow : EditorWindow
             new GUIContent("Sink", "Metres sunk into the ground: a little for small things, a metre or more sets a big rock in"),
             PlacementSettings.Sink, 0f, 3f);
         PlacementSettings.FaceOutOfSlope = EditorGUILayout.ToggleLeft(
-            new GUIContent("Face out of slope (O)", "Cliff faces, ledges and buttresses: the finished side turned downhill, out of the slope they are set into"),
+            new GUIContent("Face out of slope", "Cliff faces, ledges and buttresses: the finished side turned downhill, out of the slope they are set into"),
             PlacementSettings.FaceOutOfSlope);
+        PlacementSettings.NewLookEachTime = EditorGUILayout.ToggleLeft(
+            new GUIContent("New look each time", "A rock with several looks (Shard Rock A to K) puts down a new random one after each placement. Off: the look stays; Tab changes it"),
+            PlacementSettings.NewLookEachTime);
         PlacementSettings.PaintSpacing = EditorGUILayout.Slider(
             new GUIContent("Paint spacing", "Shift-drag paints a row: one piece every this many of its own widths (1 = edge to edge)"),
             PlacementSettings.PaintSpacing, 0.3f, 5f);
+        PlacementSettings.ShowKeys = EditorGUILayout.ToggleLeft(
+            new GUIContent("Show the keys in the Scene view", "The keys below in the Scene view's corner while placing"),
+            PlacementSettings.ShowKeys);
         showKeys = EditorGUILayout.Foldout(showKeys, "Keys while placing", true);
         if (showKeys)
         {
