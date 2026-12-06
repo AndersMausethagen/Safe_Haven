@@ -1,0 +1,125 @@
+using NUnit.Framework;
+using UnityEditor;
+using UnityEditor.EditorTools;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+/// <summary>World mode: placing and the brushes hold Unity's tool slot. Starting one takes it (so no Move handles are
+/// left to drag by mistake), Esc gives it back to the tool used before, picking another tool stops the work, and only one
+/// works at a time.</summary>
+public sealed class WorldModeTests
+{
+    private const string Rock = "Assets/_Project/Art/World/Props/Shard Rock/Shard Rock A.prefab";
+    private Tool toolBefore;
+
+    [SetUp]
+    public void Remember()
+    {
+        toolBefore = Tools.current;
+        Tools.current = Tool.Rotate; // a tool to come back to that is not the default Move
+    }
+
+    [TearDown]
+    public void Restore()
+    {
+        PrefabPlacer.Stop();
+        ScatterBrush.StopPainting();
+        foreach (ScatterBrush window in Resources.FindObjectsOfTypeAll<ScatterBrush>())
+        {
+            window.Close();
+        }
+
+        Tools.current = toolBefore == Tool.None ? Tool.Move : toolBefore;
+    }
+
+    private static GameObject LoadRock()
+    {
+        var rock = AssetDatabase.LoadAssetAtPath<GameObject>(Rock);
+        Assert.IsNotNull(rock, Rock);
+        return rock;
+    }
+
+    [Test]
+    public void PlacingTakesTheToolSlotAndEscGivesItBack()
+    {
+        PrefabPlacer.Start(LoadRock());
+        Assert.AreEqual(typeof(PlaceTool), ToolManager.activeToolType, "placing holds the tool slot");
+        Assert.IsTrue(SceneKeys.Dispatch(KeyCode.Escape, false, false, false), "Esc is the placer's");
+        Assert.IsNull(PrefabPlacer.Active, "Esc stopped placing");
+        Assert.AreEqual(Tool.Rotate, Tools.current, "back to the tool used before");
+        Assert.IsFalse(SceneKeys.Dispatch(KeyCode.Escape, false, false, false), "nothing listens once stopped");
+    }
+
+    [Test]
+    public void PickingAnotherToolStopsPlacing()
+    {
+        PrefabPlacer.Start(LoadRock());
+        Tools.current = Tool.Scale;
+        Assert.IsNull(PrefabPlacer.Active, "picking Scale ended placing");
+        Assert.AreEqual(Tool.Scale, Tools.current, "and Scale is kept (not switched back)");
+    }
+
+    [Test]
+    public void KeysWithCtrlOrAltStayTheEditors()
+    {
+        PrefabPlacer.Start(LoadRock());
+        Assert.IsFalse(SceneKeys.Dispatch(KeyCode.Escape, false, true, false), "Ctrl+Esc");
+        Assert.IsFalse(SceneKeys.Dispatch(KeyCode.Tab, false, false, true), "Alt+Tab");
+        Assert.IsNotNull(PrefabPlacer.Active, "still placing");
+    }
+
+    [Test]
+    public void OnlyOneWorldToolWorksAtATime()
+    {
+        GameObject rock = LoadRock();
+        PrefabPlacer.Start(rock);
+        ScatterBrush.OpenWith(rock);
+        Assert.IsTrue(ScatterBrush.IsPainting, "the brush paints");
+        Assert.AreEqual(typeof(ScatterTool), ToolManager.activeToolType);
+        Assert.IsNull(PrefabPlacer.Active, "the brush taking over stopped placing");
+
+        PrefabPlacer.Start(rock);
+        Assert.IsFalse(ScatterBrush.IsPainting, "placing again stopped the brush");
+        Assert.AreEqual(typeof(PlaceTool), ToolManager.activeToolType);
+    }
+
+    [Test]
+    public void TheBrushStopsOnEscAndOnClosingItsWindow()
+    {
+        ScatterBrush.OpenWith(LoadRock());
+        Assert.IsTrue(SceneKeys.Dispatch(KeyCode.Escape, false, false, false));
+        Assert.IsFalse(ScatterBrush.IsPainting);
+        Assert.AreEqual(Tool.Rotate, Tools.current, "back to the tool used before");
+
+        ScatterBrush.OpenWith(LoadRock());
+        foreach (ScatterBrush window in Resources.FindObjectsOfTypeAll<ScatterBrush>())
+        {
+            window.Close();
+        }
+
+        Assert.IsFalse(ScatterBrush.IsPainting, "a closed brush paints nothing");
+        Assert.IsFalse(SceneKeys.Dispatch(KeyCode.Escape, false, false, false), "and listens to no keys");
+    }
+
+    [Test]
+    public void TypingInAFieldKeepsItsKeys()
+    {
+        // Esc and Tab in a number field of a panel in the Scene view belong to the field (cancel, next field).
+        var number = new FloatField();
+        UnityEngine.UIElements.VisualElement inner = number.Q(className: "unity-base-text-field__input");
+        Assert.IsNotNull(inner, "the field's input element");
+        Assert.IsTrue(SceneKeys.IsTextInput(inner));
+        Assert.IsTrue(SceneKeys.IsTextInput(new UnityEngine.UIElements.TextField()));
+        Assert.IsFalse(SceneKeys.IsTextInput(new UnityEngine.UIElements.Button()), "a button is no text field");
+        Assert.IsFalse(SceneKeys.IsTextInput(null));
+    }
+
+    [Test]
+    public void BrushSizeStepsAndStaysInRange()
+    {
+        Assert.AreEqual(6f, ScatterBrush.Resize(5f, 1f, 0.5f), 1e-4f);
+        Assert.AreEqual(5f / 1.2f, ScatterBrush.Resize(5f, -3f, 0.5f), 1e-4f, "one step whatever the wheel's size");
+        Assert.AreEqual(40f, ScatterBrush.Resize(39f, 1f, 0.5f), 1e-4f);
+        Assert.AreEqual(1f, ScatterBrush.Resize(1.1f, -1f, 1f), 1e-4f);
+    }
+}

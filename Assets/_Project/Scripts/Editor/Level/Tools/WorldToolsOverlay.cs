@@ -4,8 +4,9 @@ using UnityEngine;
 using UnityEngine.UIElements;
 
 /// <summary>The "Safe Haven World" panel in the Scene view (shown by default; hide or dock it from the Scene view's
-/// overlay menu, the ⋮ or the ` key): the World Tools, Stick to Ground, dropping the selection on the ground, sculpting,
-/// building the world and checking the scene, without leaving the Scene view.</summary>
+/// overlay menu, the ⋮ or the ` key): World mode (Place, Scatter, Biome), the World Tools, Stick to Ground, dropping the
+/// selection on the ground, sculpting, building the world and checking the scene, without leaving the Scene view. The
+/// working tool's settings show in the "World tool" panel (<see cref="WorldToolSettingsOverlay"/>).</summary>
 [Overlay(typeof(SceneView), Id, "Safe Haven World", true)]
 public sealed class WorldToolsOverlay : Overlay
 {
@@ -14,22 +15,52 @@ public sealed class WorldToolsOverlay : Overlay
     public override VisualElement CreatePanelContent()
     {
         var root = new VisualElement { style = { width = 220f } };
-        root.Add(new IMGUIContainer(OnGUI));
+        var gui = new IMGUIContainer(OnGUI);
+        root.Add(gui);
+        // The World mode buttons light up as soon as a tool starts or stops (not only when the mouse moves over them).
+        System.Action repaint = gui.MarkDirtyRepaint;
+        gui.RegisterCallback<AttachToPanelEvent>(_ => UnityEditor.EditorTools.ToolManager.activeToolChanged += repaint);
+        gui.RegisterCallback<DetachFromPanelEvent>(_ => UnityEditor.EditorTools.ToolManager.activeToolChanged -= repaint);
         return root;
     }
 
     private static void OnGUI()
     {
+        // World mode: the three tools that work in the Scene view, lit while working (Esc or W/E/R ends them).
         using (new EditorGUILayout.HorizontalScope())
         {
-            if (GUILayout.Button(new GUIContent("Place…", "Pick a prefab and click in the Scene view to place it on the ground")))
+            bool placing = WorldMode.IsActive<PlaceTool>();
+            if (GUILayout.Toggle(placing, new GUIContent("Place", "Place one at a time: pick a prefab in World Tools › Place, then click in the Scene view"), EditorStyles.miniButtonLeft) != placing)
             {
-                WorldToolsWindow.Open(WorldToolsWindow.Tab.Place);
+                if (placing) PrefabPlacer.Stop();
+                else WorldToolsWindow.Open(WorldToolsWindow.Tab.Place);
             }
 
+            bool scattering = WorldMode.IsActive<ScatterTool>();
+            if (GUILayout.Toggle(scattering, new GUIContent("Scatter", "Paint many from a palette (trees, rocks, nodes): drag in the Scene view"), EditorStyles.miniButtonMid) != scattering)
+            {
+                if (scattering) ScatterBrush.StopPainting();
+                else ScatterBrush.StartPainting(true);
+            }
+
+            bool biome = WorldMode.IsActive<BiomeTool>();
+            if (GUILayout.Toggle(biome, new GUIContent("Biome", "Paint a biome's ground, plants and props at once (meadow, forest floor, riverbank)"), EditorStyles.miniButtonRight) != biome)
+            {
+                if (biome) BiomeBrush.StopPainting();
+                else BiomeBrush.StartPainting(true);
+            }
+        }
+
+        using (new EditorGUILayout.HorizontalScope())
+        {
             if (GUILayout.Button(new GUIContent("Tools…", "All the world tools: build (rivers, paths, cliffs, forests, biomes), ground, water, plants, sky, scene")))
             {
                 WorldToolsWindow.Open(WorldToolsWindow.Tab.Build);
+            }
+
+            if (GUILayout.Button(new GUIContent("Sculpt", "Select the terrain in view: its Inspector has the sculpt and paint brushes")))
+            {
+                WorldToolsWindow.SelectTerrain();
             }
         }
 
@@ -55,19 +86,6 @@ public sealed class WorldToolsOverlay : Overlay
             if (GUILayout.Button(new GUIContent("Physics", "Let them fall and settle naturally, then remove the physics (Ctrl+End; Ctrl+Shift+End keeps them upright). A selected folder drops everything in it")))
             {
                 EditorApplication.ExecuteMenuItem("Safe Haven/World/Place/Drop with Physics %_END");
-            }
-        }
-
-        using (new EditorGUILayout.HorizontalScope())
-        {
-            if (GUILayout.Button(new GUIContent("Biome Brush", "Paint a biome's ground, plants and props at once (meadow, forest floor, riverbank)")))
-            {
-                BiomeBrush.Open();
-            }
-
-            if (GUILayout.Button(new GUIContent("Sculpt", "Select the terrain in view: its Inspector has the sculpt and paint brushes")))
-            {
-                WorldToolsWindow.SelectTerrain();
             }
         }
 

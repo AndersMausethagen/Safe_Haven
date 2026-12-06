@@ -23,6 +23,7 @@ public sealed class ScatterBrush : EditorWindow
     private bool painting;
     private Vector3 lastDab;
     private bool stroking;
+    private bool strokeErases; // decided when the stroke starts (Shift then), not by Shift on each move
     private bool placedSaveable;
     private System.Random random = new System.Random();
     private List<ScatterPalette> palettes;
@@ -41,37 +42,156 @@ public sealed class ScatterBrush : EditorWindow
         float size = Mathf.Max(1f, PrefabFootprint(prefab));
         temporary.spacing = size * 1.2f;
         ScatterBrush window = GetWindow<ScatterBrush>("Scatter Brush");
+        if (window.palette != null && (window.palette.hideFlags & HideFlags.DontSave) != 0)
+        {
+            DestroyImmediate(window.palette); // the last "just this" palette, kept only in memory
+        }
+
         window.palette = temporary;
         window.SetPainting(true);
     }
 
+    // The open brush window (one at a time, like Unity's own windows opened with GetWindow).
+    private static ScatterBrush current;
+
+    /// <summary>Painting now (the World: Scatter Brush tool holds the tool slot meanwhile).</summary>
+    public static bool IsPainting => current != null && current.painting && current.palette != null;
+
+    /// <summary>Starts painting with the palette picked in the brush window; false when none is picked (then, with
+    /// openWindow, the window opens to pick one).</summary>
+    public static bool StartPainting(bool openWindow)
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode)
+        {
+            return false; // for editing only
+        }
+
+        if (current == null && openWindow)
+        {
+            Open();
+        }
+
+        if (current == null || current.palette == null)
+        {
+            current?.Focus();
+            return false;
+        }
+
+        current.SetPainting(true);
+        return true;
+    }
+
+    public static void StopPainting() => current?.SetPainting(false);
+
     private void OnEnable()
     {
+        current = this;
         palettes = null;
         EnsureDefaultPalettes();
     }
 
-    private void OnDisable() => SetPainting(false);
+    private void OnDisable()
+    {
+        SetPainting(false, false); // the tool hands its slot back itself (also after a script reload)
+        if (current == this)
+        {
+            current = null;
+        }
+    }
 
     private void OnProjectChange() => palettes = null;
 
-    private void SetPainting(bool on)
+    private void SetPainting(bool on, bool switchTool = true)
     {
-        painting = on;
+        if (!on && stroking)
+        {
+            EndStroke();
+        }
+
+        painting = on && palette != null && !EditorApplication.isPlayingOrWillChangePlaymode;
         SceneView.duringSceneGui -= OnScene;
-        if (on)
+        SceneKeys.Release(OnKey);
+        if (painting)
         {
             SceneView.duringSceneGui += OnScene;
+            SceneKeys.Listen(OnKey);
+            if (switchTool)
+            {
+                WorldMode.Enter<ScatterTool>();
+            }
+        }
+        else if (switchTool)
+        {
+            WorldMode.Leave<ScatterTool>();
         }
 
         SceneView.RepaintAll();
         Repaint();
     }
 
+    // Esc stops; [ and ] resize (through SceneKeys, which gets them before UI Toolkit's navigation).
+    private bool OnKey(KeyCode key, bool shift)
+    {
+        if (!painting)
+        {
+            return false;
+        }
+
+        if (key == KeyCode.Escape)
+        {
+            SetPainting(false);
+            return true;
+        }
+
+        if (key == KeyCode.LeftBracket || key == KeyCode.RightBracket)
+        {
+            radius = Resize(radius, key == KeyCode.RightBracket ? 1f : -1f, 0.5f);
+            Repaint();
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>A brush radius one step larger (+1) or smaller (-1): [ ] and Shift + wheel.</summary>
+    internal static float Resize(float radius, float step, float min) => Mathf.Clamp(radius * Mathf.Pow(1.2f, Mathf.Sign(step)), min, 40f);
+
+    /// <summary>The brush's settings in the Scene view's World tool panel.</summary>
+    public static void DrawQuickSettings()
+    {
+        if (current == null)
+        {
+            return;
+        }
+
+        current.palettes ??= FindPalettes();
+        using (new EditorGUILayout.HorizontalScope())
+        {
+            int index = current.palettes.IndexOf(current.palette);
+            int picked = EditorGUILayout.Popup(index, current.palettes.Select(p => p.name).ToArray());
+            if (picked != index && picked >= 0)
+            {
+                current.palette = current.palettes[picked];
+            }
+
+            if (GUILayout.Button(new GUIContent("Stop", "Esc"), GUILayout.Width(44f)))
+            {
+                current.SetPainting(false);
+                return;
+            }
+        }
+
+        current.radius = EditorGUILayout.Slider(new GUIContent("Radius", "[ ]  or  Shift + wheel"), current.radius, 0.5f, 40f);
+        current.density = EditorGUILayout.IntSlider(new GUIContent("Tries per dab", "More fills the brush faster (spacing still applies)"), current.density, 1, 20);
+        EditorGUILayout.LabelField("Drag: paint · Shift + drag: erase · Esc: stop", EditorStyles.miniLabel);
+    }
+
+    private static List<ScatterPalette> FindPalettes() => AssetDatabase.FindAssets("t:" + nameof(ScatterPalette))
+        .Select(g => AssetDatabase.LoadAssetAtPath<ScatterPalette>(AssetDatabase.GUIDToAssetPath(g))).Where(p => p != null).ToList();
+
     private void OnGUI()
     {
-        palettes ??= AssetDatabase.FindAssets("t:" + nameof(ScatterPalette))
-            .Select(g => AssetDatabase.LoadAssetAtPath<ScatterPalette>(AssetDatabase.GUIDToAssetPath(g))).Where(p => p != null).ToList();
+        palettes ??= FindPalettes();
         EditorGUILayout.LabelField("Palette", EditorStyles.boldLabel);
         using (new EditorGUILayout.HorizontalScope())
         {
@@ -85,7 +205,7 @@ public sealed class ScatterBrush : EditorWindow
         }
 
         palette = (ScatterPalette)EditorGUILayout.ObjectField("Palette", palette, typeof(ScatterPalette), false);
-        radius = EditorGUILayout.Slider(new GUIContent("Brush radius", "[ and ] in the Scene view"), radius, 0.5f, 40f);
+        radius = EditorGUILayout.Slider(new GUIContent("Brush radius", "[ and ], or Shift + wheel, in the Scene view"), radius, 0.5f, 40f);
         density = EditorGUILayout.IntSlider(new GUIContent("Tries per dab", "More fills the brush faster (spacing still applies)"), density, 1, 20);
         using (new EditorGUI.DisabledScope(palette == null))
         {
@@ -129,8 +249,21 @@ public sealed class ScatterBrush : EditorWindow
 
             if (e.keyCode == KeyCode.LeftBracket || e.keyCode == KeyCode.RightBracket)
             {
-                radius = Mathf.Clamp(radius * (e.keyCode == KeyCode.RightBracket ? 1.2f : 1f / 1.2f), 0.5f, 40f);
+                radius = Resize(radius, e.keyCode == KeyCode.RightBracket ? 1f : -1f, 0.5f);
                 Repaint();
+                e.Use();
+            }
+        }
+
+        // Shift + wheel resizes the brush (as it resizes a piece while placing); the plain wheel still zooms.
+        if (e.type == EventType.ScrollWheel && e.shift && !e.control && !e.alt)
+        {
+            float delta = e.delta.y != 0f ? e.delta.y : e.delta.x;
+            if (delta != 0f)
+            {
+                radius = Resize(radius, -delta, 0.5f);
+                Repaint();
+                view.Repaint();
                 e.Use();
             }
         }
@@ -147,37 +280,38 @@ public sealed class ScatterBrush : EditorWindow
         Handles.DrawSolidDisc(point, normal, radius);
         Handles.Label(point + Vector3.up * 0.5f, erase ? "Erase" : palette.name, EditorStyles.whiteMiniLabel);
 
+        // The stroke holds the mouse (hotControl) from press to release, so letting go outside the Scene view still
+        // ends it: the undo step is named and painted nodes get their save ids.
+        EventType type = e.GetTypeForControl(control);
+        if (type == EventType.MouseUp && stroking && GUIUtility.hotControl == control)
+        {
+            EndStroke();
+            GUIUtility.hotControl = 0;
+            e.Use();
+        }
+
         if (e.alt || e.button != 0)
         {
             return;
         }
 
-        if (e.type == EventType.MouseDown)
+        if (type == EventType.MouseDown)
         {
+            GUIUtility.hotControl = control;
             Undo.IncrementCurrentGroup();
             stroking = true;
+            strokeErases = erase;
             placedSaveable = false;
-            Dab(point, erase);
+            Dab(point, strokeErases);
             lastDab = point;
             e.Use();
         }
-        else if (e.type == EventType.MouseDrag && stroking)
+        else if (type == EventType.MouseDrag && stroking && GUIUtility.hotControl == control)
         {
             if (Vector3.Distance(point, lastDab) > radius * 0.4f)
             {
-                Dab(point, erase);
+                Dab(point, strokeErases);
                 lastDab = point;
-            }
-
-            e.Use();
-        }
-        else if (e.type == EventType.MouseUp && stroking)
-        {
-            stroking = false;
-            Undo.SetCurrentGroupName(erase ? "Scatter Erase" : "Scatter Paint");
-            if (placedSaveable)
-            {
-                SaveableEntityTools.AssignSceneIds(UnityEngine.SceneManagement.SceneManager.GetActiveScene());
             }
 
             e.Use();
@@ -186,6 +320,17 @@ public sealed class ScatterBrush : EditorWindow
         if (e.type == EventType.MouseMove || e.type == EventType.MouseDrag)
         {
             view.Repaint();
+        }
+    }
+
+    private void EndStroke()
+    {
+        stroking = false;
+        Undo.SetCurrentGroupName(strokeErases ? "Scatter Erase" : "Scatter Paint");
+        if (placedSaveable)
+        {
+            SaveableEntityTools.AssignSceneIds(UnityEngine.SceneManagement.SceneManager.GetActiveScene());
+            placedSaveable = false;
         }
     }
 

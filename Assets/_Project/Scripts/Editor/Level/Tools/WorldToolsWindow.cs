@@ -104,6 +104,7 @@ public sealed class WorldToolsWindow : EditorWindow
     private void OnEnable()
     {
         tileSize = EditorPrefs.GetFloat("SafeHaven.Place.TileSize", 72f);
+        SceneKeys.WindowOpened(); // the placer's keys work here right after a tile is clicked
         kind = ScenePlayability.Detect(SceneManager.GetActiveScene()) ?? ScenePlayability.Kind.SafeHaven;
         EditorApplication.projectChanged += PrefabCatalog.Refresh;
         EditorApplication.projectChanged += ForgetBiomes;
@@ -160,9 +161,13 @@ public sealed class WorldToolsWindow : EditorWindow
 
     private void DrawPlace()
     {
-        bool settingsOpen = EditorPrefs.GetBool("SafeHaven.Place.SettingsOpen", true);
-        settingsOpen = EditorGUILayout.Foldout(settingsOpen, "Placement settings", true);
-        EditorPrefs.SetBool("SafeHaven.Place.SettingsOpen", settingsOpen);
+        bool wasOpen = EditorPrefs.GetBool("SafeHaven.Place.SettingsOpen", true);
+        bool settingsOpen = EditorGUILayout.Foldout(wasOpen, "Placement settings", true);
+        if (settingsOpen != wasOpen)
+        {
+            EditorPrefs.SetBool("SafeHaven.Place.SettingsOpen", settingsOpen);
+        }
+
         if (settingsOpen)
         {
             using (new EditorGUI.IndentLevelScope())
@@ -198,8 +203,12 @@ public sealed class WorldToolsWindow : EditorWindow
         using (new EditorGUILayout.HorizontalScope())
         {
             EditorGUILayout.LabelField(new GUIContent($"{shown.Count} · click one, then in the Scene view", "Click a picture, then click in the Scene view to place it (the keys are under Placement settings). Or drag it in."), EditorStyles.miniLabel);
-            tileSize = GUILayout.HorizontalSlider(tileSize, 48f, 112f, GUILayout.Width(70f));
-            EditorPrefs.SetFloat("SafeHaven.Place.TileSize", tileSize);
+            float size = GUILayout.HorizontalSlider(tileSize, 48f, 112f, GUILayout.Width(70f));
+            if (!Mathf.Approximately(size, tileSize))
+            {
+                tileSize = size;
+                EditorPrefs.SetFloat("SafeHaven.Place.TileSize", tileSize);
+            }
         }
 
         scroll = EditorGUILayout.BeginScrollView(scroll);
@@ -264,6 +273,7 @@ public sealed class WorldToolsWindow : EditorWindow
             {
                 if (e.type == EventType.MouseDown && e.button == 0)
                 {
+                    tilePressedAt = e.mousePosition;
                     if (active)
                     {
                         PrefabPlacer.Stop();
@@ -275,9 +285,11 @@ public sealed class WorldToolsWindow : EditorWindow
 
                     e.Use();
                 }
-                else if (e.type == EventType.MouseDrag)
+                else if (e.type == EventType.MouseDrag && (e.mousePosition - tilePressedAt).sqrMagnitude > 64f)
                 {
-                    // Drag into the Scene view like from the Project window (Stick to Ground sets it down).
+                    // Drag into the Scene view like from the Project window (Stick to Ground sets it down). Only past a
+                    // few pixels: a click with a shaky hand places, it does not also start a drag.
+                    PrefabPlacer.Stop();
                     DragAndDrop.PrepareStartDrag();
                     DragAndDrop.objectReferences = new UnityEngine.Object[] { entry.Prefab };
                     DragAndDrop.StartDrag(entry.Name);
@@ -285,7 +297,7 @@ public sealed class WorldToolsWindow : EditorWindow
                 }
             }
 
-            string tip = entry.LookPaths.Count > 1 ? $"{entry.LookPaths.Count} looks, a different one each click (V: next):\n" + string.Join("\n", entry.LookPaths) : entry.Path;
+            string tip = entry.LookPaths.Count > 1 ? $"{entry.LookPaths.Count} looks (Tab: next look; Placement settings, New look each time: a new one each click):\n" + string.Join("\n", entry.LookPaths) : entry.Path;
             GUILayout.Label(new GUIContent(entry.Name, tip), EditorStyles.centeredGreyMiniLabel, GUILayout.Width(size));
         }
 
@@ -293,13 +305,20 @@ public sealed class WorldToolsWindow : EditorWindow
     }
 
     private static bool showKeys;
+    private static Vector2 tilePressedAt;
     private float tileSize = 72f;
 
-    public static void DrawPlacementSettings()
+    /// <summary>How pieces are put down. inSceneView: the Scene view's World tool panel, which shows only what placing
+    /// uses (Stick to ground is the Move tool's; the keys are in the Scene view's corner).</summary>
+    public static void DrawPlacementSettings(bool inSceneView = false)
     {
-        PlacementSettings.StickToGround = EditorGUILayout.ToggleLeft(
-            new GUIContent("Stick to ground", "Objects dragged in, duplicated or moved with the Move tool settle on the ground"),
-            PlacementSettings.StickToGround);
+        if (!inSceneView)
+        {
+            PlacementSettings.StickToGround = EditorGUILayout.ToggleLeft(
+                new GUIContent("Stick to ground", "Objects dragged in, duplicated or moved with the Move tool settle on the ground"),
+                PlacementSettings.StickToGround);
+        }
+
         using (new EditorGUILayout.HorizontalScope())
         {
             PlacementSettings.AlignToSlope = EditorGUILayout.ToggleLeft(new GUIContent("Align to slope", "Tilt with the ground"),
@@ -335,6 +354,11 @@ public sealed class WorldToolsWindow : EditorWindow
         PlacementSettings.ShowKeys = EditorGUILayout.ToggleLeft(
             new GUIContent("Show the keys in the Scene view", "The keys below in the Scene view's corner while placing"),
             PlacementSettings.ShowKeys);
+        if (inSceneView)
+        {
+            return;
+        }
+
         showKeys = EditorGUILayout.Foldout(showKeys, "Keys while placing", true);
         if (showKeys)
         {

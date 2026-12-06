@@ -24,6 +24,8 @@ public sealed class BiomeBrush : EditorWindow
     private bool paintProps = true;
     private bool painting;
     private bool stroking;
+    private bool strokeErases; // decided when the stroke starts (Shift then), not by Shift on each move
+    private readonly HashSet<Terrain> strokeTerrains = new HashSet<Terrain>(); // each tile the stroke reached, in its undo
     private Vector3 lastDab;
     private readonly System.Random random = new System.Random();
     private List<BiomePreset> presets;
@@ -42,23 +44,124 @@ public sealed class BiomeBrush : EditorWindow
         brush.SetPainting(biome != null);
     }
 
-    private void OnDisable() => SetPainting(false);
+    // The open brush window (one at a time, like Unity's own windows opened with GetWindow).
+    private static BiomeBrush current;
+
+    /// <summary>Painting now (the World: Biome Brush tool holds the tool slot meanwhile).</summary>
+    public static bool IsPainting => current != null && current.painting && current.preset != null;
+
+    /// <summary>Starts painting with the biome picked in the brush window; false when none is picked (then, with
+    /// openWindow, the window opens to pick one).</summary>
+    public static bool StartPainting(bool openWindow)
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode)
+        {
+            return false; // for editing only
+        }
+
+        if (current == null && openWindow)
+        {
+            Open();
+        }
+
+        if (current == null || current.preset == null)
+        {
+            current?.Focus();
+            return false;
+        }
+
+        current.SetPainting(true);
+        return true;
+    }
+
+    public static void StopPainting() => current?.SetPainting(false);
+
+    private void OnEnable() => current = this;
+
+    private void OnDisable()
+    {
+        SetPainting(false, false); // the tool hands its slot back itself (also after a script reload)
+        if (current == this) current = null;
+    }
 
     private void OnProjectChange() => presets = null;
 
-    private void SetPainting(bool on)
+    private void SetPainting(bool on, bool switchTool = true)
     {
-        painting = on;
+        if (!on && stroking) EndStroke();
+        painting = on && preset != null && !EditorApplication.isPlayingOrWillChangePlaymode;
         SceneView.duringSceneGui -= OnScene;
-        if (on) SceneView.duringSceneGui += OnScene;
+        SceneKeys.Release(OnKey);
+        if (painting)
+        {
+            SceneView.duringSceneGui += OnScene;
+            SceneKeys.Listen(OnKey);
+            if (switchTool) WorldMode.Enter<BiomeTool>();
+        }
+        else if (switchTool)
+        {
+            WorldMode.Leave<BiomeTool>();
+        }
+
         SceneView.RepaintAll();
         Repaint();
     }
 
+    // Esc stops; [ and ] resize (through SceneKeys, which gets them before UI Toolkit's navigation).
+    private bool OnKey(KeyCode key, bool shift)
+    {
+        if (!painting) return false;
+        if (key == KeyCode.Escape)
+        {
+            SetPainting(false);
+            return true;
+        }
+
+        if (key == KeyCode.LeftBracket || key == KeyCode.RightBracket)
+        {
+            radius = ScatterBrush.Resize(radius, key == KeyCode.RightBracket ? 1f : -1f, 1f);
+            Repaint();
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>The brush's settings in the Scene view's World tool panel.</summary>
+    public static void DrawQuickSettings()
+    {
+        if (current == null) return;
+        current.presets ??= FindPresets();
+        using (new EditorGUILayout.HorizontalScope())
+        {
+            int index = current.presets.IndexOf(current.preset);
+            int picked = EditorGUILayout.Popup(index, current.presets.Select(p => p.name).ToArray());
+            if (picked != index && picked >= 0) current.preset = current.presets[picked];
+            if (GUILayout.Button(new GUIContent("Stop", "Esc"), GUILayout.Width(44f)))
+            {
+                current.SetPainting(false);
+                return;
+            }
+        }
+
+        current.radius = EditorGUILayout.Slider(new GUIContent("Radius", "[ ]  or  Shift + wheel"), current.radius, 1f, 40f);
+        current.strength = EditorGUILayout.Slider(new GUIContent("Strength", "How much of the biome each dab lays down"), current.strength, 0.05f, 1f);
+        using (new EditorGUILayout.HorizontalScope())
+        {
+            current.paintGround = GUILayout.Toggle(current.paintGround, "Ground", EditorStyles.miniButtonLeft);
+            current.paintPlants = GUILayout.Toggle(current.paintPlants, "Plants", EditorStyles.miniButtonMid);
+            current.paintProps = GUILayout.Toggle(current.paintProps, "Props", EditorStyles.miniButtonRight);
+        }
+
+        EditorGUILayout.LabelField("Drag: paint · Shift + drag: erase plants and props · Esc: stop", EditorStyles.miniLabel);
+    }
+
+    private static List<BiomePreset> FindPresets() => AssetDatabase.FindAssets("t:" + nameof(BiomePreset))
+        .Select(g => AssetDatabase.LoadAssetAtPath<BiomePreset>(AssetDatabase.GUIDToAssetPath(g))).Where(p => p != null).OrderBy(p => p.name).ToList();
+
     private void OnGUI()
     {
-        presets ??= AssetDatabase.FindAssets("t:" + nameof(BiomePreset))
-            .Select(g => AssetDatabase.LoadAssetAtPath<BiomePreset>(AssetDatabase.GUIDToAssetPath(g))).Where(p => p != null).OrderBy(p => p.name).ToList();
+        presets ??= FindPresets();
         EditorGUILayout.LabelField("Biome", EditorStyles.boldLabel);
         using (new EditorGUILayout.HorizontalScope())
         {
@@ -74,7 +177,7 @@ public sealed class BiomeBrush : EditorWindow
             if (GUILayout.Button("New", GUILayout.Width(50))) preset = CreatePreset("New Biome");
         }
 
-        radius = EditorGUILayout.Slider(new GUIContent("Brush radius", "[ and ] in the Scene view"), radius, 1f, 40f);
+        radius = EditorGUILayout.Slider(new GUIContent("Brush radius", "[ and ], or Shift + wheel, in the Scene view"), radius, 1f, 40f);
         strength = EditorGUILayout.Slider(new GUIContent("Strength", "How much of the biome each dab lays down"), strength, 0.05f, 1f);
         using (new EditorGUILayout.HorizontalScope())
         {
@@ -149,7 +252,8 @@ public sealed class BiomeBrush : EditorWindow
         }
 
         Event e = Event.current;
-        HandleUtility.AddDefaultControl(GUIUtility.GetControlID(FocusType.Passive));
+        int control = GUIUtility.GetControlID(FocusType.Passive);
+        HandleUtility.AddDefaultControl(control);
         if (e.type == EventType.KeyDown)
         {
             if (e.keyCode == KeyCode.Escape)
@@ -161,8 +265,21 @@ public sealed class BiomeBrush : EditorWindow
 
             if (e.keyCode == KeyCode.LeftBracket || e.keyCode == KeyCode.RightBracket)
             {
-                radius = Mathf.Clamp(radius * (e.keyCode == KeyCode.RightBracket ? 1.2f : 1f / 1.2f), 1f, 40f);
+                radius = ScatterBrush.Resize(radius, e.keyCode == KeyCode.RightBracket ? 1f : -1f, 1f);
                 Repaint();
+                e.Use();
+            }
+        }
+
+        // Shift + wheel resizes the brush (as it resizes a piece while placing); the plain wheel still zooms.
+        if (e.type == EventType.ScrollWheel && e.shift && !e.control && !e.alt)
+        {
+            float delta = e.delta.y != 0f ? e.delta.y : e.delta.x;
+            if (delta != 0f)
+            {
+                radius = ScatterBrush.Resize(radius, -delta, 1f);
+                Repaint();
+                view.Repaint();
                 e.Use();
             }
         }
@@ -178,39 +295,67 @@ public sealed class BiomeBrush : EditorWindow
         Handles.color = new Color(Handles.color.r, Handles.color.g, Handles.color.b, 0.08f);
         Handles.DrawSolidDisc(point, normal, radius);
         Handles.Label(point + Vector3.up * 0.5f, erase ? "Erase " + preset.name : Preview(), EditorStyles.whiteMiniLabel);
+        // The stroke holds the mouse (hotControl) from press to release, so letting go outside the Scene view still
+        // ends it (the undo step named, the terrain marked changed).
+        EventType type = e.GetTypeForControl(control);
+        if (type == EventType.MouseUp && stroking && GUIUtility.hotControl == control)
+        {
+            EndStroke();
+            GUIUtility.hotControl = 0;
+            e.Use();
+        }
+
         if (e.alt || e.button != 0)
         {
             return;
         }
 
-        if (e.type == EventType.MouseDown)
+        if (type == EventType.MouseDown)
         {
+            GUIUtility.hotControl = control;
             Undo.IncrementCurrentGroup();
-            Undo.RegisterCompleteObjectUndo(new Object[] { terrain.terrainData }.Concat(terrain.terrainData.alphamapTextures).ToArray(), "Biome Paint");
             stroking = true;
-            Dab(terrain, point, erase);
+            strokeErases = erase;
+            strokeTerrains.Clear();
+            Reach(terrain);
+            Dab(terrain, point, strokeErases);
             lastDab = point;
             e.Use();
         }
-        else if (e.type == EventType.MouseDrag && stroking)
+        else if (type == EventType.MouseDrag && stroking && GUIUtility.hotControl == control)
         {
             if (Vector3.Distance(point, lastDab) > radius * 0.35f)
             {
-                Dab(terrain, point, erase);
+                Reach(terrain); // a stroke crossing onto the next tile: that tile joins the same undo step
+                Dab(terrain, point, strokeErases);
                 lastDab = point;
             }
 
             e.Use();
         }
-        else if (e.type == EventType.MouseUp && stroking)
-        {
-            stroking = false;
-            Undo.SetCurrentGroupName(erase ? "Biome Erase" : "Biome Paint: " + preset.name);
-            EditorUtility.SetDirty(terrain.terrainData);
-            e.Use();
-        }
 
         if (e.type == EventType.MouseMove || e.type == EventType.MouseDrag) view.Repaint();
+    }
+
+    private void EndStroke()
+    {
+        stroking = false;
+        Undo.SetCurrentGroupName(strokeErases ? "Biome Erase" : "Biome Paint: " + (preset != null ? preset.name : "biome"));
+        foreach (Terrain reached in strokeTerrains)
+        {
+            if (reached != null) EditorUtility.SetDirty(reached.terrainData);
+        }
+
+        strokeTerrains.Clear();
+    }
+
+    /// <summary>The stroke's first dab on this tile: its ground and plants go into the stroke's undo step.</summary>
+    private void Reach(Terrain terrain)
+    {
+        if (strokeTerrains.Add(terrain))
+        {
+            Undo.RegisterCompleteObjectUndo(new Object[] { terrain.terrainData }.Concat(terrain.terrainData.alphamapTextures).ToArray(), "Biome Paint");
+        }
     }
 
     // What a dab lays here, for the label under the brush: each plant switched on, with its share at this strength.
@@ -229,20 +374,27 @@ public sealed class BiomeBrush : EditorWindow
     private void Dab(Terrain terrain, Vector3 point, bool erase)
     {
         BiomePreset active = ActivePreset();
-        if (paintPlants) PaintPlants(terrain, active, point, radius, erase ? 0f : strength, erase, random);
-        if (erase)
+        try
         {
-            if (paintProps) foreach (BiomePreset.Props props in active.props) if (props.palette != null) ScatterBrush.Erase(ScatterBrush.Folder(props.palette, false), props.palette, point, radius);
-            return;
-        }
+            if (paintPlants) PaintPlants(terrain, active, point, radius, erase ? 0f : strength, erase, random);
+            if (erase)
+            {
+                if (paintProps) foreach (BiomePreset.Props props in active.props) if (props.palette != null) ScatterBrush.Erase(ScatterBrush.Folder(props.palette, false), props.palette, point, radius);
+                return;
+            }
 
-        if (paintGround)
+            if (paintGround)
+            {
+                PaintGround(terrain, active, point, radius, strength);
+                GrassSetup.GroundRepainted(terrain);
+            }
+
+            if (paintProps) PaintProps(terrain, active, point, radius, strength, random);
+        }
+        finally
         {
-            PaintGround(terrain, active, point, radius, strength);
-            GrassSetup.GroundRepainted(terrain);
+            if (active != preset) DestroyImmediate(active); // the dab's own copy, not left behind in memory
         }
-
-        if (paintProps) PaintProps(terrain, active, point, radius, strength, random);
     }
 
     // The preset with the switched-off plants and props left out (a copy kept in memory for the stroke).

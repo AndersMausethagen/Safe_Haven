@@ -3,7 +3,6 @@ using System.Linq;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using UnityEngine.UIElements;
 
 /// <summary>
 /// Placing prefabs in the Scene view (World Tools › Place), done the way the established placement tools do it (Prefab
@@ -107,7 +106,7 @@ public static class PrefabPlacer
     public static void Start(IReadOnlyList<GameObject> toPlace)
     {
         looks = toPlace.Where(p => p != null).ToList();
-        if (looks.Count == 0)
+        if (looks.Count == 0 || EditorApplication.isPlayingOrWillChangePlaymode)
         {
             Stop();
             return;
@@ -115,7 +114,8 @@ public static class PrefabPlacer
 
         ResetExtras();
         Reroll();
-        HookKeys();
+        SceneKeys.Listen(OnPlacerKey);
+        WorldMode.Enter<PlaceTool>(); // the Move handles go away; picking another tool stops placing
         // After the click on the tile has finished: focused during it, the window took the focus back on mouse up.
         EditorApplication.delayCall += () =>
         {
@@ -134,7 +134,8 @@ public static class PrefabPlacer
         parts.Clear();
         pressed = dragging = painting = false;
         dragYaw = null;
-        UnhookKeys();
+        SceneKeys.Release(OnPlacerKey);
+        WorldMode.Leave<PlaceTool>(); // back to the tool used before
         SceneView.RepaintAll();
     }
 
@@ -293,43 +294,24 @@ public static class PrefabPlacer
         return widest * scale * ExtraScale * prefab.transform.localScale.x;
     }
 
-    // The Scene view is drawn in a UI Toolkit panel: its IMGUI (duringSceneGui) gets keys only while its drawing surface
-    // has the keyboard focus, and Esc and Tab go to UI Toolkit's navigation first. A key listener on the panel's top
-    // element (the whole window; rootVisualElement holds only overlays) that trickles down gets every key first, whatever
-    // has the focus, and stops ours going further.
-    private static readonly HashSet<VisualElement> hooked = new HashSet<VisualElement>();
-
-    private static void HookKeys()
-    {
-        // The Scene views, and the World Tools window: right after a tile is clicked the keys still go there.
-        IEnumerable<EditorWindow> windows = SceneView.sceneViews.Cast<EditorWindow>()
-            .Concat(Resources.FindObjectsOfTypeAll<WorldToolsWindow>());
-        foreach (EditorWindow window in windows)
-        {
-            VisualElement top = window != null ? window.rootVisualElement.panel?.visualTree : null;
-            if (top != null && hooked.Add(top))
-            {
-                top.RegisterCallback<KeyDownEvent>(OnKeyDown, TrickleDown.TrickleDown);
-            }
-        }
-    }
-
-    private static void UnhookKeys()
-    {
-        foreach (VisualElement top in hooked)
-        {
-            top?.UnregisterCallback<KeyDownEvent>(OnKeyDown, TrickleDown.TrickleDown);
-        }
-
-        hooked.Clear();
-    }
-
     /// <summary>A key in the Scene view while placing: Esc stops, ours (<see cref="HandleKey"/>) act; true when used.</summary>
     internal static bool OnKey(KeyCode key, bool shift, bool control, bool alt)
     {
         if (prefab == null || control || alt || Tools.viewTool == ViewTool.FPS)
         {
             return false; // right-drag flies with WASD/QE; Ctrl and Alt keys stay the Editor's
+        }
+
+        return OnPlacerKey(key, shift);
+    }
+
+    // The keys reach it through SceneKeys (a listener on the Scene views' and World Tools' panels, which gets them
+    // before UI Toolkit's navigation takes Esc and Tab).
+    private static bool OnPlacerKey(KeyCode key, bool shift)
+    {
+        if (prefab == null)
+        {
+            return false;
         }
 
         if (key == KeyCode.Escape)
@@ -347,21 +329,6 @@ public static class PrefabPlacer
         return false;
     }
 
-    private static void OnKeyDown(KeyDownEvent k)
-    {
-        EditorWindow focused = EditorWindow.focusedWindow;
-        bool placingWindow = focused is SceneView || focused is WorldToolsWindow && !EditorGUIUtility.editingTextField;
-        if (!placingWindow)
-        {
-            return; // another window docked beside them, or typing in the search field: its keys are its own
-        }
-
-        if (OnKey(k.keyCode, k.shiftKey, k.ctrlKey || k.commandKey, k.altKey))
-        {
-            k.StopImmediatePropagation();
-        }
-    }
-
     private static void OnSceneGui(SceneView view)
     {
         if (prefab == null)
@@ -369,7 +336,7 @@ public static class PrefabPlacer
             return;
         }
 
-        HookKeys(); // a Scene view opened while placing
+        SceneKeys.Hook(); // a Scene view opened while placing
         Event e = Event.current;
         int id = GUIUtility.GetControlID(FocusType.Passive);
         if (e.type == EventType.Layout)
@@ -377,7 +344,7 @@ public static class PrefabPlacer
             HandleUtility.AddDefaultControl(id);
         }
 
-        DrawKeys();
+        DrawKeys(view);
 
         // Keys: only ones Unity's own shortcuts leave free in the Scene view (Esc, Tab, Page Up/Down, Home, B; R, T, V, H,
         // Space, [ ] and Backspace are its tools, snapping, visibility, playback, terrain brush and ProBuilder). Not while
@@ -512,10 +479,12 @@ public static class PrefabPlacer
         }
     }
 
-    /// <summary>The keys in the Scene view's corner, with what is set now (Show the keys off: that one line).</summary>
-    private static void DrawKeys()
+    /// <summary>The keys in the Scene view's bottom-left corner (clear of the Tools overlay at the top), with what is
+    /// set now (Show the keys off: that one line).</summary>
+    private static void DrawKeys(SceneView view)
     {
         Handles.BeginGUI();
+        float bottom = view.camera.pixelRect.height / EditorGUIUtility.pixelsPerPoint - 10f;
         string which = looks.Count > 1 ? $" · look {look + 1}/{looks.Count}" : "";
         string state = $"Placing {prefab.name}{which} · turn {Mathf.DeltaAngle(0f, ExtraYaw):+0;-0;0}° · size ×{ExtraScale:0.00} · " +
                        $"height {ExtraHeight:+0.0;-0.0;0} m · slope tilt {(PlacementSettings.AlignToSlope ? "on" : "off")} · " +
@@ -523,18 +492,19 @@ public static class PrefabPlacer
         GUIStyle box = EditorStyles.helpBox;
         if (!PlacementSettings.ShowKeys)
         {
-            GUI.Label(new Rect(10, 10, 820, 22), state + "  ·  Esc: stop", box);
+            GUI.Label(new Rect(10, bottom - 22, 820, 22), state + "  ·  Esc: stop", box);
             Handles.EndGUI();
             return;
         }
 
         const float lineHeight = 16f;
         float height = 26f + Keys.Length * lineHeight;
-        GUI.Box(new Rect(10, 10, 420, height), GUIContent.none, box);
-        GUI.Label(new Rect(16, 12, 410, 20), state, EditorStyles.miniBoldLabel);
+        float top = bottom - height;
+        GUI.Box(new Rect(10, top, 420, height), GUIContent.none, box);
+        GUI.Label(new Rect(16, top + 2, 410, 20), state, EditorStyles.miniBoldLabel);
         for (int i = 0; i < Keys.Length; i++)
         {
-            float y = 30 + i * lineHeight;
+            float y = top + 20 + i * lineHeight;
             GUI.Label(new Rect(16, y, 190, lineHeight), Keys[i].Keys, EditorStyles.miniBoldLabel);
             GUI.Label(new Rect(206, y, 220, lineHeight), Keys[i].Does, EditorStyles.miniLabel);
         }
