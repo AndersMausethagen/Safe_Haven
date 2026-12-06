@@ -73,6 +73,15 @@ def looks(manifest, wanted):
             yield asset, look, folder
 
 
+def concept_check(path):
+    """LocalSpawn's check of a concept before 3D, {ok, issues, ...}; passes when it can't run (advice, not a gate)."""
+    out = subprocess.run([PYTHON, "concept_check.py", path], cwd=AGENT, capture_output=True, text=True)
+    try:
+        return json.loads(out.stdout.strip().splitlines()[-1])
+    except (ValueError, IndexError):
+        return {"ok": True, "issues": [], "error": (out.stderr or "")[-300:]}
+
+
 def images(manifest, wanted):
     started = False
     for asset, look, folder in looks(manifest, wanted):
@@ -81,12 +90,32 @@ def images(manifest, wanted):
             continue  # made already, or an adopted model with no concept (ingest only)
         started = True
         prompt = f"{look['prompt']} {manifest['common']}"
-        ok = run([PYTHON, "generate_image.py", "--style", "3D source (flat lit)", "--width", "1024", "--height", "1024",
-                  "--seed", str(look["seed"]), "--out-dir", folder, "--name", "concept", "--keep-loaded", prompt], cwd=AGENT,
-                 log=os.path.join(folder, "image.log"))
-        made = sorted(glob.glob(os.path.join(folder, "concept_*.png")))
-        if ok and made:
-            os.replace(made[-1], concept)
+        # Checked before any 3D (LocalSpawn's concept_check: cut off, several objects, too small, busy background); a
+        # failing picture is drawn again on another seed, at most twice, and the best of the tries kept.
+        best = None
+        for attempt in range(3):
+            seed = look["seed"] + 1000 * attempt
+            ok = run([PYTHON, "generate_image.py", "--style", "3D source (flat lit)", "--width", "1024", "--height", "1024",
+                      "--seed", str(seed), "--out-dir", folder, "--name", "concept", "--keep-loaded", prompt], cwd=AGENT,
+                     log=os.path.join(folder, "image.log"))
+            made = sorted(glob.glob(os.path.join(folder, "concept_*.png")))
+            if not (ok and made):
+                break
+            found = concept_check(made[-1])
+            tried = os.path.join(folder, f"concept_try{attempt}.png")
+            os.replace(made[-1], tried)
+            if best is None or len(found["issues"]) < len(best[1]["issues"]):
+                best = (tried, found, seed)
+            if found["ok"]:
+                break
+        if best:
+            os.replace(best[0], concept)
+            for leftover in glob.glob(os.path.join(folder, "concept_try*.png")):
+                os.remove(leftover)
+            with open(os.path.join(folder, "concept_check.json"), "w", encoding="utf-8") as f:
+                json.dump({"seed": best[2], **best[1]}, f, indent=1)
+            if not best[1]["ok"]:
+                print(f"  {asset['asset']} {look['key']}: concept check: {'; '.join(best[1]['issues'])}", flush=True)
     if started and len(ARGS) > 0 and ARGS[0] == "images":
         run([PYTHON, "generate_image.py", "--stop"], cwd=AGENT)  # "all" goes on to the 3d phase, which stops it
 
