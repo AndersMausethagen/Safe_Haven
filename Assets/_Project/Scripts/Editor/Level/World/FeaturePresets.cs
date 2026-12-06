@@ -98,10 +98,12 @@ public static class FeaturePresets
     /// <summary>A new feature with the preset's settings, ready to draw (Enter finishes). Returns it.</summary>
     public static WorldFeature Use(Preset preset)
     {
+        int group = Undo.GetCurrentGroup();
         WorldFeature feature = WorldMenus.Create(preset.Feature.GetType(), preset.Name);
         CopySettings(preset.Feature, feature);
         var serialized = new SerializedObject(feature);
         ClearKnotValues(serialized);
+        ClearPerFeature(serialized);
         SerializedProperty seed = serialized.FindProperty("seed");
         if (seed != null)
         {
@@ -109,7 +111,19 @@ public static class FeaturePresets
         }
 
         serialized.ApplyModifiedProperties();
+        Undo.CollapseUndoOperations(group);
+        Undo.SetCurrentGroupName("Draw " + preset.Name);
         return feature;
+    }
+
+    /// <summary>What belongs to one feature, not to its kind: Freeze Objects (a preset saved from a frozen feature would
+    /// grow nothing) and a hand-set build order.</summary>
+    internal static void ClearPerFeature(SerializedObject serialized)
+    {
+        SerializedProperty freeze = serialized.FindProperty("freezeObjects");
+        if (freeze != null) freeze.boolValue = false;
+        SerializedProperty order = serialized.FindProperty("order");
+        if (order != null) order.intValue = -1;
     }
 
     /// <summary>The settings of one feature onto another of the same kind (as Paste Component Values: the object it is on,
@@ -184,6 +198,7 @@ public static class FeaturePresets
             setUp(feature);
             var serialized = new SerializedObject(feature);
             ClearKnotValues(serialized);
+            ClearPerFeature(serialized);
             serialized.ApplyModifiedPropertiesWithoutUndo();
             go.hideFlags = HideFlags.None;
             string path = AssetDatabase.GenerateUniqueAssetPath($"{Folder}/{Safe(name)}.prefab");

@@ -23,9 +23,16 @@ public sealed class WorldFeatureEditor : Editor
         {
             drawingFeature = value;
             SceneView.duringSceneGui -= DuringSceneGui;
+            SceneKeys.Release(OnDrawKey);
             if (value != null)
             {
                 SceneView.duringSceneGui += DuringSceneGui;
+                SceneKeys.Listen(OnDrawKey);
+                WorldMode.Enter<DrawTool>(); // no Move handle under the first click, and the World tool working stops
+            }
+            else
+            {
+                WorldMode.Leave<DrawTool>();
             }
 
             SceneView.RepaintAll();
@@ -64,6 +71,66 @@ public sealed class WorldFeatureEditor : Editor
             Handles.color = new Color(0.5f, 1f, 0.5f, 0.9f);
             Handles.DrawSolidDisc(first, Vector3.up, HandleUtility.GetHandleSize(first) * 0.08f); // click it to close
         }
+    }
+
+    /// <summary>The feature being drawn (null when none).</summary>
+    public static WorldFeature Drawing => drawingFeature;
+
+    /// <summary>Ends drawing the way Enter does (an area closes its loop; it builds).</summary>
+    public static void FinishDrawing()
+    {
+        if (drawingFeature != null)
+        {
+            Finish(drawingFeature);
+        }
+    }
+
+    /// <summary>Esc: a feature with too few points for a shape is removed (nothing was drawn yet); one with a shape is
+    /// finished as it is.</summary>
+    public static void CancelDrawing()
+    {
+        WorldFeature feature = drawingFeature;
+        if (feature == null)
+        {
+            return;
+        }
+
+        if (feature.Spline != null && feature.Spline.Count >= (feature.IsArea ? 3 : 2))
+        {
+            Finish(feature);
+            return;
+        }
+
+        drawing = null;
+        Undo.DestroyObjectImmediate(feature.gameObject);
+    }
+
+    // Enter finishes, Esc cancels, Backspace takes the last point away (through SceneKeys: before UI Toolkit's
+    // navigation takes Esc, and whichever of the Scene view or World Tools has the keys).
+    private static bool OnDrawKey(KeyCode key, bool shift)
+    {
+        WorldFeature feature = drawingFeature;
+        if (feature == null)
+        {
+            return false;
+        }
+
+        switch (key)
+        {
+            case KeyCode.Return:
+            case KeyCode.KeypadEnter:
+                Finish(feature);
+                return true;
+            case KeyCode.Escape:
+                CancelDrawing();
+                return true;
+            case KeyCode.Backspace when feature.Spline != null && feature.Spline.Count > 0:
+                Undo.RecordObject(feature.Container, "Remove Point");
+                feature.Spline.RemoveAt(feature.Spline.Count - 1);
+                return true;
+        }
+
+        return false;
     }
 
     public static void StartDrawing(WorldFeature feature)
@@ -199,7 +266,7 @@ public sealed class WorldFeatureEditor : Editor
 
         if (e.type == EventType.KeyDown && (e.keyCode == KeyCode.Escape || e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter))
         {
-            Finish(feature);
+            if (e.keyCode == KeyCode.Escape) CancelDrawing(); else Finish(feature);
             e.Use();
             return;
         }

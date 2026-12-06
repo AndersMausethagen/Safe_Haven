@@ -271,7 +271,7 @@ public sealed class ScatterBrush : EditorWindow
 
         // The release first, before anything that may return (the mouse let go over the sky or off the terrain):
         // otherwise the stroke never ends and the Scene view keeps holding the mouse.
-        if (e.rawType == EventType.MouseUp && stroking) // whatever control id: the stroke is ours
+        if (e.rawType == EventType.MouseUp && e.button == 0 && stroking) // whatever control id: the stroke is ours
         {
             EndStroke();
             e.Use();

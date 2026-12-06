@@ -52,6 +52,7 @@ public static class WorldSelect
     static WorldSelect()
     {
         EditorApplication.hierarchyChanged += () => candidatesStale = true;
+        EditorApplication.projectChanged += palettes.Clear; // a palette made or renamed
         // Picked in the Hierarchy or the Scene view by other means: the tool's selection follows (only world props). Not
         // when the change is the tool's own (Unity reports it a frame later), and never emptied while the tool holds more
         // than Unity's selection shows.
@@ -195,7 +196,7 @@ public static class WorldSelect
 
         // The release first, before anything that may return (let go over the sky), whatever control id it carries:
         // otherwise the Scene view keeps holding the mouse.
-        if (e.rawType == EventType.MouseUp && pressed)
+        if (e.rawType == EventType.MouseUp && e.button == 0 && pressed)
         {
             if (!stroking)
             {
@@ -392,7 +393,8 @@ public static class WorldSelect
                                        || GroundPlacement.TryRestingGap(p.transform, out float gap) && gap > tolerance
                                        || Buried(p))).ToList();
 
-    /// <summary>Its whole mesh is below the ground under it.</summary>
+    /// <summary>Its whole mesh is below the terrain under it (the terrain itself: a cliff overhang, a ledge or a bridge
+    /// over a rock does not bury it).</summary>
     private static bool Buried(GameObject prop)
     {
         Renderer[] renderers = prop.GetComponentsInChildren<Renderer>();
@@ -407,9 +409,14 @@ public static class WorldSelect
             bounds.Encapsulate(r.bounds);
         }
 
-        // From above the mesh down, ignoring the prop: the ground surface over it.
-        Vector3 top = new Vector3(bounds.center.x, bounds.max.y, bounds.center.z);
-        return GroundPlacement.TryGround(top, out Vector3 ground, out _, prop.transform) && ground.y > bounds.max.y + 0.05f;
+        Terrain terrain = WorldGround.TerrainAt(new Vector2(bounds.center.x, bounds.center.z));
+        if (terrain == null)
+        {
+            return false;
+        }
+
+        float ground = terrain.transform.position.y + terrain.SampleHeight(bounds.center);
+        return ground > bounds.max.y + 0.05f;
     }
 
     /// <summary>How a prop was put down, for Reapply: a painted one by its palette's entry (its own size range, turn,
@@ -435,7 +442,8 @@ public static class WorldSelect
 
     private static ScatterPalette PaletteNamed(string name)
     {
-        if (!palettes.TryGetValue(name, out ScatterPalette palette) || palette == null)
+        // A miss is remembered too (a "just this" or renamed palette): Reapply over many props searched again for each.
+        if (!palettes.TryGetValue(name, out ScatterPalette palette))
         {
             palette = AssetDatabase.FindAssets("t:" + nameof(ScatterPalette))
                 .Select(g => AssetDatabase.LoadAssetAtPath<ScatterPalette>(AssetDatabase.GUIDToAssetPath(g)))

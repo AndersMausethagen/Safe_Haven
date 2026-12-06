@@ -41,6 +41,7 @@ public static class WorldMode
                 ScatterBrush.StopPainting();
                 BiomeBrush.StopPainting();
                 Leave<SelectTool>(); // Delete, Replace and Thin on play-mode objects would be lost on exit
+                WorldFeatureEditor.FinishDrawing();
             }
         };
 
@@ -56,7 +57,8 @@ public static class WorldMode
     }
 
     public static bool IsWorldTool(Type type) =>
-        type == typeof(PlaceTool) || type == typeof(ScatterTool) || type == typeof(BiomeTool) || type == typeof(SelectTool);
+        type == typeof(PlaceTool) || type == typeof(ScatterTool) || type == typeof(BiomeTool) || type == typeof(SelectTool)
+        || type == typeof(DrawTool);
 
     public static bool IsActive<T>() where T : EditorTool => ToolManager.activeToolType == typeof(T);
 
@@ -197,6 +199,26 @@ public sealed class BiomeTool : EditorTool
     }
 }
 
+/// <summary>Drawing a World Builder feature (a river, path, cliff, area; from World Tools › Build or a preset) holds the
+/// tool slot like the other World tools: no Move handle where the first point goes, and a World tool working stops.</summary>
+[EditorTool("World: Draw Feature")]
+public sealed class DrawTool : EditorTool
+{
+    public override GUIContent toolbarIcon => EditorGUIUtility.TrIconContent("EditCollider", "World: Draw Feature (pick a feature or preset in World Tools › Build)");
+
+    public override void OnActivated() => WorldMode.LeaveIfIdle<DrawTool>(WorldFeatureEditor.IsDrawing);
+
+    public override void OnWillBeDeactivated() => WorldMode.Deactivated(WorldFeatureEditor.FinishDrawing);
+
+    public override void OnToolGUI(EditorWindow window)
+    {
+        if (Event.current.type == EventType.Layout)
+        {
+            WorldMode.LeaveIfIdle<DrawTool>(WorldFeatureEditor.IsDrawing);
+        }
+    }
+}
+
 /// <summary>The working world tool's settings in the Scene view: shown only while one works (Place, Scatter, Biome),
 /// like the panels Unity's own tools bring up.</summary>
 [Overlay(typeof(SceneView), Id, "World tool", true)]
@@ -241,6 +263,26 @@ public sealed class WorldToolSettingsOverlay : Overlay, ITransientOverlay
         else if (WorldMode.IsActive<SelectTool>())
         {
             WorldSelect.DrawQuickSettings();
+        }
+        else if (WorldMode.IsActive<DrawTool>() && WorldFeatureEditor.Drawing != null)
+        {
+            WorldFeature feature = WorldFeatureEditor.Drawing;
+            int points = feature.Spline != null ? feature.Spline.Count : 0;
+            GUILayout.Label($"Drawing {feature.name}  ·  {points} point(s)", EditorStyles.boldLabel);
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                if (GUILayout.Button(new GUIContent("Finish", "Enter: build it")))
+                {
+                    WorldFeatureEditor.FinishDrawing();
+                }
+
+                if (GUILayout.Button(new GUIContent("Cancel", "Esc: removed when it has no shape yet, else finished as it is")))
+                {
+                    WorldFeatureEditor.CancelDrawing();
+                }
+            }
+
+            EditorGUILayout.LabelField("Click: add a point · Backspace: take the last away", EditorStyles.miniLabel);
         }
     }
 }

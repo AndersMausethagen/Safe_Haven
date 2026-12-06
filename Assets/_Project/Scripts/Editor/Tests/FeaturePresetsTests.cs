@@ -12,6 +12,7 @@ public sealed class FeaturePresetsTests
 {
     private string madePath;
     private Object[] selectionBefore;
+    private Tool toolBefore;
     private GameObject source;
     private GameObject drawn;
 
@@ -20,11 +21,14 @@ public sealed class FeaturePresetsTests
     {
         Assume.That(SceneManager.GetActiveScene().path, Is.Empty, "only in the test runner's own scene");
         selectionBefore = Selection.objects;
+        toolBefore = Tools.current;
     }
 
     [TearDown]
     public void CleanUp()
     {
+        WorldFeatureEditor.CancelDrawing(); // a feature with no shape is removed
+        Tools.current = toolBefore == Tool.None || toolBefore == Tool.Custom ? Tool.Move : toolBefore;
         if (!string.IsNullOrEmpty(madePath))
         {
             AssetDatabase.DeleteAsset(madePath);
@@ -54,6 +58,7 @@ public sealed class FeaturePresetsTests
         go.SetActive(false); // never built while the test runs
         var river = go.AddComponent<RiverFeature>();
         var serialized = new SerializedObject(river);
+        serialized.FindProperty("freezeObjects").boolValue = true; // per feature: never carried by a preset
         serialized.FindProperty("width").floatValue = width;
         serialized.FindProperty("depth").floatValue = 0.4f;
         SerializedProperty perKnot = serialized.FindProperty("widthAtKnots.values");
@@ -81,8 +86,13 @@ public sealed class FeaturePresetsTests
         Assert.AreEqual(2.5f, serialized.FindProperty("width").floatValue, 1e-4f, "the preset's width");
         Assert.AreEqual(0.4f, serialized.FindProperty("depth").floatValue, 1e-4f, "the preset's depth");
         Assert.AreEqual(0, serialized.FindProperty("widthAtKnots.values").arraySize, "no per-knot widths from the old shape");
+        Assert.IsFalse(serialized.FindProperty("freezeObjects").boolValue, "Freeze Objects stays with the feature it was set on");
         Assert.AreEqual(0, made.Spline.Count, "no shape yet: it is drawn next");
         Assert.AreEqual(made.gameObject, Selection.activeGameObject, "selected, ready to draw");
+        Assert.AreEqual(typeof(DrawTool), UnityEditor.EditorTools.ToolManager.activeToolType, "drawing holds the tool slot");
+        Assert.IsTrue(SceneKeys.Dispatch(KeyCode.Escape, false, false, false), "Esc is the drawing's");
+        Assert.IsTrue(made == null, "cancelled before it had a shape: removed");
+        Assert.AreNotEqual(typeof(DrawTool), UnityEditor.EditorTools.ToolManager.activeToolType, "and the tool slot is handed back");
     }
 
     [Test]
