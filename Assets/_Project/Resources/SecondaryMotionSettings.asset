@@ -14,18 +14,18 @@ MonoBehaviour:
   m_EditorClassIdentifier: SafeHaven::SecondaryMotionSettings
   profiles:
   - prefix: Robe
-    stiffness: 0.08
+    stiffness: 0.05
     damping: 0.15
     gravity: 1
-    followsMovement: 0.5
+    followsMovement: 0.3
     maxAngle: 60
     radius: 0.04
     singleLength: 0.25
   - prefix: Cape
-    stiffness: 0.05
-    damping: 0.1
+    stiffness: 0.02
+    damping: 0.12
     gravity: 1
-    followsMovement: 0.6
+    followsMovement: 0.1
     maxAngle: 80
     radius: 0.03
     singleLength: 0.25

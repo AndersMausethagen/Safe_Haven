@@ -33,8 +33,10 @@ public sealed class SecondaryMotionSettings : GameSettings<SecondaryMotionSettin
 
     [SerializeField] private List<Profile> profiles = new List<Profile>
     {
-        new Profile { prefix = "Robe", stiffness = 0.08f, damping = 0.15f, gravity = 1f, followsMovement = 0.5f, maxAngle = 60f, radius = 0.04f },
-        new Profile { prefix = "Cape", stiffness = 0.05f, damping = 0.1f, gravity = 1f, followsMovement = 0.6f, maxAngle = 80f, radius = 0.03f },
+        // Measured on a 5 m/s run (CopperScale's cape, a robe's back chain): the cape streams back about 28 degrees and
+        // swings 9 forward when the runner stops; a skirt trails about 11 more than at rest.
+        new Profile { prefix = "Robe", stiffness = 0.05f, damping = 0.15f, gravity = 1f, followsMovement = 0.3f, maxAngle = 60f, radius = 0.04f },
+        new Profile { prefix = "Cape", stiffness = 0.02f, damping = 0.12f, gravity = 1f, followsMovement = 0.1f, maxAngle = 80f, radius = 0.03f },
         new Profile { prefix = "LegPlate", stiffness = 0.3f, damping = 0.3f, gravity = 1f, followsMovement = 0.3f, maxAngle = 35f, radius = 0.05f },
     };
 

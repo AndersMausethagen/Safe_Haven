@@ -63,11 +63,13 @@ public sealed class SecondaryMotion : MonoBehaviour
         var used = new HashSet<string>();
         foreach (SkinnedMeshRenderer mesh in parts.GetComponentsInChildren<SkinnedMeshRenderer>(true))
         {
-            foreach (Transform bone in mesh.bones)
+            Transform[] meshBones = mesh.bones;
+            bool[] carries = Carried(mesh.sharedMesh, meshBones.Length);
+            for (int i = 0; i < meshBones.Length; i++)
             {
-                if (bone != null && Swings(bone.name))
+                if (meshBones[i] != null && (carries == null || carries[i]) && Swings(meshBones[i].name))
                 {
-                    used.Add(bone.name);
+                    used.Add(meshBones[i].name);
                 }
             }
         }
@@ -89,6 +91,27 @@ public sealed class SecondaryMotion : MonoBehaviour
         }
 
         motion.Rebuild(bonesByName, used);
+    }
+
+    // Which of a mesh's bones carry some of its weight (the pack's meshes list the whole skeleton). Null when the mesh
+    // can't be read on the CPU: then every listed bone counts.
+    private static bool[] Carried(Mesh shared, int boneCount)
+    {
+        if (shared == null || !shared.isReadable)
+        {
+            return null;
+        }
+
+        var carries = new bool[boneCount];
+        foreach (BoneWeight1 weight in shared.GetAllBoneWeights())
+        {
+            if (weight.weight > 0.01f && weight.boneIndex < boneCount)
+            {
+                carries[weight.boneIndex] = true;
+            }
+        }
+
+        return carries;
     }
 
     /// <summary>The chains among <paramref name="bonesByName"/> that <paramref name="used"/> names a bone of, each from
