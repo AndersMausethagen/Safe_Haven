@@ -806,6 +806,11 @@ public static class GeneratedGear
         {
             material.SetTexture("_MetallicGlossMap", mask);
             if (mask != null) material.EnableKeyword("_METALLICSPECGLOSSMAP"); else material.DisableKeyword("_METALLICSPECGLOSSMAP");
+            if (mask == null && material.HasProperty("_Smoothness"))
+            {
+                material.SetFloat("_Smoothness", 0.25f); // the template's 1 is for its map: alone it shines like wet plastic
+                material.SetFloat("_Metallic", 0f);
+            }
         }
 
         if (piece.twoSided && material.HasProperty("_Cull"))
