@@ -203,7 +203,10 @@ def ingest_measured(asset, command, log, env):
     def raised():
         return {k: (game_ready_props.load_record(OUT, asset["asset"], k) or {}).get("raised_to") for k in results}
 
-    tried = []  # (score, raised_to per look) of each checked ingest, to keep the best, not the last
+    def scores():
+        return {k: r.get("ingested_diff") for k, r in (results or {}).items()}
+
+    tried = []  # (score per look, raised_to per look) of each checked ingest, to keep each look's best, not the last
     for raises in range(3):
         if missing(results) and raises == 0:
             # The same ingest of the full mesh, into the work folder: what the atlas and bake alone give.
@@ -211,7 +214,7 @@ def ingest_measured(asset, command, log, env):
             run(command, log=log, env=dict(env, SH_UNWRAP=unwrap, SH_LOD0="full", SH_GAME_READY=folder,
                                            SH_ART=os.path.join(folder, "art")))
             results = game_ready_props.check(GROUP, asset)
-        tried.append((total(results), raised()))
+        tried.append((scores(), raised()))
         to_raise = [k for k in missing(results) if raises < 2 and game_ready_props.raise_budget(GROUP, asset, k)]
         if not to_raise:
             break
@@ -219,12 +222,21 @@ def ingest_measured(asset, command, log, env):
         results = attempt(unwrap)
         if results is None:
             return
-    tried.append((total(results), raised()))
-    best = min(tried, key=lambda t: t[0])
-    if best[0] + 0.1 < tried[-1][0]:
-        # A raise that scored no better (the bake's own noise: Bog Body 8.06 at 5,809, 8.46 at 8,995) is undone.
-        game_ready_props.set_raised(OUT, asset, best[1])
-        print(f"  {asset['asset']}: back to the best checked budget {best[1]}", flush=True)
+    tried.append((scores(), raised()))
+    # Per look, a higher count is kept only when it scored better by more than the bake's own noise (Bog Body: 8.06 at
+    # 5,809, 8.46 at 8,995; Fungus Log A: 6.69 at 5,872, 6.80 at 8,981): otherwise its lowest checked count comes back.
+    keep = {}
+    for key in tried[-1][1]:
+        best_score, best_raise = None, None
+        for score, raises in tried:
+            if score.get(key) is None:
+                continue
+            if best_score is None or score[key] + 0.1 < best_score:
+                best_score, best_raise = score[key], raises.get(key)
+        keep[key] = best_raise
+    if keep != tried[-1][1]:
+        game_ready_props.set_raised(OUT, asset, keep)
+        print(f"  {asset['asset']}: back to each look's best checked budget {keep}", flush=True)
         attempt(unwrap)
 
 
