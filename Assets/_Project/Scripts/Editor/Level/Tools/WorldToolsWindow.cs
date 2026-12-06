@@ -183,11 +183,21 @@ public sealed class WorldToolsWindow : EditorWindow
 
         scroll = EditorGUILayout.BeginScrollView(scroll);
         const float tile = 84f;
+        const float rowHeight = tile + 22f; // the picture and its name
         int columns = Mathf.Max(1, Mathf.FloorToInt((position.width - 24f) / (tile + 6f)));
         bool loading = false;
-        for (int i = 0; i < shown.Count; i += columns)
+        for (int i = 0, row = 0; i < shown.Count; i += columns, row++)
         {
-            using (new EditorGUILayout.HorizontalScope())
+            // Only the rows in view ask for their pictures: each preview takes Unity seconds to make, and asking for all
+            // of them at once held the Editor up for minutes ("Hold on... WorldToolsWindow.Repaint").
+            float top = row * rowHeight;
+            if (top + rowHeight < scroll.y - rowHeight || top > scroll.y + position.height + rowHeight)
+            {
+                GUILayoutUtility.GetRect(1f, rowHeight);
+                continue;
+            }
+
+            using (new EditorGUILayout.HorizontalScope(GUILayout.Height(rowHeight)))
             {
                 for (int c = 0; c < columns && i + c < shown.Count; c++)
                 {
