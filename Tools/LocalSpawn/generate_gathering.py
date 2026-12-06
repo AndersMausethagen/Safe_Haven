@@ -198,6 +198,10 @@ def ingest_measured(asset, command, log, env):
         else:
             results = attempt("regions")  # the better one back in place
         game_ready_props.set_unwrap(OUT, asset, unwrap)
+    def raised():
+        return {k: (game_ready_props.load_record(OUT, asset["asset"], k) or {}).get("raised_to") for k in results}
+
+    tried = []  # (score, raised_to per look) of each checked ingest, to keep the best, not the last
     for raises in range(3):
         if missing(results) and raises == 0:
             # The same ingest of the full mesh, into the work folder: what the atlas and bake alone give.
@@ -205,6 +209,7 @@ def ingest_measured(asset, command, log, env):
             run(command, log=log, env=dict(env, SH_UNWRAP=unwrap, SH_LOD0="full", SH_GAME_READY=folder,
                                            SH_ART=os.path.join(folder, "art")))
             results = game_ready_props.check(GROUP, asset)
+        tried.append((total(results), raised()))
         raised = [k for k in missing(results) if raises < 2 and game_ready_props.raise_budget(GROUP, asset, k)]
         if not raised:
             break
@@ -212,6 +217,13 @@ def ingest_measured(asset, command, log, env):
         results = attempt(unwrap)
         if results is None:
             return
+    tried.append((total(results), raised()))
+    best = min(tried, key=lambda t: t[0])
+    if best[0] + 0.1 < tried[-1][0]:
+        # A raise that scored no better (the bake's own noise: Bog Body 8.06 at 5,809, 8.46 at 8,995) is undone.
+        game_ready_props.set_raised(OUT, asset, best[1])
+        print(f"  {asset['asset']}: back to the best checked budget {best[1]}", flush=True)
+        attempt(unwrap)
 
 
 def main():

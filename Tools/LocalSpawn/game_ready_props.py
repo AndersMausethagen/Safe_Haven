@@ -112,6 +112,15 @@ def set_unwrap(out, asset_entry, unwrap):
             save_record(out, asset_entry["asset"], look["key"], record)
 
 
+def set_raised(out, asset_entry, raised):
+    """Each look's raised_to as given ({key: count or None})."""
+    for key, value in raised.items():
+        record = load_record(out, asset_entry["asset"], key)
+        if record is not None:
+            record["raised_to"] = value
+            save_record(out, asset_entry["asset"], key, record)
+
+
 def record_path(out, asset, key):
     return os.path.join(work_dir(out, asset), f"{key}.json")
 
