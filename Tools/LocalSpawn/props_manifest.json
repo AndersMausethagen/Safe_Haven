@@ -918,9 +918,9 @@
       "shape_silhouette": 0.98,
       "quality": "hero",
       "looks": [
-        {"key": "A", "seed": 26101, "prompt": "A massive tall chunk of a Norwegian fjord cliff, made of many horizontal layers of dark grey weathered schist stacked like a pile of thick broken stone plates. Every layer sticks out a different amount, so the face is a ragged stack of sharp jutting ledges with deep black shadowed gaps under each ledge. Jagged broken edges everywhere, no smooth faces, no rounded shapes. Crusty ochre-yellow lichen only on the top of the highest layer. The back is a flat vertical face. No grass, no moss carpet, no tree, no soil. One solid rock."},
-        {"key": "B", "seed": 26105, "prompt": "A tall section of a rugged layered rock cliff: rough grey slate-like stone split into many thin and thick horizontal slabs piled on each other, ragged offset edges, overhanging lips casting deep shadows, sharp angular broken corners, crusty ochre-yellow lichen on the topmost ledges only. Flat back. No grass, no moss carpet, no tree, no soil. One solid rock."},
-        {"key": "C", "seed": 26103, "prompt": "A long wide section of a Norwegian cliff wall, about twice as wide as it is tall, made of horizontal layers of dark grey weathered schist stacked like thick broken stone plates. The layers step back towards the top, every layer's front edge a sharp jagged ledge over a deep black shadowed gap, a big vertical crack splitting it into two blocks. No rounded shapes. Crusty ochre-yellow lichen only on the top ledges. Flat back. No grass, no moss carpet, no tree, no soil. One solid rock."}
+        {"key": "A", "seed": 27105, "prompt": "A tall jagged chunk broken out of a Norwegian mountain cliff, irregular and leaning slightly back, wider at the base and narrowing to a ragged sloping top that rises to one high broken point. Its rock layers run steeply on a diagonal, so the front is many angled fracture planes facing different directions: triangular facets, sharp spurs, deep shadowed cracks. Dark grey weathered gneiss with fine grain. No flat sides, no right angles, not a box, not a cube, not a square column. Crusty ochre-yellow lichen only on the upward-facing ledges. No grass, no moss carpet, no tree, no soil. One solid rock."},
+        {"key": "B", "seed": 27115, "prompt": "A tall wedge-shaped piece of Norwegian cliff rock, thick at the bottom and thinning to a sharp jagged crest on top, its front face sloping back at a steep angle and broken into angled facets along layers that run diagonally across it, a big notch broken out of one side, an uneven lumpy outline. Dark grey weathered gneiss with fine grain. No flat sides, no right angles, not a box, not a cube, not a square column. Crusty ochre-yellow lichen only on the upward-facing ledges. No grass, no moss carpet, no tree, no soil. One solid rock."},
+        {"key": "C", "seed": 27125, "prompt": "A long ragged section of a Nordic cliff edge, wider than tall, its top a jagged uneven skyline of broken peaks and dips, the front a steep cracked face with its layers tilted on a diagonal, both ends broken off at slanting angles, one deep cleft splitting it partway down. Dark grey weathered gneiss with fine grain. No flat sides, no right angles, not a box, not a cube, not a square column. Crusty ochre-yellow lichen only on the upward-facing ledges. No grass, no moss carpet, no tree, no soil. One solid rock."}
       ]
     },
     {
@@ -938,7 +938,7 @@
       "quality": "hero",
       "looks": [
         {"key": "A", "seed": 26111, "prompt": "A massive chunk of a Nordic cliff with a big overhang, made of horizontal layers of dark grey weathered schist stacked like thick broken stone plates: the top layers jut far forward as a hard jagged roof of rock over a deep black shadowed hollow, the lower layers set back and broken into angular steps. Jagged broken edges everywhere, no rounded shapes. Crusty ochre-yellow lichen only on the top. Flat back. No grass, no moss carpet, no tree, no soil. One solid rock."},
-        {"key": "B", "seed": 26112, "prompt": "A wide chunk of a Nordic cliff with two overhangs one above the other, made of horizontal layers of grey weathered schist stacked like thick broken stone plates: a thick jutting shelf of rock at the top and another halfway down, each a sharp jagged lip over a deep black shadowed notch, the bottom layers sheer and blocky. No rounded shapes. Crusty ochre-yellow lichen only on the top. Flat back. No grass, no moss carpet, no tree, no soil. One solid rock."}
+        {"key": "B", "seed": 27135, "prompt": "A massive chunk of Nordic cliff that leans forward, its upper part jutting out at an angle over a deep dark hollow, the underside of the overhang a rough slanted fracture, the top sloping and jagged, the sides tapering and broken into angled facets along tilted layers. Dark grey weathered gneiss with fine grain. No flat sides, no right angles, not a box, not a cube, not a square column. Crusty ochre-yellow lichen only on the upward-facing ledges. No grass, no moss carpet, no tree, no soil. One solid rock."}
       ]
     },
     {
@@ -955,9 +955,9 @@
       "shape_silhouette": 0.98,
       "quality": "hero",
       "looks": [
-        {"key": "A", "seed": 26127, "prompt": "A tall narrow corner section of a Norwegian cliff, seen from the corner so two sheer faces show: dark grey weathered schist in many horizontal layers stacked like thick broken stone plates, the corner edge sharp and vertical, every layer's edge jagged and sticking out a different amount over a black shadowed gap, a block missing near the bottom leaving a dark notch. Taller than wide. No rounded shapes, no pyramid. Crusty ochre-yellow lichen only on the flat top. No grass, no moss carpet, no tree, no soil. One solid rock."},
-        {"key": "B", "seed": 26126, "prompt": "A tall stepped corner of a Norwegian cliff seen from the corner: dark grey weathered schist in thick horizontal layers stacked like broken stone plates, each layer set back from the one below like a rough jagged staircase going up on both sides of the corner, deep black shadowed gaps under each lip. Taller than wide. No rounded shapes, no bricks. Crusty ochre-yellow lichen only on the top ledges. No grass, no moss carpet, no tree, no soil. One solid rock."},
-        {"key": "C", "seed": 26123, "prompt": "A slender tall corner prow of a Norwegian cliff made of many thin horizontal layers of dark grey schist stacked like broken stone plates, the sharp front edge notched where blocks have fallen out, leaving dark shadowed pockets, a long vertical crack, a narrow broken top. No rounded shapes. Crusty ochre-yellow lichen only on the top. No grass, no moss carpet, no tree, no soil. One solid rock."}
+        {"key": "A", "seed": 27141, "prompt": "A tall jagged rock fin from a Norwegian cliff, much taller than wide, like a broken blade of stone leaning to one side, thick at the base and tapering to a sharp broken tip, its outline irregular with notches and steps, angled fracture faces and tilted layers running across it. Dark grey weathered gneiss with fine grain. No flat sides, no right angles, not a box, not a cube, not a square column. Crusty ochre-yellow lichen only on the upward-facing ledges. No grass, no moss carpet, no tree, no soil. One solid rock."},
+        {"key": "B", "seed": 27151, "prompt": "A tall broken buttress of Nordic cliff rock with a stepped uneven profile: a bulging lower mass with slanted sides and a narrower upper part leaning off to one side, broken along tilted layers into angled facets, a jagged sloping top. Dark grey weathered gneiss with fine grain. No flat sides, no right angles, not a box, not a cube, not a square column. Crusty ochre-yellow lichen only on the upward-facing ledges. No grass, no moss carpet, no tree, no soil. One solid rock."},
+        {"key": "C", "seed": 27161, "prompt": "A tall rugged crag of Nordic rock shaped like a broken tooth, much taller than wide, one side steep and cracked, the other side falling in jagged slanted steps, the top an uneven sharp ridge, tilted layers showing as diagonal grooves. Dark grey weathered gneiss with fine grain. No flat sides, no right angles, not a box, not a cube, not a square column. Crusty ochre-yellow lichen only on the upward-facing ledges. No grass, no moss carpet, no tree, no soil. One solid rock."}
       ]
     },
     {
@@ -974,9 +974,9 @@
       "shape_silhouette": 0.98,
       "quality": "hero",
       "looks": [
-        {"key": "A", "seed": 26131, "prompt": "A huge angular block of layered dark grey schist that has fallen from a cliff and lies tilted on the ground: a rough broken box made of stacked rock plates running at a slant, sharp broken edges, one corner snapped off showing a paler fresh fracture face, ragged layer edges with shadowed gaps. Crusty ochre-yellow lichen only on the old top face. No grass, no moss carpet, no soil. One solid rock."},
+        {"key": "A", "seed": 27175, "prompt": "A huge irregular boulder broken off a cliff, lying on the ground: a lumpy many-sided shape like a split crystal, fracture faces meeting at uneven angles, one side a sharp ridge, the other a broken slanted face, no two sides parallel, wider than tall. Dark grey weathered gneiss with fine grain. No flat sides, no right angles, not a box, not a cube, not a square column. Crusty ochre-yellow lichen only on the upward-facing ledges. No grass, no moss carpet, no tree, no soil. One solid rock."},
         {"key": "B", "seed": 26132, "prompt": "A huge long wedge of layered grey schist fallen from a cliff, lying on its side on the ground: built of stacked rock plates running along its length with ragged offset edges, a flat paler fresh fracture face at the thick end, a jagged lip over a shadowed underside. No rounded shapes. Crusty ochre-yellow lichen only on the old top face. No grass, no moss carpet, no soil. One solid rock."},
-        {"key": "C", "seed": 26133, "prompt": "A huge block of layered dark grey schist fallen from a cliff and cracked in two on landing: two big angular halves of stacked rock plates leaning against each other with a dark shadowed gap between them, sharp broken edges, paler fresh fracture faces. No rounded shapes. Crusty ochre-yellow lichen only on the old top faces. No grass, no moss carpet, no soil. One solid rock."}
+        {"key": "C", "seed": 27181, "prompt": "Two huge angular rock fragments broken from a cliff lying wedged against each other at different angles, each an irregular wedge with slanted fracture faces and sharp uneven ridges, one leaning on the other. Dark grey weathered gneiss with fine grain. No flat sides, no right angles, not a box, not a cube, not a square column. Crusty ochre-yellow lichen only on the upward-facing ledges. No grass, no moss carpet, no tree, no soil. One solid rock."}
       ]
     },
     {
@@ -994,7 +994,7 @@
       "quality": "hero",
       "looks": [
         {"key": "A", "seed": 26141, "prompt": "A low wide outcrop of Nordic bedrock breaking out of the ground, much wider than tall, made of thin horizontal layers of grey weathered schist stacked like broken stone plates, stepping up like rough stairs, each step a sharp jagged lip over a thin black shadow line, vertical joints cutting the layers into angular blocks. No rounded shapes. Crusty ochre-yellow lichen only on the flat tops. No grass, no moss carpet, no tree, no soil. One solid rock."},
-        {"key": "B", "seed": 26142, "prompt": "A long low outcrop of Nordic bedrock, much wider than tall, made of thick layers of dark grey weathered schist stacked like broken stone plates and tilted up at a slant, the raised end a sharp jagged lip over a deep shadowed undercut, straight joints cracking it into big angular blocks. No rounded shapes. Crusty ochre-yellow lichen only on the top. No grass, no moss carpet, no tree, no soil. One solid rock."}
+        {"key": "B", "seed": 27195, "prompt": "A long low ridge of Nordic bedrock breaking out of the ground, much wider than tall, its layers tilted steeply on a slant so the ridge has a saw-toothed top of jagged upturned edges, one end rising higher than the other, both ends broken off at slanting angles. Dark grey weathered gneiss with fine grain. No flat sides, no right angles, not a box, not a cube, not a square column. Crusty ochre-yellow lichen only on the upward-facing ledges. No grass, no moss carpet, no tree, no soil. One solid rock."}
       ]
     },
     {
@@ -1011,7 +1011,7 @@
       "shape_silhouette": 0.98,
       "quality": "hero",
       "looks": [
-        {"key": "A", "seed": 26151, "prompt": "A tall free-standing pillar of rock split off from a Norwegian cliff: a rough square column made of many horizontal layers of dark grey weathered schist stacked like thick broken stone plates, the layer edges jagged and offset, deep black shadowed grooves between them, one vertical crack, a few broken angular blocks at its foot. No rounded shapes. Crusty ochre-yellow lichen only on the flat top. No grass, no moss, no tree, no soil. One solid rock."},
+        {"key": "A", "seed": 27201, "prompt": "A tall irregular rock spire split off a Norwegian cliff, much taller than wide, leaning slightly, its outline uneven and knobbly with angled fracture faces, narrower toward the top and ending in a jagged broken point, tilted layers showing as slanted grooves, a few broken angular rocks at its foot. Dark grey weathered gneiss with fine grain. No flat sides, no right angles, not a box, not a cube, not a square column. Crusty ochre-yellow lichen only on the upward-facing ledges. No grass, no moss carpet, no tree, no soil. One solid rock."},
         {"key": "B", "seed": 26152, "prompt": "A tall free-standing stack of rock split off from a Nordic cliff, narrower in the middle and wider at the top, made of thick horizontal layers of grey weathered schist stacked like broken stone plates, sharp jagged edges over dark shadowed grooves, the top layer a heavy overhanging cap. No rounded shapes. Crusty ochre-yellow lichen only on the top. No grass, no moss, no tree, no soil. One solid rock."}
       ]
     },
@@ -1304,6 +1304,105 @@
       "looks": [
         {"key": "A", "seed": 26711, "prompt": "A small fairy ring in a green meadow: a circle of about eight small flat grey stones half sunk in short bright green grass and moss, clusters of pale cream and light brown mushrooms growing between the stones. Light, fresh colours. Everything grown together into one solid piece, nothing loose or floating."},
         {"key": "B", "seed": 26713, "prompt": "A small low mossy mound of short green grass in a meadow with three flat grey stones half sunk in it, a ring of light brown and cream mushrooms of different sizes growing round its edge, a few tiny white flowers. Natural and realistic, light fresh colours. Everything grown together into one solid piece, nothing loose or floating."}
+      ]
+    },
+    {
+      "asset": "Shard Rock",
+      "set": "rock",
+      "width": 2.5,
+      "max_height": 4.0,
+      "texture_size": 2048,
+      "lod0_triangles": 9000,
+      "view_scale": 3,
+      "lod0_floor": 5000,
+      "shape_deviation": 0.008,
+      "shape_silhouette": 0.98,
+      "looks": [
+        {"key": "A", "seed": 28000, "prompt": "A sharp leaning shard of grey Nordic rock with slanted fracture faces. One solid rock.", "source": "ChatGPT rock sheet (sharp Nordic rocks), piece 1, cut by LocalSpawn sheet_pieces.py, cleaned by Qwen-Image-Edit 2511: Remove every small loose stone, pebble and bit of gravel around the foot of the rock, and remove all green moss and plants. Keep the one main rock exactly as it is."},
+        {"key": "B", "seed": 28001, "prompt": "A sharp leaning shard of grey Nordic rock with slanted fracture faces. One solid rock.", "source": "ChatGPT rock sheet (sharp Nordic rocks), piece 3, cut by LocalSpawn sheet_pieces.py, cleaned by Qwen-Image-Edit 2511: Remove every small loose stone, pebble and bit of gravel around the foot of the rock, and remove all green moss and plants. Keep the one main rock exactly as it is."},
+        {"key": "C", "seed": 28002, "prompt": "A sharp leaning shard of grey Nordic rock with slanted fracture faces. One solid rock.", "source": "ChatGPT rock sheet (sharp Nordic rocks), piece 6, cut by LocalSpawn sheet_pieces.py, cleaned by Qwen-Image-Edit 2511: Remove every small loose stone, pebble and bit of gravel around the foot of the rock, and remove all green moss and plants. Keep the one main rock exactly as it is."},
+        {"key": "D", "seed": 28003, "prompt": "A sharp leaning shard of grey Nordic rock with slanted fracture faces. One solid rock.", "source": "ChatGPT rock sheet (sharp Nordic rocks), piece 9, cut by LocalSpawn sheet_pieces.py, cleaned by Qwen-Image-Edit 2511: Remove every small loose stone, pebble and bit of gravel around the foot of the rock, and remove all green moss and plants. Keep the one main rock exactly as it is."},
+        {"key": "E", "seed": 28004, "prompt": "A sharp leaning shard of grey Nordic rock with slanted fracture faces. One solid rock.", "source": "ChatGPT rock sheet (sharp Nordic rocks), piece 11, cut by LocalSpawn sheet_pieces.py, cleaned by Qwen-Image-Edit 2511: Remove every small loose stone, pebble and bit of gravel around the foot of the rock, and remove all green moss and plants. Keep the one main rock exactly as it is."},
+        {"key": "F", "seed": 28005, "prompt": "A sharp leaning shard of grey Nordic rock with slanted fracture faces. One solid rock.", "source": "ChatGPT rock sheet (sharp Nordic rocks), piece 12, cut by LocalSpawn sheet_pieces.py, cleaned by Qwen-Image-Edit 2511: Remove every small loose stone, pebble and bit of gravel around the foot of the rock, and remove all green moss and plants. Keep the one main rock exactly as it is."},
+        {"key": "G", "seed": 29401, "prompt": "A sharp leaning shard of grey Nordic rock with slanted fracture faces. One solid rock.", "source": "ChatGPT rock sheet (sharp Nordic rocks), piece 1, cut by LocalSpawn sheet_pieces.py, cleaned by Qwen-Image-Edit 2511: Remove every small loose stone, pebble and bit of gravel around the foot of the rock, and remove all green moss and plants. Keep the one main rock exactly as it is. Then given a new shape by the same model."},
+        {"key": "H", "seed": 29402, "prompt": "A sharp leaning shard of grey Nordic rock with slanted fracture faces. One solid rock.", "source": "ChatGPT rock sheet (sharp Nordic rocks), piece 3, cut by LocalSpawn sheet_pieces.py, cleaned by Qwen-Image-Edit 2511: Remove every small loose stone, pebble and bit of gravel around the foot of the rock, and remove all green moss and plants. Keep the one main rock exactly as it is. Then given a new shape by the same model."},
+        {"key": "I", "seed": 29403, "prompt": "A sharp leaning shard of grey Nordic rock with slanted fracture faces. One solid rock.", "source": "ChatGPT rock sheet (sharp Nordic rocks), piece 6, cut by LocalSpawn sheet_pieces.py, cleaned by Qwen-Image-Edit 2511: Remove every small loose stone, pebble and bit of gravel around the foot of the rock, and remove all green moss and plants. Keep the one main rock exactly as it is. Then given a new shape by the same model."},
+        {"key": "J", "seed": 29404, "prompt": "A sharp leaning shard of grey Nordic rock with slanted fracture faces. One solid rock.", "source": "ChatGPT rock sheet (sharp Nordic rocks), piece 11, cut by LocalSpawn sheet_pieces.py, cleaned by Qwen-Image-Edit 2511: Remove every small loose stone, pebble and bit of gravel around the foot of the rock, and remove all green moss and plants. Keep the one main rock exactly as it is. Then given a new shape by the same model."},
+        {"key": "K", "seed": 29405, "prompt": "A sharp leaning shard of grey Nordic rock with slanted fracture faces. One solid rock.", "source": "ChatGPT rock sheet (sharp Nordic rocks), piece 12, cut by LocalSpawn sheet_pieces.py, cleaned by Qwen-Image-Edit 2511: Remove every small loose stone, pebble and bit of gravel around the foot of the rock, and remove all green moss and plants. Keep the one main rock exactly as it is. Then given a new shape by the same model."}
+      ]
+    },
+    {
+      "asset": "Fractured Boulder",
+      "set": "rock",
+      "width": 3.0,
+      "max_height": 2.5,
+      "texture_size": 2048,
+      "lod0_triangles": 9000,
+      "view_scale": 3,
+      "lod0_floor": 5000,
+      "shape_deviation": 0.008,
+      "shape_silhouette": 0.98,
+      "looks": [
+        {"key": "A", "seed": 28010, "prompt": "A broad fractured boulder of grey Nordic rock with angular facets. One solid rock.", "source": "ChatGPT rock sheet (sharp Nordic rocks), piece 2, cut by LocalSpawn sheet_pieces.py, cleaned by Qwen-Image-Edit 2511: Remove every small loose stone, pebble and bit of gravel around the foot of the rock, and remove all green moss and plants. Keep the one main rock exactly as it is."},
+        {"key": "B", "seed": 28011, "prompt": "A broad fractured boulder of grey Nordic rock with angular facets. One solid rock.", "source": "ChatGPT rock sheet (sharp Nordic rocks), piece 4, cut by LocalSpawn sheet_pieces.py, cleaned by Qwen-Image-Edit 2511: Remove every small loose stone, pebble and bit of gravel around the foot of the rock, and remove all green moss and plants. Keep the one main rock exactly as it is."},
+        {"key": "C", "seed": 28012, "prompt": "A broad fractured boulder of grey Nordic rock with angular facets. One solid rock.", "source": "ChatGPT rock sheet (sharp Nordic rocks), piece 5, cut by LocalSpawn sheet_pieces.py, cleaned by Qwen-Image-Edit 2511: Remove every small loose stone, pebble and bit of gravel around the foot of the rock, and remove all green moss and plants. Keep the one main rock exactly as it is."},
+        {"key": "D", "seed": 28013, "prompt": "A broad fractured boulder of grey Nordic rock with angular facets. One solid rock.", "source": "ChatGPT rock sheet (sharp Nordic rocks), piece 7, cut by LocalSpawn sheet_pieces.py, cleaned by Qwen-Image-Edit 2511: Remove every small loose stone, pebble and bit of gravel around the foot of the rock, and remove all green moss and plants. Keep the one main rock exactly as it is."},
+        {"key": "E", "seed": 28014, "prompt": "A broad fractured boulder of grey Nordic rock with angular facets. One solid rock.", "source": "ChatGPT rock sheet (sharp Nordic rocks), piece 8, cut by LocalSpawn sheet_pieces.py, cleaned by Qwen-Image-Edit 2511: Remove every small loose stone, pebble and bit of gravel around the foot of the rock, and remove all green moss and plants. Keep the one main rock exactly as it is."},
+        {"key": "F", "seed": 28015, "prompt": "A broad fractured boulder of grey Nordic rock with angular facets. One solid rock.", "source": "ChatGPT rock sheet (sharp Nordic rocks), piece 10, cut by LocalSpawn sheet_pieces.py, cleaned by Qwen-Image-Edit 2511: Remove every small loose stone, pebble and bit of gravel around the foot of the rock, and remove all green moss and plants. Keep the one main rock exactly as it is."},
+        {"key": "G", "seed": 29406, "prompt": "A broad fractured boulder of grey Nordic rock with angular facets. One solid rock.", "source": "ChatGPT rock sheet (sharp Nordic rocks), piece 2, cut by LocalSpawn sheet_pieces.py, cleaned by Qwen-Image-Edit 2511: Remove every small loose stone, pebble and bit of gravel around the foot of the rock, and remove all green moss and plants. Keep the one main rock exactly as it is. Then given a new shape by the same model."},
+        {"key": "H", "seed": 29407, "prompt": "A broad fractured boulder of grey Nordic rock with angular facets. One solid rock.", "source": "ChatGPT rock sheet (sharp Nordic rocks), piece 7, cut by LocalSpawn sheet_pieces.py, cleaned by Qwen-Image-Edit 2511: Remove every small loose stone, pebble and bit of gravel around the foot of the rock, and remove all green moss and plants. Keep the one main rock exactly as it is. Then given a new shape by the same model."},
+        {"key": "I", "seed": 29408, "prompt": "A broad fractured boulder of grey Nordic rock with angular facets. One solid rock.", "source": "ChatGPT rock sheet (sharp Nordic rocks), piece 8, cut by LocalSpawn sheet_pieces.py, cleaned by Qwen-Image-Edit 2511: Remove every small loose stone, pebble and bit of gravel around the foot of the rock, and remove all green moss and plants. Keep the one main rock exactly as it is. Then given a new shape by the same model."}
+      ]
+    },
+    {
+      "asset": "Crag Chunk",
+      "set": "cliff",
+      "width": 6.0,
+      "max_height": 6.0,
+      "texture_size": 2048,
+      "lod0_triangles": 9000,
+      "view_scale": 3,
+      "lod0_floor": 5000,
+      "shape_deviation": 0.008,
+      "shape_silhouette": 0.98,
+      "quality": "hero",
+      "game_ready_hide": false,
+      "looks": [
+        {"key": "A", "seed": 28020, "prompt": "A big chunk of a grey Nordic crag broken into angular blocks and slanted fractures. One solid rock.", "source": "ChatGPT crag sheet (little moss), piece 1, cut by LocalSpawn sheet_pieces.py, cleaned by Qwen-Image-Edit 2511: Remove every small loose stone, pebble and bit of gravel around the foot of the rock, and remove all green moss and plants. Keep the one main rock exactly as it is."},
+        {"key": "B", "seed": 28021, "prompt": "A big chunk of a grey Nordic crag broken into angular blocks and slanted fractures. One solid rock.", "source": "ChatGPT crag sheet (little moss), piece 2, cut by LocalSpawn sheet_pieces.py, cleaned by Qwen-Image-Edit 2511: Remove every small loose stone, pebble and bit of gravel around the foot of the rock, and remove all green moss and plants. Keep the one main rock exactly as it is."},
+        {"key": "C", "seed": 28022, "prompt": "A big chunk of a grey Nordic crag broken into angular blocks and slanted fractures. One solid rock.", "source": "ChatGPT crag sheet (little moss), piece 4, cut by LocalSpawn sheet_pieces.py, cleaned by Qwen-Image-Edit 2511: Remove every small loose stone, pebble and bit of gravel around the foot of the rock, and remove all green moss and plants. Keep the one main rock exactly as it is."},
+        {"key": "D", "seed": 28023, "prompt": "A big chunk of a grey Nordic crag broken into angular blocks and slanted fractures. One solid rock.", "source": "ChatGPT crag sheet (little moss), piece 6, cut by LocalSpawn sheet_pieces.py, cleaned by Qwen-Image-Edit 2511: Remove every small loose stone, pebble and bit of gravel around the foot of the rock, and remove all green moss and plants. Keep the one main rock exactly as it is."},
+        {"key": "E", "seed": 28024, "prompt": "A big chunk of a grey Nordic crag broken into angular blocks and slanted fractures. One solid rock.", "source": "ChatGPT crag sheet (little moss), piece 7, cut by LocalSpawn sheet_pieces.py, cleaned by Qwen-Image-Edit 2511: Remove every small loose stone, pebble and bit of gravel around the foot of the rock, and remove all green moss and plants. Keep the one main rock exactly as it is."},
+        {"key": "F", "seed": 28025, "prompt": "A big chunk of a grey Nordic crag broken into angular blocks and slanted fractures. One solid rock.", "source": "ChatGPT crag sheet (little moss), piece 8, cut by LocalSpawn sheet_pieces.py, cleaned by Qwen-Image-Edit 2511: Remove every small loose stone, pebble and bit of gravel around the foot of the rock, and remove all green moss and plants. Keep the one main rock exactly as it is."},
+        {"key": "G", "seed": 28026, "prompt": "A big chunk of a grey Nordic crag broken into angular blocks and slanted fractures. One solid rock.", "source": "ChatGPT crag sheet (little moss), piece 10, cut by LocalSpawn sheet_pieces.py, cleaned by Qwen-Image-Edit 2511: Remove every small loose stone, pebble and bit of gravel around the foot of the rock, and remove all green moss and plants. Keep the one main rock exactly as it is."},
+        {"key": "H", "seed": 29409, "prompt": "A big chunk of a grey Nordic crag broken into angular blocks and slanted fractures. One solid rock.", "source": "ChatGPT crag sheet (little moss), piece 1, cut by LocalSpawn sheet_pieces.py, cleaned by Qwen-Image-Edit 2511: Remove every small loose stone, pebble and bit of gravel around the foot of the rock, and remove all green moss and plants. Keep the one main rock exactly as it is. Then given a new shape by the same model."},
+        {"key": "I", "seed": 29410, "prompt": "A big chunk of a grey Nordic crag broken into angular blocks and slanted fractures. One solid rock.", "source": "ChatGPT crag sheet (little moss), piece 2, cut by LocalSpawn sheet_pieces.py, cleaned by Qwen-Image-Edit 2511: Remove every small loose stone, pebble and bit of gravel around the foot of the rock, and remove all green moss and plants. Keep the one main rock exactly as it is. Then given a new shape by the same model."},
+        {"key": "J", "seed": 29411, "prompt": "A big chunk of a grey Nordic crag broken into angular blocks and slanted fractures. One solid rock.", "source": "ChatGPT crag sheet (little moss), piece 10, cut by LocalSpawn sheet_pieces.py, cleaned by Qwen-Image-Edit 2511: Remove every small loose stone, pebble and bit of gravel around the foot of the rock, and remove all green moss and plants. Keep the one main rock exactly as it is. Then given a new shape by the same model."}
+      ]
+    },
+    {
+      "asset": "Crag Ledge",
+      "set": "cliff",
+      "width": 7.0,
+      "max_height": 3.5,
+      "texture_size": 2048,
+      "lod0_triangles": 9000,
+      "view_scale": 3,
+      "lod0_floor": 5000,
+      "shape_deviation": 0.008,
+      "shape_silhouette": 0.98,
+      "quality": "hero",
+      "game_ready_hide": false,
+      "looks": [
+        {"key": "A", "seed": 28030, "prompt": "A long low ledge of grey Nordic crag, broken blocks and slanted fractures. One solid rock.", "source": "ChatGPT crag sheet (little moss), piece 3, cut by LocalSpawn sheet_pieces.py, cleaned by Qwen-Image-Edit 2511: Remove every small loose stone, pebble and bit of gravel around the foot of the rock, and remove all green moss and plants. Keep the one main rock exactly as it is."},
+        {"key": "B", "seed": 28031, "prompt": "A long low ledge of grey Nordic crag, broken blocks and slanted fractures. One solid rock.", "source": "ChatGPT crag sheet (little moss), piece 5, cut by LocalSpawn sheet_pieces.py, cleaned by Qwen-Image-Edit 2511: Remove every small loose stone, pebble and bit of gravel around the foot of the rock, and remove all green moss and plants. Keep the one main rock exactly as it is."},
+        {"key": "C", "seed": 28032, "prompt": "A long low ledge of grey Nordic crag, broken blocks and slanted fractures. One solid rock.", "source": "ChatGPT crag sheet (little moss), piece 9, cut by LocalSpawn sheet_pieces.py, cleaned by Qwen-Image-Edit 2511: Remove every small loose stone, pebble and bit of gravel around the foot of the rock, and remove all green moss and plants. Keep the one main rock exactly as it is."},
+        {"key": "D", "seed": 28033, "prompt": "A long low ledge of grey Nordic crag, broken blocks and slanted fractures. One solid rock.", "source": "ChatGPT crag sheet (little moss), piece 11, cut by LocalSpawn sheet_pieces.py, cleaned by Qwen-Image-Edit 2511: Remove every small loose stone, pebble and bit of gravel around the foot of the rock, and remove all green moss and plants. Keep the one main rock exactly as it is."},
+        {"key": "E", "seed": 28034, "prompt": "A long low ledge of grey Nordic crag, broken blocks and slanted fractures. One solid rock.", "source": "ChatGPT crag sheet (little moss), piece 12, cut by LocalSpawn sheet_pieces.py, cleaned by Qwen-Image-Edit 2511: Remove every small loose stone, pebble and bit of gravel around the foot of the rock, and remove all green moss and plants. Keep the one main rock exactly as it is."},
+        {"key": "F", "seed": 28035, "prompt": "A long low ledge of grey Nordic crag, broken blocks and slanted fractures. One solid rock.", "source": "ChatGPT crag sheet (little moss), piece 13, cut by LocalSpawn sheet_pieces.py, cleaned by Qwen-Image-Edit 2511: Remove every small loose stone, pebble and bit of gravel around the foot of the rock, and remove all green moss and plants. Keep the one main rock exactly as it is."},
+        {"key": "G", "seed": 29412, "prompt": "A long low ledge of grey Nordic crag, broken blocks and slanted fractures. One solid rock.", "source": "ChatGPT crag sheet (little moss), piece 5, cut by LocalSpawn sheet_pieces.py, cleaned by Qwen-Image-Edit 2511: Remove every small loose stone, pebble and bit of gravel around the foot of the rock, and remove all green moss and plants. Keep the one main rock exactly as it is. Then given a new shape by the same model."},
+        {"key": "H", "seed": 29413, "prompt": "A long low ledge of grey Nordic crag, broken blocks and slanted fractures. One solid rock.", "source": "ChatGPT crag sheet (little moss), piece 9, cut by LocalSpawn sheet_pieces.py, cleaned by Qwen-Image-Edit 2511: Remove every small loose stone, pebble and bit of gravel around the foot of the rock, and remove all green moss and plants. Keep the one main rock exactly as it is. Then given a new shape by the same model."},
+        {"key": "I", "seed": 29414, "prompt": "A long low ledge of grey Nordic crag, broken blocks and slanted fractures. One solid rock.", "source": "ChatGPT crag sheet (little moss), piece 11, cut by LocalSpawn sheet_pieces.py, cleaned by Qwen-Image-Edit 2511: Remove every small loose stone, pebble and bit of gravel around the foot of the rock, and remove all green moss and plants. Keep the one main rock exactly as it is. Then given a new shape by the same model."}
       ]
     }
   ]

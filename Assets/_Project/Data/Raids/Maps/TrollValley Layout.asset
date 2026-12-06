@@ -438,6 +438,7 @@ MonoBehaviour:
     wallCragReach: 25
     wallCragSlope: 38
     wallBlocks: 0.1
+    wallCragKit: {fileID: 11400000, guid: 1b4223b33ea8223458e76d09e146df2e, type: 2}
     maxCrossings: 3
     waterfalls: {x: 2, y: 3}
     ledgeRoutes: {x: 1, y: 2}

@@ -42,8 +42,10 @@ public static partial class RaidMapGenerator
         RemoveOld(map.transform, BouldersName);
 
         CliffKit kit = rules.BoulderKit;
-        bool wallCrags = plan.Valley != null && rules.Valley.wallCrags > 0f;
-        if ((kit == null || kit.Pieces.Count == 0 || (plan.Boulders.Count == 0 && rules.Lookouts <= 0 && !wallCrags)) && plan.Landmarks.Count == 0)
+        bool boulders = kit != null && kit.Pieces.Count > 0;
+        CliffKit wallKit = rules.Valley.wallCragKit != null && rules.Valley.wallCragKit.Pieces.Count > 0 ? rules.Valley.wallCragKit : kit;
+        bool wallCrags = plan.Valley != null && rules.Valley.wallCrags > 0f && wallKit != null && wallKit.Pieces.Count > 0;
+        if ((!boulders || (plan.Boulders.Count == 0 && rules.Lookouts <= 0)) && !wallCrags && plan.Landmarks.Count == 0)
         {
             return;
         }
@@ -54,30 +56,29 @@ public static partial class RaidMapGenerator
         Vector3 origin = terrain.transform.position;
         var shapes = new Dictionary<GameObject, Vector3[]>();
         PlaceLandmarks(holder, plan, rules, terrain);
-        if (kit == null || kit.Pieces.Count == 0)
+        if (boulders)
         {
-            return;
-        }
-
-        foreach (RaidLayoutBoulder boulder in plan.Boulders)
-        {
-            CliffKit.Piece piece = PickByShare(kit, boulder.Pick);
-            if (piece != null)
+            foreach (RaidLayoutBoulder boulder in plan.Boulders)
             {
-                Boulder(holder, piece, origin + new Vector3(boulder.Position.x, 0f, boulder.Position.y), boulder.Turn, Mathf.Min(boulder.Scale, Widest(piece, BoulderWidest)), terrain, shapes,
-                    boulder.Outcrop ? OutcropSink : BoulderSink);
+                CliffKit.Piece piece = PickByShare(kit, boulder.Pick);
+                if (piece != null)
+                {
+                    Boulder(holder, piece, origin + new Vector3(boulder.Position.x, 0f, boulder.Position.y), boulder.Turn, Mathf.Min(boulder.Scale, Widest(piece, BoulderWidest)), terrain, shapes,
+                        boulder.Outcrop ? OutcropSink : BoulderSink);
+                }
             }
+
+            PlaceLookouts(holder, plan, rules, kit, terrain, shapes);
         }
 
-        PlaceLookouts(holder, plan, rules, kit, terrain, shapes);
         if (wallCrags)
         {
-            PlaceWallCrags(holder, plan, rules, kit, terrain, shapes);
+            PlaceWallCrags(holder, plan, rules, wallKit, terrain, shapes);
         }
     }
 
     /// <summary>
-    /// Sets the Boulder Kit's rock into a valley's walls (RaidValleyRule › Wall Crags, Docs/WorldLookPlan_2026-11-17.md B7), so from the
+    /// Sets the Wall Crag Kit's rock (else the Boulder Kit's) into a valley's walls (RaidValleyRule › Wall Crags, Docs/WorldLookPlan_2026-11-17.md B7), so from the
     /// game camera they read as rock rather than smooth painted slopes: about one piece every Wall Crags metres along each wall's foot, on
     /// faces steeper than Wall Crag Slope (and never on ground the navmesh agent can climb, <see cref="WallCragLeastSlope"/>) within Wall
     /// Crag Reach of the floor, set in as RaidRavineCrags sets them into a ravine (stood up,

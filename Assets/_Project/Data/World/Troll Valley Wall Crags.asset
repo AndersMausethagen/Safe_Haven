@@ -1,0 +1,145 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 68752630bad0a7e44b31fd2333073d9c, type: 3}
+  m_Name: Troll Valley Wall Crags
+  m_EditorClassIdentifier: SafeHaven::CliffKit
+  pieces:
+  - prefab: {fileID: 716678948546522986, guid: 7b20db5c47b7e6743ad94e0b7517da0d, type: 3}
+    weight: 0.6666667
+    faceYaw: -107.248886
+    faceTilt: 0
+    size: {x: 3.7639494, y: 5.9956694, z: 4.088927}
+  - prefab: {fileID: 6590682735071118256, guid: 61b4295aa04b12a4195ed9ada4f757c1, type: 3}
+    weight: 0.6666667
+    faceYaw: -81.6142
+    faceTilt: 0
+    size: {x: 6.0346565, y: 5.9127064, z: 3.4101157}
+  - prefab: {fileID: 8699793658637527410, guid: d193e07f2a910cf4094906f692b2ad6c, type: 3}
+    weight: 0.6666667
+    faceYaw: -69.93711
+    faceTilt: 0
+    size: {x: 4.629471, y: 3.939877, z: 5.839698}
+  - prefab: {fileID: 7335843748981700435, guid: cf23a2d3425909f4898ab41708c6148a, type: 3}
+    weight: 0.53333336
+    faceYaw: -127.45909
+    faceTilt: 0
+    size: {x: 3.5130997, y: 6.052497, z: 3.5841799}
+  - prefab: {fileID: 3806813810778993083, guid: d04ced53872b5d04cbc67d53a8150caa, type: 3}
+    weight: 0.53333336
+    faceYaw: -129.2677
+    faceTilt: 0
+    size: {x: 4.405406, y: 6.5489645, z: 4.827196}
+  - prefab: {fileID: 8173857345515044239, guid: 106b1b91df28bfe4a9313cc670fbf48b, type: 3}
+    weight: 0.53333336
+    faceYaw: -97.164375
+    faceTilt: 0
+    size: {x: 3.8024392, y: 5.433296, z: 3.2217007}
+  - prefab: {fileID: 7128921816331773804, guid: b2abac8dd8390714c8299d0a84e26f33, type: 3}
+    weight: 0.26666668
+    faceYaw: 5.5965714
+    faceTilt: 0
+    size: {x: 4.969857, y: 4.563524, z: 6.028024}
+  - prefab: {fileID: 3426129294515680312, guid: 8ea80935a70d1fa4e949b33bb8148da2, type: 3}
+    weight: 0.26666668
+    faceYaw: -43.61405
+    faceTilt: 0
+    size: {x: 5.1289477, y: 5.9938955, z: 4.9547863}
+  - prefab: {fileID: 5456500999603414691, guid: d481eebb5ceed4341a0ab3c5d2b7b71c, type: 3}
+    weight: 0.26666668
+    faceYaw: 17.569227
+    faceTilt: 0
+    size: {x: 7.0280476, y: 3.4236128, z: 6.420228}
+  - prefab: {fileID: 2843194738443966459, guid: 75d63266fff36304dab8a10086a05849, type: 3}
+    weight: 0.26666668
+    faceYaw: -97.68575
+    faceTilt: 0
+    size: {x: 5.8435893, y: 5.994949, z: 5.5599003}
+  - prefab: {fileID: 5249648472555533877, guid: c6788d3f1dd4c9f47a62286373011af3, type: 3}
+    weight: 0.26666668
+    faceYaw: 21.378729
+    faceTilt: 0
+    size: {x: 5.9438105, y: 3.373199, z: 5.569703}
+  - prefab: {fileID: 3235757904737474602, guid: 9c3ad614d309be942b930d6482b21a98, type: 3}
+    weight: 0.26666668
+    faceYaw: 0
+    faceTilt: 0
+    size: {x: 1.802585, y: 5.997958, z: 2.901999}
+  - prefab: {fileID: 7891968305072699752, guid: 68e328cc4d9261142ac75552c9e59d5b, type: 3}
+    weight: 0.28
+    faceYaw: -2.3793213
+    faceTilt: 0
+    size: {x: 2.9002504, y: 3.4945273, z: 3.3940601}
+  - prefab: {fileID: 5230765060480388855, guid: bd5dceadbd6bab244b07a3c95b99223d, type: 3}
+    weight: 0.28
+    faceYaw: 0
+    faceTilt: 0
+    size: {x: 4.3073883, y: 2.0477514, z: 6.9980006}
+  - prefab: {fileID: 5281325535236453357, guid: b5ba445a35a2e094fbdc762673fa81f5, type: 3}
+    weight: 0.28
+    faceYaw: 127.634544
+    faceTilt: 0
+    size: {x: 6.3806896, y: 2.9221272, z: 6.7754707}
+  - prefab: {fileID: 4083621531352178584, guid: f981c4556d05a0a4e81e7d320b8a99a8, type: 3}
+    weight: 0.28
+    faceYaw: 0
+    faceTilt: 0
+    size: {x: 2.8619246, y: 3.3445616, z: 6.9909916}
+  - prefab: {fileID: 6053555343574101218, guid: b9a269f00f4f6ed40b3cf923f2df5ab8, type: 3}
+    weight: 0.28
+    faceYaw: -159.53563
+    faceTilt: 0
+    size: {x: 5.5137367, y: 3.4910092, z: 5.300559}
+  - prefab: {fileID: 2060696725422666815, guid: 0576463a201bec849a49d3dae9f33ad9, type: 3}
+    weight: 0.5
+    faceYaw: 115.02066
+    faceTilt: 0
+    size: {x: 5.2768106, y: 4.0323834, z: 4.8668528}
+  - prefab: {fileID: 3763528310077367528, guid: a588729be4ed0814a8a468acb76e94f2, type: 3}
+    weight: 0.5
+    faceYaw: -89.03944
+    faceTilt: 0
+    size: {x: 4.323408, y: 4.496216, z: 3.9611673}
+  - prefab: {fileID: 2434769644130922059, guid: 19c8f3f54b08772439d4e0b8b1d6200d, type: 3}
+    weight: 0.5
+    faceYaw: 0
+    faceTilt: 0
+    size: {x: 6.9921055, y: 2.695168, z: 5.2321606}
+  - prefab: {fileID: 5642763187602215941, guid: e3881c6607af19440b20baaffbd226d7, type: 3}
+    weight: 0.5
+    faceYaw: 70.68295
+    faceTilt: 0
+    size: {x: 3.653853, y: 2.9977632, z: 5.5944014}
+  - prefab: {fileID: 1859167040723644172, guid: 1c6a600b52ce58041a19222e099fda3a, type: 3}
+    weight: 0.3
+    faceYaw: 85.48705
+    faceTilt: 0
+    size: {x: 2.9886496, y: 3.3939247, z: 1.8441153}
+  - prefab: {fileID: 955208890102748097, guid: edbe0c9d4f3419348abaed68c60403e4, type: 3}
+    weight: 0.3
+    faceYaw: 179.55107
+    faceTilt: 0
+    size: {x: 2.9475763, y: 4.697979, z: 3.0104086}
+  - prefab: {fileID: 2543282778595548450, guid: 1a0838b4973b2be42aadd88948212910, type: 3}
+    weight: 0.2
+    faceYaw: 0
+    faceTilt: 0
+    size: {x: 3.30856, y: 2.7971427, z: 3.2526217}
+  - prefab: {fileID: 8273100474286815254, guid: dd93b25d375d2a947a76825cc9a66697, type: 3}
+    weight: 0.2
+    faceYaw: -132.0653
+    faceTilt: 0
+    size: {x: 4.295508, y: 0.79506016, z: 3.8860135}
+  - prefab: {fileID: 5133214233876572835, guid: 7217280007ee7824d83ff697c5b4543c, type: 3}
+    weight: 0.2
+    faceYaw: -0.83345217
+    faceTilt: 0
+    size: {x: 2.8230684, y: 2.6003432, z: 3.9973602}

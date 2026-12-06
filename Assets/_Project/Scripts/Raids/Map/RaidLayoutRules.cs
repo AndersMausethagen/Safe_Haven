@@ -170,7 +170,7 @@ public sealed class RaidValleyRule
     [Tooltip("What sits at the near end of every other bridge for the whole raid (Troll Valley: the Toll Troll: pay, riddle or fight; " +
              "or ford somewhere else). Empty: the bridges are free.")]
     public RaidEventDefinition bridgeToll;
-    [Tooltip("Metres between the Boulder Kit's rocks set into each wall, along its foot, so the walls read as rock rather than painted " +
+    [Tooltip("Metres between the Wall Crag Kit's rocks set into each wall, along its foot, so the walls read as rock rather than painted " +
              "slopes. Only to look at: no colliders. 0: bare walls.")]
     [Min(0f)] public float wallCrags;
     [Tooltip("How far up a wall its crags go, in metres from its foot across the map. Keep it short: rock far from where anyone walks " +
@@ -181,6 +181,9 @@ public sealed class RaidValleyRule
     [Range(10f, 80f)] public float wallCragSlope = 38f;
     [Tooltip("Chance that a crag's place also has a great block fallen at the wall's foot: solid, kept off trails, clearings and the river.")]
     [Range(0f, 1f)] public float wallBlocks = 0.1f;
+    [Tooltip("The rock set into the walls and the blocks fallen at their foot: a Cliff Kit of broken cliff pieces (faces, buttresses, " +
+             "fallen blocks), so the walls are not built of the round boulders that lie about the floor. Empty: the Boulder Kit.")]
+    public CliffKit wallCragKit;
     [Tooltip("The most trails that cross the river (Docs/WorldDesignReview_2026-11-17.md G8): the short way's crossings first, then the " +
              "long way's, then the rest; a trail beyond it is dropped unless it is the only way somewhere. Few crossings make the river an " +
              "edge and each bridge's toll count. 0: no limit (as before).")]
