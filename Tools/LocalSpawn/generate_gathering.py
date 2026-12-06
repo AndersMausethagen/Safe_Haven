@@ -45,6 +45,11 @@ if "--group" in ARGS:
     GROUP = ARGS[at + 1].lower()
     del ARGS[at:at + 2]
 MANIFEST = os.path.join(HERE, f"{GROUP}_manifest.json")
+# Groups whose ingest takes the measured game-ready budget (the user approved it for the props, 2026-12-06). Measured on
+# 2026-12-06, the Haven's structures would rise from 55,593 to 68,500 triangles (15 of 23 looks up) and the gathering
+# nodes from 40,565 to 48,000 (Small Rocks to 3,000, over ModelBudgetTests' 2,500 for a node under a metre): their old
+# view budgets sit below the look threshold. Add a group here once that trade is decided (SH_GAME_READY_GROUPS too).
+GAME_READY_GROUPS = set(filter(None, os.environ.get("SH_GAME_READY_GROUPS", "props").split(",")))
 OUT = os.path.join(HERE, GROUP.capitalize())
 
 
@@ -150,7 +155,8 @@ def ingest(manifest, wanted):
         # The measured game-ready budget per look (game_ready_props.py): measured on each look's source first, used by
         # the ingest, then the ingested LOD0 is scored the same way; a look that lost more in the ingest than the
         # allowance is ingested again one candidate higher (at most twice).
-        measured = game_ready_props.applies(asset) and not os.environ.get("SH_NO_GAME_READY")
+        measured = (GROUP in GAME_READY_GROUPS and game_ready_props.applies(asset)
+                    and not os.environ.get("SH_NO_GAME_READY"))
         if measured:
             game_ready_props.measure(GROUP, asset)
             env["SH_GAME_READY"] = game_ready_props.work_dir(OUT, asset["asset"])
