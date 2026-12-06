@@ -1,18 +1,23 @@
 {
- "note": "LOD0 triangles per look, by ingest_generated.py: the top-down view's budget, raised where a decimation would break the shape (shape_limited)",
+ "note": "LOD0 triangles per look, by ingest_generated.py: the measured game-ready budget where it has one (game_ready_*: unseen faces removed, meshoptimizer to the lowest count whose top-down look holds), else the top-down view's budget, raised where a decimation would break the shape (shape_limited)",
  "looks": {
   "Cache Lid A": {
    "source": 9955,
-   "view": 708,
-   "triangles": 708,
+   "view": null,
+   "triangles": 797,
    "shape_limited": false,
-   "check": "(deviation 0.2%, silhouette 0.996)",
-   "holes_generated": 1,
+   "check": "(game-ready: capped by lod0_triangles (measured 3668), 0 unseen faces removed)",
+   "game_ready_budget": 800,
+   "game_ready_why": "capped by lod0_triangles (measured 3668)",
+   "game_ready_diff": 1.24,
+   "hidden_removed": 0,
+   "bake_gap": 0.0127,
+   "holes_generated": 0,
    "holes_filled": 0,
-   "holes": 1,
-   "largest_hole": 0.032,
-   "non_manifold_edges": 1,
-   "unwrap": "regions"
+   "holes": 3,
+   "largest_hole": 0.114,
+   "non_manifold_edges": 6,
+   "unwrap": "smart"
   }
  }
 }
