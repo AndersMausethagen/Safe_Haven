@@ -127,3 +127,6 @@ AgentScripts/discord.local.json
 /Assets/MeshingunStudio.meta
 /Assets/Game VFX Mega Pack(URP)/
 /Assets/Game VFX Mega Pack(URP).meta
+
+# Gear test clips Unity samples for LocalSpawn (Safe Haven > Characters > Export Gear Test Clips): 55 MB each, made again on demand.
+Tools/LocalSpawn/Mannequins/*_clips.json
