@@ -116,7 +116,14 @@ public static class PrefabPlacer
         ResetExtras();
         Reroll();
         HookKeys();
-        SceneView.lastActiveSceneView?.Focus();
+        // After the click on the tile has finished: focused during it, the window took the focus back on mouse up.
+        EditorApplication.delayCall += () =>
+        {
+            if (prefab != null)
+            {
+                SceneView.lastActiveSceneView?.Focus();
+            }
+        };
         SceneView.RepaintAll();
     }
 
@@ -294,9 +301,12 @@ public static class PrefabPlacer
 
     private static void HookKeys()
     {
-        foreach (SceneView view in SceneView.sceneViews)
+        // The Scene views, and the World Tools window: right after a tile is clicked the keys still go there.
+        IEnumerable<EditorWindow> windows = SceneView.sceneViews.Cast<EditorWindow>()
+            .Concat(Resources.FindObjectsOfTypeAll<WorldToolsWindow>());
+        foreach (EditorWindow window in windows)
         {
-            VisualElement top = view != null ? view.rootVisualElement.panel?.visualTree : null;
+            VisualElement top = window != null ? window.rootVisualElement.panel?.visualTree : null;
             if (top != null && hooked.Add(top))
             {
                 top.RegisterCallback<KeyDownEvent>(OnKeyDown, TrickleDown.TrickleDown);
@@ -339,9 +349,11 @@ public static class PrefabPlacer
 
     private static void OnKeyDown(KeyDownEvent k)
     {
-        if (!(EditorWindow.focusedWindow is SceneView))
+        EditorWindow focused = EditorWindow.focusedWindow;
+        bool placingWindow = focused is SceneView || focused is WorldToolsWindow && !EditorGUIUtility.editingTextField;
+        if (!placingWindow)
         {
-            return; // a window docked beside it: its keys are its own
+            return; // another window docked beside them, or typing in the search field: its keys are its own
         }
 
         if (OnKey(k.keyCode, k.shiftKey, k.ctrlKey || k.commandKey, k.altKey))
