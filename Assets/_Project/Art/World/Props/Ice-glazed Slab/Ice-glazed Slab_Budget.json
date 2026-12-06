@@ -1,0 +1,41 @@
+{
+ "note": "LOD0 triangles per look, by ingest_generated.py: the measured game-ready budget where it has one (game_ready_*: unseen faces removed, meshoptimizer to the lowest count whose top-down look holds), else the top-down view's budget, raised where a decimation would break the shape (shape_limited)",
+ "looks": {
+  "Ice-glazed Slab A": {
+   "source": 10000,
+   "view": null,
+   "triangles": 760,
+   "shape_limited": false,
+   "check": "(game-ready: measured, every face kept (game_ready_hide false), 0 unseen faces removed)",
+   "game_ready_budget": 763,
+   "game_ready_why": "measured, every face kept (game_ready_hide false)",
+   "game_ready_diff": 3.76,
+   "hidden_removed": 0,
+   "bake_gap": 0.0304,
+   "holes_generated": 0,
+   "holes_filled": 0,
+   "holes": 2,
+   "largest_hole": 0.037,
+   "non_manifold_edges": 2,
+   "unwrap": "regions"
+  },
+  "Ice-glazed Slab B": {
+   "source": 9992,
+   "view": null,
+   "triangles": 2201,
+   "shape_limited": false,
+   "check": "(game-ready: measured, every face kept (game_ready_hide false), 0 unseen faces removed)",
+   "game_ready_budget": 2204,
+   "game_ready_why": "measured, every face kept (game_ready_hide false)",
+   "game_ready_diff": 4.0,
+   "hidden_removed": 0,
+   "bake_gap": 0.0117,
+   "holes_generated": 0,
+   "holes_filled": 0,
+   "holes": 1,
+   "largest_hole": 0.03,
+   "non_manifold_edges": 4,
+   "unwrap": "regions"
+  }
+ }
+}
