@@ -86,6 +86,9 @@ public sealed class EssenceSettings : GameSettings<EssenceSettings>
     [SerializeField, ColorUsage(false, true)] private Color empowerGlow = new Color(0.45f, 0.3f, 0.1f);
     [Tooltip("How much stronger the glow is for each level of empowering.")]
     [SerializeField, Min(0f)] private float glowPerLevel = 0.35f;
+    [Tooltip("Generated gear (LocalSpawn) lights its engraved inscriptions in the work's colour: times this much (HDR), so they " +
+             "glow in the dark too.")]
+    [SerializeField, Min(0f)] private float inscriptionGlow = 2.5f;
     [Tooltip("The motes that drift off worked gear.")]
     [SerializeField] private Material glowMaterial;
 
@@ -124,6 +127,7 @@ public sealed class EssenceSettings : GameSettings<EssenceSettings>
     public Color CursedGlow => cursedGlow;
     public Color EmpowerGlow => empowerGlow;
     public float GlowPerLevel => glowPerLevel;
+    public float InscriptionGlow => inscriptionGlow;
     public Material GlowMaterial => glowMaterial;
     public IReadOnlyList<SkillRank> SkillRanks => skillRanks;
 

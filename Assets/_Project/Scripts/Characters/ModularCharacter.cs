@@ -39,6 +39,7 @@ public sealed class ModularCharacter : MonoBehaviour
     private readonly List<Material> bodyMaterials = new List<Material>();
     private readonly List<Material> headMaterials = new List<Material>();
     private readonly List<WornPiece> worn = new List<WornPiece>();
+    private bool motionChecked;
 
     /// <summary>Raised after the body was rebuilt with a new skeleton, so cached bones must be looked up again.</summary>
     public event Action SkeletonReplaced;
@@ -103,6 +104,14 @@ public sealed class ModularCharacter : MonoBehaviour
         bool newSkeleton = force || skeleton == null || geometry == null || builtGender != (int)body.Gender;
         if (!newSkeleton && key == builtKey && parts != null)
         {
+            // Built in the Editor (a scene's people, a prefab): its swing bones get their motion once in play.
+            if (Application.isPlaying && !motionChecked)
+            {
+                motionChecked = true;
+                IndexBones();
+                SecondaryMotion.Refresh(gameObject, bones, parts);
+            }
+
             return;
         }
 
@@ -121,6 +130,8 @@ public sealed class ModularCharacter : MonoBehaviour
 
         PaintBody(body, covered);
         RebuildParts(body, covered);
+        SecondaryMotion.Refresh(gameObject, bones, parts); // skirts, capes and thigh plates on the swing bones
+        motionChecked = Application.isPlaying;
         builtKey = key;
         if (newSkeleton)
         {

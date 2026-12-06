@@ -27,6 +27,10 @@ public sealed class HeldItemView : MonoBehaviour
     private GameObject glowing;
     private EnchantmentDefinition glowEnchantment;
     private int glowEmpower;
+    private bool glowWorn;
+    private GameObject offSurfaced;
+    private bool offWorn;
+    private Color offInscription;
     private Transform grip;
     private GameObject current;
     private Transform offHandGrip;
@@ -125,6 +129,24 @@ public sealed class HeldItemView : MonoBehaviour
         }
         if (IsTorch(Shown) && current != null) current.transform.rotation = Quaternion.identity;
         if (offHandModel != null && IsTorch(offHandShown)) offHandModel.transform.rotation = Quaternion.identity;
+        UpdateOffHandSurface(offHand);
+    }
+
+    // A generated shield wears and lights its runes like the weapon in the main hand (GearSurface); only on a change.
+    private void UpdateOffHandSurface(ItemStack offHand)
+    {
+        ItemStack shown = offHand.Item == offHandShown ? offHand : ItemStack.Empty;
+        bool worn = GearSurface.IsWorn(shown);
+        Color inscription = GearSurface.InscriptionColour(shown, EssenceSettings.Current);
+        if (offHandModel == offSurfaced && worn == offWorn && inscription == offInscription)
+        {
+            return;
+        }
+
+        offSurfaced = offHandModel;
+        offWorn = worn;
+        offInscription = inscription;
+        GearSurface.Apply(offHandModel, worn, inscription);
     }
 
     // ----- The weapon art ready (teach the verbs, Docs/CombatResearch.md §3.3 #13) -----
@@ -201,8 +223,9 @@ public sealed class HeldItemView : MonoBehaviour
     // Only touches the materials when what is in the hand, or what was done to it, has changed.
     private void UpdateGlow()
     {
-        ItemStack held = equipment != null && equipment.MainHand.Item == Shown ? equipment.MainHand : ItemStack.Empty;
-        if (current == glowing && held.Enchantment == glowEnchantment && held.Empower == glowEmpower)
+        ItemStack held = HeldStack();
+        bool worn = GearSurface.IsWorn(held);
+        if (current == glowing && held.Enchantment == glowEnchantment && held.Empower == glowEmpower && worn == glowWorn)
         {
             return;
         }
@@ -210,7 +233,10 @@ public sealed class HeldItemView : MonoBehaviour
         glowing = current;
         glowEnchantment = held.Enchantment;
         glowEmpower = held.Empower;
+        glowWorn = worn;
         GearGlow.Apply(current, held, EssenceSettings.Current);
+        // Generated models show their worn texture once worn down, and light their inscriptions in the work's colour.
+        GearSurface.Apply(current, worn, GearSurface.InscriptionColour(held, EssenceSettings.Current));
     }
 
     private static bool IsTorch(ItemDefinition item) => item != null && item.IsWeapon && item.Weapon.Kind == WeaponKind.Torch;
@@ -252,6 +278,31 @@ public sealed class HeldItemView : MonoBehaviour
     private bool IsSwimming => (swimming != null && swimming.IsSwimming) || (transportUser != null && transportUser.Using != null);
 
     /// <summary>The tool while gathering with one on the belt, else the main-hand weapon; nothing while swimming.</summary>
+    // The stack whose model is in the right hand: the main hand's, or while gathering the tool's from its tool slot.
+    private ItemStack HeldStack()
+    {
+        if (equipment == null || Shown == null)
+        {
+            return ItemStack.Empty;
+        }
+
+        if (equipment.MainHand.Item == Shown)
+        {
+            return equipment.MainHand;
+        }
+
+        if (gathering != null && gathering.Session != null && GearSlots.TryGetToolSlot(gathering.Tool, out GearSlot slot))
+        {
+            ItemStack tool = equipment.Gear.Get(slot);
+            if (tool.Item == Shown)
+            {
+                return tool;
+            }
+        }
+
+        return ItemStack.Empty;
+    }
+
     private ItemDefinition Wanted()
     {
         if (Preview != null && !(Preview.IsWeapon && Preview.Weapon.CanUseOffHand))
@@ -334,7 +385,7 @@ public sealed class HeldItemView : MonoBehaviour
         foreach (Component component in components)
         {
             if (component == null || (component is MonoBehaviour) != (pass == 0)) continue;
-            if (component is Transform || component is MeshFilter || component is Renderer || component is LODGroup ||
+            if (component is Transform || component is MeshFilter || component is Renderer || component is LODGroup || component is GearSurface ||
                 keepTorchLight && (component is Light || component is LightFlicker || component is AtmosphereLight))
             {
                 continue;

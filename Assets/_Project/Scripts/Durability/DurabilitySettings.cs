@@ -65,6 +65,9 @@ public sealed class DurabilitySettings : GameSettings<DurabilitySettings>
     [SerializeField, Range(-1f, 1f)] private float rearDot = 0.5f;
     [Tooltip("A piece of armour worn down to this says so once (\"worn\"), before it breaks.")]
     [SerializeField, Range(0f, 0.5f)] private float wornWarningAt = 0.2f;
+    [Tooltip("Generated gear (LocalSpawn) shows its worn texture, grime, scratches and rust, at or below this share of its durability, " +
+             "and as made again once repaired above it.")]
+    [SerializeField, Range(0f, 1f)] private float wornLookBelow = 0.4f;
 
     [Header("Repairs")]
     [Tooltip("Where gear is repaired.")]
@@ -99,6 +102,7 @@ public sealed class DurabilitySettings : GameSettings<DurabilitySettings>
     public float BackpackRearMultiplier => backpackRearMultiplier;
     public float RearDot => rearDot;
     public float WornWarningAt => wornWarningAt;
+    public float WornLookBelow => wornLookBelow;
     public float SalvageShareBroken => salvageShareBroken;
     /// <summary>A tier I tool's most durability, before the tier multiplier.</summary>
     public int ToolDurability => toolDurability;

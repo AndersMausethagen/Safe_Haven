@@ -3129,6 +3129,16 @@ not of percentage. Code in `Companions/Callings`, data in `Data/Companions` (sty
   rotation, scale in the grip). Held models are visual only (colliders, rigidbodies and scripts stripped). The grip is a fist
   fitted to the rig's own fingers; tune items in **Safe Haven › Content › Held Item Grips** (live in Play mode). Stand-in
   models come from the Kevin Iglesias demo props until LocalSpawn makes real ones.
+- **Generated gear** (LocalSpawn's ⚔ Armory and 👕 Gear packages, imported by `GeneratedGear.Import`/`ImportHeld`):
+  each mesh carries a `GearSurface` with its fresh and worn materials and whether it has inscriptions (an emission map).
+  `HeldItemView` (both hands) and `PlayerLook` (per worn slot, matched by Gear Look) tell it the stack's state: worn at
+  `DurabilitySettings` › Worn Look Below, inscriptions lit in `GearGlow`'s colour × `EssenceSettings` › Inscription
+  Glow through a property block. Generated shields keep the shield items' held pose (Human_Shield's frame).
+- **Swing bones**: the N-hance skeleton's robe chains (8 round the hips), cape chain and thigh plates are not moved by
+  the clips. `SecondaryMotion` (added by `ModularCharacter.Build` in Play mode when a worn mesh uses one of them; cleared
+  when none does) springs them each `LateUpdate`: trailing, gravity, spring back to the held pose, kept off leg
+  capsules. Profiles per chain kind in `SecondaryMotionSettings` (Resources). LocalSpawn weights skirts, coats and capes
+  onto these chains ("swing bones", instead of `GarmentCloth`).
 - **`PlayerEquipment`** owns the `GearSet`. It applies each worn item's `StatBonus` list to `CombatStats` and removes it
   again when the item comes off or breaks. It exposes the weapon and `ToolTier`; tools only count while on the tool
   belt. Gear arriving through Give or crafting auto-equips into an empty matching slot.

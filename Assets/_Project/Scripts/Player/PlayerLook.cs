@@ -14,6 +14,7 @@ using UnityEngine;
 public sealed class PlayerLook : MonoBehaviour
 {
     private readonly List<GearLookDefinition> looks = new List<GearLookDefinition>();
+    private readonly List<GearSurface> surfaces = new List<GearSurface>();
     private ModularCharacter character;
     private PlayerEquipment equipment;
 
@@ -40,6 +41,24 @@ public sealed class PlayerLook : MonoBehaviour
             return stack.IsEmpty ? null : stack.Item;
         }, character.Appearance.clothes, looks);
         character.SetOutfit(looks);
+        // Generated pieces show their worn texture once worn down and light their inscriptions once worked (GearSurface).
+        GetComponentsInChildren(true, surfaces);
+        if (surfaces.Count == 0)
+        {
+            return;
+        }
+
+        for (int slot = 0; slot < GearSlots.Count; slot++)
+        {
+            ItemStack stack = equipment.Gear.Get((GearSlot)slot);
+            if (!stack.IsEmpty && stack.Item.WornLook != null)
+            {
+                GearSurface.Apply(surfaces, stack.Item.WornLook, GearSurface.IsWorn(stack),
+                    GearSurface.InscriptionColour(stack, EssenceSettings.Current));
+            }
+        }
+
+        surfaces.Clear();
     }
 
     /// <summary>
