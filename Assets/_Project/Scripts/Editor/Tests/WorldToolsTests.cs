@@ -199,6 +199,11 @@ public sealed class WorldToolsTests
     [TestCase("Assets/_Project/Art/Vegetation/Misty Woods/Rocks and Logs/Mossy Rotten Log.prefab", "Mossy Rotten Log", "Forest Floor")]
     [TestCase("Assets/_Project/Art/Vegetation/Safe Haven/Plants/Lake Fern A.prefab", "Lake Fern A", "Plants & Grass")]
     [TestCase("Assets/_Project/Art/Vegetation/Safe Haven/Rocks/Lake Crag A.prefab", "Lake Crag A", "Rocks & Cliffs")]
+    [TestCase("Assets/_Project/Art/World/Props/Tor Stack/Tor Stack A.prefab", "Tor Stack A", "Rocks & Cliffs")]
+    [TestCase("Assets/_Project/Art/World/Props/Bedded Outcrop/Bedded Outcrop B.prefab", "Bedded Outcrop B", "Rocks & Cliffs")]
+    [TestCase("Assets/_Project/Art/World/Props/Slanted Slab/Slanted Slab A.prefab", "Slanted Slab A", "Rocks & Cliffs")]
+    [TestCase("Assets/_Project/Art/World/Props/Fungus Log/Fungus Log A.prefab", "Fungus Log A", "Forest Floor")]
+    [TestCase("Assets/_Project/Prefabs/Environment/World/Storm-felled Oak.prefab", "Storm-felled Oak", "Forest Floor")]
     public void PrefabsAreSortedIntoTheGroupsADesignerLooksFor(string path, string name, string expected)
     {
         Assert.AreEqual(expected, PrefabCatalog.CategoryOf(path, name));
@@ -253,6 +258,32 @@ public sealed class WorldToolsTests
                 Object.DestroyImmediate(go);
             }
         }
+    }
+
+    [TestCase("Shard Rock K", "Shard Rock")]
+    [TestCase("Layered Cliff Face A", "Layered Cliff Face")]
+    [TestCase("Torch", "Torch")]
+    [TestCase("Rune Stone", "Rune Stone")]
+    [TestCase("Bridge Span 2", "Bridge Span 2")]
+    public void ALookLetterNamesALookOfOneThing(string name, string family)
+    {
+        Assert.AreEqual(family, PrefabCatalog.FamilyOf(name));
+    }
+
+    [Test]
+    public void TheGeneratedRocksAreOfferedAsOneEntryWithTheirLooks()
+    {
+        PrefabCatalog.Refresh();
+        string folder = "Assets/_Project/Art/World/Props/Shard Rock";
+        string[] looks = AssetDatabase.FindAssets("t:Prefab", new[] { folder }).Select(AssetDatabase.GUIDToAssetPath).ToArray();
+        Assume.That(looks.Length > 1, "Shard Rock's looks are in the project");
+        PrefabCatalog.Entry entry = PrefabCatalog.All.Single(e => e.Path.StartsWith(folder + "/"));
+        Assert.AreEqual("Rocks & Cliffs", entry.Category);
+        Assert.AreEqual($"Shard Rock ({looks.Length})", entry.Name);
+        CollectionAssert.AreEquivalent(looks, entry.LookPaths, "every look, once");
+        Assert.AreEqual(entry.LookPaths.Count, entry.Looks.Count);
+        Assert.IsFalse(PrefabCatalog.All.Any(e => e.Category == "Trees" && e.Path.Contains("/Art/World/Props/")),
+                       "a prop named for a tree is not a tree to fell");
     }
 
     [Test]

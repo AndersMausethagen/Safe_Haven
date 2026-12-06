@@ -1,22 +1,27 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using UnityEditor;
 using UnityEngine;
 
 /// <summary>The prefabs the World Tools' Place tab offers, sorted into the groups a level designer looks for (rocks,
 /// trees, forest floor, plants, resources, buildings, raid, creatures) and by set (the Forest Lake and Mossy Forest packs,
 /// see <see cref="WorldLook"/>, or the original assets). Found by folder and name, so a new prefab in one of these
-/// folders shows up by itself.</summary>
+/// folders shows up by itself. The looks of one thing (Shard Rock A to K) are one entry: placing it puts down a
+/// different look each time.</summary>
 public static class PrefabCatalog
 {
     public sealed class Entry
     {
-        public GameObject Prefab;
+        public GameObject Prefab; // the first look
         public string Name;
         public string Category;
         public string Set;
-        public string Path;
+        public string Path; // the first look's
+        /// <summary>Every look of it (one for most things; Shard Rock has eleven).</summary>
+        public List<GameObject> Looks = new List<GameObject>();
+        public List<string> LookPaths = new List<string>();
     }
 
     public static readonly string[] Categories =
@@ -32,7 +37,26 @@ public static class PrefabCatalog
     {
         "Assets/_Project/Prefabs", "Assets/_Project/Art/Forest/Prefabs", "Assets/_Project/Data/Prologue/Vegetation",
         "Assets/_Project/Models/Generated/Vegetation", "Assets/_Project/Art/Vegetation",
+        "Assets/_Project/Art/World/Props", // LocalSpawn's props: cliff pieces, rocks, logs, rune stones
     };
+
+    // Whole words that make a prop a rock (a "Tor Stack", not a "Storm-felled Oak").
+    private static readonly HashSet<string> RockWords = new HashSet<string>
+    {
+        "rock", "rocks", "boulder", "stone", "stones", "crag", "cliff", "outcrop", "slab", "shard", "pillar", "buttress",
+        "overhang", "ledge", "tor", "scree", "flagstones", "erratic",
+    };
+
+    // "Shard Rock K" -> "Shard Rock": a single capital letter at the end names a look.
+    private static readonly Regex LookLetter = new Regex(@"^(.*\S)\s+[A-Z]$");
+
+    /// <summary>The thing a prefab is a look of ("Shard Rock" for "Shard Rock K"); the name itself when it has no
+    /// look letter.</summary>
+    public static string FamilyOf(string name)
+    {
+        Match m = LookLetter.Match(name);
+        return m.Success ? m.Groups[1].Value : name;
+    }
 
     private static List<Entry> entries;
 
@@ -86,7 +110,8 @@ public static class PrefabCatalog
             return "Trees";
         }
 
-        if (n.Contains("rock") || n.Contains("boulder") || n.Contains("stone") || n.Contains("crag") || n.Contains("cliff"))
+        if (n.Contains("rock") || n.Contains("boulder") || n.Contains("stone") || n.Contains("crag") || n.Contains("cliff") ||
+            Regex.Split(n, "[^a-z]+").Any(RockWords.Contains))
         {
             return "Rocks & Cliffs";
         }
@@ -157,9 +182,29 @@ public static class PrefabCatalog
                 category = "Plants & Grass";
             }
 
+            // A world prop named for a tree (the Bell Oak, a Bog-oak Root) is dressing, not a tree to fell.
+            if (category == "Trees" && path.Contains("/Art/World/Props/") && prefab.GetComponent<ChoppableTree>() == null && prefab.GetComponent<ResourceNode>() == null)
+            {
+                category = "Forest Floor";
+            }
+
             list.Add(new Entry { Prefab = prefab, Name = name, Category = category, Set = SetOf(path), Path = path });
         }
 
-        return list.OrderBy(e => e.Name).ToList();
+        // The looks of one thing in one folder become one entry, its looks in name order.
+        var grouped = new List<Entry>();
+        foreach (IGrouping<string, Entry> family in list.GroupBy(e => System.IO.Path.GetDirectoryName(e.Path) + "|" + FamilyOf(e.Name)))
+        {
+            List<Entry> looks = family.OrderBy(e => e.Name, System.StringComparer.Ordinal).ToList();
+            Entry first = looks[0];
+            grouped.Add(new Entry
+            {
+                Prefab = first.Prefab, Category = first.Category, Set = first.Set, Path = first.Path,
+                Name = looks.Count > 1 ? $"{FamilyOf(first.Name)} ({looks.Count})" : first.Name,
+                Looks = looks.Select(e => e.Prefab).ToList(), LookPaths = looks.Select(e => e.Path).ToList(),
+            });
+        }
+
+        return grouped.OrderBy(e => e.Name).ToList();
     }
 }

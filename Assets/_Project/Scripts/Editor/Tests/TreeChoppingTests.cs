@@ -43,7 +43,7 @@ public sealed class TreeChoppingTests
     public void EveryTreeCanBeFelled_AndTerrainTreesHaveAStandIn()
     {
         PrefabCatalog.Refresh();
-        List<string> trees = PrefabCatalog.All.Where(e => e.Category == "Trees").Select(e => e.Path).ToList();
+        List<string> trees = PrefabCatalog.All.Where(e => e.Category == "Trees").SelectMany(e => e.LookPaths).ToList();
         Assert.IsNotEmpty(trees, "the catalogue's trees were found");
         foreach (string path in trees)
         {

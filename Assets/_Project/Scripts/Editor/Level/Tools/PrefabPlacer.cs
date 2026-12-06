@@ -10,6 +10,9 @@ using UnityEngine.SceneManagement;
 /// one, keep clicking for more (each gets a new random turn and size), Esc or right-click to stop.
 /// <list type="bullet">
 /// <item>R turns the next object by 15° (Shift+R the other way); [ and ] make it smaller or larger.</item>
+/// <item>A thing with several looks (Shard Rock A to K) puts down a different look each click; V shows the next one.
+/// </item>
+/// <item>Random Tilt leans each one a little; Face out of slope turns a cliff piece's finished side downhill.</item>
 /// <item>Placed objects go under "Level Props" (or, in a raid map, under its Map Content, so they turn with the map).</item>
 /// <item>The preview is only drawn, never added to the scene, so looking around leaves the scene unchanged.</item>
 /// </list>
@@ -34,6 +37,10 @@ public static class PrefabPlacer
     }
 
     private static GameObject prefab;
+    private static List<GameObject> looks = new List<GameObject>();
+    private static int look;
+    private static Quaternion lean = Quaternion.identity;
+    private static readonly Dictionary<GameObject, float> faceYaw = new Dictionary<GameObject, float>();
     private static readonly List<Part> parts = new List<Part>();
     private static float yaw;
     private static float scale = 1f;
@@ -43,7 +50,8 @@ public static class PrefabPlacer
     private static Vector3 aimPoint;
     private static Vector3 aimNormal;
 
-    public static GameObject Active => prefab;
+    /// <summary>What is being placed: the first look (the Place tab's tile for it).</summary>
+    public static GameObject Active => looks.Count > 0 ? looks[0] : null;
 
     static PrefabPlacer()
     {
@@ -51,12 +59,20 @@ public static class PrefabPlacer
         EditorApplication.playModeStateChanged += _ => Stop();
     }
 
-    public static void Start(GameObject toPlace)
+    public static void Start(GameObject toPlace) => Start(new List<GameObject> { toPlace });
+
+    /// <summary>Places these looks of one thing, a random one each time.</summary>
+    public static void Start(IReadOnlyList<GameObject> toPlace)
     {
-        prefab = toPlace;
+        looks = toPlace.Where(p => p != null).ToList();
+        if (looks.Count == 0)
+        {
+            Stop();
+            return;
+        }
+
         extraYaw = 0f;
         extraScale = 1f;
-        CollectParts();
         Reroll();
         SceneView.lastActiveSceneView?.Focus();
         SceneView.RepaintAll();
@@ -65,15 +81,43 @@ public static class PrefabPlacer
     public static void Stop()
     {
         prefab = null;
+        looks = new List<GameObject>();
         parts.Clear();
         SceneView.RepaintAll();
     }
 
     private static void Reroll()
     {
+        if (looks.Count > 0)
+        {
+            ShowLook(Random.Range(0, looks.Count));
+        }
+
         yaw = PlacementSettings.RandomTurn ? Random.Range(0f, 360f) : 0f;
         Vector2 range = PlacementSettings.ScaleRange;
         scale = Random.Range(range.x, range.y);
+        float tilt = PlacementSettings.RandomTilt;
+        lean = tilt > 0f ? Quaternion.Euler(Random.Range(-tilt, tilt), 0f, Random.Range(-tilt, tilt)) : Quaternion.identity;
+    }
+
+    private static void ShowLook(int index)
+    {
+        look = (index % looks.Count + looks.Count) % looks.Count;
+        prefab = looks[look];
+        CollectParts();
+    }
+
+    /// <summary>Which way (degrees from the prefab's +Z) its finished side faces, from its mesh (as a Cliff Kit
+    /// measures its pieces); 0 for a closed rock, which faces nowhere in particular.</summary>
+    private static float FaceYaw(GameObject piece)
+    {
+        if (!faceYaw.TryGetValue(piece, out float found))
+        {
+            found = WorldAssets.Measure(new CliffKit.Piece { prefab = piece }).faceYaw;
+            faceYaw[piece] = found;
+        }
+
+        return found;
     }
 
     /// <summary>The prefab's visible meshes (the most detailed level of a LOD Group only).</summary>
@@ -113,7 +157,8 @@ public static class PrefabPlacer
         Event e = Event.current;
         HandleUtility.AddDefaultControl(GUIUtility.GetControlID(FocusType.Passive));
         Handles.BeginGUI();
-        GUI.Label(new Rect(10, 10, 660, 22), $"Placing {prefab.name}: click to place · R turn · [ ] size · Esc or right-click to stop",
+        string which = looks.Count > 1 ? $" (look {look + 1} of {looks.Count} · V next)" : "";
+        GUI.Label(new Rect(10, 10, 760, 22), $"Placing {prefab.name}{which}: click to place · R turn · [ ] size · Esc or right-click to stop",
                   EditorStyles.helpBox);
         Handles.EndGUI();
 
@@ -124,7 +169,12 @@ public static class PrefabPlacer
             return;
         }
 
-        if (e.type == EventType.KeyDown && e.keyCode == KeyCode.R)
+        if (e.type == EventType.KeyDown && e.keyCode == KeyCode.V && looks.Count > 1)
+        {
+            ShowLook(look + 1);
+            e.Use();
+        }
+        else if (e.type == EventType.KeyDown && e.keyCode == KeyCode.R)
         {
             extraYaw += e.shift ? -15f : 15f;
             e.Use();
@@ -194,7 +244,16 @@ public static class PrefabPlacer
     private static Matrix4x4 Pose(Vector3 point, Vector3 normal)
     {
         Quaternion tilt = PlacementSettings.AlignToSlope ? Quaternion.FromToRotation(Vector3.up, normal) : Quaternion.identity;
-        Quaternion rotation = tilt * Quaternion.Euler(0f, yaw + extraYaw, 0f);
+        float turn = yaw + extraYaw;
+        var downhill = new Vector3(normal.x, 0f, normal.z);
+        if (PlacementSettings.FaceOutOfSlope && downhill.sqrMagnitude > 1e-4f)
+        {
+            // The finished side downhill; Random Turn only varies it by up to 20 degrees either way.
+            float jitter = PlacementSettings.RandomTurn ? Mathf.DeltaAngle(0f, yaw) / 180f * 20f : 0f;
+            turn = Mathf.Atan2(downhill.x, downhill.z) * Mathf.Rad2Deg - FaceYaw(prefab) + jitter + extraYaw;
+        }
+
+        Quaternion rotation = tilt * Quaternion.Euler(0f, turn, 0f) * lean;
         Vector3 size = prefab.transform.localScale * (scale * extraScale);
         Matrix4x4 shape = Matrix4x4.TRS(Vector3.zero, rotation, size);
         float bottom = float.MaxValue;

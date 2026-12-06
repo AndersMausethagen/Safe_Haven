@@ -40,7 +40,22 @@ public static class PlacementSettings
         }
     }
 
-    /// <summary>Metres sunk into the ground, so nothing hovers over a bump.</summary>
+    /// <summary>Up to this many degrees of random lean each way: rocks that don't all stand straight.</summary>
+    public static float RandomTilt
+    {
+        get => EditorPrefs.GetFloat(Prefix + "RandomTilt", 0f);
+        set => EditorPrefs.SetFloat(Prefix + "RandomTilt", Mathf.Clamp(value, 0f, 45f));
+    }
+
+    /// <summary>Turn a piece's finished side (worked out from its mesh, as a Cliff Kit measures it) downhill, out of
+    /// the slope it is set into: cliff faces and ledges along a wall. Random Turn then only varies it a little.</summary>
+    public static bool FaceOutOfSlope
+    {
+        get => EditorPrefs.GetBool(Prefix + "FaceOut", false);
+        set => EditorPrefs.SetBool(Prefix + "FaceOut", value);
+    }
+
+    /// <summary>Metres sunk into the ground, so nothing hovers over a bump (big rocks look set in at a metre or more).</summary>
     public static float Sink
     {
         get => EditorPrefs.GetFloat(Prefix + "Sink", 0.05f);

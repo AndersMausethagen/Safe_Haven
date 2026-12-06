@@ -179,7 +179,7 @@ public sealed class WorldToolsWindow : EditorWindow
             .Where(e => set == "All" || e.Set == set)
             .Where(e => string.IsNullOrWhiteSpace(search) || e.Name.IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0)
             .ToList();
-        EditorGUILayout.LabelField($"{shown.Count} prefab(s): click one, then click in the Scene view. Or drag it in.", EditorStyles.miniLabel);
+        EditorGUILayout.LabelField($"{shown.Count} prefab(s): click one, then click in the Scene view (a rock with several looks puts down a new look each click). Or drag it in.", EditorStyles.miniLabel);
 
         scroll = EditorGUILayout.BeginScrollView(scroll);
         const float tile = 84f;
@@ -239,7 +239,7 @@ public sealed class WorldToolsWindow : EditorWindow
                     }
                     else
                     {
-                        PrefabPlacer.Start(entry.Prefab);
+                        PrefabPlacer.Start(entry.Looks.Count > 0 ? entry.Looks : new List<GameObject> { entry.Prefab });
                     }
 
                     e.Use();
@@ -254,7 +254,8 @@ public sealed class WorldToolsWindow : EditorWindow
                 }
             }
 
-            GUILayout.Label(new GUIContent(entry.Name, entry.Path), EditorStyles.centeredGreyMiniLabel, GUILayout.Width(size));
+            string tip = entry.LookPaths.Count > 1 ? $"{entry.LookPaths.Count} looks, a different one each click (V: next):\n" + string.Join("\n", entry.LookPaths) : entry.Path;
+            GUILayout.Label(new GUIContent(entry.Name, tip), EditorStyles.centeredGreyMiniLabel, GUILayout.Width(size));
         }
 
         return loading;
@@ -282,7 +283,15 @@ public sealed class WorldToolsWindow : EditorWindow
         }
 
         PlacementSettings.ScaleRange = scale;
-        PlacementSettings.Sink = EditorGUILayout.Slider(new GUIContent("Sink", "Metres sunk into the ground"), PlacementSettings.Sink, 0f, 0.5f);
+        PlacementSettings.RandomTilt = EditorGUILayout.Slider(
+            new GUIContent("Random tilt", "Up to this many degrees of lean each way, new for each one placed: rocks that don't all stand straight"),
+            PlacementSettings.RandomTilt, 0f, 30f);
+        PlacementSettings.Sink = EditorGUILayout.Slider(
+            new GUIContent("Sink", "Metres sunk into the ground: a little for small things, a metre or more sets a big rock in"),
+            PlacementSettings.Sink, 0f, 3f);
+        PlacementSettings.FaceOutOfSlope = EditorGUILayout.ToggleLeft(
+            new GUIContent("Face out of slope", "Cliff faces, ledges and buttresses: the finished side turned downhill, out of the slope they are set into"),
+            PlacementSettings.FaceOutOfSlope);
     }
 
     // ------------------------------------------------------------------ the look tabs (Build and Ground)
