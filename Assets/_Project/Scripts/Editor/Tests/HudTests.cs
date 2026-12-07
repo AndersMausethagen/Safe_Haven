@@ -143,4 +143,25 @@ public sealed class HudTests
         int red = System.Text.RegularExpressions.Regex.Matches(pushed, System.Text.RegularExpressions.Regex.Escape(UIStyle.Current.DangerHex)).Count;
         Assert.Greater(red, 1, "the part the push would take is drawn in red");
     }
+
+    [Test]
+    public void TheMessageHistory_KeepsTheLastSixty_OnePickupALine()
+    {
+        typeof(MessageHistory).GetMethod("ResetForNewPlaySession", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).Invoke(null, null);
+        var wood = new object();
+        MessageHistory.Note("+2 Oak Wood", MessageKind.Gain, null, wood);
+        MessageHistory.Note("+5 Oak Wood", MessageKind.Gain, null, wood);
+        Assert.AreEqual(1, MessageHistory.Entries.Count, "a pickup adding to its line is one entry");
+        Assert.AreEqual("+5 Oak Wood", MessageHistory.Entries[0].Text, "brought up to date");
+        for (int i = 0; i < MessageHistory.Most + 5; i++)
+        {
+            MessageHistory.Note("Line " + i, MessageKind.Info);
+        }
+
+        Assert.AreEqual(MessageHistory.Most, MessageHistory.Entries.Count, "the oldest give way");
+        Assert.AreEqual("Line " + (MessageHistory.Most + 4), MessageHistory.Entries[MessageHistory.Entries.Count - 1].Text);
+        Assert.AreEqual("just now", MessageHistory.Ago(10f));
+        Assert.AreEqual("3 min ago", MessageHistory.Ago(180f));
+        Assert.AreEqual("2 h ago", MessageHistory.Ago(7200f));
+    }
 }

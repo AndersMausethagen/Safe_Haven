@@ -22,13 +22,15 @@ public sealed class JournalWindow : MonoBehaviour
         Raids,
         Lost,
         Modules,
+        Messages,
     }
 
     private const float Width = 1400f;
     private const float Height = 840f;
     private const float TabBarHeight = 56f;
     // Seven tabs and Close on one bar (Modules joined them, 2026-11-21).
-    private const float TabWidth = 150f;
+    // Eight tabs and Close on one bar (Messages joined them, 2026-12-07).
+    private const float TabWidth = 130f;
     private const float Margin = 44f;
     private const float ScreenMargin = 24f;
     // Long reading wants a wide column; a creature has a picture to show.
@@ -37,7 +39,7 @@ public sealed class JournalWindow : MonoBehaviour
 
     // Quests first, and J opens on them (the UI review of 2026-12-07: the quest list's "+6 in the journal [J]" led to the backstory's
     // cinematics; WoW's J/L is the quest log).
-    private static readonly Tab[] Tabs = { Tab.Quests, Tab.Backstory, Tab.Creatures, Tab.Mechanics, Tab.Modules, Tab.Raids, Tab.Lost };
+    private static readonly Tab[] Tabs = { Tab.Quests, Tab.Backstory, Tab.Creatures, Tab.Mechanics, Tab.Modules, Tab.Raids, Tab.Lost, Tab.Messages };
 
     private sealed class TabView
     {
@@ -138,7 +140,7 @@ public sealed class JournalWindow : MonoBehaviour
         for (int i = 0; i < Tabs.Length; i++)
         {
             Tab tab = Tabs[i];
-            Button button = AddTab(TabName(tab), panel, Margin + i * (TabWidth + 8f), 8f, TabWidth, 44f, style, out TMP_Text label, out Image underline);
+            Button button = AddTab(TabName(tab), panel, Margin + i * (TabWidth + 6f), 8f, TabWidth, 44f, style, out TMP_Text label, out Image underline);
             button.onClick.AddListener(() => Show(tab));
             // Creatures have a portrait; the backstory and mechanics pages a painting, wide, with the page's name beside it.
             bool painted = tab == Tab.Backstory || tab == Tab.Mechanics;
@@ -245,6 +247,8 @@ public sealed class JournalWindow : MonoBehaviour
                 return LostOneJournal.Shelves(LostOneSettings.Current, progress, out summary);
             case Tab.Modules:
                 return ModuleJournal.Shelves(out summary);
+            case Tab.Messages:
+                return MessageHistory.Shelves(out summary);
             default:
                 return JournalContent.Backstory(settings, log, progress, out summary, Watch, WatchBlocked());
         }

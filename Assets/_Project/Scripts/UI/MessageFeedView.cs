@@ -208,11 +208,13 @@ public sealed class MessageFeedView : MonoBehaviour
                 more.Label.transform.SetAsLastSibling();
                 lines.RemoveAt(i);
                 lines.Add(more);
+                MessageHistory.Note(more.Text, MessageKind.Gain, icon, key);
                 return;
             }
         }
 
         Line line = AddLine($"+{amount} {name}", MessageKind.Gain);
+        MessageHistory.Note(line.Text, MessageKind.Gain, icon, key);
         line.Key = key;
         line.Amount = amount;
         if (icon != null)
@@ -321,6 +323,8 @@ public sealed class MessageFeedView : MonoBehaviour
 
     public void Show(string text, MessageKind kind)
     {
+        // Kept after it fades (MessageHistory, the journal's Messages); the same words again are one entry.
+        MessageHistory.Note(text, kind, null, text);
         // The same words again while they are still up: one line, counted. Two wolves howling wrote the same sentence twice, one
         // above the other (the HUD review of 2026-11-18).
         for (int i = lines.Count - 1; i >= 0; i--)
