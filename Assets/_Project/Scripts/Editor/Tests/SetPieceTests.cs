@@ -216,4 +216,30 @@ public sealed class SetPieceTests
         Assert.AreEqual(1f, footprint.width, 1e-3f, "only the shown cube across");
         Assert.AreEqual(1f, footprint.height, 1e-3f, "and deep");
     }
+
+    [Test]
+    public void ItsSeedPicksOneOfItsVariantsAndTheFootprintFollows()
+    {
+        GameObject other = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/World/Haven Places/Burnt Farmstead Scene.prefab");
+        Assume.That(other, Is.Not.Null);
+        var serialized = new SerializedObject(piece);
+        SerializedProperty variants = serialized.FindProperty("variants");
+        variants.arraySize = 1;
+        variants.GetArrayElementAtIndex(0).objectReferenceValue = other;
+        serialized.ApplyModifiedPropertiesWithoutUndo();
+
+        var seen = new HashSet<GameObject>();
+        for (int seed = 1; seed <= 6; seed++)
+        {
+            serialized.Update();
+            serialized.FindProperty("seed").intValue = seed;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            seen.Add(piece.Prefab);
+            piece.Remeasure();
+            Rect own = SetPieceFeature.Measure(piece.Prefab);
+            Assert.AreEqual(own.xMin - piece.Padding, piece.Pad.xMin, 1e-3f, $"seed {seed}: the footprint of the one it picked");
+        }
+
+        Assert.AreEqual(2, seen.Count, "both looks come up");
+    }
 }

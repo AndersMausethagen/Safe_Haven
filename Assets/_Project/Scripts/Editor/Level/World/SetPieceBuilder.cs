@@ -270,7 +270,8 @@ public sealed class SetPiecePrefabWatcher : AssetPostprocessor
             bool any = false;
             foreach (SetPieceFeature piece in Object.FindObjectsByType<SetPieceFeature>(FindObjectsInactive.Include))
             {
-                if (piece.Prefab == null || EditorUtility.IsPersistent(piece) || !paths.Contains(AssetDatabase.GetAssetPath(piece.Prefab)))
+                if (piece.Prefab == null || EditorUtility.IsPersistent(piece) || !paths.Contains(AssetDatabase.GetAssetPath(piece.Prefab)) &&
+                    !System.Linq.Enumerable.Any(piece.Variants, v => v != null && paths.Contains(AssetDatabase.GetAssetPath(v))))
                 {
                     continue;
                 }

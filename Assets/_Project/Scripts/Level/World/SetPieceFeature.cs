@@ -13,6 +13,9 @@ public sealed class SetPieceFeature : WorldFeature
 {
     [Tooltip("The props, as one prefab.")]
     [SerializeField] private GameObject prefab;
+    [Tooltip("Other looks of the same place (a camp burnt or whole, a ruin more or less fallen): the seed picks one of " +
+             "these and the prefab above, so copies of a set piece need not all look alike.")]
+    [SerializeField] private System.Collections.Generic.List<GameObject> variants = new System.Collections.Generic.List<GameObject>();
     [Tooltip("How fully the ground under the footprint is levelled (1 flat, 0 left as it is).")]
     [SerializeField, Range(0f, 1f)] private float level = 1f;
     [Tooltip("Metres of level ground kept round the props' own footprint.")]
@@ -30,7 +33,19 @@ public sealed class SetPieceFeature : WorldFeature
     [Tooltip("The props' footprint in this object's space (x, z), measured from the prefab's meshes.")]
     [SerializeField, HideInInspector] private Rect footprint = new Rect(-4f, -4f, 8f, 8f);
 
-    public GameObject Prefab => prefab;
+    /// <summary>The prefab it places: its own, or the variant its seed picks.</summary>
+    public GameObject Prefab
+    {
+        get
+        {
+            int count = 1 + (variants?.Count ?? 0);
+            int pick = count == 1 ? 0 : (int)((uint)Seed % (uint)count);
+            GameObject chosen = pick == 0 ? prefab : variants[pick - 1];
+            return chosen != null ? chosen : prefab;
+        }
+    }
+
+    public System.Collections.Generic.IReadOnlyList<GameObject> Variants => variants;
     public float LevelShare => level;
     public float Padding => padding;
     public float Blend => blend;
@@ -52,7 +67,7 @@ public sealed class SetPieceFeature : WorldFeature
     public void Configure(GameObject props)
     {
         prefab = props;
-        footprint = Measure(props);
+        footprint = Measure(Prefab);
         KeepOutline();
     }
 
@@ -125,7 +140,7 @@ public sealed class SetPieceFeature : WorldFeature
     /// <summary>Measures the prefab again; true when its footprint changed (the outline follows).</summary>
     public bool Remeasure()
     {
-        Rect measured = Measure(prefab);
+        Rect measured = Measure(Prefab);
         if (measured == footprint)
         {
             return false;
@@ -179,7 +194,7 @@ public sealed class SetPieceFeature : WorldFeature
         {
             if (this != null)
             {
-                Rect measured = Measure(prefab);
+                Rect measured = Measure(Prefab);
                 if (measured != footprint)
                 {
                     UnityEditor.Undo.RecordObject(this, "Set Piece Footprint");
