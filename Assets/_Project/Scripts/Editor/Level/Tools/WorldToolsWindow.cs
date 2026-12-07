@@ -122,9 +122,32 @@ public sealed class WorldToolsWindow : EditorWindow
         if (mistEditor != null) DestroyImmediate(mistEditor);
     }
 
+    // The illustrated guide in the repo (Docs/WorldToolsGuide), one section per tab: the "?" beside the tabs opens it there.
+    internal const string GuidePath = "Docs/WorldToolsGuide/index.html";
+    internal static readonly string[] GuideSections = { "place", "build", "ground", "water", "sky", "scene" };
+
+    /// <summary>The guide's address for a tab: a file URL with the tab's section, or null when the guide is missing.</summary>
+    internal static string GuideUrl(Tab of)
+    {
+        string path = System.IO.Path.GetFullPath(GuidePath);
+        return System.IO.File.Exists(path) ? new Uri(path).AbsoluteUri + "#" + GuideSections[(int)of] : null;
+    }
+
     private void OnGUI()
     {
-        tab = (Tab)GUILayout.SelectionGrid((int)tab, TabNames, position.width < 420f ? 3 : TabNames.Length, EditorStyles.miniButton);
+        using (new EditorGUILayout.HorizontalScope())
+        {
+            tab = (Tab)GUILayout.SelectionGrid((int)tab, TabNames, position.width < 420f ? 3 : TabNames.Length, EditorStyles.miniButton);
+            string guide = GuideUrl(tab);
+            using (new EditorGUI.DisabledScope(guide == null))
+            {
+                if (GUILayout.Button(new GUIContent("?", $"How to use the {TabNames[(int)tab]} tab: the illustrated World Tools guide"), EditorStyles.miniButton, GUILayout.Width(22f)))
+                {
+                    Application.OpenURL(guide);
+                }
+            }
+        }
+
         EditorGUILayout.Space(4f);
         switch (tab)
         {

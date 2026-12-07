@@ -3,6 +3,9 @@
 Safe Haven's tools for adding content and building the world, by what you want to do. Details are in the linked docs
 and in each tool's tooltips.
 
+**New to World Tools?** The illustrated [World Tools guide](WorldToolsGuide/README.md) walks through it step by step (open
+`WorldToolsGuide/index.html` for the full page; each World Tools tab's **?** button opens its section there).
+
 ## The menu
 
 | Safe Haven › | For |

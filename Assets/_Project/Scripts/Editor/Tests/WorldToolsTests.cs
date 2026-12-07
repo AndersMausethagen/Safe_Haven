@@ -8,6 +8,21 @@ using UnityEngine.SceneManagement;
 
 public sealed class WorldToolsTests
 {
+    /// <summary>Each tab's "?" opens the illustrated guide at that tab's section: the guide is there and has every section.</summary>
+    [Test]
+    public void EveryTabsHelp_OpensASectionOfTheGuide()
+    {
+        Assert.AreEqual(System.Enum.GetValues(typeof(WorldToolsWindow.Tab)).Length, WorldToolsWindow.GuideSections.Length, "one section per tab");
+        Assert.IsTrue(System.IO.File.Exists(WorldToolsWindow.GuidePath), WorldToolsWindow.GuidePath);
+        string page = System.IO.File.ReadAllText(WorldToolsWindow.GuidePath);
+        foreach (WorldToolsWindow.Tab tab in System.Enum.GetValues(typeof(WorldToolsWindow.Tab)))
+        {
+            string section = WorldToolsWindow.GuideSections[(int)tab];
+            StringAssert.Contains($"id=\"{section}\"", page, $"the guide's section for {tab}");
+            StringAssert.EndsWith("#" + section, WorldToolsWindow.GuideUrl(tab));
+        }
+    }
+
     [Test]
     public void NewSceneDefaults_SupportWeatherMistAndShaftsBeforeSaveAndPersistOnSave()
     {

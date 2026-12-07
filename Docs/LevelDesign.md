@@ -1,6 +1,7 @@
 # Level design tools
 
-All the editor tools at a glance, by what you want to do: [Editor tools](EditorTools.md).
+All the editor tools at a glance, by what you want to do: [Editor tools](EditorTools.md). Step by step, with pictures:
+[World Tools guide](WorldToolsGuide/README.md).
 
 Tools for building the home world, raids and any hand-made scene in the Scene view. They are all in one window,
 **World Tools** (Safe Haven › World Tools, or the Scene view's **Safe Haven World** panel), and in the menus
