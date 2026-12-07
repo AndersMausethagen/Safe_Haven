@@ -95,6 +95,8 @@ public sealed class HavenEntry
     public string Description { get; set; }
     public List<HavenDetail> Details { get; } = new List<HavenDetail>();
     public List<HavenAction> Actions { get; } = new List<HavenAction>();
+    /// <summary>Run by clicking the detail's picture, which then shows a play mark (a cinematic's Watch). None: the picture is only a picture.</summary>
+    public HavenAction PictureAction { get; set; }
 }
 
 /// <summary>A headed group of entries. Empty ones aren't shown.</summary>

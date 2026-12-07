@@ -94,17 +94,25 @@ public sealed class HavenListPage
     private readonly float detailWidth;
     private readonly float detailIconSize;
     private readonly float detailIconWidth;
-    private readonly float detailBodyTop;
+    private float detailBodyTop;
 
     /// <param name="runAction">Runs an entry's button; the window decides what else that means (closing, reading again).</param>
     /// <param name="detailPictureAspect">The detail picture's width over its height: 1 for icons and portraits, 16/9 for paintings.</param>
     public HavenListPage(RectTransform parent, string title, float width, float height, int columns, string emptyText, Action<HavenAction> runAction,
-        float detailWidth = DefaultDetailWidth, float detailIconSize = DefaultIconSize, float detailPictureAspect = 1f)
+        float detailWidth = DefaultDetailWidth, float detailIconSize = DefaultIconSize, float detailPictureAspect = 1f, bool heroPicture = false)
     {
         this.detailWidth = detailWidth;
         this.detailIconSize = detailIconSize;
         detailIconWidth = detailIconSize * Mathf.Max(1f, detailPictureAspect);
         detailBodyTop = detailIconSize + 16f;
+        hero = heroPicture;
+        if (hero)
+        {
+            // The painting across the pane, the name on its foot, the words under it (redesign R5).
+            this.detailIconSize = HeroHigh;
+            detailIconWidth = Mathf.Min(detailWidth, HeroHigh * Mathf.Max(1f, detailPictureAspect));
+            detailBodyTop = HeroHigh + 16f;
+        }
         this.columns = Mathf.Max(1, columns);
         this.height = height;
         this.runAction = runAction;
@@ -526,9 +534,19 @@ public sealed class HavenListPage
         detailIcon.color = dimmed && entry.Silhouette ? SilhouetteColour : dimmed ? new Color(1f, 1f, 1f, 0.35f) : entry.IconTint ?? Color.white;
         detailGlyph.gameObject.SetActive(entry.Icon == null);
         detailGlyph.text = string.IsNullOrEmpty(entry.Name) ? "" : entry.Name.Substring(0, 1).ToUpperInvariant();
+        if (hero)
+        {
+            LayHero(entry.Icon == null || entry.Icon.rect.width > entry.Icon.rect.height * 1.3f);
+        }
+
         detailName.text = entry.Name;
         detailStatus.text = entry.Status;
-        detailStatus.color = LineColour(entry.State, style);
+        detailStatus.color = hero && heroWide ? style.Text : LineColour(entry.State, style);
+        if (play != null)
+        {
+            pictureAction = entry.PictureAction;
+            play.SetActive(heroWide && pictureAction != null && pictureAction.Enabled && entry.Icon != null);
+        }
         detailBody.text = DetailText(entry, style);
         DrawActions(entry);
     }
@@ -602,7 +620,7 @@ public sealed class HavenListPage
         float bodyHeight = detailHeight - detailBodyTop - stacked * (ActionHeight + ActionGap) - (compact > 0 ? CompactHeight + ActionGap : 0f) - 4f;
         // The words scroll, but a person's page stopped mid-line behind the buttons with nothing saying so (the UI review of
         // 2026-12-07): when they are longer, the body gives up a line for a marker.
-        float needed = detailBody.GetPreferredValues(detailBody.text, detailWidth, 0f).y;
+        float needed = detailBody.GetPreferredValues(detailBody.text, detailBody.rectTransform.rect.width, 0f).y;
         bool more = needed > bodyHeight + 2f;
         if (detailMore == null)
         {
@@ -623,6 +641,80 @@ public sealed class HavenListPage
     }
 
     private TMP_Text detailMore;
+
+    // ----- The picture page (the journal's backstory and mechanics: redesign R5, the UI review of 2026-12-07; a codex page in Diablo IV
+    // or Pillars of Eternity leads with its painting): the painting as wide as the pane, its name and line on a dark band over its foot,
+    // the words under it in a column narrow enough to read (about 60 letters), and a play mark on a cinematic's painting. -----
+
+    private const float HeroHigh = 400f;
+    private const float ReadingColumn = 640f;
+    private const float SquareSize = 150f;
+    private bool hero;
+    private GameObject play;
+    private Image band;
+    private HavenAction pictureAction;
+    private bool heroWide = true;
+
+    private void BuildHero(RectTransform pane, UIStyle style)
+    {
+        float left = (detailWidth - detailIconWidth) * 0.5f;
+        detailIcon.rectTransform.anchoredPosition = new Vector2(left, 0f);
+        detailIcon.rectTransform.sizeDelta = new Vector2(detailIconWidth, HeroHigh);
+        detailGlyph.rectTransform.anchoredPosition = new Vector2(left, 0f);
+        detailGlyph.rectTransform.sizeDelta = new Vector2(detailIconWidth, HeroHigh);
+        band = At("Band", pane, left, HeroHigh - 92f, detailIconWidth, 92f).gameObject.AddComponent<Image>();
+        band.color = new Color(0.02f, 0.015f, 0.01f, 0.72f);
+        band.raycastTarget = false;
+        band.transform.SetSiblingIndex(detailIcon.transform.GetSiblingIndex() + 1);
+        detailName.transform.SetAsLastSibling();
+        detailStatus.transform.SetAsLastSibling();
+        detailName.rectTransform.anchoredPosition = new Vector2(left + 18f, -(HeroHigh - 88f));
+        detailName.rectTransform.sizeDelta = new Vector2(detailIconWidth - 36f, 44f);
+        detailStatus.rectTransform.anchoredPosition = new Vector2(left + 18f, -(HeroHigh - 44f));
+        detailStatus.rectTransform.sizeDelta = new Vector2(detailIconWidth - 36f, 30f);
+
+        // The play mark: a dark round with a bright triangle, over the middle of the painting; a click there runs the page's picture action.
+        RectTransform mark = At("Play", pane, left + detailIconWidth * 0.5f - 44f, HeroHigh * 0.5f - 64f, 88f, 88f);
+        Image disc = mark.gameObject.AddComponent<Image>();
+        disc.sprite = UISprites.Disc;
+        disc.color = new Color(0.03f, 0.02f, 0.015f, 0.72f);
+        Button button = mark.gameObject.AddComponent<Button>();
+        button.targetGraphic = disc;
+        button.onClick.AddListener(() => Run(pictureAction));
+        UIHighlight.On(mark.gameObject);
+        TMP_Text triangle = Label("Mark", mark, 6f, 0f, 88f, 88f, 46f, style.AccentBright, TextAlignmentOptions.Center);
+        triangle.text = "▶";
+        triangle.raycastTarget = false;
+        play = mark.gameObject;
+        play.SetActive(false);
+    }
+
+    // Only a painting gets the wide page: a square picture (a kit icon, a portrait) would be blown up, so it keeps a small header,
+    // its name beside it, as other pages do.
+    private void LayHero(bool wide)
+    {
+        if (wide == heroWide)
+        {
+            return;
+        }
+
+        heroWide = wide;
+        float left = (detailWidth - detailIconWidth) * 0.5f;
+        Vector2 at = wide ? new Vector2(left, 0f) : Vector2.zero;
+        Vector2 size = wide ? new Vector2(detailIconWidth, HeroHigh) : new Vector2(SquareSize, SquareSize);
+        detailIcon.rectTransform.anchoredPosition = detailGlyph.rectTransform.anchoredPosition = at;
+        detailIcon.rectTransform.sizeDelta = detailGlyph.rectTransform.sizeDelta = size;
+        band.gameObject.SetActive(wide);
+        float textLeft = wide ? left + 18f : SquareSize + 16f;
+        float textWide = wide ? detailIconWidth - 36f : detailWidth - SquareSize - 16f;
+        detailName.rectTransform.anchoredPosition = new Vector2(textLeft, wide ? -(HeroHigh - 88f) : -2f);
+        detailName.rectTransform.sizeDelta = new Vector2(textWide, 44f);
+        detailStatus.rectTransform.anchoredPosition = new Vector2(textLeft, wide ? -(HeroHigh - 44f) : -46f);
+        detailStatus.rectTransform.sizeDelta = new Vector2(textWide, wide ? 30f : 44f);
+        detailBodyTop = (wide ? HeroHigh : SquareSize) + 16f;
+        var area = (RectTransform)detailScroll.transform;
+        area.anchoredPosition = new Vector2(area.anchoredPosition.x, -detailBodyTop);
+    }
 
     // A compact action's words: its kit icon (from its first word) and its label.
     private static string ChipText(HavenAction action)
@@ -810,11 +902,16 @@ public sealed class HavenListPage
         detailScroll.scrollSensitivity = 40f;
         area.gameObject.AddComponent<RectMask2D>();
         area.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0f);
-        detailBody = Paragraph("Text", area, 0f, 0f, detailWidth, 0f, 18f, style.Text);
+        detailBody = Paragraph("Text", area, 0f, 0f, hero ? Mathf.Min(detailWidth, ReadingColumn) : detailWidth, 0f, 18f, style.Text);
         detailBody.overflowMode = TextOverflowModes.Overflow;
         detailBody.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
         detailScroll.content = detailBody.rectTransform;
         detailScroll.viewport = area;
+
+        if (hero)
+        {
+            BuildHero(rect, style);
+        }
 
         for (int i = 0; i < MostActions; i++)
         {

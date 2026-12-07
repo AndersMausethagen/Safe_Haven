@@ -62,3 +62,5 @@ Next tier: F8, F10, F11, F9, R5, R6, F7 (after the user agrees).
 - F11 built: Buildings rows say who works a station, what it makes and how far, what waits behind it, or why it stands still (amber).
 - F8 built: Colour Vision option (Accessibility: Normal, Red-green, Blue-yellow) swaps UIStyle Good/Warning/Danger (and their hex)
   and turns the stamina bar amber in Red-green only; Normal is the game as made. Telegraph rims keep High-Contrast Warnings.
+- R5 built: the journal's backstory and mechanics pages lead with their painting across the pane (name on a dark band over its foot),
+  words in a 640-unit column, a play mark on a cinematic's painting (HavenEntry.PictureAction); square pictures keep a small header.

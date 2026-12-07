@@ -95,7 +95,10 @@ public static class JournalContent
         if (watch != null)
         {
             bool free = string.IsNullOrEmpty(watchBlocked);
-            entry.Actions.Add(new HavenAction(free ? "Watch" : $"Watch ({watchBlocked})", () => watch(cinematic), free));
+            var watching = new HavenAction(free ? "Watch" : $"Watch ({watchBlocked})", () => watch(cinematic), free);
+            entry.Actions.Add(watching);
+            // Its picture plays it too, with a play mark on it (the journal's picture pages, redesign R5).
+            entry.PictureAction = watching;
         }
 
         return entry;

@@ -145,7 +145,7 @@ public sealed class JournalWindow : MonoBehaviour
             // Creatures have a portrait; the backstory and mechanics pages a painting, wide, with the page's name beside it.
             bool painted = tab == Tab.Backstory || tab == Tab.Mechanics;
             var page = new HavenListPage(body, tab.ToString(), Width, height, 1, EmptyText(tab), Run, ReadingWidth,
-                tab == Tab.Creatures || tab == Tab.Modules || painted ? PortraitSize : 84f, painted ? 16f / 9f : 1f);
+                tab == Tab.Creatures || tab == Tab.Modules || painted ? PortraitSize : 84f, painted ? 16f / 9f : 1f, heroPicture: painted);
             page.Chosen += OnChosen;
             tabViews.Add(new TabView { Tab = tab, Button = button, Label = label, Underline = underline, Page = page });
         }
