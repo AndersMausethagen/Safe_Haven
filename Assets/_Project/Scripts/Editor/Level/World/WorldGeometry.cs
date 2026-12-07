@@ -216,9 +216,21 @@ public sealed class LineField
 
     public bool Contains(int x, int y) => x >= Rect.xMin && x < Rect.xMax && y >= Rect.yMin && y < Rect.yMax;
 
-    public static LineField Build(SplineLine line, TerrainGrid grid, float reach)
+    /// <summary>The field over the cells near the line, only those inside <paramref name="clip"/> when given (a build
+    /// or a stamp-drag preview that works on part of a terrain: a road across the whole world otherwise filled a field
+    /// the size of its bounds, tens of ms, for a few cells). Every cell still measures to every segment, so a cell's
+    /// values are the same with or without the clip.</summary>
+    public static LineField Build(SplineLine line, TerrainGrid grid, float reach, RectInt? clip = null)
     {
         RectInt rect = grid.Cells(line.FlatBounds(reach + 1f));
+        if (clip.HasValue)
+        {
+            RectInt c = clip.Value;
+            int x0 = Mathf.Max(rect.xMin, c.xMin), y0 = Mathf.Max(rect.yMin, c.yMin);
+            int x1 = Mathf.Min(rect.xMax, c.xMax), y1 = Mathf.Min(rect.yMax, c.yMax);
+            rect = new RectInt(x0, y0, Mathf.Max(0, x1 - x0), Mathf.Max(0, y1 - y0));
+        }
+
         var field = new LineField(rect);
         if (rect.width == 0 || rect.height == 0)
         {

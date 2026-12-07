@@ -70,12 +70,24 @@ public static class WorldBuilder
 
     private static void Tick()
     {
+        // A stamp held by a handle shows its ground as it moves; the full build waits for the release.
+        bool held = GUIUtility.hotControl != 0;
+        if (!Building && !EditorApplication.isCompiling && !EditorApplication.isPlayingOrWillChangePlaymode)
+        {
+            StampDragPreview.Update(held);
+        }
+
         if (dueAt < 0 || EditorApplication.timeSinceStartup < dueAt)
         {
+            if (dueAt < 0 && !held && StampDragPreview.Active)
+            {
+                StampDragPreview.Restore(); // previewed, but nothing to build: the ground goes back
+            }
+
             return;
         }
 
-        if (GUIUtility.hotControl != 0 || EditorApplication.isCompiling || WorldFeatureEditor.IsDrawing)
+        if (held || EditorApplication.isCompiling || WorldFeatureEditor.IsDrawing)
         {
             // Still dragging, or still drawing a feature (it builds when finished): wait.
             dueAt = EditorApplication.timeSinceStartup + 0.2;
@@ -83,6 +95,7 @@ public static class WorldBuilder
         }
 
         dueAt = -1;
+        StampDragPreview.Restore(); // the build reads the ground as it was before the drag
         if (EditorApplication.isPlayingOrWillChangePlaymode)
         {
             return;
@@ -184,7 +197,7 @@ public static class WorldBuilder
 
     private static void OnHeightmapChanged(Terrain terrain, RectInt region, bool synched)
     {
-        if (Building || EditorApplication.timeSinceStartup < ignoreTerrainUntil || EditorApplication.isPlaying ||
+        if (Building || StampDragPreview.Writing || EditorApplication.timeSinceStartup < ignoreTerrainUntil || EditorApplication.isPlaying ||
             terrain.GetComponent<WorldTerrain>() == null)
         {
             return;
@@ -203,6 +216,7 @@ public static class WorldBuilder
     /// how many terrains were rebuilt.</summary>
     public static int BuildChanged(bool everything)
     {
+        StampDragPreview.Restore(); // never build on (or record) a stamp drag's preview heights
         // Scene by scene: scenes can lie on the same coordinates (the Haven and the prologue do), and one scene's
         // features must never shape, paint or regrow another scene's terrains and forests.
         int built = 0;
@@ -345,6 +359,7 @@ public static class WorldBuilder
     /// </summary>
     public static int Settle(UnityEngine.SceneManagement.Scene scene)
     {
+        StampDragPreview.Restore(); // never build on (or record) a stamp drag's preview heights
         int changed = 0;
         foreach (Terrain terrain in Terrain.activeTerrains)
         {
@@ -411,6 +426,7 @@ public static class WorldBuilder
     /// <summary>Rebuilds one terrain with all its features and the areas on it (after Auto-Paint, for instance).</summary>
     public static void RebuildTerrain(Terrain terrain)
     {
+        StampDragPreview.Restore(); // never build on (or record) a stamp drag's preview heights
         List<WorldFeature> features = LiveFeatures().Where(f => f.gameObject.scene == terrain.gameObject.scene).ToList();
         Rect rect = FlatRect(terrain);
         List<BiomeArea> areas = features.OfType<BiomeArea>().Where(a => FlatRect(a.WorldBounds()).Overlaps(rect)).ToList();
