@@ -125,6 +125,12 @@ public abstract class FeatureBuilder
             return 0;
         }
 
+        if (palette.rules != null && palette.rules.on)
+        {
+            System.Func<Vector3, bool> own = accept;
+            accept = ground => (own == null || own(ground)) && BrushFilter.Accepts(palette, ground); // the palette's ground rules
+        }
+
         if (Feature.StableSpots)
         {
             return ScatterAlongSpots(palette, per10m, root, context, offset, accept, extraSink);

@@ -50,4 +50,28 @@ public sealed class BrushFilterTests
             Object.DestroyImmediate(missing);
         }
     }
+
+    [Test]
+    public void APalettesOwnRulesKeepItsObjectsWhereTheyBelong()
+    {
+        var palette = ScriptableObject.CreateInstance<ScatterPalette>();
+        try
+        {
+            Vector3 here = Origin + new Vector3(50f, 0f, 50f);
+            Assert.IsTrue(BrushFilter.Accepts(palette, here), "rules off: anywhere");
+            palette.rules.on = true;
+            palette.rules.slope = new Vector2(25f, 90f); // cliff plants only
+            Assert.IsFalse(BrushFilter.Accepts(palette, here), "not on flat ground");
+            palette.rules.slope = new Vector2(0f, 20f);
+            palette.rules.useHeight = true;
+            palette.rules.height = new Vector2(here.y + 5f, here.y + 50f); // high ground only
+            Assert.IsFalse(BrushFilter.Accepts(palette, here), "not this low");
+            palette.rules.height = new Vector2(here.y - 5f, here.y + 5f);
+            Assert.IsTrue(BrushFilter.Accepts(palette, here), "within all its rules");
+        }
+        finally
+        {
+            Object.DestroyImmediate(palette);
+        }
+    }
 }

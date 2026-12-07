@@ -301,6 +301,11 @@ public sealed class AreaBuilder : FeatureBuilder
 
     private static bool Allowed(BiomeArea.Layer layer, Vector2 xz, Vector3 ground, Vector3 normal, BuildContext context)
     {
+        if (!BrushFilter.Accepts(layer.palette, ground))
+        {
+            return false; // the palette's own ground rules, wherever it is used
+        }
+
         float slope = WorldGround.Slope(normal);
         if (slope < layer.slope.x || slope > layer.slope.y)
         {

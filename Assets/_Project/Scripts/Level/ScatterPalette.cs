@@ -23,7 +23,29 @@ public sealed class ScatterPalette : ScriptableObject
         public bool randomYaw = true;
     }
 
+    public enum Water { Anywhere, OffWater, NearWater }
+
+    /// <summary>Where this palette's objects may stand, wherever it is painted or grown (Unreal's per-foliage-type
+    /// filters): a slope range, a height range, off the water or only near it, a ground layer. Off by default.</summary>
+    [Serializable]
+    public sealed class GroundRules
+    {
+        public bool on;
+        [Tooltip("Steepness in degrees it keeps to (0 flat, 90 a wall).")]
+        public Vector2 slope = new Vector2(0f, 90f);
+        public bool useHeight;
+        [Tooltip("World heights (metres) it keeps between, when Use Height is on.")]
+        public Vector2 height = new Vector2(0f, 100f);
+        public Water water = Water.Anywhere;
+        [Tooltip("Metres from the water's edge that still count as near it.")]
+        [Min(0.5f)] public float nearWater = 6f;
+        [Tooltip("Only where this ground layer is painted (at least half); empty: any.")]
+        public TerrainLayer layer;
+    }
+
     public List<Entry> entries = new List<Entry>();
+    [Tooltip("Where its objects may stand, wherever it is used (brush, areas, along paths and rivers).")]
+    public GroundRules rules = new GroundRules();
     [Tooltip("Smallest distance between two painted objects (metres).")]
     [Min(0.1f)] public float spacing = 2f;
 

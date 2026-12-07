@@ -88,6 +88,14 @@ public static class BrushFilter
     /// <summary>True when the brush may act at this point (always while the filters are off).</summary>
     public static bool Accepts(Vector3 world) => !On || Passes(world, Slope, UseHeight ? Height : (Vector2?)null, WaterRule, NearWaterReach, Layer);
 
+    /// <summary>True when a palette's own ground rules let its objects stand at this point (always when they are off).</summary>
+    public static bool Accepts(ScatterPalette palette, Vector3 world)
+    {
+        ScatterPalette.GroundRules rules = palette != null ? palette.rules : null;
+        return rules == null || !rules.on ||
+               Passes(world, rules.slope, rules.useHeight ? rules.height : (Vector2?)null, (Water)(int)rules.water, rules.nearWater, rules.layer);
+    }
+
     /// <summary>The filter test itself (the settings passed in; also used by tests).</summary>
     public static bool Passes(Vector3 world, Vector2 slope, Vector2? height, Water water, float reach, TerrainLayer layer)
     {

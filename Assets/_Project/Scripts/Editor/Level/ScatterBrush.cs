@@ -348,7 +348,12 @@ public sealed class ScatterBrush : EditorWindow
     private void Dab(Vector3 point, bool erase)
     {
         Transform folder = Folder(palette, true);
-        System.Func<Vector3, bool> accept = BrushFilter.On ? BrushFilter.Accepts : (System.Func<Vector3, bool>)null;
+        // The brush's filters and the palette's own ground rules both.
+        ScatterPalette painting = palette;
+        bool rules = painting != null && painting.rules != null && painting.rules.on;
+        System.Func<Vector3, bool> accept = BrushFilter.On || rules
+            ? p => (!BrushFilter.On || BrushFilter.Accepts(p)) && BrushFilter.Accepts(painting, p)
+            : (System.Func<Vector3, bool>)null;
         if (erase)
         {
             Erase(folder, palette, point, radius, accept);
