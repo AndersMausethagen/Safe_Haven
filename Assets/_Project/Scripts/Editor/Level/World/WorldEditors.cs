@@ -199,6 +199,11 @@ public sealed class WorldFeatureEditor : Editor
             DrawWallKnots(wall);
         }
 
+        if (feature is LakeFeature lake)
+        {
+            DrawLake(lake);
+        }
+
         DrawHandEdits(feature);
         if (feature is StampFeature textured && textured.Kind == StampFeature.Shape.Texture)
         {
@@ -220,6 +225,39 @@ public sealed class WorldFeatureEditor : Editor
         if (feature is CliffFeature cliff && cliff.Kit == null)
         {
             EditorGUILayout.HelpBox("No rock pieces: the face is the shaped terrain in its Rock Layer (Cliff Rock, tessellated), rubble at its foot. Set a Kit (the looks' Crags, Rock Faces in Data/World) to stand pieces along it.", MessageType.None);
+        }
+    }
+
+    /// <summary>A lake's water level as built (and a Fixed Level started from it, not from 0), and a warning when its
+    /// shore crosses itself.</summary>
+    private static void DrawLake(LakeFeature lake)
+    {
+        Transform root = lake.GeneratedRoot(false);
+        Transform water = root != null ? root.Find("Water") : null;
+        if (water != null)
+        {
+            EditorGUILayout.LabelField("Water level", $"{water.position.y:0.00} m" + (lake.FixedLevel ? "" : " (from its lowest shore)"));
+            if (lake.FixedLevel && Mathf.Approximately(lake.Level, 0f) && Mathf.Abs(water.position.y) > 0.01f)
+            {
+                var serialized = new SerializedObject(lake);
+                serialized.FindProperty("level").floatValue = water.position.y; // where the water stands now: no flood, no dig
+                serialized.ApplyModifiedProperties();
+            }
+        }
+
+        if (lake.Spline != null && lake.Spline.Count >= 3)
+        {
+            var points = new System.Collections.Generic.List<Vector2>();
+            for (int k = 0; k < lake.Spline.Count; k++)
+            {
+                Vector3 p = lake.transform.TransformPoint((Vector3)lake.Spline[k].Position);
+                points.Add(new Vector2(p.x, p.z));
+            }
+
+            if (LakeBuilder.SelfCrossing(points))
+            {
+                EditorGUILayout.HelpBox("The shore crosses itself: move its knots so the outline does not cross. No water is made until then.", MessageType.Warning);
+            }
         }
     }
 

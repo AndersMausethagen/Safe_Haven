@@ -137,4 +137,90 @@ public sealed class LakeBuilderTests
                                                    (c[tri.B].y - c[tri.A].y) * (c[tri.C].x - c[tri.A].x)) * 0.5f);
         Assert.AreEqual(100f - 24f, area, 1e-3f, "the notch left out, nothing overlapping");
     }
+
+    [Test]
+    public void ARiverRunningInMeetsTheLakesLevelAndARebuildKeepsIt()
+    {
+        var riverObject = new GameObject("Test Inflow", typeof(SplineContainer));
+        riverObject.SetActive(false);
+        made.Add(riverObject);
+        riverObject.transform.position = Origin;
+        var river = riverObject.AddComponent<RiverFeature>();
+        river.Configure(null, null, null, null, null);
+        Spline spline = riverObject.GetComponent<SplineContainer>().Spline;
+        spline.Clear();
+        spline.Add(new BezierKnot(new float3(-45f, 0f, 0f)), TangentMode.Linear);
+        spline.Add(new BezierKnot(new float3(-5f, 0f, 0f)), TangentMode.Linear); // ends in the lake
+        lake.gameObject.SetActive(true);
+        riverObject.SetActive(true);
+        try
+        {
+            float FirstThenAgain(out float mouthBank, out float riverEnd)
+            {
+                // A build's order: the lake (15), then the river (20), on the same ground every time.
+                var layer = new HeightLayer(terrain, new RectInt(0, 0, 129, 129));
+                for (int i = 0; i < layer.Values.Length; i++) layer.Base[i] = layer.Values[i] = layer.Original[i] = 10f;
+                var sampler = new WorldSampler(new List<HeightLayer> { layer });
+                LakeBuilder.ThisBuild.Clear();
+                var lakeBuilder = (LakeBuilder)FeatureBuilder.For(lake);
+                lakeBuilder.Prepare(sampler);
+                lakeBuilder.Heights(layer);
+                var riverBuilder = (RiverBuilder)FeatureBuilder.For(river);
+                riverBuilder.Prepare(sampler);
+                riverBuilder.Heights(layer);
+                mouthBank = At(layer, -16f, 0f); // the bank where the river crosses the shore
+                riverEnd = riverBuilder.Surface[riverBuilder.Surface.Length - 1];
+                Transform root = lake.GeneratedRoot(true);
+                foreach (Transform old in root.Cast<Transform>().ToList()) Object.DestroyImmediate(old.gameObject);
+                lakeBuilder.Objects(root, new BuildContext()); // its water, which the next build's river also sees
+                return lakeBuilder.WaterLevel;
+            }
+
+            float first = FirstThenAgain(out float bank, out float end);
+            Assert.AreEqual(first, end, 0.05f, "the river's water meets the lake's on the first build");
+            Assert.Less(bank, first, "the river cuts through the bank to the water");
+            float second = FirstThenAgain(out _, out _);
+            Assert.AreEqual(first, second, 1e-3f, "a rebuild leaves the lake where it was");
+        }
+        finally
+        {
+            LakeBuilder.ThisBuild.Clear();
+            lake.gameObject.SetActive(false);
+        }
+    }
+
+    [Test]
+    public void AShoreThatCrossesItselfMakesNoWater()
+    {
+        Spline spline = lake.Spline;
+        spline.Clear();
+        foreach (Vector2 p in new[] { new Vector2(-15f, -15f), new Vector2(15f, 15f), new Vector2(15f, -15f), new Vector2(-15f, 15f) }) // a bow tie
+        {
+            spline.Add(new BezierKnot(new float3(p.x, 0f, p.y)), TangentMode.Linear);
+        }
+
+        (HeightLayer layer, LakeBuilder builder) = Build(10f);
+        Assert.IsTrue(builder.Crosses);
+        Assert.AreEqual(10f, At(layer, 10f, 0f), 1e-3f, "nothing dug");
+        Transform root = lake.GeneratedRoot(true);
+        UnityEngine.TestTools.LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("crosses itself"));
+        builder.Objects(root, new BuildContext());
+        Assert.IsNull(root.Find("Water"), "no water over an unclear inside");
+    }
+
+    [Test]
+    public void TheBankIsNoSteeperThanItMustBe()
+    {
+        (HeightLayer layer, LakeBuilder builder) = Build(10f, 0.15f);
+        // The least slope that meets the ground by the bank's edge: from just above the water at the beach (1.5 m out)
+        // to the ground at the edge; where the bank meets rising ground that ground's own slope (0.15) comes on top. The
+        // review's render had 65°.
+        float edge = 15f + lake.BankWidth;
+        float needed = Mathf.Max(Mathf.Tan(35f * Mathf.Deg2Rad), (10f + (64f + edge) * 0.15f - (builder.WaterLevel + 0.25f)) / (lake.BankWidth - 1.5f));
+        for (float x = 17f; x < edge; x += 1f)
+        {
+            float rise = At(layer, x + 1f, 0f) - At(layer, x, 0f);
+            Assert.LessOrEqual(rise, needed + 0.15f + 0.01f, $"the east bank {x - 15f:0} m out: no steeper than it must be");
+        }
+    }
 }

@@ -608,6 +608,7 @@ public static class WorldBuilder
                                                         terrains.Any(t => FlatRect(f.WorldBounds()).Overlaps(FlatRect(t)))).ToList();
             List<FeatureBuilder> builders = shaping.Select(FeatureBuilder.For).Where(b => b != null).ToList();
             WallBuilder.ForgetMeasures(); // a re-exported wall piece is measured afresh
+            LakeBuilder.ThisBuild.Clear(); // the lakes this build prepares, for its rivers
             var glue = new GroundGlue(terrains, all);
 
             // Heights.

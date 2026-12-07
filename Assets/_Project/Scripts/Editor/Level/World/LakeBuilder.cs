@@ -25,6 +25,22 @@ public sealed class LakeBuilder : FeatureBuilder
     /// <summary>The water's level (World Y) after Prepare.</summary>
     public float WaterLevel => waterLevel;
 
+    /// <summary>The lakes prepared in this build, for the rivers built after them (RiverBuilder: a river running into a
+    /// lake goes to the level this build gives it, not the one the last build left in the scene).</summary>
+    public static readonly List<LakeBuilder> ThisBuild = new List<LakeBuilder>();
+
+    public LakeFeature Lake => lake;
+
+    /// <summary>Metres from the shore (below zero: in the water), after Prepare.</summary>
+    public float ShoreDistance(Vector2 xz)
+    {
+        float d = Line.Nearest(xz, out _, out _);
+        return Line.Inside(xz) ? -d : d;
+    }
+
+    /// <summary>True when the outline crosses itself (no water is made: its inside is not clear).</summary>
+    public bool Crosses { get; private set; }
+
     public override IEnumerable<TerrainLayer> PaintLayers
     {
         get
@@ -37,6 +53,9 @@ public sealed class LakeBuilder : FeatureBuilder
     public override void Prepare(WorldSampler ground)
     {
         base.Prepare(ground);
+        ThisBuild.RemoveAll(other => other == null || other.lake == null || other.lake == lake);
+        ThisBuild.Add(this);
+        Crosses = Line.Count >= 3 && SelfCrossing(Outline(1f));
         if (lake.FixedLevel || Line.Count < 3)
         {
             waterLevel = lake.FixedLevel ? lake.Level : lake.transform.position.y;
@@ -54,12 +73,11 @@ public sealed class LakeBuilder : FeatureBuilder
         waterLevel = lowest - lake.BelowShore;
     }
 
-    // How far the field must reach: across the whole lake (its middle is far from any shore) and out over the bank.
-    private float FieldReach()
-    {
-        Rect bounds = Line.FlatBounds(0f);
-        return Mathf.Max(bounds.width, bounds.height) * 0.5f + lake.BankWidth + 1f;
-    }
+    private const float Steepest = 0.7f; // tan 35°: the bank's slope where its width allows
+
+    // How far from the shore the work reaches: the bed's slope inside, the bank outside. Deeper in the lake than that,
+    // the bed is at full depth (filled row by row: no distances measured there).
+    private float Band() => Mathf.Max(lake.ShoreSlope, lake.BankWidth) + 1f;
 
     /// <summary>The ground's height at a signed distance from the shore (below zero: in the lake), from the ground
     /// there now.</summary>
@@ -76,23 +94,75 @@ public sealed class LakeBuilder : FeatureBuilder
             return ground;
         }
 
-        // A low shore rising to just above the water, then blending into the ground: low ground is raised (the water
-        // cannot spill), high ground near the water comes down to a bank.
+        // A low shore rising to just above the water within the beach, then a bank no steeper than it must be to meet the
+        // ground by the bank's edge (35° where there is room). High ground near the water comes down from the beach on;
+        // low ground is raised to a crest just above the water (a dam: falling away right at the beach, the water spilled
+        // over the low side) before it slopes down. At the bank's edge it is the ground itself.
         float shore = waterLevel - EdgeDepth + (EdgeDepth + Seal) * Mathf.Clamp01(signed / Beach);
-        float blend = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(Beach, lake.BankWidth, signed));
-        return Mathf.Lerp(shore, ground, blend);
+        // Either 35° from the shore until it meets the ground, or, where that would not reach the ground by the bank's
+        // edge, a straight blend from the shore to the ground there (no steeper than it must be).
+        if (ground >= shore)
+        {
+            float t = Mathf.Clamp01((signed - Beach) / Mathf.Max(0.01f, lake.BankWidth - Beach));
+            return Mathf.Min(ground, Mathf.Max(shore + Mathf.Max(0f, signed - Beach) * Steepest, Mathf.Lerp(shore, ground, t)));
+        }
+
+        float crest = Mathf.Min(Beach * 2f, lake.BankWidth * 0.5f);
+        float u = Mathf.Clamp01((signed - crest) / Mathf.Max(0.01f, lake.BankWidth - crest));
+        return Mathf.Max(ground, Mathf.Min(shore - Mathf.Max(0f, signed - crest) * Steepest, Mathf.Lerp(shore, ground, u)));
+    }
+
+    // Runs `cell` for every grid cell of the rectangle near the shore (signed distance) and for every cell deep inside
+    // (signed = -infinity: full depth), the inside found row by row from the outline's crossings.
+    private void ForLake(TerrainGrid grid, RectInt rect, System.Action<int, int, float> cell)
+    {
+        var near = new HashSet<int>();
+        ForField(grid, rect, Band(), (x, y, d, s, f, side) =>
+        {
+            near.Add(y * grid.Resolution + x);
+            cell(x, y, side > 0 ? -d : d);
+        });
+
+        List<Vector2> outline = Outline(0.5f);
+        var crossings = new List<float>();
+        for (int y = rect.yMin; y < rect.yMax; y++)
+        {
+            float z = grid.World(0, y).y;
+            crossings.Clear();
+            for (int i = 0; i < outline.Count; i++)
+            {
+                Vector2 a = outline[i], b = outline[(i + 1) % outline.Count];
+                if ((a.y <= z) != (b.y <= z))
+                {
+                    crossings.Add(a.x + (z - a.y) / (b.y - a.y) * (b.x - a.x));
+                }
+            }
+
+            crossings.Sort();
+            for (int c = 0; c + 1 < crossings.Count; c += 2)
+            {
+                RectInt span = grid.Cells(Rect.MinMaxRect(crossings[c], z, crossings[c + 1], z));
+                for (int x = Mathf.Max(span.xMin, rect.xMin); x < Mathf.Min(span.xMax, rect.xMax); x++)
+                {
+                    float wx = grid.World(x, y).x;
+                    if (wx >= crossings[c] && wx <= crossings[c + 1] && !near.Contains(y * grid.Resolution + x))
+                    {
+                        cell(x, y, float.NegativeInfinity);
+                    }
+                }
+            }
+        }
     }
 
     public override void Heights(HeightLayer layer)
     {
-        if (Line.Count < 3)
+        if (Line.Count < 3 || Crosses)
         {
             return;
         }
 
-        ForField(layer.Grid, layer.Rect, FieldReach(), (x, y, d, s, f, side) =>
+        ForLake(layer.Grid, layer.Rect, (x, y, signed) =>
         {
-            float signed = side > 0 ? -d : d;
             if (signed >= lake.BankWidth)
             {
                 return;
@@ -110,20 +180,19 @@ public sealed class LakeBuilder : FeatureBuilder
     public override void Paint(PaintLayer layer)
     {
         int bed = layer.LayerIndex(lake.BedLayer), bank = layer.LayerIndex(lake.BankLayer);
-        if ((bed < 0 && bank < 0) || Line.Count < 3)
+        if ((bed < 0 && bank < 0) || Line.Count < 3 || Crosses)
         {
             return;
         }
 
-        ForField(layer.Grid, layer.Rect, FieldReach(), (x, y, d, s, f, side) =>
+        float reach = Mathf.Max(Beach + 0.5f, lake.BankWidth * 0.6f);
+        ForLake(layer.Grid, layer.Rect, (x, y, signed) =>
         {
-            float signed = side > 0 ? -d : d;
             if (bed >= 0 && signed < 0.5f)
             {
                 layer.Paint(x, y, bed, Mathf.Clamp01(0.5f - signed));
             }
 
-            float reach = Mathf.Max(Beach + 0.5f, lake.BankWidth * 0.6f);
             if (bank >= 0 && signed > -1f && signed < reach)
             {
                 layer.Paint(x, y, bank, signed < Beach ? 1f : 1f - Mathf.InverseLerp(Beach, reach, signed));
@@ -133,14 +202,14 @@ public sealed class LakeBuilder : FeatureBuilder
 
     public override void ClearDetails(ClearLayer layer)
     {
-        if (Line.Count < 3)
+        if (Line.Count < 3 || Crosses)
         {
             return;
         }
 
-        ForField(layer.Grid, layer.Rect, FieldReach(), (x, y, d, s, f, side) =>
+        ForLake(layer.Grid, layer.Rect, (x, y, signed) =>
         {
-            if (side > 0 || d < 0.8f)
+            if (signed < 0.8f)
             {
                 layer.Clear[layer.IndexOf(x, y)] = true;
             }
@@ -160,7 +229,11 @@ public sealed class LakeBuilder : FeatureBuilder
         }
 
         List<Vector2> shore = Outline(1f);
-        if (shore.Count >= 3)
+        if (Crosses)
+        {
+            Debug.LogWarning($"World Builder: {lake.name}'s shore crosses itself; no water until it is fixed (its Inspector shows where).", lake);
+        }
+        else if (shore.Count >= 3)
         {
             MakeWater(root, shore);
         }
@@ -282,6 +355,27 @@ public sealed class LakeBuilder : FeatureBuilder
         var local = new Vector2[n];
         for (int i = 0; i < n; i++) local[i] = shore[i] - centre;
         surface.SetShoreline(local); // where the water really ends: rivers and swimmers read this line, not the mesh's box
+    }
+
+    /// <summary>True when two edges of a closed outline (not neighbours) cross.</summary>
+    public static bool SelfCrossing(IList<Vector2> points)
+    {
+        int n = points.Count;
+        for (int i = 0; i < n; i++)
+        {
+            Vector2 a = points[i], b = points[(i + 1) % n];
+            for (int j = i + 2; j < n; j++)
+            {
+                if (i == 0 && j == n - 1) continue; // the edge that closes the loop meets the first
+                Vector2 c = points[j], d = points[(j + 1) % n];
+                if (Cross(a, b, c) * Cross(a, b, d) < 0f && Cross(c, d, a) * Cross(c, d, b) < 0f)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     private static float SignedArea(IList<Vector2> points)

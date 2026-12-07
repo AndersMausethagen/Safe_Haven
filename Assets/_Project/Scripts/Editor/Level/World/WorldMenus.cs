@@ -186,6 +186,29 @@ public static class WorldMenus
 
     public static T Create<T>(string name) where T : WorldFeature => (T)Create(typeof(T), name);
 
+    [MenuItem("GameObject/Safe Haven/World/Set Piece (selected prefab)", false, 17)]
+    private static void SetPieceMenu() => MakeSetPiece(Selection.activeObject as GameObject);
+
+    [MenuItem("GameObject/Safe Haven/World/Set Piece (selected prefab)", true)]
+    private static bool SetPieceMenuValid() => Selection.activeObject is GameObject go && EditorUtility.IsPersistent(go);
+
+    /// <summary>A set piece of these props at the middle of the Scene view, on the ground, selected so the Move and Rotate
+    /// tools place it; the ground under it is levelled on the next build.</summary>
+    public static SetPieceFeature MakeSetPiece(GameObject props)
+    {
+        var piece = (SetPieceFeature)Create(typeof(SetPieceFeature), props != null ? props.name : "Set Piece", false);
+        if (GroundPlacement.TryGround(piece.transform.position, out Vector3 ground, out _))
+        {
+            piece.transform.position = ground;
+        }
+
+        piece.Configure(props);
+        Selection.activeGameObject = piece.gameObject;
+        Tools.current = Tool.Move;
+        WorldBuilder.Schedule(0.05);
+        return piece;
+    }
+
     [MenuItem("GameObject/Safe Haven/World/Lake or Pond", false, 16)]
     private static void LakeMenu() => MakeLake(LookInView());
 
@@ -251,7 +274,7 @@ public static class WorldMenus
         var container = go.GetComponent<SplineContainer>();
         container.Spline.Clear();
         var feature = (WorldFeature)Undo.AddComponent(go, type);
-        if (draw && !(feature is StampFeature))
+        if (draw && !(feature is StampFeature) && !(feature is SetPieceFeature))
         {
             WorldFeatureEditor.StartDrawing(feature);
         }

@@ -19,7 +19,8 @@ public sealed class RiverBuilder : FeatureBuilder
     private float[] depth;
     private float[] surface;
     private float maxHalfWidth;
-    private readonly System.Collections.Generic.List<(WaterSurface water, Bounds local)> ponds = new System.Collections.Generic.List<(WaterSurface, Bounds)>();
+    // The still water its ends lie in: metres from each one's shore (below zero in the water).
+    private readonly System.Collections.Generic.List<System.Func<Vector2, float>> ponds = new System.Collections.Generic.List<System.Func<Vector2, float>>();
     // The level of the still water each end lies in (NaN: none). A stream out of a pond and into the lake has two, and its
     // water near each end goes to that end's own: one level for both dug the pond's stream down to the lake all the way.
     private float startLevel = float.NaN;
@@ -101,6 +102,28 @@ public sealed class RiverBuilder : FeatureBuilder
         }
 
         Vector2 first = SplineLine.Flat(Line.Points[0]), last = SplineLine.Flat(Line.Points[Line.Count - 1]);
+        void Join(System.Func<Vector2, float> shore, float level)
+        {
+            bool atStart = shore(first) < 0f, atEnd = shore(last) < 0f;
+            if (atStart || atEnd)
+            {
+                ponds.Add(shore);
+                startLevel = atStart ? level : startLevel;
+                endLevel = atEnd ? level : endLevel;
+            }
+        }
+
+        // The lakes of this build first (built before rivers): their level as this build makes it, not as the last left it.
+        var lakesNow = new System.Collections.Generic.HashSet<LakeFeature>();
+        foreach (LakeBuilder lake in LakeBuilder.ThisBuild)
+        {
+            if (lake.Lake != null && lake.Lake.isActiveAndEnabled && lake.Lake.gameObject.scene == river.gameObject.scene && !lake.Crosses)
+            {
+                lakesNow.Add(lake.Lake);
+                Join(lake.ShoreDistance, lake.WaterLevel);
+            }
+        }
+
         foreach (WaterSurface water in Object.FindObjectsByType<WaterSurface>(FindObjectsInactive.Exclude))
         {
             var filter = water.GetComponent<MeshFilter>();
@@ -109,15 +132,15 @@ public sealed class RiverBuilder : FeatureBuilder
                 continue;
             }
 
-            Bounds local = filter.sharedMesh.bounds;
-            bool atStart = Shore(water, local, first) < 0f, atEnd = Shore(water, local, last) < 0f;
-            if (atStart || atEnd)
+            LakeFeature owner = water.GetComponentInParent<LakeFeature>();
+            if (owner != null && lakesNow.Contains(owner))
             {
-                ponds.Add((water, local));
-                float level = water.transform.TransformPoint(new Vector3(local.center.x, local.max.y, local.center.z)).y;
-                startLevel = atStart ? level : startLevel;
-                endLevel = atEnd ? level : endLevel;
+                continue; // that lake's last build: this build's level is above
             }
+
+            Bounds local = filter.sharedMesh.bounds;
+            WaterSurface still = water;
+            Join(xz => Shore(still, local, xz), water.transform.TransformPoint(new Vector3(local.center.x, local.max.y, local.center.z)).y);
         }
     }
 
@@ -125,9 +148,9 @@ public sealed class RiverBuilder : FeatureBuilder
     private float ShoreAt(Vector2 xz)
     {
         float nearest = float.PositiveInfinity;
-        foreach ((WaterSurface water, Bounds local) in ponds)
+        foreach (System.Func<Vector2, float> shore in ponds)
         {
-            nearest = Mathf.Min(nearest, Shore(water, local, xz));
+            nearest = Mathf.Min(nearest, shore(xz));
         }
 
         return nearest;

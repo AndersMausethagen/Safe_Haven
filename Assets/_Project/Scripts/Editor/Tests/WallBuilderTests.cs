@@ -62,6 +62,8 @@ public sealed class WallBuilderTests
         {
             spline.Add(new BezierKnot(new float3(p.x, p.y, p.z)), TangentMode.Linear);
         }
+
+        wall.EnsureKnotIds();
     }
 
     private void Slope(float rise) // ground rising `rise` metres per metre east
@@ -198,8 +200,8 @@ public sealed class WallBuilderTests
     {
         kit.Configure(new[] { Load("Stick Fence"), Load("Wattle Fence") }, null, null, 1f, true);
         Knots(Vector3.zero, new Vector3(20f, 0f, 0f), new Vector3(30f, 0f, 10f));
-        var first = Build().Where(p => BoundsOf(p.Value).center.z < Origin.z + 1f)
-                           .ToDictionary(p => p.Key, p => (p.Value.transform.position, p.Value.name));
+        var first = Build().Where(p => BoundsOf(p.Value).center.z < Origin.z + 1f && BoundsOf(p.Value).max.x < Origin.x + 20.5f)
+                           .ToDictionary(p => p.Key, p => (p.Value.transform.position, p.Value.name)); // the first span's, west of the corner
         Assert.Greater(first.Count, 3);
 
         BezierKnot last = wall.Spline[2];
@@ -249,6 +251,7 @@ public sealed class WallBuilderTests
         Assert.Greater(far.Count, 1, "pieces on the last span");
 
         wall.Spline.Insert(1, new BezierKnot(new float3(10f, 0f, 2f)), TangentMode.Linear); // a knot in the first span
+        foreach (KnotValues values in wall.PerKnot) values.Insert(1, wall.Spline.Count, wall.NewKnotValue(values)); // as WorldBuilder.OnSplineChanged does
         Dictionary<string, GameObject> after = Build();
         foreach (var spot in far)
         {
@@ -288,5 +291,24 @@ public sealed class WallBuilderTests
         float half = wall.OpeningWidth * 0.5f;
         Assert.IsTrue(pieces.All(b => b.max.x <= Origin.x + 12f - half + 0.05f || b.min.x >= Origin.x + 12f + half - 0.05f),
             "an opening at the gate knot");
+    }
+
+    [Test]
+    public void MovingAKnotALittleOrTheWholeWallKeepsEveryPiecesSpot()
+    {
+        kit.Configure(new[] { Load("Stick Fence"), Load("Wattle Fence") }, null, null, 1f, true);
+        Knots(Vector3.zero, new Vector3(20f, 0f, 0f), new Vector3(30f, 0f, 10f));
+        var before = Build().ToDictionary(p => p.Key, p => p.Value.name);
+
+        BezierKnot middle = wall.Spline[1];
+        middle.Position += new float3(0.03f, 0f, 0.03f); // nudged
+        wall.Spline[1] = middle;
+        wall.transform.position += new Vector3(3f, 0f, 0f); // and the whole wall moved
+        Dictionary<string, GameObject> after = Build();
+        CollectionAssert.AreEquivalent(before.Keys, after.Keys, "the same spots");
+        foreach (var spot in before)
+        {
+            Assert.AreEqual(spot.Value, after[spot.Key].name, $"{spot.Key} the same piece");
+        }
     }
 }

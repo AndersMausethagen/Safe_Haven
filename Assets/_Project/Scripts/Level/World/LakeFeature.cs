@@ -13,8 +13,9 @@ public sealed class LakeFeature : WorldFeature
     [SerializeField, Min(0.3f)] private float depth = 2.5f;
     [Tooltip("Metres from the shore inwards over which the bed slopes down to its full depth.")]
     [SerializeField, Min(0.5f)] private float shoreSlope = 6f;
-    [Tooltip("Metres out from the shore over which the bank blends back into the ground (raised where it was too low).")]
-    [SerializeField, Min(1f)] private float bankWidth = 5f;
+    [Tooltip("Metres out from the shore over which the bank blends back into the ground (raised where it was too low): " +
+             "on steep ground a wider bank keeps it from a sharp cut (it never comes out steeper than it must to fit).")]
+    [SerializeField, Min(2f)] private float bankWidth = 8f;
     [Tooltip("Set the water's level by hand (World Y) instead of from the lowest ground on the outline.")]
     [SerializeField] private bool fixedLevel;
     [Tooltip("The water's level (World Y) when Fixed Level is on.")]
@@ -49,8 +50,10 @@ public sealed class LakeFeature : WorldFeature
     public override float Reach => bankWidth + 1f;
     public override bool IsArea => true;
 
-    /// <summary>After paths and rivers (a river runs into it; its basin wins inside), before areas.</summary>
-    protected override int DefaultOrder => 25;
+    /// <summary>After stamps, cliffs and set pieces, before paths and rivers: its level comes from the ground before a
+    /// river carves its mouth (else every rebuild lowered it by the river's depth), and a river then cuts through its bank
+    /// to the water (else the bank dammed it).</summary>
+    protected override int DefaultOrder => 15;
 
     public void Configure(Material waterMaterial, TerrainLayer bed, TerrainLayer bank, ScatterPalette shoreStones)
     {

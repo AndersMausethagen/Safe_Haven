@@ -133,20 +133,31 @@ public sealed class StableSpotsTests
     [Test]
     public void MovingOneKnotLeavesTheOtherSpansObjectsAsTheyWere()
     {
-        Dictionary<string, Transform> before = Build();
-        var firstSpan = before.Where(p => InSpan(p.Key, 0)).ToDictionary(p => p.Key, p => p.Value.position);
-        Assert.Greater(firstSpan.Count, 3, "stones along the first span");
-
-        Spline spline = path.Spline;
-        BezierKnot last = spline[2];
-        last.Position = new float3(40f, 0f, 25f); // the end swings away
-        spline[2] = last;
-        Dictionary<string, Transform> after = Build();
-
-        foreach (KeyValuePair<string, Vector3> spot in firstSpan)
+        // Over many seeds (a new feature gets a random one): a spot at its spacing limit must not tip to its next try when
+        // another span changes (the whole line resampled moved every span a little, and now and then that tipped one).
+        for (int seed = 1; seed <= 12; seed++)
         {
-            Assert.IsTrue(after.ContainsKey(spot.Key), $"{spot.Key} is still made");
-            Near(spot.Value, after[spot.Key].position, $"{spot.Key} did not move");
+            var serialized = new SerializedObject(path);
+            serialized.FindProperty("seed").intValue = seed;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            Spline spline = path.Spline;
+            BezierKnot last = spline[2];
+            last.Position = new float3(40f, 0f, 0f);
+            spline[2] = last;
+
+            Dictionary<string, Transform> before = Build();
+            var firstSpan = before.Where(p => InSpan(p.Key, 0)).ToDictionary(p => p.Key, p => p.Value.position);
+            Assert.Greater(firstSpan.Count, 3, "stones along the first span");
+
+            last.Position = new float3(40f, 0f, 25f); // the end swings away
+            spline[2] = last;
+            Dictionary<string, Transform> after = Build();
+
+            foreach (KeyValuePair<string, Vector3> spot in firstSpan)
+            {
+                Assert.IsTrue(after.ContainsKey(spot.Key), $"seed {seed}: {spot.Key} is still made");
+                Near(spot.Value, after[spot.Key].position, $"seed {seed}: {spot.Key} did not move");
+            }
         }
     }
 

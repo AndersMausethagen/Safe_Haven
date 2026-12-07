@@ -30,6 +30,7 @@ public abstract class FeatureBuilder
         StampFeature stamp => new StampBuilder(stamp),
         WallFeature wall => new WallBuilder(wall),
         LakeFeature lake => new LakeBuilder(lake),
+        SetPieceFeature piece => new SetPieceBuilder(piece),
         _ => null,
     };
 
@@ -178,15 +179,15 @@ public abstract class FeatureBuilder
         string stage = repeat == 0 ? id : id + "#" + repeat;
         int stageHash = SpotRandom.Hash(stage);
 
-        float[] knotAlong = KnotAlong();
+        SampleSpans();
         float step = 10f / per10m;
         int placed = 0;
         System.Random shared = Random;
         try
         {
-            for (int span = 0; span + 1 < knotAlong.Length; span++)
+            for (int span = 0; span < SpanCount; span++)
             {
-                float from = knotAlong[span], length = knotAlong[span + 1] - from;
+                float length = Length(span);
                 if (length <= 0.01f)
                 {
                     continue;
@@ -200,11 +201,12 @@ public abstract class FeatureBuilder
                     Random = random; // what the builder's offset and accept draw comes from the spot too
                     for (int attempt = 0; attempt < 3; attempt++) // as the shared stream tried again, a few times per step
                     {
-                        float along = from + (i + (float)random.NextDouble()) * each;
-                        int segment = SegmentAt(along, out float f);
-                        Vector2 direction = Line.Directions[segment];
+                        float along = (i + (float)random.NextDouble()) * each;
+                        Vector2 at = SplineLine.Flat(PointAt(span, along));
+                        Vector2 direction = (SplineLine.Flat(PointAt(span, along + 0.25f)) - SplineLine.Flat(PointAt(span, along - 0.25f))).normalized;
+                        Line.Nearest(at, out int segment, out float f); // the line's own values there (a path's width)
                         Vector2 left = new Vector2(-direction.y, direction.x);
-                        Vector2 xz = SplineLine.Flat(Line.PointAt(segment, f)) + left * offset(segment, f);
+                        Vector2 xz = at + left * offset(segment, f);
                         ScatterPalette.Entry entry = palette.Pick(random);
                         float clear = entry != null ? Mathf.Max(palette.spacing * 0.5f, WorldScatter.Footprint(entry)) : 0f;
                         if (entry == null || !context.Spacing.IsFree(xz, clear) ||
@@ -260,6 +262,71 @@ public abstract class FeatureBuilder
 
         along[along.Length - 1] = Line.Length;
         return along;
+    }
+
+    // Each span between two knots sampled on its own, from exactly one knot to the next (world points and the flat
+    // distance along it): a span ends exactly at its knots and stays bit for bit as it is unless its own two knots change.
+    // The whole line sampled at even steps cut corners short and moved every span a little when any knot moved, which
+    // was enough to tip a spot at its spacing limit to its next try a metre away.
+    private readonly List<(Vector3[] Points, float[] Along)> spanLines = new List<(Vector3[], float[])>();
+
+    /// <summary>Samples every span on its own (SpanCount, Length, PointAt after this).</summary>
+    protected void SampleSpans()
+    {
+        spanLines.Clear();
+        UnityEngine.Splines.Spline spline = Feature.Spline;
+        Matrix4x4 toWorld = Feature.Container.transform.localToWorldMatrix;
+        int spans = spline == null || spline.Count < 2 ? 0 : spline.Closed ? spline.Count : spline.Count - 1;
+        for (int s = 0; s < spans; s++)
+        {
+            UnityEngine.Splines.BezierCurve curve = spline.GetCurve(s);
+            float rough = Vector3.Distance(toWorld.MultiplyPoint3x4(curve.P0), toWorld.MultiplyPoint3x4(curve.P3)) +
+                          Vector3.Distance(toWorld.MultiplyPoint3x4(curve.P1), toWorld.MultiplyPoint3x4(curve.P2));
+            int count = Mathf.Clamp(Mathf.CeilToInt(rough / 0.1f) + 1, 2, 4000);
+            var points = new Vector3[count];
+            var along = new float[count];
+            for (int i = 0; i < count; i++)
+            {
+                points[i] = toWorld.MultiplyPoint3x4((Vector3)UnityEngine.Splines.CurveUtility.EvaluatePosition(curve, i / (float)(count - 1)));
+                along[i] = i == 0 ? 0f : along[i - 1] + Vector2.Distance(SplineLine.Flat(points[i - 1]), SplineLine.Flat(points[i]));
+            }
+
+            spanLines.Add((points, along));
+        }
+    }
+
+    protected int SpanCount => spanLines.Count;
+
+    protected float Length(int span) => spanLines[span].Along[spanLines[span].Along.Length - 1];
+
+    protected Vector3 SpanStart(int span) => spanLines[span].Points[0];
+
+    protected Vector3 SpanEnd(int span) => spanLines[span].Points[spanLines[span].Points.Length - 1];
+
+    /// <summary>The point <paramref name="distance"/> metres (flat) along a span from its first knot; before its start or
+    /// past its end the span's first or last stretch goes on straight.</summary>
+    protected Vector3 PointAt(int span, float distance)
+    {
+        (Vector3[] points, float[] along) = spanLines[span];
+        float length = along[along.Length - 1];
+        if (distance < 0f || distance > length)
+        {
+            bool before = distance < 0f;
+            Vector3 end = before ? points[0] : points[points.Length - 1];
+            Vector3 inner = before ? points[Mathf.Min(1, points.Length - 1)] : points[Mathf.Max(0, points.Length - 2)];
+            Vector3 outward = new Vector3(end.x - inner.x, 0f, end.z - inner.z);
+            return outward.sqrMagnitude > 1e-8f ? end + outward.normalized * (before ? -distance : distance - length) : end;
+        }
+
+        int lo = 0, hi = along.Length - 1;
+        while (hi - lo > 1)
+        {
+            int mid = (lo + hi) / 2;
+            if (along[mid] <= distance) lo = mid; else hi = mid;
+        }
+
+        float gap = along[hi] - along[lo];
+        return Vector3.Lerp(points[lo], points[hi], gap > 1e-6f ? (distance - along[lo]) / gap : 0f);
     }
 
     protected int SegmentAt(float along, out float fraction)

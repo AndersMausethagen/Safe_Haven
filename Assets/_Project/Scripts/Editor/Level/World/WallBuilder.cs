@@ -99,35 +99,10 @@ public sealed class WallBuilder : FeatureBuilder
     /// <summary>Forgets the measured pieces (a prefab was edited).</summary>
     public static void ForgetMeasures() => runs.Clear();
 
-    // Each span between two knots sampled on its own, from exactly one knot to the next (world points and the distance
-    // along it): a span ends exactly at its knots, and stays as it is unless its own knots change (the whole line sampled
-    // at even steps cut corners short and moved every span a little when any knot moved).
-    private readonly List<(Vector3[] Points, float[] Along)> spanLines = new List<(Vector3[], float[])>();
-
     public override void Prepare(WorldSampler ground)
     {
         base.Prepare(ground);
-        spanLines.Clear();
-        Spline spline = Feature.Spline;
-        Matrix4x4 toWorld = Feature.Container.transform.localToWorldMatrix;
-        int spans = spline == null || spline.Count < 2 ? 0 : spline.Closed ? spline.Count : spline.Count - 1;
-        for (int s = 0; s < spans; s++)
-        {
-            BezierCurve curve = spline.GetCurve(s);
-            float rough = Vector3.Distance(toWorld.MultiplyPoint3x4(curve.P0), toWorld.MultiplyPoint3x4(curve.P3)) +
-                          Vector3.Distance(toWorld.MultiplyPoint3x4(curve.P1), toWorld.MultiplyPoint3x4(curve.P2));
-            int count = Mathf.Clamp(Mathf.CeilToInt(rough / 0.1f) + 1, 2, 4000);
-            var points = new Vector3[count];
-            var along = new float[count];
-            for (int i = 0; i < count; i++)
-            {
-                points[i] = toWorld.MultiplyPoint3x4((Vector3)CurveUtility.EvaluatePosition(curve, i / (float)(count - 1)));
-                along[i] = i == 0 ? 0f : along[i - 1] + Vector3.Distance(Flat(points[i - 1]), Flat(points[i]));
-            }
-
-            spanLines.Add((points, along));
-        }
-
+        SampleSpans();
         halfDepth = 0.5f;
         if (wall.Kit == null)
         {
@@ -168,7 +143,7 @@ public sealed class WallBuilder : FeatureBuilder
     public override void Objects(Transform root, BuildContext context)
     {
         WallKit kit = wall.Kit;
-        int spans = spanLines.Count;
+        int spans = SpanCount;
         if (kit == null || spans == 0)
         {
             return;
@@ -177,14 +152,14 @@ public sealed class WallBuilder : FeatureBuilder
         Spline spline = Feature.Spline;
         int knots = spline.Count;
         bool closed = spline.Closed;
-        Matrix4x4 toWorld = Feature.Container.transform.localToWorldMatrix;
-        // Spots are known by where their knots stand, not by their numbers: a knot inserted, removed or the line reversed
-        // leaves every other span's pieces (their random picks and hand edits) as they were.
+        // Spots are known by their knots' own ids (WallFeature.KnotId), not their numbers or places: a knot inserted,
+        // removed, moved or the line reversed leaves every other span's pieces (their picks and hand edits) as they were.
+        // A knot without an id yet falls back to its number.
         var knotName = new string[knots];
         for (int k = 0; k < knots; k++)
         {
-            Vector3 p = toWorld.MultiplyPoint3x4(spline[k].Position);
-            knotName[k] = $"{Mathf.RoundToInt(p.x * 20f)},{Mathf.RoundToInt(p.z * 20f)}";
+            int id = wall.KnotId(k);
+            knotName[k] = id >= 0 ? id.ToString() : "n" + k;
         }
 
         // What stands at each knot, and how much of the line it takes (half each side).
@@ -225,7 +200,7 @@ public sealed class WallBuilder : FeatureBuilder
             float reach = Mathf.Max(halfAt[k], 0.25f);
             int before = k > 0 ? k - 1 : closed ? spans - 1 : -1;
             int after = k < spans ? k : -1;
-            Vector3 middle = after >= 0 ? spanLines[after].Points[0] : spanLines[before].Points[spanLines[before].Points.Length - 1];
+            Vector3 middle = after >= 0 ? SpanStart(after) : SpanEnd(before);
             Vector3 a = before >= 0 ? PointAt(before, Length(before) - reach) : middle;
             Vector3 b = after >= 0 ? PointAt(after, reach) : middle;
             Vector3 way = new Vector3(b.x - a.x, 0f, b.z - a.z).normalized;
@@ -362,34 +337,6 @@ public sealed class WallBuilder : FeatureBuilder
         Vector3 scale = prefab.transform.localScale;
         scale[run.LengthAxis] *= stretch;
         return FeatureEdits.PlaceAt(key, prefab, position, frame * run.Turn, scale, root);
-    }
-
-    private float Length(int span) => spanLines[span].Along[spanLines[span].Along.Length - 1];
-
-    /// <summary>The point <paramref name="distance"/> metres (flat) along a span from its first knot; before its start or
-    /// past its end the span's first or last stretch goes on straight (sections reaching through a bare knot).</summary>
-    private Vector3 PointAt(int span, float distance)
-    {
-        (Vector3[] points, float[] along) = spanLines[span];
-        float length = along[along.Length - 1];
-        if (distance < 0f || distance > length)
-        {
-            bool before = distance < 0f;
-            Vector3 end = before ? points[0] : points[points.Length - 1];
-            Vector3 inner = before ? points[Mathf.Min(1, points.Length - 1)] : points[Mathf.Max(0, points.Length - 2)];
-            Vector3 outward = Flat(end - inner);
-            return outward.sqrMagnitude > 1e-8f ? end + outward.normalized * (before ? -distance : distance - length) : end;
-        }
-
-        int lo = 0, hi = along.Length - 1;
-        while (hi - lo > 1)
-        {
-            int mid = (lo + hi) / 2;
-            if (along[mid] <= distance) lo = mid; else hi = mid;
-        }
-
-        float gap = along[hi] - along[lo];
-        return Vector3.Lerp(points[lo], points[hi], gap > 1e-6f ? (distance - along[lo]) / gap : 0f);
     }
 
     private static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z);

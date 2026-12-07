@@ -199,6 +199,7 @@ public static class StampDragPreview
             // Features sample the worked area first, then the ground under every feature elsewhere (never the terrain as
             // built, where a river would read its own carved bed).
             var sampler = new WorldSampler(layers.Concat(grounds).ToList());
+            LakeBuilder.ThisBuild.Clear();
             foreach (FeatureBuilder builder in shaping.Select(FeatureBuilder.For).Where(b => b != null))
             {
                 builder.Prepare(sampler);
