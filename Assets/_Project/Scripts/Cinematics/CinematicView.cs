@@ -57,7 +57,8 @@ public sealed class CinematicView : MonoBehaviour, LeaseWatch.ILastingHold // ho
 
         if (WorldMapHud.IsOpen)
         {
-            WorldMapHud.Toggle();
+            // Even with a pin's note being typed (Toggle waits for it).
+            WorldMapHud.CloseNow();
         }
     }
 

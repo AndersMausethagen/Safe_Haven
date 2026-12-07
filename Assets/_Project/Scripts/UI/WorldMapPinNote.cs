@@ -16,6 +16,7 @@ public sealed class WorldMapPinNote
     private readonly KitSearch search;
     private int pin = -1;
     private int endedFrame = -1;
+    private string before = "";
 
     public WorldMapPinNote(RectTransform parent)
     {
@@ -29,6 +30,8 @@ public sealed class WorldMapPinNote
         own.sortingOrder = (map != null ? map.sortingOrder : 0) + 5;
         search = new KitSearch(box, "A note for this pin (Enter)", "Pencil");
         search.Field.characterLimit = MapPin.MostNote;
+        search.Field.richText = false;
+        search.Field.textComponent.richText = false;
         // Solid, so the map's names don't read through it.
         if (box.TryGetComponent(out UnityEngine.UI.Image face))
         {
@@ -45,10 +48,15 @@ public sealed class WorldMapPinNote
     /// <summary>True while the note is typed in, and on the frame it ended (the Escape that ended it mustn't close the map too).</summary>
     public bool Holds => pin >= 0 || endedFrame == Time.frameCount;
 
+    /// <summary>Whether a note can be typed now: a keyboard in hand (a pad has nothing to type with) and an event system to focus
+    /// the field (without one it would never take the keys, and M and Escape would wait on it).</summary>
+    public bool CanType => !GameInput.UsingGamepad && EventSystem.current != null;
+
     /// <summary>Opens the field under the pin at <paramref name="index"/> of MapPins.Here, at <paramref name="at"/> on the map.</summary>
     public void Begin(int index, Vector2 at, string current)
     {
         pin = index;
+        before = current ?? "";
         box.anchoredPosition = at + new Vector2(0f, -18f);
         box.gameObject.SetActive(true);
         box.SetAsLastSibling();
@@ -60,6 +68,17 @@ public sealed class WorldMapPinNote
 
         search.Field.ActivateInputField();
         search.Field.MoveTextEnd(false);
+    }
+
+    /// <summary>Ends the typing with the note as it was (Escape, a pad's B).</summary>
+    public void Cancel()
+    {
+        if (pin >= 0)
+        {
+            search.Field.text = before;
+            search.Field.DeactivateInputField();
+            Keep(before);
+        }
     }
 
     /// <summary>Ends the typing, keeping what is written (a click on the map).</summary>

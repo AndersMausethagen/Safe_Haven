@@ -25,6 +25,7 @@ public sealed partial class RecipeBrowser
         public Object Material;
         public int Have;
         public int Need;
+        public HoverTip Tip;
     }
 
     private readonly List<CostTile> costTiles = new List<CostTile>();
@@ -43,7 +44,7 @@ public sealed partial class RecipeBrowser
         }
 
         float width = costList.rect.width > 1f ? costList.rect.width : 252f;
-        float size = costs.Count <= 4 ? 52f : Mathf.Floor((width - (costs.Count - 1) * 8f) / costs.Count);
+        float size = costs.Count <= 4 ? 52f : Mathf.Min(52f, Mathf.Floor((width - (costs.Count - 1) * 8f) / costs.Count));
         float gap = costs.Count <= 4 ? TileGap : 8f;
         UIStyle style = UIStyle.Current;
         for (int i = 0; i < costs.Count; i++)
@@ -51,6 +52,8 @@ public sealed partial class RecipeBrowser
             CostTile tile = Tile(i);
             var (material, sprite, name, have, need) = costs[i];
             bool enough = have >= need;
+            // A tip up over this tile says what it shows now (another recipe chosen by key or pad, the bag changed).
+            bool changed = tile.Material != material || tile.Have != have || tile.Need != need;
             tile.Material = material;
             tile.Have = have;
             tile.Need = need;
@@ -67,6 +70,10 @@ public sealed partial class RecipeBrowser
             nameRect.anchoredPosition = new Vector2(i * (size + gap) - gap * 0.5f, -4f - size - 2f);
             nameRect.sizeDelta = new Vector2(size + gap, NameHigh);
             tile.Name.gameObject.SetActive(true);
+            if (changed && tile.Tip != null)
+            {
+                tile.Tip.Refresh();
+            }
         }
 
         for (int i = costs.Count; i < costTiles.Count; i++)
@@ -118,7 +125,7 @@ public sealed partial class RecipeBrowser
 
             tile.Name = CodeUI.Label($"Cost Name {costTiles.Count}", costList, 0f, 0f, 60f, NameHigh, 12f, style.Muted, TextAlignmentOptions.Center);
             tile.Name.textWrappingMode = TextWrappingModes.Normal;
-            tile.Name.overflowMode = TextOverflowModes.Ellipsis;
+            tile.Name.overflowMode = TextOverflowModes.Truncate;
             tile.Name.lineSpacing = -18f;
             tile.Name.alignment = TextAlignmentOptions.Top;
             // A long name ("Crude Stone Arrow") a little smaller rather than cut.
@@ -128,7 +135,7 @@ public sealed partial class RecipeBrowser
             tile.Name.raycastTarget = false;
             tile.Name.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
 
-            HoverTips.AddThing(card.gameObject, () => tile.Material,
+            tile.Tip = HoverTips.AddThing(card.gameObject, () => tile.Material,
                 () => $"<color={(tile.Have >= tile.Need ? UIStyle.Current.GoodHex : UIStyle.Current.WarningHex)}>{tile.Have} had, {tile.Need} needed</color>");
             costTiles.Add(tile);
         }

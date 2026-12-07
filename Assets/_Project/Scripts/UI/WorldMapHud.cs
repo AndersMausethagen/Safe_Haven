@@ -83,6 +83,22 @@ public sealed class WorldMapHud : MonoBehaviour
     /// <summary>The player has opened the map on a raid, so the HUD needn't tell them what is on it. Remembered between sessions.</summary>
     public static bool UsedOnARaid => PlayerPrefs.GetInt(UsedOnARaidKey, 0) == 1;
 
+    /// <summary>Closes the map now, a note being typed kept as it stands (a cinematic, which can't wait for the typing).</summary>
+    public static void CloseNow()
+    {
+        if (Current == null)
+        {
+            return;
+        }
+
+        if (Current.pinNote != null)
+        {
+            Current.pinNote.Finish();
+        }
+
+        Current.Close();
+    }
+
     public static void Toggle()
     {
         if (Current != null)
@@ -926,18 +942,19 @@ public sealed class WorldMapHud : MonoBehaviour
         {
             ShowRavenNote("Pinned. Your pins are hidden: turn them on in the legend.");
         }
-        else
+        else if (pinNote.CanType)
         {
             // A few words for it, if wanted: Enter keeps them, Escape or Enter on nothing leaves it bare.
             pinNote.Begin(MapPins.Here.Count - 1, local, "");
         }
     }
 
-    // A left-click on a pin opens its note to write or change. True when it was on a pin.
+    // A Shift-click on a pin opens its note to write or change (a plain click sends the raven there, as anywhere). True when it was on a pin.
     private bool EditPinOnClick(float width, float height)
     {
-        if (Mouse.current == null || !Mouse.current.leftButton.wasPressedThisFrame || legend == null || pinNote == null
-            || !legend.Shows(WorldMapLegend.Layer.Pins)
+        bool shift = Keyboard.current != null && (Keyboard.current.leftShiftKey.isPressed || Keyboard.current.rightShiftKey.isPressed);
+        if (!shift || Mouse.current == null || !Mouse.current.leftButton.wasPressedThisFrame || legend == null || pinNote == null
+            || !pinNote.CanType || !legend.Shows(WorldMapLegend.Layer.Pins)
             || !RectTransformUtility.ScreenPointToLocalPointInRectangle(mapRect, Mouse.current.position.ReadValue(), null, out Vector2 local))
         {
             return false;
@@ -986,6 +1003,7 @@ public sealed class WorldMapHud : MonoBehaviour
                 wordsRect.anchorMax = Vector2.one;
                 wordsRect.offsetMin = wordsRect.offsetMax = Vector2.zero;
                 words.textWrappingMode = TextWrappingModes.NoWrap;
+                words.richText = false;
                 words.raycastTarget = false;
                 pinNotes.Add((slip, words, null));
             }
@@ -1054,13 +1072,16 @@ public sealed class WorldMapHud : MonoBehaviour
         (Mathf.Clamp01((world.x - area.xMin) / area.width) - 0.5f) * width,
         (Mathf.Clamp01((world.y - area.yMin) / area.height) - 0.5f) * height);
 
-    // Escape ends a note being typed (TMP puts its words back), not the map.
+    // Escape (a pad's B) ends a note being typed, its words as they were, not the map.
     private void OnCancel(InputAction.CallbackContext context)
     {
         if (pinNote == null || !pinNote.Holds)
         {
             Close();
+            return;
         }
+
+        pinNote.Cancel();
     }
 
     private static RectTransform Rect(string name, Transform parent, Vector2 anchorMin, Vector2 anchorMax, Vector2 size, Vector2 position)

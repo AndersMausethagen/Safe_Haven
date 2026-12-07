@@ -221,7 +221,7 @@ public sealed class JournalRecord
         {
             if (!string.IsNullOrEmpty(pin.icon) && pins.Count < MostPins)
             {
-                pins.Add(pin);
+                pins.Add(pin.WithNote(pin.note));
             }
         }
     }
