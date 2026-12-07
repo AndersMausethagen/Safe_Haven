@@ -28,6 +28,9 @@ public static class FeatureEdits
         // Which spots stand, per feature, to tell a hand deletion from: taken when a scene opens and after each build.
         EditorApplication.delayCall += SnapshotAll;
         UnityEditor.SceneManagement.EditorSceneManager.sceneOpened += (_, __) => SnapshotAll();
+        // An undo or redo puts objects back or takes them away: what stands is taken again then, so the change events it
+        // sends afterwards find nothing missing (else an undone rebuild's spots would read as deleted by hand).
+        Undo.undoRedoPerformed += SnapshotAll;
     }
 
     // ------------------------------------------------------------------ during a build (the builders call these)
@@ -433,7 +436,7 @@ public static class FeatureEdits
 
     private static void SnapshotAll()
     {
-        standing.Clear();
+        standing.Clear(); // features deleted since are dropped with it
         foreach (WorldFeature feature in Object.FindObjectsByType<WorldFeature>(FindObjectsInactive.Include))
         {
             if (feature.StableSpots)
@@ -495,6 +498,7 @@ public static class FeatureEdits
         }
 
         var touched = new HashSet<WorldFeature>();
+        var destroyedUnder = new Dictionary<WorldFeature, int>();
         for (int i = 0; i < stream.length; i++)
         {
             ObjectChangeKind kind = stream.GetEventType(i);
@@ -505,6 +509,8 @@ public static class FeatureEdits
                 if (feature != null)
                 {
                     touched.Add(feature);
+                    destroyedUnder.TryGetValue(feature, out int count);
+                    destroyedUnder[feature] = count + 1;
                 }
             }
             else if (kind == ObjectChangeKind.CreateGameObjectHierarchy)
@@ -524,13 +530,28 @@ public static class FeatureEdits
             }
         }
 
+        foreach (WorldFeature key in standing.Keys.Where(f => f == null).ToList())
+        {
+            standing.Remove(key); // features deleted since
+        }
+
         foreach (WorldFeature feature in touched)
         {
             HashSet<string> now = StandingKeys(feature);
             if (standing.TryGetValue(feature, out HashSet<string> before))
             {
                 List<string> gone = before.Where(k => !now.Contains(k)).ToList();
-                if (gone.Count > 0)
+                destroyedUnder.TryGetValue(feature, out int deleted);
+                // Only as many spots as objects were deleted here. More missing than that means the record was stale (an
+                // undo, a build it did not see) or a whole container went: nothing is cleared on a guess.
+                bool trustworthy = gone.Count > 0 && gone.Count <= deleted;
+                if (gone.Count > 0 && !trustworthy)
+                {
+                    Debug.LogWarning($"World Builder: {gone.Count} spot(s) of {feature.name} went missing but only {deleted} deletion(s) were seen: " +
+                                     "not counted as cleared by hand (use World: Select › Delete to clear spots).", feature);
+                }
+
+                if (trustworthy)
                 {
                     int group = Undo.GetCurrentGroup();
                     foreach (string key in gone)

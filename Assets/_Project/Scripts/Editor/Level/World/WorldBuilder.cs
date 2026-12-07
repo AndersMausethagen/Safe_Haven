@@ -466,6 +466,10 @@ public static class WorldBuilder
         }
 
         text.Append(Rounded(EditorJsonUtility.ToJson(feature.Container))).Append(feature.transform.localToWorldMatrix);
+        if (feature is StampFeature stamp && stamp.HeightMap != null)
+        {
+            text.Append(stamp.HeightMap.imageContentsHash); // a height map painted again or re-imported rebuilds it
+        }
         if (feature is BiomeArea area && area.Biome != null)
         {
             text.Append(Rounded(EditorJsonUtility.ToJson(area.Biome))); // editing the preset regrows the areas painted with it

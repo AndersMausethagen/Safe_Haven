@@ -189,6 +189,26 @@ public sealed class StableSpotsTests
         Assert.IsFalse(Build().ContainsKey(key), "which the rebuild keeps clear");
     }
 
+    [UnityEngine.TestTools.UnityTest]
+    public System.Collections.IEnumerator AStaleRecordNeverClearsSpotsOnAGuess()
+    {
+        Dictionary<string, Transform> first = Build();
+        string[] keys = first.Keys.Where(k => InSpan(k, 0)).Take(4).ToArray();
+        // Three go without Unity hearing of it (as an undone build's objects can): the record still lists them.
+        for (int i = 0; i < 3; i++)
+        {
+            Undo.ClearUndo(first[keys[i]].gameObject);
+            Object.DestroyImmediate(first[keys[i]].gameObject);
+        }
+
+        Undo.DestroyObjectImmediate(first[keys[3]].gameObject); // one deleted by hand
+        yield return null;
+        yield return null;
+        GeneratedEdits edits = path.GetComponent<GeneratedEdits>();
+        Assert.IsTrue(edits == null || edits.Edits.Count(e => e.excluded) == 0,
+            "four spots missing for one deletion: the record is stale, so none is cleared on a guess");
+    }
+
     [Test]
     public void ASpotsRandomNumbersAreItsOwn()
     {

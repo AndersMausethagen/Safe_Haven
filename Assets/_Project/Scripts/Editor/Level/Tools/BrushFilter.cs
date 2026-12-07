@@ -12,53 +12,74 @@ public static class BrushFilter
 
     private const string Prefix = "SafeHaven.BrushFilter.";
 
+    // Accepts runs for every candidate point of a dab: the settings are kept in memory, EditorPrefs (the registry on
+    // Windows) read once and written on change.
+    private static readonly System.Collections.Generic.Dictionary<string, float> cache = new System.Collections.Generic.Dictionary<string, float>();
+
+    private static float Read(string key, float fallback)
+    {
+        if (!cache.TryGetValue(key, out float value))
+        {
+            cache[key] = value = EditorPrefs.GetFloat(Prefix + key, fallback);
+        }
+
+        return value;
+    }
+
+    private static void Write(string key, float value)
+    {
+        if (!cache.TryGetValue(key, out float known) || !Mathf.Approximately(known, value))
+        {
+            cache[key] = value;
+            EditorPrefs.SetFloat(Prefix + key, value);
+        }
+    }
+
     public static bool On
     {
-        get => EditorPrefs.GetBool(Prefix + "On", false);
-        set { if (value != On) EditorPrefs.SetBool(Prefix + "On", value); }
+        get => Read("On", 0f) > 0.5f;
+        set => Write("On", value ? 1f : 0f);
     }
 
     /// <summary>Steepness in degrees the brush keeps to (0 flat, 90 a wall).</summary>
     public static Vector2 Slope
     {
-        get => new Vector2(EditorPrefs.GetFloat(Prefix + "SlopeMin", 0f), EditorPrefs.GetFloat(Prefix + "SlopeMax", 90f));
+        get => new Vector2(Read("SlopeMin", 0f), Read("SlopeMax", 90f));
         set
         {
-            if (value == Slope) return;
-            EditorPrefs.SetFloat(Prefix + "SlopeMin", Mathf.Clamp(Mathf.Min(value.x, value.y), 0f, 90f));
-            EditorPrefs.SetFloat(Prefix + "SlopeMax", Mathf.Clamp(Mathf.Max(value.x, value.y), 0f, 90f));
+            Write("SlopeMin", Mathf.Clamp(Mathf.Min(value.x, value.y), 0f, 90f));
+            Write("SlopeMax", Mathf.Clamp(Mathf.Max(value.x, value.y), 0f, 90f));
         }
     }
 
     public static bool UseHeight
     {
-        get => EditorPrefs.GetBool(Prefix + "UseHeight", false);
-        set { if (value != UseHeight) EditorPrefs.SetBool(Prefix + "UseHeight", value); }
+        get => Read("UseHeight", 0f) > 0.5f;
+        set => Write("UseHeight", value ? 1f : 0f);
     }
 
     /// <summary>World heights (metres) the brush keeps between, when Use Height is on.</summary>
     public static Vector2 Height
     {
-        get => new Vector2(EditorPrefs.GetFloat(Prefix + "HeightMin", 0f), EditorPrefs.GetFloat(Prefix + "HeightMax", 100f));
+        get => new Vector2(Read("HeightMin", 0f), Read("HeightMax", 100f));
         set
         {
-            if (value == Height) return;
-            EditorPrefs.SetFloat(Prefix + "HeightMin", Mathf.Min(value.x, value.y));
-            EditorPrefs.SetFloat(Prefix + "HeightMax", Mathf.Max(value.x, value.y));
+            Write("HeightMin", Mathf.Min(value.x, value.y));
+            Write("HeightMax", Mathf.Max(value.x, value.y));
         }
     }
 
     public static Water WaterRule
     {
-        get => (Water)EditorPrefs.GetInt(Prefix + "Water", 0);
-        set { if (value != WaterRule) EditorPrefs.SetInt(Prefix + "Water", (int)value); }
+        get => (Water)Mathf.RoundToInt(Read("WaterRule", 0f));
+        set => Write("WaterRule", (int)value);
     }
 
     /// <summary>Metres from the water's edge that still count as near it.</summary>
     public static float NearWaterReach
     {
-        get => EditorPrefs.GetFloat(Prefix + "NearWater", 6f);
-        set { if (!Mathf.Approximately(value, NearWaterReach)) EditorPrefs.SetFloat(Prefix + "NearWater", Mathf.Max(0.5f, value)); }
+        get => Read("NearWater", 6f);
+        set => Write("NearWater", Mathf.Max(0.5f, value));
     }
 
     /// <summary>Only where this ground layer is painted (at least half), when set. Not kept between sessions.</summary>

@@ -24,9 +24,10 @@ public sealed class StampFeature : WorldFeature
 
     [Tooltip("The shape it stamps; Texture uses the height map below (white high, black low).")]
     [SerializeField] private Shape shape = Shape.Hill;
-    [Tooltip("A height map (white high, black low) for the Texture shape: a captured or painted landform.")]
+    [Tooltip("A height map (white high, black low) for the Texture shape: a captured or painted landform. Import it with " +
+             "Read/Write on and sRGB off; 16-bit (R16) for smooth slopes (8-bit steps show as terraces on a big stamp).")]
     [SerializeField] private Texture2D heightMap;
-    [Tooltip("Footprint, metres across (x) and deep (z), before the object's own scale.")]
+    [Tooltip("Footprint, metres across (x) and deep (z), before the object's own scale. It turns with the object's yaw only.")]
     [SerializeField] private Vector2 size = new Vector2(40f, 40f);
     [Tooltip("Metres from its lowest to its highest point (negative digs: a crater with Add).")]
     [SerializeField] private float height = 8f;
@@ -99,10 +100,33 @@ public sealed class StampFeature : WorldFeature
             Shape.Mesa => Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((1f - d) / 0.25f)),
             Shape.Ridge => Mathf.SmoothStep(0f, 1f, 1f - Mathf.Abs(x)) * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((1f - Mathf.Abs(z)) * 3f)),
             Shape.FlatPad => 0f,
-            Shape.Texture => heightMap != null && heightMap.isReadable ? heightMap.GetPixelBilinear((x + 1f) * 0.5f, (z + 1f) * 0.5f).grayscale : 0f,
+            Shape.Texture => TextureHeight((x + 1f) * 0.5f, (z + 1f) * 0.5f),
             _ => 0f,
         };
         return (share, weight);
+    }
+
+    // A one-channel map (R16, R8, RFloat: a captured one) keeps its height in red; a colour map in its brightness.
+    private float TextureHeight(float u, float v)
+    {
+        if (heightMap == null || !heightMap.isReadable)
+        {
+            return 0f; // the Inspector says why
+        }
+
+        Color c = heightMap.GetPixelBilinear(u, v);
+        switch (heightMap.format)
+        {
+            case TextureFormat.R16:
+            case TextureFormat.R8:
+            case TextureFormat.RFloat:
+            case TextureFormat.RHalf:
+                return c.r;
+            case TextureFormat.Alpha8:
+                return c.a;
+            default:
+                return c.grayscale;
+        }
     }
 
     /// <summary>Keeps the outline (the loop the World Builder reads) around the footprint.</summary>

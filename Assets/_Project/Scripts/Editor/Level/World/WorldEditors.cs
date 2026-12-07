@@ -195,6 +195,22 @@ public sealed class WorldFeatureEditor : Editor
         serializedObject.ApplyModifiedProperties();
 
         DrawHandEdits(feature);
+        if (feature is StampFeature textured && textured.Kind == StampFeature.Shape.Texture)
+        {
+            DrawHeightMapCheck(textured);
+        }
+
+        if (feature is StampFeature capturing && GUILayout.Button(new GUIContent("Capture the ground here",
+                "Bake the ground under the footprint into a 16-bit height map (Data/World/Stamps) and make this stamp that shape: " +
+                "a copy of a hill, a hollow or a ledge to move elsewhere. The ground under it stays as it is.")))
+        {
+            if (StampBuilder.Capture(capturing) == null)
+            {
+                EditorUtility.DisplayDialog("Capture the ground", "Part of the footprint is off the terrain: move the stamp over the ground first.", "OK");
+            }
+
+            WorldBuilder.Schedule(0.05);
+        }
 
         if (feature is CliffFeature cliff && cliff.Kit == null)
         {
@@ -237,6 +253,36 @@ public sealed class WorldFeatureEditor : Editor
                 FeatureEdits.Clear(feature, false);
                 WorldBuilder.Schedule(0.05);
             }
+        }
+    }
+
+    /// <summary>A texture stamp's height map, checked: readable, linear, and smooth enough.</summary>
+    private static void DrawHeightMapCheck(StampFeature stamp)
+    {
+        Texture2D map = stamp.HeightMap;
+        if (map == null)
+        {
+            EditorGUILayout.HelpBox("Set a Height Map (white high, black low): the stamp is flat without one.", MessageType.Warning);
+            return;
+        }
+
+        var importer = AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(map)) as TextureImporter;
+        if (!map.isReadable)
+        {
+            EditorGUILayout.HelpBox("The height map is not readable: the stamp stays flat. Turn on Read/Write in its import settings.", MessageType.Error);
+        }
+
+        if (importer != null && importer.sRGBTexture)
+        {
+            EditorGUILayout.HelpBox("The height map is imported as sRGB colour: its heights are bent. Turn sRGB off.", MessageType.Warning);
+        }
+
+        bool eightBit = map.format == TextureFormat.RGBA32 || map.format == TextureFormat.RGB24 || map.format == TextureFormat.R8
+                        || map.format == TextureFormat.Alpha8 || map.format == TextureFormat.ARGB32 || map.format == TextureFormat.BGRA32;
+        float step = Mathf.Abs(stamp.Height) / 255f;
+        if (eightBit && step > 0.05f)
+        {
+            EditorGUILayout.HelpBox($"8-bit height map: steps of {step * 100f:0} cm show as terraces. Use a 16-bit (R16) map for this height.", MessageType.Warning);
         }
     }
 

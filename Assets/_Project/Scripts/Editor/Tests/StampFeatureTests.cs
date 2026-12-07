@@ -50,6 +50,51 @@ public sealed class StampFeatureTests
     }
 
     [Test]
+    public void ACapturedLandformComesBackWhereItWasTaken()
+    {
+        var data = new TerrainData { heightmapResolution = 65 };
+        data.size = new Vector3(64f, 50f, 64f);
+        var heights = new float[65, 65];
+        for (int y = 0; y < 65; y++)
+        {
+            for (int x = 0; x < 65; x++)
+            {
+                heights[y, x] = Mathf.Max(0f, 10f - Vector2.Distance(new Vector2(x, y), new Vector2(32f, 32f))) / 50f; // a 10 m cone
+            }
+        }
+
+        data.SetHeights(0, 0, heights);
+        GameObject terrainObject = Terrain.CreateTerrainGameObject(data);
+        string captured = null;
+        try
+        {
+            terrainObject.transform.position = new Vector3(9500f, 0f, 9500f);
+            go.transform.position = new Vector3(9532f, 0f, 9532f);
+            Texture2D map = StampBuilder.Capture(stamp, 65);
+            Assert.IsNotNull(map, "captured");
+            captured = UnityEditor.AssetDatabase.GetAssetPath(map);
+            Assert.AreEqual(StampFeature.Shape.Texture, stamp.Kind);
+            Assert.AreEqual(StampFeature.Blend.Set, stamp.Mode);
+            Assert.AreEqual(10f, stamp.Height, 0.2f, "its rise: the cone's 10 m");
+
+            var layer = new HeightLayer(terrainObject.GetComponent<Terrain>(), new RectInt(0, 0, 65, 65));
+            new StampBuilder(stamp).Heights(layer);
+            Assert.AreEqual(10f, layer.Get(32, 32), 0.3f, "the top comes back where it was");
+            Assert.AreEqual(5f, layer.Get(37, 32), 0.6f, "and its slope");
+        }
+        finally
+        {
+            if (!string.IsNullOrEmpty(captured))
+            {
+                UnityEditor.AssetDatabase.DeleteAsset(captured);
+            }
+
+            Object.DestroyImmediate(terrainObject);
+            Object.DestroyImmediate(data);
+        }
+    }
+
+    [Test]
     public void TheHeightPassRaisesTheMiddleAndLeavesTheRestAndFollowsTheObject()
     {
         var data = new TerrainData { heightmapResolution = 65 };
