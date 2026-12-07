@@ -983,7 +983,16 @@ public sealed class OptionsScreen : MonoBehaviour
     {
         OptionsWidgets.Section(content, "Camera");
         Rows(GameOptions.Controls);
-        OptionsWidgets.Note(content, "Keys: keyboard and mouse on the left, gamepad on the right. Pick one, then press the new key: it is kept at once.");
+        // Column heads over the two keys, as D4 and PoE2 head theirs (the UI review of 2026-12-07: a sentence said which column was which).
+        var heads = new OptionsFocus
+        {
+            Name = "",
+            Help = "Pick a key, then press the new one. If it's in use, the two swap. A new key is kept at once.",
+            Value = () => "",
+        };
+        RectTransform headRow = OptionsWidgets.LabelledRow(content, heads, Focus, out _);
+        Head(headRow, "Keyboard & mouse", 0f);
+        Head(headRow, "Controller", KeyColumn + 12f);
         string section = null;
         foreach (RebindRow row in InputRebinds.Rows)
         {
@@ -995,6 +1004,20 @@ public sealed class OptionsScreen : MonoBehaviour
 
             KeyRow(row);
         }
+    }
+
+    private static void Head(RectTransform control, string words, float x)
+    {
+        var holder = new GameObject(words, typeof(RectTransform));
+        var rect = (RectTransform)holder.transform;
+        rect.SetParent(control, false);
+        OptionsWidgets.Place(rect, new Vector2(0f, 0.5f), new Vector2(KeyColumn, 30f), new Vector2(x, 0f));
+        var label = holder.AddComponent<TextMeshProUGUI>();
+        label.text = words;
+        label.fontSize = 16f;
+        label.alignment = TextAlignmentOptions.Center;
+        label.color = UIStyle.Current.Accent;
+        label.raycastTarget = false;
     }
 
     private void KeyRow(RebindRow row)
