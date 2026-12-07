@@ -1404,6 +1404,42 @@
         {"key": "H", "seed": 29413, "prompt": "A long low ledge of grey Nordic crag, broken blocks and slanted fractures. One solid rock.", "source": "ChatGPT crag sheet (little moss), piece 9, cut by LocalSpawn sheet_pieces.py, cleaned by Qwen-Image-Edit 2511: Remove every small loose stone, pebble and bit of gravel around the foot of the rock, and remove all green moss and plants. Keep the one main rock exactly as it is. Then given a new shape by the same model."},
         {"key": "I", "seed": 29414, "prompt": "A long low ledge of grey Nordic crag, broken blocks and slanted fractures. One solid rock.", "source": "ChatGPT crag sheet (little moss), piece 11, cut by LocalSpawn sheet_pieces.py, cleaned by Qwen-Image-Edit 2511: Remove every small loose stone, pebble and bit of gravel around the foot of the rock, and remove all green moss and plants. Keep the one main rock exactly as it is. Then given a new shape by the same model."}
       ]
+    },
+    {
+      "asset": "Cliff End Cap",
+      "set": "cliff",
+      "width": 9.0,
+      "max_height": 6.0,
+      "texture_size": 2048,
+      "lod0_triangles": 9000,
+      "view_scale": 3,
+      "lod0_floor": 5000,
+      "shape_deviation": 0.008,
+      "shape_silhouette": 0.98,
+      "quality": "hero",
+      "game_ready_hide": false,
+      "looks": [
+        {"key": "A", "seed": 28101, "prompt": "The end of a Nordic cliff wall breaking down into stepped blocks and a ramp of bedrock. One solid rock.", "source": "MiniMax H3-Image concept sheet (prototype only: not licensed for EU/UK/US/Korea; remake before release) from CC-BY/CC0 Wikimedia reference photos (Trollveggen, Kullaoja scree) and the Crag Ledge A concept as style, piece 1 of end_taper cut by LocalSpawn sheet_pieces.py"},
+        {"key": "B", "seed": 28102, "prompt": "The end of a Nordic cliff wall breaking down into stepped blocks and a ramp of bedrock, a turf lip on top. One solid rock.", "source": "MiniMax H3-Image concept sheet (prototype only: not licensed for EU/UK/US/Korea; remake before release) from CC-BY/CC0 Wikimedia reference photos (Trollveggen, Kullaoja scree) and the Crag Ledge A concept as style, piece 1 of v2_end_taper cut by LocalSpawn sheet_pieces.py"}
+      ]
+    },
+    {
+      "asset": "Glacier Slab",
+      "set": "rock",
+      "width": 10.0,
+      "max_height": 2.2,
+      "texture_size": 2048,
+      "lod0_triangles": 9000,
+      "view_scale": 3,
+      "lod0_floor": 5000,
+      "shape_deviation": 0.008,
+      "shape_silhouette": 0.98,
+      "quality": "hero",
+      "game_ready_hide": false,
+      "looks": [
+        {"key": "A", "seed": 28111, "prompt": "A low glacier-polished slab of granite gneiss, smooth on one side, plucked and broken on the other. One solid rock.", "source": "MiniMax H3-Image concept sheet (prototype only: not licensed for EU/UK/US/Korea; remake before release) from CC-BY/CC0 Wikimedia reference photos (Lysefjord domes, glacial erratics) and the Crag Ledge A concept as style, piece 1 of svaberg cut by LocalSpawn sheet_pieces.py"},
+        {"key": "B", "seed": 28112, "prompt": "A low glacier-polished slab of granite gneiss with lichen, smooth on one side, plucked and broken on the other. One solid rock.", "source": "MiniMax H3-Image concept sheet (prototype only: not licensed for EU/UK/US/Korea; remake before release) from CC-BY/CC0 Wikimedia reference photos (Lysefjord domes, glacial erratics) and the Crag Ledge A concept as style, piece 3 of svaberg cut by LocalSpawn sheet_pieces.py"}
+      ]
     }
   ]
 }
