@@ -99,6 +99,59 @@ public static class TrackedCosts
         (met ? metParts : shortParts).Add(part);
     }
 
+    /// <summary>One material the tracked recipes call for: how many in all, and for what.</summary>
+    public readonly struct Want
+    {
+        public Want(int need, string forWhat)
+        {
+            Need = need;
+            For = forWhat;
+        }
+
+        public int Need { get; }
+        public string For { get; }
+    }
+
+    /// <summary>
+    /// What the tracked recipes call for, per material (an ItemDefinition or ResourceDefinition): the amounts added up over them and
+    /// their names (the Stores flag these: Valheim's pinned recipe, WoW's tracked reagents).
+    /// </summary>
+    public static Dictionary<Object, Want> Wanted(IEnumerable<RecipeDefinition> recipes)
+    {
+        var wanted = new Dictionary<Object, Want>();
+        foreach (RecipeDefinition recipe in recipes)
+        {
+            if (recipe == null)
+            {
+                continue;
+            }
+
+            foreach (ResourceAmount cost in recipe.ResourceCost)
+            {
+                AddWant(wanted, cost.Resource, cost.Amount, recipe.DisplayName);
+            }
+
+            foreach (ItemAmount cost in recipe.ItemCost)
+            {
+                AddWant(wanted, cost.Item, cost.Amount, recipe.DisplayName);
+            }
+        }
+
+        return wanted;
+    }
+
+    private static void AddWant(Dictionary<Object, Want> wanted, Object material, int amount, string forWhat)
+    {
+        if (material == null || amount <= 0)
+        {
+            return;
+        }
+
+        wanted[material] = wanted.TryGetValue(material, out Want had)
+            ? new Want(had.Need + amount, had.For.Contains(forWhat) ? had.For : had.For + ", " + forWhat)
+            : new Want(amount, forWhat);
+    }
+
     /// <summary>The quest list's section: each tracked recipe's name and its cost line ("ready" once everything is had).</summary>
     public static string TrackerSection(GameObject player)
     {

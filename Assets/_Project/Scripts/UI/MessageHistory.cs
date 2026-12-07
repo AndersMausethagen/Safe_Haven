@@ -18,13 +18,24 @@ public static class MessageHistory
         public Sprite Icon;
         public float At;
         public object Key;
+        /// <summary>Its own number, kept as older ones drop off (the journal keeps its choice by it).</summary>
+        public int Id;
     }
+
+    // A line the feed is still adding to may have had others come after it: looked for this far back, while it is this fresh.
+    private const int MergeBack = 6;
+    private const float MergeSeconds = 12f;
+    private static int nextId;
 
     private static readonly List<Entry> entries = new List<Entry>();
     private static readonly Regex Tags = new Regex("<[^>]+>");
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetForNewPlaySession() => entries.Clear();
+    private static void ResetForNewPlaySession()
+    {
+        entries.Clear();
+        nextId = 0;
+    }
 
     /// <summary>Oldest first.</summary>
     public static IReadOnlyList<Entry> Entries => entries;
@@ -38,11 +49,19 @@ public static class MessageHistory
         }
 
         var entry = new Entry { Text = text, Kind = kind, Icon = icon, At = Time.unscaledTime, Key = key };
-        if (key != null && entries.Count > 0 && Equals(entries[entries.Count - 1].Key, key))
+        // The feed's "+2 Oak Wood" grown to "+5" with another message between: the one entry brought up to date, not a second "+5"
+        // under the "+2" that read as seven.
+        for (int i = entries.Count - 1; key != null && i >= 0 && i >= entries.Count - MergeBack; i--)
         {
-            entries[entries.Count - 1] = entry;
-            return;
+            if (Equals(entries[i].Key, key) && entry.At - entries[i].At < MergeSeconds)
+            {
+                entry.Id = entries[i].Id;
+                entries[i] = entry;
+                return;
+            }
         }
+
+        entry.Id = nextId++;
 
         entries.Add(entry);
         if (entries.Count > Most)
@@ -62,7 +81,7 @@ public static class MessageHistory
             string plain = Tags.Replace(entry.Text, "");
             shelf.Entries.Add(new HavenEntry
             {
-                Key = i,
+                Key = entry.Id,
                 Name = plain,
                 Line = Ago(Time.unscaledTime - entry.At),
                 Icon = entry.Icon != null ? entry.Icon : style.Icon(entry.Kind == MessageKind.Warning ? "Cross" : entry.Kind == MessageKind.Gain ? "Bags" : "Spark"),

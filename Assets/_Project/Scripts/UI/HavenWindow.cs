@@ -522,6 +522,8 @@ public sealed class HavenWindow : MonoBehaviour
         storesPage = new HavenListPage(body, "Stores", Width, PageHeight, 2, "Nothing is stored in camp yet. Build a chest and bring something home.", RunAction);
         // Found by its words or its shelf, and taken from the stash into the bag from here.
         storesPage.EnableFinding();
+        // Pictures across, not a list of names: a stash read at a glance (redesign R2).
+        storesPage.UseTiles();
         buildingsPage = new HavenListPage(body, "Buildings", Width, PageHeight, 2, "Nothing to show yet.", RunAction);
         peoplePage = new HavenListPage(body, "People", Width, PageHeight, 1, "Nobody has come home yet.", RunAction, detailIconSize: 150f);
         raidsPage = new HavenListPage(body, "Raids", Width, PageHeight, 1, "", RunAction);

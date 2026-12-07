@@ -35,16 +35,34 @@ public sealed class RaidEdgeMarkers : MonoBehaviour
         public RectTransform Arrow;
         public TMP_Text ArrowMark;
         public TMP_Text Label;
-        public string Written;
+        // What its words were written from: written again only when one of these changes, not every frame.
+        public Object Who;
+        public int Seconds = -1;
+        public int Metres = -1;
+        public int Load = -1;
+        // Over the thing (inside the ring) last frame: it takes a little more to change, so it doesn't flicker at the ring.
+        public bool WasNear;
+    }
+
+    private enum Kind
+    {
+        Companion,
+        Hound,
+        Cart,
     }
 
     private struct Wanted
     {
+        public Kind Kind;
+        public Object Who;
+        public string Name;
         public Vector3 At;
         public Sprite Icon;
         public bool Tinted;
         public Color Colour;
-        public string Text;
+        public int Seconds;
+        public int Metres;
+        public int Load;
         public bool OnlyOffScreen;
     }
 
@@ -173,23 +191,27 @@ public sealed class RaidEdgeMarkers : MonoBehaviour
     {
         UIStyle style = UIStyle.Current;
         Vector3 me = transform.position;
-        foreach (Companion companion in Companion.Active)
+        IReadOnlyList<Companion> companions = Companion.Active;
+        for (int i = 0; i < companions.Count; i++)
         {
+            Companion companion = companions[i];
             if (companion == null || !companion.IsDowned || companion.IsLost || companion.Paused)
             {
                 continue;
             }
 
             Sprite face = companion.Resident != null ? companion.Resident.Portrait : null;
-            float left = companion.BleedOutLeft;
-            string clock = left > 0f ? $"  ·  {Mathf.CeilToInt(left)} s" : "";
             wanted.Add(new Wanted
             {
+                Kind = Kind.Companion,
+                Who = companion,
+                Name = companion.DisplayName,
                 At = companion.transform.position + Vector3.up * 1.2f,
                 Icon = face != null ? face : style.CompanionMark,
                 Tinted = face == null,
                 Colour = style.Danger,
-                Text = $"<color={style.DangerHex}>{companion.DisplayName} is down{clock}</color>\n{Metres(companion.transform.position, me)}",
+                Seconds = Mathf.CeilToInt(companion.BleedOutLeft),
+                Metres = Metres(companion.transform.position, me),
             });
         }
 
@@ -198,11 +220,14 @@ public sealed class RaidEdgeMarkers : MonoBehaviour
         {
             wanted.Add(new Wanted
             {
+                Kind = Kind.Hound,
+                Who = hound,
+                Name = hound.Name,
                 At = hound.transform.position + Vector3.up * 0.8f,
                 Icon = style.Icon("Bond"),
                 Tinted = true,
                 Colour = style.Danger,
-                Text = $"<color={style.DangerHex}>{hound.Name} is down</color>\n{Metres(hound.transform.position, me)}",
+                Metres = Metres(hound.transform.position, me),
             });
         }
 
@@ -210,21 +235,37 @@ public sealed class RaidEdgeMarkers : MonoBehaviour
         Transport cart = PlayerTransport.Current != null && !HudRules.IsMinimal ? PlayerTransport.Current.RaidCart(out away) : null;
         if (cart != null && away > CartFarther && !(cart.Driver is Haulable haul && haul.InUse))
         {
-            int carried = cart.Cargo != null ? cart.Cargo.CountItems() : 0;
-            string load = carried > 0 ? $"  ·  {HearthKit.InlineIcon("Bags", style.Warning)} {carried}" : "";
             wanted.Add(new Wanted
             {
+                Kind = Kind.Cart,
+                Who = cart,
+                Name = cart.Definition.DisplayName,
                 At = cart.transform.position + Vector3.up * 1.4f,
                 Icon = style.Icon("Wheel"),
                 Tinted = true,
                 Colour = style.AccentBright,
-                Text = $"{cart.Definition.DisplayName}{load}\n{Mathf.RoundToInt(away)} m",
+                Metres = Mathf.RoundToInt(away),
+                Load = cart.Cargo != null ? cart.Cargo.CountItems() : 0,
                 OnlyOffScreen = true,
             });
         }
     }
 
-    private static string Metres(Vector3 at, Vector3 me) => $"{Mathf.RoundToInt(Vector3.Distance(at, me))} m";
+    private static int Metres(Vector3 at, Vector3 me) => Mathf.RoundToInt(Vector3.Distance(at, me));
+
+    private static string Words(Wanted want)
+    {
+        UIStyle style = UIStyle.Current;
+        switch (want.Kind)
+        {
+            case Kind.Cart:
+                string load = want.Load > 0 ? $"  ·  {HearthKit.InlineIcon("Bags", style.Warning)} {want.Load}" : "";
+                return $"{want.Name}{load}\n{want.Metres} m";
+            default:
+                string clock = want.Seconds > 0 ? $"  ·  {want.Seconds} s" : "";
+                return $"<color={style.DangerHex}>{want.Name} is down{clock}</color>\n{want.Metres} m";
+        }
+    }
 
     // Over the thing while it is in view; pushed to the screen's edge with an arrow when it isn't (QuestWaypointHud's way).
     private bool Place(Marker marker, Wanted want)
@@ -238,12 +279,17 @@ public sealed class RaidEdgeMarkers : MonoBehaviour
         bool behind = screen.z < 0f;
         if (behind)
         {
-            away = -away;
+            // Behind the camera the point comes back mirrored through the screen's middle: unmirrored, and towards the foot.
+            away = -local - centre;
+            away.y = Mathf.Min(away.y, -1f);
         }
 
-        // Inside the ring it stands over the thing; outside, on the ring towards it.
+        // Inside the ring it stands over the thing; outside, on the ring towards it. A little more to change than to stay, so a
+        // marker at the ring doesn't flicker between the two.
+        bool same = marker.Who == want.Who;
         float reach = Reach(away);
-        bool near = !behind && reach >= 1f;
+        bool near = !behind && reach >= (same && marker.WasNear ? 0.95f : 1.05f);
+        marker.WasNear = near;
         if (near && want.OnlyOffScreen)
         {
             return false;
@@ -285,10 +331,13 @@ public sealed class RaidEdgeMarkers : MonoBehaviour
         words.pivot = new Vector2(right ? 0f : 1f, 0.5f);
         words.anchoredPosition = new Vector2(right ? Size * 0.5f + 10f : -Size * 0.5f - 10f, 0f);
         marker.Label.alignment = right ? TextAlignmentOptions.MidlineLeft : TextAlignmentOptions.MidlineRight;
-        if (want.Text != marker.Written)
+        if (!same || want.Seconds != marker.Seconds || want.Metres != marker.Metres || want.Load != marker.Load)
         {
-            marker.Written = want.Text;
-            marker.Label.text = want.Text;
+            marker.Who = want.Who;
+            marker.Seconds = want.Seconds;
+            marker.Metres = want.Metres;
+            marker.Load = want.Load;
+            marker.Label.text = Words(want);
         }
 
         return true;

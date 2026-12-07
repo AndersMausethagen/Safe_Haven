@@ -51,3 +51,5 @@ Next tier: F8, F10, F11, F9, R5, R6, F7 (after the user agrees).
 - F2 built: TargetFrame (enemy card under the clock: portrait, name, health + poise, affixes, statuses, journal advice).
 - F10 built: RaidEdgeMarkers (a downed companion or hound with its bleed-out seconds, the cart left behind) on a ring round the
   player, not the screen's edge: the edges are the HUD's. The way out keeps RaidHudView's arrow.
+- R2 built: the Stores as picture tiles (HavenListPage.UseTiles), a flag on what tracked recipes want (TrackedCosts.Wanted), an amber
+  edge and "need N more" while short, "Tracked for" in the detail. Per-item sparklines left out: they need per-item history in the save.

@@ -40,8 +40,25 @@ public sealed class HavenListPage
         public TMP_Text Name;
         public TMP_Text Line;
         public TMP_Text Badge;
+        public Image Pin;
         public HavenEntry Entry;
     }
+
+    // ----- Tiles (the Stores: redesign R2, the UI review of 2026-12-07; Valheim's and PoE2's stash read as a wall of pictures) -----
+
+    private const float TileWide = 104f;
+    private const float TileHigh = 116f;
+    private const float TileIcon = 62f;
+    private bool tiles;
+
+    /// <summary>
+    /// Shows the entries as picture tiles, as many across as fit: the picture, its count on it, its name under it and the line under that
+    /// (a tracked material's "need 3 more"); a flag on what something tracked wants (HavenEntry.Pinned), an amber edge on what needs
+    /// seeing to. Called once, before the first draw.
+    /// </summary>
+    public void UseTiles() => tiles = true;
+
+    private float StepHeight => tiles ? TileHigh : RowHeight;
 
     private sealed class ActionButton
     {
@@ -272,7 +289,8 @@ public sealed class HavenListPage
         }
 
         UIStyle style = UIStyle.Current;
-        float rowWidth = (listWidth - ColumnGap * (columns - 1)) / columns;
+        int across = tiles ? Mathf.Max(1, Mathf.FloorToInt((listWidth + ColumnGap) / (TileWide + ColumnGap))) : columns;
+        float rowWidth = (listWidth - ColumnGap * (across - 1)) / across;
         float y = 0f;
         int usedRows = 0;
         int usedHeadings = 0;
@@ -315,12 +333,19 @@ public sealed class HavenListPage
 
                 Row row = RowAt(usedRows++, style);
                 row.Root.SetActive(true);
-                ((RectTransform)row.Root.transform).anchoredPosition = new Vector2((i % columns) * (rowWidth + ColumnGap), -(y + (i / columns) * (RowHeight + RowGap)));
-                ((RectTransform)row.Root.transform).sizeDelta = new Vector2(rowWidth, RowHeight);
-                DrawRow(row, entry, rowWidth, style);
+                ((RectTransform)row.Root.transform).anchoredPosition = new Vector2((i % across) * (rowWidth + ColumnGap), -(y + (i / across) * (StepHeight + RowGap)));
+                ((RectTransform)row.Root.transform).sizeDelta = new Vector2(rowWidth, StepHeight);
+                if (tiles)
+                {
+                    DrawTile(row, entry, rowWidth, style);
+                }
+                else
+                {
+                    DrawRow(row, entry, rowWidth, style);
+                }
             }
 
-            y += Mathf.CeilToInt(shown.Count / (float)columns) * (RowHeight + RowGap) + ShelfGap;
+            y += Mathf.CeilToInt(shown.Count / (float)across) * (StepHeight + RowGap) + ShelfGap;
         }
 
         for (int i = usedRows; i < rows.Count; i++)
@@ -413,9 +438,34 @@ public sealed class HavenListPage
 
     private static void DrawChosen(Row row, bool on, UIStyle style)
     {
+        // A tile that needs seeing to keeps an amber edge (a tracked material still short).
+        bool marked = row.Pin != null && row.Entry != null && row.Entry.State == HavenEntryState.Attention;
         row.Frame.color = on ? style.ControlLit : style.Inset;
-        row.Rim.effectColor = on ? style.Accent : style.Hairline;
-        row.Rim.effectDistance = on ? new Vector2(2f, -2f) : new Vector2(1f, -1f);
+        // The chosen tile brighter and heavier than a marked one: both were the same gold edge.
+        bool tile = row.Pin != null;
+        row.Rim.effectColor = on ? (tile ? style.AccentBright : style.Accent) : marked ? style.Warning : style.Hairline;
+        row.Rim.effectDistance = on ? new Vector2(tile ? 3f : 2f, tile ? -3f : -2f) : marked ? new Vector2(1.5f, -1.5f) : new Vector2(1f, -1f);
+    }
+
+    private void DrawTile(Row row, HavenEntry entry, float width, UIStyle style)
+    {
+        row.Entry = entry;
+        row.Icon.gameObject.SetActive(entry.Icon != null);
+        row.Icon.sprite = entry.Icon;
+        row.Icon.color = entry.IconTint ?? Color.white;
+        row.Glyph.gameObject.SetActive(entry.Icon == null);
+        row.Glyph.text = string.IsNullOrEmpty(entry.Name) ? "" : entry.Name.Substring(0, 1).ToUpperInvariant();
+        float left = (width - TileIcon) * 0.5f;
+        row.Icon.rectTransform.anchoredPosition = new Vector2(left, -8f);
+        row.Glyph.rectTransform.anchoredPosition = new Vector2(left, -8f);
+        row.Name.text = entry.Name;
+        row.Name.rectTransform.sizeDelta = new Vector2(width - 8f, 20f);
+        row.Line.text = entry.Line;
+        row.Line.color = LineColour(entry.State, style);
+        row.Line.rectTransform.sizeDelta = new Vector2(width - 8f, 18f);
+        row.Badge.text = entry.Badge;
+        row.Badge.rectTransform.anchoredPosition = new Vector2(width - 58f, -50f);
+        row.Pin.enabled = entry.Pinned;
     }
 
     private void Choose(Row row)
@@ -446,7 +496,7 @@ public sealed class HavenListPage
     {
         var rect = (RectTransform)row.Root.transform;
         float top = -rect.anchoredPosition.y;
-        float bottom = top + RowHeight;
+        float bottom = top + StepHeight;
         float viewHeight = ((RectTransform)scroll.transform).rect.height;
         Vector2 at = content.anchoredPosition;
         if (top < at.y)
@@ -633,7 +683,7 @@ public sealed class HavenListPage
     {
         while (rows.Count <= index)
         {
-            rows.Add(BuildRow(rows.Count, style));
+            rows.Add(tiles ? BuildTile(rows.Count, style) : BuildRow(rows.Count, style));
         }
 
         return rows[index];
@@ -669,6 +719,52 @@ public sealed class HavenListPage
         row.Name.textWrappingMode = TextWrappingModes.NoWrap;
         row.Name.overflowMode = TextOverflowModes.Ellipsis;
         row.Badge = Label("Badge", rect, 0f, 8f, 52f, 46f, 22f, style.Text, TextAlignmentOptions.Right);
+        return row;
+    }
+
+    private Row BuildTile(int index, UIStyle style)
+    {
+        RectTransform rect = At($"Tile {index}", content, 0f, 0f, TileWide, TileHigh);
+        var row = new Row { Root = rect.gameObject };
+        row.Frame = rect.gameObject.AddComponent<Image>();
+        row.Rim = rect.gameObject.AddComponent<Outline>();
+        rect.gameObject.AddComponent<UIRole>().Set(UIRole.Kind.Slot);
+        var button = rect.gameObject.AddComponent<Button>();
+        button.targetGraphic = row.Frame;
+        button.transition = Selectable.Transition.None;
+        button.onClick.AddListener(() => Choose(row));
+        rect.gameObject.AddComponent<UISelectHook>().Selected = () =>
+        {
+            Choose(row);
+            Reveal(row);
+        };
+
+        // The whole of it on a pointer: a long name is cut on the tile.
+        HoverTips.Add(rect.gameObject, () => row.Entry == null ? default
+            : new HoverTips.Tip(row.Entry.Name, string.IsNullOrEmpty(row.Entry.Line) ? row.Entry.Status : row.Entry.Status + "\n" + row.Entry.Line, row.Entry.Icon));
+        row.Icon = At("Icon", rect, 0f, 8f, TileIcon, TileIcon).gameObject.AddComponent<Image>();
+        row.Icon.preserveAspect = true;
+        row.Icon.raycastTarget = false;
+        row.Glyph = Label("Glyph", rect, 0f, 8f, TileIcon, TileIcon, 30f, style.Accent, TextAlignmentOptions.Center);
+        row.Name = Label("Name", rect, 4f, TileIcon + 14f, TileWide - 8f, 20f, 14f, style.Text, TextAlignmentOptions.Center);
+        row.Line = Label("Line", rect, 4f, TileIcon + 33f, TileWide - 8f, 18f, 12f, style.Muted, TextAlignmentOptions.Center);
+        foreach (TMP_Text words in new[] { row.Name, row.Line })
+        {
+            words.textWrappingMode = TextWrappingModes.NoWrap;
+            words.overflowMode = TextOverflowModes.Ellipsis;
+            words.raycastTarget = false;
+        }
+
+        // The count on the picture's lower right, outlined so it reads over any picture.
+        row.Badge = Label("Badge", rect, 0f, 50f, 52f, 24f, 18f, style.Text, TextAlignmentOptions.Right);
+        row.Badge.fontStyle = FontStyles.Bold;
+        row.Badge.outlineWidth = 0.22f;
+        row.Badge.outlineColor = new Color32(0, 0, 0, 220);
+        row.Badge.raycastTarget = false;
+        row.Pin = HearthKit.Icon(rect, "Flag", 5f, 5f, 22f);
+        row.Pin.color = style.AccentBright;
+        row.Pin.raycastTarget = false;
+        row.Pin.enabled = false;
         return row;
     }
 

@@ -89,6 +89,8 @@ public sealed class HavenEntry
     /// <summary>A locked entry's picture drawn as a dark shape, not its colours (the journal's unknown modules).</summary>
     public bool Silhouette { get; set; }
     public HavenEntryState State { get; set; }
+    /// <summary>Wanted by something tracked (TrackedCosts): a flag on its tile.</summary>
+    public bool Pinned { get; set; }
     public string Status { get; set; }
     public string Description { get; set; }
     public List<HavenDetail> Details { get; } = new List<HavenDetail>();

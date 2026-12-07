@@ -73,6 +73,48 @@ public sealed class HavenManagementTests
     }
 
     [Test]
+    public void Stores_FlagWhatTrackedRecipesWant_AndMarkItOnlyWhileShort()
+    {
+        ItemDefinition plank = Item("Plank", ItemCategory.Material);
+        ItemDefinition stone = Item("Stone", ItemCategory.Material);
+        var stash = new StashStorage();
+        stash.Items.Add(plank, 4);
+        stash.Items.Add(stone, 2);
+        Dictionary<Object, TrackedCosts.Want> wanted = TrackedCosts.Wanted(new[] { Recipe("Bench", plank, 3), Recipe("Door", plank, 4) });
+        Assert.AreEqual(7, wanted[plank].Need, "the tracked recipes' amounts are added up");
+        Assert.AreEqual("Bench, Door", wanted[plank].For);
+
+        List<HavenShelf> shelves = HavenStores.Read(stash, new WorkshopState(), new (string, ItemContainer)[0], wanted, _ => 5);
+        HavenEntry planks = shelves.SelectMany(shelf => shelf.Entries).Single(entry => Equals(entry.Key, plank));
+        HavenEntry stones = shelves.SelectMany(shelf => shelf.Entries).Single(entry => Equals(entry.Key, stone));
+        Assert.IsTrue(planks.Pinned);
+        Assert.AreEqual(HavenEntryState.Attention, planks.State, "5 had of 7 wanted");
+        Assert.AreEqual("need 2 more", planks.Line);
+        Assert.AreEqual("Tracked for", planks.Details[0].Heading);
+        Assert.IsFalse(stones.Pinned, "nothing tracked wants it");
+        Assert.AreEqual(HavenEntryState.Good, stones.State);
+
+        HavenEntry enough = HavenStores.Read(stash, new WorkshopState(), new (string, ItemContainer)[0], wanted, _ => 9)
+            .SelectMany(shelf => shelf.Entries).Single(entry => Equals(entry.Key, plank));
+        Assert.IsTrue(enough.Pinned, "still flagged once there is enough");
+        Assert.AreEqual(HavenEntryState.Good, enough.State, "but no longer marked");
+    }
+
+    private RecipeDefinition Recipe(string name, ItemDefinition cost, int amount)
+    {
+        var recipe = ScriptableObject.CreateInstance<RecipeDefinition>();
+        created.Add(recipe);
+        var data = new SerializedObject(recipe);
+        data.FindProperty("displayName").stringValue = name;
+        SerializedProperty items = data.FindProperty("itemCost");
+        items.arraySize = 1;
+        items.GetArrayElementAtIndex(0).FindPropertyRelative("item").objectReferenceValue = cost;
+        items.GetArrayElementAtIndex(0).FindPropertyRelative("amount").intValue = amount;
+        data.ApplyModifiedPropertiesWithoutUndo();
+        return recipe;
+    }
+
+    [Test]
     public void People_AreHomeOrAway_AndSomeoneWithoutWorkWantsAttention()
     {
         JobDefinition smith = Job("Smith");

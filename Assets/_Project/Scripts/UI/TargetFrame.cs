@@ -34,7 +34,16 @@ public sealed class TargetFrame : MonoBehaviour
     private PlayerArchery archery;
     private Damageable shown;
     private float lastSeen = float.NegativeInfinity;
-    private string written;
+    // The shown target's parts, fetched when the target changes, not every frame.
+    private Damageable partsOf;
+    private MonsterAI monster;
+    private EliteCreature elite;
+    private StatusEffects statuses;
+    // What the words were written from: written again when one of these changes.
+    private Damageable writtenFor;
+    private int writtenStatuses = -1;
+    private string writtenTitle;
+    private int writtenKnowledge = -1;
 
     /// <summary>The one on the player, made the first time.</summary>
     public static TargetFrame For(GameObject player) =>
@@ -118,7 +127,9 @@ public sealed class TargetFrame : MonoBehaviour
             lastSeen = Time.unscaledTime;
         }
 
-        bool up = shown != null && shown.IsAlive && Time.unscaledTime - lastSeen < LingerSeconds;
+        // Gone at once when a window opens, the HUD goes Minimal or the game pauses; the linger is for a fight's turns only.
+        bool up = shown != null && shown.IsAlive && Time.unscaledTime - lastSeen < LingerSeconds
+                  && !HudRules.IsMinimal && !HudGivesWay.Covered && !GamePause.HidesHud;
         group.alpha = Mathf.MoveTowards(group.alpha, up ? 1f : 0f, FadePerSecond * Time.unscaledDeltaTime);
         if (group.alpha <= 0f || shown == null)
         {
@@ -131,9 +142,15 @@ public sealed class TargetFrame : MonoBehaviour
     private void Fill(Damageable target)
     {
         UIStyle style = UIStyle.Current;
-        MonsterAI monster = target.GetComponent<MonsterAI>();
+        if (partsOf != target)
+        {
+            partsOf = target;
+            monster = target.GetComponent<MonsterAI>();
+            elite = target.GetComponent<EliteCreature>();
+            statuses = target.GetComponent<StatusEffects>();
+        }
+
         MonsterDefinition definition = monster != null ? monster.Definition : null;
-        EliteCreature elite = target.GetComponent<EliteCreature>();
         KitBar.Set(healthFill, healthImage, target.HealthFraction, style.Danger, true);
         PoiseMeter poise = monster != null ? monster.Poise : null;
         poiseTrack.gameObject.SetActive(poise != null && GameOptions.PoiseBars.On);
@@ -143,15 +160,20 @@ public sealed class TargetFrame : MonoBehaviour
             poiseFill.offsetMax = Vector2.zero;
         }
 
-        // The words change rarely: written when what they say changes.
-        StatusEffects statuses = target.GetComponent<StatusEffects>();
-        string key = $"{target.GetEntityId()}|{statuses?.Current.Count}|{(elite != null ? elite.Title : "")}";
-        if (key == written)
+        // The words change rarely: written when what they say changes (a status's own name and colour come with it, so a hash of the
+        // statuses on it, not their count, which stays the same when one ends as another starts).
+        int statusKey = statuses != null ? StatusKey(statuses) : -1;
+        string title = elite != null ? elite.Title : null;
+        int knowledge = definition != null && GameSession.Progress != null ? JournalContent.KnowledgeOf(definition, GameSession.Progress) : -1;
+        if (target == writtenFor && statusKey == writtenStatuses && title == writtenTitle && knowledge == writtenKnowledge)
         {
             return;
         }
 
-        written = key;
+        writtenFor = target;
+        writtenStatuses = statusKey;
+        writtenTitle = title;
+        writtenKnowledge = knowledge;
         string name = elite != null && !string.IsNullOrEmpty(elite.Title) ? elite.Title : definition != null ? definition.DisplayName : target.name;
         Color nameColour = elite != null && elite.Affixes.Count > 0 ? elite.Affixes[0].Colour : style.Text;
         nameLabel.text = $"<color=#{ColorUtility.ToHtmlStringRGB(nameColour)}>{name}</color>";
@@ -182,6 +204,17 @@ public sealed class TargetFrame : MonoBehaviour
 
         lineLabel.text = line.ToString();
         adviceLabel.text = Advice(definition);
+    }
+
+    private static int StatusKey(StatusEffects on)
+    {
+        int key = 17;
+        foreach (StatusEffects.Active status in on.Current)
+        {
+            key = key * 31 + (status.Definition != null ? status.Definition.GetHashCode() : 0);
+        }
+
+        return key;
     }
 
     // What the journal can say of fighting it, once it knows (JournalContent.KnowledgeOf: enough have fallen, or it has killed the player):

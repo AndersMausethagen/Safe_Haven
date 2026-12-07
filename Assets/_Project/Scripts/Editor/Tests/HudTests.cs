@@ -153,12 +153,19 @@ public sealed class HudTests
         MessageHistory.Note("+5 Oak Wood", MessageKind.Gain, null, wood);
         Assert.AreEqual(1, MessageHistory.Entries.Count, "a pickup adding to its line is one entry");
         Assert.AreEqual("+5 Oak Wood", MessageHistory.Entries[0].Text, "brought up to date");
+        MessageHistory.Note("A wolf howls", MessageKind.Info);
+        MessageHistory.Note("+7 Oak Wood", MessageKind.Gain, null, wood);
+        Assert.AreEqual(2, MessageHistory.Entries.Count, "a message between doesn't make the growing pickup a second entry");
+        Assert.AreEqual("+7 Oak Wood", MessageHistory.Entries[0].Text);
+        int id = MessageHistory.Entries[1].Id;
         for (int i = 0; i < MessageHistory.Most + 5; i++)
         {
             MessageHistory.Note("Line " + i, MessageKind.Info);
         }
 
         Assert.AreEqual(MessageHistory.Most, MessageHistory.Entries.Count, "the oldest give way");
+        Assert.AreNotEqual(id, MessageHistory.Entries[0].Id, "ids aren't positions: the first now is a later message");
+        Assert.AreEqual(MessageHistory.Entries[0].Id + MessageHistory.Most - 1, MessageHistory.Entries[MessageHistory.Most - 1].Id);
         Assert.AreEqual("Line " + (MessageHistory.Most + 4), MessageHistory.Entries[MessageHistory.Entries.Count - 1].Text);
         Assert.AreEqual("just now", MessageHistory.Ago(10f));
         Assert.AreEqual("3 min ago", MessageHistory.Ago(180f));

@@ -51,10 +51,16 @@ public static class HavenStores
             cargo.Add((transport.Definition != null ? transport.Definition.DisplayName : transport.name, transport.Cargo));
         }
 
-        return Read(GameSession.Stash, GameSession.Here.Workshops, cargo);
+        GameObject player = Player.Current != null ? Player.Current.gameObject : null;
+        MaterialPool pool = TrackedCosts.Pool(player);
+        return Read(GameSession.Stash, GameSession.Here.Workshops, cargo, TrackedCosts.Wanted(TrackedCosts.Recipes(player)), material =>
+            material is ItemDefinition item ? pool.Have(item) : material is ResourceDefinition resource ? pool.Have(resource) : 0);
     }
 
-    public static List<HavenShelf> Read(StashStorage stash, WorkshopState workshops, IEnumerable<(string Place, ItemContainer Items)> cargo)
+    /// <param name="wanted">What tracked recipes call for (TrackedCosts.Wanted): those are flagged, and marked while short.</param>
+    /// <param name="had">How many of a material count as had for them (carried and in the stash, as the quest list counts).</param>
+    public static List<HavenShelf> Read(StashStorage stash, WorkshopState workshops, IEnumerable<(string Place, ItemContainer Items)> cargo,
+        IReadOnlyDictionary<Object, TrackedCosts.Want> wanted = null, System.Func<Object, int> had = null)
     {
         var tallies = new Dictionary<Object, Tally>();
         AddContainer(tallies, StashName, stash.Items);
@@ -81,7 +87,7 @@ public static class HavenStores
                 .Where(tally => tally.Definition is ItemDefinition item && item.Category == category)
                 .OrderByDescending(tally => ((ItemDefinition)tally.Definition).Tier)
                 .ThenBy(tally => ((ItemDefinition)tally.Definition).DisplayName)
-                .Select(tally => ItemEntry(tally, (ItemDefinition)tally.Definition)));
+                .Select(tally => ItemEntry(tally, (ItemDefinition)tally.Definition, wanted, had)));
             shelves.Add(shelf);
         }
 
@@ -90,7 +96,7 @@ public static class HavenStores
             .Where(tally => tally.Definition is ResourceDefinition)
             .OrderByDescending(tally => ((ResourceDefinition)tally.Definition).Tier)
             .ThenBy(tally => ((ResourceDefinition)tally.Definition).DisplayName)
-            .Select(tally => ResourceEntry(tally, (ResourceDefinition)tally.Definition)));
+            .Select(tally => ResourceEntry(tally, (ResourceDefinition)tally.Definition, wanted, had)));
         shelves.Add(essences);
         return shelves;
     }
@@ -135,12 +141,15 @@ public static class HavenStores
         ? (tally.Places[0].Place == StashName ? "" : tally.Places[0].Place)
         : string.Join(", ", tally.Places.Select(entry => $"{entry.Place} {entry.Amount}"));
 
-    private static HavenEntry ItemEntry(Tally tally, ItemDefinition item) => Entry(tally, item.DisplayName, item.Icon, item.Description);
+    private static HavenEntry ItemEntry(Tally tally, ItemDefinition item, IReadOnlyDictionary<Object, TrackedCosts.Want> wanted, System.Func<Object, int> had) =>
+        Entry(tally, item.DisplayName, item.Icon, item.Description, wanted, had);
 
-    private static HavenEntry ResourceEntry(Tally tally, ResourceDefinition resource) =>
-        Entry(tally, resource.DisplayName, resource.Icon, resource.Description);
+    private static HavenEntry ResourceEntry(Tally tally, ResourceDefinition resource, IReadOnlyDictionary<Object, TrackedCosts.Want> wanted,
+        System.Func<Object, int> had) =>
+        Entry(tally, resource.DisplayName, resource.Icon, resource.Description, wanted, had);
 
-    private static HavenEntry Entry(Tally tally, string name, Sprite icon, string description)
+    private static HavenEntry Entry(Tally tally, string name, Sprite icon, string description, IReadOnlyDictionary<Object, TrackedCosts.Want> wanted,
+        System.Func<Object, int> had)
     {
         var entry = new HavenEntry
         {
@@ -154,9 +163,30 @@ public static class HavenStores
             Description = description,
         };
         entry.Details.Add(new HavenDetail("Where it is", string.Join("\n", tally.Places.Select(place => $"{place.Place}: {place.Amount}"))));
+        MarkWanted(entry, tally, wanted, had);
         AddUses(entry, tally.Definition);
         AddTaking(entry, tally);
         return entry;
+    }
+
+    // Tracked recipes call for it: flagged, and while what is had falls short, marked and saying how many more (the UI review of
+    // 2026-12-07, redesign R2: the Stores said what lay there, not what it was being gathered for).
+    private static void MarkWanted(HavenEntry entry, Tally tally, IReadOnlyDictionary<Object, TrackedCosts.Want> wanted, System.Func<Object, int> had)
+    {
+        if (wanted == null || !wanted.TryGetValue(tally.Definition, out TrackedCosts.Want want))
+        {
+            return;
+        }
+
+        int have = had != null ? had(tally.Definition) : tally.Total;
+        entry.Pinned = true;
+        entry.Details.Insert(0, new HavenDetail("Tracked for", want.For, new[] { new HavenCost("Had (carried and stored)", have, want.Need) }));
+        if (have < want.Need)
+        {
+            entry.State = HavenEntryState.Attention;
+            entry.Line = $"need {want.Need - have} more";
+            entry.Status = $"{tally.Total} in camp  ·  {want.Need - have} more wanted for {want.For}";
+        }
     }
 
     // What lies in the stash can be taken into the bag from here (the user, 2026-11-29: "search for an item in the haven from that menu
