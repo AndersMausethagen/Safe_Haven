@@ -40,6 +40,8 @@ public sealed class PlayerConditionsView : MonoBehaviour
         public TMP_Text Timer;
         public CanvasGroup Fade;
         public bool Ending;
+        // What it shows now, for its hover tip.
+        public ActiveEffect Effect;
     }
 
     /// <summary>
@@ -190,6 +192,7 @@ public sealed class PlayerConditionsView : MonoBehaviour
         UIStyle style = UIStyle.Current;
         ChipView chip = used < chips.Count ? chips[used] : AddChip();
         used++;
+        chip.Effect = effect;
         chip.Root.anchoredPosition = new Vector2(x, TimerHeight + row * RowStep);
         if (!chip.Root.gameObject.activeSelf)
         {
@@ -269,14 +272,54 @@ public sealed class PlayerConditionsView : MonoBehaviour
         return rect;
     }
 
+    private static HoverTips.Tip TipFor(ActiveEffect effect)
+    {
+        if (string.IsNullOrEmpty(effect.Name))
+        {
+            return default;
+        }
+
+        // The tray reads effects without their words (several times a second); the tip asks for them once, when shown.
+        foreach (ActiveEffect worded in ActiveEffects.On(Player.Current))
+        {
+            if (worded.Name == effect.Name)
+            {
+                effect = worded;
+                break;
+            }
+        }
+
+        UIStyle style = UIStyle.Current;
+        var body = new System.Text.StringBuilder();
+        if (!string.IsNullOrEmpty(effect.Does))
+        {
+            body.Append(effect.Does);
+        }
+
+        if (!string.IsNullOrEmpty(effect.Source))
+        {
+            body.Append(body.Length > 0 ? "\n" : "").Append($"<color={style.MutedHex}>From: {effect.Source}</color>");
+        }
+
+        if (effect.SecondsLeft > 0f)
+        {
+            body.Append(body.Length > 0 ? "\n" : "").Append($"<color={style.MutedHex}>{RaidStats.FormatTime(effect.SecondsLeft)} left</color>");
+        }
+
+        Sprite picture = effect.Picture != null ? effect.Picture : style.Icon(effect.Icon);
+        return new HoverTips.Tip(effect.Name, body.ToString(), picture, effect.Harmful ? style.Danger : style.AccentBright);
+    }
+
     private ChipView AddChip()
     {
         UIStyle style = UIStyle.Current;
         var chip = new ChipView { Root = Corner("Effect", holder, 0f, 0f, Chip, Chip) };
         chip.Fade = chip.Root.gameObject.AddComponent<CanvasGroup>();
-        chip.Fade.blocksRaycasts = false;
         chip.Fill = HearthKit.Sliced(chip.Root.gameObject.AddComponent<Image>(), style.Card, 2f);
-        chip.Fill.raycastTarget = false;
+        // Pointed at, it says what it is, what it does, where it came from and how long it lasts (UI gap F3, the UI review of
+        // 2026-12-07: WoW and D4 tell a buff on hover; the words were only on the character sheet). Only the chip takes the pointer.
+        chip.Fill.raycastTarget = true;
+        HoverTips.Add(chip.Root.gameObject, () => TipFor(chip.Effect));
 
         RectTransform inner = CodeUI.Stretch("Picture", chip.Root);
         inner.offsetMin = Vector2.one * Inner;
