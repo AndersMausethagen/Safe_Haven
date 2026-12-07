@@ -74,6 +74,8 @@ Next tier: F8, F10, F11, F9, R5, R6, F7 (after the user agrees).
   words in a 640-unit column, a play mark on a cinematic's painting (HavenEntry.PictureAction); square pictures keep a small header.
 - R6 built: "Where you went" under the results' haul: the raid's painted map with the path walked, skulls for the player's kills, the
   start flag and the doorway or the fall (RaidRoute, recorded by RaidDirector, session-only).
+- Day dial (the user's ask, 12-07): the day line became a circle in the medallion ring, painted per part (UI Day Dial shader),
+  the hour on hover; the third review's fixes (Allot, Closer, recipe homecoming line, tier-true minimap, no midnight seam).
 - Second review's fixes: docked effects fit their half; a stalled station shows over another one making; raid map layers kept apart
   from the Haven's; no stale route; per-frame arrays static; the dock reads UIWindow's fit; pins only in the own Haven (not the
   prologue camp); route map copied with its own format; overhead stamina follows Colour Vision; whole recipe names in "Tracked for".
