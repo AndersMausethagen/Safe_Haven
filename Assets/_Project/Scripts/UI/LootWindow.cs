@@ -274,6 +274,7 @@ public sealed class LootWindow : MonoBehaviour
         Describe(ItemStack.Empty);
         window.Open();
         openedFrame = Time.frameCount;
+        placeBeside = true;
         if (takeAllLabel != null)
         {
             // On a pad the button is selected and pressed as it is; a glyph's name doesn't fit its 112 px.
@@ -486,6 +487,45 @@ public sealed class LootWindow : MonoBehaviour
         ((RectTransform)takeAll.transform).anchoredPosition = new Vector2(width - Margin - ButtonWidth, 10f);
         Rect screen = ((RectTransform)transform).rect;
         panel.localScale = Vector3.one * Mathf.Min(1f, (screen.width - ScreenMargin) / width, (screen.height - ScreenMargin) / height);
+        if (placeBeside)
+        {
+            PlaceBesideBody();
+        }
+    }
+
+    // Opened beside the body, on the side away from the player, kept on the screen and above the HUD's foot (the UI review of
+    // 2026-12-07: in the middle of the screen it sat on the player, and WoW's loot frame opens by the pointer). Placed once per opening,
+    // so it doesn't follow the camera about.
+    private bool placeBeside;
+    private const float BesideGap = 70f;
+    private const float AboveHud = 170f;
+
+    private void PlaceBesideBody()
+    {
+        placeBeside = false;
+        Camera view = Camera.main;
+        var parent = panel.parent as RectTransform;
+        if (view == null || parent == null || shown == null || looter == null)
+        {
+            panel.anchoredPosition = Vector2.zero;
+            return;
+        }
+
+        Vector3 body = view.WorldToScreenPoint(shown.Position + Vector3.up * 0.5f);
+        Vector3 player = view.WorldToScreenPoint(looter.transform.position);
+        if (body.z <= 0f || !RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, body, null, out Vector2 at))
+        {
+            panel.anchoredPosition = Vector2.zero;
+            return;
+        }
+
+        float side = body.x >= player.x ? 1f : -1f;
+        Vector2 size = panel.sizeDelta * panel.localScale.x;
+        Rect area = parent.rect;
+        Vector2 place = at + new Vector2(side * (size.x * 0.5f + BesideGap), size.y * 0.2f);
+        place.x = Mathf.Clamp(place.x, area.xMin + size.x * 0.5f + ScreenMargin, area.xMax - size.x * 0.5f - ScreenMargin);
+        place.y = Mathf.Clamp(place.y, area.yMin + size.y * 0.5f + AboveHud, area.yMax - size.y * 0.5f - ScreenMargin);
+        panel.anchoredPosition = place - area.center;
     }
 
     private void BuildChips(IReadOnlyList<ResourceAmount> resources)

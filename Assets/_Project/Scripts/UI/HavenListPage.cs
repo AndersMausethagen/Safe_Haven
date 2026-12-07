@@ -392,6 +392,9 @@ public sealed class HavenListPage
         float textWidth = width - IconSize - 28f - (hasBadge ? 62f : 8f);
         row.Name.rectTransform.sizeDelta = new Vector2(textWidth, 28f);
         row.Line.rectTransform.sizeDelta = new Vector2(textWidth, 22f);
+        // A name alone sits in the middle of its row (a stash's things have no place line any more).
+        Vector2 at = row.Name.rectTransform.anchoredPosition;
+        row.Name.rectTransform.anchoredPosition = new Vector2(at.x, string.IsNullOrEmpty(entry.Line) ? -(RowHeight - 28f) * 0.5f : -7f);
         row.Badge.rectTransform.anchoredPosition = new Vector2(width - 62f, -8f);
     }
 

@@ -129,7 +129,10 @@ public static class HavenStores
         tally.Add(place, amount);
     }
 
-    private static string Places(Tally tally) => tally.Places.Count == 1 ? tally.Places[0].Place
+    // Where it is, when that says something: every row read "Stash" (the UI review of 2026-12-07), so the stash alone is left
+    // unsaid (the detail's "Where it is" still names it) and only a workshop's or a cart's place is shown.
+    private static string Places(Tally tally) => tally.Places.Count == 1
+        ? (tally.Places[0].Place == StashName ? "" : tally.Places[0].Place)
         : string.Join(", ", tally.Places.Select(entry => $"{entry.Place} {entry.Amount}"));
 
     private static HavenEntry ItemEntry(Tally tally, ItemDefinition item) => Entry(tally, item.DisplayName, item.Icon, item.Description);
