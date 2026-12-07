@@ -118,8 +118,47 @@ public sealed class ItemSlotView : MonoBehaviour,
             tierLabel.color = filled ? Tiers.ColorOf(stack.Item.Tier) : Color.clear;
         }
 
+        FitTierTab(filled);
         HidePlaceholderOverIcon();
         UpdateFrame();
+    }
+
+    private Image tierTab;
+
+    // The tier on a small dark tab in the corner, in its tier's colour as before (the UI review of 2026-12-07: a thin "I" straight on
+    // the picture read as a stray line). Made on first use; sized to what the corner says.
+    private void FitTierTab(bool show)
+    {
+        if (tierLabel == null)
+        {
+            return;
+        }
+
+        show &= !string.IsNullOrEmpty(tierLabel.text);
+        if (tierTab == null)
+        {
+            if (!show)
+            {
+                return;
+            }
+
+            RectTransform tab = CodeUI.Box("Tier Tab", transform, new Vector2(0f, 1f), Vector2.one * 16f, Vector2.zero);
+            tierTab = tab.gameObject.AddComponent<Image>();
+            HearthKit.Sliced(tierTab, UIStyle.Current != null ? UIStyle.Current.Card : null, 4f);
+            tierTab.color = new Color(0.03f, 0.03f, 0.03f, 0.7f);
+            tierTab.raycastTarget = false;
+            tab.SetSiblingIndex(tierLabel.transform.GetSiblingIndex());
+        }
+
+        tierTab.enabled = show;
+        if (show)
+        {
+            var tab = (RectTransform)tierTab.transform;
+            float width = Mathf.Max(14f, tierLabel.GetPreferredValues(tierLabel.text).x + 8f);
+            float height = tierLabel.fontSize + 4f;
+            tab.sizeDelta = new Vector2(width, height);
+            tab.anchoredPosition = new Vector2(1f + width * 0.5f, -1f - height * 0.5f);
+        }
     }
 
     /// <summary>
@@ -139,6 +178,11 @@ public sealed class ItemSlotView : MonoBehaviour,
         {
             tierLabel.text = corner ?? "";
             tierLabel.color = new Color(0.92f, 0.87f, 0.74f, 1f);
+        }
+
+        if (tierTab != null)
+        {
+            tierTab.enabled = false;
         }
 
         HidePlaceholderOverIcon();

@@ -112,4 +112,12 @@ public sealed class HudTests
         until = HudRules.Holds(true, 12f, until, 2.5f);
         Assert.AreEqual(14.5f, until, 1e-4f, "engaged again: pushed on, never back");
     }
+
+    [Test]
+    public void HealthReadsInWholePoints_NeverPastItsMaximum()
+    {
+        Assert.AreEqual("187 / 187", PlayerVitalsView.Whole(187.6f, 187.4f), "rounded up past the maximum shown: 188 / 187");
+        Assert.AreEqual("1 / 100", PlayerVitalsView.Whole(0.2f, 100f), "a sliver left reads 1, not 0");
+        Assert.AreEqual("50 / 100", PlayerVitalsView.Whole(50f, 100f));
+    }
 }

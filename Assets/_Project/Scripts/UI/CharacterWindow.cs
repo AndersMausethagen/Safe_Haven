@@ -397,7 +397,7 @@ public sealed partial class CharacterWindow : MonoBehaviour, IItemSlotHandler
         text.Append(Line("Gear Score", GearScore.Of(combatant.gameObject).ToString()));
         if (health != null)
         {
-            text.Append(Line("Health", $"{Mathf.CeilToInt(health.CurrentHealth)} / {Mathf.RoundToInt(health.MaxHealth)}"));
+            text.Append(Line("Health", PlayerVitalsView.Whole(health.CurrentHealth, health.MaxHealth)));
         }
 
         text.Append(Line("Strength", Number(stats.Get(StatType.Strength))));

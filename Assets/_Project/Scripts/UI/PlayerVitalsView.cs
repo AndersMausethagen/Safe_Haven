@@ -179,6 +179,13 @@ public sealed class PlayerVitalsView : MonoBehaviour
         plate.SetAsFirstSibling();
     }
 
+    /// <summary>A value as whole points beside its rounded maximum: rounded up (a sliver left still reads 1), never past the
+    /// maximum shown ("188 / 187" on the HUD and the character sheet).</summary>
+    public static float WholeOf(float current, float max) => Mathf.Min(Mathf.Ceil(current - 0.001f), Mathf.Round(max));
+
+    /// <summary>"current / max" in whole points, as the HUD shows them.</summary>
+    public static string Whole(float current, float max) => $"{WholeOf(current, max):0} / {Mathf.Round(max):0}";
+
     private void Awake()
     {
         HudGivesWay.Register(this);
@@ -457,7 +464,7 @@ public sealed class PlayerVitalsView : MonoBehaviour
         // Rounded up (a sliver left never reads 0) but never past the maximum as shown: a maximum of 187.4 at full health
         // read "188 / 187".
         float shownMax = Mathf.Round(max);
-        float whole = Mathf.Min(Mathf.Ceil(current - 0.001f), shownMax);
+        float whole = WholeOf(current, max);
         if (bar.value != null && (whole != bar.labelCurrent || shownMax != bar.labelMax))
         {
             bar.labelCurrent = whole;

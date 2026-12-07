@@ -69,9 +69,10 @@ public readonly struct FightCard
 
         string dodgeText = settings == null ? "-" : style switch
         {
-            DodgeStyle.Quickstep => $"Quickstep <color={muted}>until {settings.LightLoad:0.#} worn weight (now {load:0.#})</color>",
-            DodgeStyle.HeavyRoll => $"Heavy roll <color={muted}>a roll under {settings.HeavyLoad:0.#} worn weight (now {load:0.#})</color>",
-            _ => $"Roll <color={muted}>quickstep under {settings.LightLoad:0.#} worn weight (now {load:0.#})</color>",
+            // Short enough for its row (the long form ran off the character sheet: the UI review of 2026-12-07).
+            DodgeStyle.Quickstep => $"Quickstep <color={muted}>worn {load:0.#}, up to {settings.LightLoad:0.#}</color>",
+            DodgeStyle.HeavyRoll => $"Heavy roll <color={muted}>worn {load:0.#}, roll under {settings.HeavyLoad:0.#}</color>",
+            _ => $"Roll <color={muted}>worn {load:0.#}, quickstep under {settings.LightLoad:0.#}</color>",
         };
 
         // What the weight buys back: heavy armour holds its ground (CombatTechniqueSettings › footing).

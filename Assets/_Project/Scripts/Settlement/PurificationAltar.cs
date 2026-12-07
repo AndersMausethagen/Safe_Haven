@@ -13,9 +13,12 @@ using UnityEngine;
 [DisallowMultipleComponent]
 [RequireComponent(typeof(Interactable))]
 [InAFriendsHaven(HavenUse.ItsChoicesDecide, "the altar's batches are the host's")]
-public sealed class PurificationAltar : MonoBehaviour
+public sealed class PurificationAltar : MonoBehaviour, IInteractionVerb
 {
     [SerializeField, Min(1f)] private float menuRange = 6f;
+
+    /// <summary>What the prompt says E does here (it said "Interact": the UI review of 2026-12-07).</summary>
+    public string Verb => "Purify";
 
     private Interactable interactable;
 

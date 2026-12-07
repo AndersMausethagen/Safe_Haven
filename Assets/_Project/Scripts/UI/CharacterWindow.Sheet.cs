@@ -146,7 +146,7 @@ public sealed partial class CharacterWindow
         scoreLabel.text = $"Gear score {GearScore.Of(combatant.gameObject)}";
         if (health != null)
         {
-            healthRow.Set($"{Mathf.CeilToInt(health.CurrentHealth)} / {Mathf.RoundToInt(health.MaxHealth)}", health.HealthFraction, style.Good, style.Danger);
+            healthRow.Set(PlayerVitalsView.Whole(health.CurrentHealth, health.MaxHealth), health.HealthFraction, style.Good, style.Danger);
         }
 
         float might = rules.PowerFor(stats, DamageType.Physical) * rules.DamagePerPower;

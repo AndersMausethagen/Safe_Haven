@@ -853,7 +853,8 @@ public sealed partial class ItemInventoryWindow : MonoBehaviour, IItemSlotHandle
         var rect = recipeFooter.rectTransform;
         rect.SetParent(transform, false);
         rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.zero;
-        rect.anchoredPosition = new Vector2(40f, 236f); // above the skill bar, which shows with the bag
+        // Just above the skill bar, which shows with the bag: at 236 it lay across the Safe Pocket's row (the UI review of 2026-12-07).
+        rect.anchoredPosition = new Vector2(40f, 88f);
         rect.sizeDelta = new Vector2(680f, 44f);
         recipeFooter.alignment = TMPro.TextAlignmentOptions.BottomLeft;
         recipeFooter.textWrappingMode = TMPro.TextWrappingModes.Normal;

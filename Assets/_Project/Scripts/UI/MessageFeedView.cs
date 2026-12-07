@@ -24,6 +24,8 @@ public sealed class MessageFeedView : MonoBehaviour
         public object Key;
         public int Amount;
         public Image Icon;
+        // A soft dark shade behind the words (a sibling drawn before the line, outside the layout).
+        public Image Shade;
     }
 
     private float coveredSince = -1f;
@@ -169,6 +171,7 @@ public sealed class MessageFeedView : MonoBehaviour
                 hidden.a = 0f;
                 lines[i].Label.color = hidden;
                 PlaceIcon(lines[i], 0f);
+                PlaceShade(lines[i], 0f);
                 continue;
             }
 
@@ -176,7 +179,7 @@ public sealed class MessageFeedView : MonoBehaviour
             float alpha = 1f - Mathf.Clamp01((age - visibleSeconds) / fadeSeconds);
             if (alpha <= 0f)
             {
-                Destroy(lines[i].Label.gameObject);
+                DestroyLine(lines[i]);
                 lines.RemoveAt(i);
                 continue;
             }
@@ -185,6 +188,7 @@ public sealed class MessageFeedView : MonoBehaviour
             color.a = alpha;
             lines[i].Label.color = color;
             PlaceIcon(lines[i], alpha);
+            PlaceShade(lines[i], alpha);
         }
     }
 
@@ -240,6 +244,62 @@ public sealed class MessageFeedView : MonoBehaviour
         return image;
     }
 
+    // The UI review of 2026-12-07: a line posted while a window was open ("Night falls...", "+1 Purified Essence") lay straight over
+    // the window's own words. Every line has a soft shade behind it, as the quest list, so it reads over a window or a bright meadow.
+    private static Image MakeShade(TMP_Text label)
+    {
+        var holder = new GameObject("Shade", typeof(RectTransform));
+        var rect = (RectTransform)holder.transform;
+        rect.SetParent(label.transform.parent, false);
+        holder.AddComponent<LayoutElement>().ignoreLayout = true;
+        rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+        var image = holder.AddComponent<Image>();
+        image.sprite = UISprites.Soft;
+        image.type = Image.Type.Sliced;
+        image.raycastTarget = false;
+        image.enabled = false;
+        return image;
+    }
+
+    private static void PlaceShade(Line line, float alpha)
+    {
+        if (line.Shade == null)
+        {
+            return;
+        }
+
+        Bounds words = line.Label.textBounds;
+        bool laidOut = words.size.x > 0f && alpha > 0f;
+        line.Shade.enabled = laidOut;
+        if (!laidOut)
+        {
+            return;
+        }
+
+        float left = words.min.x;
+        if (line.Icon != null)
+        {
+            left -= ((RectTransform)line.Icon.transform).sizeDelta.x + 3f;
+        }
+
+        var labelRect = (RectTransform)line.Label.transform;
+        var parent = (RectTransform)labelRect.parent;
+        Vector2 from = parent.InverseTransformPoint(labelRect.TransformPoint(new Vector3(left, words.min.y, 0f)));
+        Vector2 to = parent.InverseTransformPoint(labelRect.TransformPoint(new Vector3(words.max.x, words.max.y, 0f)));
+        var rect = (RectTransform)line.Shade.transform;
+        rect.anchorMin = rect.anchorMax = parent.pivot;
+        rect.sizeDelta = new Vector2(to.x - from.x + 52f, to.y - from.y + 26f);
+        rect.anchoredPosition = (from + to) * 0.5f;
+        line.Shade.color = new Color(0.02f, 0.015f, 0.01f, 0.55f * alpha);
+        // Just before its line (drawn behind it): from after the line, it takes the line's place and the line steps on; from
+        // further before, the place before the line.
+        int at = rect.GetSiblingIndex(), order = labelRect.GetSiblingIndex();
+        if (at != order - 1)
+        {
+            rect.SetSiblingIndex(at > order ? order : order - 1);
+        }
+    }
+
     private static void PlaceIcon(Line line, float alpha)
     {
         if (line.Icon == null)
@@ -285,7 +345,7 @@ public sealed class MessageFeedView : MonoBehaviour
     {
         if (lines.Count >= maxLines)
         {
-            Destroy(lines[0].Label.gameObject);
+            DestroyLine(lines[0]);
             lines.RemoveAt(0);
         }
 
@@ -295,9 +355,22 @@ public sealed class MessageFeedView : MonoBehaviour
         label.alignment = following ? TextAlignmentOptions.Left : lineTemplate.alignment;
         label.color = kind == MessageKind.Gain ? gainColor : kind == MessageKind.Warning ? warningColor : infoColor;
         label.transform.SetAsLastSibling();
-        var line = new Line { Label = label, ShownAt = Time.unscaledTime, Text = text, Times = 1, Born = Time.unscaledTime };
+        var line = new Line { Label = label, ShownAt = Time.unscaledTime, Text = text, Times = 1, Born = Time.unscaledTime, Shade = MakeShade(label) };
         lines.Add(line);
         return line;
+    }
+
+    private static void DestroyLine(Line line)
+    {
+        if (line.Shade != null)
+        {
+            Destroy(line.Shade.gameObject);
+        }
+
+        if (line.Label != null)
+        {
+            Destroy(line.Label.gameObject);
+        }
     }
 
     // Beside the player while they are on screen; at the resting place (lifted above an open dialogue box) otherwise.
