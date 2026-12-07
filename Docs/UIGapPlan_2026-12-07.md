@@ -49,3 +49,5 @@ Next tier: F8, F10, F11, F9, R5, R6, F7 (after the user agrees).
 - F4 built (e07b3d973): HavenHistory snapshots at dawn (SettlementState.History, saved).
 - R4 first part (56193bc6f, aac5a1f76): Haven overview gauges with history bars (HavenGauges). What-next picture cards not yet.
 - F2 built: TargetFrame (enemy card under the clock: portrait, name, health + poise, affixes, statuses, journal advice).
+- F10 built: RaidEdgeMarkers (a downed companion or hound with its bleed-out seconds, the cart left behind) on a ring round the
+  player, not the screen's edge: the edges are the HUD's. The way out keeps RaidHudView's arrow.

@@ -63,6 +63,7 @@ public sealed class PlayerInputHandler : MonoBehaviour
         StationProgressBars.For(gameObject);
         BodyLootLabels.For(gameObject);
         TargetFrame.For(gameObject);
+        RaidEdgeMarkers.For(gameObject);
         StowedWeaponView.For(gameObject);
 
         if (!TryGetComponent(out EnemyVisibility _))
