@@ -277,6 +277,8 @@ public sealed class RaidDirector : MonoBehaviour
         }
 
         running = true;
+        // Where the player goes from here, for the results screen's route (RaidRoute).
+        RaidRoute.Begin(player, MinimapMap.TryGetArea(out Rect routeArea) ? routeArea : default);
         Creatures.StrengthenAll(true);
         Companions.BringCompanion();
         if (Session.Definition.IsEncounter)
@@ -438,6 +440,11 @@ public sealed class RaidDirector : MonoBehaviour
         {
             Finish();
             return;
+        }
+
+        if (player != null)
+        {
+            RaidRoute.Note(player.transform.position);
         }
 
         if (InOvertime)
@@ -697,6 +704,9 @@ public sealed class RaidDirector : MonoBehaviour
 
     private void Finish()
     {
+        // The route ends where the player is, with the raid's painted map copied before the scene goes (RaidRoute).
+        RaidRoute.End(player != null ? player.transform.position : Vector3.zero, Session.Outcome == RaidOutcome.Extracted,
+            MinimapHud.Current != null ? MinimapHud.Current.PaintedMapFor(RaidRoute.Area) : null);
         // The mist lets go first, and the rest that was for this raid ends, so the bag and the body copied for home are the player's own.
         LiftMist();
         HavenReadiness.EndRest(player);

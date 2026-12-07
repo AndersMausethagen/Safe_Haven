@@ -173,6 +173,30 @@ public sealed class HudTests
     }
 
     [Test]
+    public void TheRaidRoute_KeepsStepsNotEveryFrame_AndEndsWhereTheRaidDid()
+    {
+        RaidRoute.Begin(null, new Rect(-100f, -100f, 200f, 200f));
+        Assert.IsFalse(RaidRoute.HasRoute, "nothing to show while the raid runs");
+        RaidRoute.Note(Vector3.zero);
+        RaidRoute.Note(new Vector3(1f, 0f, 1f));
+        Assert.AreEqual(1, RaidRoute.Path.Count, "a step of a metre or so isn't kept");
+        for (int i = 1; i <= 2000; i++)
+        {
+            RaidRoute.Note(new Vector3(0f, 0f, i * 10f));
+        }
+
+        Assert.LessOrEqual(RaidRoute.Path.Count, 601, "a long raid is thinned, not cut off");
+        Assert.AreEqual(Vector2.zero, RaidRoute.Path[0], "the start is kept when it thins");
+        RaidRoute.End(new Vector3(5f, 0f, 20005f), true, null);
+        Assert.IsTrue(RaidRoute.HasRoute);
+        Assert.AreEqual(RaidRoute.MarkKind.Extracted, RaidRoute.Marks[RaidRoute.Marks.Count - 1].Kind);
+        Assert.AreEqual(new Vector2(5f, 20005f), RaidRoute.Path[RaidRoute.Path.Count - 1], "it ends where the raid did");
+        int kept = RaidRoute.Path.Count;
+        RaidRoute.Note(new Vector3(500f, 0f, 500f));
+        Assert.AreEqual(kept, RaidRoute.Path.Count, "nothing is added once it has ended");
+    }
+
+    [Test]
     public void TheKitDock_GivesUpHalfASheet_AndBringsItAllBack()
     {
         var sheet = new GameObject("Sheet", typeof(RectTransform));

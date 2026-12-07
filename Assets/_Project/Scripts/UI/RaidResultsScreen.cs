@@ -253,6 +253,7 @@ public sealed partial class RaidResultsScreen : MonoBehaviour
         destination = CanLoad(report.ReturnScene) ? report.ReturnScene : fallbackScene;
         continueLabel.text = extracted ? "Return to Safe Haven" : "Wake at the portal";
         AskWhyHome();
+        ShowRoute();
     }
 
     private float HaulTop => PanelInset + TitleHeight + SubtitleHeight + 10f;
