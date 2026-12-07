@@ -500,6 +500,10 @@ public static class WorldBuilder
         {
             text.Append(Rounded(EditorJsonUtility.ToJson(area.Biome))); // editing the preset regrows the areas painted with it
         }
+        if (feature is SetPieceFeature piece && piece.Prefab != null)
+        {
+            text.Append(AssetDatabase.GetAssetDependencyHash(AssetDatabase.GetAssetPath(piece.Prefab))); // the prefab edited
+        }
         if (feature is WallFeature wall && wall.Kit != null)
         {
             text.Append(Rounded(EditorJsonUtility.ToJson(wall.Kit))); // editing the kit lays the walls made of it again

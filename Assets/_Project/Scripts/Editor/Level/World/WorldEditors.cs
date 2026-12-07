@@ -204,6 +204,11 @@ public sealed class WorldFeatureEditor : Editor
             DrawLake(lake);
         }
 
+        if (feature is SetPieceFeature piece)
+        {
+            DrawSetPiece(piece);
+        }
+
         DrawHandEdits(feature);
         if (feature is StampFeature textured && textured.Kind == StampFeature.Shape.Texture)
         {
@@ -225,6 +230,28 @@ public sealed class WorldFeatureEditor : Editor
         if (feature is CliffFeature cliff && cliff.Kit == null)
         {
             EditorGUILayout.HelpBox("No rock pieces: the face is the shaped terrain in its Rock Layer (Cliff Rock, tessellated), rubble at its foot. Set a Kit (the looks' Crags, Rock Faces in Data/World) to stand pieces along it.", MessageType.None);
+        }
+    }
+
+    /// <summary>A set piece: a warning when a lake, river or path built after it crosses its pad (it would dig or
+    /// regrade the levelled ground under the props), and that only its turn about up counts.</summary>
+    private static void DrawSetPiece(SetPieceFeature piece)
+    {
+        Rect pad = WorldBuilder.FlatRect(piece.WorldBounds());
+        var later = Object.FindObjectsByType<WorldFeature>(FindObjectsInactive.Exclude)
+            .Where(f => f != piece && f.ShapesTerrain && f.AffectsHeights && f.Order > piece.Order && !(f is BiomeArea) &&
+                        f.gameObject.scene == piece.gameObject.scene && WorldBuilder.FlatRect(f.WorldBounds()).Overlaps(pad))
+            .Select(f => f.name).Take(4).ToList();
+        if (later.Count > 0)
+        {
+            EditorGUILayout.HelpBox($"Built after it and reaching its pad: {string.Join(", ", later)}. They shape the ground there after " +
+                                    "it is levelled (a lake digs, a road regrades). Move one off the pad, or give this set piece a higher Order.", MessageType.Warning);
+        }
+
+        Vector3 euler = piece.transform.eulerAngles;
+        if (Mathf.Abs(Mathf.DeltaAngle(euler.x, 0f)) > 0.1f || Mathf.Abs(Mathf.DeltaAngle(euler.z, 0f)) > 0.1f)
+        {
+            EditorGUILayout.HelpBox("Only its turn about up counts: the props stand upright on the levelled ground.", MessageType.Info);
         }
     }
 

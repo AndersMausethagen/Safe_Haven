@@ -66,15 +66,39 @@ public sealed class SetPieceFeature : WorldFeature
 
         Matrix4x4 toRoot = Matrix4x4.Scale(props.transform.localScale) * props.transform.worldToLocalMatrix;
         float minX = float.MaxValue, minZ = float.MaxValue, maxX = float.MinValue, maxZ = float.MinValue;
-        foreach (MeshFilter filter in props.GetComponentsInChildren<MeshFilter>(true))
+        // What shows: enabled renderers on active objects, and of a LOD group only its first level (collider proxies,
+        // hidden variants and helper quads, and the coarser LODs, left out).
+        var shown = new System.Collections.Generic.HashSet<Renderer>();
+        var inGroups = new System.Collections.Generic.HashSet<Renderer>();
+        foreach (LODGroup group in props.GetComponentsInChildren<LODGroup>(true))
         {
-            if (filter.sharedMesh == null || (filter.name.Contains("_LOD") && !filter.name.EndsWith("_LOD0")))
+            LOD[] lods = group.GetLODs();
+            for (int l = 0; l < lods.Length; l++)
+            {
+                foreach (Renderer r in lods[l].renderers)
+                {
+                    if (r == null) continue;
+                    inGroups.Add(r);
+                    if (l == 0) shown.Add(r);
+                }
+            }
+        }
+
+        foreach (Renderer r in props.GetComponentsInChildren<Renderer>(true))
+        {
+            if (!inGroups.Contains(r)) shown.Add(r);
+        }
+
+        foreach (Renderer renderer in shown)
+        {
+            if (!renderer.enabled || !ActiveInPrefab(renderer.transform, props.transform) ||
+                !renderer.TryGetComponent(out MeshFilter filter) || filter.sharedMesh == null)
             {
                 continue;
             }
 
             Bounds b = filter.sharedMesh.bounds;
-            Matrix4x4 m = toRoot * filter.transform.localToWorldMatrix;
+            Matrix4x4 m = toRoot * renderer.transform.localToWorldMatrix;
             for (int i = 0; i < 8; i++)
             {
                 Vector3 p = m.MultiplyPoint3x4(b.center + Vector3.Scale(b.extents,
@@ -85,6 +109,31 @@ public sealed class SetPieceFeature : WorldFeature
         }
 
         return minX > maxX ? new Rect(-4f, -4f, 8f, 8f) : Rect.MinMaxRect(minX, minZ, maxX, maxZ);
+    }
+
+    private static bool ActiveInPrefab(Transform t, Transform root)
+    {
+        for (; t != null; t = t.parent)
+        {
+            if (!t.gameObject.activeSelf) return false;
+            if (t == root) return true;
+        }
+
+        return true;
+    }
+
+    /// <summary>Measures the prefab again; true when its footprint changed (the outline follows).</summary>
+    public bool Remeasure()
+    {
+        Rect measured = Measure(prefab);
+        if (measured == footprint)
+        {
+            return false;
+        }
+
+        footprint = measured;
+        KeepOutline();
+        return true;
     }
 
     /// <summary>Keeps the outline (the loop the World Builder reads) round the levelled area and its blend.</summary>

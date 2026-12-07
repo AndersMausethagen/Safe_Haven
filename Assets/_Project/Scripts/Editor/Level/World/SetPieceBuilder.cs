@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using UnityEditor;
 using UnityEngine;
 
 /// <summary>
@@ -87,6 +88,22 @@ public sealed class SetPieceBuilder : FeatureBuilder
         return d <= 0f ? 1f : 1f - Mathf.SmoothStep(0f, 1f, d / piece.Blend);
     }
 
+    private const float Steepest = 0.7f; // tan 35°
+
+    /// <summary>The ground's height <paramref name="d"/> metres off the pad (0 on it) from the ground there now.</summary>
+    public float Bank(float d, float ground)
+    {
+        if (d <= 0f)
+        {
+            return target;
+        }
+
+        float t = Mathf.Clamp01(d / piece.Blend);
+        return ground >= target
+            ? Mathf.Min(ground, Mathf.Max(target + d * Steepest, Mathf.Lerp(target, ground, t)))
+            : Mathf.Max(ground, Mathf.Min(target - d * Steepest, Mathf.Lerp(target, ground, t)));
+    }
+
     private RectInt Cells(TerrainGrid grid)
     {
         Bounds b = Feature.WorldBounds();
@@ -105,12 +122,17 @@ public sealed class SetPieceBuilder : FeatureBuilder
         {
             for (int x = Mathf.Max(cells.xMin, layer.Rect.xMin); x < Mathf.Min(cells.xMax, layer.Rect.xMax); x++)
             {
-                float w = Weight(layer.Grid.World(x, y)) * piece.LevelShare;
-                if (w > 0f)
+                float d = Outside(layer.Grid.World(x, y));
+                if (d >= piece.Blend)
                 {
-                    float now = layer.Get(x, y);
-                    layer.Set(x, y, Mathf.Lerp(now, target, w));
+                    continue;
                 }
+
+                // On the pad the target height; off it a bank no steeper than it must be (35° from the pad's edge where
+                // the blend allows, else a straight blend to the ground at its edge), as a lake's bank.
+                float now = layer.Get(x, y);
+                float bank = Bank(d, now);
+                layer.Set(x, y, Mathf.Lerp(now, bank, piece.LevelShare));
             }
         }
     }
@@ -169,7 +191,40 @@ public sealed class SetPieceBuilder : FeatureBuilder
         }
 
         Vector3 at = new Vector3(piece.transform.position.x, target, piece.transform.position.z);
-        GameObject made = FeatureEdits.PlaceAt("S", piece.Prefab, at, Yaw, piece.Prefab.transform.localScale, root);
+        // The props already standing (the last build's, in the root the World Builder set aside) are kept, not made again:
+        // hand-dressed props, their overrides and their save ids (looted chests, opened doors) stay. They follow the
+        // piece when it moved (and settle again); otherwise they are left exactly as they are.
+        Transform previous = piece.transform.Find(WorldFeature.GeneratedName + " (previous)");
+        GameObject made = null;
+        if (previous != null)
+        {
+            foreach (Transform child in previous)
+            {
+                if (PrefabUtility.GetCorrespondingObjectFromSource(child.gameObject) == piece.Prefab)
+                {
+                    made = child.gameObject;
+                    break;
+                }
+            }
+        }
+
+        if (made != null)
+        {
+            Undo.SetTransformParent(made.transform, root, true, "Build World");
+            bool moved = Vector3.Distance(made.transform.position, at) > 0.005f || Quaternion.Angle(made.transform.rotation, Yaw) > 0.05f;
+            if (!moved)
+            {
+                return;
+            }
+
+            Undo.RecordObject(made.transform, "Build World");
+            made.transform.SetPositionAndRotation(at, Yaw);
+        }
+        else
+        {
+            made = FeatureEdits.PlaceAt("S", piece.Prefab, at, Yaw, piece.Prefab.transform.localScale, root);
+        }
+
         if (made == null || !piece.SettleProps)
         {
             return;
@@ -191,7 +246,44 @@ public sealed class SetPieceBuilder : FeatureBuilder
                 continue;
             }
 
+            Undo.RecordObject(prop, "Build World");
             prop.position = new Vector3(prop.position.x, ground.y + offBase + GroundPlacement.BottomOffset(prop.gameObject), prop.position.z);
         }
+    }
+}
+
+/// <summary>A set piece's prefab saved or re-imported: the set pieces made of it measure their footprint again (their
+/// outline follows) and build again (their fingerprint holds the prefab's dependency hash).</summary>
+public sealed class SetPiecePrefabWatcher : AssetPostprocessor
+{
+    private static void OnPostprocessAllAssets(string[] imported, string[] deleted, string[] moved, string[] movedFrom)
+    {
+        var paths = new HashSet<string>(System.Array.FindAll(imported, p => p.EndsWith(".prefab", System.StringComparison.OrdinalIgnoreCase)));
+        if (paths.Count == 0)
+        {
+            return;
+        }
+
+        EditorApplication.delayCall += () =>
+        {
+            bool any = false;
+            foreach (SetPieceFeature piece in Object.FindObjectsByType<SetPieceFeature>(FindObjectsInactive.Include))
+            {
+                if (piece.Prefab == null || EditorUtility.IsPersistent(piece) || !paths.Contains(AssetDatabase.GetAssetPath(piece.Prefab)))
+                {
+                    continue;
+                }
+
+                Undo.RecordObject(piece, "Set Piece Prefab Changed");
+                piece.Remeasure();
+                EditorUtility.SetDirty(piece);
+                any = true;
+            }
+
+            if (any)
+            {
+                WorldBuilder.Schedule(0.2);
+            }
+        };
     }
 }

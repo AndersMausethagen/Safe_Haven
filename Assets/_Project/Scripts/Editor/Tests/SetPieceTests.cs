@@ -149,4 +149,71 @@ public sealed class SetPieceTests
 
         Assert.Greater(settled, 2, "props stood on the slope under them");
     }
+
+    [Test]
+    public void ARebuildKeepsThePropsAsTheyWereDressed()
+    {
+        (HeightLayer _, SetPieceBuilder builder) = Build();
+        Transform first = piece.GeneratedRoot(true);
+        WorldGround.Scope = terrain.gameObject.scene;
+        try
+        {
+            builder.Objects(first, new BuildContext());
+            GameObject camp = first.GetChild(0).gameObject;
+            Transform dressed = camp.transform.GetChild(0);
+            dressed.position += new Vector3(0.7f, 0f, 0f); // moved by hand
+            Vector3 handPlaced = dressed.position;
+
+            // A rebuild as the World Builder makes one: the old root set aside, the objects made into a fresh one.
+            first.name = WorldFeature.GeneratedName + " (previous)";
+            first.gameObject.SetActive(false);
+            Transform fresh = piece.GeneratedRoot(true);
+            ((SetPieceBuilder)FeatureBuilder.For(piece)).Prepare(new WorldSampler(new List<HeightLayer>()));
+            builder.Objects(fresh, new BuildContext());
+            Assert.AreEqual(1, fresh.childCount);
+            Assert.AreSame(camp, fresh.GetChild(0).gameObject, "the same camp, not a new one (its save ids stay)");
+            Assert.Less(Vector3.Distance(handPlaced, dressed.position), 1e-3f, "the hand-moved prop where it was put");
+        }
+        finally
+        {
+            WorldGround.Scope = default;
+        }
+    }
+
+    [Test]
+    public void ThePadsBankIsNoSteeperThanItMustBe()
+    {
+        (HeightLayer _, SetPieceBuilder builder) = Build();
+        float high = builder.Target + 2f; // ground 2 m above the pad: 35° reaches it within the blend
+        for (float d = 0.5f; d < piece.Blend; d += 0.5f)
+        {
+            float rise = builder.Bank(d, high) - builder.Bank(d - 0.5f, high);
+            Assert.LessOrEqual(rise, 0.5f * Mathf.Tan(35f * Mathf.Deg2Rad) + 1e-3f, $"{d} m off the pad");
+        }
+
+        float cliff = builder.Target + 10f; // 10 m above: as steep as it must be to meet it at the blend's edge, no more
+        Assert.AreEqual(cliff, builder.Bank(piece.Blend, cliff), 1e-3f);
+        Assert.LessOrEqual(builder.Bank(1f, cliff) - builder.Target, 10f / piece.Blend * 1f + 1e-3f);
+    }
+
+    [Test]
+    public void HiddenObjectsAndCoarseLodsDoNotWidenTheFootprint()
+    {
+        var root = new GameObject("Test Props");
+        made.Add(root);
+        GameObject shown = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        shown.transform.SetParent(root.transform, false);
+        GameObject hidden = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        hidden.transform.SetParent(root.transform, false);
+        hidden.transform.localPosition = new Vector3(40f, 0f, 0f);
+        hidden.SetActive(false);
+        GameObject coarse = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        coarse.transform.SetParent(root.transform, false);
+        coarse.transform.localPosition = new Vector3(0f, 0f, 30f);
+        var group = root.AddComponent<LODGroup>();
+        group.SetLODs(new[] { new LOD(0.5f, new[] { shown.GetComponent<Renderer>() }), new LOD(0.1f, new[] { coarse.GetComponent<Renderer>() }) });
+        Rect footprint = SetPieceFeature.Measure(root);
+        Assert.AreEqual(1f, footprint.width, 1e-3f, "only the shown cube across");
+        Assert.AreEqual(1f, footprint.height, 1e-3f, "and deep");
+    }
 }
