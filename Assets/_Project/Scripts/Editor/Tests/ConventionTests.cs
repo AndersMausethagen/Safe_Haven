@@ -25,6 +25,9 @@ public sealed class ConventionTests
     {
         ["MeshSurface.all"] = "its surfaces register in edit mode too (ExecuteAlways) and keep their slot in it",
         ["MeshSurface.materials"] = "goes with MeshSurface.all",
+        ["GameInput.NamedKeys"] = "a constant table of key names, never changed",
+        ["GearSurface.Found"] = "a scratch list, cleared right after each use",
+        ["GameInput.DeadKeys"] = "a constant table of dead keys' marks, never changed",
     };
 
     internal static IEnumerable<(string path, string source)> RuntimeScripts()
