@@ -55,6 +55,15 @@ public sealed class WorldInteractionIndicator : MonoBehaviour
             // The glyph is a rich-text tag; the prefab's label had rich text off.
             status.richText = true;
         }
+
+        // The UI review of 2026-12-07: "[E] Loot" sat at 16 under a 23-point name, small and grey (WoW, D4 and PoE2 make the key and
+        // the verb the loudest part). Larger, still shrinking to fit a long reason.
+        if (status != null)
+        {
+            status.enableAutoSizing = true;
+            status.fontSizeMin = 14f;
+            status.fontSizeMax = 23f;
+        }
     }
 
     private void OnEnable()
@@ -193,10 +202,10 @@ public sealed class WorldInteractionIndicator : MonoBehaviour
             }
             else if (IsReady)
             {
-                string tap = Target.TryGetComponent(out IInteractionVerb verb) ? "[{key:Interact}] " + verb.Verb : "[{key:Interact}] Interact";
+                string tap = Target.TryGetComponent(out IInteractionVerb verb) ? Keycap() + " " + verb.Verb : Keycap() + " Interact";
                 // What holding the key does instead, when it does something else (a horse: hold to get on).
                 string held = Target.TryGetComponent(out IInteractionHold hold) && Player.Current != null ? hold.HoldVerb(Player.Current.gameObject) : null;
-                SetText(status, GameInput.WithRebinds(held != null ? tap + "   Hold [{key:Interact}] " + held : tap));
+                SetText(status, GameInput.WithRebinds(held != null ? tap + "   Hold " + Keycap() + " " + held : tap));
             }
             else
             {
@@ -204,6 +213,13 @@ public sealed class WorldInteractionIndicator : MonoBehaviour
             }
         }
     }
+
+    // The key in the accent colour, bold, as the skill bar's keys (a highlight behind it, TMP's mark, doesn't draw with the prompt's
+    // on-top material). A controller's button is a picture of the button already: as it was.
+    private static string Keycap() =>
+        ControllerGlyphs.IsGlyph(GameInput.KeyLabel(GameInput.Interact))
+            ? "[{key:Interact}]"
+            : "<color=" + UIStyle.Current.AccentHex + "><b>[{key:Interact}]</b></color>";
 
     /// <summary>Keeps the state tint while making the words legible on the prompt's dark plate.</summary>
     public static Color ReadableStatusColor(Color signal, Color text) => Color.Lerp(signal, text, 0.55f);

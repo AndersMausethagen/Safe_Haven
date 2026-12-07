@@ -96,15 +96,16 @@ public sealed class QuestTrackerView : MonoBehaviour
     // leaving "Kitchen)" alone on a line). The longest cut that fits, found by halving; by letters where the label can't be measured.
     private string Fit(string line, string after = "")
     {
-        // Hidden, or with no font yet, it can't be measured.
-        if (string.IsNullOrEmpty(line) || label == null || !label.isActiveAndEnabled || label.font == null)
+        if (string.IsNullOrEmpty(line) || label == null)
         {
             return Short(line);
         }
 
+        // Hidden, with no font yet or not laid out, it can't be measured: cut by letters now, and measured once it can be (Update).
         float width = label.rectTransform.rect.width;
-        if (width <= 1f)
+        if (!label.isActiveAndEnabled || label.font == null || width <= 1f)
         {
+            unmeasured = true;
             return Short(line);
         }
 
@@ -130,6 +131,9 @@ public sealed class QuestTrackerView : MonoBehaviour
 
         return Cut(line, best);
     }
+
+    // A list written while it could not be measured: written again once it can.
+    private bool unmeasured;
 
     private float Wide(string text) => label.GetPreferredValues(Bullet + text, 100000f, 100000f).x;
 
@@ -168,6 +172,11 @@ public sealed class QuestTrackerView : MonoBehaviour
             Refresh();
         }
 
+        if (unmeasured && label != null && label.isActiveAndEnabled && label.font != null && label.rectTransform.rect.width > 1f)
+        {
+            Refresh();
+        }
+
         if (timed && Time.time >= nextTick)
         {
             nextTick = Time.time + 1f;
@@ -186,6 +195,7 @@ public sealed class QuestTrackerView : MonoBehaviour
 
     public void Refresh()
     {
+        unmeasured = false;
         bool onARaid = RaidDirector.Current != null;
         int atHome = 0;
         var active = new List<QuestLog.Entry>();
