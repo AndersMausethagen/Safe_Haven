@@ -33,6 +33,12 @@ public sealed class ExperienceHud : MonoBehaviour
     private ProficiencyDefinition easedSkill;
     private int easedLevel;
     private TMP_Text level;
+    private RectTransform levelPlate;
+    // The skill bar's plate, which the strip runs under edge to edge (another canvas, another scale: measured on the screen).
+    private RectTransform skillPlate;
+    private float nextPlateLook;
+    private readonly Vector3[] plateCorners = new Vector3[4];
+    private const float UnderPlate = 3f;
     private TMP_Text gain;
     private CanvasGroup group;
     private int shownGain;
@@ -91,9 +97,13 @@ public sealed class ExperienceHud : MonoBehaviour
         OnTop(hud.screenGlow.gameObject, 245);
 
         // As wide as the nine-slot skill bar it runs under (it was 560 against the bar's ~680: hidden under the slots).
-        RectTransform bar = Rect("Bar", root.transform, new Vector2(0.5f, 0f), new Vector2(690f, 8f), new Vector2(0f, 8f));
+        RectTransform bar = Rect("Bar", root.transform, new Vector2(0.5f, 0f), new Vector2(690f, 5f), new Vector2(0f, 8f));
         hud.bar = bar;
-        bar.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.6f);
+        // A dark track with a faint gold rim (the UI review of 2026-12-07: the plain dark strip vanished on the Haven's stone).
+        bar.gameObject.AddComponent<Image>().color = new Color(0.03f, 0.03f, 0.03f, 0.8f);
+        Outline barRim = bar.gameObject.AddComponent<Outline>();
+        barRim.effectColor = HearthKit.Faded(UIStyle.Current.Accent, 0.4f);
+        barRim.effectDistance = new Vector2(1f, -1f);
         hud.fill = Rect("Fill", bar, new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero);
         hud.fill.anchorMin = new Vector2(0f, 0f);
         hud.fill.anchorMax = new Vector2(0f, 1f);
@@ -106,6 +116,12 @@ public sealed class ExperienceHud : MonoBehaviour
         hud.level = Label("Level", bar, new Vector2(1f, 0f), new Vector2(360f, 24f), Vector2.zero, 17f, TextAlignmentOptions.BottomLeft);
         hud.level.rectTransform.pivot = new Vector2(0f, 0f);
         hud.level.rectTransform.anchoredPosition = new Vector2(14f, -2f);
+        // On a small dark card with the gold rim, sized to its words: "Skills (N)" stood alone on the stone (the same review).
+        hud.levelPlate = HearthKit.Card(bar, "Level Plate", 0f, 0f, 0f, 0f, 0.45f, HearthKit.Faded(UIStyle.Current.Panel, 0.85f), 2.2f);
+        hud.levelPlate.anchorMin = hud.levelPlate.anchorMax = new Vector2(1f, 0f);
+        hud.levelPlate.pivot = new Vector2(0f, 0f);
+        hud.levelPlate.anchoredPosition = new Vector2(6f, -6f);
+        hud.levelPlate.SetSiblingIndex(hud.level.transform.GetSiblingIndex());
         hud.gain = Label("Gain", bar, new Vector2(0.5f, 1f), new Vector2(320f, 28f), new Vector2(0f, 112f), 19f, TextAlignmentOptions.Center);
 
         // The banner: type on nothing, like the rest of the HUD, between two thin lines.
@@ -290,6 +306,7 @@ public sealed class ExperienceHud : MonoBehaviour
 
     private void LateUpdate()
     {
+        FollowSkillPlate();
         float shown = Time.unscaledTime - bannerAt;
         banner.alpha = shown >= bannerFor ? 0f : Mathf.Clamp01(shown / 0.25f) * Mathf.Clamp01((bannerFor - shown) / 0.6f);
 
@@ -334,6 +351,10 @@ public sealed class ExperienceHud : MonoBehaviour
             }
 
             level.text = points > 0 ? GameInput.WithRebinds($"{name}  <color={UIStyle.Current.GoodHex}>({{key:Talents}})</color>") : name;
+            if (levelPlate != null)
+            {
+                levelPlate.sizeDelta = new Vector2(level.GetPreferredValues(level.text).x + 16f, 30f);
+            }
         }
 
         // A perk waiting to be chosen keeps calling softly. In steps: a text's colour set regenerates its whole mesh, and set every frame it
@@ -367,6 +388,41 @@ public sealed class ExperienceHud : MonoBehaviour
     }
 
     // The moments' sounds are loaded now, so the first level of a session doesn't stall the frame it lands on.
+    // Just under the skill bar's plate and as wide (the UI review of 2026-12-07: a fixed 690 ran past the plate on one side), so the
+    // two read as one piece; a plate fitted to fewer slots takes the strip with it. Where there is no plate it stays where it was made.
+    private void FollowSkillPlate()
+    {
+        if (skillPlate == null)
+        {
+            if (Time.unscaledTime < nextPlateLook)
+            {
+                return;
+            }
+
+            nextPlateLook = Time.unscaledTime + 1f;
+            SkillBarView view = FindAnyObjectByType<SkillBarView>();
+            skillPlate = view != null ? view.transform.Find("Hearthline Plate") as RectTransform : null;
+            if (skillPlate == null)
+            {
+                return;
+            }
+        }
+
+        if (!skillPlate.gameObject.activeInHierarchy)
+        {
+            return;
+        }
+
+        skillPlate.GetWorldCorners(plateCorners);
+        var parent = (RectTransform)bar.parent;
+        Vector2 low = parent.InverseTransformPoint(plateCorners[0]);
+        Vector2 high = parent.InverseTransformPoint(plateCorners[2]);
+        float height = bar.sizeDelta.y;
+        Vector2 anchor = new Vector2(parent.rect.center.x, parent.rect.yMin);
+        bar.sizeDelta = new Vector2(Mathf.Max(40f, high.x - low.x - 12f), height);
+        bar.anchoredPosition = new Vector2((low.x + high.x) * 0.5f - anchor.x, low.y - UnderPlate - height * 0.5f - anchor.y);
+    }
+
     private static void Preload()
     {
         AudioSettingsDefinition sounds = AudioManager.Sounds;

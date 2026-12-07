@@ -82,6 +82,7 @@ public sealed class MessageFeedView : MonoBehaviour
         if (showPosted)
         {
             GameMessages.Posted += Show;
+            GameMessages.Gained += ShowPickup;
         }
 
         // The player's own pickups, from the player now or once they arrive.
@@ -92,6 +93,7 @@ public sealed class MessageFeedView : MonoBehaviour
     private void OnDisable()
     {
         GameMessages.Posted -= Show;
+        GameMessages.Gained -= ShowPickup;
         Player.Spawned -= Bind;
         Unbind();
     }
