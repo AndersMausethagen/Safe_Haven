@@ -130,4 +130,17 @@ public sealed class HudTests
         Assert.AreEqual("Å", GameInput.Readable("Å", "<Keyboard>/leftBracket"), "a letter shows what is printed on it");
         Assert.AreEqual("E", GameInput.Readable("E", "<Keyboard>/e"));
     }
+
+    [Test]
+    public void TheHoldBar_ShowsTheHoldThePushAndWhereItIsSecure()
+    {
+        string calm = HavenLands.HoldBar(40f, 70f, 0f, -1);
+        StringAssert.Contains("40 of 70 to be secure", calm);
+        StringAssert.DoesNotContain(UIStyle.Current.DangerHex, calm, "no push: nothing in red");
+
+        string pushed = HavenLands.HoldBar(40f, 70f, 30f, 2);
+        StringAssert.Contains("30 in 2 turns", pushed);
+        int red = System.Text.RegularExpressions.Regex.Matches(pushed, System.Text.RegularExpressions.Regex.Escape(UIStyle.Current.DangerHex)).Count;
+        Assert.Greater(red, 1, "the part the push would take is drawn in red");
+    }
 }

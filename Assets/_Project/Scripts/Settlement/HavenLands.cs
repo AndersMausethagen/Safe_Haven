@@ -152,6 +152,41 @@ public static class HavenLands
         Forays.Send(home, place, party, GameSession.Stash != null ? GameSession.Stash.Items : null, ForaySettings.Current);
     }
 
+    private const int BarCells = 16;
+
+    /// <summary>
+    /// The hold as a bar of cells (the UI review of 2026-12-07: "hold 20 of 70" and "would take 30" were numbers in sentences, where a
+    /// bar says it at a glance): held in gold, the part a coming push would take in red, a mark where it becomes secure, the rest dim;
+    /// the numbers after it. Pure, for tests.
+    /// </summary>
+    public static string HoldBar(float hold, float secureFrom, float pushTakes, int pushInTurns)
+    {
+        UIStyle style = UIStyle.Current;
+        float top = Mathf.Max(secureFrom * 1.25f, hold, 1f);
+        int held = Mathf.Clamp(Mathf.RoundToInt(hold / top * BarCells), 0, BarCells);
+        int taken = Mathf.Clamp(Mathf.RoundToInt(Mathf.Min(pushTakes, hold) / top * BarCells), 0, held);
+        int secure = Mathf.Clamp(Mathf.RoundToInt(secureFrom / top * BarCells), 0, BarCells);
+        var bar = new System.Text.StringBuilder();
+        for (int i = 0; i < BarCells; i++)
+        {
+            if (i == secure)
+            {
+                bar.Append($"<color={style.TextHex}>|</color>");
+            }
+
+            string colour = i < held - taken ? style.AccentHex : i < held ? style.DangerHex : style.MutedHex;
+            bar.Append($"<color={colour}>{(i < held ? "■" : "□")}</color>");
+        }
+
+        string words = $"{hold:0} of {secureFrom:0} to be secure";
+        if (pushInTurns >= 0 && pushTakes > 0f)
+        {
+            words += $"   <color={style.DangerHex}>−{pushTakes:0} in {pushInTurns} turn{(pushInTurns == 1 ? "" : "s")}</color>";
+        }
+
+        return $"<size=135%><cspace=-0.1em>{bar}</cspace></size>\n{words}";
+    }
+
     /// <summary>"3 of 11 held · the forest pushes on Ravenwood in 2 turns".</summary>
     public static string Summary()
     {
@@ -205,6 +240,12 @@ public static class HavenLands
             string word = info.danger.ToString();
             entry.Details.Add(new HavenDetail("Danger", (skulls > 0 ? string.Concat(Enumerable.Repeat(HearthKit.InlineIcon("Skull", UIStyle.Current.Danger), skulls)) + "  " : "") + word));
             entry.Details.Add(new HavenDetail("What it gives", info.gives));
+        }
+
+        if (standing != RegionStanding.Wild)
+        {
+            entry.Details.Insert(0, new HavenDetail("Hold", HoldBar(state.HoldOf(region), settings.SecureFrom, isPushed ? state.Incursion.Remaining : 0f,
+                isPushed ? System.Math.Max(0, state.Incursion.DueTurn - state.Turn) : -1)));
         }
 
         entry.Details.Add(new HavenDetail("Places found", $"{Territory.PlacesFound(region)} of {Territory.PlacesIn(region).Count}"));
