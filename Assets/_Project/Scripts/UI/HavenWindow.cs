@@ -105,8 +105,7 @@ public sealed class HavenWindow : MonoBehaviour
     private TMP_Text wardValue;
     private TMP_Text clearedValue;
     private TMP_Text buildingsValue;
-    private TMP_Text stateLine;
-    private Image stateShade;
+    private HavenGauges gauges;
     private RectTransform climbFill;
     private TMP_Text nextLine;
     private TMP_Text noSteps;
@@ -379,46 +378,6 @@ public sealed class HavenWindow : MonoBehaviour
     private static string PeopleSummary(List<HavenShelf> residents) =>
         $"{ShelfCount(residents, HavenPeople.HomeShelf)} home, {ShelfCount(residents, HavenPeople.AwayShelf)} still out there.";
 
-    // Food in days, beds against those at home, the chests' fill; each in the warning colours when it runs low.
-    private static string HavenState()
-    {
-        UIStyle style = UIStyle.Current;
-        var parts = new List<string>();
-        int food = KeeperReadouts.FoodDays();
-        if (food >= 0)
-        {
-            string tone = food < 1 ? style.DangerHex : food < 3 ? style.WarningHex : style.TextHex;
-            parts.Add($"{HearthKit.InlineIcon("Wheat")} <color={tone}>{(food >= 99 ? "plenty of food" : food == 1 ? "1 day of food" : $"{food} days of food")}</color>");
-        }
-
-        IHavenView here = GameSession.Here;
-        if (here != null)
-        {
-            int home = 0;
-            foreach (ResidentRecord record in here.Residents)
-            {
-                home += record != null && !record.IsAway ? 1 : 0;
-            }
-
-            if (home > 0)
-            {
-                string tone = here.Beds < home ? style.WarningHex : style.TextHex;
-                parts.Add($"{HearthKit.InlineIcon("Bed")} <color={tone}>{here.Beds} beds for {home}</color>");
-            }
-        }
-
-        KeeperReadouts.StashSlots(out int stashUsed, out int stashOpen);
-        if (stashOpen > 0)
-        {
-            float full = stashUsed / (float)stashOpen;
-            string tone = full >= 0.95f ? style.DangerHex : full >= 0.8f ? style.WarningHex : style.TextHex;
-            // The Stores tab's own words: "stash 119 of 164".
-            parts.Add($"{HearthKit.InlineIcon("Bags")} <color={tone}>stash {stashUsed} of {stashOpen}</color>");
-        }
-
-        return string.Join("    ", parts);
-    }
-
     private void DrawStanding(HavenOverview overview)
     {
         UIStyle style = UIStyle.Current;
@@ -428,13 +387,7 @@ public sealed class HavenWindow : MonoBehaviour
         wardValue.text = $"{Tiers.ToRoman(overview.PortalTier)}<size=50%> {PortalTiers.Name(overview.PortalTier)}</size>";
         clearedValue.text = $"{overview.ClearedShare * 100f:0}<size=60%>%";
         buildingsValue.text = overview.Buildings.ToString();
-        if (stateLine != null)
-        {
-            stateLine.text = HavenState();
-            float wide = stateLine.GetPreferredValues(stateLine.text).x;
-            stateShade.enabled = wide > 1f;
-            stateShade.rectTransform.sizeDelta = new Vector2(wide + 44f, 38f);
-        }
+        gauges?.Draw(GameSession.HereItself); // the Haven stood in (a friend's, visiting)
         if (ranks.Count == 0)
         {
             return;
@@ -623,16 +576,9 @@ public sealed class HavenWindow : MonoBehaviour
         wardValue = Figure("Portal", 812f, 124f, style.Text, style);
         clearedValue = Figure("Cleared", 936f, 124f, style.Text, style);
         buildingsValue = Figure("Buildings", 1060f, 136f, style.Text, style);
-        // How the Haven stands, at a glance, under the figures (the UI review of 2026-12-07: Frostpunk and Gord lead their overview with
-        // food, beds and stores; here they were only in the Keeper's view). Light: three readings, amber or red when low, nothing to set.
-        // On a soft dark shade: the header's painting is bright there.
-        stateShade = At("State Shade", overviewPage, 630f, 120f, 580f, 34f).gameObject.AddComponent<Image>();
-        stateShade.sprite = UISprites.Soft;
-        stateShade.type = Image.Type.Sliced;
-        stateShade.color = new Color(0.02f, 0.015f, 0.01f, 0.75f);
-        stateShade.raycastTarget = false;
-        stateLine = Label("State", overviewPage, 644f, 122f, 560f, 28f, 19f, style.Text);
-        stateLine.richText = true;
+        // How the Haven stands, at a glance, under the figures: food, stash, beds and spirits with where they are heading (HavenGauges;
+        // the UI review of 2026-12-07: Frostpunk and Gord lead their overview with these).
+        gauges = new HavenGauges(overviewPage, 644f, 122f, gauge => Show(gauge == "Beds" || gauge == "Spirits" ? Tab.People : Tab.Stores));
     }
 
     // Alpha only, tinted the panel's colour: solid at the left under the rank's name, never clearer than half on the right
