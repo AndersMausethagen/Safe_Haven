@@ -42,4 +42,10 @@ pictures with names, light management.
 Next tier: F8, F10, F11, F9, R5, R6, F7 (after the user agrees).
 
 ## Progress
-- F9 started first (2026-12-07): the worn piece's tooltip beside the hovered item's (ItemTooltipView companion).
+- F9 built (e3fab2e4c): the worn piece's tooltip beside the hovered item's (ItemTooltipView companion).
+- F1 built (9147aa9e4): Track on recipes, "gathering" section in the quest list (TrackedCosts, JournalRecord.Tracked). Still to do:
+  minimap highlight of sites giving a tracked material, raid briefing "Bring home", results tick-off, building/upgrade costs.
+- F3 built (fbf507af8): buff/debuff chip hover tips.
+- F4 built (e07b3d973): HavenHistory snapshots at dawn (SettlementState.History, saved).
+- R4 first part (56193bc6f, aac5a1f76): Haven overview gauges with history bars (HavenGauges). What-next picture cards not yet.
+- F2 built: TargetFrame (enemy card under the clock: portrait, name, health + poise, affixes, statuses, journal advice).
