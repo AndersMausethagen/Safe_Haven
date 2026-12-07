@@ -53,3 +53,6 @@ Next tier: F8, F10, F11, F9, R5, R6, F7 (after the user agrees).
   player, not the screen's edge: the edges are the HUD's. The way out keeps RaidHudView's arrow.
 - R2 built: the Stores as picture tiles (HavenListPage.UseTiles), a flag on what tracked recipes want (TrackedCosts.Wanted), an amber
   edge and "need N more" while short, "Tracked for" in the detail. Per-item sparklines left out: they need per-item history in the save.
+- R1 built as a dock (KitDock), not one merged window: with the bag and the sheet both open, the sheet keeps its gear and portrait,
+  the bag its bag, side by side at full size, stats and crafting back when the other closes. It replaced the old side-by-side, which
+  shrank the whole Bag & Crafting window beside the full sheet and ran off the screen at 1080p.

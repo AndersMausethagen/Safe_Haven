@@ -39,10 +39,6 @@ public sealed partial class ItemInventoryWindow : MonoBehaviour, IItemSlotHandle
     [Tooltip("Where buildings come from, and how many recipes are still to be learned.")]
     [SerializeField] private TMP_Text recipeFooter;
 
-    [Header("Layout")]
-    [Tooltip("Gap (canvas units) between the character screen (C) and this window while both are open. The window moves right of the character screen and shrinks if the screen is too narrow.")]
-    [SerializeField] private float characterScreenGap = 16f;
-
     private readonly List<ItemSlotView> slots = new List<ItemSlotView>();
     private readonly List<ItemSlotView> pocketSlots = new List<ItemSlotView>();
     private ItemContainer container;
@@ -55,11 +51,6 @@ public sealed partial class ItemInventoryWindow : MonoBehaviour, IItemSlotHandle
     private float nextRecipeRefresh;
     private bool recipesDirty = true;
     private PlayerEquipment equipment;
-    private RectTransform panel;
-    private Vector2 homePosition;
-    private bool homeKnown;
-    private RectTransform characterPanel;
-    private readonly Vector3[] corners = new Vector3[4];
 
     // The prefab's hints say what the mouse does; on a controller they say what its buttons do (the pointer is PadCursor's).
     private TMP_Text bagHint;
@@ -171,6 +162,12 @@ public sealed partial class ItemInventoryWindow : MonoBehaviour, IItemSlotHandle
 
     private void OnDisable()
     {
+        dock?.Place(false, CraftingHalf);
+        if (titleText != null && titleHome != null)
+        {
+            titleText.text = titleHome;
+        }
+
         ClaimsKeys = false;
         GameInput.KeysChanged -= OnKeysChanged;
         if (container != null)
@@ -308,42 +305,30 @@ public sealed partial class ItemInventoryWindow : MonoBehaviour, IItemSlotHandle
         }
     }
 
+    // Beside the character sheet, the bag gives up its crafting half and the two sit side by side at full size (KitDock).
+    private static readonly string[] CraftingHalf = { "Crafting Title", "Recipe Footer", "Recipe Browser" };
+    private KitDock dock;
+
+    private TMP_Text titleText;
+    private string titleHome;
+
     private void UpdateLayout()
     {
-        if (!homeKnown)
+        dock ??= new KitDock((RectTransform)transform, false);
+        bool was = dock.Docked;
+        dock.Place(KitDock.Together, CraftingHalf, new[] { ("Gathering", new Vector2(KitDock.BagWide - 48f, 24f), new Vector2(24f, -52f)) });
+        if (dock.Docked == was)
         {
-            panel = (RectTransform)transform;
-            homePosition = panel.anchoredPosition;
-            homeKnown = true;
-        }
-
-        bool sideBySide = UIStateManager.Current != null && UIStateManager.Current.IsOpen(UIWindowId.Character);
-        if (sideBySide && characterPanel == null)
-        {
-            CharacterWindow character = UIStateManager.Current.Find<CharacterWindow>(UIWindowId.Character);
-            characterPanel = character != null ? (RectTransform)character.transform : null;
-        }
-
-        if (!sideBySide || characterPanel == null || !characterPanel.gameObject.activeInHierarchy)
-        {
-            panel.anchoredPosition = homePosition;
-            panel.localScale = Vector3.one;
             return;
         }
 
-        // Both canvases are screen-space overlay, so world corners are screen pixels.
-        Canvas root = panel.GetComponentInParent<Canvas>().rootCanvas;
-        float pixelsPerUnit = root.scaleFactor;
-        characterPanel.GetWorldCorners(corners);
-        float left = corners[2].x + characterScreenGap * pixelsPerUnit;
-        float available = Screen.width - characterScreenGap * pixelsPerUnit - left;
-        float widthPixels = panel.rect.width * pixelsPerUnit;
-        float scale = Mathf.Clamp(available / widthPixels, 0.5f, 1f);
-        panel.localScale = new Vector3(scale, scale, 1f);
-
-        float centerX = left + widthPixels * scale * panel.pivot.x;
-        float rootCenterX = Screen.width * 0.5f;
-        panel.anchoredPosition = new Vector2((centerX - rootCenterX) / pixelsPerUnit, homePosition.y);
+        // Its title says what is shown: "Bag" while the crafting half is put away.
+        titleText ??= transform.Find("Title") is Transform title ? title.GetComponent<TMP_Text>() : null;
+        if (titleText != null)
+        {
+            titleHome ??= titleText.text;
+            titleText.text = dock.Docked ? "Bag" : titleHome;
+        }
     }
 
     // ----- Slots -----

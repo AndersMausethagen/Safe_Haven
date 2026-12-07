@@ -172,6 +172,13 @@ public sealed class UIWindow : MonoBehaviour
     // Where its content rests (it rises into place as it opens).
     private float settledY;
 
+    /// <summary>Where the content rests once it has risen into place (KitDock lays the bag and sheet out from it, not from a
+    /// height caught as it rises).</summary>
+    public float SettledY => settledY;
+
+    /// <summary>The window's content object (its panel).</summary>
+    public GameObject Content => content;
+
     private void EndFade()
     {
         if (fadeShown >= 0f && fade != null)

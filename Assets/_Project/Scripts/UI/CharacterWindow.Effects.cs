@@ -67,7 +67,8 @@ public sealed partial class CharacterWindow
 
         nextEffectsRefresh = Time.unscaledTime + EffectsRefreshSeconds;
         shownEffects = ActiveEffects.On(Player.Current);
-        effectsNone.gameObject.SetActive(shownEffects.Count == 0);
+        // Beside the bag the row is half as wide: the chips alone say it (KitDock).
+        effectsNone.gameObject.SetActive(shownEffects.Count == 0 && (dock == null || !dock.Docked));
         foreach (KitPictureCard could in emptyCards)
         {
             could.SetActive(shownEffects.Count == 0);

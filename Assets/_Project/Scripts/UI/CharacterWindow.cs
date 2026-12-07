@@ -96,6 +96,7 @@ public sealed partial class CharacterWindow : MonoBehaviour, IItemSlotHandler
 
     private void OnDisable()
     {
+        dock?.Place(false, StatsHalf);
         HidePortrait();
         if (gear != null)
         {
@@ -140,6 +141,23 @@ public sealed partial class CharacterWindow : MonoBehaviour, IItemSlotHandler
 
         UpdateEffects();
         ShowWhereItFits();
+        DockBesideBag();
+    }
+
+    // Beside the bag, the sheet gives up its stats half and the two sit side by side at full size (KitDock): the gear and the portrait
+    // stay, the gear score moves up under the name, and the effects row narrows to the half. Closing the bag brings the stats back.
+    private static readonly string[] StatsHalf = { "Attributes", "Fight", "Resistances", "Gathering" };
+    private KitDock dock;
+
+    private void DockBesideBag()
+    {
+        dock ??= new KitDock((RectTransform)transform, true);
+        dock.Place(KitDock.Together, StatsHalf, new[]
+        {
+            // Under the close hint, left of the right-hand slots.
+            ("Gear Score", new Vector2(180f, 26f), new Vector2(330f, -36f)),
+            ("Active Effects", new Vector2(KitDock.CharacterWide - 48f, 150f), new Vector2(24f, -614f)),
+        });
     }
 
     // ----- Slots -----

@@ -171,4 +171,46 @@ public sealed class HudTests
         Assert.AreEqual("3 min ago", MessageHistory.Ago(180f));
         Assert.AreEqual("2 h ago", MessageHistory.Ago(7200f));
     }
+
+    [Test]
+    public void TheKitDock_GivesUpHalfASheet_AndBringsItAllBack()
+    {
+        var sheet = new GameObject("Sheet", typeof(RectTransform));
+        try
+        {
+            var panel = (RectTransform)sheet.transform;
+            panel.sizeDelta = new Vector2(1120f, 800f);
+            panel.anchoredPosition = new Vector2(0f, 20f);
+            panel.localScale = Vector3.one * 0.9f;
+            GameObject stats = new GameObject("Attributes", typeof(RectTransform));
+            stats.transform.SetParent(panel, false);
+            var effects = (RectTransform)new GameObject("Active Effects", typeof(RectTransform)).transform;
+            effects.SetParent(panel, false);
+            effects.sizeDelta = new Vector2(1072f, 150f);
+            effects.anchoredPosition = new Vector2(24f, -614f);
+            var dock = new KitDock(panel, true);
+            string[] hide = { "Attributes" };
+            var reshape = new[] { ("Active Effects", new Vector2(552f, 150f), new Vector2(24f, -614f)) };
+
+            dock.Place(true, hide, reshape);
+            Assert.IsTrue(dock.Docked);
+            Assert.IsFalse(stats.activeSelf, "the stats half is put away");
+            Assert.AreEqual(KitDock.CharacterWide, panel.sizeDelta.x, "narrowed to its gear half");
+            Assert.AreEqual(552f, effects.sizeDelta.x, "the full-width row narrowed with it");
+            Assert.Less(panel.anchoredPosition.x, 0f, "the sheet on the left of the pair");
+            Assert.LessOrEqual(panel.localScale.x, 0.9f + 0.0001f, "never larger than its own fit");
+
+            dock.Place(false, hide, reshape);
+            Assert.IsFalse(dock.Docked);
+            Assert.IsTrue(stats.activeSelf);
+            Assert.AreEqual(new Vector2(1120f, 800f), panel.sizeDelta);
+            Assert.AreEqual(new Vector2(1072f, 150f), effects.sizeDelta);
+            Assert.AreEqual(new Vector2(0f, 20f), panel.anchoredPosition);
+            Assert.AreEqual(0.9f, panel.localScale.x, 0.0001f, "back to its own fit, not to 1");
+        }
+        finally
+        {
+            Object.DestroyImmediate(sheet);
+        }
+    }
 }
