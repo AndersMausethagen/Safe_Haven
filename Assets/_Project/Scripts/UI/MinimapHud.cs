@@ -34,6 +34,7 @@ public sealed class MinimapHud : MonoBehaviour
     private static readonly int FogId = Shader.PropertyToID("_Fog");
     private static readonly int RimId = Shader.PropertyToID("_Rim");
     private static readonly int WardId = Shader.PropertyToID("_Ward");
+    private static readonly int TintId = Shader.PropertyToID("_Tint");
 
     private sealed class Marker
     {
@@ -171,6 +172,9 @@ public sealed class MinimapHud : MonoBehaviour
         material.SetColor(FogId, style.Panel);
         material.SetColor(RimId, style.RimFor(RaidDirector.Current != null));
         material.SetColor(WardId, style.Accent);
+        // On a raid the parchment was the brightest thing in a dark, misty scene (the UI review of 2026-12-07): its ground is cooled
+        // and dimmed there; the Haven's stays warm.
+        material.SetColor(TintId, RaidDirector.Current != null ? new Color(0.58f, 0.62f, 0.7f, 1f) : Color.white);
         material.SetVector(AreaId, new Vector4(area.width, area.height, 0f, 0f));
         ground.material = material;
         ground.color = Color.white;

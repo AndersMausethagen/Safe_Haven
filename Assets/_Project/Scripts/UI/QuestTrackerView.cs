@@ -239,7 +239,9 @@ public sealed class QuestTrackerView : MonoBehaviour
             Shown.Add(quest);
         }
 
-        string nextRescue = NextRescueWaitsFor(manager);
+        // What comes next at home is for home: on a raid the list keeps to what can be done there (the UI review of 2026-12-07; D4's
+        // dungeon tracker shows the dungeon's objectives only).
+        string nextRescue = onARaid ? null : NextRescueWaitsFor(manager);
         panel.SetActive(active.Count + available.Count + atHome > 0 || nextRescue != null);
         var builder = new StringBuilder();
         timed = false;
@@ -310,7 +312,7 @@ public sealed class QuestTrackerView : MonoBehaviour
 
         if (atHome > 0)
         {
-            builder.Append(builder.Length > 0 ? "\n\n" : "").Append($"<color={Muted}>{atHome} more at home</color>");
+            builder.Append(builder.Length > 0 ? "\n\n" : "").Append($"<color={Muted}>+{atHome} at home  [{GameInput.KeyLabel(GameInput.Journal)}]</color>");
         }
 
         if (nextRescue != null)

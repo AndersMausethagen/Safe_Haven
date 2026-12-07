@@ -361,7 +361,11 @@ public sealed class RaidHudView : MonoBehaviour
         }
 
         string carted = cart != null ? $"  ·  the {cart.Definition.DisplayName}" : "";
-        string atRisk = $"At risk: <color={UIStyle.Current.WarningHex}>{risk.Items} items ({risk.Value} value)  ·  {risk.Resources} materials{carted}</color>";
+        // Pictures and numbers, materials only when there are some (the UI review of 2026-12-07: "4 items (16 value) · 0 materials").
+        UIStyle style = UIStyle.Current;
+        string materials = risk.Resources > 0 ? $"  ·  {risk.Resources} materials" : "";
+        string atRisk = $"At risk:  <color={style.WarningHex}>{HearthKit.InlineIcon("Bags", style.Warning)} {risk.Items}   "
+            + $"{HearthKit.InlineIcon("Coin", style.Warning)} {risk.Value}{materials}{carted}</color>";
         return mist.Length > 0 ? atRisk + "\n" + mist : atRisk;
     }
 
@@ -402,7 +406,11 @@ public sealed class RaidHudView : MonoBehaviour
 
     private void ShowTime(float remaining, float warning, float critical, float gather = 1f)
     {
-        timerLabel.fontSize = GameOptions.LargeTimer.On ? timerSize * 1.6f : timerSize;
+        // Quieter while there is time (the UI review of 2026-12-07: a large white clock was the loudest thing on screen for forty
+        // minutes; Tarkov and Dark and Darker keep theirs small): at 60% in a softer white, full size from the warning on. The Large
+        // Timer option keeps it large throughout.
+        float calm = GameOptions.LargeTimer.On || remaining <= warning ? 1f : 0.6f;
+        timerLabel.fontSize = (GameOptions.LargeTimer.On ? timerSize * 1.6f : timerSize) * calm;
         // The clock shows whole seconds: written when the second changes, not a new string every frame. Beside it, gold, what the stage
         // adds to gathering (RaidStage › Gather Bonus).
         int second = Mathf.Max(0, Mathf.CeilToInt(remaining - 0.001f));
@@ -422,7 +430,7 @@ public sealed class RaidHudView : MonoBehaviour
         }
         else
         {
-            timerLabel.color = remaining <= warning ? warningColor : normalColor;
+            timerLabel.color = remaining <= warning ? warningColor : Color.Lerp(normalColor, UIStyle.Current.Muted, 0.35f);
         }
     }
 

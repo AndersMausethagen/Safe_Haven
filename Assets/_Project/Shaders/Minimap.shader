@@ -17,6 +17,7 @@ Shader "Safe Haven/UI/Minimap"
         _RingRadius ("Ward Radius (metres)", Float) = 0
         _Paper ("Parchment", Color) = (0.86, 0.74, 0.53, 1)
         _PaperAmount ("Parchment Amount", Range(0, 1)) = 0.3
+        _Tint ("Ground Tint", Color) = (1, 1, 1, 1)
 
         _StencilComp ("Stencil Comparison", Float) = 8
         _Stencil ("Stencil ID", Float) = 0
@@ -88,6 +89,7 @@ Shader "Safe Haven/UI/Minimap"
             float _RingRadius;
             fixed4 _Paper;
             float _PaperAmount;
+            fixed4 _Tint;
 
             v2f vert(appdata_t v)
             {
@@ -122,6 +124,7 @@ Shader "Safe Haven/UI/Minimap"
                 fixed3 fog = lerp(_Fog.rgb, _Paper.rgb * 0.3, 0.6) * (0.85 + 0.3 * stripes);
                 fixed3 colour = lerp(fog, ground, seen);
                 colour = lerp(colour, _Rim.rgb * 0.45, seen * (1.0 - seen) * 1.2);
+                colour *= _Tint.rgb; // a raid at night: the ground cooler and darker, so it doesn't glare (the ring and markers stay bright)
 
                 if (_RingRadius > 0.0)
                 {

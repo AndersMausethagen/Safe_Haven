@@ -575,7 +575,11 @@ public sealed class ItemTooltipView : MonoBehaviour
         bool fraction = bonus.op == StatModifierOp.Percent || StatNames.IsFraction(bonus.stat);
         string amount = fraction ? $"{Mathf.RoundToInt(difference * 100f)}%" : $"{difference:0.#}";
         UIStyle style = UIStyle.Current;
-        return difference > 0f ? $"  <color={style.GoodHex}>\u25B2 +{amount}</color>" : $"  <color={style.DangerHex}>\u25BC {amount}</color>";
+        // The arrow says which way the number goes, its colour whether that is better: less Sneaking Visibility or stamina cost is a
+        // gain (it showed red: the UI review of 2026-12-07).
+        bool better = StatNames.LowerIsBetter(bonus.stat) ? difference < 0f : difference > 0f;
+        string arrow = difference > 0f ? $"\u25B2 +{amount}" : $"\u25BC {amount}";
+        return $"  <color={(better ? style.GoodHex : style.DangerHex)}>{arrow}</color>";
     }
 
     /// <summary>
@@ -599,9 +603,12 @@ public sealed class ItemTooltipView : MonoBehaviour
 
         int difference = score - GearScore.Of(worn);
         UIStyle style = UIStyle.Current;
-        return difference > 0 ? $"  <color={style.GoodHex}>\u25B2 +{difference}</color>"
-            : difference < 0 ? $"  <color={style.DangerHex}>\u25BC {difference}</color>"
-            : "";
+        // Which piece it is held against, so the arrows mean something (the UI review of 2026-12-07; D4 marks the other "Equipped"),
+        // and "same" when the scores match: no arrow had read as no comparison at all.
+        string against = $"  <color={style.MutedHex}>vs your {worn.Item.DisplayName}</color>";
+        return difference > 0 ? $"  <color={style.GoodHex}>\u25B2 +{difference}</color>{against}"
+            : difference < 0 ? $"  <color={style.DangerHex}>\u25BC {difference}</color>{against}"
+            : $"  <color={style.MutedHex}>= same as your {worn.Item.DisplayName}</color>";
     }
 
     // Without a stack (a recipe's output) it describes the item as it comes out new, for someone deciding whether to make
@@ -686,10 +693,15 @@ public sealed class ItemTooltipView : MonoBehaviour
             float lightLoad = movement != null && movement.Settings != null ? movement.Settings.LightLoad : GearSlots.DefaultLightLoad;
             bool light = GearSlots.IsLightPiece(item, lightLoad);
             PlayerEquipment worn = Player.Current != null ? Player.Current.GetComponent<PlayerEquipment>() : null;
-            string now = worn != null ? $" (worn now {worn.EquipLoad:0.#} of {lightLoad:0.#})" : $" (a quickstep under {lightLoad:0.#} worn)";
+            // A tag and, worn, where the kit stands (the UI review of 2026-12-07: "a kit of these quicksteps with a bow (worn now 14.5
+            // of 6)" was hard to read).
+            string muted = UIStyle.Current.MutedHex;
+            string kit = worn == null ? $"<color={muted}>quickstep at {lightLoad:0.#} worn or less</color>"
+                : worn.EquipLoad <= lightLoad ? $"<color={UIStyle.Current.GoodHex}>your kit quicksteps ({worn.EquipLoad:0.#} of {lightLoad:0.#})</color>"
+                : $"<color={muted}>your kit weighs {worn.EquipLoad:0.#}: quickstep needs {lightLoad:0.#} or less</color>";
             builder.Append(light
-                ? $"\n<color={UIStyle.Current.AccentHex}>Light piece</color><color={UIStyle.Current.MutedHex}>: a kit of these quicksteps with a bow{now}</color>"
-                : $"\n<color={UIStyle.Current.AccentHex}>Heavy piece</color><color={UIStyle.Current.MutedHex}>: a kit of these rolls, and a heavy kit holds its ground against small blows{now}</color>");
+                ? $"\n<color={UIStyle.Current.AccentHex}>Light</color><color={muted}> · quickstep</color>   {kit}"
+                : $"\n<color={UIStyle.Current.AccentHex}>Heavy</color><color={muted}> · roll, holds ground against small blows</color>");
         }
 
         if (item.Value > 0 && held)
