@@ -218,6 +218,7 @@ public sealed partial class ItemInventoryWindow : MonoBehaviour, IItemSlotHandle
     {
         ClaimsKeys = hovered != null && dragFrom < 0;
         UpdateLayout();
+        KeepRecipesAboveTheBar();
         UpdateStoreButton();
         Vector2 pointer = GameInput.PointerPosition;
         tooltip.Follow(pointer);
@@ -240,6 +241,61 @@ public sealed partial class ItemInventoryWindow : MonoBehaviour, IItemSlotHandle
         if (recipesDirty || Time.unscaledTime >= nextRecipeRefresh)
         {
             RefreshRecipes();
+        }
+    }
+
+    // The skill bar stays up over the bag's foot (things go onto it from here) and its plate covered the recipe list's last row (the
+    // UI review of 2026-12-07): the list's area ends just above the plate, measured on the screen (another canvas, another scale).
+    private RectTransform recipeArea;
+    private RectTransform skillPlate;
+    private float recipeAreaBottom = float.NaN;
+    private readonly Vector3[] plateCorners = new Vector3[4];
+    private readonly Vector3[] areaCorners = new Vector3[4];
+
+    private void KeepRecipesAboveTheBar()
+    {
+        if (recipes == null)
+        {
+            return;
+        }
+
+        if (recipeArea == null)
+        {
+            recipeArea = recipes.ListArea;
+            if (recipeArea == null)
+            {
+                return;
+            }
+
+            recipeAreaBottom = recipeArea.offsetMin.y;
+        }
+
+        if (skillPlate == null)
+        {
+            SkillBarView bar = FindAnyObjectByType<SkillBarView>();
+            skillPlate = bar != null ? bar.transform.Find("Hearthline Plate") as RectTransform : null;
+        }
+
+        float lift = 0f;
+        if (skillPlate != null && skillPlate.gameObject.activeInHierarchy)
+        {
+            // Where the list's bottom would be at its own height (offsets are in the parent's space), against the plate's top.
+            skillPlate.GetWorldCorners(plateCorners);
+            recipeArea.GetWorldCorners(areaCorners);
+            var parent = (RectTransform)recipeArea.parent;
+            float plateTop = parent.InverseTransformPoint(plateCorners[1]).y;
+            float plateLeft = parent.InverseTransformPoint(plateCorners[0]).x, plateRight = parent.InverseTransformPoint(plateCorners[2]).x;
+            Vector2 areaLow = parent.InverseTransformPoint(areaCorners[0]), areaHigh = parent.InverseTransformPoint(areaCorners[2]);
+            float ownBottom = areaLow.y - (recipeArea.offsetMin.y - recipeAreaBottom);
+            bool across = plateRight > areaLow.x && plateLeft < areaHigh.x;
+            lift = across ? Mathf.Max(0f, plateTop + 8f - ownBottom) : 0f;
+        }
+
+        Vector2 now = recipeArea.offsetMin;
+        float wanted = recipeAreaBottom + lift;
+        if (!Mathf.Approximately(now.y, wanted))
+        {
+            recipeArea.offsetMin = new Vector2(now.x, wanted);
         }
     }
 

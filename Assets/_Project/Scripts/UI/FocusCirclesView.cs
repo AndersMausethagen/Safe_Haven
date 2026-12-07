@@ -137,6 +137,16 @@ public sealed class FocusCirclesView : MonoBehaviour
             return;
         }
 
+        // Not over a window (the bag shows the skill bar so things can go onto it; the circles mean nothing there and sat on its words).
+        bool hide = HudGivesWay.Covered;
+        foreach (Circle each in circles)
+        {
+            if (each.root != null && each.root.gameObject.activeSelf == hide)
+            {
+                each.root.gameObject.SetActive(!hide);
+            }
+        }
+
         float now = Time.unscaledTime;
         int full = focus.Circles;
         // A circle that just filled flares; one just spent fades out with a flash (the highest lit ones go first).

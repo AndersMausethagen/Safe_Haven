@@ -72,7 +72,32 @@ public sealed class ItemSlotView : MonoBehaviour,
         emptyColor = Color.Lerp(style.Panel, Color.black, 0.18f);
         filledColor = style.Inset;
         hoverColor = style.Filled;
-        lockedColor = style.Disabled;
+        // Darker than an open cell, not lighter (the UI review of 2026-12-07: the style's grey made the locked row read as the open one),
+        // with a small lock on it (UpdateFrame).
+        lockedColor = Color.Lerp(style.Panel, Color.black, 0.6f);
+        lockedColor.a = 1f; // opaque: at 0.92 the window's lighter ground showed through and it read grey
+    }
+
+    private Image lockMark;
+
+    private void ShowLock(bool show)
+    {
+        if (lockMark == null)
+        {
+            if (!show || UIStyle.Current == null || UIStyle.Current.Icon("Lock") == null)
+            {
+                return;
+            }
+
+            RectTransform mark = CodeUI.Box("Lock", transform, new Vector2(0.5f, 0.5f), Vector2.one * 18f, Vector2.zero);
+            lockMark = mark.gameObject.AddComponent<Image>();
+            lockMark.sprite = UIStyle.Current.Icon("Lock");
+            lockMark.preserveAspect = true;
+            lockMark.raycastTarget = false;
+            lockMark.color = HearthKit.Faded(UIStyle.Current.Muted, 0.45f);
+        }
+
+        lockMark.enabled = show;
     }
 
     /// <param name="isLocked">Shows the slot as locked: it keeps its item but can take no new ones.</param>
@@ -103,7 +128,7 @@ public sealed class ItemSlotView : MonoBehaviour,
         countLabel.text = filled && stack.Count > 1 ? stack.Count.ToString()
             : filled && stack.Item.IsLantern ? $"<color={(stack.LightHours < 1f ? UIStyle.Current.DangerHex : UIStyle.Current.GoodHex)}>{Mathf.CeilToInt(stack.LightHours)}h</color>"
             : filled && stack.Item.HoldsWater ? $"<color={(stack.Water < 0.5f ? UIStyle.Current.DangerHex : UIStyle.Current.WaterHex)}>{Mathf.RoundToInt(stack.Water)}</color>"
-            : stack.IsDamaged ? $"<color={(stack.IsBroken ? UIStyle.Current.DangerHex : UIStyle.Current.WarningHex)}>{(GearWear.MostOf(stack.Item) > 0 ? GearWear.PointsLeft(stack).ToString() : $"{Mathf.RoundToInt(stack.Durability * 100f)}%")}</color>"
+            // Worn gear: a bar along the foot instead (ShowWear); its points are in the tooltip.
             : worked.HasValue ? $"<color=#{ColorUtility.ToHtmlStringRGB(worked.Value)}>♦</color>"
             : "";
         if (tierLabel != null)
@@ -119,8 +144,49 @@ public sealed class ItemSlotView : MonoBehaviour,
         }
 
         FitTierTab(filled);
+        ShowWear(filled && stack.IsDamaged && !stack.Item.IsLantern && !stack.Item.HoldsWater ? stack.Durability : -1f);
         HidePlaceholderOverIcon();
         UpdateFrame();
+    }
+
+    private RectTransform wearFill;
+    private Image wearFillImage;
+
+    // How worn a piece of gear is, as a thin bar along the slot's foot: gold, amber under half, red under a quarter (the UI review of
+    // 2026-12-07: an orange "69" or "413" where a count goes said nothing; D4 shows wear only as it runs low). Below zero: none.
+    private void ShowWear(float share)
+    {
+        if (wearFill == null)
+        {
+            if (share < 0f)
+            {
+                return;
+            }
+
+            RectTransform track = CodeUI.Box("Wear", transform, new Vector2(0.5f, 0f), Vector2.zero, Vector2.zero);
+            track.anchorMin = new Vector2(0f, 0f);
+            track.anchorMax = new Vector2(1f, 0f);
+            track.pivot = new Vector2(0.5f, 0f);
+            track.offsetMin = new Vector2(5f, 4f);
+            track.offsetMax = new Vector2(-5f, 8f);
+            var back = track.gameObject.AddComponent<Image>();
+            back.color = new Color(0f, 0f, 0f, 0.7f);
+            back.raycastTarget = false;
+            wearFill = CodeUI.Stretch("Fill", track);
+            wearFillImage = wearFill.gameObject.AddComponent<Image>();
+            wearFillImage.raycastTarget = false;
+        }
+
+        wearFill.parent.gameObject.SetActive(share >= 0f);
+        if (share < 0f)
+        {
+            return;
+        }
+
+        UIStyle style = UIStyle.Current;
+        wearFill.anchorMax = new Vector2(Mathf.Clamp01(share), 1f);
+        wearFill.offsetMax = Vector2.zero;
+        wearFillImage.color = share < 0.25f ? style.Danger : share < 0.5f ? style.Warning : style.Accent;
     }
 
     private Image tierTab;
@@ -184,6 +250,8 @@ public sealed class ItemSlotView : MonoBehaviour,
         {
             tierTab.enabled = false;
         }
+
+        ShowWear(-1f);
 
         HidePlaceholderOverIcon();
         UpdateFrame();
@@ -345,5 +413,7 @@ public sealed class ItemSlotView : MonoBehaviour,
         {
             frame.color = hovered ? hoverColor : locked && !filled ? lockedColor : filled ? rarityColor : emptyColor;
         }
+
+        ShowLock(locked && !filled);
     }
 }

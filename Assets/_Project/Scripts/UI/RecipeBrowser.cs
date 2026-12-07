@@ -101,6 +101,16 @@ public sealed partial class RecipeBrowser : MonoBehaviour
     }
 
     /// <summary>Redraws what can be made from what the player holds now.</summary>
+    /// <summary>The scrolled area the rows are in (null when the list isn't in a ScrollRect).</summary>
+    public RectTransform ListArea
+    {
+        get
+        {
+            ScrollRect scroll = list != null ? list.GetComponentInParent<ScrollRect>(true) : null;
+            return scroll != null ? (RectTransform)scroll.transform : null;
+        }
+    }
+
     public void Refresh()
     {
         if (maker == null)
