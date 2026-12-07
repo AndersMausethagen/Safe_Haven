@@ -29,6 +29,13 @@ public sealed class StationProgressBars : MonoBehaviour
     }
 
     private readonly List<Widget> widgets = new List<Widget>();
+
+    /// <summary>Where the bars stood last frame, in their canvas's units (every HUD-side canvas has the same scaler): other labels over
+    /// the world step clear of them (BodyLootLabels; the UI review of 2026-12-07: a body's label sat on the altar's bar).</summary>
+    public static readonly List<Rect> Placed = new List<Rect>();
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetPlaced() => Placed.Clear();
     private readonly Dictionary<Component, float> roofs = new Dictionary<Component, float>();
     private RectTransform area;
     private GameObject root;
@@ -72,6 +79,7 @@ public sealed class StationProgressBars : MonoBehaviour
 
     private void LateUpdate()
     {
+        Placed.Clear();
         int used = 0;
         Camera view = Camera.main;
         bool windowOpen = UIStateManager.Current != null && UIStateManager.Current.IsAnyWindowOpen;
@@ -113,6 +121,13 @@ public sealed class StationProgressBars : MonoBehaviour
         for (int i = used; i < widgets.Count; i++)
         {
             widgets[i].Root.gameObject.SetActive(false);
+        }
+
+        for (int i = 0; i < used; i++)
+        {
+            // The bar and its words above it, about its anchor.
+            Vector2 at = widgets[i].Root.anchoredPosition + area.rect.center;
+            Placed.Add(new Rect(at.x - BarWidth * 0.5f - 6f, at.y - 8f, BarWidth + 12f, 40f));
         }
     }
 

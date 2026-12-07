@@ -80,6 +80,7 @@ public sealed class BodyLootLabels : MonoBehaviour
         }
 
         int used = 0;
+        taken.Clear();
         for (int i = 0; quiet && i < shown.Count; i++)
         {
             LootableRemains body = shown[i];
@@ -96,14 +97,52 @@ public sealed class BodyLootLabels : MonoBehaviour
 
             Label label = LabelAt(used++);
             label.Root.gameObject.SetActive(true);
-            label.Root.anchoredPosition = local;
             Fill(label, body);
+            label.Root.anchoredPosition = Clear(local, label.Shade.rectTransform.sizeDelta.x);
         }
 
         for (int i = used; i < labels.Count; i++)
         {
             labels[i].Root.gameObject.SetActive(false);
         }
+    }
+
+    private readonly List<Rect> taken = new List<Rect>();
+
+    // Stepped up until clear of the station bars and the labels already placed this frame (bodies close together, a body by the
+    // altar: they were drawn one over the other).
+    private Vector2 Clear(Vector2 local, float width)
+    {
+        var mine = new Rect(local.x - width * 0.5f, local.y, width, 36f);
+        for (int tries = 0; tries < 6; tries++)
+        {
+            bool moved = false;
+            foreach (Rect other in StationProgressBars.Placed)
+            {
+                if (mine.Overlaps(other))
+                {
+                    mine.y = other.yMax + 4f;
+                    moved = true;
+                }
+            }
+
+            foreach (Rect other in taken)
+            {
+                if (mine.Overlaps(other))
+                {
+                    mine.y = other.yMax + 4f;
+                    moved = true;
+                }
+            }
+
+            if (!moved)
+            {
+                break;
+            }
+        }
+
+        taken.Add(mine);
+        return new Vector2(local.x, mine.y);
     }
 
     // The bodies near enough, nearest first, but not the one the prompt names (it says the same and more).
