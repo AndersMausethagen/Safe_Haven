@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
@@ -213,5 +214,39 @@ public sealed class SculptLayerTests
         SculptSession.Keep();
         Assert.AreEqual(0, SculptSession.Bake(layer), "inactive: nothing shows, nothing baked");
         Assert.IsFalse(sculpt.IsEmpty, "and nothing lost");
+    }
+
+    [Test]
+    public void PaintIsKeptInTheLayerAndLaidOnAgainAtItsStrength()
+    {
+        var grass = new TerrainLayer { name = "Test Grass" };
+        var rock = new TerrainLayer { name = "Test Rock" };
+        made.Add(grass);
+        made.Add(rock);
+        data.terrainLayers = new[] { grass, rock };
+        int size = data.alphamapResolution;
+        var all = new float[size, size, 2];
+        for (int y = 0; y < size; y++) for (int x = 0; x < size; x++) all[y, x, 0] = 1f; // grass everywhere
+        data.SetAlphamaps(0, 0, all);
+
+        SculptSession.Start(layer);
+        int middle = size / 2;
+        var patch = new float[6, 6, 2];
+        for (int y = 0; y < 6; y++) for (int x = 0; x < 6; x++) patch[y, x, 1] = 1f; // rock painted in the middle
+        data.SetAlphamaps(middle - 3, middle - 3, patch);
+        SculptSession.Keep();
+
+        Assert.AreEqual(1f, data.GetAlphamaps(middle, middle, 1, 1)[0, 0, 0], 1e-3f, "the terrain's paint put back");
+        Assert.IsTrue(sculpt.HasPaint, "the painting kept in the layer");
+        Assert.IsTrue(sculpt.PaintLayers.Contains(rock));
+
+        var paint = new PaintLayer(terrain, new RectInt(0, 0, size, size));
+        FeatureBuilder builder = FeatureBuilder.For(layer);
+        builder.Prepare(new WorldSampler(new List<HeightLayer>()));
+        builder.Paint(paint);
+        int cell = paint.IndexOf(middle, middle) * paint.Layers;
+        Assert.AreEqual(1f, paint.Values[cell + 1], 0.05f, "the build paints the rock again");
+        int edge = paint.IndexOf(2, 2) * paint.Layers;
+        Assert.AreEqual(0f, paint.Values[edge + 1], 1e-3f, "and nowhere it was not painted");
     }
 }

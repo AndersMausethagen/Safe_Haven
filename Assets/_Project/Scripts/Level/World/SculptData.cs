@@ -16,14 +16,71 @@ public sealed class SculptData : ScriptableObject
     [SerializeField] private List<float> deltas = new List<float>();
     [SerializeField] private string contentHash = "";
 
+    // Paint: for each sample of a second grid (as fine as the terrain's paint), the weight of each of paintLayers there,
+    // or -1 in the first where the sample was not painted. Row by row, layers innermost.
+    [SerializeField] private List<TerrainLayer> paintLayers = new List<TerrainLayer>();
+    [SerializeField] private int paintWidth;
+    [SerializeField] private int paintHeight;
+    [SerializeField] private float paintSpacing = 1f;
+    [SerializeField] private Vector2 paintCorner;
+    [SerializeField] private List<float> paint = new List<float>();
+    [SerializeField] private string paintHash = "";
+
+    public IReadOnlyList<TerrainLayer> PaintLayers => paintLayers;
+    public bool HasPaint => paint.Count > 0;
+    public float PaintSpacing => paintSpacing;
+    public int PaintWidth => paintWidth;
+    public int PaintHeight => paintHeight;
+    public Vector2 PaintCorner => paintCorner;
+
+    /// <summary>Replaces the paint grid: per sample the weights of <paramref name="layers"/> (-1 first: not painted).</summary>
+    public void SetPaint(List<TerrainLayer> layers, Vector2 gridCorner, float gridSpacing, int columns, int rows, float[] weights)
+    {
+        paintLayers = new List<TerrainLayer>(layers);
+        paintCorner = gridCorner;
+        paintSpacing = Mathf.Max(0.05f, gridSpacing);
+        paintWidth = columns;
+        paintHeight = rows;
+        paint = new List<float>(weights);
+        var bytes = new byte[weights.Length * 4];
+        System.Buffer.BlockCopy(weights, 0, bytes, 0, bytes.Length);
+        paintHash = Hash128.Compute(bytes).ToString() + $"{paintCorner}{paintSpacing}{paintWidth}x{paintHeight}{paintLayers.Count}";
+    }
+
+    /// <summary>The painted weights at a point of the layer's own space (nearest sample), into <paramref name="weights"/>
+    /// (one per PaintLayers); false where it was not painted.</summary>
+    public bool PaintAt(Vector2 local, float[] weights)
+    {
+        if (paint.Count == 0)
+        {
+            return false;
+        }
+
+        int x = Mathf.RoundToInt((local.x - paintCorner.x) / paintSpacing), z = Mathf.RoundToInt((local.y - paintCorner.y) / paintSpacing);
+        if (x < 0 || z < 0 || x >= paintWidth || z >= paintHeight)
+        {
+            return false;
+        }
+
+        int at = (z * paintWidth + x) * paintLayers.Count;
+        if (paint[at] < 0f)
+        {
+            return false;
+        }
+
+        for (int l = 0; l < paintLayers.Count; l++) weights[l] = paint[at + l];
+        return true;
+    }
+
     public int Width => width;
     public int Height => height;
     public float Spacing => spacing;
     /// <summary>The grid's first sample in the layer's own space (metres).</summary>
     public Vector2 Corner => corner;
     /// <summary>Changes whenever the sculpting does (for the World Builder's fingerprint).</summary>
-    public string ContentHash => contentHash;
-    public bool IsEmpty => deltas.Count == 0;
+    public string ContentHash => contentHash + paintHash;
+    public bool IsEmpty => deltas.Count == 0 && paint.Count == 0;
+    public bool HasHeights => deltas.Count > 0;
 
     /// <summary>Replaces the grid (metres of change per sample, row by row from the corner).</summary>
     public void Set(Vector2 gridCorner, float gridSpacing, int columns, int rows, float[] values)
@@ -38,7 +95,15 @@ public sealed class SculptData : ScriptableObject
         contentHash = Hash128.Compute(bytes).ToString() + $"{corner}{spacing}{width}x{height}";
     }
 
-    public void Clear() => Set(Vector2.zero, 1f, 0, 0, new float[0]);
+    public void Clear()
+    {
+        Set(Vector2.zero, 1f, 0, 0, new float[0]);
+        ClearPaint();
+    }
+
+    public void ClearHeights() => Set(Vector2.zero, 1f, 0, 0, new float[0]);
+
+    public void ClearPaint() => SetPaint(new List<TerrainLayer>(), Vector2.zero, 1f, 0, 0, new float[0]);
 
     /// <summary>The change at a point of the layer's own space (bilinear; 0 off the grid).</summary>
     public float At(Vector2 local)

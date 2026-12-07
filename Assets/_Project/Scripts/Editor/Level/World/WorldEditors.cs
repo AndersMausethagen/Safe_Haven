@@ -264,7 +264,7 @@ public sealed class WorldFeatureEditor : Editor
         EditorGUILayout.Space();
         if (SculptSession.Active == sculpt)
         {
-            EditorGUILayout.HelpBox("Sculpting into this layer: use the Terrain tools (Raise or Lower, Smooth, Set Height...) inside " +
+            EditorGUILayout.HelpBox("Sculpting into this layer: use the Terrain tools (Raise or Lower, Smooth, Set Height, Paint Texture...) inside " +
                                     "its outline, then Keep. Automatic builds wait meanwhile. It fades out over the outline's last tenth; " +
                                     "strokes outside it stay in the ground as hand edits. A save, a compile, Play or another scene keeps it " +
                                     "for you.", MessageType.Info);

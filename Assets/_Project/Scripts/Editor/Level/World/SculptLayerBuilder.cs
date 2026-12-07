@@ -15,10 +15,70 @@ public sealed class SculptLayerBuilder : FeatureBuilder
         this.sculpt = sculpt;
     }
 
+    public override IEnumerable<TerrainLayer> PaintLayers
+    {
+        get
+        {
+            if (sculpt.Data == null) yield break;
+            foreach (TerrainLayer layer in sculpt.Data.PaintLayers)
+            {
+                if (layer != null) yield return layer;
+            }
+        }
+    }
+
+    /// <summary>The kept paint: each painted cell blended toward the weights painted there, at the layer's strength.</summary>
+    public override void Paint(PaintLayer layer)
+    {
+        SculptData data = sculpt.Data;
+        if (data == null || !data.HasPaint || sculpt.Strength <= 0f)
+        {
+            return;
+        }
+
+        var indices = new int[data.PaintLayers.Count];
+        for (int l = 0; l < indices.Length; l++) indices[l] = layer.LayerIndex(data.PaintLayers[l]);
+        var weights = new float[indices.Length];
+        var target = new float[layer.Layers];
+        float share = Mathf.Clamp01(sculpt.Strength);
+        Bounds b = Feature.WorldBounds();
+        RectInt cells = layer.Grid.Cells(Rect.MinMaxRect(b.min.x, b.min.z, b.max.x, b.max.z));
+        for (int y = Mathf.Max(cells.yMin, layer.Rect.yMin); y < Mathf.Min(cells.yMax, layer.Rect.yMax); y++)
+        {
+            for (int x = Mathf.Max(cells.xMin, layer.Rect.xMin); x < Mathf.Min(cells.xMax, layer.Rect.xMax); x++)
+            {
+                if (!data.PaintAt(sculpt.ToLocal(layer.Grid.World(x, y)), weights))
+                {
+                    continue;
+                }
+
+                System.Array.Clear(target, 0, target.Length);
+                float total = 0f;
+                for (int l = 0; l < indices.Length; l++)
+                {
+                    if (indices[l] >= 0) { target[indices[l]] += weights[l]; total += weights[l]; }
+                }
+
+                if (total <= 0f)
+                {
+                    continue;
+                }
+
+                int offset = layer.IndexOf(x, y) * layer.Layers;
+                for (int l = 0; l < layer.Layers; l++)
+                {
+                    layer.Values[offset + l] = Mathf.Lerp(layer.Values[offset + l], target[l] / total, share);
+                }
+
+                layer.Touched[layer.IndexOf(x, y)] = true;
+            }
+        }
+    }
+
     public override void Heights(HeightLayer layer)
     {
         SculptData data = sculpt.Data;
-        if (data == null || data.IsEmpty || Mathf.Approximately(sculpt.Strength, 0f))
+        if (data == null || !data.HasHeights || Mathf.Approximately(sculpt.Strength, 0f))
         {
             return;
         }
@@ -52,6 +112,7 @@ public static class SculptSession
     public const string Folder = "Assets/_Project/Data/World/Sculpts";
 
     private static readonly List<(Terrain Terrain, RectInt Rect, float[,] Heights)> saved = new List<(Terrain, RectInt, float[,])>();
+    private static readonly List<(Terrain Terrain, RectInt Rect, float[,,] Maps)> savedPaint = new List<(Terrain, RectInt, float[,,])>();
     private static bool wasPaused;
 
     /// <summary>The layer being sculpted into (null: none).</summary>
@@ -123,6 +184,12 @@ public static class SculptSession
             {
                 saved.Add((terrain, rect, terrain.terrainData.GetHeights(rect.x, rect.y, rect.width, rect.height)));
             }
+
+            RectInt paintRect = TerrainGrid.Alphas(terrain).Cells(area);
+            if (paintRect.width > 0 && paintRect.height > 0 && terrain.terrainData.alphamapLayers > 0)
+            {
+                savedPaint.Add((terrain, paintRect, terrain.terrainData.GetAlphamaps(paintRect.x, paintRect.y, paintRect.width, paintRect.height)));
+            }
         }
 
         if (saved.Count == 0)
@@ -162,6 +229,7 @@ public static class SculptSession
             Vector2 corner = -layer.Size * 0.5f;
             int columns = Mathf.Max(2, Mathf.CeilToInt(layer.Size.x / step) + 1), rows = Mathf.Max(2, Mathf.CeilToInt(layer.Size.y / step) + 1);
             float[] now = Sample(layer, corner, step, columns, rows);
+            KeepPaint(layer); // before the paint is put back
             Restore();
             float[] before = Sample(layer, corner, step, columns, rows);
 
@@ -251,7 +319,7 @@ public static class SculptSession
 
         if (x1 < 0)
         {
-            data.Clear();
+            data.ClearHeights();
             return;
         }
 
@@ -281,7 +349,7 @@ public static class SculptSession
     {
         KeepIfActive();
         SculptData data = layer.Data;
-        if (data == null || data.IsEmpty || !layer.isActiveAndEnabled || layer.Strength < WeakestToSculpt)
+        if (data == null || !data.HasHeights || !layer.isActiveAndEnabled || layer.Strength < WeakestToSculpt)
         {
             return 0; // nothing showing to bake (a switched-off or 0-strength layer would lose its sculpting)
         }
@@ -348,7 +416,7 @@ public static class SculptSession
         }
 
         Undo.RecordObject(data, "Bake Sculpting");
-        data.Clear();
+        data.ClearHeights(); // its heights only: its paint stays in the layer
         EditorUtility.SetDirty(data);
         WorldBuilder.Schedule(0.05);
         return baked;
@@ -381,10 +449,109 @@ public static class SculptSession
                 terrain.terrainData.SetHeights(rect.x, rect.y, heights);
             }
         }
+
+        foreach ((Terrain terrain, RectInt rect, float[,,] maps) in savedPaint)
+        {
+            if (terrain != null && terrain.terrainData != null && terrain.terrainData.alphamapLayers == maps.GetLength(2))
+            {
+                terrain.terrainData.SetAlphamaps(rect.x, rect.y, maps);
+            }
+        }
+    }
+
+    // The paint changed since Start, sample by sample over the footprint (as fine as the finest terrain paint), kept as
+    // the weights painted there (cells not painted keep what the layer held before).
+    private static void KeepPaint(SculptLayerFeature layer)
+    {
+        if (savedPaint.Count == 0)
+        {
+            return;
+        }
+
+        float spacing = float.MaxValue;
+        foreach ((Terrain terrain, RectInt _, float[,,] _) in savedPaint)
+        {
+            if (terrain != null) spacing = Mathf.Min(spacing, TerrainGrid.Alphas(terrain).Spacing.x);
+        }
+
+        Vector3 scale = layer.transform.lossyScale;
+        float step = spacing / Mathf.Max(0.01f, Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.z)));
+        Vector2 corner = -layer.Size * 0.5f;
+        int columns = Mathf.Max(1, Mathf.CeilToInt(layer.Size.x / step) + 1), rows = Mathf.Max(1, Mathf.CeilToInt(layer.Size.y / step) + 1);
+        var layers = new List<TerrainLayer>();
+        SculptData old = layer.Data;
+        if (old != null) layers.AddRange(old.PaintLayers);
+        foreach ((Terrain terrain, RectInt _, float[,,] _) in savedPaint)
+        {
+            foreach (TerrainLayer l in terrain.terrainData.terrainLayers) if (l != null && !layers.Contains(l)) layers.Add(l);
+        }
+
+        var weights = new float[columns * rows * layers.Count];
+        var oldWeights = new float[old != null ? old.PaintLayers.Count : 0];
+        int painted = 0;
+        for (int j = 0; j < rows; j++)
+        {
+            for (int i = 0; i < columns; i++)
+            {
+                Vector2 local = corner + new Vector2(i * step, j * step);
+                int at = (j * columns + i) * layers.Count;
+                weights[at] = -1f;
+                if (PaintedAt(layer.ToWorld(local), layers, weights, at))
+                {
+                    painted++;
+                }
+                else if (old != null && old.PaintAt(local, oldWeights))
+                {
+                    for (int l = 0; l < layers.Count; l++) weights[at + l] = 0f;
+                    for (int l = 0; l < oldWeights.Length; l++) weights[at + layers.IndexOf(old.PaintLayers[l])] = oldWeights[l];
+                }
+            }
+        }
+
+        if (painted == 0 && (old == null || !old.HasPaint))
+        {
+            return;
+        }
+
+        SculptData data = OwnData(layer, old);
+        Undo.RecordObject(data, "Keep Painting");
+        data.SetPaint(layers, corner, step, columns, rows, weights);
+        EditorUtility.SetDirty(data);
+    }
+
+    // The weights painted at a world point since Start (true), written for each of `layers` at `at`; false where the
+    // paint there is as it was.
+    private static bool PaintedAt(Vector2 world, List<TerrainLayer> layers, float[] weights, int at)
+    {
+        foreach ((Terrain terrain, RectInt rect, float[,,] maps) in savedPaint)
+        {
+            if (terrain == null || !WorldBuilder.FlatRect(terrain).Contains(world)) continue;
+            TerrainData data = terrain.terrainData;
+            TerrainGrid grid = TerrainGrid.Alphas(terrain);
+            Vector2 g = grid.GridPosition(world);
+            int x = Mathf.Clamp(Mathf.RoundToInt(g.x), 0, data.alphamapWidth - 1), y = Mathf.Clamp(Mathf.RoundToInt(g.y), 0, data.alphamapHeight - 1);
+            if (x < rect.xMin || x >= rect.xMax || y < rect.yMin || y >= rect.yMax || data.alphamapLayers != maps.GetLength(2)) return false;
+            float[,,] now = data.GetAlphamaps(x, y, 1, 1);
+            float change = 0f;
+            for (int l = 0; l < data.alphamapLayers; l++) change = Mathf.Max(change, Mathf.Abs(now[0, 0, l] - maps[y - rect.y, x - rect.x, l]));
+            if (change < 0.02f) return false;
+            for (int l = 0; l < layers.Count; l++) weights[at + l] = 0f;
+            TerrainLayer[] own = data.terrainLayers;
+            for (int l = 0; l < own.Length; l++)
+            {
+                int index = layers.IndexOf(own[l]);
+                if (index >= 0) weights[at + index] = now[0, 0, l];
+            }
+
+            return true;
+        }
+
+        return false;
     }
 
     private static void End()
     {
+        savedPaint.Clear();
         // The session's strokes must not come back by undo onto the rebuilt ground.
         foreach ((Terrain terrain, RectInt _, float[,] _) in saved)
         {
