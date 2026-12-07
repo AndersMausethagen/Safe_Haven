@@ -453,7 +453,7 @@ public sealed class KeeperHud : MonoBehaviour
         {
             bool shownHere = false;
             if (marked[i] != null && OnScreen(camera, marked[i], out Vector3 viewport)
-                && RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, camera.ViewportToScreenPoint(viewport), null, out Vector2 local))
+                && RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, camera.ViewportToScreenPoint(viewport), null, out Vector2 local) && !UnderPanel(local))
             {
                 marks[i].Rect.anchoredPosition = local;
                 shownHere = true;
@@ -510,7 +510,7 @@ public sealed class KeeperHud : MonoBehaviour
             Vector3 viewport = camera.WorldToViewportPoint(landAt[i]);
             bool shownHere = false;
             if (viewport.z > 0f && viewport.x >= 0f && viewport.x <= 1f && viewport.y >= 0f && viewport.y <= 1f
-                && RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, camera.ViewportToScreenPoint(viewport), null, out Vector2 local))
+                && RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, camera.ViewportToScreenPoint(viewport), null, out Vector2 local) && !UnderPanel(local))
             {
                 landMarks[i].Rect.anchoredPosition = local;
                 shownHere = true;
@@ -641,7 +641,7 @@ public sealed class KeeperHud : MonoBehaviour
         {
             bool shownHere = false;
             if (iconed[i] != null && OnScreen(camera, iconed[i], out Vector3 viewport)
-                && RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, camera.ViewportToScreenPoint(viewport), null, out Vector2 local))
+                && RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, camera.ViewportToScreenPoint(viewport), null, out Vector2 local) && !UnderPanel(local))
             {
                 // Under the building's own status chip (which sits over it), so the two never cover each other.
                 iconChips[i].anchoredPosition = local + new Vector2(0f, -IconChip * chipScale - 4f);
@@ -701,7 +701,7 @@ public sealed class KeeperHud : MonoBehaviour
                 }
                 Vector3 viewport = camera.WorldToViewportPoint(KeeperView.Ground(at) + Vector3.up * 3f);
                 if (viewport.z > 0f && viewport.x >= 0f && viewport.x <= 1f && viewport.y >= 0f && viewport.y <= 1f
-                    && RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, camera.ViewportToScreenPoint(viewport), null, out Vector2 local))
+                    && RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, camera.ViewportToScreenPoint(viewport), null, out Vector2 local) && !UnderPanel(local))
                 {
                     mark.Rect.anchoredPosition = local;
                     shownHere = true;
@@ -865,7 +865,7 @@ public sealed class KeeperHud : MonoBehaviour
             {
                 Vector3 viewport = camera.WorldToViewportPoint(personAt[i].position + Vector3.up * PersonLift);
                 if (viewport.z > 0f && viewport.x >= 0f && viewport.x <= 1f && viewport.y >= 0f && viewport.y <= 1f
-                    && RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, camera.ViewportToScreenPoint(viewport), null, out Vector2 local))
+                    && RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, camera.ViewportToScreenPoint(viewport), null, out Vector2 local) && !UnderPanel(local))
                 {
                     personMarks[i].Rect.anchoredPosition = local;
                     shownHere = true;
@@ -1025,7 +1025,7 @@ public sealed class KeeperHud : MonoBehaviour
         {
             Vector3 viewport = camera.WorldToViewportPoint(at + Vector3.up * 2.6f);
             if (viewport.z > 0f && viewport.x >= 0f && viewport.x <= 1f && viewport.y >= 0f && viewport.y <= 1f
-                && RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, camera.ViewportToScreenPoint(viewport), null, out Vector2 local))
+                && RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, camera.ViewportToScreenPoint(viewport), null, out Vector2 local) && !UnderPanel(local))
             {
                 sceneChip.anchoredPosition = local;
                 if (sceneLabel.text != doing)
@@ -1044,6 +1044,71 @@ public sealed class KeeperHud : MonoBehaviour
         {
             sceneChip.gameObject.SetActive(shownHere);
         }
+    }
+
+    // A chip whose point falls under one of the view's own panels (the alerts, the people, the stores, a card) isn't drawn: the panels
+    // are see-through by design (Keeper View Settings › Panel Alpha), and a "Stalled" chip read through the alerts' words (the UI review
+    // of 2026-12-07; Manor Lords hides world icons under its panels). The panels' rects are read once a frame.
+    private const float CoverMargin = 18f;
+    private readonly List<Rect> covers = new List<Rect>();
+    private readonly Vector3[] coverCorners = new Vector3[4];
+    private int coversFrame = -1;
+
+    private bool UnderPanel(Vector2 local)
+    {
+        if (coversFrame != Time.frameCount)
+        {
+            coversFrame = Time.frameCount;
+            covers.Clear();
+            for (int i = 0; i < canvasRect.childCount; i++)
+            {
+                var child = (RectTransform)canvasRect.GetChild(i);
+                if (child == worldLayer || child == pinLayer || !child.gameObject.activeInHierarchy)
+                {
+                    continue;
+                }
+
+                if (child.TryGetComponent(out Image _))
+                {
+                    AddCover(child);
+                    continue;
+                }
+
+                // A holder round its panel: its own cards.
+                for (int j = 0; j < child.childCount; j++)
+                {
+                    var inner = (RectTransform)child.GetChild(j);
+                    if (inner.gameObject.activeInHierarchy && inner.TryGetComponent(out Image _))
+                    {
+                        AddCover(inner);
+                    }
+                }
+            }
+        }
+
+        foreach (Rect cover in covers)
+        {
+            if (cover.Contains(local))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private void AddCover(RectTransform panel)
+    {
+        // A card faded out (the HUD's group, a hidden card's own) covers nothing.
+        if (panel.TryGetComponent(out CanvasGroup group) && group.alpha <= 0.01f)
+        {
+            return;
+        }
+
+        panel.GetWorldCorners(coverCorners);
+        Vector2 low = canvasRect.InverseTransformPoint(coverCorners[0]);
+        Vector2 high = canvasRect.InverseTransformPoint(coverCorners[2]);
+        covers.Add(Rect.MinMaxRect(low.x - CoverMargin, low.y - CoverMargin, high.x + CoverMargin, high.y + CoverMargin));
     }
 
     private static bool OnScreen(Camera camera, BuildingObject building, out Vector3 viewport)
