@@ -461,9 +461,83 @@ def region_seams(obj, smooth=6):
     bm.free()
 
 
-def atlas_uvs(objects, margin=0.004, region=(0.0, 0.0, 1.0, 1.0), unwrap='smart'):
+TEXEL_DENSITY = {}  # look -> texels per metre on its seen faces in the baked maps (make_asset; the ingest records it)
+SEEN_ATTRIBUTE = "sh_seen"  # face attribute: 1 where a game camera sees the face (ingest_generated's game-ready reduce)
+
+
+def _uv_area_of(obj, layer):
+    """The UV area of obj's faces in layer, and their 3D area, per face (numpy arrays)."""
+    mesh = obj.data
+    mesh.calc_loop_triangles()
+    uv = numpy.empty(len(mesh.loops) * 2, dtype=numpy.float64)
+    mesh.uv_layers[layer].data.foreach_get("uv", uv)
+    uv = uv.reshape(-1, 2)
+    uv_area = numpy.zeros(len(mesh.polygons))
+    area = numpy.zeros(len(mesh.polygons))
+    for tri in mesh.loop_triangles:
+        a, b, c = (uv[k] for k in tri.loops)
+        uv_area[tri.polygon_index] += abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) * 0.5
+        area[tri.polygon_index] += tri.area
+    return uv_area, area
+
+
+def seen_faces(obj):
+    """Per face, whether a game camera sees it (all True when the mesh carries no record)."""
+    attribute = obj.data.attributes.get(SEEN_ATTRIBUTE)
+    seen = numpy.ones(len(obj.data.polygons), dtype=numpy.int32)
+    if attribute is not None and attribute.domain == 'FACE':
+        attribute.data.foreach_get("value", seen)
+    return seen.astype(bool)
+
+
+def texel_density(objects, size, layer="atlas"):
+    """Texels per metre on the faces a game camera sees, over objects, at a size x size texture."""
+    uv_total = area_total = 0.0
+    for obj in objects:
+        uv_area, area = _uv_area_of(obj, layer)
+        seen = seen_faces(obj)
+        uv_total += float(uv_area[seen].sum())
+        area_total += float(area[seen].sum())
+    return math.sqrt(uv_total * size * size / area_total) if area_total > 0 else 0.0
+
+
+def source_uvs(objects, margin):
+    """The "atlas" from each look's own source UVs ("grain", which the game-ready reduce keeps): its charts at one
+    texel density, packed together. Returns the looks whose grain map is unusable (none, or almost no area), for a fresh
+    unwrap. (Unseen faces keep full density: a tilted kit piece or a stamped rock shows faces the upright measurement
+    never saw.)"""
+    usable, unusable = [], []
+    for obj in objects:
+        layers = obj.data.uv_layers
+        grain = layers.get("grain")
+        if grain is None or uv_area(obj, "grain") < 0.02:
+            unusable.append(obj)
+            continue
+        data = numpy.empty(len(obj.data.loops) * 2, dtype=numpy.float32)
+        grain.data.foreach_get("uv", data)
+        layers["atlas"].data.foreach_set("uv", data)
+        usable.append(obj)
+    if not usable:
+        return unusable
+    select_only(usable)
+    bpy.ops.object.mode_set(mode='EDIT')
+    bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.uv.select_all(action='SELECT')
+    bpy.ops.uv.average_islands_scale()
+    bpy.ops.object.mode_set(mode='OBJECT')
+    return unusable
+
+
+# Gap between islands in the 'source' atlas, in texels of the baked map: the source charts come in hundreds of small
+# islands (Sunken Log 743), and a margin scaled per island left 92% of the atlas empty.
+SOURCE_MARGIN_TEXELS = 4
+
+
+def atlas_uvs(objects, margin=0.004, region=(0.0, 0.0, 1.0, 1.0), unwrap='smart', size=2048):
     """A shared "atlas" UV map over all of an asset's variants, for the bake (the old UVs stay as "grain"): islands at
-    one texel density (averaged), packed tightly with rotation into region (u0, v0, u1, v1) of the texture."""
+    one texel density (averaged), packed tightly with rotation into region (u0, v0, u1, v1) of the texture.
+    unwrap 'source' keeps each look's own source charts (see source_uvs); a look without usable ones is unwrapped by
+    regions."""
     for obj in objects:
         layers = obj.data.uv_layers
         if "atlas" not in layers:
@@ -472,6 +546,27 @@ def atlas_uvs(objects, margin=0.004, region=(0.0, 0.0, 1.0, 1.0), unwrap='smart'
         # Normal maps are baked in the tangent space of the UV map Blender renders with: it must be the one the game
         # reads (the atlas, UV0), not the grain map the procedural textures follow.
         layers["atlas"].active_render = True
+    if unwrap == 'source':
+        fresh = source_uvs(objects, margin)
+        for obj in fresh:
+            print("ATLAS", obj.name, "has no usable source UVs - smart project for it")
+            SMART_FALLBACK.append(obj.name)
+            select_only([obj])
+            bpy.ops.object.mode_set(mode='EDIT')
+            bpy.ops.mesh.select_all(action='SELECT')
+            bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=margin, scale_to_bounds=False)
+            bpy.ops.uv.select_all(action='SELECT')
+            bpy.ops.uv.average_islands_scale()
+            bpy.ops.object.mode_set(mode='OBJECT')
+        select_only(objects)
+        bpy.ops.object.mode_set(mode='EDIT')
+        bpy.ops.mesh.select_all(action='SELECT')
+        bpy.ops.uv.select_all(action='SELECT')
+        bpy.ops.uv.pack_islands(rotate=True, rotate_method='ANY', scale=True, margin_method='FRACTION',
+                                margin=SOURCE_MARGIN_TEXELS / size, shape_method='CONCAVE')
+        bpy.ops.object.mode_set(mode='OBJECT')
+        _place_in_region(objects, region)
+        return
     if unwrap == 'regions':
         # Each look unwrapped on its own: with several objects in edit mode at once the minimum-stretch solver collapsed
         # them all (Copper Ore A and B together), though each unwraps fine alone.
@@ -527,6 +622,10 @@ def atlas_uvs(objects, margin=0.004, region=(0.0, 0.0, 1.0, 1.0), unwrap='smart'
         bpy.ops.uv.pack_islands(rotate=True, rotate_method='ANY', scale=True, margin_method='SCALED', margin=margin,
                                 shape_method='CONCAVE')
         bpy.ops.object.mode_set(mode='OBJECT')
+    _place_in_region(objects, region)
+
+
+def _place_in_region(objects, region):
     u0, v0, u1, v1 = region
     if tuple(region) != (0.0, 0.0, 1.0, 1.0):
         for obj in objects:
@@ -975,7 +1074,9 @@ def make_asset(name, builder, size, coll, glow=False, cavity_distance=0.05, mask
     else:
         lows, highs = built if isinstance(built, tuple) else (built, [])
         cards, sheet = [], None
-    atlas_uvs(lows, margin=0.006 if highs else 0.003, region=solid_region, unwrap=unwrap)
+    atlas_uvs(lows, margin=0.006 if highs else 0.003, region=solid_region, unwrap=unwrap, size=size)
+    for low in lows:
+        TEXEL_DENSITY[low.name] = round(texel_density([low], size), 1)
     ground = ground_for_ao(coll)
     # The variants share the origin: spread them out for the bake so they don't shade each other.
     for i, low in enumerate(lows):

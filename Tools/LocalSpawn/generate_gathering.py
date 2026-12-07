@@ -230,7 +230,11 @@ def ingest_measured(asset, command, log, env):
         return sum(r["ingested_diff"] for r in (results or {}).values()) if results else float("inf")
 
     game_ready_props.clear_reference(OUT, asset)
-    chosen = game_ready_props.chosen_unwrap(OUT, asset)
+    # The source's own charts by default (2026-12-07: a fresh unwrap of the reduced mesh lost 3-6x of the texture's
+    # detail); the manifest's unwrap, or SH_UNWRAP, picks the older region or smart unwraps, with the trial between them.
+    chosen = os.environ.get("SH_UNWRAP") or asset.get("unwrap") or "source"
+    if chosen != "source":
+        chosen = game_ready_props.chosen_unwrap(OUT, asset) or (None if chosen == "regions" else chosen)
     unwrap = chosen or "regions"
     results = attempt(unwrap)
     if results is None:

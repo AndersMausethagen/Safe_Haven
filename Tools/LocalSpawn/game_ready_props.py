@@ -44,6 +44,9 @@ LOW_CANDIDATES = (300, 500)
 # that misses the plain threshold, and only a look that also loses against it is ingested again, one candidate higher.
 INGEST_ALLOWANCE = 0.5
 MAX_RAISES = 2  # candidates above the measured budget the ingest check may add
+# Texels per metre on seen faces below which the check warns: the default top-down view draws ~73 screen pixels a metre
+# at 1080p (ScreenBudget.cs: 147 at 2160p), so less than about one texel per pixel there shows as blur.
+MIN_TEXEL_DENSITY = 60
 
 
 def group_paths(group):
@@ -224,9 +227,17 @@ def check(group, asset_entry, log=print):
         budget_file = os.path.join(os.path.dirname(os.path.dirname(HERE)), *art.split("/"), name, f"{name}_Budget.json")
         try:
             with open(budget_file, encoding="utf-8") as f:
-                record["ingested_tris"] = json.load(f)["looks"][f"{name} {key}"]["triangles"]
+                entry = json.load(f)["looks"][f"{name} {key}"]
+            record["ingested_tris"] = entry["triangles"]
+            record["texel_density"] = entry.get("texel_density")
         except (OSError, ValueError, KeyError):
             pass
+        # The look score renders the whole prop at 256 px, where a 3x blurrier texture scores the same (2026-12-07): the
+        # baked maps' texels per metre on seen faces are checked against what the game's default view draws.
+        density = record.get("texel_density")
+        if density is not None and density < MIN_TEXEL_DENSITY:
+            log(f"GAME READY CHECK {name} {key}: LOW TEXEL DENSITY {density} px/m (under {MIN_TEXEL_DENSITY}: "
+                "more texture than one shared sheet gives, or a fresh unwrap ran)")
         reference = record.get("reference_diff")
         record["passes"] = bool(record["ingested_diff"] <= game_ready.THRESHOLD + INGEST_ALLOWANCE or
                                 (reference is not None and record["ingested_diff"] <= reference + INGEST_ALLOWANCE))
@@ -261,7 +272,12 @@ def raise_budget(group, asset_entry, key):
 
 
 def reduce(src_npz, dst_npz):
-    """Blender's mesh in (positions in Blender's Z-up frame, triangles, budget, hide), the kept triangles out."""
+    """Blender's mesh in (positions in Blender's Z-up frame, triangles, budget, hide), the kept triangles out, with
+    which of them a game camera sees (kept_seen: the ingest gives unseen faces less of the atlas).
+
+    The positions may be split at the source's UV seams (one vertex per position and texture coordinate, as the ingest
+    sends them to keep the source's own UVs): meshoptimizer treats vertices that share a position as a seam and only
+    collapses along it, so every kept triangle stays inside one of the source's UV charts."""
     import game_ready
     data = np.load(src_npz)
     positions, triangles = data["positions"].astype(np.float64), data["triangles"].astype(np.int64)
@@ -271,8 +287,12 @@ def reduce(src_npz, dst_npz):
     kept = triangles[seen]
     if budget > 0 and budget < len(kept):
         kept = game_ready.simplify(kept, positions.astype(np.float32), budget)
-    np.savez(dst_npz, triangles=np.asarray(kept, np.int64), hidden=int((~seen).sum()), seen=int(seen.sum()))
-    print("GAME READY REDUCE", len(triangles), "->", len(kept), "hidden", int((~seen).sum()))
+    kept = np.asarray(kept, np.int64).reshape(-1, 3)
+    kept_seen = game_ready.visible_faces(y_up, kept) if len(kept) else np.zeros(0, bool)
+    np.savez(dst_npz, triangles=kept, hidden=int((~seen).sum()), seen=int(seen.sum()),
+             kept_seen=np.asarray(kept_seen, bool))
+    print("GAME READY REDUCE", len(triangles), "->", len(kept), "hidden", int((~seen).sum()),
+          "kept unseen", int((~kept_seen).sum()))
 
 
 def main():

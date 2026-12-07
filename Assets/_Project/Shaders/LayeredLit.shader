@@ -41,6 +41,7 @@ Shader "Safe Haven/Layered Lit"
         _L1Tint ("Tint", Color) = (1, 1, 1, 1)
         [Normal][NoScaleOffset] _L1Normal ("Normal", 2D) = "bump" {}
         _L1NormalScale ("Normal Strength", Float) = 1
+        _L1NormalOver ("Normal over the baked normal (0 replaces it)", Range(0, 1)) = 0
         [NoScaleOffset] _L1MetallicGloss ("Metallic (R) Smoothness (A)", 2D) = "white" {}
         _L1Metallic ("Metallic", Range(0, 1)) = 0
         _L1Smoothness ("Smoothness", Range(0, 1)) = 0.2
@@ -60,6 +61,7 @@ Shader "Safe Haven/Layered Lit"
         _L2Tint ("Tint", Color) = (1, 1, 1, 1)
         [Normal][NoScaleOffset] _L2Normal ("Normal", 2D) = "bump" {}
         _L2NormalScale ("Normal Strength", Float) = 1
+        _L2NormalOver ("Normal over the baked normal (0 replaces it)", Range(0, 1)) = 0
         [NoScaleOffset] _L2MetallicGloss ("Metallic (R) Smoothness (A)", 2D) = "white" {}
         _L2Metallic ("Metallic", Range(0, 1)) = 0
         _L2Smoothness ("Smoothness", Range(0, 1)) = 0.2
@@ -92,9 +94,9 @@ Shader "Safe Haven/Layered Lit"
             half4 _BaseColor, _EmissionColor, _L1Tint, _L2Tint;
             half _BumpScale, _Metallic, _Smoothness, _OcclusionStrength, _LayerTriplanar, _Roughness, _Parallax;
             half _L1Amount, _L1Source, _L1Upward, _L1HeightBlend, _L1Sharpness, _L1NormalScale, _L1Patchiness;
-            half _L1Metallic, _L1Smoothness, _L1HeightChannel;
+            half _L1Metallic, _L1Smoothness, _L1HeightChannel, _L1NormalOver;
             half _L2Amount, _L2Source, _L2Upward, _L2HeightBlend, _L2Sharpness, _L2NormalScale, _L2Patchiness;
-            half _L2Metallic, _L2Smoothness, _L2HeightChannel;
+            half _L2Metallic, _L2Smoothness, _L2HeightChannel, _L2NormalOver;
             float _L1Tiling, _L2Tiling, _L1PatchScale, _L2PatchScale;
         CBUFFER_END
         float3 _LightDirection;
@@ -299,6 +301,13 @@ Shader "Safe Haven/Layered Lit"
             grow = saturate(grow + (height - 0.5) * 0.35 * heightBlend) * step(1e-3, mask);
             return saturate((grow - (1.0 - amount)) * sharpness) * step(1e-4, amount);
         }
+        // A layer's normal laid over the surface's instead of replacing it: the layer's bend away from the mesh normal
+        // added to the baked one. A rock layer that covers a model fully (the cliff kit's Cliff Rock, Amount 0.75 from
+        // everywhere) otherwise threw away the baked normal map, and with it the shapes the game-ready mesh had lost.
+        half3 NormalOver(half3 baked, half3 layer, half3 geometric, half over)
+        {
+            return normalize(lerp(layer, baked + (layer - geometric), over));
+        }
         struct Surface
         {
             half3 albedo, normal, emission;
@@ -322,6 +331,7 @@ Shader "Safe Haven/Layered Lit"
                     half4 gloss = SampleProjected(TEXTURE2D_ARGS(L##MetallicGloss, sampler##L##Color), p); \
                     half3 normal = SampleProjectedNormal(TEXTURE2D_ARGS(L##Normal, sampler##L##Color), p, L##NormalScale, frame); \
                     surface.albedo = lerp(surface.albedo, color, w); \
+                    normal = NormalOver(surface.normal, normal, frame.normal, L##NormalOver); \
                     surface.normal = normalize(lerp(surface.normal, normal, w)); \
                     surface.metallic = lerp(surface.metallic, gloss.r * L##Metallic, w); \
                     surface.smoothness = lerp(surface.smoothness, gloss.a * L##Smoothness, w); \

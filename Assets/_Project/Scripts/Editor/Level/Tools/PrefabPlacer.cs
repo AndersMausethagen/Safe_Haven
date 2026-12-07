@@ -68,6 +68,7 @@ public static class PrefabPlacer
     private static readonly List<Part> parts = new List<Part>();
     private static float yaw;
     private static float scale = 1f;
+    private static string surface = PropSurfaces.AsMade; // this placement's (PlacementSettings.Surface; Mixed rolls one)
     private static bool aiming;
     private static Vector3 aimPoint;
     private static Vector3 aimNormal;
@@ -163,6 +164,7 @@ public static class PrefabPlacer
     /// New look each time is on).</summary>
     private static void Reroll(bool newLook = true)
     {
+        surface = PropSurfaces.Pick(PlacementSettings.Surface, PropSurfaces.Choices(looks));
         if (looks.Count > 0 && (newLook || prefab == null))
         {
             ShowLook(Random.Range(0, looks.Count));
@@ -173,6 +175,24 @@ public static class PrefabPlacer
         scale = Random.Range(range.x, range.y);
         float tilt = PlacementSettings.RandomTilt;
         lean = tilt > 0f ? Quaternion.Euler(Random.Range(-tilt, tilt), 0f, Random.Range(-tilt, tilt)) : Quaternion.identity;
+        if (!newLook && prefab != null)
+        {
+            CollectParts(); // the look stayed, the surface may not have
+        }
+    }
+
+    /// <summary>The surfaces what is being placed can wear (As made only for most things).</summary>
+    internal static string[] SurfaceChoices => PropSurfaces.Choices(looks);
+
+    /// <summary>The Place tab's Surface changed: the preview wears it now.</summary>
+    internal static void SurfaceChanged()
+    {
+        surface = PropSurfaces.Pick(PlacementSettings.Surface, PropSurfaces.Choices(looks));
+        if (prefab != null)
+        {
+            CollectParts();
+            SceneView.RepaintAll();
+        }
     }
 
     internal static void ShowLook(int index)
@@ -290,7 +310,8 @@ public static class PrefabPlacer
                 continue;
             }
 
-            parts.Add(new Part(filter.sharedMesh, renderer.sharedMaterials, toRoot * renderer.transform.localToWorldMatrix));
+            Material[] materials = renderer.sharedMaterials.Select(m => PropSurfaces.Swap(m, surface)).ToArray();
+            parts.Add(new Part(filter.sharedMesh, materials, toRoot * renderer.transform.localToWorldMatrix));
         }
     }
 
@@ -588,6 +609,7 @@ public static class PrefabPlacer
             placed.transform.SetParent(parent, true);
         }
 
+        PropSurfaces.Apply(placed, surface);
         placed.transform.SetPositionAndRotation(pose.GetColumn(3), pose.rotation);
         placed.transform.localScale = pose.lossyScale;
         if (placed.transform.parent != null)

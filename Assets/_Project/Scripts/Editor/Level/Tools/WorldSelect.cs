@@ -696,6 +696,24 @@ public static class WorldSelect
                 }
             }
 
+            // Generated props with other surfaces (PropSurfaces): the selected ones switched to one, the material overridden
+            // on the placed instance only. The first few hundred decide what is offered, so a big selection stays quick.
+            string[] surfaces = PropSurfaces.Choices(selected.Take(300));
+            if (surfaces.Length > 1)
+            {
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    GUILayout.Label(new GUIContent("Surface", "The material the selected props wear; As made follows their prefab"), GUILayout.Width(52f));
+                    foreach (string surface in surfaces)
+                    {
+                        if (GUILayout.Button(surface, EditorStyles.miniButton))
+                        {
+                            SetSurface(selected, surface);
+                        }
+                    }
+                }
+            }
+
             using (new EditorGUILayout.HorizontalScope())
             {
                 // The default follows the last tile picked in World Tools › Place until something is set here.
@@ -718,6 +736,25 @@ public static class WorldSelect
 
         BrushFilter.Draw();
         EditorGUILayout.LabelField("Click: one · Drag: select · Shift: deselect · Ctrl: add · Esc: done", EditorStyles.miniLabel);
+    }
+
+    /// <summary>The selected props in this surface (one Undo step); returns how many changed.</summary>
+    public static int SetSurface(IReadOnlyList<GameObject> selected, string surface)
+    {
+        Undo.IncrementCurrentGroup();
+        int group = Undo.GetCurrentGroup();
+        int changed = 0;
+        foreach (GameObject prop in selected)
+        {
+            if (prop != null && PropSurfaces.Apply(prop, surface) > 0)
+            {
+                changed++;
+            }
+        }
+
+        Undo.SetCurrentGroupName($"Surface: {surface}");
+        Undo.CollapseUndoOperations(group);
+        return changed;
     }
 
     /// <summary>The looks of a catalogue entry (Shard Rock A to K), or just the prefab.</summary>

@@ -350,6 +350,21 @@ public sealed class WorldToolsWindow : EditorWindow
         PlacementSettings.NewLookEachTime = EditorGUILayout.ToggleLeft(
             new GUIContent("New look each time", "A rock with several looks (Shard Rock A to K) puts down a new random one after each placement. Off: the look stays; Tab changes it"),
             PlacementSettings.NewLookEachTime);
+        string[] surfaces = PrefabPlacer.SurfaceChoices;
+        if (surfaces.Length > 1)
+        {
+            // A generated prop with other surfaces beside its own (PropSurfaces): Crag Chunk in the grey Cliff Rock stone it
+            // wears, or its Original texture. The same prefab either way; only the material is overridden.
+            string[] options = surfaces.Append(PropSurfaces.Mixed).ToArray();
+            int current = Mathf.Max(0, Array.IndexOf(options, PlacementSettings.Surface));
+            int picked = EditorGUILayout.Popup(new GUIContent("Surface", "The material it is put down in: as its prefab has it, another of its surfaces, or Mixed (a random one each time). World: Select switches placed ones"), current, options);
+            if (picked != current)
+            {
+                PlacementSettings.Surface = options[picked];
+                PrefabPlacer.SurfaceChanged();
+            }
+        }
+
         PlacementSettings.PaintSpacing = EditorGUILayout.Slider(
             new GUIContent("Paint spacing", "Shift-drag paints a row: one piece every this many of its own widths (1 = edge to edge)"),
             PlacementSettings.PaintSpacing, 0.3f, 5f);

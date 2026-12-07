@@ -47,6 +47,70 @@ public sealed class PropMaterialTests
         }
     }
 
+    /// <summary>Parallax reaches a few centimetres into the prop, whatever its atlas' texel density: 0.012 UV units on every
+    /// prop was 0.9 m on Crag Chunk's shared atlas (2026-12-07).</summary>
+    [Test]
+    public void EveryPropsParallax_IsAFewCentimetresDeep()
+    {
+        int measured = 0;
+        foreach (string folder in Props())
+        {
+            string name = Path.GetFileName(folder);
+            var material = AssetDatabase.LoadAssetAtPath<Material>($"{folder}/{name}.mat");
+            float density = PropMapImport.TexelDensity(folder);
+            if (material == null || density <= 0f)
+            {
+                continue;
+            }
+
+            measured++;
+            if (!material.IsKeywordEnabled("_PARALLAXMAP") || material.GetFloat("_Parallax") <= 0f)
+            {
+                continue;
+            }
+
+            float metres = material.GetFloat("_Parallax") * material.GetTexture("_BaseMap").width / density;
+            Assert.LessOrEqual(metres, 0.03f, $"{name}: parallax {metres:0.000} m deep at {density:0} texels a metre");
+        }
+
+        Assert.Greater(measured, 0, "props with a measured texel density (their _Budget.json)");
+    }
+
+    /// <summary>A layer that covers a prop everywhere lays its normal over the baked one: the cliff kit's Cliff Rock layer
+    /// (Amount 0.75, from everywhere) replaced it, and the shapes the game-ready mesh had moved into the normal map were gone.
+    /// The lowest weight is LayeredLit.shader's LayerWeight at the weakest patch and height.</summary>
+    [Test]
+    public void ALayerCoveringAPropEverywhere_KeepsItsBakedNormal()
+    {
+        foreach (string folder in Props())
+        {
+            string name = Path.GetFileName(folder);
+            var material = AssetDatabase.LoadAssetAtPath<Material>($"{folder}/{name}.mat");
+            if (material == null || material.GetTexture("_BumpMap") == null)
+            {
+                continue;
+            }
+
+            foreach (string layer in new[] { "_L1", "_L2" })
+            {
+                float amount = material.GetFloat(layer + "Amount");
+                if (amount <= 0f || material.GetFloat(layer + "Source") < 3.5f)
+                {
+                    continue; // grows from a mask: there are places it leaves bare
+                }
+
+                float grow = Mathf.Lerp(1f, 0f, material.GetFloat(layer + "Patchiness"))
+                    - 0.5f * 0.35f * material.GetFloat(layer + "HeightBlend");
+                float least = Mathf.Clamp01((Mathf.Clamp01(grow) - (1f - amount)) * material.GetFloat(layer + "Sharpness"));
+                if (least >= 0.99f)
+                {
+                    Assert.GreaterOrEqual(material.GetFloat(layer + "NormalOver"), 0.99f,
+                        $"{name}{layer}: covers it everywhere, so its normal must go over the baked one");
+                }
+            }
+        }
+    }
+
     [Test]
     public void EveryPrefabShowingAPropUsesItsMaterial()
     {

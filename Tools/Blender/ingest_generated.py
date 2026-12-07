@@ -586,10 +586,29 @@ def game_ready_low(high, low, name, key, record):
     import tempfile
     target, why = game_ready_target(key, record)
     source = len(low.data.polygons)
-    co = numpy.empty(len(low.data.vertices) * 3, dtype=numpy.float64)
-    low.data.vertices.foreach_get("co", co)
-    co = co.reshape(-1, 3)
-    triangles = numpy.array([p.vertices[:] for p in low.data.polygons], dtype=numpy.int64)
+    # One vertex per (position, source texture coordinate): split at the source's UV seams, so meshoptimizer keeps
+    # them (it collapses a seam only along itself) and every kept triangle stays inside one of the source's charts.
+    # Welded again below; the texture coordinates live on the face corners, so the seams survive the weld. The source's
+    # own UVs then lay out the atlas (prop_bake.atlas_uvs 'source'): a fresh unwrap of the reduced mesh shattered some
+    # looks into per-triangle islands (Sunken Log used 1% of its atlas, Crag Chunk 18%).
+    grain = low.data.uv_layers.get("grain")
+    split_of, positions, uvs, material_of, triangles = {}, [], [], [], []
+    vertices = low.data.vertices
+    for poly in low.data.polygons:
+        corners = []
+        for loop in poly.loop_indices:
+            v = low.data.loops[loop].vertex_index
+            uv = tuple(round(x, 7) for x in grain.data[loop].uv) if grain else (0.0, 0.0)
+            index = split_of.get((v, uv))
+            if index is None:
+                index = split_of[(v, uv)] = len(positions)
+                positions.append(tuple(vertices[v].co))
+                uvs.append(uv)
+                material_of.append(poly.material_index)
+            corners.append(index)
+        triangles.append(corners[:3])
+    co = numpy.array(positions, dtype=numpy.float64).reshape(-1, 3)
+    triangles = numpy.array(triangles, dtype=numpy.int64).reshape(-1, 3)
     hide = HIDE_UNSEEN and os.environ.get("SH_LOD0") != "full"
     with tempfile.TemporaryDirectory() as tmp:
         src, dst = os.path.join(tmp, "in.npz"), os.path.join(tmp, "out.npz")
@@ -599,29 +618,27 @@ def game_ready_low(high, low, name, key, record):
             raise RuntimeError("game-ready reduce failed:\n" + (run.stdout + run.stderr)[-2000:])
         with numpy.load(dst) as out:  # closed before the folder goes
             kept, hidden = numpy.array(out["triangles"]), int(out["hidden"])
-    # One UV and material per vertex for the rebuilt faces: only the fallback bake (from the low's own material) reads
-    # them; the atlas is unwrapped afresh and the maps baked from the full mesh.
-    uv_of, material_of = {}, {}
-    grain = low.data.uv_layers.get("grain")
-    for poly in low.data.polygons:
-        for loop in poly.loop_indices:
-            v = low.data.loops[loop].vertex_index
-            if v not in uv_of:
-                uv_of[v] = tuple(grain.data[loop].uv) if grain else (0.0, 0.0)
-                material_of[v] = poly.material_index
+            kept_seen = numpy.array(out["kept_seen"]) if "kept_seen" in out.files else numpy.ones(len(kept), bool)
     bm = bmesh.new()
     verts = [bm.verts.new(c) for c in co.tolist()]
-    layer = bm.loops.layers.uv.new("grain")
-    for a, b, c in kept.tolist():
+    # Both layers made first, then looked up: adding a layer can leave an earlier layer's handle writing nowhere
+    # (every grain UV came out 0 when the face layer was added after it).
+    bm.loops.layers.uv.new("grain")
+    bm.faces.layers.int.new(SEEN_ATTRIBUTE)
+    layer = bm.loops.layers.uv["grain"]
+    seen_layer = bm.faces.layers.int[SEEN_ATTRIBUTE]
+    for (a, b, c), seen in zip(kept.tolist(), kept_seen.tolist()):
         try:
             face = bm.faces.new((verts[a], verts[b], verts[c]))
         except ValueError:  # the same triangle twice
             continue
-        face.material_index = material_of.get(a, 0)
+        face.material_index = material_of[a]
         face.smooth = True
-        for loop in face.loops:
-            loop[layer].uv = uv_of.get(loop.vert.index, (0.0, 0.0))
+        face[seen_layer] = 1 if seen else 0
+        for loop, corner in zip(face.loops, (a, b, c)):  # a new face's loops follow the verts given (BMVert.index
+            loop[layer].uv = uvs[corner]  # is not set on new vertices: reading it gave every corner one UV)
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)  # the split seams welded: one surface, charts kept
     while low.data.uv_layers:
         low.data.uv_layers.remove(low.data.uv_layers[0])
     bm.to_mesh(low.data)
@@ -681,7 +698,9 @@ BUDGETS = {}  # look -> its budget and why, written beside the textures (<Asset>
 def save_budgets():
     import prop_bake
     for look, entry in BUDGETS.items():
-        entry["unwrap"] = "smart" if UNWRAP == "smart" or look in prop_bake.SMART_FALLBACK else "regions"
+        entry["unwrap"] = "smart" if UNWRAP == "smart" or look in prop_bake.SMART_FALLBACK else UNWRAP
+        if look in prop_bake.TEXEL_DENSITY:
+            entry["texel_density"] = prop_bake.TEXEL_DENSITY[look]
     with open(os.path.join(ART, NAME, f"{NAME}_Budget.json"), "w", encoding="utf-8") as f:
         json.dump({"note": "LOD0 triangles per look, by ingest_generated.py: the measured game-ready budget where it has "
                            "one (game_ready_*: unseen faces removed, meshoptimizer to the lowest count whose top-down look "
@@ -815,7 +834,9 @@ def look_key(k):
     return keys[k] if k < len(keys) else chr(65 + k)
 
 
-UNWRAP = os.environ.get("SH_UNWRAP") or manifest_value("unwrap") or 'regions'
+# The game-ready path keeps the source's own charts ('source', see game_ready_low); the view-budget path (gathering
+# nodes, decimated in Blender) unwraps by regions.
+UNWRAP = os.environ.get("SH_UNWRAP") or manifest_value("unwrap") or ('source' if GAME_READY else 'regions')
 
 
 def main():

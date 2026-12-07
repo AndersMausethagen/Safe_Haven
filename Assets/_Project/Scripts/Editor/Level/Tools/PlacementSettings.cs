@@ -127,4 +127,21 @@ public static class PlacementSettings
         get => GetFloat(Prefix + "Sink", 0.05f);
         set => SetFloat(Prefix + "Sink", Mathf.Max(0f, value));
     }
+
+    private static string surface;
+
+    /// <summary>The surface a generated prop is put down in (<see cref="PropSurfaces"/>): As made, one of its other surfaces
+    /// (Original, Grey Stone...), or Mixed (a random one each time).</summary>
+    public static string Surface
+    {
+        get => surface ??= EditorPrefs.GetString(Prefix + "Surface", PropSurfaces.AsMade);
+        set
+        {
+            if (value != Surface)
+            {
+                surface = value;
+                EditorPrefs.SetString(Prefix + "Surface", value);
+            }
+        }
+    }
 }
