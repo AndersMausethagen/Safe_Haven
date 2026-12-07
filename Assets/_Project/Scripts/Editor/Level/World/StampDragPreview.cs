@@ -94,9 +94,9 @@ public static class StampDragPreview
         }
 
         GameObject active = Selection.activeGameObject;
-        if (active == null || !active.TryGetComponent(out StampFeature _))
+        if (active == null || !active.TryGetComponent(out StampFeature _) || SculptSession.Active != null)
         {
-            return;
+            return; // no stamp held, or sculpting into a layer (whose Keep reads the terrain as it is)
         }
 
         Collect();

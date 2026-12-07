@@ -180,7 +180,7 @@ public static class WorldBuilder
             {
                 // A biome preset or wall kit edited in its Inspector: what is made of it builds again (their hash includes it).
                 stream.GetChangeAssetObjectPropertiesEvent(i, out ChangeAssetObjectPropertiesEventArgs asset);
-                if (EditorUtility.EntityIdToObject(asset.entityId) is BiomePreset or WallKit)
+                if (EditorUtility.EntityIdToObject(asset.entityId) is BiomePreset or WallKit or SculptData)
                 {
                     Schedule(Delay);
                     return;
@@ -499,6 +499,10 @@ public static class WorldBuilder
         if (feature is BiomeArea area && area.Biome != null)
         {
             text.Append(Rounded(EditorJsonUtility.ToJson(area.Biome))); // editing the preset regrows the areas painted with it
+        }
+        if (feature is SculptLayerFeature sculpt && sculpt.Data != null)
+        {
+            text.Append(sculpt.Data.ContentHash); // kept sculpting changed
         }
         if (feature is SetPieceFeature piece && piece.Prefab != null)
         {

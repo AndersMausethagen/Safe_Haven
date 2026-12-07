@@ -209,6 +209,11 @@ public sealed class WorldFeatureEditor : Editor
             DrawSetPiece(piece);
         }
 
+        if (feature is SculptLayerFeature sculpt)
+        {
+            DrawSculptLayer(sculpt);
+        }
+
         DrawHandEdits(feature);
         if (feature is StampFeature textured && textured.Kind == StampFeature.Shape.Texture)
         {
@@ -230,6 +235,60 @@ public sealed class WorldFeatureEditor : Editor
         if (feature is CliffFeature cliff && cliff.Kit == null)
         {
             EditorGUILayout.HelpBox("No rock pieces: the face is the shaped terrain in its Rock Layer (Cliff Rock, tessellated), rubble at its foot. Set a Kit (the looks' Crags, Rock Faces in Data/World) to stand pieces along it.", MessageType.None);
+        }
+    }
+
+    /// <summary>A sculpt layer: Sculpt here / Keep / Cancel, and Clear.</summary>
+    private static void DrawSculptLayer(SculptLayerFeature sculpt)
+    {
+        EditorGUILayout.Space();
+        if (SculptSession.Active == sculpt)
+        {
+            EditorGUILayout.HelpBox("Sculpting into this layer: use the Terrain tools (Raise or Lower, Smooth, Set Height...) inside " +
+                                    "its outline, then Keep. Automatic builds wait meanwhile. Sculpting outside the outline is not kept " +
+                                    "in the layer.", MessageType.Info);
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                if (GUILayout.Button(new GUIContent("Keep", "Keep the sculpting in this layer (added to what it kept before)")))
+                {
+                    SculptSession.Keep();
+                }
+
+                if (GUILayout.Button(new GUIContent("Cancel", "Put the ground back as it was; keep nothing")))
+                {
+                    SculptSession.Cancel();
+                }
+            }
+
+            return;
+        }
+
+        using (new EditorGUILayout.HorizontalScope())
+        {
+            using (new EditorGUI.DisabledScope(SculptSession.Active != null))
+            {
+                if (GUILayout.Button(new GUIContent("Sculpt here", "Sculpt into this layer with Unity's terrain tools; Keep when done")) &&
+                    !SculptSession.Start(sculpt))
+                {
+                    EditorUtility.DisplayDialog("Sculpt here", "There is no terrain under this layer: move it over the ground first.", "OK");
+                }
+            }
+
+            using (new EditorGUI.DisabledScope(sculpt.Data == null || sculpt.Data.IsEmpty))
+            {
+                if (GUILayout.Button(new GUIContent("Clear", "Forget this layer's sculpting (undo brings it back)")))
+                {
+                    Undo.RecordObject(sculpt.Data, "Clear Sculpting");
+                    sculpt.Data.Clear();
+                    EditorUtility.SetDirty(sculpt.Data);
+                    WorldBuilder.Schedule(0.05);
+                }
+            }
+        }
+
+        if (SculptSession.Active != null && SculptSession.Active != sculpt)
+        {
+            EditorGUILayout.HelpBox($"Sculpting into {SculptSession.Active.name}: Keep or Cancel there first.", MessageType.None);
         }
     }
 

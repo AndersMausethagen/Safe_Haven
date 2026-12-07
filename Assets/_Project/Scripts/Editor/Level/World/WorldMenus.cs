@@ -186,6 +186,25 @@ public static class WorldMenus
 
     public static T Create<T>(string name) where T : WorldFeature => (T)Create(typeof(T), name);
 
+    [MenuItem("GameObject/Safe Haven/World/Sculpt Layer", false, 18)]
+    private static void SculptLayerMenu() => MakeSculptLayer();
+
+    /// <summary>A sculpt layer at the middle of the Scene view, on the ground, selected (its Inspector's Sculpt here
+    /// starts sculpting into it).</summary>
+    public static SculptLayerFeature MakeSculptLayer()
+    {
+        var layer = (SculptLayerFeature)Create(typeof(SculptLayerFeature), "Sculpt Layer", false);
+        if (GroundPlacement.TryGround(layer.transform.position, out Vector3 ground, out _))
+        {
+            layer.transform.position = ground;
+        }
+
+        layer.Configure(new Vector2(40f, 40f), null);
+        Selection.activeGameObject = layer.gameObject;
+        Tools.current = Tool.Move;
+        return layer;
+    }
+
     [MenuItem("GameObject/Safe Haven/World/Set Piece (selected prefab)", false, 17)]
     private static void SetPieceMenu() => MakeSetPiece(Selection.activeObject as GameObject);
 
@@ -274,7 +293,7 @@ public static class WorldMenus
         var container = go.GetComponent<SplineContainer>();
         container.Spline.Clear();
         var feature = (WorldFeature)Undo.AddComponent(go, type);
-        if (draw && !(feature is StampFeature) && !(feature is SetPieceFeature))
+        if (draw && !(feature is StampFeature) && !(feature is SetPieceFeature) && !(feature is SculptLayerFeature))
         {
             WorldFeatureEditor.StartDrawing(feature);
         }

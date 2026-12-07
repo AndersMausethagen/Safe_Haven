@@ -31,6 +31,7 @@ public abstract class FeatureBuilder
         WallFeature wall => new WallBuilder(wall),
         LakeFeature lake => new LakeBuilder(lake),
         SetPieceFeature piece => new SetPieceBuilder(piece),
+        SculptLayerFeature sculpt => new SculptLayerBuilder(sculpt),
         _ => null,
     };
 
