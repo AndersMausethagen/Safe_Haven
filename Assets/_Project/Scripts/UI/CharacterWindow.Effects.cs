@@ -30,9 +30,33 @@ public sealed partial class CharacterWindow
         UIStyle style = UIStyle.Current;
         effectsCard = HearthKit.Card(window, "Active Effects", 24f, EffectsTop, SheetWidth - 48f, EffectsHeight);
         HearthKit.Section(effectsCard, "Active effects", "Star", 20f, 14f);
-        effectsNone = CodeUI.Label("None", effectsCard, 20f, 54f, SheetWidth - 88f, 26f, 17f, style.Muted);
-        effectsNone.text = "Nothing at work on you now. Meals, tonics, a sauna and your skills' blessings show here.";
+        effectsNone = CodeUI.Label("None", effectsCard, 20f + Kinds.Length * (EffectCardWidth + EffectGap) + 10f, 70f, 420f, 26f, 16f, style.Muted);
+        effectsNone.text = "Nothing at work on you now.";
+        // With nothing at work, what could be, as faint picture cards with names (the UI review of 2026-12-07: one sentence in an empty
+        // card; the project's rule is pictures with names, not words). Hovered, each says where it comes from.
+        for (int i = 0; i < Kinds.Length; i++)
+        {
+            (string name, string icon, string from) = Kinds[i];
+            var card = new KitPictureCard(effectsCard, "Could be " + name, EffectCardWidth, EffectPicture, 1, 12f,
+                () => tooltip.Show(name, style.Muted, from, null), () => tooltip.Hide());
+            card.Place(20f + i * (EffectCardWidth + EffectGap), 44f);
+            card.ShowPicture(null, icon, style.Muted);
+            card.SetName(name);
+            card.SetBadge("");
+            card.SetLook(true);
+            emptyCards.Add(card);
+        }
     }
+
+    private static readonly (string name, string icon, string from)[] Kinds =
+    {
+        ("Meal", "Wheat", "A meal eaten: cooked at a hearth or a kitchen, a few minutes of strength or stamina."),
+        ("Tonic", "Drop", "A tonic drunk: brewed at the alchemist's."),
+        ("Sauna", "Flame", "A sit in the Haven's sauna before you go out."),
+        ("Blessing", "Spark", "Your skills' blessings, as they are earned."),
+    };
+
+    private readonly List<KitPictureCard> emptyCards = new List<KitPictureCard>();
 
     private void UpdateEffects()
     {
@@ -44,6 +68,10 @@ public sealed partial class CharacterWindow
         nextEffectsRefresh = Time.unscaledTime + EffectsRefreshSeconds;
         shownEffects = ActiveEffects.On(Player.Current);
         effectsNone.gameObject.SetActive(shownEffects.Count == 0);
+        foreach (KitPictureCard could in emptyCards)
+        {
+            could.SetActive(shownEffects.Count == 0);
+        }
         UIStyle style = UIStyle.Current;
         // One row across the sheet (ten pictures): more than that at once has never been possible (two meals, a tonic, a coating, a
         // few blessings and statuses), so the rest are left out rather than squeezed.
