@@ -101,4 +101,49 @@ public sealed class EnvironmentHudTests
             Object.DestroyImmediate(mesh);
         }
     }
+
+    // The day as a dial (the user, 2026-12-07): noon up, midnight down, the sun climbing on the left and falling on the right.
+    [Test]
+    public void TheDial_PointsNoonUp_MidnightDown_DawnLeft_AndDrawsItsParts()
+    {
+        Assert.AreEqual(1f, EnvironmentDialGraphic.Direction(12f).y, 1e-4f, "noon at the top");
+        Assert.AreEqual(-1f, EnvironmentDialGraphic.Direction(0f).y, 1e-4f, "midnight at the foot");
+        Assert.AreEqual(-1f, EnvironmentDialGraphic.Direction(6f).x, 1e-4f, "morning on the left");
+        Assert.AreEqual(1f, EnvironmentDialGraphic.Direction(18f).x, 1e-4f, "evening on the right");
+        Assert.AreEqual(EnvironmentDialGraphic.Direction(1f).x, EnvironmentDialGraphic.Direction(25f).x, 1e-4f, "wraps past midnight");
+
+        var go = new GameObject("test dial", typeof(RectTransform));
+        var mesh = new Mesh();
+        try
+        {
+            var dial = go.AddComponent<EnvironmentDialGraphic>();
+            ((RectTransform)go.transform).sizeDelta = new Vector2(66f, 66f);
+            dial.SetTime(21.5f, 6f, 20f);
+            using (var vertices = new VertexHelper())
+            {
+                typeof(EnvironmentDialGraphic).GetMethod("OnPopulateMesh",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic |
+                    System.Reflection.BindingFlags.DeclaredOnly)
+                    .Invoke(dial, new object[] { vertices });
+                vertices.FillMesh(mesh);
+                // The face, five arcs round the whole day and the hand: an arc a step every few degrees.
+                Assert.Greater(mesh.vertexCount, 150);
+            }
+        }
+        finally
+        {
+            Object.DestroyImmediate(go);
+            Object.DestroyImmediate(mesh);
+        }
+    }
+
+    // The dial took the line's hours away: the clock says when night or dawn comes, only while it is worth planning by.
+    [Test]
+    public void TheClock_SaysWhenNightOrDawnComes_OnlyWhenItIsNear()
+    {
+        Assert.AreEqual("night 20:00", EnvironmentHudView.Coming(18.5f, 6f, 20f));
+        Assert.AreEqual("dawn 06:00", EnvironmentHudView.Coming(5f, 6f, 20f));
+        Assert.AreEqual("", EnvironmentHudView.Coming(12f, 6f, 20f), "midday: nothing to plan by");
+        Assert.AreEqual("", EnvironmentHudView.Coming(21f, 6f, 20f), "night has come");
+    }
 }

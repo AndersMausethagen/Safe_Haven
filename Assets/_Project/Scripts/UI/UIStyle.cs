@@ -67,6 +67,10 @@ public sealed class UIStyle : GameSettings<UIStyle>
     [SerializeField] private Sprite companionMark;
     [SerializeField] private Sprite eventMark;
     [SerializeField] private Sprite rumourMark;
+    [Tooltip("The ring round the day's dial at the top of the HUD (EnvironmentDialGraphic); its middle is empty.")]
+    [SerializeField] private Sprite clockFrame;
+    [Tooltip("The day's dial painted (Safe Haven/UI Day Dial): night's stars, dawn's and dusk's light, day's sun. Each dial makes its own copy.")]
+    [SerializeField] private Material dayDial;
 
     [Header("Signals (never the only sign: a word or a value goes with them)")]
     [SerializeField] private Color good = new Color(0.525f, 0.627f, 0.435f, 1f);
@@ -191,6 +195,8 @@ public sealed class UIStyle : GameSettings<UIStyle>
     public Sprite CompanionMark => companionMark;
     public Sprite EventMark => eventMark;
     public Sprite RumourMark => rumourMark;
+    public Sprite ClockFrame => clockFrame;
+    public Material DayDial => dayDial;
 
     /// <summary>Only decorative ink changes with the place, not the colours of actions or warnings.</summary>
     public Color AccentFor(bool onRaid) => onRaid ? raidAccent : accent;

@@ -22,8 +22,6 @@ public sealed class EnvironmentHudView : MonoBehaviour
     private string lastPhase;
     private WeatherDefinition lastWeather;
     private bool lastTransition;
-    private float lastSunrise = -1f;
-    private float lastSunset = -1f;
 
     public DayNightCycle Cycle => cycle;
     public WeatherSystem Weather => weather;
@@ -41,7 +39,84 @@ public sealed class EnvironmentHudView : MonoBehaviour
         }
 
         ApplyTypography();
+        BuildDial();
         Refresh();
+    }
+
+    // The day's dial (EnvironmentDialGraphic) took the place of the line across the top (the user, 2026-12-07): in the middle, framed
+    // by the medallion's ring, the time on its left and the weather on its right. When night or dawn draws near (TimeMatters, when the
+    // line used to show with its hours), the clock says when it comes.
+    private const float DialSize = 56f;
+    private const float RowY = -38f;
+    private const float TimeWide = 300f;
+    private EnvironmentDialGraphic dial;
+
+    private void BuildDial()
+    {
+        var made = new GameObject("Day Dial", typeof(RectTransform), typeof(CanvasRenderer), typeof(EnvironmentDialGraphic));
+        var rect = (RectTransform)made.transform;
+        rect.SetParent(transform, false);
+        rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 1f);
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.anchoredPosition = new Vector2(0f, RowY);
+        rect.sizeDelta = Vector2.one * DialSize;
+        dial = made.GetComponent<EnvironmentDialGraphic>();
+        dial.UsePainted(UIStyle.Current.DayDial);
+        Sprite ring = UIStyle.Current.ClockFrame;
+        if (ring != null)
+        {
+            var frame = new GameObject("Frame", typeof(RectTransform), typeof(CanvasRenderer), typeof(UnityEngine.UI.Image));
+            var frameRect = (RectTransform)frame.transform;
+            frameRect.SetParent(rect, false);
+            frameRect.anchorMin = Vector2.zero;
+            frameRect.anchorMax = Vector2.one;
+            frameRect.offsetMin = frameRect.offsetMax = Vector2.zero;
+            var image = frame.GetComponent<UnityEngine.UI.Image>();
+            image.sprite = ring;
+            image.preserveAspect = true;
+            image.raycastTarget = false;
+        }
+
+        // The HUD takes no pointer: nothing to hover.
+        dial.raycastTarget = false;
+
+        // The time to the dial's left, the weather to its right, on its middle.
+        float side = DialSize * 0.5f + 10f;
+        timeLabel.rectTransform.sizeDelta = new Vector2(TimeWide, timeLabel.rectTransform.sizeDelta.y);
+        timeLabel.overflowMode = TextOverflowModes.Overflow;
+        Place(timeLabel.rectTransform, -side - TimeWide * 0.5f);
+        timeLabel.alignment = TextAlignmentOptions.MidlineRight;
+        RectTransform icon = (RectTransform)weatherIcon.transform;
+        Place(icon, side + icon.sizeDelta.x * 0.5f);
+        Place(weatherLabel.rectTransform, side + icon.sizeDelta.x + 8f + weatherLabel.rectTransform.sizeDelta.x * 0.5f);
+        weatherLabel.alignment = TextAlignmentOptions.MidlineLeft;
+        Transform divider = transform.Find("Status Divider");
+        if (divider != null)
+        {
+            divider.gameObject.SetActive(false);
+        }
+
+        // The line and its five names are the dial's now.
+        timeline.gameObject.SetActive(false);
+    }
+
+    private static void Place(RectTransform rect, float x)
+    {
+        rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 1f);
+        rect.anchoredPosition = new Vector2(x, RowY);
+    }
+
+    /// <summary>What comes next and when, while it is worth planning by (TimeMatters): "night 20:00", "dawn 06:00"; else empty.</summary>
+    public static string Coming(float hour, float sunrise, float sunset)
+    {
+        if (!TimeMatters(hour, sunrise, sunset))
+        {
+            return "";
+        }
+
+        hour = Mathf.Repeat(hour, 24f);
+        bool night = hour >= sunset - 2f && hour < sunset;
+        return (night ? "night " : "dawn ") + FormatHour(night ? sunset : sunrise);
     }
 
     private void LateUpdate() => Refresh();
@@ -68,22 +143,9 @@ public sealed class EnvironmentHudView : MonoBehaviour
         float sunrise = cycle.Profile.Sunrise;
         float sunset = cycle.Profile.Sunset;
         float hour = cycle.Hour;
-        ShowTimeline(HudRules.ShowsEverything || TimeMatters(hour, sunrise, sunset) || WorldMapHud.IsOpen);
-        timeline.SetTime(hour, sunrise, sunset);
-        if (sunrise != lastSunrise || sunset != lastSunset)
+        if (dial != null)
         {
-            lastSunrise = sunrise;
-            lastSunset = sunset;
-            for (int i = 0; i < phaseLabels.Length; i++)
-            {
-                float start = Boundary(i, sunrise, sunset);
-                float end = Boundary(i + 1, sunrise, sunset);
-                RectTransform rect = phaseLabels[i].rectTransform;
-                rect.anchorMin = rect.anchorMax = new Vector2((start + end) / 48f, 0f);
-                // The name, the hour it begins small and dim under it (the UI review of 2026-12-07: five names and five hours in the
-                // same size spelled out across the top of the screen).
-                phaseLabels[i].text = $"{SegmentName(i)}\n<size=70%><color={UIStyle.Current.MutedHex}>{FormatHour(start)}</color></size>";
-            }
+            dial.SetTime(hour, sunrise, sunset);
         }
 
         int minute = Mathf.FloorToInt(Mathf.Repeat(hour, 24f) * 60f);
@@ -92,7 +154,9 @@ public sealed class EnvironmentHudView : MonoBehaviour
         {
             lastMinute = minute;
             lastPhase = phase;
-            timeLabel.text = phase.ToUpperInvariant() + "  " + FormatHour(hour);
+            string coming = Coming(hour, sunrise, sunset);
+            timeLabel.text = phase.ToUpperInvariant() + "  " + FormatHour(hour)
+                + (coming.Length > 0 ? $"  <size=75%><color={UIStyle.Current.MutedHex}>{coming}</color></size>" : "");
         }
 
         WeatherDefinition current = weather.Weather;
@@ -108,25 +172,6 @@ public sealed class EnvironmentHudView : MonoBehaviour
 
         // During a blend, describe the conditions actually visible, not the destination forecast.
         weatherIcon.SetWeather(weather.Current, cycle.IsNight);
-    }
-
-    // The day's timeline and its five phase labels: in a Contextual HUD only while the time is about to matter (HudRules). All day
-    // it spread across the top of the screen, a time behind the portal (the HUD review of 2026-11-18); the clock and the weather stay.
-    private bool timelineShown = true;
-
-    private void ShowTimeline(bool shown)
-    {
-        if (shown == timelineShown)
-        {
-            return;
-        }
-
-        timelineShown = shown;
-        timeline.gameObject.SetActive(shown);
-        foreach (TMP_Text label in phaseLabels)
-        {
-            label.gameObject.SetActive(shown);
-        }
     }
 
     /// <summary>Two hours before nightfall until it falls, and an hour and a half before dawn: when the time is worth planning by.</summary>
