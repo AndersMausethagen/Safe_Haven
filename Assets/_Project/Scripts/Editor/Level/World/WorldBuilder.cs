@@ -180,7 +180,7 @@ public static class WorldBuilder
             {
                 // A biome preset or wall kit edited in its Inspector: what is made of it builds again (their hash includes it).
                 stream.GetChangeAssetObjectPropertiesEvent(i, out ChangeAssetObjectPropertiesEventArgs asset);
-                if (EditorUtility.EntityIdToObject(asset.entityId) is BiomePreset or WallKit or SculptData)
+                if (EditorUtility.EntityIdToObject(asset.entityId) is BiomePreset or WallKit or SculptData or ScatterPalette)
                 {
                     Schedule(Delay);
                     return;
@@ -502,6 +502,10 @@ public static class WorldBuilder
         if (feature is BiomeArea area && area.Biome != null)
         {
             text.Append(Rounded(EditorJsonUtility.ToJson(area.Biome))); // editing the preset regrows the areas painted with it
+            foreach (BiomePreset.Props props in area.Biome.props)
+            {
+                AppendPaletteRules(text, props?.palette);
+            }
         }
         if (feature is SculptLayerFeature sculpt && sculpt.Data != null)
         {
@@ -551,6 +555,16 @@ public static class WorldBuilder
         return serialized;
     }
 
+    // A palette's own ground rules when they are on (off, nothing: no fingerprint changes until someone uses them), so
+    // turning them on or changing them builds again what grows from it.
+    private static void AppendPaletteRules(System.Text.StringBuilder text, ScatterPalette palette)
+    {
+        if (palette != null && palette.rules != null && palette.rules.on)
+        {
+            text.Append("|rules:").Append(Rounded(JsonUtility.ToJson(palette.rules)));
+        }
+    }
+
     // Every leaf value under a property, in order, as text.
     private static void AppendValue(System.Text.StringBuilder text, SerializedProperty property)
     {
@@ -570,6 +584,7 @@ public static class WorldBuilder
                 case SerializedPropertyType.ObjectReference:
                     text.Append(walk.objectReferenceValue != null
                         ? AssetDatabase.GetAssetPath(walk.objectReferenceValue) + "#" + walk.objectReferenceValue.name : "null");
+                    AppendPaletteRules(text, walk.objectReferenceValue as ScatterPalette);
                     break;
                 case SerializedPropertyType.Generic:
                 case SerializedPropertyType.ManagedReference:
@@ -620,6 +635,7 @@ public static class WorldBuilder
             List<FeatureBuilder> builders = shaping.Select(FeatureBuilder.For).Where(b => b != null).ToList();
             WallBuilder.ForgetMeasures(); // a re-exported wall piece is measured afresh
             LakeBuilder.ThisBuild.Clear(); // the lakes this build prepares, for its rivers
+            BrushFilter.ForgetGround(); // ground rules read this build's paint
             IslandBuilder.ThisBuild.Clear();
             var glue = new GroundGlue(terrains, all);
 

@@ -87,6 +87,10 @@ public sealed class StampFeatureTests
             if (!string.IsNullOrEmpty(captured))
             {
                 UnityEditor.AssetDatabase.DeleteAsset(captured);
+                if (UnityEditor.AssetDatabase.FindAssets("", new[] { StampBuilder.CaptureFolder }).Length == 0)
+                {
+                    UnityEditor.AssetDatabase.DeleteAsset(StampBuilder.CaptureFolder); // the folder it made for it, too
+                }
             }
 
             Object.DestroyImmediate(terrainObject);

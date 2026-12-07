@@ -45,7 +45,7 @@ public sealed class LakeBuilder : FeatureBuilder
         foreach (IslandBuilder island in IslandBuilder.ThisBuild)
         {
             if (island != null && island.Island != null && island.Island.gameObject.scene == lake.gameObject.scene &&
-                Mathf.Abs(island.Level - waterLevel) < 0.01f)
+                Mathf.Abs(island.Level - waterLevel) < 0.01f && !island.FarFrom(xz, 2f))
             {
                 nearest = Mathf.Min(nearest, island.ShoreDistance(xz));
             }

@@ -356,7 +356,8 @@ public sealed class ScatterBrush : EditorWindow
             : (System.Func<Vector3, bool>)null;
         if (erase)
         {
-            Erase(folder, palette, point, radius, accept);
+            // Only the brush's own filters: the palette's rules must not keep objects it no longer allows from being erased.
+            Erase(folder, palette, point, radius, BrushFilter.On ? BrushFilter.Accepts : (System.Func<Vector3, bool>)null);
             return;
         }
 

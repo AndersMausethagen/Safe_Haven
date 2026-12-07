@@ -16,6 +16,9 @@ public sealed class SetPieceFeature : WorldFeature
     [Tooltip("Other looks of the same place (a camp burnt or whole, a ruin more or less fallen): the seed picks one of " +
              "these and the prefab above, so copies of a set piece need not all look alike.")]
     [SerializeField] private System.Collections.Generic.List<GameObject> variants = new System.Collections.Generic.List<GameObject>();
+    [Tooltip("The look it shows (the prefab or one of its variants): changed only by Re-roll, so adding a variant or " +
+             "changing the seed never swaps a dressed set piece for another.")]
+    [SerializeField, HideInInspector] private GameObject picked;
     [Tooltip("How fully the ground under the footprint is levelled (1 flat, 0 left as it is).")]
     [SerializeField, Range(0f, 1f)] private float level = 1f;
     [Tooltip("Metres of level ground kept round the props' own footprint.")]
@@ -33,16 +36,24 @@ public sealed class SetPieceFeature : WorldFeature
     [Tooltip("The props' footprint in this object's space (x, z), measured from the prefab's meshes.")]
     [SerializeField, HideInInspector] private Rect footprint = new Rect(-4f, -4f, 8f, 8f);
 
-    /// <summary>The prefab it places: its own, or the variant its seed picks.</summary>
-    public GameObject Prefab
+    /// <summary>The prefab it places: the look picked (Re-roll), else its own.</summary>
+    public GameObject Prefab => picked != null && (picked == prefab || variants.Contains(picked)) ? picked : prefab;
+
+    /// <summary>Picks another of its looks (never the one it shows when it has others). True when the look changed.</summary>
+    public bool Reroll(System.Random random)
     {
-        get
+        var looks = new System.Collections.Generic.List<GameObject> { prefab };
+        looks.AddRange(variants);
+        looks.RemoveAll(look => look == null || look == Prefab);
+        if (looks.Count == 0)
         {
-            int count = 1 + (variants?.Count ?? 0);
-            int pick = count == 1 ? 0 : (int)((uint)Seed % (uint)count);
-            GameObject chosen = pick == 0 ? prefab : variants[pick - 1];
-            return chosen != null ? chosen : prefab;
+            return false;
         }
+
+        picked = looks[random.Next(looks.Count)];
+        footprint = Measure(Prefab);
+        KeepOutline();
+        return true;
     }
 
     public System.Collections.Generic.IReadOnlyList<GameObject> Variants => variants;

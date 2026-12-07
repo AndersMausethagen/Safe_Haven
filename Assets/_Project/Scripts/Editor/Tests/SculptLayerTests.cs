@@ -192,25 +192,26 @@ public sealed class SculptLayerTests
         SculptBump();
         SculptSession.Keep();
 
-        // The terrain as a build left it: the stash's ground (10 m) under what shows (10 m plus the layer).
+        // An empty record of the ground: Bake builds the terrain first, which records the ground (10 m) under what shows.
         var world = terrain.gameObject.AddComponent<WorldTerrain>();
         var stash = ScriptableObject.CreateInstance<WorldTerrainStash>();
         made.Add(stash);
-        stash.Prepare(129, data.alphamapResolution, 0, data.detailResolution);
-        for (int y = 54; y <= 74; y++)
-        {
-            for (int x = 54; x <= 74; x++)
-            {
-                float shown = 10f + sculpt.At(layer.ToLocal(TerrainGrid.Heights(terrain).World(x, y)));
-                stash.SetHeight(y * 129 + x, 10f / 40f, shown / 40f);
-            }
-        }
-
         world.Stash = stash;
         int cell = 64 * 129 + 64;
+        layer.gameObject.SetActive(true); // a switched-off layer shows nothing to bake (and refuses)
         Assert.Greater(SculptSession.Bake(layer), 10, "cells took it");
         Assert.IsTrue(sculpt.IsEmpty, "the layer emptied");
         Assert.IsTrue(stash.TryGetHeight(cell, out float ground, out _));
         Assert.AreEqual(13f, ground * 40f, 0.05f, "the bump in the ground itself now");
+    }
+
+    [Test]
+    public void ASwitchedOffLayerIsNotBakedAndKeepsItsSculpting()
+    {
+        SculptSession.Start(layer);
+        SculptBump();
+        SculptSession.Keep();
+        Assert.AreEqual(0, SculptSession.Bake(layer), "inactive: nothing shows, nothing baked");
+        Assert.IsFalse(sculpt.IsEmpty, "and nothing lost");
     }
 }

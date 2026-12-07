@@ -209,6 +209,17 @@ public sealed class WorldFeatureEditor : Editor
             DrawSetPiece(piece);
         }
 
+        if (feature is IslandFeature island && island.Spline != null && island.Spline.Count >= 3)
+        {
+            Vector3 middle = island.WorldBounds().center;
+            bool inLake = Object.FindObjectsByType<LakeFeature>(FindObjectsInactive.Exclude).Any(lake =>
+                lake.gameObject.scene == island.gameObject.scene && WorldBuilder.FlatRect(lake.WorldBounds()).Contains(new Vector2(middle.x, middle.z)));
+            if (!inLake)
+            {
+                EditorGUILayout.HelpBox("Not in a lake: it rises as a hill from the lowest ground on its outline.", MessageType.Info);
+            }
+        }
+
         if (feature is SculptLayerFeature sculpt)
         {
             DrawSculptLayer(sculpt);
@@ -241,6 +252,15 @@ public sealed class WorldFeatureEditor : Editor
     /// <summary>A sculpt layer: Sculpt here / Keep / Cancel, and Clear.</summary>
     private static void DrawSculptLayer(SculptLayerFeature sculpt)
     {
+        // Baking puts the sculpting under every feature: a stamp that only raises or lowers (not adds) may then hide it.
+        Rect footprint = WorldBuilder.FlatRect(sculpt.WorldBounds());
+        if (sculpt.Data != null && !sculpt.Data.IsEmpty && Object.FindObjectsByType<StampFeature>(FindObjectsInactive.Exclude)
+                .Any(stamp => (stamp.Mode == StampFeature.Blend.Raise || stamp.Mode == StampFeature.Blend.Lower || stamp.Mode == StampFeature.Blend.Set) &&
+                              WorldBuilder.FlatRect(stamp.WorldBounds()).Overlaps(footprint)))
+        {
+            EditorGUILayout.HelpBox("A Raise, Lower or Set stamp overlaps this layer: baked in, the sculpting lies under that stamp, which may hide it.", MessageType.Info);
+        }
+
         EditorGUILayout.Space();
         if (SculptSession.Active == sculpt)
         {
@@ -313,6 +333,14 @@ public sealed class WorldFeatureEditor : Editor
         {
             EditorGUILayout.HelpBox($"Built after it and reaching its pad: {string.Join(", ", later)}. They shape the ground there after " +
                                     "it is levelled (a lake digs, a road regrades). Move one off the pad, or give this set piece a higher Order.", MessageType.Warning);
+        }
+
+        if (piece.Variants.Count > 0 && GUILayout.Button(new GUIContent("Re-roll look", "Show another of its looks (the prefab or a variant): its props are made again")))
+        {
+            Undo.RecordObject(piece, "Re-roll Set Piece");
+            piece.Reroll(new System.Random());
+            EditorUtility.SetDirty(piece);
+            WorldBuilder.Schedule(0.05);
         }
 
         Vector3 euler = piece.transform.eulerAngles;
@@ -574,7 +602,7 @@ public sealed class WorldFeatureEditor : Editor
         Handles.color = new Color(0.35f, 0.7f, 1f, 0.95f);
         EditorGUI.BeginChangeCheck();
         Vector3 moved = Handles.Slider(at, Vector3.up, size * 0.9f, Handles.ArrowHandleCap, 0.05f);
-        Handles.Label(at + Vector3.up * size * 1.05f, $"water {moved.y:0.00} m", EditorStyles.whiteMiniLabel);
+        Handles.Label(at + Vector3.up * size * 1.05f, $"water {moved.y:0.00} m" + (lake.FixedLevel ? " (fixed)" : ""), EditorStyles.whiteMiniLabel);
         if (EditorGUI.EndChangeCheck())
         {
             var serialized = new SerializedObject(lake);

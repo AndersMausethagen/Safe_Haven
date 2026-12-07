@@ -24,7 +24,8 @@ public sealed class IslandFeature : WorldFeature
     public ScatterPalette Shore => shore;
     public float ShorePer10m => shorePer10m;
 
-    public override float Reach => 10f;
+    /// <summary>Its slope, and the skirt under the water (to 6 m below it at 0.35 a metre: IslandBuilder).</summary>
+    public override float Reach => slope + (0.25f + 6f) / 0.35f;
     public override bool IsArea => true;
 
     /// <summary>Right after lakes (15), whose level it reads and whose basin it rises from.</summary>

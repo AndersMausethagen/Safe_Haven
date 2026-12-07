@@ -137,9 +137,24 @@ public static class BrushFilter
         }
     }
 
+    // A terrain's paint and layers, read once and kept a moment (a biome area tests tens of thousands of spots; each
+    // asking the terrain made two arrays and a native copy): forgotten at every build and after a second otherwise.
+    private static readonly System.Collections.Generic.Dictionary<TerrainData, (float[,,] Maps, TerrainLayer[] Layers, double At)> ground =
+        new System.Collections.Generic.Dictionary<TerrainData, (float[,,], TerrainLayer[], double)>();
+
+    /// <summary>Forgets the terrains' paint read for ground rules (the World Builder, before each build).</summary>
+    public static void ForgetGround() => ground.Clear();
+
     private static float LayerWeight(TerrainData data, TerrainLayer layer, float u, float v)
     {
-        int index = System.Array.IndexOf(data.terrainLayers, layer);
+        double now = EditorApplication.timeSinceStartup;
+        if (!ground.TryGetValue(data, out var paint) || now - paint.At > 1.0)
+        {
+            paint = (data.GetAlphamaps(0, 0, data.alphamapWidth, data.alphamapHeight), data.terrainLayers, now);
+            ground[data] = paint;
+        }
+
+        int index = System.Array.IndexOf(paint.Layers, layer);
         if (index < 0)
         {
             return 0f;
@@ -147,7 +162,7 @@ public static class BrushFilter
 
         int x = Mathf.Clamp(Mathf.RoundToInt(u * (data.alphamapWidth - 1)), 0, data.alphamapWidth - 1);
         int y = Mathf.Clamp(Mathf.RoundToInt(v * (data.alphamapHeight - 1)), 0, data.alphamapHeight - 1);
-        return data.GetAlphamaps(x, y, 1, 1)[0, 0, index];
+        return paint.Maps[y, x, index];
     }
 
     private static bool NearWater(Vector3 world, float reach)

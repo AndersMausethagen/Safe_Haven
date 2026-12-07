@@ -28,6 +28,13 @@ public sealed class IslandBuilder : FeatureBuilder
     /// no lake).</summary>
     public float Level => level;
 
+    private Rect bounds;
+
+    /// <summary>True when a point is far enough off it that its shore need not be measured (beyond its outline's box by
+    /// more than <paramref name="margin"/> metres).</summary>
+    public bool FarFrom(Vector2 xz, float margin) =>
+        xz.x < bounds.xMin - margin || xz.x > bounds.xMax + margin || xz.y < bounds.yMin - margin || xz.y > bounds.yMax + margin;
+
     /// <summary>Metres from its shore (below zero: on the island).</summary>
     public float ShoreDistance(Vector2 xz)
     {
@@ -48,6 +55,7 @@ public sealed class IslandBuilder : FeatureBuilder
         base.Prepare(ground);
         ThisBuild.RemoveAll(other => other == null || other.island == null || other.island == island);
         ThisBuild.Add(this);
+        bounds = Line.Count > 0 ? Line.FlatBounds(0f) : new Rect();
         level = float.NaN;
         if (Line.Count < 3)
         {

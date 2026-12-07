@@ -209,10 +209,10 @@ public static class SculptSession
             return data;
         }
 
-        System.IO.Directory.CreateDirectory(Folder);
         SculptData own;
         if (data != null && EditorUtility.IsPersistent(data))
         {
+            System.IO.Directory.CreateDirectory(Folder);
             string path = AssetDatabase.GenerateUniqueAssetPath($"{Folder}/{layer.name}.asset");
             AssetDatabase.CopyAsset(AssetDatabase.GetAssetPath(data), path);
             own = AssetDatabase.LoadAssetAtPath<SculptData>(path);
@@ -222,6 +222,7 @@ public static class SculptSession
             own = data != null ? Object.Instantiate(data) : ScriptableObject.CreateInstance<SculptData>();
             if (data == null || EditorUtility.IsPersistent(layer) || layer.gameObject.scene.IsValid() && !string.IsNullOrEmpty(layer.gameObject.scene.path))
             {
+                System.IO.Directory.CreateDirectory(Folder);
                 AssetDatabase.CreateAsset(own, AssetDatabase.GenerateUniqueAssetPath($"{Folder}/{layer.name}.asset"));
             }
         }
@@ -280,20 +281,30 @@ public static class SculptSession
     {
         KeepIfActive();
         SculptData data = layer.Data;
-        if (data == null || data.IsEmpty)
+        if (data == null || data.IsEmpty || !layer.isActiveAndEnabled || layer.Strength < WeakestToSculpt)
         {
-            return 0;
+            return 0; // nothing showing to bake (a switched-off or 0-strength layer would lose its sculpting)
         }
 
-        WorldBuilder.BuildChanged(false); // the stash as the terrain shows now
-        int baked = 0;
         Bounds b = layer.WorldBounds();
         Rect area = Rect.MinMaxRect(b.min.x, b.min.z, b.max.x, b.max.z);
-        float rise = layer.Strength * Mathf.Abs(layer.transform.lossyScale.y);
+        var terrains = new List<Terrain>();
         foreach (Terrain terrain in Terrain.activeTerrains)
         {
             var world = terrain != null ? terrain.GetComponent<WorldTerrain>() : null;
-            if (world == null || world.Stash == null || terrain.gameObject.scene != layer.gameObject.scene || !WorldBuilder.FlatRect(terrain).Overlaps(area))
+            if (world != null && terrain.gameObject.scene == layer.gameObject.scene && WorldBuilder.FlatRect(terrain).Overlaps(area))
+            {
+                terrains.Add(terrain);
+                WorldBuilder.RebuildTerrain(terrain); // built now, even where automatic builds are off: the stash as it shows
+            }
+        }
+
+        int baked = 0, wanted = 0;
+        float rise = layer.Strength * Mathf.Abs(layer.transform.lossyScale.y);
+        foreach (Terrain terrain in terrains)
+        {
+            var world = terrain.GetComponent<WorldTerrain>();
+            if (world.Stash == null)
             {
                 continue;
             }
@@ -308,8 +319,14 @@ public static class SculptSession
                 for (int x = cells.xMin; x < cells.xMax; x++)
                 {
                     float change = data.At(layer.ToLocal(grid.World(x, y))) * rise;
+                    if (Mathf.Abs(change) <= 1e-5f)
+                    {
+                        continue;
+                    }
+
+                    wanted++;
                     int cell = y * resolution + x;
-                    if (Mathf.Abs(change) > 1e-5f && world.Stash.TryGetHeight(cell, out float baseHeight, out float last))
+                    if (world.Stash.TryGetHeight(cell, out float baseHeight, out float last))
                     {
                         world.Stash.SetHeight(cell, baseHeight + change / scale, last);
                         baked++;
@@ -318,6 +335,16 @@ public static class SculptSession
             }
 
             EditorUtility.SetDirty(world.Stash);
+        }
+
+        if (baked < wanted)
+        {
+            // Some cells the ground's record doesn't hold (off every terrain, or unbuilt): the layer keeps its sculpting,
+            // what was baked stays baked (undo takes both back).
+            Debug.LogWarning($"Sculpt layer {layer.name}: {wanted - baked} of {wanted} cells could not be baked (no terrain or no build there); " +
+                             "the layer keeps its sculpting.", layer);
+            WorldBuilder.Schedule(0.05);
+            return baked;
         }
 
         Undo.RecordObject(data, "Bake Sculpting");

@@ -218,8 +218,9 @@ public sealed class SetPieceTests
     }
 
     [Test]
-    public void ItsSeedPicksOneOfItsVariantsAndTheFootprintFollows()
+    public void ReRollShowsAnotherLookAndNothingElseSwapsIt()
     {
+        GameObject camp = piece.Prefab;
         GameObject other = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/World/Haven Places/Burnt Farmstead Scene.prefab");
         Assume.That(other, Is.Not.Null);
         var serialized = new SerializedObject(piece);
@@ -227,19 +228,16 @@ public sealed class SetPieceTests
         variants.arraySize = 1;
         variants.GetArrayElementAtIndex(0).objectReferenceValue = other;
         serialized.ApplyModifiedPropertiesWithoutUndo();
+        Assert.AreSame(camp, piece.Prefab, "a variant added: the look it shows stays");
 
-        var seen = new HashSet<GameObject>();
-        for (int seed = 1; seed <= 6; seed++)
-        {
-            serialized.Update();
-            serialized.FindProperty("seed").intValue = seed;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
-            seen.Add(piece.Prefab);
-            piece.Remeasure();
-            Rect own = SetPieceFeature.Measure(piece.Prefab);
-            Assert.AreEqual(own.xMin - piece.Padding, piece.Pad.xMin, 1e-3f, $"seed {seed}: the footprint of the one it picked");
-        }
+        Assert.IsTrue(piece.Reroll(new System.Random(3)));
+        Assert.AreSame(other, piece.Prefab, "re-rolled: the other look");
+        Rect own = SetPieceFeature.Measure(other);
+        Assert.AreEqual(own.xMin - piece.Padding, piece.Pad.xMin, 1e-3f, "its footprint");
 
-        Assert.AreEqual(2, seen.Count, "both looks come up");
+        serialized.Update();
+        serialized.FindProperty("seed").intValue += 7;
+        serialized.ApplyModifiedPropertiesWithoutUndo();
+        Assert.AreSame(other, piece.Prefab, "a new seed does not swap it");
     }
 }
