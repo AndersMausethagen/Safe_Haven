@@ -179,19 +179,31 @@ public static class KeeperReadouts
     /// <summary>How full the chests are (0-1), by slots.</summary>
     public static float ChestsFull()
     {
-        ItemContainer chests = GameSession.Stash != null ? GameSession.Stash.Items : null;
-        if (chests == null || chests.SlotCount == 0)
+        StashSlots(out int used, out int open);
+        return open > 0 ? used / (float)open : 0f;
+    }
+
+    /// <summary>The stash's slots in use and open (built chests), the one count the Haven's overview, its Stores and the "chests
+    /// full" alert read. Over every slot, locked ones too, the fill read 12% beside the Stores' "119 of 164" and the alert at 90%
+    /// could never come (the UI review of 2026-12-07).</summary>
+    public static void StashSlots(out int used, out int open) =>
+        SlotsOf(GameSession.Stash != null ? GameSession.Stash.Items : null, out used, out open);
+
+    /// <summary>A container's open slots and how many of them hold something (locked slots count for neither).</summary>
+    public static void SlotsOf(ItemContainer chests, out int used, out int open)
+    {
+        used = 0;
+        open = 0;
+        if (chests == null)
         {
-            return 0f;
+            return;
         }
 
-        int used = 0;
+        open = chests.UnlockedSlots;
         for (int i = 0; i < chests.SlotCount; i++)
         {
-            used += chests.GetSlot(i).IsEmpty ? 0 : 1;
+            used += chests.IsUnlocked(i) && !chests.GetSlot(i).IsEmpty ? 1 : 0;
         }
-
-        return used / (float)chests.SlotCount;
     }
 
     // Their own working hours, as ResidentLife reads them: their traits and the Haven's customs (Long Days later, Early Hearths sooner).

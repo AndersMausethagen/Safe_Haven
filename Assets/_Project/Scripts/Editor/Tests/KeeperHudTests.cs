@@ -60,4 +60,27 @@ public sealed class KeeperHudTests
             Assert.IsNotNull(item.Icon, $"{item.name} has a picture for the strip");
         }
     }
+
+    [Test]
+    public void TheStashFill_CountsOnlyOpenSlots()
+    {
+        var item = ScriptableObject.CreateInstance<ItemDefinition>();
+        try
+        {
+            var chests = new ItemContainer(5, 2);
+            chests.SetUnlockedSlots(4);
+            chests.SetSlot(0, new ItemStack(item, 1));
+            chests.SetSlot(3, new ItemStack(item, 1));
+            chests.SetSlot(7, new ItemStack(item, 1)); // locked: kept, but not of the open stash
+
+            KeeperReadouts.SlotsOf(chests, out int used, out int open);
+
+            Assert.AreEqual(4, open, "the open slots, not every slot (the fill read 12% beside the Stores' 119 of 164)");
+            Assert.AreEqual(2, used, "what the open slots hold");
+        }
+        finally
+        {
+            Object.DestroyImmediate(item);
+        }
+    }
 }

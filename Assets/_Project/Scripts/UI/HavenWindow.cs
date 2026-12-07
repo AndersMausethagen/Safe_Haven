@@ -369,17 +369,8 @@ public sealed class HavenWindow : MonoBehaviour
             return "No chest stands yet: without one the stash can't be opened.";
         }
 
-        ItemContainer stash = GameSession.Stash.Items;
-        int used = 0;
-        for (int i = 0; i < stash.SlotCount; i++)
-        {
-            if (stash.IsUnlocked(i) && !stash.GetSlot(i).IsEmpty)
-            {
-                used++;
-            }
-        }
-
-        return $"{EntryCount(stores)} kinds in camp. Stash {used} of {stash.UnlockedSlots} slots. What you carry is in your bag.";
+        KeeperReadouts.StashSlots(out int used, out int open);
+        return $"{EntryCount(stores)} kinds in camp. Stash {used} of {open} slots. What you carry is in your bag.";
     }
 
     private static string BuildingsSummary(List<HavenShelf> buildings) =>
@@ -416,11 +407,13 @@ public sealed class HavenWindow : MonoBehaviour
             }
         }
 
-        float full = KeeperReadouts.ChestsFull();
-        if (GameSession.Stash != null && GameSession.Stash.Items != null && GameSession.Stash.Items.SlotCount > 0)
+        KeeperReadouts.StashSlots(out int stashUsed, out int stashOpen);
+        if (stashOpen > 0)
         {
+            float full = stashUsed / (float)stashOpen;
             string tone = full >= 0.95f ? style.DangerHex : full >= 0.8f ? style.WarningHex : style.TextHex;
-            parts.Add($"{HearthKit.InlineIcon("Bags")} <color={tone}>chests {full * 100f:0}% full</color>");
+            // The Stores tab's own words: "stash 119 of 164".
+            parts.Add($"{HearthKit.InlineIcon("Bags")} <color={tone}>stash {stashUsed} of {stashOpen}</color>");
         }
 
         return string.Join("    ", parts);
@@ -638,7 +631,7 @@ public sealed class HavenWindow : MonoBehaviour
         stateShade.type = Image.Type.Sliced;
         stateShade.color = new Color(0.02f, 0.015f, 0.01f, 0.75f);
         stateShade.raycastTarget = false;
-        stateLine = Label("State", overviewPage, 644f, 124f, 560f, 26f, 17f, style.Text);
+        stateLine = Label("State", overviewPage, 644f, 122f, 560f, 28f, 19f, style.Text);
         stateLine.richText = true;
     }
 
