@@ -41,7 +41,7 @@ public sealed class RecipeRowView : MonoBehaviour, IPointerClickHandler, IPointe
         if (star == null && style.Icon("Star") != null)
         {
             // On the name's line, beside the tier: the line under it is the recipe's needs, which run long.
-            var rect = CodeUI.Box("Star", transform, new Vector2(1f, 1f), new Vector2(20f, 20f), new Vector2(-40f, -17f));
+            var rect = CodeUI.Box("Star", transform, new Vector2(1f, 1f), new Vector2(20f, 20f), new Vector2(-40f, -14f));
             star = rect.gameObject.AddComponent<Image>();
             star.sprite = style.Icon("Star");
             star.preserveAspect = true;
@@ -129,8 +129,39 @@ public sealed class RecipeRowView : MonoBehaviour, IPointerClickHandler, IPointe
         }
     }
 
+    // Tighter rows (redesign R3, the UI review of 2026-12-07: 54-unit rows showed eight recipes; WoW's tradeskill list shows many more):
+    // 44 units, a smaller picture, the name over its short status ("×14" can be made, or what is short). One line doesn't fit the narrow
+    // list beside the bag (its name was squeezed away): the shared bag panel (R1) is where it can grow.
+    private const float RowHeight = 44f;
+    private bool compact;
+
+    private void Compact()
+    {
+        if (compact)
+        {
+            return;
+        }
+
+        compact = true;
+        var row = (RectTransform)transform;
+        row.sizeDelta = new Vector2(row.sizeDelta.x, RowHeight);
+        if (TryGetComponent(out LayoutElement element))
+        {
+            element.minHeight = RowHeight;
+            element.preferredHeight = RowHeight;
+        }
+
+        icon.rectTransform.sizeDelta = new Vector2(32f, 32f);
+        RectTransform name = nameLabel.rectTransform;
+        name.anchoredPosition = new Vector2(50f, -3f);
+        RectTransform status = statusLabel.rectTransform;
+        status.anchoredPosition = new Vector2(50f, -23f);
+        tierLabel.rectTransform.anchoredPosition = new Vector2(-6f, -4f);
+    }
+
     public void Show(RecipeDefinition recipe, int count, string problem, bool selected, bool muted, int waiting)
     {
+        Compact();
         Recipe = recipe;
         isSelected = selected;
         UIStyle style = UIStyle.Current;
@@ -144,7 +175,7 @@ public sealed class RecipeRowView : MonoBehaviour, IPointerClickHandler, IPointe
         // Tier I is every early recipe's: its lone "I" at the row's edge read as a stray bar (design review 2026-11-28).
         tierLabel.text = recipe.Tier > 1 ? Tiers.ToRoman(recipe.Tier) : "";
         tierLabel.color = Tiers.ColorOf(recipe.Tier);
-        string status = canMake ? $"Can make {count}" : Shortfall(problem);
+        string status = canMake ? $"×{count}" : Shortfall(problem);
         if (!statusLabel.enableAutoSizing)
         {
             // Shrinks a little to fit its line rather than being cut.
