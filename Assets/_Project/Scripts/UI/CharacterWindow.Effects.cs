@@ -76,7 +76,8 @@ public sealed partial class CharacterWindow
         UIStyle style = UIStyle.Current;
         // One row across the sheet (ten pictures): more than that at once has never been possible (two meals, a tonic, a coating, a
         // few blessings and statuses), so the rest are left out rather than squeezed.
-        int room = Mathf.Max(1, Mathf.FloorToInt((SheetWidth - 88f + EffectGap) / (EffectCardWidth + EffectGap)));
+        // As many as fit the card as it is now: half as many beside the bag (KitDock), where the sheet is narrowed.
+        int room = Mathf.Max(1, Mathf.FloorToInt((effectsCard.rect.width - 40f + EffectGap) / (EffectCardWidth + EffectGap)));
         int count = Mathf.Min(shownEffects.Count, room);
         for (int i = 0; i < count; i++)
         {

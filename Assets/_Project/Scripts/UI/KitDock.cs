@@ -27,6 +27,7 @@ public sealed class KitDock
     private Vector2 homeAt;
     private float homeScale = 1f;
     private bool docked;
+    private RectTransform screen;
 
     // The two windows' own fit to the screen's height (UIWindow shrinks a tall one): the pair shares the smaller, so their slots match;
     // and where the sheet's top is, so the bag's lines up with it.
@@ -65,10 +66,10 @@ public sealed class KitDock
             homeSize = panel.sizeDelta;
             // Where it rests, not where it is: it may be rising into place as it opens (UIWindow).
             UIWindow window = panel.GetComponentInParent<UIWindow>();
-            homeAt = window != null && window.Content == panel.gameObject
-                ? new Vector2(panel.anchoredPosition.x, window.SettledY)
-                : panel.anchoredPosition;
-            homeScale = panel.localScale.x > 0f ? panel.localScale.x : 1f;
+            bool settles = window != null && window.Content == panel.gameObject;
+            homeAt = settles ? new Vector2(panel.anchoredPosition.x, window.SettledY) : panel.anchoredPosition;
+            // Its fit, not the scale caught as it grows in (UIWindow's fade runs from a touch smaller).
+            homeScale = settles && window.ContentFit > 0f ? window.ContentFit : panel.localScale.x > 0f ? panel.localScale.x : 1f;
             if (left)
             {
                 leftScale = homeScale;
@@ -150,8 +151,13 @@ public sealed class KitDock
     // than the two (a 4:3 one); the bag's top level with the sheet's.
     private void Arrange()
     {
-        var canvas = panel.GetComponentInParent<Canvas>();
-        float screenWide = canvas != null ? ((RectTransform)canvas.rootCanvas.transform).rect.width : 1920f;
+        if (screen == null)
+        {
+            Canvas canvas = panel.GetComponentInParent<Canvas>();
+            screen = canvas != null ? (RectTransform)canvas.rootCanvas.transform : null;
+        }
+
+        float screenWide = screen != null ? screen.rect.width : 1920f;
         float pair = CharacterWide + Gap + BagWide;
         float scale = Mathf.Min(leftScale, rightScale);
         scale *= Mathf.Clamp((screenWide - Margin * 2f) / (pair * scale), 0.6f, 1f);

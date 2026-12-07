@@ -4,8 +4,8 @@ using UnityEngine;
 /// <summary>
 /// The player's own marks on the map (UI gap F5, the UI review of 2026-12-07; Valheim's and WoW's map pins): a picture put down where
 /// something is worth coming back to, drawn on the world map and on the minimap's rim. At home they are the journal's
-/// (JournalRecord.Pins, saved); on a raid the raid's own, kept until it ends: a raid's ground is new each time. In a friend's Haven
-/// there are none (the journal's are the player's own Haven's ground). Light: six pictures, right-click to put one down or lift it.
+/// (JournalRecord.Pins, saved); on a raid the raid's own, kept until it ends: a raid's ground is new each time. In a friend's Haven or
+/// the prologue's camp there are none (the journal's are the player's own Haven's ground). Light: six pictures, right-click to put one down or lift it.
 /// </summary>
 public static class MapPins
 {
@@ -34,7 +34,7 @@ public static class MapPins
                 return raidPins;
             }
 
-            return Place.AtHome && GameSession.Progress != null ? GameSession.Progress.Journal.Pins : (IReadOnlyList<MapPin>)System.Array.Empty<MapPin>();
+            return Place.InOwnHaven && GameSession.Progress != null ? GameSession.Progress.Journal.Pins : (IReadOnlyList<MapPin>)System.Array.Empty<MapPin>();
         }
     }
 
@@ -57,7 +57,7 @@ public static class MapPins
             return true;
         }
 
-        if (!Place.AtHome || GameSession.Progress == null)
+        if (!Place.InOwnHaven || GameSession.Progress == null)
         {
             problem = "Pins go on your own Haven's map, and on a raid's.";
             return false;
@@ -82,7 +82,7 @@ public static class MapPins
                 raidPins.RemoveAt(index);
             }
         }
-        else if (Place.AtHome && GameSession.Progress != null)
+        else if (Place.InOwnHaven && GameSession.Progress != null)
         {
             GameSession.Progress.Journal.RemovePinAt(index);
         }

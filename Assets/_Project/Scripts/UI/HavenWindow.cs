@@ -58,6 +58,8 @@ public sealed class HavenWindow : MonoBehaviour
         public GameObject Root;
         public GameObject KeyCap;
         public GameObject Bullet;
+        public GameObject Card;
+        public Image Picture;
         public TMP_Text Key;
         public TMP_Text Title;
         public TMP_Text Detail;
@@ -432,8 +434,25 @@ public sealed class HavenWindow : MonoBehaviour
 
             HavenOverview.Step step = overview.Steps[i];
             bool hasKey = !string.IsNullOrEmpty(step.Key);
+            // A picture card leads the row (redesign R4: what it is about at a glance), its key a small chip on the card's corner;
+            // without a picture, the key cap or a bullet as before.
+            bool picture = step.Picture != null;
+            row.Card.SetActive(picture);
+            if (picture)
+            {
+                UIStyle style = UIStyle.Current;
+                row.Picture.sprite = step.Picture;
+                bool glyph = step.Picture == style.Hearthmark || style.Icon(step.Picture.name) == step.Picture;
+                row.Picture.color = glyph ? style.AccentBright : Color.white;
+            }
+
+            var cap = (RectTransform)row.KeyCap.transform;
+            cap.anchoredPosition = picture ? new Vector2(30f, -36f) : new Vector2(0f, -10f);
+            cap.sizeDelta = picture ? new Vector2(22f, 22f) : new Vector2(40f, 40f);
+            row.Key.fontSize = picture ? 13f : 18f;
             row.KeyCap.SetActive(hasKey);
-            row.Bullet.SetActive(!hasKey);
+            row.KeyCap.transform.SetAsLastSibling();
+            row.Bullet.SetActive(!hasKey && !picture);
             row.Key.text = step.Key;
             row.Title.text = step.Title;
             row.Detail.text = step.Detail;
@@ -681,9 +700,18 @@ public sealed class HavenWindow : MonoBehaviour
             cap.gameObject.AddComponent<UIRole>().Set(UIRole.Kind.Slot);
             row.KeyCap = cap.gameObject;
             row.Key = Label("Label", cap, 0f, 0f, 40f, 40f, 18f, style.Text, TextAlignmentOptions.Center);
+            // Fills its cap at either size (a small chip on a picture card).
+            row.Key.rectTransform.anchorMin = Vector2.zero;
+            row.Key.rectTransform.anchorMax = Vector2.one;
+            row.Key.rectTransform.offsetMin = row.Key.rectTransform.offsetMax = Vector2.zero;
             row.Bullet = Box("Bullet", parent, new Vector2(0f, 1f), Vector2.one * 10f, new Vector2(20f, -30f)).gameObject;
             row.Bullet.transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
             row.Bullet.AddComponent<Image>().color = style.Accent;
+            RectTransform card = HearthKit.Card(parent, "Card", 0f, 6f, 48f, 48f, 0.5f);
+            row.Card = card.gameObject;
+            row.Picture = At("Picture", card, 4f, 4f, 40f, 40f).gameObject.AddComponent<Image>();
+            row.Picture.preserveAspect = true;
+            row.Picture.raycastTarget = false;
             row.Title = Label("Title", parent, 56f, 4f, 440f, 30f, 21f, style.Text);
             row.Detail = Label("Detail", parent, 56f, 32f, 440f, 26f, 17f, style.Muted);
             // Shrinks to fit rather than running off its line ("deepen a skill at").

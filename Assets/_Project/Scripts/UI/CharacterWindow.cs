@@ -149,15 +149,23 @@ public sealed partial class CharacterWindow : MonoBehaviour, IItemSlotHandler
     private static readonly string[] StatsHalf = { "Attributes", "Fight", "Resistances", "Gathering" };
     private KitDock dock;
 
+    private static readonly (string, Vector2, Vector2)[] DockedParts =
+    {
+        // Under the close hint, left of the right-hand slots.
+        ("Gear Score", new Vector2(180f, 26f), new Vector2(330f, -36f)),
+        ("Active Effects", new Vector2(KitDock.CharacterWide - 48f, 150f), new Vector2(24f, -614f)),
+    };
+
     private void DockBesideBag()
     {
         dock ??= new KitDock((RectTransform)transform, true);
-        dock.Place(KitDock.Together, StatsHalf, new[]
+        bool was = dock.Docked;
+        dock.Place(KitDock.Together, StatsHalf, DockedParts);
+        if (dock.Docked != was)
         {
-            // Under the close hint, left of the right-hand slots.
-            ("Gear Score", new Vector2(180f, 26f), new Vector2(330f, -36f)),
-            ("Active Effects", new Vector2(KitDock.CharacterWide - 48f, 150f), new Vector2(24f, -614f)),
-        });
+            // The effects row laid out again at once for its new width.
+            nextEffectsRefresh = 0f;
+        }
     }
 
     // ----- Slots -----

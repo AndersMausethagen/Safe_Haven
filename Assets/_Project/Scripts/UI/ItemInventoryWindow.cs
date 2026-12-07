@@ -311,19 +311,23 @@ public sealed partial class ItemInventoryWindow : MonoBehaviour, IItemSlotHandle
 
     private TMP_Text titleText;
     private string titleHome;
+    private static readonly (string, Vector2, Vector2)[] DockedParts = { ("Gathering", new Vector2(KitDock.BagWide - 48f, 24f), new Vector2(24f, -52f)) };
 
     private void UpdateLayout()
     {
         dock ??= new KitDock((RectTransform)transform, false);
         bool was = dock.Docked;
-        dock.Place(KitDock.Together, CraftingHalf, new[] { ("Gathering", new Vector2(KitDock.BagWide - 48f, 24f), new Vector2(24f, -52f)) });
+        dock.Place(KitDock.Together, CraftingHalf, DockedParts);
         if (dock.Docked == was)
         {
             return;
         }
 
         // Its title says what is shown: "Bag" while the crafting half is put away.
-        titleText ??= transform.Find("Title") is Transform title ? title.GetComponent<TMP_Text>() : null;
+        if (titleText == null && transform.Find("Title") is Transform title)
+        {
+            titleText = title.GetComponent<TMP_Text>();
+        }
         if (titleText != null)
         {
             titleHome ??= titleText.text;

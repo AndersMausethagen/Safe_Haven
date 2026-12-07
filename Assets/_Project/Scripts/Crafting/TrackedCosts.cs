@@ -148,7 +148,7 @@ public static class TrackedCosts
         }
 
         wanted[material] = wanted.TryGetValue(material, out Want had)
-            ? new Want(had.Need + amount, had.For.Contains(forWhat) ? had.For : had.For + ", " + forWhat)
+            ? new Want(had.Need + amount, System.Array.IndexOf(had.For.Split(new[] { ", " }, System.StringSplitOptions.None), forWhat) >= 0 ? had.For : had.For + ", " + forWhat)
             : new Want(amount, forWhat);
     }
 

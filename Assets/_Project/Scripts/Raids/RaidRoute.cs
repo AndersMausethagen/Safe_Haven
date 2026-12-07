@@ -107,6 +107,10 @@ public static class RaidRoute
     {
         if (!recording)
         {
+            // Ended before it began (left during the raid's first cinematic): no route, rather than the last raid's.
+            path.Clear();
+            marks.Clear();
+            Map = Copy(null);
             return;
         }
 
@@ -143,7 +147,14 @@ public static class RaidRoute
             return null;
         }
 
-        var copy = new Texture2D(painted.width, painted.height, painted.format, painted.mipmapCount > 1) { name = "Raid Route Map", wrapMode = TextureWrapMode.Clamp };
+        // The same format and mips as the painted map, which CopyTexture needs (and its colour space with them).
+        var flags = painted.mipmapCount > 1 ? UnityEngine.Experimental.Rendering.TextureCreationFlags.MipChain : UnityEngine.Experimental.Rendering.TextureCreationFlags.None;
+        var copy = new Texture2D(painted.width, painted.height, painted.graphicsFormat, painted.mipmapCount, flags)
+        {
+            name = "Raid Route Map",
+            wrapMode = TextureWrapMode.Clamp,
+        };
+
         Graphics.CopyTexture(painted, copy);
         return copy;
     }

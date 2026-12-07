@@ -179,6 +179,9 @@ public sealed class UIWindow : MonoBehaviour
     /// <summary>The window's content object (its panel).</summary>
     public GameObject Content => content;
 
+    /// <summary>The scale the content rests at once it has settled (its fit to the screen), not the one caught as it grows in.</summary>
+    public float ContentFit => contentFit;
+
     private void EndFade()
     {
         if (fadeShown >= 0f && fade != null)

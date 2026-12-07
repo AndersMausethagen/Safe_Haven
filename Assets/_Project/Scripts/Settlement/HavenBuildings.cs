@@ -349,6 +349,24 @@ public static class HavenBuildings
     private static string WhatItIsDoing(List<BuildingObject> placed, out bool stalled)
     {
         stalled = false;
+        // A stall first, whichever of several it is at (one smithy making, the other short of wood: the short one is the news).
+        foreach (BuildingObject one in placed)
+        {
+            StationQueue queue = KeeperReadouts.QueueOf(one);
+            if (queue == null || queue.Current != null)
+            {
+                continue;
+            }
+
+            string why = KeeperReadouts.StationWhy(one, out BenchStall stall);
+            if (why != null && (stall == BenchStall.Short || stall == BenchStall.Full))
+            {
+                // The row is short: "Tor: not enough Wood", not "Tor: waiting: not enough Wood" (the amber says it waits).
+                stalled = true;
+                return WhoAt(queue) + (why.StartsWith("waiting: ") ? why.Substring("waiting: ".Length) : why);
+            }
+        }
+
         foreach (BuildingObject one in placed)
         {
             StationQueue queue = KeeperReadouts.QueueOf(one);
@@ -357,8 +375,7 @@ public static class HavenBuildings
                 continue;
             }
 
-            ResidentRecord worker = KeeperReadouts.WorkerAt(queue);
-            string who = worker != null && worker.Resident != null ? worker.Resident.DisplayName + ": " : "";
+            string who = WhoAt(queue);
             if (queue.Current != null)
             {
                 int done = Mathf.Clamp(Mathf.FloorToInt(queue.Progress / queue.Current.CraftSeconds * 100f), 0, 99);
@@ -366,26 +383,25 @@ public static class HavenBuildings
                 return $"{(who.Length > 0 ? who + "making" : "Making")} {queue.Current.DisplayName} {done}%" + (behind > 0 ? $", {behind} more queued" : "");
             }
 
-            string why = KeeperReadouts.StationWhy(one, out BenchStall stall);
-            if (why != null && (stall == BenchStall.Short || stall == BenchStall.Full))
-            {
-                // The row is short: "Tor: not enough Wood", not "Tor: waiting: not enough Wood" (the amber says it waits).
-                stalled = true;
-                return who + (why.StartsWith("waiting: ") ? why.Substring("waiting: ".Length) : why);
-            }
-
             if (queue.OutputAmount > 0)
             {
                 return $"{queue.OutputAmount} ready to collect";
             }
 
-            if (worker != null && why != null)
+            string why = who.Length > 0 ? KeeperReadouts.StationWhy(one, out _) : null;
+            if (why != null)
             {
                 return who + why;
             }
         }
 
         return null;
+    }
+
+    private static string WhoAt(StationQueue queue)
+    {
+        ResidentRecord worker = KeeperReadouts.WorkerAt(queue);
+        return worker != null && worker.Resident != null ? worker.Resident.DisplayName + ": " : "";
     }
 
     private static string LevelList(BuildingDefinition building, int highest)

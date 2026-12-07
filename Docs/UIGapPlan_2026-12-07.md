@@ -47,7 +47,8 @@ Next tier: F8, F10, F11, F9, R5, R6, F7 (after the user agrees).
   minimap highlight of sites giving a tracked material, raid briefing "Bring home", results tick-off, building/upgrade costs.
 - F3 built (fbf507af8): buff/debuff chip hover tips.
 - F4 built (e07b3d973): HavenHistory snapshots at dawn (SettlementState.History, saved).
-- R4 first part (56193bc6f, aac5a1f76): Haven overview gauges with history bars (HavenGauges). What-next picture cards not yet.
+- R4 (56193bc6f, aac5a1f76, then): Haven overview gauges with history bars (HavenGauges); What-next rows lead with a picture card
+  (HavenOverview.Step.Picture: the building, the person, a kit icon), the key a chip on its corner.
 - F2 built: TargetFrame (enemy card under the clock: portrait, name, health + poise, affixes, statuses, journal advice).
 - F10 built: RaidEdgeMarkers (a downed companion or hound with its bleed-out seconds, the cart left behind) on a ring round the
   player, not the screen's edge: the edges are the HUD's. The way out keeps RaidHudView's arrow.
@@ -66,3 +67,6 @@ Next tier: F8, F10, F11, F9, R5, R6, F7 (after the user agrees).
   words in a 640-unit column, a play mark on a cinematic's painting (HavenEntry.PictureAction); square pictures keep a small header.
 - R6 built: "Where you went" under the results' haul: the raid's painted map with the path walked, skulls for the player's kills, the
   start flag and the doorway or the fall (RaidRoute, recorded by RaidDirector, session-only).
+- Second review's fixes: docked effects fit their half; a stalled station shows over another one making; raid map layers kept apart
+  from the Haven's; no stale route; per-frame arrays static; the dock reads UIWindow's fit; pins only in the own Haven (not the
+  prologue camp); route map copied with its own format; overhead stamina follows Colour Vision; whole recipe names in "Tracked for".

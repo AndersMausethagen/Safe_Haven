@@ -16,14 +16,28 @@ public sealed class HavenOverview
         public readonly string Detail;
         public readonly string Key;
         public readonly int Renown;
+        /// <summary>What it is about, as a picture (a building's, a person's portrait, a kit icon): the row leads with it. Null: a bullet.</summary>
+        public readonly Sprite Picture;
 
-        public Step(string title, string detail, string key, int renown)
+        public Step(string title, string detail, string key, int renown, Sprite picture = null)
         {
             Title = title;
             Detail = detail;
             Key = key;
             Renown = renown;
+            Picture = picture;
         }
+
+        private static Sprite Kit(string name) => UIStyle.Current != null ? UIStyle.Current.Icon(name) : null;
+
+        // The pictures the steps lead with (the What next cards: redesign R4, the UI review of 2026-12-07).
+        public static Sprite Essence => Kit("Spark");
+        public static Sprite Mend => Kit("Hammer");
+        public static Sprite Clear => Kit("Axe");
+        public static Sprite Defend => Kit("Sword");
+        public static Sprite Trade => Kit("Coin");
+        public static Sprite Build => Kit("House");
+        public static Sprite Portal => UIStyle.Current != null ? UIStyle.Current.Hearthmark : null;
     }
 
     /// <summary>Someone of the lost expedition: home (with their job, if they have one) or still out there.</summary>
@@ -138,7 +152,7 @@ public sealed class HavenOverview
         int have = MaterialPool.For(user).Have(purified);
         if (have >= levels[0].purified)
         {
-            Steps.Add(new Step("Spend your Purified Essence", $"{have} at hand. Empower gear, enchant it or deepen a skill at the altar.", use, 0));
+            Steps.Add(new Step("Spend your Purified Essence", $"{have} at hand. Empower gear, enchant it or deepen a skill at the altar.", use, 0, purified.Icon != null ? purified.Icon : Step.Essence));
         }
     }
 
@@ -150,7 +164,7 @@ public sealed class HavenOverview
         foreach ((ResidentRecord record, JobDefinition job) in IdleAtTheirTrade(GameSession.Here).Take(2))
         {
             Steps.Add(new Step($"Give {record.Resident.DisplayName} work: {job.DisplayName}",
-                $"The {job.Workplace.DisplayName} stands idle. Speak to them, or see People.", "", 0));
+                $"The {job.Workplace.DisplayName} stands idle. Speak to them, or see People.", "", 0, record.Resident.Portrait));
         }
     }
 
@@ -200,13 +214,13 @@ public sealed class HavenOverview
         WardBreachDirector breach = WardBreachDirector.Current;
         if (breach != null && breach.IsPending)
         {
-            Steps.Add(new Step(breach.Definition.DisplayName, $"{breach.Hint}. Prepare, then begin the defense at the portal.", use, 0));
+            Steps.Add(new Step(breach.Definition.DisplayName, $"{breach.Hint}. Prepare, then begin the defense at the portal.", use, 0, Step.Defend));
         }
 
         int hurt = BuildingRepairs.Damaged().Count;
         if (hurt > 0)
         {
-            Steps.Add(new Step("Mend the clearing", $"{hurt} building{(hurt == 1 ? " is" : "s are")} damaged. Pay for repairs at the portal.", use, 0));
+            Steps.Add(new Step("Mend the clearing", $"{hurt} building{(hurt == 1 ? " is" : "s are")} damaged. Pay for repairs at the portal.", use, 0, Step.Mend));
         }
 
         ReadIdleWorkStep();
@@ -219,14 +233,14 @@ public sealed class HavenOverview
         {
             string needs = PortalTiers.Missing(nextTier, GameSession.Here);
             Steps.Add(new Step($"Raise the portal to {PortalTiers.Title(PortalTiers.Current + 1)}",
-                needs.Length > 0 ? needs : $"{PortalTiers.CostText(nextTier)}, at the portal.", use, 0));
+                needs.Length > 0 ? needs : $"{PortalTiers.CostText(nextTier)}, at the portal.", use, 0, Step.Portal));
         }
 
         int left = Overgrowth.All.Count(piece => !piece.IsCleared);
         if (left > 0)
         {
             int worth = settings.ClearingRenown - Mathf.RoundToInt(Overgrowth.ClearedShare * settings.ClearingRenown);
-            Steps.Add(new Step("Clear the overgrowth", $"{left} left. Big stumps and boulders need better tools.", "", worth));
+            Steps.Add(new Step("Clear the overgrowth", $"{left} left. Big stumps and boulders need better tools.", "", worth, Step.Clear));
         }
 
         ReadEssenceStep(user, use);
@@ -244,18 +258,18 @@ public sealed class HavenOverview
                 construction.Cost(out IReadOnlyList<ResourceAmount> _, out IReadOnlyList<ItemAmount> items);
                 Steps.Add(new Step(construction.IsPlan ? $"Build the planned {building.Definition.DisplayName}" : $"Repair the ruined {building.Definition.DisplayName}",
                     construction.IsPlan ? $"{AmountText.Describe(items)}: in the chests and the builders start, or hold {use} at it with them."
-                        : $"{AmountText.Describe(items)}. Hold {use} at it.", use, building.Definition.Renown));
+                        : $"{AmountText.Describe(items)}. Hold {use} at it.", use, building.Definition.Renown, building.Definition.Icon));
                 ideas++;
             }
             else if (construction.IsBuilding)
             {
-                Steps.Add(new Step($"Finish the {building.Definition.DisplayName}", $"Hold {use} at its scaffold.", use, 0));
+                Steps.Add(new Step($"Finish the {building.Definition.DisplayName}", $"Hold {use} at its scaffold.", use, 0, building.Definition.Icon));
                 ideas++;
             }
             else if (construction.CanUpgrade && upgrades.Add(building.Definition))
             {
                 BuildingLevel next = building.Definition.UpgradeTo(construction.Level + 1);
-                Steps.Add(new Step($"Upgrade the {construction.Title}", next.CostText, build, Mathf.RoundToInt(next.renown)));
+                Steps.Add(new Step($"Upgrade the {construction.Title}", next.CostText, build, Mathf.RoundToInt(next.renown), building.Definition.Icon));
                 ideas++;
             }
         }
@@ -268,7 +282,7 @@ public sealed class HavenOverview
                 .OrderByDescending(b => b.Renown).Take(MostNewBuildings).Select(b => $"{b.DisplayName} +{b.Renown}").ToArray();
             if (missing.Length > 0)
             {
-                Steps.Add(new Step("Build something new", string.Join(", ", missing), build, 0));
+                Steps.Add(new Step("Build something new", string.Join(", ", missing), build, 0, Step.Build));
             }
         }
 
@@ -292,7 +306,7 @@ public sealed class HavenOverview
             if (here.Count > 0 && hereNow)
             {
                 Steps.Add(new Step($"Trade with {string.Join(" and ", here.Select(trader => trader.DisplayName))}",
-                    "At the trading post until your next raid.", use, 0));
+                    "At the trading post until your next raid.", use, 0, Step.Trade));
             }
 
             return;
@@ -310,7 +324,7 @@ public sealed class HavenOverview
 
         if (coming.Count > 0)
         {
-            Steps.Add(new Step("Traders on the road", string.Join(" · ", coming), "", 0));
+            Steps.Add(new Step("Traders on the road", string.Join(" · ", coming), "", 0, Step.Trade));
         }
     }
 }

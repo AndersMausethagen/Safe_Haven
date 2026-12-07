@@ -82,6 +82,15 @@ public sealed class OverheadVitalsView : MonoBehaviour
     }
 
     // A track with a fill whose right edge is anchored to the value.
+    /// <summary>The stamina bar's fill colour, as the vitals' own follows Colour Vision.</summary>
+    public void SetStaminaColour(Color colour)
+    {
+        if (staminaFill != null && staminaFill.TryGetComponent(out Image fill))
+        {
+            fill.color = colour;
+        }
+    }
+
     private RectTransform Bar(string name, float bottom, float height, Color track, Color colour)
     {
         var back = new GameObject(name, typeof(RectTransform), typeof(Image));

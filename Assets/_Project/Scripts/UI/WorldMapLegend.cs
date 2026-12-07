@@ -31,6 +31,8 @@ public sealed class WorldMapLegend
     private readonly List<(string Icon, RectTransform Cell, Image Ring, Image Picture)> choices = new List<(string, RectTransform, Image, Image)>();
     private readonly TMP_Text pinCount;
     private readonly bool[] hidden = new bool[5];
+    // A raid's marks (exits, events) are remembered apart from the Haven's (quests): hiding quests at home hid the way out.
+    private readonly string hiddenKey;
 
     /// <summary>The picture the next pin gets.</summary>
     public string PinIcon { get; private set; }
@@ -45,6 +47,7 @@ public sealed class WorldMapLegend
         root.pivot = new Vector2(1f, 0.5f);
         root.sizeDelta = new Vector2(Wide, 520f);
         root.anchoredPosition = new Vector2(-40f, 0f);
+        hiddenKey = onRaid ? HiddenKey + "Raid." : HiddenKey;
 
         float y = 0f;
         Heading("On the map", ref y, style);
@@ -86,7 +89,7 @@ public sealed class WorldMapLegend
 
         for (int i = 0; i < hidden.Length; i++)
         {
-            hidden[i] = PlayerPrefs.GetInt(HiddenKey + (Layer)i, 0) == 1;
+            hidden[i] = PlayerPrefs.GetInt(hiddenKey + (Layer)i, 0) == 1;
         }
 
         string chosen = PlayerPrefs.GetString(PinKey, MapPins.Icons[0]);
@@ -108,7 +111,7 @@ public sealed class WorldMapLegend
             if (RectTransformUtility.RectangleContainsScreenPoint(row, screen, null))
             {
                 hidden[(int)layer] = !hidden[(int)layer];
-                Remember(() => PlayerPrefs.SetInt(HiddenKey + layer, hidden[(int)layer] ? 1 : 0));
+                Remember(() => PlayerPrefs.SetInt(hiddenKey + layer, hidden[(int)layer] ? 1 : 0));
                 Draw();
                 return true;
             }
