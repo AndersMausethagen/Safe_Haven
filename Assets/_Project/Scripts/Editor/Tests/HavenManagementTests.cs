@@ -103,7 +103,9 @@ public sealed class HavenManagementTests
 
         HavenEntry home = HavenPeople.Read(new[] { bjarne }, settlement)[0].Entries.Single();
 
-        Assert.AreEqual("Smith", home.Line);
+        // Their trade, after the small pictures of what they are doing and how they feel.
+        StringAssert.EndsWith("Smith", home.Line);
+        StringAssert.Contains("<sprite", home.Line, "what they are doing, as a picture");
         Assert.AreEqual(HavenEntryState.Good, home.State);
         Assert.IsFalse(home.Actions.Any(action => action.Label.StartsWith("Work as")));
     }

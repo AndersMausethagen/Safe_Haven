@@ -112,6 +112,16 @@ public static class HavenPeople
             }
         }
 
+        // What they are doing now and how their spirits stand, at a glance before their trade (the UI review of 2026-12-07; the Keeper's
+        // cards read the same: KeeperPeople.DoingIcon, ResidentSpirits). Light: two small pictures, no bars.
+        if (!record.IsAway)
+        {
+            string doing = KeeperPeople.DoingIcon(record, ResidentLife.Of(person), out _);
+            Spirits spirits = ResidentSpirits.Cached(record);
+            string mood = spirits != Spirits.Steady ? HearthKit.InlineIcon(ResidentSpirits.IconOf(spirits)) + " " : "";
+            entry.Line = $"{HearthKit.InlineIcon(doing)} {mood}{entry.Line}";
+        }
+
         return entry;
     }
 

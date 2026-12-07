@@ -197,6 +197,20 @@ public static class InputRebinds
     {
         InputAction action = InputSystem.actions != null ? InputSystem.actions.FindAction(row.ActionPath) : null;
         int index = BindingIndex(action, row.Part, scheme);
+        if (index < 0 && scheme == GameInput.Gamepad && action != null)
+        {
+            // A direction the pad gives with a whole stick (Move up, down, left, right on the left stick): the stick, not a dash (the
+            // UI review of 2026-12-07: the controller column read "–" for walking).
+            InputBinding pad = InputBinding.MaskByGroup(GameInput.Gamepad);
+            for (int i = 0; i < action.bindings.Count; i++)
+            {
+                if (!action.bindings[i].isComposite && !action.bindings[i].isPartOfComposite && pad.Matches(action.bindings[i]))
+                {
+                    return GameInput.PadLabel(action, i);
+                }
+            }
+        }
+
         if (index < 0)
         {
             return "–";

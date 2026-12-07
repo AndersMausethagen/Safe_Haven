@@ -236,7 +236,7 @@ public sealed class KeeperPeople
     }
 
     // What they are about, as an icon and in words; idle or stalled at their work, why (KeeperReadouts).
-    private static string DoingIcon(ResidentRecord record, ResidentLife life, out string words)
+    public static string DoingIcon(ResidentRecord record, ResidentLife life, out string words)
     {
         words = "away";
         if (life == null)
