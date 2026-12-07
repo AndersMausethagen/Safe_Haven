@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -58,16 +59,40 @@ public static class SculptSession
 
     static SculptSession()
     {
-        AssemblyReloadEvents.beforeAssemblyReload += Cancel;
+        // Whatever ends the session unasked keeps the sculpting (a compile, Play to try the ground, another scene, a
+        // save, quitting): throwing strokes away without asking lost work.
+        AssemblyReloadEvents.beforeAssemblyReload += () => KeepIfActive();
         EditorApplication.playModeStateChanged += state =>
         {
-            if (state == PlayModeStateChange.ExitingEditMode) Cancel();
+            if (state == PlayModeStateChange.ExitingEditMode) KeepIfActive();
         };
         EditorSceneManager.sceneClosing += (scene, removing) =>
         {
-            if (Active != null && Active.gameObject.scene == scene) Cancel();
+            if (Active != null && Active.gameObject.scene == scene) KeepIfActive();
+        };
+        EditorSceneManager.sceneSaving += (scene, path) => KeepIfActive(false);
+        EditorApplication.wantsToQuit += () =>
+        {
+            KeepIfActive();
+            return true;
         };
     }
+
+    /// <summary>Keeps the open session's sculpting (every way into a build, a save, a reload, Play mode). False when none
+    /// is open.</summary>
+    public static bool KeepIfActive(bool saveData = true)
+    {
+        if (Active == null)
+        {
+            return false;
+        }
+
+        Keep(saveData);
+        return true;
+    }
+
+    /// <summary>Below this a layer's strength is too weak to sculpt into (the strokes would be kept many times over).</summary>
+    public const float WeakestToSculpt = 0.05f;
 
     private static Rect Footprint(SculptLayerFeature layer)
     {
@@ -78,7 +103,12 @@ public static class SculptSession
     /// <summary>Starts sculpting into the layer; false when no terrain lies under it.</summary>
     public static bool Start(SculptLayerFeature layer)
     {
-        Cancel();
+        KeepIfActive();
+        if (layer.Strength < WeakestToSculpt)
+        {
+            return false;
+        }
+
         Rect area = Footprint(layer);
         foreach (Terrain terrain in Terrain.activeTerrains)
         {
@@ -107,9 +137,10 @@ public static class SculptSession
         return true;
     }
 
-    /// <summary>Keeps the sculpting made since Start in the layer (added to what it kept before), puts the terrain back
-    /// and builds. Returns how many samples changed.</summary>
-    public static int Keep()
+    /// <summary>Keeps the sculpting made since Start in the layer (added to what it kept before, fading out over the
+    /// last tenth of its footprint so a stroke across its edge leaves no step), puts the terrain back and builds. Returns
+    /// how many samples changed.</summary>
+    public static int Keep(bool saveData = true)
     {
         SculptLayerFeature layer = Active;
         if (layer == null)
@@ -117,54 +148,126 @@ public static class SculptSession
             return 0;
         }
 
-        // A grid as fine as the finest terrain under it, over the footprint, in the layer's own space.
-        float spacing = float.MaxValue;
-        foreach ((Terrain terrain, RectInt _, float[,] _) in saved)
+        try
         {
-            if (terrain != null) spacing = Mathf.Min(spacing, TerrainGrid.Heights(terrain).Spacing.x);
+            // A grid as fine as the finest terrain under it, over the footprint, in the layer's own space.
+            float spacing = float.MaxValue;
+            foreach ((Terrain terrain, RectInt _, float[,] _) in saved)
+            {
+                if (terrain != null) spacing = Mathf.Min(spacing, TerrainGrid.Heights(terrain).Spacing.x);
+            }
+
+            Vector3 scale = layer.transform.lossyScale;
+            float step = spacing / Mathf.Max(0.01f, Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.z)));
+            Vector2 corner = -layer.Size * 0.5f;
+            int columns = Mathf.Max(2, Mathf.CeilToInt(layer.Size.x / step) + 1), rows = Mathf.Max(2, Mathf.CeilToInt(layer.Size.y / step) + 1);
+            float[] now = Sample(layer, corner, step, columns, rows);
+            Restore();
+            float[] before = Sample(layer, corner, step, columns, rows);
+
+            SculptData data = layer.Data;
+            float show = Mathf.Max(WeakestToSculpt, layer.Strength * Mathf.Abs(scale.y));
+            var total = new float[columns * rows];
+            int changed = 0;
+            for (int j = 0; j < rows; j++)
+            {
+                for (int i = 0; i < columns; i++)
+                {
+                    int k = j * columns + i;
+                    float delta = float.IsNaN(now[k]) || float.IsNaN(before[k]) ? 0f : now[k] - before[k];
+                    float edge = Mathf.Min(Mathf.Min(i, columns - 1 - i) / (float)(columns - 1), Mathf.Min(j, rows - 1 - j) / (float)(rows - 1));
+                    delta *= Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(edge / 0.1f));
+                    if (Mathf.Abs(delta) > 1e-4f) changed++;
+                    float kept = data != null ? data.At(corner + new Vector2(i * step, j * step)) : 0f;
+                    // What was kept shows at its strength; the new strokes are what shows now, so kept at 1/strength.
+                    total[k] = kept + delta / show;
+                }
+            }
+
+            data = OwnData(layer, data);
+            Undo.RecordObject(data, "Keep Sculpting");
+            Crop(data, corner, step, columns, rows, total);
+            EditorUtility.SetDirty(data);
+            if (saveData && EditorUtility.IsPersistent(data)) AssetDatabase.SaveAssetIfDirty(data);
+            return changed;
+        }
+        finally
+        {
+            End();
+            WorldBuilder.Schedule(0.05);
+        }
+    }
+
+    // The layer's own data: made when it has none, copied when another layer shares it (a duplicated layer), so Keep on
+    // one never changes the other.
+    private static SculptData OwnData(SculptLayerFeature layer, SculptData data)
+    {
+        bool shared = data != null && Object.FindObjectsByType<SculptLayerFeature>(FindObjectsInactive.Include)
+            .Any(other => other != layer && other.Data == data);
+        if (data != null && !shared)
+        {
+            return data;
         }
 
-        Vector3 scale = layer.transform.lossyScale;
-        float step = spacing / Mathf.Max(0.01f, Mathf.Abs(scale.x));
-        Vector2 corner = -layer.Size * 0.5f;
-        int columns = Mathf.Max(2, Mathf.CeilToInt(layer.Size.x / step) + 1), rows = Mathf.Max(2, Mathf.CeilToInt(layer.Size.y / step) + 1);
-        float[] now = Sample(layer, corner, step, columns, rows);
-        Restore();
-        float[] before = Sample(layer, corner, step, columns, rows);
+        System.IO.Directory.CreateDirectory(Folder);
+        SculptData own;
+        if (data != null && EditorUtility.IsPersistent(data))
+        {
+            string path = AssetDatabase.GenerateUniqueAssetPath($"{Folder}/{layer.name}.asset");
+            AssetDatabase.CopyAsset(AssetDatabase.GetAssetPath(data), path);
+            own = AssetDatabase.LoadAssetAtPath<SculptData>(path);
+        }
+        else
+        {
+            own = data != null ? Object.Instantiate(data) : ScriptableObject.CreateInstance<SculptData>();
+            if (data == null || EditorUtility.IsPersistent(layer) || layer.gameObject.scene.IsValid() && !string.IsNullOrEmpty(layer.gameObject.scene.path))
+            {
+                AssetDatabase.CreateAsset(own, AssetDatabase.GenerateUniqueAssetPath($"{Folder}/{layer.name}.asset"));
+            }
+        }
 
-        SculptData data = layer.Data;
-        var total = new float[columns * rows];
-        int changed = 0;
+        var serialized = new SerializedObject(layer);
+        serialized.FindProperty("data").objectReferenceValue = own;
+        serialized.ApplyModifiedProperties();
+        return own;
+    }
+
+    // Only the rectangle that holds any sculpting is kept (a big layer with one small stroke stays small on disk).
+    private static void Crop(SculptData data, Vector2 corner, float step, int columns, int rows, float[] values)
+    {
+        int x0 = columns, x1 = -1, y0 = rows, y1 = -1;
         for (int j = 0; j < rows; j++)
         {
             for (int i = 0; i < columns; i++)
             {
-                int k = j * columns + i;
-                float delta = float.IsNaN(now[k]) || float.IsNaN(before[k]) ? 0f : now[k] - before[k];
-                if (Mathf.Abs(delta) > 1e-4f) changed++;
-                float kept = data != null ? data.At(corner + new Vector2(i * step, j * step)) : 0f;
-                // What was kept before shows at its strength; the new sculpting is what it shows now, so it is kept at 1/strength.
-                total[k] = kept + delta / Mathf.Max(0.01f, layer.Strength * Mathf.Abs(scale.y));
+                if (Mathf.Abs(values[j * columns + i]) > 1e-4f)
+                {
+                    x0 = Mathf.Min(x0, i); x1 = Mathf.Max(x1, i);
+                    y0 = Mathf.Min(y0, j); y1 = Mathf.Max(y1, j);
+                }
             }
         }
 
-        if (data == null)
+        if (x1 < 0)
         {
-            System.IO.Directory.CreateDirectory(Folder);
-            data = ScriptableObject.CreateInstance<SculptData>();
-            AssetDatabase.CreateAsset(data, AssetDatabase.GenerateUniqueAssetPath($"{Folder}/{layer.name}.asset"));
-            var serialized = new SerializedObject(layer);
-            serialized.FindProperty("data").objectReferenceValue = data;
-            serialized.ApplyModifiedProperties();
+            data.Clear();
+            return;
         }
 
-        Undo.RecordObject(data, "Keep Sculpting");
-        data.Set(corner, step, columns, rows, total);
-        EditorUtility.SetDirty(data);
-        if (EditorUtility.IsPersistent(data)) AssetDatabase.SaveAssetIfDirty(data);
-        End();
-        WorldBuilder.Schedule(0.05);
-        return changed;
+        // One sample of margin (zero) round it, so the change fades to nothing between samples, not at a cut.
+        x0 = Mathf.Max(0, x0 - 1); y0 = Mathf.Max(0, y0 - 1);
+        x1 = Mathf.Min(columns - 1, x1 + 1); y1 = Mathf.Min(rows - 1, y1 + 1);
+        int w = x1 - x0 + 1, h = y1 - y0 + 1;
+        var cropped = new float[w * h];
+        for (int j = 0; j < h; j++)
+        {
+            for (int i = 0; i < w; i++)
+            {
+                cropped[j * w + i] = values[(y0 + j) * columns + x0 + i];
+            }
+        }
+
+        data.Set(corner + new Vector2(x0 * step, y0 * step), step, w, h, cropped);
     }
 
     /// <summary>Puts the terrain back as it was at Start and keeps nothing.</summary>
@@ -175,8 +278,14 @@ public static class SculptSession
             return;
         }
 
-        Restore();
-        End();
+        try
+        {
+            Restore();
+        }
+        finally
+        {
+            End();
+        }
     }
 
     private static void Restore()
@@ -192,6 +301,12 @@ public static class SculptSession
 
     private static void End()
     {
+        // The session's strokes must not come back by undo onto the rebuilt ground.
+        foreach ((Terrain terrain, RectInt _, float[,] _) in saved)
+        {
+            if (terrain != null && terrain.terrainData != null) Undo.ClearUndo(terrain.terrainData);
+        }
+
         saved.Clear();
         Active = null;
         WorldBuilder.Paused = wasPaused;
@@ -219,5 +334,16 @@ public static class SculptSession
         }
 
         return heights;
+    }
+}
+
+/// <summary>Keeps an open sculpt session before Unity saves any asset (the terrain must never be saved as sculpted
+/// outside its layer).</summary>
+public sealed class SculptSaveGuard : AssetModificationProcessor
+{
+    private static string[] OnWillSaveAssets(string[] paths)
+    {
+        SculptSession.KeepIfActive(false); // no save of its own inside Unity's save
+        return paths;
     }
 }

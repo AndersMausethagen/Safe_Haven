@@ -774,3 +774,6 @@ one knot moves.
 - **The stamp-drag preview writes terrain heights that must never be built on or saved**: every way into a build
   (`BuildChanged`, `RebuildTerrain`, `Settle`), a scene closing or saving, an asset save, a reload and Play mode first
   call `StampDragPreview.Restore()`. A new way into a build must too.
+- **An open sculpt session holds strokes in the terrain that belong to a layer**: every way into a build, a scene save or
+  close, an asset save, a reload, Play mode and quitting first call `SculptSession.KeepIfActive()` (never Cancel:
+  throwing strokes away unasked lost work). A new way into a build or a save must too.

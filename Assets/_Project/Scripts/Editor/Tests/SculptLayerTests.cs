@@ -121,4 +121,52 @@ public sealed class SculptLayerTests
         Assert.AreEqual(11.5f, BuiltAt(Origin.x + 8f, Origin.z), 0.05f, "moved with the layer");
         Assert.AreEqual(10f, BuiltAt(Origin.x - 6f, Origin.z), 0.05f, "and gone from where it was");
     }
+
+    [Test]
+    public void ABuildDuringASessionKeepsTheStrokesInTheLayerFirst()
+    {
+        SculptSession.Start(layer);
+        SculptBump();
+        WorldBuilder.BuildChanged(false); // Build Now, mid-session
+        Assert.IsNull(SculptSession.Active, "the session was kept");
+        Assert.AreEqual(3f, sculpt.At(Vector2.zero), 0.05f, "into the layer");
+        Assert.AreEqual(10f, GroundAt(Origin.x, Origin.z), 0.01f, "not left in the ground to be folded in as a hand edit");
+    }
+
+    [Test]
+    public void ALayerTooWeakToShowItCannotBeSculptedInto()
+    {
+        var serialized = new UnityEditor.SerializedObject(layer);
+        serialized.FindProperty("strength").floatValue = 0.01f;
+        serialized.ApplyModifiedPropertiesWithoutUndo();
+        Assert.IsFalse(SculptSession.Start(layer));
+        Assert.IsNull(SculptSession.Active);
+    }
+
+    [Test]
+    public void ADuplicatedLayerKeepsIntoDataOfItsOwn()
+    {
+        var copy = Object.Instantiate(layer.gameObject);
+        made.Add(copy);
+        SculptLayerFeature twin = copy.GetComponent<SculptLayerFeature>();
+        Assert.AreSame(sculpt, twin.Data, "the copy shares the data at first");
+        SculptSession.Start(layer);
+        SculptBump();
+        SculptSession.Keep();
+        Assert.AreNotSame(sculpt, layer.Data, "Keep gave the sculpted layer its own");
+        made.Add(layer.Data);
+        Assert.IsTrue(sculpt.IsEmpty, "the twin's data untouched");
+        Assert.AreEqual(3f, layer.Data.At(Vector2.zero), 0.05f);
+    }
+
+    [Test]
+    public void OnlyTheSculptedRectangleIsStored()
+    {
+        SculptSession.Start(layer);
+        SculptBump(); // 8 m across in a 20 m layer
+        SculptSession.Keep();
+        Assert.Less(sculpt.Width * sculpt.Height, 15 * 15, "the bump and a margin, not the whole layer");
+        Assert.AreEqual(3f, sculpt.At(Vector2.zero), 0.05f);
+        Assert.AreEqual(0f, sculpt.At(new Vector2(9f, 9f)), 1e-4f, "nothing out at the corner");
+    }
 }

@@ -118,6 +118,14 @@ public static class FeatureEdits
     /// <see cref="Place"/> does: none when cleared (null), another prefab at the same pose when replaced, the hand change
     /// on top when moved.
     /// </summary>
+    /// <summary>A spot kept from the last build as it stands (not made again): counted as reached, so its hand edit is
+    /// not reported lost. True when it has a hand move or replacement, which the builder must then leave as it is.</summary>
+    public static bool KeptAsItStands(string key)
+    {
+        seen?.Add(key);
+        return buildingEdits != null && buildingEdits.TryGetValue(key, out GeneratedEdits.Edit edit) && (edit.moved || edit.replacement != null);
+    }
+
     public static GameObject PlaceAt(string key, GameObject prefab, Vector3 position, Quaternion rotation, Vector3 scale, Transform parent)
     {
         seen?.Add(key);

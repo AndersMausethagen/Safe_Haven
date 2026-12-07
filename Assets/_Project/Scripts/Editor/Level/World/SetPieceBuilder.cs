@@ -211,8 +211,9 @@ public sealed class SetPieceBuilder : FeatureBuilder
         if (made != null)
         {
             Undo.SetTransformParent(made.transform, root, true, "Build World");
+            bool handMoved = FeatureEdits.KeptAsItStands("S"); // a Stable Spots hand move of the whole piece stays
             bool moved = Vector3.Distance(made.transform.position, at) > 0.005f || Quaternion.Angle(made.transform.rotation, Yaw) > 0.05f;
-            if (!moved)
+            if (!moved || handMoved)
             {
                 return;
             }

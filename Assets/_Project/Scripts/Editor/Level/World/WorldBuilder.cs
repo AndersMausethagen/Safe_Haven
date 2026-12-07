@@ -227,6 +227,7 @@ public static class WorldBuilder
     public static int BuildChanged(bool everything)
     {
         StampDragPreview.Restore(); // never build on (or record) a stamp drag's preview heights
+        SculptSession.KeepIfActive(); // nor on strokes being sculpted into a layer: they go into it first
         // Scene by scene: scenes can lie on the same coordinates (the Haven and the prologue do), and one scene's
         // features must never shape, paint or regrow another scene's terrains and forests.
         int built = 0;
@@ -370,6 +371,7 @@ public static class WorldBuilder
     public static int Settle(UnityEngine.SceneManagement.Scene scene)
     {
         StampDragPreview.Restore(); // never build on (or record) a stamp drag's preview heights
+        SculptSession.KeepIfActive(); // nor on strokes being sculpted into a layer: they go into it first
         int changed = 0;
         foreach (Terrain terrain in Terrain.activeTerrains)
         {
@@ -437,6 +439,7 @@ public static class WorldBuilder
     public static void RebuildTerrain(Terrain terrain)
     {
         StampDragPreview.Restore(); // never build on (or record) a stamp drag's preview heights
+        SculptSession.KeepIfActive(); // nor on strokes being sculpted into a layer: they go into it first
         List<WorldFeature> features = LiveFeatures().Where(f => f.gameObject.scene == terrain.gameObject.scene).ToList();
         Rect rect = FlatRect(terrain);
         List<BiomeArea> areas = features.OfType<BiomeArea>().Where(a => FlatRect(a.WorldBounds()).Overlaps(rect)).ToList();

@@ -245,8 +245,9 @@ public sealed class WorldFeatureEditor : Editor
         if (SculptSession.Active == sculpt)
         {
             EditorGUILayout.HelpBox("Sculpting into this layer: use the Terrain tools (Raise or Lower, Smooth, Set Height...) inside " +
-                                    "its outline, then Keep. Automatic builds wait meanwhile. Sculpting outside the outline is not kept " +
-                                    "in the layer.", MessageType.Info);
+                                    "its outline, then Keep. Automatic builds wait meanwhile. It fades out over the outline's last tenth; " +
+                                    "strokes outside it stay in the ground as hand edits. A save, a compile, Play or another scene keeps it " +
+                                    "for you.", MessageType.Info);
             using (new EditorGUILayout.HorizontalScope())
             {
                 if (GUILayout.Button(new GUIContent("Keep", "Keep the sculpting in this layer (added to what it kept before)")))
@@ -265,9 +266,11 @@ public sealed class WorldFeatureEditor : Editor
 
         using (new EditorGUILayout.HorizontalScope())
         {
-            using (new EditorGUI.DisabledScope(SculptSession.Active != null))
+            bool weak = sculpt.Strength < SculptSession.WeakestToSculpt;
+            using (new EditorGUI.DisabledScope(SculptSession.Active != null || weak))
             {
-                if (GUILayout.Button(new GUIContent("Sculpt here", "Sculpt into this layer with Unity's terrain tools; Keep when done")) &&
+                if (GUILayout.Button(new GUIContent("Sculpt here", weak ? "Raise its Strength first: at almost none the strokes would be kept many times over"
+                                                                        : "Sculpt into this layer with Unity's terrain tools; Keep when done")) &&
                     !SculptSession.Start(sculpt))
                 {
                     EditorUtility.DisplayDialog("Sculpt here", "There is no terrain under this layer: move it over the ground first.", "OK");
