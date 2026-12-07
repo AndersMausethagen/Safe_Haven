@@ -270,6 +270,63 @@ public static class SculptSession
         data.Set(corner + new Vector2(x0 * step, y0 * step), step, w, h, cropped);
     }
 
+    /// <summary>
+    /// Bakes the layer into the ground (Unreal's collapse): its sculpting, as the last build laid it, goes into the ground
+    /// the World Builder keeps under the features (each terrain's stash), and the layer is emptied; the next build lays the
+    /// same ground without it. Builds first if anything is pending, so the stash holds what shows. Returns how many cells
+    /// took it.
+    /// </summary>
+    public static int Bake(SculptLayerFeature layer)
+    {
+        KeepIfActive();
+        SculptData data = layer.Data;
+        if (data == null || data.IsEmpty)
+        {
+            return 0;
+        }
+
+        WorldBuilder.BuildChanged(false); // the stash as the terrain shows now
+        int baked = 0;
+        Bounds b = layer.WorldBounds();
+        Rect area = Rect.MinMaxRect(b.min.x, b.min.z, b.max.x, b.max.z);
+        float rise = layer.Strength * Mathf.Abs(layer.transform.lossyScale.y);
+        foreach (Terrain terrain in Terrain.activeTerrains)
+        {
+            var world = terrain != null ? terrain.GetComponent<WorldTerrain>() : null;
+            if (world == null || world.Stash == null || terrain.gameObject.scene != layer.gameObject.scene || !WorldBuilder.FlatRect(terrain).Overlaps(area))
+            {
+                continue;
+            }
+
+            TerrainGrid grid = TerrainGrid.Heights(terrain);
+            RectInt cells = grid.Cells(area);
+            int resolution = terrain.terrainData.heightmapResolution;
+            float scale = terrain.terrainData.size.y;
+            Undo.RegisterCompleteObjectUndo(world.Stash, "Bake Sculpting");
+            for (int y = cells.yMin; y < cells.yMax; y++)
+            {
+                for (int x = cells.xMin; x < cells.xMax; x++)
+                {
+                    float change = data.At(layer.ToLocal(grid.World(x, y))) * rise;
+                    int cell = y * resolution + x;
+                    if (Mathf.Abs(change) > 1e-5f && world.Stash.TryGetHeight(cell, out float baseHeight, out float last))
+                    {
+                        world.Stash.SetHeight(cell, baseHeight + change / scale, last);
+                        baked++;
+                    }
+                }
+            }
+
+            EditorUtility.SetDirty(world.Stash);
+        }
+
+        Undo.RecordObject(data, "Bake Sculpting");
+        data.Clear();
+        EditorUtility.SetDirty(data);
+        WorldBuilder.Schedule(0.05);
+        return baked;
+    }
+
     /// <summary>Puts the terrain back as it was at Start and keeps nothing.</summary>
     public static void Cancel()
     {

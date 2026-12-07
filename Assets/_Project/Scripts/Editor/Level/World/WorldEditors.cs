@@ -279,6 +279,11 @@ public sealed class WorldFeatureEditor : Editor
 
             using (new EditorGUI.DisabledScope(sculpt.Data == null || sculpt.Data.IsEmpty))
             {
+                if (GUILayout.Button(new GUIContent("Bake into ground", "Put this layer's sculpting into the ground for good and empty the layer (undo brings it back)")))
+                {
+                    SculptSession.Bake(sculpt);
+                }
+
                 if (GUILayout.Button(new GUIContent("Clear", "Forget this layer's sculpting (undo brings it back)")))
                 {
                     Undo.RecordObject(sculpt.Data, "Clear Sculpting");

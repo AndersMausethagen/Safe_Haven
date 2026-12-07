@@ -45,6 +45,21 @@ public sealed class SculptLayerTests
     public void TearDown()
     {
         SculptSession.Cancel();
+        // Undo records go before the objects do (one left pointing at a destroyed object crashed the Editor when the
+        // test runner reverted it).
+        foreach (Object o in made)
+        {
+            if (o is GameObject go && go != null)
+            {
+                foreach (Component c in go.GetComponentsInChildren<Component>(true)) UnityEditor.Undo.ClearUndo(c);
+                UnityEditor.Undo.ClearUndo(go);
+            }
+            else if (o != null)
+            {
+                UnityEditor.Undo.ClearUndo(o);
+            }
+        }
+
         foreach (Object o in made)
         {
             if (o != null) Object.DestroyImmediate(o);
@@ -168,5 +183,34 @@ public sealed class SculptLayerTests
         Assert.Less(sculpt.Width * sculpt.Height, 15 * 15, "the bump and a margin, not the whole layer");
         Assert.AreEqual(3f, sculpt.At(Vector2.zero), 0.05f);
         Assert.AreEqual(0f, sculpt.At(new Vector2(9f, 9f)), 1e-4f, "nothing out at the corner");
+    }
+
+    [Test]
+    public void BakingPutsTheSculptingIntoTheGroundAndEmptiesTheLayer()
+    {
+        SculptSession.Start(layer);
+        SculptBump();
+        SculptSession.Keep();
+
+        // The terrain as a build left it: the stash's ground (10 m) under what shows (10 m plus the layer).
+        var world = terrain.gameObject.AddComponent<WorldTerrain>();
+        var stash = ScriptableObject.CreateInstance<WorldTerrainStash>();
+        made.Add(stash);
+        stash.Prepare(129, data.alphamapResolution, 0, data.detailResolution);
+        for (int y = 54; y <= 74; y++)
+        {
+            for (int x = 54; x <= 74; x++)
+            {
+                float shown = 10f + sculpt.At(layer.ToLocal(TerrainGrid.Heights(terrain).World(x, y)));
+                stash.SetHeight(y * 129 + x, 10f / 40f, shown / 40f);
+            }
+        }
+
+        world.Stash = stash;
+        int cell = 64 * 129 + 64;
+        Assert.Greater(SculptSession.Bake(layer), 10, "cells took it");
+        Assert.IsTrue(sculpt.IsEmpty, "the layer emptied");
+        Assert.IsTrue(stash.TryGetHeight(cell, out float ground, out _));
+        Assert.AreEqual(13f, ground * 40f, 0.05f, "the bump in the ground itself now");
     }
 }
