@@ -490,6 +490,19 @@ public static class WorldAssets
 
     /// <summary>Water for spline rivers: the river water, its flow taken from the mesh (so it follows the bends) and
     /// steep stretches drawn as falling water.</summary>
+    /// <summary>The still water of a look's ponds and lakes (the Haven's or the woods'), fading out at its mesh's edge.</summary>
+    public static Material StillWater(bool haven)
+    {
+        var material = AssetDatabase.LoadAssetAtPath<Material>(WaterSetup.Folder + (haven ? "/Water Still (Haven).mat" : "/Water Still (Woods).mat"));
+        if (material != null && material.HasProperty("_VertexAlpha") && material.GetFloat("_VertexAlpha") < 0.5f)
+        {
+            material.SetFloat("_VertexAlpha", 1f); // the sheet's last metres fade out under the bank
+            EditorUtility.SetDirty(material);
+        }
+
+        return material;
+    }
+
     public static Material RiverWater()
     {
         string path = WaterSetup.Folder + "/Water River (World).mat";

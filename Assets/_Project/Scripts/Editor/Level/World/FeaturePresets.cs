@@ -76,6 +76,7 @@ public static class FeaturePresets
         : type == typeof(RavineFeature) ? "Ravine" : type == typeof(BiomeArea) ? "Area" : type == typeof(GroundPaintArea) ? "Ground Paint"
         : type == typeof(StampFeature) ? "Stamp"
         : type == typeof(WallFeature) ? "Wall"
+        : type == typeof(LakeFeature) ? "Lake"
         : type.Name;
 
     private static (string Look, string Description) ReadInfo(string path)
@@ -255,6 +256,12 @@ public static class FeaturePresets
             TerrainLayer rock = TerrainRock.CliffRock != null ? TerrainRock.CliffRock : look.RiverBed;
             made += Default<CliffFeature>(have, of + "Low Crag", look, "A rock step you can see over: 3-4 m, little rubble",
                 c => c.Configure(null, look.Palette("Rubble"), rock), ("height", 3.5f), ("ledges", 0), ("rubblePer10m", 1f));
+            made += Default<LakeFeature>(have, of + "Pond", look, "A small, shallow pond with a muddy shore",
+                l => l.Configure(WorldAssets.StillWater(haven), look.RiverBed, look.RiverBank, look.Palette("Riverbank")),
+                ("depth", 1.2f), ("shoreSlope", 3f), ("bankWidth", 3f), ("shorePer10m", 4f));
+            made += Default<LakeFeature>(have, of + "Lake", look, "A deep lake with a wide, gentle shore",
+                l => l.Configure(WorldAssets.StillWater(haven), look.RiverBed, look.RiverBank, look.Palette("River Stones")),
+                ("depth", 4f), ("shoreSlope", 10f), ("bankWidth", 7f), ("shorePer10m", 2f));
             made += Default<CliffFeature>(have, of + "Tall Cliff", look, "A sheer wall with ledges and a little overhang, rubble at its foot",
                 c => c.Configure(null, look.Palette("Rubble"), rock), ("height", 14f), ("ledges", 3), ("overhangs", 0.3f), ("raggedness", 0.7f), ("rubblePer10m", 3f));
         }

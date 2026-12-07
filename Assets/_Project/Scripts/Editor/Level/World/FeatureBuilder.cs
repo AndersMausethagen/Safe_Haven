@@ -29,6 +29,7 @@ public abstract class FeatureBuilder
         GroundPaintArea paint => new GroundPaintBuilder(paint),
         StampFeature stamp => new StampBuilder(stamp),
         WallFeature wall => new WallBuilder(wall),
+        LakeFeature lake => new LakeBuilder(lake),
         _ => null,
     };
 

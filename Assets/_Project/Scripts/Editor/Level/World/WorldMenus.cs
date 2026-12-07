@@ -186,6 +186,17 @@ public static class WorldMenus
 
     public static T Create<T>(string name) where T : WorldFeature => (T)Create(typeof(T), name);
 
+    [MenuItem("GameObject/Safe Haven/World/Lake or Pond", false, 16)]
+    private static void LakeMenu() => MakeLake(LookInView());
+
+    /// <summary>A lake in the look's still water, drawing started (click its shore round, Enter closes it).</summary>
+    public static LakeFeature MakeLake(WorldLook look)
+    {
+        var lake = Create<LakeFeature>("Lake");
+        lake.Configure(WorldAssets.StillWater(look == WorldLook.ForestLake), look.RiverBed, look.RiverBank, look.Palette("Riverbank"));
+        return lake;
+    }
+
     [MenuItem("GameObject/Safe Haven/World/Wall or Fence", false, 15)]
     private static void WallMenu() => MakeWall(WallKits.Named("Stick Fence"));
 
