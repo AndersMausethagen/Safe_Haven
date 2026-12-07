@@ -116,6 +116,9 @@ public interface IHavenView
     FallenRecord RecentLoss(int raidsItLasts);
 
     int Beds { get; }
+
+    /// <summary>How the Haven stood at its last dawns, oldest first (HavenHistory).</summary>
+    IReadOnlyList<HavenDay> History { get; }
     int Housed { get; }
     bool HomesKnown { get; }
     bool HasBed(ResidentRecord record);

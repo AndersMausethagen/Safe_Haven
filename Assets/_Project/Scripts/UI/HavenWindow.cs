@@ -387,7 +387,7 @@ public sealed class HavenWindow : MonoBehaviour
         wardValue.text = $"{Tiers.ToRoman(overview.PortalTier)}<size=50%> {PortalTiers.Name(overview.PortalTier)}</size>";
         clearedValue.text = $"{overview.ClearedShare * 100f:0}<size=60%>%";
         buildingsValue.text = overview.Buildings.ToString();
-        gauges?.Draw(GameSession.HereItself); // the Haven stood in (a friend's, visiting)
+        gauges?.Draw(GameSession.Here); // the Haven stood in (a friend's, visiting)
         if (ranks.Count == 0)
         {
             return;

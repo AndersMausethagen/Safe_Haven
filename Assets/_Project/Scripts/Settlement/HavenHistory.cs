@@ -36,7 +36,7 @@ public static class HavenHistory
     }
 
     /// <summary>The numbers as they stand now (the day after the last dawn).</summary>
-    public static HavenDay Now(SettlementState home)
+    public static HavenDay Now(IHavenView home)
     {
         KeeperReadouts.StashSlots(out int used, out int open);
         var day = new HavenDay

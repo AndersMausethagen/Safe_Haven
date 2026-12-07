@@ -85,7 +85,7 @@ public sealed class HavenGauges
     }
 
     /// <summary>Reads <paramref name="home"/> now and its history and shows them.</summary>
-    public void Draw(SettlementState home)
+    public void Draw(IHavenView home)
     {
         if (home == null)
         {
