@@ -184,6 +184,7 @@ public sealed class ScatterBrush : EditorWindow
 
         current.radius = EditorGUILayout.Slider(new GUIContent("Radius", "[ ]  or  Shift + wheel"), current.radius, 0.5f, 40f);
         current.density = EditorGUILayout.IntSlider(new GUIContent("Tries per dab", "More fills the brush faster (spacing still applies)"), current.density, 1, 20);
+        BrushFilter.Draw();
         EditorGUILayout.LabelField("Drag: paint · Shift + drag: erase · Esc: stop", EditorStyles.miniLabel);
     }
 
@@ -208,6 +209,7 @@ public sealed class ScatterBrush : EditorWindow
         palette = (ScatterPalette)EditorGUILayout.ObjectField("Palette", palette, typeof(ScatterPalette), false);
         radius = EditorGUILayout.Slider(new GUIContent("Brush radius", "[ and ], or Shift + wheel, in the Scene view"), radius, 0.5f, 40f);
         density = EditorGUILayout.IntSlider(new GUIContent("Tries per dab", "More fills the brush faster (spacing still applies)"), density, 1, 20);
+        BrushFilter.Draw();
         using (new EditorGUI.DisabledScope(palette == null))
         {
             bool paint = GUILayout.Toggle(painting, painting ? "Painting: drag in the Scene view (Shift erases, Esc stops)" : "Paint", "Button", GUILayout.Height(28));
@@ -346,13 +348,14 @@ public sealed class ScatterBrush : EditorWindow
     private void Dab(Vector3 point, bool erase)
     {
         Transform folder = Folder(palette, true);
+        System.Func<Vector3, bool> accept = BrushFilter.On ? BrushFilter.Accepts : (System.Func<Vector3, bool>)null;
         if (erase)
         {
-            Erase(folder, palette, point, radius);
+            Erase(folder, palette, point, radius, accept);
             return;
         }
 
-        foreach (GameObject placed in Paint(palette, point, radius, density, folder, random))
+        foreach (GameObject placed in Paint(palette, point, radius, density, folder, random, accept))
         {
             placedSaveable |= placed.GetComponentInChildren<SaveableEntity>() != null;
         }
@@ -401,7 +404,8 @@ public sealed class ScatterBrush : EditorWindow
 
     /// <summary>Places up to <paramref name="tries"/> objects at random points in the circle, keeping the palette's
     /// spacing from everything already in <paramref name="folder"/> (undoable). Returns what was placed.</summary>
-    public static List<GameObject> Paint(ScatterPalette palette, Vector3 centre, float radius, int tries, Transform folder, System.Random random)
+    public static List<GameObject> Paint(ScatterPalette palette, Vector3 centre, float radius, int tries, Transform folder, System.Random random,
+                                         System.Func<Vector3, bool> accept = null)
     {
         var placed = new List<GameObject>();
         var taken = new List<Vector3>();
@@ -421,9 +425,10 @@ public sealed class ScatterBrush : EditorWindow
             }
 
             ScatterPalette.Entry entry = palette.Pick(random);
-            if (entry == null || !GroundPlacement.TryGround(point, out Vector3 ground, out Vector3 normal, folder.root))
+            if (entry == null || !GroundPlacement.TryGround(point, out Vector3 ground, out Vector3 normal, folder.root)
+                || (accept != null && !accept(ground)))
             {
-                continue;
+                continue; // no ground there, or the brush's filters (slope, height, water, layer) say no
             }
 
             var instance = (GameObject)PrefabUtility.InstantiatePrefab(entry.prefab, folder.gameObject.scene);
@@ -443,7 +448,7 @@ public sealed class ScatterBrush : EditorWindow
     }
 
     /// <summary>Removes this palette's painted objects inside the circle (undoable); returns how many.</summary>
-    public static int Erase(Transform folder, ScatterPalette palette, Vector3 centre, float radius)
+    public static int Erase(Transform folder, ScatterPalette palette, Vector3 centre, float radius, System.Func<Vector3, bool> accept = null)
     {
         if (folder == null)
         {
@@ -452,6 +457,7 @@ public sealed class ScatterBrush : EditorWindow
 
         List<GameObject> doomed = folder.Cast<Transform>()
             .Where(t => new Vector2(t.position.x - centre.x, t.position.z - centre.z).sqrMagnitude < radius * radius)
+            .Where(t => accept == null || accept(t.position))
             .Select(t => t.gameObject).ToList();
         foreach (GameObject go in doomed)
         {

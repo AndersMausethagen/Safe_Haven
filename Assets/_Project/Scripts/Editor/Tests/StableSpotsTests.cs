@@ -171,6 +171,24 @@ public sealed class StableSpotsTests
         Assert.AreEqual((2, 0), FeatureEdits.Count(path), "both edits found their spots");
     }
 
+    [UnityEngine.TestTools.UnityTest]
+    public System.Collections.IEnumerator DeletingOneWithTheDeleteKeyClearsItsSpot()
+    {
+        Dictionary<string, Transform> first = Build();
+        string key = first.Keys.First(k => InSpan(k, 0));
+        Object[] selectionBefore = Selection.objects;
+        Selection.activeGameObject = first[key].gameObject; // the Delete key and the Hierarchy delete what is selected
+        yield return null;
+        Undo.DestroyObjectImmediate(first[key].gameObject); // as they do
+        Selection.objects = selectionBefore;
+        yield return null; // Unity reports the change after the frame
+        yield return null;
+        GeneratedEdits edits = path.GetComponent<GeneratedEdits>();
+        Assert.IsNotNull(edits, "the deletion was recorded");
+        Assert.IsTrue(edits.Edits.Any(e => e.key == key && e.excluded), "as a cleared spot");
+        Assert.IsFalse(Build().ContainsKey(key), "which the rebuild keeps clear");
+    }
+
     [Test]
     public void ASpotsRandomNumbersAreItsOwn()
     {

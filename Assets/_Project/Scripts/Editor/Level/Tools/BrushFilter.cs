@@ -1,0 +1,201 @@
+using UnityEditor;
+using UnityEngine;
+
+/// <summary>
+/// Where the Scatter Brush paints and the World: Select brush selects (after Unreal's Foliage type filters): only on
+/// slopes in a range, between two heights, off the water or only near it, and only on a ground layer. Off by default; one
+/// set of filters shared by both brushes, kept per user (EditorPrefs), set in the World tool panel.
+/// </summary>
+public static class BrushFilter
+{
+    public enum Water { Anywhere, OffWater, NearWater }
+
+    private const string Prefix = "SafeHaven.BrushFilter.";
+
+    public static bool On
+    {
+        get => EditorPrefs.GetBool(Prefix + "On", false);
+        set { if (value != On) EditorPrefs.SetBool(Prefix + "On", value); }
+    }
+
+    /// <summary>Steepness in degrees the brush keeps to (0 flat, 90 a wall).</summary>
+    public static Vector2 Slope
+    {
+        get => new Vector2(EditorPrefs.GetFloat(Prefix + "SlopeMin", 0f), EditorPrefs.GetFloat(Prefix + "SlopeMax", 90f));
+        set
+        {
+            if (value == Slope) return;
+            EditorPrefs.SetFloat(Prefix + "SlopeMin", Mathf.Clamp(Mathf.Min(value.x, value.y), 0f, 90f));
+            EditorPrefs.SetFloat(Prefix + "SlopeMax", Mathf.Clamp(Mathf.Max(value.x, value.y), 0f, 90f));
+        }
+    }
+
+    public static bool UseHeight
+    {
+        get => EditorPrefs.GetBool(Prefix + "UseHeight", false);
+        set { if (value != UseHeight) EditorPrefs.SetBool(Prefix + "UseHeight", value); }
+    }
+
+    /// <summary>World heights (metres) the brush keeps between, when Use Height is on.</summary>
+    public static Vector2 Height
+    {
+        get => new Vector2(EditorPrefs.GetFloat(Prefix + "HeightMin", 0f), EditorPrefs.GetFloat(Prefix + "HeightMax", 100f));
+        set
+        {
+            if (value == Height) return;
+            EditorPrefs.SetFloat(Prefix + "HeightMin", Mathf.Min(value.x, value.y));
+            EditorPrefs.SetFloat(Prefix + "HeightMax", Mathf.Max(value.x, value.y));
+        }
+    }
+
+    public static Water WaterRule
+    {
+        get => (Water)EditorPrefs.GetInt(Prefix + "Water", 0);
+        set { if (value != WaterRule) EditorPrefs.SetInt(Prefix + "Water", (int)value); }
+    }
+
+    /// <summary>Metres from the water's edge that still count as near it.</summary>
+    public static float NearWaterReach
+    {
+        get => EditorPrefs.GetFloat(Prefix + "NearWater", 6f);
+        set { if (!Mathf.Approximately(value, NearWaterReach)) EditorPrefs.SetFloat(Prefix + "NearWater", Mathf.Max(0.5f, value)); }
+    }
+
+    /// <summary>Only where this ground layer is painted (at least half), when set. Not kept between sessions.</summary>
+    public static TerrainLayer Layer;
+
+    /// <summary>True when the brush may act at this point (always while the filters are off).</summary>
+    public static bool Accepts(Vector3 world) => !On || Passes(world, Slope, UseHeight ? Height : (Vector2?)null, WaterRule, NearWaterReach, Layer);
+
+    /// <summary>The filter test itself (the settings passed in; also used by tests).</summary>
+    public static bool Passes(Vector3 world, Vector2 slope, Vector2? height, Water water, float reach, TerrainLayer layer)
+    {
+        if (height.HasValue && (world.y < height.Value.x || world.y > height.Value.y))
+        {
+            return false;
+        }
+
+        Terrain terrain = WorldGround.TerrainAt(new Vector2(world.x, world.z));
+        if (terrain != null)
+        {
+            TerrainData data = terrain.terrainData;
+            Vector3 local = world - terrain.transform.position;
+            float u = Mathf.Clamp01(local.x / data.size.x), v = Mathf.Clamp01(local.z / data.size.z);
+            float steep = data.GetSteepness(u, v);
+            if (steep < slope.x || steep > slope.y)
+            {
+                return false;
+            }
+
+            if (layer != null && LayerWeight(data, layer, u, v) < 0.5f)
+            {
+                return false;
+            }
+        }
+        else if (layer != null || slope.x > 0f)
+        {
+            return false; // no terrain to read the layer or slope from
+        }
+
+        switch (water)
+        {
+            case Water.OffWater:
+                return !NearWater(world, 0f);
+            case Water.NearWater:
+                return NearWater(world, reach) && !NearWater(world, 0f);
+            default:
+                return true;
+        }
+    }
+
+    private static float LayerWeight(TerrainData data, TerrainLayer layer, float u, float v)
+    {
+        int index = System.Array.IndexOf(data.terrainLayers, layer);
+        if (index < 0)
+        {
+            return 0f;
+        }
+
+        int x = Mathf.Clamp(Mathf.RoundToInt(u * (data.alphamapWidth - 1)), 0, data.alphamapWidth - 1);
+        int y = Mathf.Clamp(Mathf.RoundToInt(v * (data.alphamapHeight - 1)), 0, data.alphamapHeight - 1);
+        return data.GetAlphamaps(x, y, 1, 1)[0, 0, index];
+    }
+
+    private static bool NearWater(Vector3 world, float reach)
+    {
+        foreach (WaterSurface surface in WaterSurface.Surfaces)
+        {
+            if (surface != null && surface.Contains(world, reach, out _))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>The filters in the World tool panel (a foldout, shared by the Scatter and Select brushes).</summary>
+    public static void Draw()
+    {
+        using (new EditorGUILayout.HorizontalScope())
+        {
+            On = EditorGUILayout.ToggleLeft(new GUIContent("Filters", "Only paint or select where the ground fits: slope, height, water, ground layer"), On, EditorStyles.boldLabel, GUILayout.Width(70f));
+            if (On)
+            {
+                GUILayout.Label(Summary(), EditorStyles.miniLabel);
+            }
+        }
+
+        if (!On)
+        {
+            return;
+        }
+
+        using (new EditorGUI.IndentLevelScope())
+        {
+            Vector2 slope = Slope;
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                EditorGUILayout.LabelField(new GUIContent("Slope", "Steepness in degrees (0 flat, 90 a wall)"), GUILayout.Width(70f));
+                EditorGUILayout.MinMaxSlider(ref slope.x, ref slope.y, 0f, 90f);
+                GUILayout.Label($"{slope.x:0}–{slope.y:0}°", GUILayout.Width(52f));
+            }
+
+            Slope = slope;
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                UseHeight = EditorGUILayout.ToggleLeft(new GUIContent("Height", "Only between these world heights (metres)"), UseHeight, GUILayout.Width(70f));
+                using (new EditorGUI.DisabledScope(!UseHeight))
+                {
+                    Vector2 height = Height;
+                    height.x = EditorGUILayout.FloatField(height.x, GUILayout.Width(50f));
+                    GUILayout.Label("to", GUILayout.Width(16f));
+                    height.y = EditorGUILayout.FloatField(height.y, GUILayout.Width(50f));
+                    Height = height;
+                }
+            }
+
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                WaterRule = (Water)EditorGUILayout.EnumPopup(new GUIContent("Water", "Anywhere, never in the water, or only within reach of it (banks)"), WaterRule);
+                if (WaterRule == Water.NearWater)
+                {
+                    NearWaterReach = EditorGUILayout.FloatField(NearWaterReach, GUILayout.Width(40f));
+                    GUILayout.Label("m", GUILayout.Width(14f));
+                }
+            }
+
+            Layer = (TerrainLayer)EditorGUILayout.ObjectField(new GUIContent("Ground", "Only where this ground layer is painted (empty: any)"), Layer, typeof(TerrainLayer), false);
+        }
+    }
+
+    private static string Summary()
+    {
+        Vector2 s = Slope;
+        string text = s.x > 0f || s.y < 90f ? $"{s.x:0}–{s.y:0}°" : "";
+        if (UseHeight) text += $" · {Height.x:0}–{Height.y:0} m";
+        if (WaterRule != Water.Anywhere) text += WaterRule == Water.OffWater ? " · off water" : $" · ≤{NearWaterReach:0} m from water";
+        if (Layer != null) text += " · " + Layer.name;
+        return text.TrimStart(' ', '·');
+    }
+}

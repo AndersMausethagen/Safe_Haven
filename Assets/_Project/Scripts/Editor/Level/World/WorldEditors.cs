@@ -240,8 +240,49 @@ public sealed class WorldFeatureEditor : Editor
         }
     }
 
+    /// <summary>
+    /// The stamp's shape over its footprint as a wire mesh, drawn as it is moved, turned or sized (the ground follows on the
+    /// build after the drag): its rise above its own position (its base).
+    /// </summary>
+    private static void PreviewStamp(StampFeature stamp)
+    {
+        if (Event.current.type != EventType.Repaint)
+        {
+            return;
+        }
+
+        const int n = 24;
+        var builder = new StampBuilder(stamp);
+        var points = new Vector3[n + 1, n + 1];
+        for (int j = 0; j <= n; j++)
+        {
+            for (int i = 0; i <= n; i++)
+            {
+                var local = new Vector3((i / (float)n - 0.5f) * stamp.Size.x, 0f, (j / (float)n - 0.5f) * stamp.Size.y);
+                Vector3 world = stamp.transform.TransformPoint(local);
+                (float share, float weight) = builder.At(new Vector2(world.x, world.z));
+                // The shape from its base (its object's height): the ground under it already holds its last build.
+                float rise = stamp.Height * stamp.transform.lossyScale.y * share * weight;
+                points[i, j] = new Vector3(world.x, weight > 0f ? stamp.transform.position.y + rise + 0.05f : float.NaN, world.z);
+            }
+        }
+
+        Handles.color = new Color(1f, 0.8f, 0.35f, 0.55f);
+        for (int j = 0; j <= n; j++)
+        {
+            for (int i = 0; i <= n; i++)
+            {
+                if (float.IsNaN(points[i, j].y)) continue;
+                if (i < n && !float.IsNaN(points[i + 1, j].y)) Handles.DrawLine(points[i, j], points[i + 1, j]);
+                if (j < n && !float.IsNaN(points[i, j + 1].y)) Handles.DrawLine(points[i, j], points[i, j + 1]);
+            }
+        }
+    }
+
     private static string HowTo(WorldFeature feature) => feature switch
     {
+        StampFeature _ => "Move, turn and size it with the Move, Rotate and Scale tools (or Size below): the ground follows. " +
+                          "Add puts the shape on the ground as it is; Raise and Lower only raise or lower it; Set levels it to the shape.",
         RiverFeature _ => "Draw from the source to the mouth: the water runs from the first knot to the last and never uphill. " +
                           "Drag the white dots beside the knots to make it wider or narrower.",
         PathFeature _ => "Draw along the path. Drag the white dots beside the knots to vary its width.",
@@ -261,6 +302,12 @@ public sealed class WorldFeatureEditor : Editor
         var feature = (WorldFeature)target;
         if (feature.Spline == null)
         {
+            return;
+        }
+
+        if (feature is StampFeature stamp)
+        {
+            PreviewStamp(stamp); // its outline is its footprint: moved with the Move tool, not by its knots
             return;
         }
 

@@ -629,7 +629,7 @@ public static class PrefabPlacer
     }
 
     /// <summary>Where the placer puts props in this scene (null when nothing was placed yet).</summary>
-    public static Transform PropsFolder(Scene scene) => ParentFor(scene, false);
+    public static Transform PropsFolder(Scene scene, bool create = false) => ParentFor(scene, create);
 
     /// <summary>"Level Props" at the scene root, or Map Content › Props in a raid map (so it turns with the map); made
     /// when asked to and missing.</summary>
@@ -644,7 +644,7 @@ public static class PrefabPlacer
         }
 
         var created = new GameObject(root != null ? "Props" : PropsRoot);
-        Undo.RegisterCreatedObjectUndo(created, "Place " + prefab.name);
+        Undo.RegisterCreatedObjectUndo(created, prefab != null ? "Place " + prefab.name : "Level Props");
         SceneManager.MoveGameObjectToScene(created, scene);
         if (root != null)
         {

@@ -313,6 +313,10 @@ public static class WorldSelect
         }
 
         List<GameObject> touched = InCircle(props, point, Radius, OneKind ? kind : null);
+        if (BrushFilter.On)
+        {
+            touched.RemoveAll(p => !BrushFilter.Accepts(p.transform.position)); // only where the ground fits the filters
+        }
         if (remove)
         {
             picked.ExceptWith(touched);
@@ -712,7 +716,8 @@ public static class WorldSelect
             }
         }
 
-        EditorGUILayout.LabelField("Drag: select · Shift + drag: deselect · Esc: done", EditorStyles.miniLabel);
+        BrushFilter.Draw();
+        EditorGUILayout.LabelField("Click: one · Drag: select · Shift: deselect · Ctrl: add · Esc: done", EditorStyles.miniLabel);
     }
 
     /// <summary>The looks of a catalogue entry (Shard Rock A to K), or just the prefab.</summary>

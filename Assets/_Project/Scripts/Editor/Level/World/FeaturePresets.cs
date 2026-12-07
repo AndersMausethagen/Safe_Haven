@@ -74,6 +74,7 @@ public static class FeaturePresets
     public static string KindName(Type type) =>
         type == typeof(RiverFeature) ? "River" : type == typeof(PathFeature) ? "Path" : type == typeof(CliffFeature) ? "Cliff"
         : type == typeof(RavineFeature) ? "Ravine" : type == typeof(BiomeArea) ? "Area" : type == typeof(GroundPaintArea) ? "Ground Paint"
+        : type == typeof(StampFeature) ? "Stamp"
         : type.Name;
 
     private static (string Look, string Description) ReadInfo(string path)
@@ -111,6 +112,13 @@ public static class FeaturePresets
         }
 
         serialized.ApplyModifiedProperties();
+        if (feature is StampFeature stamp)
+        {
+            stamp.KeepOutline(); // its outline is its footprint, not drawn
+            Selection.activeGameObject = stamp.gameObject;
+            WorldBuilder.Schedule(0.05);
+        }
+
         Undo.CollapseUndoOperations(group);
         Undo.SetCurrentGroupName("Draw " + preset.Name);
         return feature;

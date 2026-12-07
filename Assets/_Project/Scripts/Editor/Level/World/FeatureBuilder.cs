@@ -27,6 +27,7 @@ public abstract class FeatureBuilder
         RavineFeature ravine => new RavineBuilder(ravine),
         BiomeArea area => new AreaBuilder(area),
         GroundPaintArea paint => new GroundPaintBuilder(paint),
+        StampFeature stamp => new StampBuilder(stamp),
         _ => null,
     };
 
@@ -167,10 +168,12 @@ public abstract class FeatureBuilder
             spotStages.Clear();
         }
 
-        // The stage: the palette's name, numbered when one builder scatters the same palette twice.
-        spotStages.TryGetValue(palette.name, out int repeat);
-        spotStages[palette.name] = repeat + 1;
-        string stage = repeat == 0 ? palette.name : palette.name + "#" + repeat;
+        // The stage: the palette (by its asset id, so renaming it keeps the edits), numbered when one builder scatters the
+        // same palette twice.
+        string id = UnityEditor.AssetDatabase.TryGetGUIDAndLocalFileIdentifier(palette, out string guid, out long _) ? guid.Substring(0, 8) : palette.name.Replace(' ', '_'); // no spaces in a key
+        spotStages.TryGetValue(id, out int repeat);
+        spotStages[id] = repeat + 1;
+        string stage = repeat == 0 ? id : id + "#" + repeat;
         int stageHash = SpotRandom.Hash(stage);
 
         float[] knotAlong = KnotAlong();

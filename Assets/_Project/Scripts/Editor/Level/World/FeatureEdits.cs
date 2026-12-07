@@ -6,7 +6,8 @@ using UnityEngine;
 /// <summary>
 /// Hand edits on World Builder objects that survive rebuilds (World Tools research item 2, after Unreal 5.8's PCG manual
 /// editing). For a feature with Stable Spots on, each object it makes has a spot of its own, named at the end of the
-/// object's name (" · L0:12:-4" for a layer cell, " · River Stones:3:5" for a stage, knot span and step). Removing it
+/// object's name (" · L0:12:-4:0" for a layer, cell and spot; " · 3f2a9c1e:3:5" for a stage (its palette), knot span and
+/// step). Removing it
 /// (World: Select › Delete or Thin out), replacing it (World: Select › Replace) or moving, turning or resizing it (the
 /// Move, Rotate and Scale tools; World: Select › Reapply or Drop) is written to the feature's <see cref="GeneratedEdits"/>,
 /// and the builder applies the edits as it makes each spot (<see cref="Place"/>): a cleared spot keeps its room, so
@@ -23,6 +24,10 @@ public static class FeatureEdits
     static FeatureEdits()
     {
         Undo.postprocessModifications += OnModifications;
+        ObjectChangeEvents.changesPublished += OnChanges;
+        // Which spots stand, per feature, to tell a hand deletion from: taken when a scene opens and after each build.
+        EditorApplication.delayCall += SnapshotAll;
+        UnityEditor.SceneManagement.EditorSceneManager.sceneOpened += (_, __) => SnapshotAll();
     }
 
     // ------------------------------------------------------------------ during a build (the builders call these)
@@ -40,6 +45,9 @@ public static class FeatureEdits
         GeneratedEdits edits = feature != null ? feature.GetComponent<GeneratedEdits>() : null;
         if (edits != null)
         {
+            // The build writes the poses it gave each spot: in the build's undo step, so undoing the build puts back the
+            // poses the next hand move is measured from.
+            Undo.RegisterCompleteObjectUndo(edits, "Build World");
             foreach (GeneratedEdits.Edit edit in edits.Edits)
             {
                 buildingEdits[edit.key] = edit;
@@ -53,7 +61,19 @@ public static class FeatureEdits
         GeneratedEdits edits = building != null ? building.GetComponent<GeneratedEdits>() : null;
         if (edits != null)
         {
+            int lost = edits.Edits.Count(e => !seen.Contains(e.key)) - (edits.LastSeen != null ? edits.Edits.Count(e => !edits.LastSeen.Contains(e.key)) : 0);
             edits.LastSeen = seen;
+            if (lost > 0)
+            {
+                Debug.LogWarning($"World Builder: {lost} hand edit(s) on {building.name} lost their spot (the shape changed there). " +
+                                 "Undo the change to keep them, or clear them in its Inspector.", building);
+            }
+        }
+
+        if (building != null && seen != null)
+        {
+            // What stands after this build: every spot it reached that is not kept clear.
+            standing[building] = new HashSet<string>(seen.Where(k => !(buildingEdits.TryGetValue(k, out GeneratedEdits.Edit e) && e.excluded)));
         }
 
         building = null;
@@ -138,7 +158,7 @@ public static class FeatureEdits
     public static List<GameObject> Editable(UnityEngine.SceneManagement.Scene scene)
     {
         var found = new List<GameObject>();
-        foreach (WorldFeature feature in Object.FindObjectsByType<WorldFeature>(FindObjectsInactive.Exclude))
+        foreach (WorldFeature feature in Object.FindObjectsByType<WorldFeature>(FindObjectsInactive.Include))
         {
             if (!feature.StableSpots || feature.gameObject.scene != scene)
             {
@@ -202,11 +222,11 @@ public static class FeatureEdits
     public static bool Exclude(GameObject go)
     {
         (WorldFeature feature, string key) = Owner(go);
-        if (feature == null)
-        {
-            return false;
-        }
+        return feature != null && Exclude(feature, key);
+    }
 
+    private static bool Exclude(WorldFeature feature, string key)
+    {
         GeneratedEdits.Edit edit = EditFor(feature, key);
         edit.excluded = true;
         edit.replacement = null;
@@ -321,6 +341,7 @@ public static class FeatureEdits
     // ------------------------------------------------------------------ the Move, Rotate and Scale tools
 
     private static readonly Dictionary<Transform, Matrix4x4> movedFrom = new Dictionary<Transform, Matrix4x4>();
+    private static int moveGroup;
 
     /// <summary>A Stable Spots object moved, turned or resized by hand (not by a build): recorded once the change has
     /// settled (after the drag, and after Stick to Ground set it down).</summary>
@@ -343,6 +364,7 @@ public static class FeatureEdits
             movedFrom[t] = Before(t, modifications);
             if (movedFrom.Count == 1)
             {
+                moveGroup = Undo.GetCurrentGroup();
                 EditorApplication.delayCall += RecordMoves;
             }
         }
@@ -399,6 +421,176 @@ public static class FeatureEdits
         }
 
         movedFrom.Clear();
+        // The edit and the move are one undo step: one Ctrl+Z takes both back (else the first took only the edit, and the
+        // next rebuild threw the move away while it still looked moved).
+        Undo.CollapseUndoOperations(moveGroup);
+    }
+
+    // ------------------------------------------------------------------ the Delete key, the Hierarchy, Ctrl+D
+
+    // The spots standing per Stable Spots feature, as last seen (after a build, a scene opening, or the last change).
+    private static readonly Dictionary<WorldFeature, HashSet<string>> standing = new Dictionary<WorldFeature, HashSet<string>>();
+
+    private static void SnapshotAll()
+    {
+        standing.Clear();
+        foreach (WorldFeature feature in Object.FindObjectsByType<WorldFeature>(FindObjectsInactive.Include))
+        {
+            if (feature.StableSpots)
+            {
+                standing[feature] = StandingKeys(feature);
+            }
+        }
+    }
+
+    /// <summary>The spots that have an object under the feature's Generated objects now.</summary>
+    private static HashSet<string> StandingKeys(WorldFeature feature)
+    {
+        var keys = new HashSet<string>();
+        Transform root = feature.GeneratedRoot(false);
+        if (root == null)
+        {
+            return keys;
+        }
+
+        foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
+        {
+            string key = Owner(t.gameObject).Key;
+            if (key != null)
+            {
+                keys.Add(key);
+            }
+        }
+
+        return keys;
+    }
+
+    /// <summary>The Stable Spots feature whose Generated objects hold this object (the Generated root itself or a
+    /// container under it); null for anything else (the feature's own object, other objects).</summary>
+    private static WorldFeature FeatureUnder(Object parent)
+    {
+        Transform t = parent is GameObject go ? go.transform : null;
+        for (; t != null; t = t.parent)
+        {
+            if (t.name == WorldFeature.GeneratedName && t.parent != null && t.parent.TryGetComponent(out WorldFeature feature))
+            {
+                return feature.StableSpots ? feature : null;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Objects removed or added by hand outside World: Select. A Stable Spots object deleted (the Delete key, the
+    /// Hierarchy) clears its spot, in the same undo step: the spots its feature had standing and no longer has. A copy
+    /// made under a feature's Generated objects (Ctrl+D), which the next rebuild would remove, moves to Level Props with
+    /// the hand-placed props.
+    /// </summary>
+    private static void OnChanges(ref ObjectChangeEventStream stream)
+    {
+        if (WorldBuilder.Building || EditorApplication.isPlayingOrWillChangePlaymode)
+        {
+            return;
+        }
+
+        var touched = new HashSet<WorldFeature>();
+        for (int i = 0; i < stream.length; i++)
+        {
+            ObjectChangeKind kind = stream.GetEventType(i);
+            if (kind == ObjectChangeKind.DestroyGameObjectHierarchy)
+            {
+                stream.GetDestroyGameObjectHierarchyEvent(i, out DestroyGameObjectHierarchyEventArgs destroyed);
+                WorldFeature feature = FeatureUnder(EditorUtility.EntityIdToObject(destroyed.parentEntityId));
+                if (feature != null)
+                {
+                    touched.Add(feature);
+                }
+            }
+            else if (kind == ObjectChangeKind.CreateGameObjectHierarchy)
+            {
+                stream.GetCreateGameObjectHierarchyEvent(i, out CreateGameObjectHierarchyEventArgs created);
+                if (EditorUtility.EntityIdToObject(created.entityId) is GameObject go && go != null)
+                {
+                    // Back under a feature (an undone deletion): its spot stands again.
+                    WorldFeature feature = go.transform.parent != null ? FeatureUnder(go.transform.parent.gameObject) : null;
+                    if (feature != null)
+                    {
+                        touched.Add(feature);
+                    }
+
+                    MoveCopyOut(go);
+                }
+            }
+        }
+
+        foreach (WorldFeature feature in touched)
+        {
+            HashSet<string> now = StandingKeys(feature);
+            if (standing.TryGetValue(feature, out HashSet<string> before))
+            {
+                List<string> gone = before.Where(k => !now.Contains(k)).ToList();
+                if (gone.Count > 0)
+                {
+                    int group = Undo.GetCurrentGroup();
+                    foreach (string key in gone)
+                    {
+                        Exclude(feature, key);
+                    }
+
+                    Undo.CollapseUndoOperations(group);
+                }
+            }
+
+            standing[feature] = now;
+        }
+    }
+
+    /// <summary>A name that is no spot of the feature: no key, or a key Unity changed (Ctrl+D adds " (1)").</summary>
+    private static bool IsCopyName(string name)
+    {
+        int mark = name.LastIndexOf(Mark, System.StringComparison.Ordinal);
+        return mark < 0 || name.Substring(mark + Mark.Length).Contains(" ");
+    }
+
+    private static void MoveCopyOut(GameObject go)
+    {
+        if (!IsCopyName(go.name))
+        {
+            return; // its spot's own object (a build made it, or an undone delete brought it back)
+        }
+
+        for (Transform t = go.transform.parent; t != null; t = t.parent)
+        {
+            if (t.name != WorldFeature.GeneratedName || t.parent == null || !t.parent.TryGetComponent(out WorldFeature feature))
+            {
+                continue;
+            }
+
+            if (!feature.StableSpots)
+            {
+                return;
+            }
+
+            Transform props = PrefabPlacer.PropsFolder(go.scene, true);
+            if (props == null)
+            {
+                return;
+            }
+
+            int group = Undo.GetCurrentGroup();
+            Undo.SetTransformParent(go.transform, props, true, "Move copy to Level Props");
+            int mark = go.name.IndexOf(Mark, System.StringComparison.Ordinal);
+            if (mark >= 0)
+            {
+                Undo.RecordObject(go, "Move copy to Level Props");
+                go.name = go.name.Substring(0, mark);
+            }
+
+            Undo.CollapseUndoOperations(group);
+            Debug.Log($"World Builder: the copy {go.name} moved to {props.name} (the next rebuild of {feature.name} would have removed it).", go);
+            return;
+        }
     }
 }
 

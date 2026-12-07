@@ -124,41 +124,50 @@ public sealed class AreaBuilder : FeatureBuilder
         }
     }
 
-    private void SpotCells(BiomeArea.Layer layer, int layerIndex, float cell, float radius, int seed, Rect bounds,
+    private void SpotCells(BiomeArea.Layer layer, int layerIndex, float densityCell, float radius, int seed, Rect bounds,
                            Transform root, BuildContext context, Collider[] hits)
     {
+        // The cells follow the palette's spacing, not the density: changing a layer's density (a common tweak) keeps its
+        // cells, and so the hand edits on them; the density decides how likely each spot of a cell is kept.
+        float cell = Mathf.Max(1f, layer.palette.spacing * 1.5f);
+        float perCell = layer.density * cell * cell / 100f;
+        int spotsPerCell = Mathf.Clamp(Mathf.CeilToInt(perCell), 1, 16);
+        float keep = perCell / spotsPerCell;
         int x0 = Mathf.FloorToInt(bounds.xMin / cell), x1 = Mathf.CeilToInt(bounds.xMax / cell);
         int z0 = Mathf.FloorToInt(bounds.yMin / cell), z1 = Mathf.CeilToInt(bounds.yMax / cell);
         for (int cz = z0; cz < z1; cz++)
         {
             for (int cx = x0; cx < x1; cx++)
             {
-                System.Random random = SpotRandom.For(Feature.Seed, layerIndex, cx, cz);
-                Random = random; // anything the builder draws for this cell comes from the cell too
-                var xz = new Vector2((cx + (float)random.NextDouble()) * cell, (cz + (float)random.NextDouble()) * cell);
-                float roll = (float)random.NextDouble();
-                ScatterPalette.Entry entry = layer.palette.Pick(random);
-                if (entry == null || !Line.Inside(xz))
+                for (int spot = 0; spot < spotsPerCell; spot++)
                 {
-                    continue;
-                }
+                    System.Random random = SpotRandom.For(Feature.Seed, layerIndex * 16 + spot, cx, cz);
+                    Random = random; // anything the builder draws for this spot comes from the spot too
+                    var xz = new Vector2((cx + (float)random.NextDouble()) * cell, (cz + (float)random.NextDouble()) * cell);
+                    float roll = (float)random.NextDouble();
+                    ScatterPalette.Entry entry = layer.palette.Pick(random);
+                    if (entry == null || !Line.Inside(xz))
+                    {
+                        continue;
+                    }
 
-                float chance = layer.edgeFade > 0f ? WorldNoise2D.Smooth(Line.Nearest(xz, out _, out _) / layer.edgeFade) : 1f;
-                chance *= ClumpChance(WorldNoise2D.Fbm(xz.x / layer.clumpSize, xz.y / layer.clumpSize, seed), layer.clumping);
-                if (roll > chance || !context.Spacing.IsFree(xz, radius) ||
-                    !WorldGround.TryGround(xz, out Vector3 ground, out Vector3 normal) || !Allowed(layer, xz, ground, normal, context))
-                {
-                    continue;
-                }
+                    float chance = keep * (layer.edgeFade > 0f ? WorldNoise2D.Smooth(Line.Nearest(xz, out _, out _) / layer.edgeFade) : 1f);
+                    chance *= ClumpChance(WorldNoise2D.Fbm(xz.x / layer.clumpSize, xz.y / layer.clumpSize, seed), layer.clumping);
+                    if (roll > chance || !context.Spacing.IsFree(xz, radius) ||
+                        !WorldGround.TryGround(xz, out Vector3 ground, out Vector3 normal) || !Allowed(layer, xz, ground, normal, context))
+                    {
+                        continue;
+                    }
 
-                if (area.RoomAroundObjects > 0f && Blocked(ground, area.RoomAroundObjects + radius * 0.5f, root, hits))
-                {
-                    continue;
-                }
+                    if (area.RoomAroundObjects > 0f && Blocked(ground, area.RoomAroundObjects + radius * 0.5f, root, hits))
+                    {
+                        continue;
+                    }
 
-                // A cleared cell keeps its room: nothing else grows into the gap made by hand.
-                FeatureEdits.Place($"L{layerIndex}:{cx}:{cz}", entry, ground, normal, root, random);
-                context.Spacing.Add(xz, radius);
+                    // A cleared spot keeps its room: nothing else grows into the gap made by hand.
+                    FeatureEdits.Place($"L{layerIndex}:{cx}:{cz}:{spot}", entry, ground, normal, root, random);
+                    context.Spacing.Add(xz, radius);
+                }
             }
         }
     }

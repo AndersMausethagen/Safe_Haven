@@ -186,8 +186,39 @@ public static class WorldMenus
 
     public static T Create<T>(string name) where T : WorldFeature => (T)Create(typeof(T), name);
 
-    /// <summary>A new feature of this kind under the scene's World object, drawing started (Enter finishes).</summary>
-    public static WorldFeature Create(System.Type type, string name)
+    [MenuItem("GameObject/Safe Haven/World/Stamp (Hill)", false, 14)]
+    private static void StampMenu() => MakeStamp(StampFeature.Shape.Hill);
+
+    /// <summary>A terrain stamp at the middle of the Scene view, selected so the Move, Rotate and Scale tools (or its
+    /// Inspector) shape it; no drawing: its outline is its footprint.</summary>
+    public static StampFeature MakeStamp(StampFeature.Shape shape)
+    {
+        var stamp = (StampFeature)Create(typeof(StampFeature), "Stamp (" + shape + ")", false);
+        Vector3 at = stamp.transform.position;
+        if (GroundPlacement.TryGround(at, out Vector3 ground, out _))
+        {
+            stamp.transform.position = ground; // its base is the ground where it lands
+        }
+
+        (Vector2 size, float height) = shape switch
+        {
+            StampFeature.Shape.Mound => (new Vector2(16f, 16f), 3f),
+            StampFeature.Shape.Crater => (new Vector2(24f, 24f), 4f),
+            StampFeature.Shape.Mesa => (new Vector2(30f, 30f), 10f),
+            StampFeature.Shape.Ridge => (new Vector2(60f, 20f), 7f),
+            StampFeature.Shape.FlatPad => (new Vector2(16f, 12f), 0f),
+            _ => (new Vector2(40f, 40f), 8f),
+        };
+        stamp.Configure(shape, size, height, StampFeature.Blend.Add);
+        Selection.activeGameObject = stamp.gameObject;
+        Tools.current = Tool.Move;
+        WorldBuilder.Schedule(0.05);
+        return stamp;
+    }
+
+    /// <summary>A new feature of this kind under the scene's World object, drawing started (Enter finishes) unless
+    /// <paramref name="draw"/> is false.</summary>
+    public static WorldFeature Create(System.Type type, string name, bool draw = true)
     {
         WorldAssets.EnsureAll();
         Transform root = Root();
@@ -198,7 +229,10 @@ public static class WorldMenus
         var container = go.GetComponent<SplineContainer>();
         container.Spline.Clear();
         var feature = (WorldFeature)Undo.AddComponent(go, type);
-        WorldFeatureEditor.StartDrawing(feature);
+        if (draw && !(feature is StampFeature))
+        {
+            WorldFeatureEditor.StartDrawing(feature);
+        }
         return feature;
     }
 

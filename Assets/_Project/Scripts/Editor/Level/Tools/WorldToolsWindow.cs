@@ -430,6 +430,18 @@ public sealed class WorldToolsWindow : EditorWindow
             DrawButton(haven ? "Grove" : "Forest", haven
                 ? "Open groves of sugar maples, saplings, logs, lake boulders, ferns by the water"
                 : "Dense cedars, young cedars, mossy logs and stumps, ferns, boulders, on the Misty Woods floor", () => WorldMenus.MakeForest(current));
+            if (GUILayout.Button(new GUIContent("Stamp ▾", "A hill, mound, crater, mesa, ridge or flat pad you move, turn and size with the normal tools; the ground follows"), GUILayout.Height(24f)))
+            {
+                var stamps = new GenericMenu();
+                foreach (StampFeature.Shape shape in new[] { StampFeature.Shape.Hill, StampFeature.Shape.Mound, StampFeature.Shape.Crater,
+                                                             StampFeature.Shape.Mesa, StampFeature.Shape.Ridge, StampFeature.Shape.FlatPad })
+                {
+                    stamps.AddItem(new GUIContent(ObjectNames.NicifyVariableName(shape.ToString())), false, () => WorldMenus.MakeStamp(shape));
+                }
+
+                stamps.ShowAsContext();
+            }
+
             if (GUILayout.Button(new GUIContent("Ground Paint ▾", "A loop painted by a set of paint rules (steepness, height, hollows)"), GUILayout.Height(24f)))
             {
                 var menu = new GenericMenu();
