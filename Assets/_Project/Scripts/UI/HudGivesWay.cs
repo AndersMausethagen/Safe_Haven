@@ -72,7 +72,9 @@ public sealed class HudGivesWay : MonoBehaviour
         get
         {
             UIStateManager ui = UIStateManager.Current;
-            return (ui != null && ui.IsAnyWindowOpen && !ui.OnlyOpen(UIWindowId.Dialogue)) || KeeperView.IsOpen;
+            // Nor a body's loot alone: a quick look in the middle of the screen, and the fight may go on (the UI review of 2026-12-07:
+            // the vitals and the minimap vanished while looting; WoW keeps its HUD up behind its loot window).
+            return (ui != null && ui.IsAnyWindowOpen && !ui.OnlyOpen(UIWindowId.Dialogue) && !ui.OnlyOpen(UIWindowId.Loot)) || KeeperView.IsOpen;
         }
     }
 

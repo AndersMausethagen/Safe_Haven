@@ -254,7 +254,8 @@ public sealed class HavenHud : MonoBehaviour
 
     private void LateUpdate()
     {
-        bool windows = UIStateManager.Current != null && UIStateManager.Current.IsAnyWindowOpen;
+        // A body's loot alone keeps it up (HudGivesWay.Covered: the fight may go on).
+        bool windows = UIStateManager.Current != null && UIStateManager.Current.IsAnyWindowOpen && !UIStateManager.Current.OnlyOpen(UIWindowId.Loot);
         group.alpha = GamePause.HidesHud ? 0f : 1f;
         badge.transform.parent.gameObject.SetActive(!windows);
         UpdateStorePrompt(windows);

@@ -259,7 +259,8 @@ public sealed class MinimapHud : MonoBehaviour
     private void LateUpdate()
     {
         Player player = Player.Current;
-        bool windows = UIStateManager.Current != null && UIStateManager.Current.IsAnyWindowOpen;
+        // A body's loot alone keeps it up (HudGivesWay.Covered: the fight may go on).
+        bool windows = UIStateManager.Current != null && UIStateManager.Current.IsAnyWindowOpen && !UIStateManager.Current.OnlyOpen(UIWindowId.Loot);
         // Not under the Keeper's view either: hidden by the HUD giving way, its wheel still set the map's distance as the view zoomed.
         bool shown = painted && player != null && TargetReach > 0f && !windows && !WorldMapHud.IsOpen && !GamePause.HidesHud && !KeeperView.IsOpen;
         group.alpha = shown ? 1f : 0f;

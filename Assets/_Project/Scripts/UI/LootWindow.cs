@@ -29,6 +29,11 @@ public sealed class LootWindow : MonoBehaviour
     private const float ButtonHeight = 38f;
     private const float LeastInside = 240f;
     private const int MostColumns = 5;
+    // Up to this many stacks they stand in a list, each picture with its name beside it in its rarity's colour (WoW's loot rows; the
+    // project's own rule, pictures with names; the UI review of 2026-12-07). More, and they go back to the grid of pictures.
+    private const int MostRows = 6;
+    private const float NameGap = 10f;
+    private const float NameWidth = 230f;
     private const float ScreenMargin = 24f;
 
     private sealed class Grid : IItemSlotHandler
@@ -37,6 +42,8 @@ public sealed class LootWindow : MonoBehaviour
         private readonly List<ItemSlotView> views = new List<ItemSlotView>();
         // Each slot's gear score against what is worn there (the UX pass of 2026-11-28): "+12" green, "-5" red, nothing for non-gear.
         private readonly List<TMP_Text> compares = new List<TMP_Text>();
+        private readonly List<TMP_Text> names = new List<TMP_Text>();
+        private bool named;
 
         public Grid(LootWindow owner, RectTransform root)
         {
@@ -59,6 +66,7 @@ public sealed class LootWindow : MonoBehaviour
 
             views.Clear();
             compares.Clear();
+            names.Clear();
             Root.GetComponent<GridLayoutGroup>().constraintCount = Mathf.Min(MostColumns, container.Columns);
             for (int i = 0; i < container.SlotCount; i++)
             {
@@ -72,6 +80,13 @@ public sealed class LootWindow : MonoBehaviour
                 compare.raycastTarget = false;
                 compares.Add(compare);
                 owner.ShowCompare(compare, container.GetSlot(i));
+                // Beside the picture, outside its square: a click on the name takes it as the picture does (its events reach the slot).
+                TMP_Text name = Label("Name", view.transform, Cell + NameGap, 0f, NameWidth, Cell, 17f, UIStyle.Current.Text, TextAlignmentOptions.MidlineLeft);
+                name.textWrappingMode = TextWrappingModes.NoWrap;
+                name.overflowMode = TextOverflowModes.Ellipsis;
+                name.raycastTarget = true;
+                names.Add(name);
+                ShowName(i);
                 // Only what it holds: an empty slot at opening isn't shown (taking leaves its slot, so nothing jumps).
                 view.gameObject.SetActive(!container.GetSlot(i).IsEmpty);
             }
@@ -107,6 +122,32 @@ public sealed class LootWindow : MonoBehaviour
             {
                 views[index].Show(Container.GetSlot(index), false);
                 owner.ShowCompare(compares[index], Container.GetSlot(index));
+                ShowName(index);
+            }
+        }
+
+        /// <summary>Names beside the pictures (a list) or not (a grid).</summary>
+        public void Name(bool on)
+        {
+            named = on;
+            for (int i = 0; i < names.Count; i++)
+            {
+                ShowName(i);
+            }
+        }
+
+        private void ShowName(int index)
+        {
+            if (index < 0 || index >= names.Count || Container == null)
+            {
+                return;
+            }
+
+            ItemStack stack = Container.GetSlot(index);
+            names[index].gameObject.SetActive(named && !stack.IsEmpty);
+            if (!stack.IsEmpty)
+            {
+                names[index].text = Rarity.RichName(stack.Item); // the count is on the picture
             }
         }
 
@@ -414,9 +455,12 @@ public sealed class LootWindow : MonoBehaviour
 
         // Wide enough for the stacks or the chips, whichever is wider; tall enough for their rows.
         int stacks = grid.Shown;
-        int columns = Mathf.Clamp(stacks, 1, MostColumns);
+        bool list = stacks <= MostRows;
+        grid.Name(list);
+        int columns = list ? 1 : Mathf.Clamp(stacks, 1, MostColumns);
         int chipColumns = Mathf.Clamp(resources.Count, 0, 3);
-        float inside = Mathf.Max(LeastInside, columns * (Cell + Gap) - Gap, chipColumns * (ChipWidth + ChipGap) - ChipGap);
+        float stackWidth = list ? Cell + NameGap + NameWidth : columns * (Cell + Gap) - Gap;
+        float inside = Mathf.Max(LeastInside, stackWidth, chipColumns * (ChipWidth + ChipGap) - ChipGap);
         float width = inside + Margin * 2f;
         ((RectTransform)grid.Root).GetComponent<GridLayoutGroup>().constraintCount = columns;
         float gridBottom = stacks > 0 ? GridTop + Mathf.CeilToInt(stacks / (float)columns) * (Cell + Gap) - Gap : GridTop - 6f;
@@ -428,8 +472,9 @@ public sealed class LootWindow : MonoBehaviour
         hint.rectTransform.anchoredPosition = new Vector2(Margin, -(below - HintHeight + 2f));
         hint.rectTransform.sizeDelta = new Vector2(inside, HintHeight);
         panel.sizeDelta = new Vector2(width, height);
-        titleLabel.rectTransform.sizeDelta = new Vector2(inside - 40f, titleLabel.rectTransform.sizeDelta.y);
-        closeButton.anchoredPosition = new Vector2(width - 46f, closeButton.anchoredPosition.y);
+        titleLabel.rectTransform.sizeDelta = new Vector2(inside - 56f, titleLabel.rectTransform.sizeDelta.y);
+        // In from the corner's scroll ornament (it sat on it: the same review).
+        closeButton.anchoredPosition = new Vector2(width - 56f, closeButton.anchoredPosition.y);
         hairline.sizeDelta = new Vector2(inside, hairline.sizeDelta.y);
         // The carved title's own rule is at least 240 wide, centred on the letters: past the edge of so small a panel. The hairline
         // under the header does its work here.

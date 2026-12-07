@@ -212,6 +212,49 @@ public sealed class WorldInteractionIndicator : MonoBehaviour
                 SetText(status, onlyFar ? "" : string.IsNullOrEmpty(reason) ? "Cannot interact." : reason);
             }
         }
+
+        FitSlate();
+    }
+
+    private const float SlatePad = 12f;
+    private UnityEngine.UI.Image slate;
+
+    // The prompt's dark plate (always on top, as the words), fitted round the name and the key line: on blood, roofs and a lit
+    // outline the bare words were hard to read (the UI review of 2026-12-07; WoW and D4 set theirs on a dark backing). Hearthline left
+    // the prefab's slate off at a fixed size; it is lit here and sized to what is written.
+    private void FitSlate()
+    {
+        if (slate == null)
+        {
+            Transform found = transform.Find("Slate");
+            if (found == null || !found.TryGetComponent(out slate) || title == null)
+            {
+                return;
+            }
+
+            slate.gameObject.SetActive(true);
+            slate.color = new Color(0.06f, 0.05f, 0.04f, 0.9f);
+            slate.raycastTarget = false;
+            var plate = slate.rectTransform;
+            plate.anchorMin = plate.anchorMax = new Vector2(0.5f, 0.5f);
+            plate.pivot = new Vector2(0f, 0.5f);
+        }
+
+        RectTransform name = title.rectTransform;
+        float left = name.anchoredPosition.x - name.rect.width * name.pivot.x;
+        float wide = title.GetPreferredValues(title.text).x;
+        bool line = status != null && !string.IsNullOrEmpty(status.text);
+        if (line)
+        {
+            wide = Mathf.Max(wide, status.GetPreferredValues(status.text).x);
+        }
+
+        float top = name.anchoredPosition.y + name.rect.height * (1f - name.pivot.y);
+        float bottom = line ? status.rectTransform.anchoredPosition.y - status.rectTransform.rect.height * status.rectTransform.pivot.y + 6f
+                            : name.anchoredPosition.y - name.rect.height * name.pivot.y;
+        var rect = slate.rectTransform;
+        rect.sizeDelta = new Vector2(Mathf.Min(wide, name.rect.width + 60f) + SlatePad * 2f, top - bottom + 4f);
+        rect.anchoredPosition = new Vector2(left - SlatePad, (top + bottom) * 0.5f);
     }
 
     // The key in the accent colour, bold, as the skill bar's keys (a highlight behind it, TMP's mark, doesn't draw with the prompt's
@@ -219,7 +262,7 @@ public sealed class WorldInteractionIndicator : MonoBehaviour
     private static string Keycap() =>
         ControllerGlyphs.IsGlyph(GameInput.KeyLabel(GameInput.Interact))
             ? "[{key:Interact}]"
-            : "<color=" + UIStyle.Current.AccentHex + "><b>[{key:Interact}]</b></color>";
+            : "<color=" + UIStyle.Current.AccentHex + ">[{key:Interact}]</color>"; // no <b>: bold draws from another atlas, without the on-top material
 
     /// <summary>Keeps the state tint while making the words legible on the prompt's dark plate.</summary>
     public static Color ReadableStatusColor(Color signal, Color text) => Color.Lerp(signal, text, 0.55f);
@@ -264,8 +307,14 @@ public sealed class WorldInteractionIndicator : MonoBehaviour
             }
         }
 
-        // Tall trees keep the marker at their trunk instead of losing it above the canopy.
+        // Tall trees keep the marker at their trunk instead of losing it above the canopy. Something low (a body on the ground, a
+        // dropped bundle) has it just over itself: lifted to 1.3 m it sat on the player's head beside it (the UI review of 2026-12-07).
         float baseY = target.transform.position.y;
+        if (found && bounds.size.y < 0.8f)
+        {
+            return new Vector3(bounds.center.x, bounds.max.y + 0.35f, bounds.center.z);
+        }
+
         return found
             ? new Vector3(bounds.center.x, Mathf.Clamp(bounds.max.y + 0.45f, baseY + 1.3f, baseY + 3f), bounds.center.z)
             : target.transform.position + Vector3.up * 1.5f;
