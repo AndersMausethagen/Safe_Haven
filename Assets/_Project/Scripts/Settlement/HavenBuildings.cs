@@ -105,13 +105,17 @@ public static class HavenBuildings
         if (doing != null) notes.Add(doing);
         string level = building.MaxLevel > 1 && up > 0 ? $"Level {highest} of {building.MaxLevel}" : up > 0 ? "Built" : "";
         string line = string.Join(", ", new[] { level }.Concat(notes).Where(part => part.Length > 0));
+        // The row's badge says the level ("2/5"): its line keeps to what else there is (the UI review of 2026-12-07: "Level 2 of 5"
+        // beside "2/5" said it twice). The detail keeps the whole line.
+        bool badged = building.MaxLevel > 1 && up > 0;
+        string rowLine = badged ? string.Join(", ", notes.Where(part => part.Length > 0)) : line;
 
         var entry = new HavenEntry
         {
             Key = building,
             Name = placed.Count > 1 ? $"{building.DisplayName} ×{placed.Count}" : building.DisplayName,
             Icon = building.Icon,
-            Line = line,
+            Line = rowLine,
             Badge = building.MaxLevel > 1 && up > 0 ? $"{highest}/{building.MaxLevel}" : "",
             State = ruins > 0 || hurt > 0 ? HavenEntryState.Attention : scaffolds > 0 || plans > 0 || doing != null ? HavenEntryState.Working : HavenEntryState.Good,
             Status = line,
