@@ -80,7 +80,9 @@ public sealed class EnvironmentHudView : MonoBehaviour
                 float end = Boundary(i + 1, sunrise, sunset);
                 RectTransform rect = phaseLabels[i].rectTransform;
                 rect.anchorMin = rect.anchorMax = new Vector2((start + end) / 48f, 0f);
-                phaseLabels[i].text = SegmentName(i) + "\n" + FormatHour(start);
+                // The name, the hour it begins small and dim under it (the UI review of 2026-12-07: five names and five hours in the
+                // same size spelled out across the top of the screen).
+                phaseLabels[i].text = $"{SegmentName(i)}\n<size=70%><color={UIStyle.Current.MutedHex}>{FormatHour(start)}</color></size>";
             }
         }
 
