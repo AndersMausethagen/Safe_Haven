@@ -298,7 +298,10 @@ public sealed class JournalWindow : MonoBehaviour
                 }
             }
 
-            view.Label.text = unread > 0 ? $"{TabName(view.Tab)}  <color={accent}>{unread}</color>" : TabName(view.Tab);
+            // Unread as a gold dot, its number only while small (the UI review of 2026-12-07: "Backstory 25" read as a count of pages,
+            // not as news): past nine the dot alone says there is plenty new.
+            string dot = unread > 9 ? "●" : $"●{unread}";
+            view.Label.text = unread > 0 ? $"{TabName(view.Tab)} <size=70%><color={accent}>{dot}</color></size>" : TabName(view.Tab);
         }
     }
 }
