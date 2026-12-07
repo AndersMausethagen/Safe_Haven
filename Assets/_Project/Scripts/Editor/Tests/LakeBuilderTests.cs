@@ -223,4 +223,45 @@ public sealed class LakeBuilderTests
             Assert.LessOrEqual(rise, needed + 0.15f + 0.01f, $"the east bank {x - 15f:0} m out: no steeper than it must be");
         }
     }
+
+    [Test]
+    public void AnIslandRisesFromTheLakesWaterAndKeepsItsTrees()
+    {
+        var islandObject = new GameObject("Test Island", typeof(SplineContainer));
+        islandObject.SetActive(false);
+        made.Add(islandObject);
+        islandObject.transform.position = Origin;
+        var island = islandObject.AddComponent<IslandFeature>();
+        Spline spline = islandObject.GetComponent<SplineContainer>().Spline;
+        spline.Clear();
+        foreach (Vector2 p in new[] { new Vector2(-5f, -5f), new Vector2(5f, -5f), new Vector2(5f, 5f), new Vector2(-5f, 5f) })
+        {
+            spline.Add(new BezierKnot(new float3(p.x, 0f, p.y)), TangentMode.Linear);
+        }
+
+        spline.Closed = true;
+        try
+        {
+            LakeBuilder.ThisBuild.Clear();
+            IslandBuilder.ThisBuild.Clear();
+            (HeightLayer layer, LakeBuilder lakeBuilder) = Build(10f); // the lake first, as a build orders them
+            var islandBuilder = (IslandBuilder)FeatureBuilder.For(island);
+            islandBuilder.Prepare(new WorldSampler(new List<HeightLayer> { layer }));
+            islandBuilder.Heights(layer);
+
+            float water = lakeBuilder.WaterLevel;
+            Assert.AreEqual(water, islandBuilder.Level, 1e-3f, "this build's lake level");
+            Assert.AreEqual(water + island.Height, At(layer, 0f, 0f), 0.05f, "its top above the water");
+            Assert.Greater(At(layer, 4.5f, 0f), water, "its shore dry");
+            Assert.Less(At(layer, 8f, 0f), water, "and under water a little way out");
+            Assert.IsFalse(lakeBuilder.ClearsTree(new Vector2(Origin.x, Origin.z)), "the lake leaves its trees");
+            Assert.Greater(lakeBuilder.EdgeDistance(new Vector2(Origin.x, Origin.z)), 3f, "forests may grow on it");
+            Assert.IsTrue(lakeBuilder.ClearsTree(new Vector2(Origin.x + 10f, Origin.z)), "the open water stays clear");
+        }
+        finally
+        {
+            LakeBuilder.ThisBuild.Clear();
+            IslandBuilder.ThisBuild.Clear();
+        }
+    }
 }

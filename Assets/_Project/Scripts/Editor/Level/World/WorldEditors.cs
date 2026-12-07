@@ -536,10 +536,48 @@ public sealed class WorldFeatureEditor : Editor
             return;
         }
 
+        if (feature is SetPieceFeature || feature is SculptLayerFeature)
+        {
+            DrawOutline(feature); // an outline it keeps itself (its footprint): no knots to drag
+            return;
+        }
+
         if (drawing != feature)
         {
             DrawOutline(feature); // while drawing, the Scene view hook draws it
             KnotHandles(feature);
+        }
+
+        if (feature is LakeFeature lake && drawing != feature)
+        {
+            LevelHandle(lake);
+        }
+    }
+
+    // A lake's water level, dragged up or down in the Scene view (it then stays where it is put: Fixed Level).
+    private static void LevelHandle(LakeFeature lake)
+    {
+        Transform root = lake.GeneratedRoot(false);
+        Transform water = root != null ? root.Find("Water") : null;
+        if (water == null)
+        {
+            return;
+        }
+
+        Vector3 at = water.position;
+        float size = HandleUtility.GetHandleSize(at);
+        Handles.color = new Color(0.35f, 0.7f, 1f, 0.95f);
+        EditorGUI.BeginChangeCheck();
+        Vector3 moved = Handles.Slider(at, Vector3.up, size * 0.9f, Handles.ArrowHandleCap, 0.05f);
+        Handles.Label(at + Vector3.up * size * 1.05f, $"water {moved.y:0.00} m", EditorStyles.whiteMiniLabel);
+        if (EditorGUI.EndChangeCheck())
+        {
+            var serialized = new SerializedObject(lake);
+            serialized.FindProperty("fixedLevel").boolValue = true;
+            serialized.FindProperty("level").floatValue = moved.y;
+            serialized.ApplyModifiedProperties(); // the World Builder waits for the handle's release, then builds
+            Undo.RecordObject(water, "Lake Level");
+            water.position = moved; // the sheet follows at once; the basin on release
         }
     }
 

@@ -38,6 +38,22 @@ public sealed class LakeBuilder : FeatureBuilder
         return Line.Inside(xz) ? -d : d;
     }
 
+    /// <summary>Metres from the shore of an island in this lake (below zero: on it); infinity where there is none.</summary>
+    private float IslandShore(Vector2 xz)
+    {
+        float nearest = float.PositiveInfinity;
+        foreach (IslandBuilder island in IslandBuilder.ThisBuild)
+        {
+            if (island != null && island.Island != null && island.Island.gameObject.scene == lake.gameObject.scene &&
+                Mathf.Abs(island.Level - waterLevel) < 0.01f)
+            {
+                nearest = Mathf.Min(nearest, island.ShoreDistance(xz));
+            }
+        }
+
+        return nearest;
+    }
+
     /// <summary>True when the outline crosses itself (no water is made: its inside is not clear).</summary>
     public bool Crosses { get; private set; }
 
@@ -112,47 +128,7 @@ public sealed class LakeBuilder : FeatureBuilder
         return Mathf.Max(ground, Mathf.Min(shore - Mathf.Max(0f, signed - crest) * Steepest, Mathf.Lerp(shore, ground, u)));
     }
 
-    // Runs `cell` for every grid cell of the rectangle near the shore (signed distance) and for every cell deep inside
-    // (signed = -infinity: full depth), the inside found row by row from the outline's crossings.
-    private void ForLake(TerrainGrid grid, RectInt rect, System.Action<int, int, float> cell)
-    {
-        var near = new HashSet<int>();
-        ForField(grid, rect, Band(), (x, y, d, s, f, side) =>
-        {
-            near.Add(y * grid.Resolution + x);
-            cell(x, y, side > 0 ? -d : d);
-        });
-
-        List<Vector2> outline = Outline(0.5f);
-        var crossings = new List<float>();
-        for (int y = rect.yMin; y < rect.yMax; y++)
-        {
-            float z = grid.World(0, y).y;
-            crossings.Clear();
-            for (int i = 0; i < outline.Count; i++)
-            {
-                Vector2 a = outline[i], b = outline[(i + 1) % outline.Count];
-                if ((a.y <= z) != (b.y <= z))
-                {
-                    crossings.Add(a.x + (z - a.y) / (b.y - a.y) * (b.x - a.x));
-                }
-            }
-
-            crossings.Sort();
-            for (int c = 0; c + 1 < crossings.Count; c += 2)
-            {
-                RectInt span = grid.Cells(Rect.MinMaxRect(crossings[c], z, crossings[c + 1], z));
-                for (int x = Mathf.Max(span.xMin, rect.xMin); x < Mathf.Min(span.xMax, rect.xMax); x++)
-                {
-                    float wx = grid.World(x, y).x;
-                    if (wx >= crossings[c] && wx <= crossings[c + 1] && !near.Contains(y * grid.Resolution + x))
-                    {
-                        cell(x, y, float.NegativeInfinity);
-                    }
-                }
-            }
-        }
-    }
+    private void ForLake(TerrainGrid grid, RectInt rect, System.Action<int, int, float> cell) => ForArea(grid, rect, Band(), cell);
 
     public override void Heights(HeightLayer layer)
     {
@@ -188,7 +164,7 @@ public sealed class LakeBuilder : FeatureBuilder
         float reach = Mathf.Max(Beach + 0.5f, lake.BankWidth * 0.6f);
         ForLake(layer.Grid, layer.Rect, (x, y, signed) =>
         {
-            if (bed >= 0 && signed < 0.5f)
+            if (bed >= 0 && signed < 0.5f && IslandShore(layer.Grid.World(x, y)) > 0.5f)
             {
                 layer.Paint(x, y, bed, Mathf.Clamp01(0.5f - signed));
             }
@@ -209,17 +185,31 @@ public sealed class LakeBuilder : FeatureBuilder
 
         ForLake(layer.Grid, layer.Rect, (x, y, signed) =>
         {
-            if (signed < 0.8f)
+            if (signed < 0.8f && IslandShore(layer.Grid.World(x, y)) > -0.3f)
             {
-                layer.Clear[layer.IndexOf(x, y)] = true;
+                layer.Clear[layer.IndexOf(x, y)] = true; // in the water: not on an island, which keeps its grass
             }
         });
     }
 
-    public override bool ClearsTree(Vector2 xz) => Line.Count >= 3 && (Line.Inside(xz) || Line.Nearest(xz, out _, out _) < Beach);
+    public override bool ClearsTree(Vector2 xz) =>
+        Line.Count >= 3 && (Line.Inside(xz) || Line.Nearest(xz, out _, out _) < Beach) && IslandShore(xz) > -Beach;
 
-    public override float EdgeDistance(Vector2 xz) =>
-        Line.Count < 3 ? float.PositiveInfinity : Line.Inside(xz) ? 0f : Line.Nearest(xz, out _, out _);
+    public override float EdgeDistance(Vector2 xz)
+    {
+        if (Line.Count < 3)
+        {
+            return float.PositiveInfinity;
+        }
+
+        if (Line.Inside(xz))
+        {
+            float island = IslandShore(xz);
+            return island < 0f ? -island : 0f; // on an island: how far from its water's edge
+        }
+
+        return Line.Nearest(xz, out _, out _);
+    }
 
     public override void Objects(Transform root, BuildContext context)
     {
@@ -244,30 +234,7 @@ public sealed class LakeBuilder : FeatureBuilder
     }
 
     /// <summary>The shore as points about <paramref name="spacing"/> metres apart, against the clock seen from above.</summary>
-    public List<Vector2> Outline(float spacing)
-    {
-        var points = new List<Vector2>();
-        foreach (Vector3 p in Line.Points)
-        {
-            Vector2 flat = SplineLine.Flat(p);
-            if (points.Count == 0 || Vector2.Distance(points[points.Count - 1], flat) >= spacing)
-            {
-                points.Add(flat);
-            }
-        }
-
-        while (points.Count > 3 && Vector2.Distance(points[0], points[points.Count - 1]) < spacing * 0.5f)
-        {
-            points.RemoveAt(points.Count - 1); // the loop's end is its start
-        }
-
-        if (SignedArea(points) < 0f)
-        {
-            points.Reverse();
-        }
-
-        return points;
-    }
+    public List<Vector2> Outline(float spacing) => LoopOutline(spacing);
 
     private void MakeWater(Transform root, List<Vector2> shore)
     {
@@ -376,18 +343,6 @@ public sealed class LakeBuilder : FeatureBuilder
         }
 
         return false;
-    }
-
-    private static float SignedArea(IList<Vector2> points)
-    {
-        float area = 0f;
-        for (int i = 0; i < points.Count; i++)
-        {
-            Vector2 a = points[i], b = points[(i + 1) % points.Count];
-            area += a.x * b.y - b.x * a.y;
-        }
-
-        return area * 0.5f;
     }
 
     /// <summary>Cuts a simple polygon (against the clock) into triangles by clipping ears; any shape without crossings.</summary>

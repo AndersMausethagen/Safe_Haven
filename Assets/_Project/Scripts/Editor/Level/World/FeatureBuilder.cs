@@ -30,6 +30,7 @@ public abstract class FeatureBuilder
         StampFeature stamp => new StampBuilder(stamp),
         WallFeature wall => new WallBuilder(wall),
         LakeFeature lake => new LakeBuilder(lake),
+        IslandFeature island => new IslandBuilder(island),
         SetPieceFeature piece => new SetPieceBuilder(piece),
         SculptLayerFeature sculpt => new SculptLayerBuilder(sculpt),
         _ => null,
@@ -328,6 +329,87 @@ public abstract class FeatureBuilder
 
         float gap = along[hi] - along[lo];
         return Vector3.Lerp(points[lo], points[hi], gap > 1e-6f ? (distance - along[lo]) / gap : 0f);
+    }
+
+    /// <summary>For a closed outline: runs <paramref name="cell"/> for every grid cell of the rectangle within
+    /// <paramref name="band"/> metres of the outline (signed distance, below zero inside) and for every cell deeper inside
+    /// (signed = -infinity), the inside found row by row from the outline's crossings: no distances measured there.</summary>
+    protected void ForArea(TerrainGrid grid, RectInt rect, float band, System.Action<int, int, float> cell)
+    {
+        var near = new HashSet<int>();
+        ForField(grid, rect, band, (x, y, d, s, f, side) =>
+        {
+            near.Add(y * grid.Resolution + x);
+            cell(x, y, side > 0 ? -d : d);
+        });
+
+        List<Vector2> outline = LoopOutline(0.5f);
+        var crossings = new List<float>();
+        for (int y = rect.yMin; y < rect.yMax; y++)
+        {
+            float z = grid.World(0, y).y;
+            crossings.Clear();
+            for (int i = 0; i < outline.Count; i++)
+            {
+                Vector2 a = outline[i], b = outline[(i + 1) % outline.Count];
+                if ((a.y <= z) != (b.y <= z))
+                {
+                    crossings.Add(a.x + (z - a.y) / (b.y - a.y) * (b.x - a.x));
+                }
+            }
+
+            crossings.Sort();
+            for (int c = 0; c + 1 < crossings.Count; c += 2)
+            {
+                RectInt span = grid.Cells(Rect.MinMaxRect(crossings[c], z, crossings[c + 1], z));
+                for (int x = Mathf.Max(span.xMin, rect.xMin); x < Mathf.Min(span.xMax, rect.xMax); x++)
+                {
+                    float wx = grid.World(x, y).x;
+                    if (wx >= crossings[c] && wx <= crossings[c + 1] && !near.Contains(y * grid.Resolution + x))
+                    {
+                        cell(x, y, float.NegativeInfinity);
+                    }
+                }
+            }
+        }
+    }
+
+    /// <summary>A closed outline as points about <paramref name="spacing"/> metres apart, against the clock seen from above.</summary>
+    protected List<Vector2> LoopOutline(float spacing)
+    {
+        var points = new List<Vector2>();
+        foreach (Vector3 p in Line.Points)
+        {
+            Vector2 flat = SplineLine.Flat(p);
+            if (points.Count == 0 || Vector2.Distance(points[points.Count - 1], flat) >= spacing)
+            {
+                points.Add(flat);
+            }
+        }
+
+        while (points.Count > 3 && Vector2.Distance(points[0], points[points.Count - 1]) < spacing * 0.5f)
+        {
+            points.RemoveAt(points.Count - 1); // the loop's end is its start
+        }
+
+        if (SignedArea(points) < 0f)
+        {
+            points.Reverse();
+        }
+
+        return points;
+    }
+
+    protected static float SignedArea(IList<Vector2> points)
+    {
+        float area = 0f;
+        for (int i = 0; i < points.Count; i++)
+        {
+            Vector2 a = points[i], b = points[(i + 1) % points.Count];
+            area += a.x * b.y - b.x * a.y;
+        }
+
+        return area * 0.5f;
     }
 
     protected int SegmentAt(float along, out float fraction)

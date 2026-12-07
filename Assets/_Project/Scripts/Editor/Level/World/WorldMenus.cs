@@ -239,6 +239,17 @@ public static class WorldMenus
         return lake;
     }
 
+    [MenuItem("GameObject/Safe Haven/World/Island", false, 16)]
+    private static void IslandMenu() => MakeIsland(LookInView());
+
+    /// <summary>An island, drawing started (click its shore round inside a lake, Enter closes it).</summary>
+    public static IslandFeature MakeIsland(WorldLook look)
+    {
+        var island = Create<IslandFeature>("Island");
+        island.Configure(look.RiverBank, look.Palette("Riverbank"));
+        return island;
+    }
+
     [MenuItem("GameObject/Safe Haven/World/Wall or Fence", false, 15)]
     private static void WallMenu() => MakeWall(WallKits.Named("Stick Fence"));
 

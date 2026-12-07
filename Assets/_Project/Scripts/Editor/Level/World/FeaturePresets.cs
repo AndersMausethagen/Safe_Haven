@@ -77,6 +77,7 @@ public static class FeaturePresets
         : type == typeof(StampFeature) ? "Stamp"
         : type == typeof(WallFeature) ? "Wall"
         : type == typeof(LakeFeature) ? "Lake"
+        : type == typeof(IslandFeature) ? "Island"
         : type == typeof(SetPieceFeature) ? "Set Piece"
         : type == typeof(SculptLayerFeature) ? "Sculpt Layer"
         : type.Name;
