@@ -75,6 +75,7 @@ public sealed class HavenWindow : MonoBehaviour
     {
         public GameObject Root;
         public Image Mark;
+        public Image Portrait;
         public TMP_Text Name;
         public TMP_Text State;
     }
@@ -539,6 +540,10 @@ public sealed class HavenWindow : MonoBehaviour
 
             HavenOverview.Person person = overview.Expedition[i];
             row.Mark.color = person.Home ? style.Good : style.Inset;
+            // Their face beside the name (the UI review of 2026-12-07: names only), greyed while they are still out there.
+            row.Portrait.sprite = person.Portrait;
+            row.Portrait.enabled = person.Portrait != null;
+            row.Portrait.color = person.Home ? Color.white : new Color(0.5f, 0.48f, 0.45f, 0.75f);
             row.Name.text = person.Name;
             row.Name.color = person.Home ? style.Text : style.Muted;
             row.State.text = !person.Home ? "Still out there" : string.IsNullOrEmpty(person.Job) ? "Home" : person.Job;
@@ -789,8 +794,14 @@ public sealed class HavenWindow : MonoBehaviour
             fill.offsetMin = new Vector2(1.5f, 1.5f);
             fill.offsetMax = new Vector2(-1.5f, -1.5f);
             row.Mark = fill.gameObject.AddComponent<Image>();
-            row.Name = Label("Name", row.Root.transform, 24f, 0f, 90f, PersonHeight, 20f, style.Text);
-            row.State = Label("State", row.Root.transform, 96f, 0f, width - 96f, PersonHeight, 17f, style.Muted, TextAlignmentOptions.Right);
+            row.Portrait = At("Portrait", row.Root.transform, 22f, (PersonHeight - 30f) * 0.5f, 30f, 30f).gameObject.AddComponent<Image>();
+            row.Portrait.preserveAspect = true;
+            row.Portrait.raycastTarget = false;
+            row.Name = Label("Name", row.Root.transform, 58f, 0f, 80f, PersonHeight, 19f, style.Text);
+            row.State = Label("State", row.Root.transform, 112f, 0f, width - 112f, PersonHeight, 16f, style.Muted, TextAlignmentOptions.Right);
+            row.State.enableAutoSizing = true;
+            row.State.fontSizeMin = 12f;
+            row.State.fontSizeMax = 16f;
             people.Add(row);
         }
     }

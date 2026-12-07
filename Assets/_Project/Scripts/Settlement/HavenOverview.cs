@@ -32,12 +32,15 @@ public sealed class HavenOverview
         public readonly string Name;
         public readonly bool Home;
         public readonly string Job;
+        /// <summary>Their portrait (null without one).</summary>
+        public readonly Sprite Portrait;
 
-        public Person(string name, bool home, string job)
+        public Person(string name, bool home, string job, Sprite portrait = null)
         {
             Name = name;
             Home = home;
             Job = job;
+            Portrait = portrait;
         }
     }
 
@@ -118,7 +121,7 @@ public sealed class HavenOverview
             }
 
             ResidentRecord record = GameSession.Here.Find(person);
-            Expedition.Add(new Person(person.DisplayName, record != null, record != null && record.Job != null ? record.Job.DisplayName : ""));
+            Expedition.Add(new Person(person.DisplayName, record != null, record != null && record.Job != null ? record.Job.DisplayName : "", person.Portrait));
         }
     }
 
