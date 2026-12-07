@@ -195,14 +195,23 @@ public sealed class MinimapHud : MonoBehaviour
         style.OnWorld(homeLabel, false);
         homeLabel.gameObject.SetActive(false);
 
+        // The player: a gold dart with a faint cone of sight ahead (the UI review of 2026-12-07: the parchment-white arrow was lost on
+        // the ground; WoW and D4 show which way the player looks). Both turn with the player (arrow).
         arrow = CodeUI.Box("Player", disc, new Vector2(0.5f, 0.5f), Vector2.one * 24f, Vector2.zero);
-        var arrowImage = arrow.gameObject.AddComponent<Image>();
+        RectTransform cone = CodeUI.Box("Sight", arrow, new Vector2(0.5f, 0.5f), new Vector2(64f, 56f), Vector2.zero);
+        cone.pivot = new Vector2(0.5f, 0f);
+        var coneImage = cone.gameObject.AddComponent<Image>();
+        coneImage.sprite = Sight();
+        coneImage.color = HearthKit.Faded(style.AccentBright, 0.32f);
+        coneImage.raycastTarget = false;
+        RectTransform dart = CodeUI.Box("Dart", arrow, new Vector2(0.5f, 0.5f), Vector2.one * 24f, Vector2.zero);
+        var arrowImage = dart.gameObject.AddComponent<Image>();
         arrowImage.sprite = pointer;
-        arrowImage.color = style.Text;
+        arrowImage.color = style.AccentBright;
         arrowImage.raycastTarget = false;
-        var outline = arrow.gameObject.AddComponent<Outline>();
-        outline.effectColor = style.Panel;
-        outline.effectDistance = new Vector2(1f, -1f);
+        var outline = dart.gameObject.AddComponent<Outline>();
+        outline.effectColor = new Color(0.05f, 0.04f, 0.03f, 0.9f);
+        outline.effectDistance = new Vector2(1.2f, -1.2f);
         group.alpha = 0f;
         StartCoroutine(Paint());
     }
@@ -397,7 +406,8 @@ public sealed class MinimapHud : MonoBehaviour
             if (Found(building.transform.position, explored))
             {
                 bool broken = building.TryGetComponent(out Damageable health) && health.IsBroken;
-                Add(building.transform, null, broken ? style.Danger : style.Muted, 7f);
+                // Dark ink on the parchment, as buildings on a drawn map (grey blocks read as rubble: the UI review of 2026-12-07).
+                Add(building.transform, null, broken ? style.Danger : BuildingInk, 7f);
             }
         }
 
@@ -825,6 +835,38 @@ public sealed class MinimapHud : MonoBehaviour
 
         texture.Apply(false, true);
         return Sprite.Create(texture, new Rect(0, 0, Size, Size), Vector2.one * 0.5f);
+    }
+
+    private static readonly Color BuildingInk = new Color(0.24f, 0.17f, 0.11f, 1f);
+
+    private static Sprite sight;
+
+    // A soft wedge opening upward from its bottom middle, fading with distance: the cone of sight in front of the player's dart.
+    private static Sprite Sight()
+    {
+        if (sight != null)
+        {
+            return sight;
+        }
+
+        const int Width = 64, Height = 56;
+        var texture = new Texture2D(Width, Height, TextureFormat.RGBA32, false) { hideFlags = HideFlags.DontSave, wrapMode = TextureWrapMode.Clamp };
+        for (int y = 0; y < Height; y++)
+        {
+            for (int x = 0; x < Width; x++)
+            {
+                float across = ((x + 0.5f) / Width - 0.5f) * 2f;   // -1..1
+                float up = (y + 0.5f) / Height;                     // 0 at the dart, 1 at the far end
+                float angle = Mathf.Abs(Mathf.Atan2(across * 0.57f, up)) * Mathf.Rad2Deg;
+                float inWedge = Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(22f, 30f, angle));
+                float fade = Mathf.SmoothStep(1f, 0f, up) * Mathf.SmoothStep(0f, 1f, up / 0.18f);
+                texture.SetPixel(x, y, new Color(1f, 1f, 1f, inWedge * fade));
+            }
+        }
+
+        texture.Apply(false, true);
+        sight = Sprite.Create(texture, new Rect(0, 0, Width, Height), new Vector2(0.5f, 0f));
+        return sight;
     }
 
     // How far inside the shape a point is, in the -1..1 square; negative outside.

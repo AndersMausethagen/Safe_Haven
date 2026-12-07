@@ -15,6 +15,8 @@ Shader "Safe Haven/UI/Minimap"
         _Turn ("Turn (radians)", Float) = 0
         _RingCentre ("Ward Centre (map UV)", Vector) = (0.5, 0.5, 0, 0)
         _RingRadius ("Ward Radius (metres)", Float) = 0
+        _Paper ("Parchment", Color) = (0.86, 0.74, 0.53, 1)
+        _PaperAmount ("Parchment Amount", Range(0, 1)) = 0.3
 
         _StencilComp ("Stencil Comparison", Float) = 8
         _Stencil ("Stencil ID", Float) = 0
@@ -84,6 +86,8 @@ Shader "Safe Haven/UI/Minimap"
             float4 _RingCentre;
             float _Turn;
             float _RingRadius;
+            fixed4 _Paper;
+            float _PaperAmount;
 
             v2f vert(appdata_t v)
             {
@@ -109,8 +113,15 @@ Shader "Safe Haven/UI/Minimap"
                 float inside = step(0.0, uv.x) * step(0.0, uv.y) * step(uv.x, 1.0) * step(uv.y, 1.0);
 
                 fixed4 map = tex2D(_MainTex, uv);
-                float seen = smoothstep(0.25, 0.75, tex2D(_Explored, uv).r) * inside;
-                fixed3 colour = lerp(_Fog.rgb, map.rgb, seen);
+                // The UI review of 2026-12-07: the ground read muddy and the unexplored as black holes. The ground is warmed toward ink on
+                // parchment (a painted map, as Gord's and Valheim's), the fog is hatched and feathered, and where the explored ends is inked.
+                float luma = dot(map.rgb, float3(0.3, 0.59, 0.11));
+                fixed3 ground = lerp(map.rgb, _Paper.rgb * (0.35 + luma * 1.1), _PaperAmount);
+                float seen = smoothstep(0.12, 0.88, tex2D(_Explored, uv).r) * inside;
+                float stripes = 0.5 + 0.5 * sin((disc.x - disc.y) * 60.0);
+                fixed3 fog = lerp(_Fog.rgb, _Paper.rgb * 0.3, 0.6) * (0.85 + 0.3 * stripes);
+                fixed3 colour = lerp(fog, ground, seen);
+                colour = lerp(colour, _Rim.rgb * 0.45, seen * (1.0 - seen) * 1.2);
 
                 if (_RingRadius > 0.0)
                 {
@@ -118,8 +129,12 @@ Shader "Safe Haven/UI/Minimap"
                     colour = lerp(colour, _Ward.rgb, (1.0 - smoothstep(0.0, fwidth(away) * 1.2, away)) * 0.7);
                 }
 
-                float rim = smoothstep(1.0 - edge * 2.5, 1.0 - edge * 1.5, radius);
+                // A shade just inside the rim (the disc sits in its ring), then the ring: gold with a dark outer line.
+                colour *= lerp(1.0, 0.7, smoothstep(0.72, 1.0, radius));
+                float rim = smoothstep(1.0 - edge * 5.0, 1.0 - edge * 4.0, radius);
                 colour = lerp(colour, _Rim.rgb, rim);
+                float outer = smoothstep(1.0 - edge * 2.2, 1.0 - edge * 1.4, radius);
+                colour = lerp(colour, _Rim.rgb * 0.3, outer);
                 return fixed4(colour, shape * i.color.a);
             }
             ENDCG
