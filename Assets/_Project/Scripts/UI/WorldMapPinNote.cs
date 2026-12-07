@@ -32,12 +32,18 @@ public sealed class WorldMapPinNote
         search.Field.characterLimit = MapPin.MostNote;
         search.Field.richText = false;
         search.Field.textComponent.richText = false;
-        // Solid, so the map's names don't read through it.
+        // Solid, so the map's names don't read through it: the kit's card face is see-through in its middle, so a plain one goes under.
         if (box.TryGetComponent(out UnityEngine.UI.Image face))
         {
+            RectTransform under = CodeUI.Stretch("Solid", box);
+            under.offsetMin = new Vector2(3f, 3f);
+            under.offsetMax = new Vector2(-3f, -3f);
+            under.SetSiblingIndex(0);
+            var backing = under.gameObject.AddComponent<UnityEngine.UI.Image>();
             Color solid = face.color;
             solid.a = 1f;
-            face.color = solid;
+            backing.color = solid;
+            backing.raycastTarget = false;
         }
 
         // Enter, Escape (TMP puts the words back as they were) or a click elsewhere all end it here.
