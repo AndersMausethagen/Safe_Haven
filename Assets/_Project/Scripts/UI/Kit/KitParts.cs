@@ -812,13 +812,14 @@ public sealed class KitSearch
     public readonly TMP_InputField Field;
     public event Action<string> Changed;
 
-    public KitSearch(RectTransform box, string hint)
+    /// <param name="icon">The kit icon at its left: the eye for a search, a pencil for a note.</param>
+    public KitSearch(RectTransform box, string hint, string icon = "Eye")
     {
         UIStyle style = UIStyle.Current;
         Image fill = HearthKit.Sliced(box.gameObject.AddComponent<Image>(), style.Card, 1.6f);
         fill.color = Color.Lerp(style.Panel, Color.black, 0.25f);
         HearthKit.Rim(box, 0.4f, 1.6f);
-        HearthKit.Icon(box, "Eye", 10f, (box.rect.height - 20f) * 0.5f, 20f, style.Muted);
+        HearthKit.Icon(box, icon, 10f, (box.rect.height - 20f) * 0.5f, 20f, style.Muted);
         RectTransform area = CodeUI.Stretch("Text Area", box);
         area.offsetMin = new Vector2(38f, 2f);
         area.offsetMax = new Vector2(-10f, -2f);

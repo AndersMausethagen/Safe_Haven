@@ -87,7 +87,11 @@ public sealed class WorldMapHud : MonoBehaviour
     {
         if (Current != null)
         {
-            Current.Close();
+            if (Current.pinNote == null || !Current.pinNote.Holds)
+            {
+                Current.Close();
+            }
+
             return;
         }
 
@@ -222,6 +226,7 @@ public sealed class WorldMapHud : MonoBehaviour
         marksLayer = Rect("Marks", mapRect, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
         pinsLayer = Rect("Pins", mapRect, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
         legend = new WorldMapLegend(transform, RaidDirector.Current != null);
+        pinNote = new WorldMapPinNote(mapRect);
 
         Shader shader = settings.WorldMapShader;
         if (shader == null)
@@ -319,12 +324,22 @@ public sealed class WorldMapHud : MonoBehaviour
         mapRect.sizeDelta = new Vector2(width, height);
         mapRect.anchoredPosition = new Vector2(Mathf.Min(0f, canvasSize.x * 0.5f - LegendRoom - width * 0.5f), 0f);
         material.SetFloat(AspectId, width / Mathf.Max(1f, height));
-        if (!ClickLegend())
+        if (pinNote != null && pinNote.Holds)
         {
-            SendRavenOnClick();
+            if (Mouse.current != null && (Mouse.current.leftButton.wasPressedThisFrame || Mouse.current.rightButton.wasPressedThisFrame))
+            {
+                pinNote.Finish();
+            }
         }
+        else
+        {
+            if (!ClickLegend() && !EditPinOnClick(width, height))
+            {
+                SendRavenOnClick();
+            }
 
-        PinOnRightClick(width, height);
+            PinOnRightClick(width, height);
+        }
         // The raid doesn't stop for the map, and the map covers the clock.
         if (RaidDirector.Current != null)
         {
@@ -869,6 +884,9 @@ public sealed class WorldMapHud : MonoBehaviour
     private const float LegendRoom = 360f;
     // A pin is lifted by a right-click this near it (map units).
     private const float PinReach = 16f;
+    private readonly System.Collections.Generic.List<(RectTransform Slip, TMP_Text Words, string Written)> pinNotes =
+        new System.Collections.Generic.List<(RectTransform, TMP_Text, string)>();
+    private WorldMapPinNote pinNote;
     private static readonly Color PinInk = new Color(0.36f, 0.08f, 0.05f, 1f);
     private static readonly Color PinPaper = new Color(0.96f, 0.9f, 0.74f, 0.9f);
 
@@ -908,6 +926,35 @@ public sealed class WorldMapHud : MonoBehaviour
         {
             ShowRavenNote("Pinned. Your pins are hidden: turn them on in the legend.");
         }
+        else
+        {
+            // A few words for it, if wanted: Enter keeps them, Escape or Enter on nothing leaves it bare.
+            pinNote.Begin(MapPins.Here.Count - 1, local, "");
+        }
+    }
+
+    // A left-click on a pin opens its note to write or change. True when it was on a pin.
+    private bool EditPinOnClick(float width, float height)
+    {
+        if (Mouse.current == null || !Mouse.current.leftButton.wasPressedThisFrame || legend == null || pinNote == null
+            || !legend.Shows(WorldMapLegend.Layer.Pins)
+            || !RectTransformUtility.ScreenPointToLocalPointInRectangle(mapRect, Mouse.current.position.ReadValue(), null, out Vector2 local))
+        {
+            return false;
+        }
+
+        System.Collections.Generic.IReadOnlyList<MapPin> pins = MapPins.Here;
+        for (int i = pins.Count - 1; i >= 0; i--)
+        {
+            Vector2 at = OnMap(new Vector2(pins[i].x, pins[i].z), width, height);
+            if ((at - local).sqrMagnitude < PinReach * PinReach)
+            {
+                pinNote.Begin(i, at, pins[i].note);
+                return true;
+            }
+        }
+
+        return false;
     }
 
     // The pins in ink on a little round of paper, so they read over the coloured ground too.
@@ -929,6 +976,29 @@ public sealed class WorldMapHud : MonoBehaviour
                 icon.color = PinInk;
                 icon.raycastTarget = false;
                 pinMarks.Add(icon);
+                RectTransform slip = Rect("Note", back, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(40f, 20f), new Vector2(0f, -14f));
+                Image slipFace = HearthKit.Sliced(slip.gameObject.AddComponent<Image>(), style.Card, 1.6f);
+                slipFace.color = new Color(0.07f, 0.055f, 0.04f, 0.86f);
+                slipFace.raycastTarget = false;
+                TMP_Text words = CodeUI.Label("Words", slip, 0f, 0f, 40f, 20f, 14f, style.Text, TextAlignmentOptions.Center);
+                RectTransform wordsRect = words.rectTransform;
+                wordsRect.anchorMin = Vector2.zero;
+                wordsRect.anchorMax = Vector2.one;
+                wordsRect.offsetMin = wordsRect.offsetMax = Vector2.zero;
+                words.textWrappingMode = TextWrappingModes.NoWrap;
+                words.raycastTarget = false;
+                pinNotes.Add((slip, words, null));
+            }
+
+            // Written again only when the note changed: its width is measured once.
+            string note = pins[i].note ?? "";
+            if (pinNotes[i].Written != note)
+            {
+                (RectTransform slip, TMP_Text words, string _) = pinNotes[i];
+                words.text = note;
+                slip.sizeDelta = new Vector2(words.preferredWidth + 14f, 20f);
+                slip.gameObject.SetActive(note.Length > 0);
+                pinNotes[i] = (slip, words, note);
             }
 
             Image mark = pinMarks[i];
@@ -984,7 +1054,14 @@ public sealed class WorldMapHud : MonoBehaviour
         (Mathf.Clamp01((world.x - area.xMin) / area.width) - 0.5f) * width,
         (Mathf.Clamp01((world.y - area.yMin) / area.height) - 0.5f) * height);
 
-    private void OnCancel(InputAction.CallbackContext context) => Close();
+    // Escape ends a note being typed (TMP puts its words back), not the map.
+    private void OnCancel(InputAction.CallbackContext context)
+    {
+        if (pinNote == null || !pinNote.Holds)
+        {
+            Close();
+        }
+    }
 
     private static RectTransform Rect(string name, Transform parent, Vector2 anchorMin, Vector2 anchorMax, Vector2 size, Vector2 position)
     {

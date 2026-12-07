@@ -5,15 +5,36 @@ using System.Collections.Generic;
 [System.Serializable]
 public struct MapPin
 {
+    /// <summary>The most letters a pin's note keeps (UI gap F5: Valheim's named pins, kept short).</summary>
+    public const int MostNote = 30;
+
     public float x;
     public float z;
     public string icon;
+    /// <summary>A few words the player wrote on it ("copper here", "bear den"); empty when none. Missing in older saves.</summary>
+    public string note;
 
-    public MapPin(float x, float z, string icon)
+    public MapPin(float x, float z, string icon, string note = "")
     {
         this.x = x;
         this.z = z;
         this.icon = icon;
+        this.note = Trimmed(note);
+    }
+
+    /// <summary>The same pin with <paramref name="words"/> on it.</summary>
+    public MapPin WithNote(string words) => new MapPin(x, z, icon, words);
+
+    /// <summary>A note as kept: one line, no longer than <see cref="MostNote"/>.</summary>
+    public static string Trimmed(string words)
+    {
+        if (string.IsNullOrWhiteSpace(words))
+        {
+            return "";
+        }
+
+        words = words.Replace('\n', ' ').Replace('\r', ' ').Trim();
+        return words.Length > MostNote ? words.Substring(0, MostNote).TrimEnd() : words;
     }
 }
 
@@ -174,6 +195,15 @@ public sealed class JournalRecord
 
         pins.Add(pin);
         return true;
+    }
+
+    /// <summary>Writes <paramref name="note"/> on the pin at <paramref name="index"/> (an empty one wipes it).</summary>
+    public void SetPinNote(int index, string note)
+    {
+        if (index >= 0 && index < pins.Count)
+        {
+            pins[index] = pins[index].WithNote(note);
+        }
     }
 
     public void RemovePinAt(int index)

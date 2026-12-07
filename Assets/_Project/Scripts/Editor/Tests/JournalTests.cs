@@ -132,6 +132,8 @@ public sealed class JournalTests
         Assert.IsFalse(progress.Journal.AddPin(new MapPin(99f, 99f, "Star")), "no more than the most");
         progress.Journal.RemovePinAt(0);
         Assert.IsTrue(progress.Journal.AddPin(new MapPin(5.5f, 7.25f, "Skull")), "room again once one is lifted");
+        progress.Journal.SetPinNote(JournalRecord.MostPins - 1, "  bear den by the falls, three of them at dusk  ");
+        Assert.AreEqual(MapPin.MostNote, progress.Journal.Pins[JournalRecord.MostPins - 1].note.Length, "a note is kept short and trimmed");
 
         var saved = new ProgressSaveData();
         const BindingFlags Hidden = BindingFlags.NonPublic | BindingFlags.Static;
@@ -143,6 +145,8 @@ public sealed class JournalTests
         Assert.AreEqual(5.5f, last.x);
         Assert.AreEqual(7.25f, last.z);
         Assert.AreEqual("Skull", last.icon, "where and which picture, through a save");
+        StringAssert.StartsWith("bear den by the falls", last.note, "and its note");
+        Assert.AreEqual("", loaded.Journal.Pins[0].note ?? "", "a pin without a note has none");
         Assert.AreEqual(1f, loaded.Journal.Pins[0].x, "the lifted one stays lifted");
     }
 

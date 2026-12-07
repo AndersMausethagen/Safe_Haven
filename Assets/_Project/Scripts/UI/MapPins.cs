@@ -72,6 +72,22 @@ public static class MapPins
         return true;
     }
 
+    /// <summary>Writes a note on the pin at <paramref name="index"/> of <see cref="Here"/> (MapPin.MostNote letters at most).</summary>
+    public static void SetNote(int index, string note)
+    {
+        if (RaidDirector.Current != null)
+        {
+            if (index >= 0 && index < raidPins.Count)
+            {
+                raidPins[index] = raidPins[index].WithNote(note);
+            }
+        }
+        else if (Place.InOwnHaven && GameSession.Progress != null)
+        {
+            GameSession.Progress.Journal.SetPinNote(index, note);
+        }
+    }
+
     /// <summary>Lifts the pin at <paramref name="index"/> of <see cref="Here"/>.</summary>
     public static void RemoveAt(int index)
     {

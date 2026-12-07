@@ -82,7 +82,7 @@ public sealed class WorldMapLegend
         }
 
         y += Cell + 10f;
-        Words("How", "Right-click the map: put a pin down.\nRight-click a pin: lift it.", 0f, y, Wide, 44f, 15f, style.Muted);
+        Words("How", "Right-click: put a pin down, or lift one.\nClick a pin: write a note on it.", 0f, y, Wide, 44f, 15f, style.Muted);
         y += 48f;
         pinCount = Words("Count", "", 0f, y, Wide, 22f, 15f, style.Muted);
         root.sizeDelta = new Vector2(Wide, y + 26f);

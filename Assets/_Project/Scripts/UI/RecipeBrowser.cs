@@ -493,15 +493,19 @@ public sealed partial class RecipeBrowser : MonoBehaviour
         return have.Length > 0 && queued.Length > 0 ? $"{have}  ·  {queued}" : have + queued;
     }
 
+    // What the recipe needs, as picture tiles (RecipeBrowser.Costs).
+    private readonly List<(UnityEngine.Object Material, Sprite Icon, string Name, int Have, int Need)> costsShown =
+        new List<(UnityEngine.Object, Sprite, string, int, int)>();
+
     private void RefreshCosts()
     {
         MaterialPool pool = maker.Pool;
-        int used = 0;
+        costsShown.Clear();
         foreach (ResourceAmount cost in selected.ResourceCost)
         {
             if (cost.Resource != null)
             {
-                CostRow(used++).Show(cost.Resource.Icon, cost.Resource.DisplayName, pool.Have(cost.Resource), cost.Amount);
+                costsShown.Add((cost.Resource, cost.Resource.Icon, cost.Resource.DisplayName, pool.Have(cost.Resource), cost.Amount));
             }
         }
 
@@ -509,24 +513,10 @@ public sealed partial class RecipeBrowser : MonoBehaviour
         {
             if (cost.Item != null)
             {
-                CostRow(used++).Show(cost.Item.Icon, cost.Item.DisplayName, pool.Have(cost.Item), cost.Amount);
+                costsShown.Add((cost.Item, cost.Item.Icon, cost.Item.DisplayName, pool.Have(cost.Item), cost.Amount));
             }
         }
 
-        for (int i = 0; i < costRows.Count; i++)
-        {
-            costRows[i].gameObject.SetActive(i < used);
-        }
-    }
-
-    private RecipeCostRow CostRow(int index)
-    {
-        while (costRows.Count <= index)
-        {
-            costRows.Add(Instantiate(costTemplate, costList));
-        }
-
-        costRows[index].gameObject.SetActive(true);
-        return costRows[index];
+        ShowCostTiles(costsShown);
     }
 }
