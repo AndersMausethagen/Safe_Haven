@@ -39,6 +39,10 @@ public sealed class SkillBarView : MonoBehaviour, IItemSlotHandler
         [NonSerialized] public bool dimmed;
         // A faint gold ring while the pointer is on it (the user, 2026-12-02: "a faint yellow outline when you hover it").
         [NonSerialized] public Image hoverRim;
+        // The count of a consumable (red at none) and whether none is carried (its icon greyed, as WoW and D4 grey an empty potion).
+        [NonSerialized] public TMP_Text count;
+        [NonSerialized] public Color countColour;
+        [NonSerialized] public bool noneCarried;
     }
 
     private static readonly Color HoverRimColour = new Color(1f, 0.86f, 0.42f, 0.55f);
@@ -82,6 +86,7 @@ public sealed class SkillBarView : MonoBehaviour, IItemSlotHandler
         GameOption.AnyChanged += OnOptionChanged;
         SetVisible(false);
         ApplySize();
+        BuildPlate();
         // Only the slots take the pointer: the bar's own back and the slots' pictures let it through to the world (a click beside a
         // slot still swings, a building is still placed there).
         foreach (Graphic graphic in GetComponentsInChildren<Graphic>(true))
@@ -114,11 +119,155 @@ public sealed class SkillBarView : MonoBehaviour, IItemSlotHandler
         }
 
         var rect = (RectTransform)slot.view.transform;
+        Keycap(rect);
+        Transform countLabel = rect.Find("Count");
+        if (countLabel != null && countLabel.TryGetComponent(out slot.count))
+        {
+            slot.countColour = slot.count.color;
+        }
+
         slot.hoverRim = HearthKit.Rim(rect, 1f, 1.3f);
         slot.hoverRim.color = HoverRimColour;
         slot.hoverRim.enabled = false;
         HoverTips.Add(slot.view.gameObject, () => TipFor(index));
         slot.view.gameObject.AddComponent<SkillBarPress>().Pressed = down => Press(index, down);
+    }
+
+    // The UI review of 2026-12-07: the slots floated over the world with nothing holding them together (WoW, D4 and PoE2 set
+    // theirs in a plate), the skills and the consumables ran into each other, and the key in each corner was a small number lost on
+    // a bright icon. A dark card with the Hearthline gold rim behind the bar (the prefab's own old plate stays off, as Hearthline
+    // left it), a gold rule between the skills and the consumables, and each key on a dark keycap.
+    private const string PlateName = "Hearthline Plate";
+    private const float PlatePad = 5f;
+    private RectTransform plate;
+    private Image itemRule;
+    // Each slot's left and right edge in the bar's own space (the slots stand at fixed places: no layout group).
+    private float[] slotLeft, slotRight;
+
+    private void BuildPlate()
+    {
+        var bar = (RectTransform)transform;
+        if (bar.Find(PlateName) != null || UIStyle.Current == null)
+        {
+            return;
+        }
+
+        UIStyle style = UIStyle.Current;
+        slotLeft = new float[slots.Length];
+        slotRight = new float[slots.Length];
+        for (int i = 0; i < slots.Length; i++)
+        {
+            RectTransform slotRect = SlotRect(i);
+            if (slotRect != null)
+            {
+                slotLeft[i] = bar.InverseTransformPoint(slotRect.TransformPoint(new Vector3(slotRect.rect.xMin, 0f, 0f))).x;
+                slotRight[i] = bar.InverseTransformPoint(slotRect.TransformPoint(new Vector3(slotRect.rect.xMax, 0f, 0f))).x;
+            }
+        }
+
+        plate = HearthKit.Card(bar, PlateName, 0f, 0f, 0f, 0f, 0.5f, HearthKit.Faded(style.Panel, 0.82f), 2.2f);
+        plate.anchorMin = Vector2.zero;
+        plate.anchorMax = Vector2.one;
+        plate.pivot = new Vector2(0.5f, 0.5f);
+        plate.offsetMin = new Vector2(-PlatePad, -PlatePad);
+        plate.offsetMax = new Vector2(PlatePad, PlatePad);
+        int first = FirstSlotSibling();
+        plate.SetSiblingIndex(first);
+
+        // Between the last skill and the first consumable: the slots stand at fixed places (no layout group), so measured once here.
+        RectTransform lastSkill = SlotRect(SkillLoadout.SkillSlotCount - 1), firstItem = SlotRect(SkillLoadout.SkillSlotCount);
+        if (lastSkill != null && firstItem != null)
+        {
+            float right = bar.InverseTransformPoint(lastSkill.TransformPoint(new Vector3(lastSkill.rect.xMax, 0f, 0f))).x;
+            float left = bar.InverseTransformPoint(firstItem.TransformPoint(new Vector3(firstItem.rect.xMin, 0f, 0f))).x;
+            float height = lastSkill.rect.height * lastSkill.localScale.y;
+            // Placed from its anchor (the bar's left edge); the edges above are in the bar's own space (from its pivot).
+            RectTransform rule = CodeUI.Box("Skill Item Rule", bar, new Vector2(0f, 0.5f), new Vector2(1.2f, height * 0.8f),
+                new Vector2((right + left) * 0.5f - bar.rect.xMin, 0f));
+            itemRule = rule.gameObject.AddComponent<Image>();
+            itemRule.color = HearthKit.Faded(style.Accent, 0.55f);
+            itemRule.raycastTarget = false;
+            rule.SetSiblingIndex(first + 1);
+        }
+    }
+
+    // The plate holds the slots shown (in a Contextual HUD the empty ones fade out: an early bar of one skill sat in a long empty
+    // plate), from the first to the last, and slides when one comes or goes; the rule only while there are skills and consumables both.
+    private void FitPlate(bool[] shown)
+    {
+        if (plate == null || slotLeft == null)
+        {
+            return;
+        }
+
+        int first = -1, last = -1;
+        bool skillShown = false, itemShown = false;
+        for (int i = 0; i < shown.Length && i < slotLeft.Length; i++)
+        {
+            if (!shown[i])
+            {
+                continue;
+            }
+
+            first = first < 0 ? i : first;
+            last = i;
+            skillShown |= i < SkillLoadout.SkillSlotCount;
+            itemShown |= i >= SkillLoadout.SkillSlotCount;
+        }
+
+        plate.gameObject.SetActive(first >= 0);
+        if (itemRule != null)
+        {
+            itemRule.enabled = skillShown && itemShown;
+        }
+
+        if (first < 0)
+        {
+            return;
+        }
+
+        var bar = (RectTransform)transform;
+        Vector2 min = new Vector2(slotLeft[first] - bar.rect.xMin - PlatePad, -PlatePad);
+        Vector2 max = new Vector2(slotRight[last] - bar.rect.xMax + PlatePad, PlatePad);
+        float step = 900f * Time.unscaledDeltaTime;
+        plate.offsetMin = Vector2.MoveTowards(plate.offsetMin, min, step);
+        plate.offsetMax = Vector2.MoveTowards(plate.offsetMax, max, step);
+    }
+
+    private int FirstSlotSibling()
+    {
+        foreach (Slot slot in slots)
+        {
+            if (slot?.view != null)
+            {
+                return slot.view.transform.GetSiblingIndex();
+            }
+        }
+
+        return transform.childCount;
+    }
+
+    private RectTransform SlotRect(int index) =>
+        index >= 0 && index < slots.Length && slots[index]?.view != null ? (RectTransform)slots[index].view.transform : null;
+
+    // A dark rounded chip under the key in the slot's top-left corner, and the key a little larger and in parchment.
+    private static void Keycap(RectTransform slot)
+    {
+        Transform key = slot.Find("Tier");
+        if (key == null || !key.TryGetComponent(out TMP_Text label) || slot.Find("Keycap") != null)
+        {
+            return;
+        }
+
+        label.fontSize = 17f;
+        label.fontStyle = FontStyles.Bold;
+        label.margin = new Vector4(2f, -1f, 0f, 0f);
+        RectTransform cap = CodeUI.Box("Keycap", slot, new Vector2(0f, 1f), new Vector2(22f, 22f), new Vector2(14f, -14f));
+        var chip = cap.gameObject.AddComponent<Image>();
+        HearthKit.Sliced(chip, UIStyle.Current != null ? UIStyle.Current.Card : null, 3f);
+        chip.color = new Color(0.03f, 0.03f, 0.03f, 0.72f);
+        chip.raycastTarget = false;
+        cap.SetSiblingIndex(key.GetSiblingIndex());
     }
 
     private HoverTips.Tip TipFor(int index)
@@ -452,6 +601,12 @@ public sealed class SkillBarView : MonoBehaviour, IItemSlotHandler
             slots[index].view.Show(item.Icon, Color.clear, PlayerInputHandler.SkillKeyLabel(index), carried.ToString(), isLocked: carried <= 0);
             slots[index].view.SetPlaceholder("");
             slots[index].shownCount = carried;
+            slots[index].noneCarried = carried <= 0;
+            if (slots[index].count != null)
+            {
+                slots[index].count.color = carried <= 0 && UIStyle.Current != null
+                    ? Color.Lerp(UIStyle.Current.Danger, slots[index].countColour, 0.25f) : slots[index].countColour;
+            }
         }
         else
         {
@@ -469,6 +624,7 @@ public sealed class SkillBarView : MonoBehaviour, IItemSlotHandler
 
             slots[index].view.SetPlaceholder(skill == null ? SkillLoadout.SlotBadge(index) : "", takes);
             slots[index].shownCount = -1;
+            slots[index].noneCarried = false;
         }
 
         slots[index].shownSeconds = -1;
@@ -526,6 +682,11 @@ public sealed class SkillBarView : MonoBehaviour, IItemSlotHandler
                 // With the bag open the bar is shown so a hovered item can go on it by its number: its empty slots are the targets
                 // (design review 2026-11-28: one slot and nothing to aim at).
                 || UIStateManager.Current.IsOpen(UIWindowId.Items)));
+        if (shownSlots == null || shownSlots.Length != slots.Length)
+        {
+            shownSlots = new bool[slots.Length];
+        }
+
         for (int i = 0; i < slots.Length; i++)
         {
             UpdateSlot(slots[i], skills.Loadout.Get(i));
@@ -535,9 +696,14 @@ public sealed class SkillBarView : MonoBehaviour, IItemSlotHandler
                 OnSlotChanged(i);
             }
 
-            FadeEmpty(slots[i], showEmpty || item != null || skills.Loadout.Get(i) != null);
+            shownSlots[i] = showEmpty || item != null || skills.Loadout.Get(i) != null;
+            FadeEmpty(slots[i], shownSlots[i]);
         }
+
+        FitPlate(shownSlots);
     }
+
+    private bool[] shownSlots;
 
     private static void FadeEmpty(Slot slot, bool shown)
     {
@@ -586,6 +752,8 @@ public sealed class SkillBarView : MonoBehaviour, IItemSlotHandler
             && (skill.WeaponArt != WeaponArtSlot.None ? !focus.HasCircle : focus.Circles < PlayerSkills.CirclesFor(skill));
         // And while a weapon's own technique hasn't its weapon in hand (swapped away with Z).
         unpaid |= skill != null && !skill.CastsWith(combat != null ? combat.Weapon : null);
+        // And a consumable none of which is carried.
+        unpaid |= skill == null && slot.noneCarried;
         if (slot.view != null && unpaid != slot.dimmed)
         {
             slot.dimmed = unpaid;

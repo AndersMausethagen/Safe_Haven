@@ -25,6 +25,7 @@ public sealed class FocusCirclesView : MonoBehaviour
     private sealed class Circle
     {
         public RectTransform root;
+        public Image edge;
         public Image rim;
         public Image filling;
         public Image full;
@@ -106,6 +107,9 @@ public sealed class FocusCirclesView : MonoBehaviour
             circle.root = CodeUI.Box($"Focus Circle {i + 1}", transform, new Vector2(0.5f, 1f), new Vector2(size, size),
                 new Vector2(-width * 0.5f + size * 0.5f + i * (size + spacing), above));
             circle.glow = Part(circle.root, "Glow", UISprites.Glow, size * 2.6f);
+            // A thin gold edge round each, so an empty one reads as a place for Focus and not a dark blot on the ground (the UI
+            // review of 2026-12-07; PoE2's charges and D4's pips keep their frame when empty).
+            circle.edge = Part(circle.root, "Edge", UISprites.Disc, size + 3f);
             circle.rim = Part(circle.root, "Rim", UISprites.Disc, size);
             circle.filling = Part(circle.root, "Filling", UISprites.Disc, size - 4f);
             circle.filling.type = Image.Type.Filled;
@@ -158,6 +162,7 @@ public sealed class FocusCirclesView : MonoBehaviour
             float spent = Mathf.Clamp01(1f - (now - circle.spentAt) / SpentSeconds);
 
             circle.rim.color = isFull ? Color.Lerp(rim, lit * 0.6f, 0.5f) : Color.Lerp(rim, refused, refusal);
+            circle.edge.color = Color.Lerp(new Color(lit.r, lit.g, lit.b, isFull ? 0.9f : 0.5f), refused, refusal);
             circle.full.color = isFull ? Color.Lerp(lit, Color.white, flare * 0.6f)
                 : new Color(1f, 0.95f, 0.85f, spent * 0.9f);
             circle.filling.fillAmount = i == full ? filling : 0f;

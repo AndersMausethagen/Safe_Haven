@@ -161,12 +161,31 @@ public sealed class PlayerVitalsView : MonoBehaviour
                    : Color.Lerp(low, empty, 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 6f));
     }
 
+    // The same dark, gold-rimmed plate as the skill bar's behind the bars, so the two read as one group at the foot of the screen
+    // (the UI review of 2026-12-07: D4 and PoE2 frame their vitals and their skills alike).
+    private void BuildPlate()
+    {
+        if (panel == null || UIStyle.Current == null || panel.Find("Hearthline Plate") != null)
+        {
+            return;
+        }
+
+        RectTransform plate = HearthKit.Card(panel, "Hearthline Plate", 0f, 0f, 0f, 0f, 0.5f, HearthKit.Faded(UIStyle.Current.Panel, 0.82f), 2.2f);
+        plate.anchorMin = Vector2.zero;
+        plate.anchorMax = Vector2.one;
+        plate.pivot = new Vector2(0.5f, 0.5f);
+        plate.offsetMin = new Vector2(-8f, -5f);
+        plate.offsetMax = new Vector2(8f, 6f);
+        plate.SetAsFirstSibling();
+    }
+
     private void Awake()
     {
         HudGivesWay.Register(this);
         panel = transform.Find("Vitals Panel") as RectTransform;
         hungerIcon = panel != null ? panel.Find("Hunger Icon")?.GetComponent<Image>() : null;
         thirstIcon = panel != null ? panel.Find("Thirst Icon")?.GetComponent<Image>() : null;
+        BuildPlate();
         if (staminaFrame != null)
         {
             frameColor = staminaFrame.color;
