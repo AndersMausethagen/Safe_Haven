@@ -82,8 +82,20 @@ def concept_check(path):
         return {"ok": True, "issues": [], "error": (out.stderr or "")[-300:]}
 
 
+def comfy_running():
+    """Whether a ComfyUI server answers on LocalSpawn's port: one already running belongs to someone else (the LocalSpawn
+    app, another run), and the phases leave it running when they finish (generate_image --stop kills any server)."""
+    import urllib.request
+    try:
+        with urllib.request.urlopen("http://127.0.0.1:8188/queue", timeout=3):
+            return True
+    except Exception:
+        return False
+
+
 def images(manifest, wanted):
     started = False
+    others = comfy_running()  # the LocalSpawn app's server: not this phase's to stop
     for asset, look, folder in looks(manifest, wanted):
         concept = os.path.join(folder, "concept.png")
         if os.path.exists(concept) or not look["prompt"].strip():
@@ -116,12 +128,13 @@ def images(manifest, wanted):
                 json.dump({"seed": best[2], **best[1]}, f, indent=1)
             if not best[1]["ok"]:
                 print(f"  {asset['asset']} {look['key']}: concept check: {'; '.join(best[1]['issues'])}", flush=True)
-    if started and len(ARGS) > 0 and ARGS[0] == "images":
+    if started and not others and len(ARGS) > 0 and ARGS[0] == "images":
         run([PYTHON, "generate_image.py", "--stop"], cwd=AGENT)  # "all" goes on to the 3d phase, which stops it
 
 
 def shapes(manifest, wanted):
     started = False
+    others = comfy_running()  # the LocalSpawn app's server: not this phase's to stop
     for asset, look, folder in looks(manifest, wanted):
         concept = os.path.join(folder, "concept.png")
         if asset.get("kit") or not os.path.exists(concept) or glob.glob(os.path.join(folder, "**", "*.glb"), recursive=True):
@@ -144,7 +157,7 @@ def shapes(manifest, wanted):
              "--texture-size", str(asset.get("texture_size", 2048)), "--normal-map", "high", "--target", "unity", "--format", "glb", "--out-dir", folder,
              "--name", "model", "--seed", str(look.get("shape_seed", look["seed"])), "--keep-loaded"] + extra, cwd=AGENT,
             log=os.path.join(folder, "3d.log"))
-    if started:
+    if started and not others:
         run([PYTHON, "generate_image.py", "--stop"], cwd=AGENT)  # the server holds ~13 GB of RAM and the GPU
 
 
