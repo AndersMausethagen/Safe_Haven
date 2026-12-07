@@ -1014,7 +1014,7 @@ public sealed class OptionsScreen : MonoBehaviour
         OptionsWidgets.Place(rect, new Vector2(0f, 0.5f), new Vector2(KeyColumn, 30f), new Vector2(x, 0f));
         var label = holder.AddComponent<TextMeshProUGUI>();
         label.text = words;
-        label.fontSize = 16f;
+        label.fontSize = 18f;
         label.alignment = TextAlignmentOptions.Center;
         label.color = UIStyle.Current.Accent;
         label.raycastTarget = false;
