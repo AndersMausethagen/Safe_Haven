@@ -1472,7 +1472,9 @@
       "quality": "hero",
       "game_ready_hide": false,
       "looks": [
-        {"key": "A", "seed": 28131, "prompt": "The concave inner corner of a Nordic cliff wall, layered strata and a moss lip on top. One solid rock.", "source": "MiniMax H3-Image concept sheet (prototype only: not licensed for EU/UK/US/Korea; remake before release) from CC-BY/CC0 Wikimedia reference photos (Trollveggen talus, Faroese grass-lipped cliffs) and the Crag Ledge A concept as style, piece 1 of corner_inner cut by LocalSpawn sheet_pieces.py"}
+        {"key": "A", "seed": 28131, "prompt": "The concave inner corner of a Nordic cliff wall, layered strata and a moss lip on top. One solid rock.", "source": "MiniMax H3-Image concept sheet (prototype only: not licensed for EU/UK/US/Korea; remake before release) from CC-BY/CC0 Wikimedia reference photos (Trollveggen talus, Faroese grass-lipped cliffs) and the Crag Ledge A concept as style, piece 1 of corner_inner cut by LocalSpawn sheet_pieces.py"},
+        {"key": "B", "seed": 7302, "prompt": "The inner corner of a Nordic cliff carved out of one thick block: a turf plateau behind, two jointed faces meeting in a deep crease, fallen blocks at its foot.", "source": "MiniMax H3-Image single-piece concept, seed 7302 (prototype only: not licensed for EU/UK/US/Korea; remake before release) from the same CC-BY/CC0 Wikimedia reference photos and the Crag Ledge A concept as style. Remake of A, whose thin L-shaped walls came out as flat panels."},
+        {"key": "C", "seed": 7301, "prompt": "The inner corner of a Nordic cliff carved out of one thick block, a narrower notch: a turf plateau behind, two jointed faces meeting in a deep crease, fallen blocks at its foot.", "source": "MiniMax H3-Image single-piece concept, seed 7301 (prototype only: not licensed for EU/UK/US/Korea; remake before release) from the same CC-BY/CC0 Wikimedia reference photos and the Crag Ledge A concept as style."}
       ]
     }
   ]

@@ -18,6 +18,42 @@
    "largest_hole": 0.0,
    "non_manifold_edges": 0,
    "unwrap": "regions"
+  },
+  "Cliff Inner Corner B": {
+   "source": 29975,
+   "view": null,
+   "triangles": 4687,
+   "shape_limited": false,
+   "check": "(game-ready: raised after the ingest check, every face kept (game_ready_hide false), 0 unseen faces removed)",
+   "game_ready_budget": 4695,
+   "game_ready_why": "raised after the ingest check, every face kept (game_ready_hide false)",
+   "game_ready_diff": 3.88,
+   "hidden_removed": 0,
+   "bake_gap": 0.0439,
+   "holes_generated": 0,
+   "holes_filled": 0,
+   "holes": 3,
+   "largest_hole": 0.033,
+   "non_manifold_edges": 4,
+   "unwrap": "regions"
+  },
+  "Cliff Inner Corner C": {
+   "source": 29978,
+   "view": null,
+   "triangles": 4694,
+   "shape_limited": false,
+   "check": "(game-ready: measured, every face kept (game_ready_hide false), 0 unseen faces removed)",
+   "game_ready_budget": 4698,
+   "game_ready_why": "measured, every face kept (game_ready_hide false)",
+   "game_ready_diff": 2.59,
+   "hidden_removed": 0,
+   "bake_gap": 0.0409,
+   "holes_generated": 0,
+   "holes_filled": 0,
+   "holes": 2,
+   "largest_hole": 0.024,
+   "non_manifold_edges": 6,
+   "unwrap": "regions"
   }
  }
 }
