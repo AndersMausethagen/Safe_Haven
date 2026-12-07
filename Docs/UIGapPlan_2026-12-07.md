@@ -56,3 +56,6 @@ Next tier: F8, F10, F11, F9, R5, R6, F7 (after the user agrees).
 - R1 built as a dock (KitDock), not one merged window: with the bag and the sheet both open, the sheet keeps its gear and portrait,
   the bag its bag, side by side at full size, stats and crafting back when the other closes. It replaced the old side-by-side, which
   shrank the whole Bag & Crafting window beside the full sheet and ran off the screen at 1080p.
+- F5 + R7 built: the world map's legend down its right side (WorldMapLegend: each mark's picture and name, a click turns that layer
+  off/on, remembered; replaced the words along the foot), and pins (MapPins: six pictures, right-click to put down or lift, saved in
+  the journal at home, the raid's own on a raid, on the minimap's rim). The 30-character note on a pin is left out for now.

@@ -400,6 +400,14 @@ public sealed class MinimapHud : MonoBehaviour
             Add(HomePortal.Current.transform, style.Icon("House") ?? dot, style.AccentBright, 16f, pinned: true);
         }
 
+        // The player's own pins (MapPins, put down on the world map): kept on the rim when out of reach, so they lead back.
+        System.Collections.Generic.IReadOnlyList<MapPin> pins = MapPins.Here;
+        for (int i = 0; i < pins.Count; i++)
+        {
+            Marker pin = Add(null, style.Icon(pins[i].icon) ?? dot, style.AccentBright, 14f, pinned: true);
+            pin.Position = new Vector3(pins[i].x, 0f, pins[i].z);
+        }
+
         foreach (BuildingObject building in BuildingObject.Active)
         {
             // Paths are many small pieces: they'd crowd the map with dots.

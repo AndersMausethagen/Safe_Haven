@@ -1332,6 +1332,7 @@ public static class SaveMapper
         into.journal.noticed.AddRange(journal.Noticed);
         into.journal.seen.AddRange(journal.Seen);
         into.journal.tracked.AddRange(journal.Tracked);
+        into.journal.pins.AddRange(journal.Pins);
         into.journal.raidsEver = journal.RaidsEver;
         foreach (KeyValuePair<string, float> fish in journal.BiggestFish)
         {
@@ -1577,6 +1578,7 @@ public static class SaveMapper
         progress.Journal.RestoreNoticed(journal.noticed);
         progress.Journal.RestoreSeen(journal.seen);
         progress.Journal.RestoreTracked(journal.tracked);
+        progress.Journal.RestorePins(journal.pins);
         foreach (AmountSaveData fish in journal.biggestFish ?? new List<AmountSaveData>())
         {
             progress.Journal.NoteCatch(fish.id, fish.amount / 10f, out _);

@@ -484,6 +484,8 @@ public sealed class JournalSaveData
     public List<string> seen = new List<string>();
     /// <summary>Recipes tracked for their costs (JournalRecord.Tracked). Missing in older saves.</summary>
     public List<string> tracked = new List<string>();
+    /// <summary>The player's pins on the Haven's map (JournalRecord.Pins). Missing in older saves.</summary>
+    public List<MapPin> pins = new List<MapPin>();
     /// <summary>The biggest of each kind of fish caught, in cm (id, amount as cm x 10). Missing in older saves.</summary>
     public List<AmountSaveData> biggestFish = new List<AmountSaveData>();
 }

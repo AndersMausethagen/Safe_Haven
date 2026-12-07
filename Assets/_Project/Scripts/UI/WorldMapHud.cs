@@ -64,6 +64,16 @@ public sealed class WorldMapHud : MonoBehaviour
         new System.Collections.Generic.List<(string, RectTransform)>();
     private readonly System.Collections.Generic.List<Vector3> marked = new System.Collections.Generic.List<Vector3>();
 
+    // Each kind of mark on a layer of its own, which the legend turns off and on (redesign R7); the player's pins on theirs (F5).
+    private RectTransform marksLayer;
+    private RectTransform placesLayer;
+    private RectTransform stonesLayer;
+    private RectTransform regionsLayer;
+    private RectTransform pinsLayer;
+    private WorldMapLegend legend;
+    private readonly System.Collections.Generic.List<Image> pinMarks = new System.Collections.Generic.List<Image>();
+    private int writtenPins = -1;
+
     public static WorldMapHud Current { get; private set; }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -131,7 +141,9 @@ public sealed class WorldMapHud : MonoBehaviour
         }
 
         string mapKey = GameInput.KeyLabel(GameInput.WorldMap);
-        help.text = (RaidDirector.Current != null ? "Doorways: exits  •  Rings: rough rumours  •  Stars: open events  •  " : "Quest names include their rank  •  Stars: places you have found  •  Hearths: boundary stones  •  ") + "Where you have been, the map is in colour  •  " + (GameSession.Progress.Beasts.raven.tamed ? "Click: send your raven there  •  " : "") + (string.IsNullOrEmpty(mapKey) ? "" : mapKey + " or ") + GameInput.Keys("{key:Back} to return");
+        // What each mark is, the legend down the right side says in pictures (it was this line's first half); the keys stay here.
+        help.text = (GameSession.Progress.Beasts.raven.tamed ? "Click: send your raven there  •  " : "") + "Right-click: pin  •  "
+            + (string.IsNullOrEmpty(mapKey) ? "" : mapKey + " or ") + GameInput.Keys("{key:Back} to return");
     }
 
     private void OnDestroy()
@@ -204,6 +216,12 @@ public sealed class WorldMapHud : MonoBehaviour
         mapImage = mapRect.gameObject.AddComponent<RawImage>();
         mapImage.color = Color.white;
         mapImage.raycastTarget = false;
+        regionsLayer = Rect("Regions", mapRect, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        stonesLayer = Rect("Stones", mapRect, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        placesLayer = Rect("Places", mapRect, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        marksLayer = Rect("Marks", mapRect, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        pinsLayer = Rect("Pins", mapRect, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        legend = new WorldMapLegend(transform, RaidDirector.Current != null);
 
         Shader shader = settings.WorldMapShader;
         if (shader == null)
@@ -286,7 +304,9 @@ public sealed class WorldMapHud : MonoBehaviour
             return;
         }
 
-        Vector2 available = canvasRect.rect.size * 0.78f;
+        // Centred, clear of the legend on the right: moved left of the middle only on a narrow screen.
+        Vector2 canvasSize = canvasRect.rect.size;
+        Vector2 available = new Vector2(Mathf.Min(canvasSize.x * 0.78f, canvasSize.x - LegendRoom - 40f), canvasSize.y * 0.78f);
         float aspect = area.width / Mathf.Max(0.01f, area.height);
         float width = available.x;
         float height = width / aspect;
@@ -297,8 +317,14 @@ public sealed class WorldMapHud : MonoBehaviour
         }
 
         mapRect.sizeDelta = new Vector2(width, height);
+        mapRect.anchoredPosition = new Vector2(Mathf.Min(0f, canvasSize.x * 0.5f - LegendRoom - width * 0.5f), 0f);
         material.SetFloat(AspectId, width / Mathf.Max(1f, height));
-        SendRavenOnClick();
+        if (!ClickLegend())
+        {
+            SendRavenOnClick();
+        }
+
+        PinOnRightClick(width, height);
         // The raid doesn't stop for the map, and the map covers the clock.
         if (RaidDirector.Current != null)
         {
@@ -323,6 +349,8 @@ public sealed class WorldMapHud : MonoBehaviour
         PlaceAtlas(width, height);
         PlaceQuestMarks(width, height);
         PlaceRaven(width, height);
+        PlacePins(width, height);
+        ShowLayers();
 
         Player player = Player.Current;
         if (player == null)
@@ -471,7 +499,7 @@ public sealed class WorldMapHud : MonoBehaviour
     {
         if (index == areas.Count)
         {
-            RectTransform rect = Rect("Search Area", mapRect, Vector2.one * 0.5f, Vector2.one * 0.5f, Vector2.zero, Vector2.zero);
+            RectTransform rect = Rect("Search Area", marksLayer, Vector2.one * 0.5f, Vector2.one * 0.5f, Vector2.zero, Vector2.zero);
             var image = rect.gameObject.AddComponent<Image>();
             image.sprite = SoftDisc();
             image.raycastTarget = false;
@@ -522,7 +550,7 @@ public sealed class WorldMapHud : MonoBehaviour
     {
         if (index == questMarks.Count)
         {
-            RectTransform root = Rect("Map Mark", mapRect, Vector2.one * 0.5f, Vector2.one * 0.5f, Vector2.zero, Vector2.zero);
+            RectTransform root = Rect("Map Mark", marksLayer, Vector2.one * 0.5f, Vector2.one * 0.5f, Vector2.zero, Vector2.zero);
             RectTransform shape = Rect("Icon", root, Vector2.one * 0.5f, Vector2.one * 0.5f, new Vector2(22f, 22f), Vector2.zero);
             var image = shape.gameObject.AddComponent<Image>();
             image.raycastTarget = false;
@@ -599,7 +627,7 @@ public sealed class WorldMapHud : MonoBehaviour
 
         foreach (WorldAtlas.Region region in atlas.Regions)
         {
-            RectTransform words = Rect("Region " + region.name, mapRect, Vector2.one * 0.5f, Vector2.one * 0.5f, new Vector2(360f, 40f), Vector2.zero);
+            RectTransform words = Rect("Region " + region.name, regionsLayer, Vector2.one * 0.5f, Vector2.one * 0.5f, new Vector2(360f, 40f), Vector2.zero);
             var text = words.gameObject.AddComponent<TextMeshProUGUI>();
             UIStyle.Current.OnWorld(text, true);
             // Charcoal on paper: the font's own material, without the light-on-dark shadow labels in the world have.
@@ -623,7 +651,7 @@ public sealed class WorldMapHud : MonoBehaviour
                 continue;
             }
 
-            RectTransform root = Rect("Stone " + region.name, mapRect, Vector2.one * 0.5f, Vector2.one * 0.5f, new Vector2(18f, 18f), Vector2.zero);
+            RectTransform root = Rect("Stone " + region.name, stonesLayer, Vector2.one * 0.5f, Vector2.one * 0.5f, new Vector2(18f, 18f), Vector2.zero);
             var mark = root.gameObject.AddComponent<Image>();
             mark.sprite = UIStyle.Current.Hearthmark;
             mark.raycastTarget = false;
@@ -635,7 +663,7 @@ public sealed class WorldMapHud : MonoBehaviour
 
         foreach (WorldAtlas.Place place in atlas.Places)
         {
-            RectTransform root = Rect("Place " + place.name, mapRect, Vector2.one * 0.5f, Vector2.one * 0.5f, Vector2.zero, Vector2.zero);
+            RectTransform root = Rect("Place " + place.name, placesLayer, Vector2.one * 0.5f, Vector2.one * 0.5f, Vector2.zero, Vector2.zero);
             RectTransform shape = Rect("Icon", root, Vector2.one * 0.5f, Vector2.one * 0.5f, new Vector2(16f, 16f), Vector2.zero);
             var icon = shape.gameObject.AddComponent<Image>();
             icon.sprite = UIStyle.Current.EventMark;
@@ -836,6 +864,120 @@ public sealed class WorldMapHud : MonoBehaviour
         ravenMark.rectTransform.anchoredPosition = new Vector2((Mathf.Clamp01((at.x - area.xMin) / area.width) - 0.5f) * width,
             (Mathf.Clamp01((at.z - area.yMin) / area.height) - 0.5f) * height);
         ravenMark.gameObject.SetActive(true);
+    }
+
+    private const float LegendRoom = 360f;
+    // A pin is lifted by a right-click this near it (map units).
+    private const float PinReach = 16f;
+    private static readonly Color PinInk = new Color(0.36f, 0.08f, 0.05f, 1f);
+    private static readonly Color PinPaper = new Color(0.96f, 0.9f, 0.74f, 0.9f);
+
+    private bool ClickLegend() =>
+        legend != null && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame && legend.Click(Mouse.current.position.ReadValue());
+
+    // A right-click on the map puts a pin down with the legend's chosen picture, or lifts the one under the pointer.
+    private void PinOnRightClick(float width, float height)
+    {
+        if (Mouse.current == null || !Mouse.current.rightButton.wasPressedThisFrame || legend == null)
+        {
+            return;
+        }
+
+        Vector2 screen = Mouse.current.position.ReadValue();
+        if (!TryGetWorldPoint(screen, out Vector3 spot)
+            || !RectTransformUtility.ScreenPointToLocalPointInRectangle(mapRect, screen, null, out Vector2 local))
+        {
+            return;
+        }
+
+        System.Collections.Generic.IReadOnlyList<MapPin> pins = MapPins.Here;
+        for (int i = pins.Count - 1; i >= 0; i--)
+        {
+            if (legend.Shows(WorldMapLegend.Layer.Pins) && (OnMap(new Vector2(pins[i].x, pins[i].z), width, height) - local).sqrMagnitude < PinReach * PinReach)
+            {
+                MapPins.RemoveAt(i);
+                return;
+            }
+        }
+
+        if (!MapPins.Add(spot, legend.PinIcon, out string problem))
+        {
+            ShowRavenNote(HearthKit.InlineIcon("Cross") + " " + problem);
+        }
+        else if (!legend.Shows(WorldMapLegend.Layer.Pins))
+        {
+            ShowRavenNote("Pinned. Your pins are hidden: turn them on in the legend.");
+        }
+    }
+
+    // The pins in ink on a little round of paper, so they read over the coloured ground too.
+    private void PlacePins(float width, float height)
+    {
+        System.Collections.Generic.IReadOnlyList<MapPin> pins = MapPins.Here;
+        UIStyle style = UIStyle.Current;
+        for (int i = 0; i < pins.Count; i++)
+        {
+            if (i == pinMarks.Count)
+            {
+                RectTransform back = Rect("Pin", pinsLayer, Vector2.one * 0.5f, Vector2.one * 0.5f, new Vector2(26f, 26f), Vector2.zero);
+                Image paper = back.gameObject.AddComponent<Image>();
+                paper.sprite = UISprites.Disc;
+                paper.color = PinPaper;
+                paper.raycastTarget = false;
+                RectTransform shape = Rect("Icon", back, Vector2.one * 0.5f, Vector2.one * 0.5f, new Vector2(18f, 18f), Vector2.zero);
+                Image icon = shape.gameObject.AddComponent<Image>();
+                icon.color = PinInk;
+                icon.raycastTarget = false;
+                pinMarks.Add(icon);
+            }
+
+            Image mark = pinMarks[i];
+            mark.sprite = style.Icon(pins[i].icon);
+            var root = (RectTransform)mark.transform.parent;
+            root.anchoredPosition = OnMap(new Vector2(pins[i].x, pins[i].z), width, height);
+            if (!root.gameObject.activeSelf)
+            {
+                root.gameObject.SetActive(true);
+            }
+        }
+
+        for (int i = pins.Count; i < pinMarks.Count; i++)
+        {
+            GameObject root = pinMarks[i].transform.parent.gameObject;
+            if (root.activeSelf)
+            {
+                root.SetActive(false);
+            }
+        }
+
+        if (pins.Count != writtenPins && legend != null)
+        {
+            writtenPins = pins.Count;
+            legend.ShowCount(pins.Count);
+        }
+    }
+
+    private void ShowLayers()
+    {
+        if (legend == null)
+        {
+            return;
+        }
+
+        Show(marksLayer, WorldMapLegend.Layer.Marks);
+        Show(placesLayer, WorldMapLegend.Layer.Places);
+        Show(stonesLayer, WorldMapLegend.Layer.Stones);
+        Show(regionsLayer, WorldMapLegend.Layer.Regions);
+        Show(pinsLayer, WorldMapLegend.Layer.Pins);
+    }
+
+    private void Show(RectTransform layer, WorldMapLegend.Layer kind)
+    {
+        bool on = legend.Shows(kind);
+        if (layer != null && layer.gameObject.activeSelf != on)
+        {
+            layer.gameObject.SetActive(on);
+        }
     }
 
     private Vector2 OnMap(Vector2 world, float width, float height) => new Vector2(

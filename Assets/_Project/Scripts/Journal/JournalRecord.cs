@@ -1,5 +1,22 @@
 using System.Collections.Generic;
 
+/// <summary>A pin the player put on the Haven's map (UI gap F5): where, on the ground's x and z, and which picture (a kit icon's name).
+/// Saved as it is.</summary>
+[System.Serializable]
+public struct MapPin
+{
+    public float x;
+    public float z;
+    public string icon;
+
+    public MapPin(float x, float z, string icon)
+    {
+        this.x = x;
+        this.z = z;
+        this.icon = icon;
+    }
+}
+
 /// <summary>One raid, as the journal remembers it. Plain words and numbers: it outlives whatever it was about.</summary>
 public sealed class RaidRecord
 {
@@ -136,6 +153,46 @@ public sealed class JournalRecord
         foreach (string id in saved ?? new string[0])
         {
             Track(id, true);
+        }
+    }
+
+    /// <summary>The most pins on the Haven's map at once.</summary>
+    public const int MostPins = 30;
+
+    private readonly List<MapPin> pins = new List<MapPin>();
+
+    /// <summary>The player's own pins on the Haven's map, oldest first (MapPins: on a raid, the raid's own, not these).</summary>
+    public IReadOnlyList<MapPin> Pins => pins;
+
+    /// <summary>Adds a pin; false when there are <see cref="MostPins"/> already.</summary>
+    public bool AddPin(MapPin pin)
+    {
+        if (pins.Count >= MostPins)
+        {
+            return false;
+        }
+
+        pins.Add(pin);
+        return true;
+    }
+
+    public void RemovePinAt(int index)
+    {
+        if (index >= 0 && index < pins.Count)
+        {
+            pins.RemoveAt(index);
+        }
+    }
+
+    public void RestorePins(IEnumerable<MapPin> saved)
+    {
+        pins.Clear();
+        foreach (MapPin pin in saved ?? new MapPin[0])
+        {
+            if (!string.IsNullOrEmpty(pin.icon) && pins.Count < MostPins)
+            {
+                pins.Add(pin);
+            }
         }
     }
 

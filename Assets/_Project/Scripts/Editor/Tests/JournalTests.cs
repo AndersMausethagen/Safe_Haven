@@ -121,6 +121,32 @@ public sealed class JournalTests
     }
 
     [Test]
+    public void MapPins_StopAtTheMost_AndSurviveASave()
+    {
+        var progress = new CharacterProgress();
+        for (int i = 0; i < JournalRecord.MostPins; i++)
+        {
+            Assert.IsTrue(progress.Journal.AddPin(new MapPin(i, -i, "Flag")));
+        }
+
+        Assert.IsFalse(progress.Journal.AddPin(new MapPin(99f, 99f, "Star")), "no more than the most");
+        progress.Journal.RemovePinAt(0);
+        Assert.IsTrue(progress.Journal.AddPin(new MapPin(5.5f, 7.25f, "Skull")), "room again once one is lifted");
+
+        var saved = new ProgressSaveData();
+        const BindingFlags Hidden = BindingFlags.NonPublic | BindingFlags.Static;
+        typeof(SaveMapper).GetMethod("WriteProgress", Hidden).Invoke(null, new object[] { progress, saved });
+        ProgressSaveData read = JsonUtility.FromJson<ProgressSaveData>(JsonUtility.ToJson(saved));
+        var loaded = (CharacterProgress)typeof(SaveMapper).GetMethod("ReadProgress", Hidden).Invoke(null, new object[] { read });
+        Assert.AreEqual(JournalRecord.MostPins, loaded.Journal.Pins.Count);
+        MapPin last = loaded.Journal.Pins[loaded.Journal.Pins.Count - 1];
+        Assert.AreEqual(5.5f, last.x);
+        Assert.AreEqual(7.25f, last.z);
+        Assert.AreEqual("Skull", last.icon, "where and which picture, through a save");
+        Assert.AreEqual(1f, loaded.Journal.Pins[0].x, "the lifted one stays lifted");
+    }
+
+    [Test]
     public void AnOldSave_HasARecordToo()
     {
         ProgressSaveData read = JsonUtility.FromJson<ProgressSaveData>("{\"level\":3}");
