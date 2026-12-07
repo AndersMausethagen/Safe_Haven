@@ -584,8 +584,9 @@ public static class GameInput
             InputBinding binding = action.bindings[i];
             if (!binding.isComposite && !binding.isPartOfComposite && group.Matches(binding))
             {
-                return action.GetBindingDisplayString(i, InputBinding.DisplayStringOptions.DontIncludeInteractions
-                                                          | (asShipped ? InputBinding.DisplayStringOptions.IgnoreBindingOverrides : 0));
+                return Readable(action.GetBindingDisplayString(i, InputBinding.DisplayStringOptions.DontIncludeInteractions
+                                                          | (asShipped ? InputBinding.DisplayStringOptions.IgnoreBindingOverrides : 0)),
+                    asShipped ? binding.path : binding.effectivePath);
             }
         }
 
@@ -605,6 +606,38 @@ public static class GameInput
         }
 
         return "";
+    }
+
+    // The names keys go by in the game's own words. The Input System names a key as the keyboard's layout does, so a Norwegian
+    // keyboard put "Mellomrom" and "Tødler" into English lines (the UI review of 2026-12-07): the keys everyone knows by an English
+    // name keep it, and a dead key shows the mark printed on it. A letter key shows what is printed on it (Å stays Å).
+    private static readonly Dictionary<string, string> NamedKeys = new Dictionary<string, string>
+    {
+        { "<Keyboard>/space", "Space" }, { "<Keyboard>/enter", "Enter" }, { "<Keyboard>/numpadEnter", "Enter" },
+        { "<Keyboard>/tab", "Tab" }, { "<Keyboard>/escape", "Esc" }, { "<Keyboard>/backspace", "Backspace" },
+        { "<Keyboard>/leftShift", "Shift" }, { "<Keyboard>/rightShift", "Shift" }, { "<Keyboard>/shift", "Shift" },
+        { "<Keyboard>/leftCtrl", "Ctrl" }, { "<Keyboard>/rightCtrl", "Ctrl" }, { "<Keyboard>/ctrl", "Ctrl" },
+        { "<Keyboard>/leftAlt", "Alt" }, { "<Keyboard>/rightAlt", "Alt Gr" }, { "<Keyboard>/alt", "Alt" },
+        { "<Keyboard>/capsLock", "Caps Lock" }, { "<Keyboard>/delete", "Del" }, { "<Keyboard>/insert", "Ins" },
+        { "<Keyboard>/home", "Home" }, { "<Keyboard>/end", "End" }, { "<Keyboard>/pageUp", "PgUp" }, { "<Keyboard>/pageDown", "PgDn" },
+    };
+
+    private static readonly Dictionary<string, string> DeadKeys = new Dictionary<string, string>(System.StringComparer.OrdinalIgnoreCase)
+    {
+        { "Tødler", "¨" }, { "Trema", "¨" }, { "Diaeresis", "¨" }, { "Akutt", "´" }, { "Acute", "´" },
+        { "Grav", "`" }, { "Grave", "`" }, { "Cirkumfleks", "^" }, { "Circumflex", "^" }, { "Tilde", "~" },
+    };
+
+    /// <summary>A key's label as shown: <paramref name="shown"/> (the Input System's, in the keyboard's language) in the game's words
+    /// where it is a named key or a dead key. Pure, for tests.</summary>
+    public static string Readable(string shown, string path)
+    {
+        if (!string.IsNullOrEmpty(path) && NamedKeys.TryGetValue(path, out string named))
+        {
+            return named;
+        }
+
+        return !string.IsNullOrEmpty(shown) && DeadKeys.TryGetValue(shown, out string mark) ? mark : shown;
     }
 
     /// <summary>A controller button's label for one binding (see <see cref="ControllerGlyphs"/>): the glyph, or the button's name.</summary>

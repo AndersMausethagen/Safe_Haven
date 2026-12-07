@@ -205,7 +205,8 @@ public static class InputRebinds
         // The controller column shows the button as it looks on the pad in use (or pinned in Controller Buttons).
         return scheme == GameInput.Gamepad
             ? GameInput.PadLabel(action, index)
-            : action.GetBindingDisplayString(index, InputBinding.DisplayStringOptions.DontIncludeInteractions);
+            : GameInput.Readable(action.GetBindingDisplayString(index, InputBinding.DisplayStringOptions.DontIncludeInteractions),
+                action.bindings[index].effectivePath);
     }
 
     /// <summary>The other row in this scheme that uses the same key, if any.</summary>

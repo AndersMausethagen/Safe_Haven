@@ -120,4 +120,14 @@ public sealed class HudTests
         Assert.AreEqual("1 / 100", PlayerVitalsView.Whole(0.2f, 100f), "a sliver left reads 1, not 0");
         Assert.AreEqual("50 / 100", PlayerVitalsView.Whole(50f, 100f));
     }
+
+    [Test]
+    public void KeysReadInTheGamesWords_WhateverTheKeyboardsLanguage()
+    {
+        Assert.AreEqual("Space", GameInput.Readable("Mellomrom", "<Keyboard>/space"), "a named key keeps its English name");
+        Assert.AreEqual("Shift", GameInput.Readable("Skift", "<Keyboard>/leftShift"));
+        Assert.AreEqual("¨", GameInput.Readable("Tødler", "<Keyboard>/rightBracket"), "a dead key shows its mark");
+        Assert.AreEqual("Å", GameInput.Readable("Å", "<Keyboard>/leftBracket"), "a letter shows what is printed on it");
+        Assert.AreEqual("E", GameInput.Readable("E", "<Keyboard>/e"));
+    }
 }

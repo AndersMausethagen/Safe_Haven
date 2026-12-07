@@ -2122,7 +2122,8 @@ public sealed class KeeperHud : MonoBehaviour
             if (binding.isPartOfComposite && group.Matches(binding))
             {
                 inFirst = true;
-                parts.Add(action.GetBindingDisplayString(i, UnityEngine.InputSystem.InputBinding.DisplayStringOptions.DontIncludeInteractions));
+                parts.Add(GameInput.Readable(action.GetBindingDisplayString(i, UnityEngine.InputSystem.InputBinding.DisplayStringOptions.DontIncludeInteractions),
+                    binding.effectivePath));
             }
         }
 
