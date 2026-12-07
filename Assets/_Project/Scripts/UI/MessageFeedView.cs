@@ -20,6 +20,10 @@ public sealed class MessageFeedView : MonoBehaviour
         public int Times;
         // When it was first posted, which the hold for open windows never moves.
         public float Born;
+        // A pickup: what was picked up (more of it while the line is up adds to its count), how many, and its picture.
+        public object Key;
+        public int Amount;
+        public Image Icon;
     }
 
     private float coveredSince = -1f;
@@ -162,6 +166,7 @@ public sealed class MessageFeedView : MonoBehaviour
                 Color hidden = lines[i].Label.color;
                 hidden.a = 0f;
                 lines[i].Label.color = hidden;
+                PlaceIcon(lines[i], 0f);
                 continue;
             }
 
@@ -177,6 +182,78 @@ public sealed class MessageFeedView : MonoBehaviour
             Color color = lines[i].Label.color;
             color.a = alpha;
             lines[i].Label.color = color;
+            PlaceIcon(lines[i], alpha);
+        }
+    }
+
+    /// <summary>A pickup: "+N Name" with the thing's picture before it (the UI review of 2026-12-07: WoW, D4 and PoE2 show what was
+    /// picked up as its icon). More of the same while its line is up adds to that line ("+5 Oak Wood", not five lines or "×5").</summary>
+    public void ShowPickup(object key, string name, int amount, Sprite icon)
+    {
+        for (int i = lines.Count - 1; i >= 0; i--)
+        {
+            if (key != null && Equals(lines[i].Key, key) && lines[i].Label != null)
+            {
+                Line more = lines[i];
+                more.Amount += amount;
+                more.ShownAt = Time.unscaledTime;
+                more.Text = $"+{more.Amount} {name}";
+                more.Label.text = more.Text;
+                more.Label.transform.SetAsLastSibling();
+                lines.RemoveAt(i);
+                lines.Add(more);
+                return;
+            }
+        }
+
+        Line line = AddLine($"+{amount} {name}", MessageKind.Gain);
+        line.Key = key;
+        line.Amount = amount;
+        if (icon != null)
+        {
+            line.Icon = PickupIcon(line.Label, icon);
+        }
+
+        lines[lines.Count - 1] = line;
+    }
+
+    // The picture sits just before the words: the line leaves it room on the left, and Update keeps it beside the words' first
+    // letter whichever way the line is aligned (left beside the player, right where it rests).
+    private static Image PickupIcon(TMP_Text label, Sprite sprite)
+    {
+        float size = Mathf.Max(16f, label.fontSize * 1.55f);
+        var holder = new GameObject("Icon", typeof(RectTransform));
+        var rect = (RectTransform)holder.transform;
+        rect.SetParent(label.transform, false);
+        rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+        rect.sizeDelta = new Vector2(size, size);
+        var image = holder.AddComponent<Image>();
+        image.sprite = sprite;
+        image.preserveAspect = true;
+        image.raycastTarget = false;
+        image.enabled = false; // until the words are laid out and it can be placed
+        Vector4 margin = label.margin;
+        margin.x = size + 6f;
+        label.margin = margin;
+        return image;
+    }
+
+    private static void PlaceIcon(Line line, float alpha)
+    {
+        if (line.Icon == null)
+        {
+            return;
+        }
+
+        Bounds words = line.Label.textBounds;
+        bool laidOut = words.size.x > 0f;
+        line.Icon.enabled = laidOut && alpha > 0f;
+        if (laidOut)
+        {
+            float size = ((RectTransform)line.Icon.transform).sizeDelta.x;
+            ((RectTransform)line.Icon.transform).anchoredPosition =
+                new Vector2(words.min.x - size * 0.5f - 3f, words.center.y) - ((RectTransform)line.Label.transform).rect.center;
+            line.Icon.color = new Color(1f, 1f, 1f, alpha);
         }
     }
 
@@ -199,6 +276,11 @@ public sealed class MessageFeedView : MonoBehaviour
             }
         }
 
+        AddLine(text, kind);
+    }
+
+    private Line AddLine(string text, MessageKind kind)
+    {
         if (lines.Count >= maxLines)
         {
             Destroy(lines[0].Label.gameObject);
@@ -211,7 +293,9 @@ public sealed class MessageFeedView : MonoBehaviour
         label.alignment = following ? TextAlignmentOptions.Left : lineTemplate.alignment;
         label.color = kind == MessageKind.Gain ? gainColor : kind == MessageKind.Warning ? warningColor : infoColor;
         label.transform.SetAsLastSibling();
-        lines.Add(new Line { Label = label, ShownAt = Time.unscaledTime, Text = text, Times = 1, Born = Time.unscaledTime });
+        var line = new Line { Label = label, ShownAt = Time.unscaledTime, Text = text, Times = 1, Born = Time.unscaledTime };
+        lines.Add(line);
+        return line;
     }
 
     // Beside the player while they are on screen; at the resting place (lifted above an open dialogue box) otherwise.
@@ -319,7 +403,7 @@ public sealed class MessageFeedView : MonoBehaviour
         int gained = change.Amount - change.PreviousAmount;
         if (gained > 0)
         {
-            Show($"+{gained} {change.Resource.DisplayName}", MessageKind.Gain);
+            ShowPickup(change.Resource, change.Resource.DisplayName, gained, change.Resource.Icon);
         }
     }
 
@@ -331,7 +415,7 @@ public sealed class MessageFeedView : MonoBehaviour
     // Item names show in their rarity's color; rarities set to announce get an extra line so a big find stands out.
     private void OnItemsReceived(ItemDefinition item, int amount)
     {
-        Show($"+{amount} {Rarity.RichName(item)}", MessageKind.Gain);
+        ShowPickup(item, Rarity.RichName(item), amount, item.Icon);
         RarityStyle style = Rarity.StyleOf(item.Rarity);
         if (style.Announce)
         {

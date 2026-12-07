@@ -57,4 +57,46 @@ public sealed class HudTests
             Object.DestroyImmediate(root);
         }
     }
+
+    [Test]
+    public void MoreOfTheSamePickup_AddsToItsLine_WithItsPicture()
+    {
+        var root = new GameObject("Feed");
+        var wood = new object();
+        Texture2D texture = new Texture2D(4, 4);
+        try
+        {
+            var template = new GameObject("Line", typeof(RectTransform), typeof(TextMeshProUGUI)).GetComponent<TextMeshProUGUI>();
+            template.transform.SetParent(root.transform, false);
+            template.gameObject.SetActive(false);
+            var feed = root.AddComponent<MessageFeedView>();
+            typeof(MessageFeedView).GetField("lineTemplate", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                .SetValue(feed, template);
+            Sprite picture = Sprite.Create(texture, new Rect(0, 0, 4, 4), Vector2.one * 0.5f);
+
+            feed.ShowPickup(wood, "Oak Wood", 2, picture);
+            feed.ShowPickup(new object(), "Flint", 1, null);
+            feed.ShowPickup(wood, "Oak Wood", 3, picture);
+
+            var shown = new System.Collections.Generic.List<string>();
+            TMP_Text woodLine = null;
+            foreach (TMP_Text line in root.GetComponentsInChildren<TMP_Text>(false))
+            {
+                shown.Add(line.text);
+                woodLine = line.text.Contains("Oak") ? line : woodLine;
+            }
+
+            CollectionAssert.AreEquivalent(new[] { "+5 Oak Wood", "+1 Flint" }, shown, "one line for the wood, its count summed");
+            Assert.AreEqual(woodLine.transform.parent.childCount - 1, woodLine.transform.GetSiblingIndex(), "the newest pickup at the bottom");
+            UnityEngine.UI.Image icon = woodLine.GetComponentInChildren<UnityEngine.UI.Image>(true);
+            Assert.IsNotNull(icon, "the wood line has its picture");
+            Assert.AreSame(picture, icon.sprite);
+            Assert.Greater(woodLine.margin.x, 0f, "the words leave the picture room");
+        }
+        finally
+        {
+            Object.DestroyImmediate(root);
+            Object.DestroyImmediate(texture);
+        }
+    }
 }
