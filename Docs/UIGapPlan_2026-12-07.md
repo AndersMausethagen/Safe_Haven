@@ -74,6 +74,10 @@ Next tier: F8, F10, F11, F9, R5, R6, F7 (after the user agrees).
   words in a 640-unit column, a play mark on a cinematic's painting (HavenEntry.PictureAction); square pictures keep a small header.
 - R6 built: "Where you went" under the results' haul: the raid's painted map with the path walked, skulls for the player's kills, the
   start flag and the doorway or the fall (RaidRoute, recorded by RaidDirector, session-only).
+- R3 detail built (341a48c09): costs as picture tiles (had/needed strip, green/amber, name under, tooltip on hover). The stat
+  chips were left out: the detail's words are the item tooltip's own, and rebuilding them as chips risked dropping lines.
+- F5 pin notes built (341a48c09, fixes 69ad66eee): 30 letters, written when a pin is put down or on Shift-click (a plain click
+  still sends the raven), shown under the pin, saved; not with a pad.
 - Day dial (the user's ask, 12-07): the day line became a circle in the medallion ring, painted per part (UI Day Dial shader),
   the hour on hover; the third review's fixes (Allot, Closer, recipe homecoming line, tier-true minimap, no midnight seam).
 - Second review's fixes: docked effects fit their half; a stalled station shows over another one making; raid map layers kept apart
