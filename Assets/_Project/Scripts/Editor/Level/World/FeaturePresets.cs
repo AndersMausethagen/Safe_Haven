@@ -75,6 +75,7 @@ public static class FeaturePresets
         type == typeof(RiverFeature) ? "River" : type == typeof(PathFeature) ? "Path" : type == typeof(CliffFeature) ? "Cliff"
         : type == typeof(RavineFeature) ? "Ravine" : type == typeof(BiomeArea) ? "Area" : type == typeof(GroundPaintArea) ? "Ground Paint"
         : type == typeof(StampFeature) ? "Stamp"
+        : type == typeof(WallFeature) ? "Wall"
         : type.Name;
 
     private static (string Look, string Description) ReadInfo(string path)
@@ -256,6 +257,21 @@ public static class FeaturePresets
                 c => c.Configure(null, look.Palette("Rubble"), rock), ("height", 3.5f), ("ledges", 0), ("rubblePer10m", 1f));
             made += Default<CliffFeature>(have, of + "Tall Cliff", look, "A sheer wall with ledges and a little overhang, rubble at its foot",
                 c => c.Configure(null, look.Palette("Rubble"), rock), ("height", 14f), ("ledges", 3), ("overhangs", 0.3f), ("raggedness", 0.7f), ("rubblePer10m", 3f));
+        }
+
+        // Fences and walls: one preset per default kit, for every look.
+        WallKits.EnsureDefaults();
+        foreach (WallKits.Default wall in WallKits.Defaults)
+        {
+            WallKit kit = AssetDatabase.LoadAssetAtPath<WallKit>($"{WallKits.Folder}/{wall.Name}.asset");
+            if (kit == null || have.Contains(wall.Name))
+            {
+                continue;
+            }
+
+            Write(typeof(WallFeature), wall.Name, "", wall.Description, feature => ((WallFeature)feature).Configure(kit));
+            have.Add(wall.Name);
+            made++;
         }
 
         if (made > 0)

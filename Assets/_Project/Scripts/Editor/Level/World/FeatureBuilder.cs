@@ -28,6 +28,7 @@ public abstract class FeatureBuilder
         BiomeArea area => new AreaBuilder(area),
         GroundPaintArea paint => new GroundPaintBuilder(paint),
         StampFeature stamp => new StampBuilder(stamp),
+        WallFeature wall => new WallBuilder(wall),
         _ => null,
     };
 
@@ -66,7 +67,7 @@ public abstract class FeatureBuilder
     /// <summary>Runs <paramref name="cell"/> for every grid cell within <paramref name="reach"/> of the line.</summary>
     protected void ForField(TerrainGrid grid, RectInt clip, float reach, System.Action<int, int, float, int, float, int> cell)
     {
-        LineField field = LineField.Build(Line, grid, reach);
+        LineField field = LineField.Build(Line, grid, reach, clip);
         int x0 = Mathf.Max(field.Rect.xMin, clip.xMin), x1 = Mathf.Min(field.Rect.xMax, clip.xMax);
         int y0 = Mathf.Max(field.Rect.yMin, clip.yMin), y1 = Mathf.Min(field.Rect.yMax, clip.yMax);
         for (int y = y0; y < y1; y++)

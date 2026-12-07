@@ -110,8 +110,34 @@ public static class FeatureEdits
             };
         }
 
-        GameObject made = WorldScatter.Place(use, ground, normal, parent, random, extraSink);
-        made.name = use.prefab.name + Mark + key;
+        return Finish(WorldScatter.Place(use, ground, normal, parent, random, extraSink), use.prefab.name, key, edit);
+    }
+
+    /// <summary>
+    /// Makes the object for a spot at an exact pose (a wall's piece, laid by its builder), with the spot's hand edit as
+    /// <see cref="Place"/> does: none when cleared (null), another prefab at the same pose when replaced, the hand change
+    /// on top when moved.
+    /// </summary>
+    public static GameObject PlaceAt(string key, GameObject prefab, Vector3 position, Quaternion rotation, Vector3 scale, Transform parent)
+    {
+        seen?.Add(key);
+        GeneratedEdits.Edit edit = null;
+        buildingEdits?.TryGetValue(key, out edit);
+        if (edit != null && edit.excluded)
+        {
+            return null;
+        }
+
+        GameObject use = edit != null && edit.replacement != null ? edit.replacement : prefab;
+        var made = (GameObject)PrefabUtility.InstantiatePrefab(use, parent);
+        made.transform.SetPositionAndRotation(position, rotation);
+        made.transform.localScale = scale;
+        return Finish(made, use.name, key, edit);
+    }
+
+    private static GameObject Finish(GameObject made, string prefabName, string key, GeneratedEdits.Edit edit)
+    {
+        made.name = prefabName + Mark + key;
         if (edit != null)
         {
             Transform t = made.transform;

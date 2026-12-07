@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9fa746d295cb7744db2a20e81fb63b12, type: 3}
+  m_Name: Dry Stone Wall
+  m_EditorClassIdentifier: SafeHaven::WallKit
+  sections:
+  - prefab: {fileID: 5352804907113185571, guid: 9abeb3f3a0a7f494f816e64aaebee137, type: 3}
+    weight: 1
+    turn: 0
+  - prefab: {fileID: 4558821973533796539, guid: 77b2b754e6678a04cb098528e72465d6, type: 3}
+    weight: 1
+    turn: 0
+  - prefab: {fileID: 4077758999163687509, guid: 9a93c8a4a2e9b3745913e28326881917, type: 3}
+    weight: 1
+    turn: 0
+  posts: []
+  gates: []
+  followSlope: 0.35
+  maxStretch: 0.2
+  gap: 0
+  flipSome: 1
+  sink: 0.05

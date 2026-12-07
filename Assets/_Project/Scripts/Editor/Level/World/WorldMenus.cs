@@ -186,6 +186,17 @@ public static class WorldMenus
 
     public static T Create<T>(string name) where T : WorldFeature => (T)Create(typeof(T), name);
 
+    [MenuItem("GameObject/Safe Haven/World/Wall or Fence", false, 15)]
+    private static void WallMenu() => MakeWall(WallKits.Named("Stick Fence"));
+
+    /// <summary>A fence, wall or hedge of the kit, drawing started (click along its line, Enter finishes).</summary>
+    public static WallFeature MakeWall(WallKit kit)
+    {
+        var wall = Create<WallFeature>(kit != null ? kit.name : "Wall");
+        wall.Configure(kit);
+        return wall;
+    }
+
     [MenuItem("GameObject/Safe Haven/World/Stamp (Hill)", false, 14)]
     private static void StampMenu() => MakeStamp(StampFeature.Shape.Hill);
 

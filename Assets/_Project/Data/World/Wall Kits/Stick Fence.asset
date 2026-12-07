@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9fa746d295cb7744db2a20e81fb63b12, type: 3}
+  m_Name: Stick Fence
+  m_EditorClassIdentifier: SafeHaven::WallKit
+  sections:
+  - prefab: {fileID: 7477833724567844237, guid: eb3a18540ba99b440876c4954a688415, type: 3}
+    weight: 1
+    turn: 0
+  posts: []
+  gates:
+  - prefab: {fileID: 5030690604265717516, guid: 9b540852f2dba9b469484337b488722b, type: 3}
+    weight: 1
+    turn: 0
+  followSlope: 1
+  maxStretch: 0.2
+  gap: -0.59
+  flipSome: 1
+  sink: 0.05

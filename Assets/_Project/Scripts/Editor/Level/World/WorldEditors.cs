@@ -191,8 +191,13 @@ public sealed class WorldFeatureEditor : Editor
 
         EditorGUILayout.Space();
         serializedObject.Update();
-        DrawPropertiesExcluding(serializedObject, "m_Script");
+        DrawPropertiesExcluding(serializedObject, "m_Script", "knotKinds");
         serializedObject.ApplyModifiedProperties();
+
+        if (feature is WallFeature wall)
+        {
+            DrawWallKnots(wall);
+        }
 
         DrawHandEdits(feature);
         if (feature is StampFeature textured && textured.Kind == StampFeature.Shape.Texture)
@@ -215,6 +220,48 @@ public sealed class WorldFeatureEditor : Editor
         if (feature is CliffFeature cliff && cliff.Kit == null)
         {
             EditorGUILayout.HelpBox("No rock pieces: the face is the shaped terrain in its Rock Layer (Cliff Rock, tessellated), rubble at its foot. Set a Kit (the looks' Crags, Rock Faces in Data/World) to stand pieces along it.", MessageType.None);
+        }
+    }
+
+    /// <summary>A wall's knots: what stands at each (nothing, a post, a gate), and a note when its kit lacks the piece.</summary>
+    private static void DrawWallKnots(WallFeature wall)
+    {
+        if (wall.Kit == null)
+        {
+            EditorGUILayout.HelpBox("Set a Kit (Data/World/Wall Kits) for its pieces.", MessageType.Warning);
+            return;
+        }
+
+        int knots = wall.Spline != null ? wall.Spline.Count : 0;
+        if (knots == 0)
+        {
+            return;
+        }
+
+        EditorGUILayout.LabelField(new GUIContent("At the knots", "What stands at each knot: nothing, a post or a gate"), EditorStyles.boldLabel);
+        using (new EditorGUI.IndentLevelScope())
+        {
+            for (int k = 0; k < knots; k++)
+            {
+                WallFeature.Knot now = wall.KindAt(k);
+                var chosen = (WallFeature.Knot)EditorGUILayout.EnumPopup(k == 0 ? "Start" : k == knots - 1 && !wall.Spline.Closed ? "End" : $"Knot {k}", now);
+                if (chosen != now)
+                {
+                    Undo.RecordObject(wall, "Wall Knot");
+                    wall.KnotKinds.Resize(knots);
+                    wall.KnotKinds[k] = (int)chosen;
+                    EditorUtility.SetDirty(wall);
+                    WorldBuilder.Schedule(0.05);
+                }
+            }
+        }
+
+        bool wantsPosts = Enumerable.Range(0, knots).Any(k => wall.KindAt(k) == WallFeature.Knot.Post);
+        bool wantsGates = Enumerable.Range(0, knots).Any(k => wall.KindAt(k) == WallFeature.Knot.Gate);
+        if ((wantsPosts && wall.Kit.Posts.Count == 0) || (wantsGates && wall.Kit.Gates.Count == 0))
+        {
+            EditorGUILayout.HelpBox($"{wall.Kit.name} has no {(wantsGates && wall.Kit.Gates.Count == 0 ? "gate" : "post")} piece: " +
+                                    "the sections run on through those knots.", MessageType.None);
         }
     }
 
