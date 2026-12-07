@@ -706,10 +706,14 @@ public sealed class MinimapHud : MonoBehaviour
             return false;
         }
 
+        // Only what can drop on this raid, at its tier (review 2026-12-07).
+        int tier = GameSession.ActiveRaid != null ? GameSession.ActiveRaid.Tier : 0;
         IReadOnlyList<ItemDropEntry> entries = table.Entries;
         for (int i = 0; i < entries.Count; i++)
         {
-            if (entries[i] != null && entries[i].Drop != null && wantedHere.Contains(entries[i].Drop))
+            ItemDropEntry entry = entries[i];
+            if (entry != null && entry.Drop != null && entry.DropsHere && entry.AppearsAt(tier) && entry.Probability > 0f
+                && wantedHere.Contains(entry.Drop))
             {
                 return true;
             }

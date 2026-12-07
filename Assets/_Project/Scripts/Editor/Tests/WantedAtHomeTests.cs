@@ -95,6 +95,30 @@ public sealed class WantedAtHomeTests
         StringAssert.Contains(recipe.DisplayName, stores[cost.Resource].For, "the Stores flag it for the recipe");
     }
 
+    // Review 2026-12-07: ten Copper at home said "everything is home" for two targets that each wanted ten.
+    [Test]
+    public void Home_IsSharedOut_SoTwoTargetsDontBothCountTheSameOre()
+    {
+        string guid = AssetDatabase.FindAssets("t:ResourceDefinition", new[] { "Assets/_Project/Data" })[0];
+        var ore = AssetDatabase.LoadAssetAtPath<ResourceDefinition>(AssetDatabase.GUIDToAssetPath(guid));
+        var first = new WantedAtHome.Target { Name = "first" };
+        first.Resources.Add(new ResourceAmount(ore, 10));
+        var second = new WantedAtHome.Target { Name = "second" };
+        second.Resources.Add(new ResourceAmount(ore, 10));
+        var targets = new List<WantedAtHome.Target> { first, second };
+
+        var stash = new ResourceStorage(9999);
+        stash.Add(ore, 10);
+        var home = new MaterialPool(new ResourceStorage(), new ItemContainer(4, 4), stash, new ItemContainer(4, 4));
+        List<Dictionary<Object, int>> shares = WantedAtHome.Allot(targets, home);
+        Assert.IsTrue(WantedAtHome.IsWhole(first, shares[0]), "the first in order takes the ten");
+        Assert.IsFalse(WantedAtHome.IsWhole(second, shares[1]), "none left for the second");
+
+        stash.Add(ore, 10);
+        shares = WantedAtHome.Allot(targets, home);
+        Assert.IsTrue(WantedAtHome.IsWhole(first, shares[0]) && WantedAtHome.IsWhole(second, shares[1]), "twenty: both whole");
+    }
+
     // A fuller homecoming (§2): what a station holds ready, what the people made, and an answerable ask, each a line.
     [Test]
     public void TheHomecoming_SaysWhatIsReady_AndWhatThePeopleMade()

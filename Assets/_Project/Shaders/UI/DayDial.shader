@@ -144,7 +144,7 @@ Shader "Safe Haven/UI Day Dial"
                 if (hour >= _Sunrise && hour < dayStart) { t = (hour - _Sunrise) / tw; return 1.0; }
                 if (hour >= dayStart && hour < duskStart) { t = (hour - dayStart) / max(duskStart - dayStart, 0.01); return 2.0; }
                 if (hour >= duskStart && hour < _Sunset) { t = (hour - duskStart) / tw; return 3.0; }
-                // Night: t is how near midnight (1 at midnight, 0 at its edges).
+                // Night: t is how deep into the night (1 at its middle, 0 at its edges).
                 float intoNight = hour >= _Sunset ? hour - _Sunset : hour + 24.0 - _Sunset;
                 float nightLength = max(24.0 - (_Sunset - _Sunrise), 0.01);
                 t = 1.0 - abs(intoNight / nightLength * 2.0 - 1.0);
@@ -189,8 +189,10 @@ Shader "Safe Haven/UI Day Dial"
                 float3 sky = Sky(part, t);
                 // Lighter toward the outer edge, as a sky is toward its horizon.
                 sky *= lerp(0.78, 1.12, across);
-                float2 drift = float2(_Time.y * 0.03, 0.0);
-                float paint = Strokes(float2(hour * 0.9, across * 2.2) + drift);
+                // Noise on a circle round the dial, so it meets itself at midnight (no seam where the hour wraps).
+                float turn = hour / 24.0 * TAU;
+                float2 round = float2(cos(turn), sin(turn));
+                float paint = Strokes(round * 3.4 + float2(across * 2.2, _Time.y * 0.03));
                 sky *= 0.8 + 0.42 * paint;
 
                 if (part < 0.5)
@@ -219,7 +221,7 @@ Shader "Safe Haven/UI Day Dial"
                 else
                 {
                     // Dawn and dusk: light catching drifting cloud.
-                    float cloud = smoothstep(0.55, 0.85, Strokes(float2(hour * 1.6 - _Time.y * 0.08, across * 3.0)));
+                    float cloud = smoothstep(0.55, 0.85, Strokes(round * 6.0 + float2(across * 3.0, -_Time.y * 0.08)));
                     sky = lerp(sky, sky * 1.25 + float3(0.08, 0.05, 0.0), cloud * 0.6);
                 }
 

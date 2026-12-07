@@ -137,13 +137,14 @@ public sealed class EnvironmentHudTests
         }
     }
 
-    // The dial took the line's hours away: the clock says when night or dawn comes, only while it is worth planning by.
+    // The dial took the line's hours away: its hover says what part comes next and when.
     [Test]
-    public void TheClock_SaysWhenNightOrDawnComes_OnlyWhenItIsNear()
+    public void TheDialsHover_SaysWhichPartComesNext_AndWhen()
     {
-        Assert.AreEqual("night 20:00", EnvironmentHudView.Coming(18.5f, 6f, 20f));
-        Assert.AreEqual("dawn 06:00", EnvironmentHudView.Coming(5f, 6f, 20f));
-        Assert.AreEqual("", EnvironmentHudView.Coming(12f, 6f, 20f), "midday: nothing to plan by");
-        Assert.AreEqual("", EnvironmentHudView.Coming(21f, 6f, 20f), "night has come");
+        Assert.AreEqual("Night from 20:00", EnvironmentHudView.NextPart(18.5f, 6f, 20f));
+        Assert.AreEqual("Day from 08:00", EnvironmentHudView.NextPart(6.5f, 6f, 20f));
+        Assert.AreEqual("Dusk from 18:00", EnvironmentHudView.NextPart(12f, 6f, 20f));
+        Assert.AreEqual("Dawn from 06:00", EnvironmentHudView.NextPart(2f, 6f, 20f));
+        Assert.AreEqual("Dawn from 06:00", EnvironmentHudView.NextPart(21f, 6f, 20f), "after nightfall: the dawn");
     }
 }

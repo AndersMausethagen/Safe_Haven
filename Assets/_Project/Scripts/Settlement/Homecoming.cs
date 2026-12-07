@@ -196,18 +196,34 @@ public static class Homecoming
         }
 
         // Within reach: a target everything home now covers (WantedAtHome's targets with nothing wanted).
+        // Home shared out among them (WantedAtHome.Allot): two that want the same ore aren't both within reach of it.
         List<WantedAtHome.Target> targets = WantedAtHome.Targets(home, GameSession.Progress, ContentDatabase.Current);
         MaterialPool pool = MaterialPool.For(player.gameObject);
-        foreach (WantedAtHome.Target target in targets)
+        List<Dictionary<Object, int>> shares = WantedAtHome.Allot(targets, pool);
+        for (int i = 0; i < targets.Count; i++)
         {
-            if (WantedAtHome.Compute(new[] { target }, pool).Count == 0)
+            WantedAtHome.Target target = targets[i];
+            if (!WantedAtHome.IsWhole(target, shares[i]))
             {
-                lines.Add(GameInput.WithRebinds(target.Name.StartsWith("the portal")
-                    ? $"Within reach: {target.Name}. Everything it takes is home: strengthen it at the portal."
-                    // A plan is paid from the chests by itself (BuildPlans); with it in the bag, the player hammers it.
-                    : target.Name.StartsWith("the planned")
-                    ? $"Within reach: {target.Name}. Everything it takes is home: in the chests the builders start on it, or hammer it yourself."
-                    : $"Within reach: {target.Name}. Everything it takes is home ({{key:Build}})."));
+                continue;
+            }
+
+            switch (target.Kind)
+            {
+                case WantedAtHome.TargetKind.Portal:
+                    lines.Add($"Within reach: {target.Name}. Everything it takes is home: strengthen it at the portal.");
+                    break;
+                // A plan is paid from the chests by itself (BuildPlans); with it in the bag, the player hammers it.
+                case WantedAtHome.TargetKind.Plan:
+                    lines.Add($"Within reach: {target.Name}. Everything it takes is home: in the chests the builders start on it, or hammer it yourself.");
+                    break;
+                // A tracked recipe is made, not built (review 2026-12-07: it was sent to the Build key).
+                case WantedAtHome.TargetKind.Recipe:
+                    lines.Add($"Within reach: {target.Name}. Everything it takes is home: make it{StationWords(target.Recipe)}.");
+                    break;
+                default:
+                    lines.Add(GameInput.WithRebinds($"Within reach: {target.Name}. Everything it takes is home ({{key:Build}})."));
+                    break;
             }
         }
 
@@ -276,6 +292,10 @@ public static class Homecoming
 
         return best;
     }
+
+    // Where a recipe is made, for "make it at the Smithy" ("by hand" when it needs no station).
+    private static string StationWords(RecipeDefinition recipe) =>
+        recipe == null ? "" : recipe.Station == CraftingStationType.None ? " by hand" : " at the " + recipe.Station.DisplayName();
 
     private static string StationName(string stationId)
     {

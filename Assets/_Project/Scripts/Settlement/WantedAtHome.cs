@@ -92,10 +92,22 @@ public static class WantedAtHome
         public int Short => Mathf.Max(0, Need - Have);
     }
 
+    /// <summary>What a target is: how it is reached once everything is home (Homecoming says so).</summary>
+    public enum TargetKind
+    {
+        Portal,
+        Level,
+        Recipe,
+        Plan,
+    }
+
     /// <summary>One target's cost: what it is called and what it takes.</summary>
     public sealed class Target
     {
         public string Name;
+        public TargetKind Kind;
+        /// <summary>The recipe, for a tracked recipe.</summary>
+        public RecipeDefinition Recipe;
         public readonly List<ItemAmount> Items = new List<ItemAmount>();
         public readonly List<ResourceAmount> Resources = new List<ResourceAmount>();
     }
@@ -117,7 +129,7 @@ public static class WantedAtHome
         SettlementSettings.WardLevel ward = PortalTiers.Next(settlement);
         if (ward != null)
         {
-            var portal = new Target { Name = $"the portal's tier {Tiers.ToRoman(PortalTiers.Of(settlement) + 1)}" };
+            var portal = new Target { Kind = TargetKind.Portal, Name = $"the portal's tier {Tiers.ToRoman(PortalTiers.Of(settlement) + 1)}" };
             portal.Resources.AddRange(ward.cost);
             portal.Items.AddRange(ward.items);
             targets.Add(portal);
@@ -145,7 +157,7 @@ public static class WantedAtHome
                 continue;
             }
 
-            var target = new Target { Name = $"{building.DisplayName} {Tiers.ToRoman(tier)}" };
+            var target = new Target { Kind = TargetKind.Level, Name = $"{building.DisplayName} {Tiers.ToRoman(tier)}" };
             target.Items.AddRange(level.cost);
             target.Resources.AddRange(level.essence);
             targets.Add(target);
@@ -161,7 +173,7 @@ public static class WantedAtHome
                 continue;
             }
 
-            var target = new Target { Name = recipe.DisplayName };
+            var target = new Target { Kind = TargetKind.Recipe, Recipe = recipe, Name = recipe.DisplayName };
             target.Items.AddRange(recipe.ItemCost);
             target.Resources.AddRange(recipe.ResourceCost);
             targets.Add(target);
@@ -177,7 +189,7 @@ public static class WantedAtHome
                     continue;
                 }
 
-                var target = new Target { Name = $"the planned {plan.DisplayName}" };
+                var target = new Target { Kind = TargetKind.Plan, Name = $"the planned {plan.DisplayName}" };
                 target.Items.AddRange(plan.ConstructionItems);
                 target.Resources.AddRange(plan.ConstructionCost);
                 targets.Add(target);
@@ -255,8 +267,143 @@ public static class WantedAtHome
     }
 
     /// <summary>
+    /// What of home each target may count as its own: home handed out in the targets' order (the portal, tracked levels, tracked
+    /// recipes, plans), so two that want the same ore don't both count all of it (review 2026-12-07: ten Copper at home said "everything
+    /// is home" for a recipe and a level that each wanted ten). One share per target, by material.
+    /// </summary>
+    public static List<Dictionary<Object, int>> Allot(IReadOnlyList<Target> targets, MaterialPool home)
+    {
+        var left = new Dictionary<Object, int>();
+        var shares = new List<Dictionary<Object, int>>(targets.Count);
+        foreach (Target target in targets)
+        {
+            var share = new Dictionary<Object, int>();
+            foreach (ItemAmount cost in target.Items)
+            {
+                Take(left, share, cost.Item, cost.Amount, home);
+            }
+
+            foreach (ResourceAmount cost in target.Resources)
+            {
+                Take(left, share, cost.Resource, cost.Amount, home);
+            }
+
+            shares.Add(share);
+        }
+
+        return shares;
+    }
+
+    private static void Take(Dictionary<Object, int> left, Dictionary<Object, int> share, Object material, int need, MaterialPool home)
+    {
+        if (material == null || need <= 0)
+        {
+            return;
+        }
+
+        if (!left.TryGetValue(material, out int free))
+        {
+            free = home == null ? 0 : material is ItemDefinition item ? home.Have(item) : material is ResourceDefinition resource ? home.Have(resource) : 0;
+        }
+
+        int taken = Mathf.Min(free, need);
+        left[material] = free - taken;
+        share[material] = (share.TryGetValue(material, out int had) ? had : 0) + taken;
+    }
+
+    /// <summary>Whether a target's share (<see cref="Allot"/>) covers all it costs.</summary>
+    public static bool IsWhole(Target target, Dictionary<Object, int> share)
+    {
+        foreach (ItemAmount cost in target.Items)
+        {
+            if (cost.Item != null && cost.Amount > 0 && Of(share, cost.Item) < Need(target, cost.Item))
+            {
+                return false;
+            }
+        }
+
+        foreach (ResourceAmount cost in target.Resources)
+        {
+            if (cost.Resource != null && cost.Amount > 0 && Of(share, cost.Resource) < Need(target, cost.Resource))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static int Of(Dictionary<Object, int> share, Object material) => share.TryGetValue(material, out int had) ? had : 0;
+
+    // What a target costs of one material in all (a cost may name it twice).
+    private static int Need(Target target, Object material)
+    {
+        int need = 0;
+        foreach (ItemAmount cost in target.Items)
+        {
+            need += cost.Item == material ? Mathf.Max(0, cost.Amount) : 0;
+        }
+
+        foreach (ResourceAmount cost in target.Resources)
+        {
+            need += cost.Resource == material ? Mathf.Max(0, cost.Amount) : 0;
+        }
+
+        return need;
+    }
+
+    // How much of a material the haul brought.
+    private static int BroughtOf(Object material, IReadOnlyList<ItemAmount> items, IReadOnlyList<ResourceAmount> resources)
+    {
+        int brought = 0;
+        for (int i = 0; items != null && i < items.Count; i++)
+        {
+            brought += items[i].Item == material ? Mathf.Max(0, items[i].Amount) : 0;
+        }
+
+        for (int i = 0; resources != null && i < resources.Count; i++)
+        {
+            brought += resources[i].Resource == material ? Mathf.Max(0, resources[i].Amount) : 0;
+        }
+
+        return brought;
+    }
+
+    // The materials the haul moved this target on: brought, and its share without them was short of what it costs.
+    private static List<Object> Advanced(Target target, Dictionary<Object, int> share, IReadOnlyList<ItemAmount> items, IReadOnlyList<ResourceAmount> resources)
+    {
+        var advanced = new List<Object>();
+        void Check(Object material)
+        {
+            if (material == null || advanced.Contains(material))
+            {
+                return;
+            }
+
+            int brought = BroughtOf(material, items, resources);
+            if (brought > 0 && Of(share, material) - brought < Need(target, material))
+            {
+                advanced.Add(material);
+            }
+        }
+
+        foreach (ItemAmount cost in target.Items)
+        {
+            Check(cost.Item);
+        }
+
+        foreach (ResourceAmount cost in target.Resources)
+        {
+            Check(cost.Resource);
+        }
+
+        return advanced;
+    }
+
+    /// <summary>
     /// The targets a raid's haul made whole: each wants something in <paramref name="items"/> or <paramref name="resources"/> and now has
-    /// all it needs at home (bag and stash). The results screen says them ("Everything is home for the Smithy II").
+    /// all it needs at home (bag and stash, shared out: <see cref="Allot"/>). The results screen says them ("Everything is home for the
+    /// Smithy II").
     /// </summary>
     public static List<string> MadeWhole(Player player, IReadOnlyList<ItemAmount> items, IReadOnlyList<ResourceAmount> resources)
     {
@@ -266,13 +413,14 @@ public static class WantedAtHome
             return whole;
         }
 
-        MaterialPool home = Home(player);
-        foreach (Target target in Targets(GameSession.Home, GameSession.Progress, ContentDatabase.Current))
+        List<Target> targets = Targets(GameSession.Home, GameSession.Progress, ContentDatabase.Current);
+        List<Dictionary<Object, int>> shares = Allot(targets, Home(player));
+        for (int i = 0; i < targets.Count; i++)
         {
             // Whole now and not before this haul: a level already whole isn't said again every raid (review 2026-11-28).
-            if (Brought(target, items, resources) && Compute(new[] { target }, home).Count == 0 && ShortWithout(target, home, items, resources))
+            if (IsWhole(targets[i], shares[i]) && Advanced(targets[i], shares[i], items, resources).Count > 0)
             {
-                whole.Add(target.Name);
+                whole.Add(targets[i].Name);
             }
         }
 
@@ -294,7 +442,7 @@ public static class WantedAtHome
 
     /// <summary>
     /// The targets a raid's haul brought nearer without making whole (the results screen's tick-off: "Closer to the Smithy II", "Copper
-    /// Ore 7/10"), each with the materials it brought, had of needed; <see cref="MadeWhole"/> says the whole ones.
+    /// Ore 7/10"): only what the haul moved on, had of needed; <see cref="MadeWhole"/> says the whole ones.
     /// </summary>
     public static List<Closer> BroughtCloser(Player player, IReadOnlyList<ItemAmount> items, IReadOnlyList<ResourceAmount> resources)
     {
@@ -304,122 +452,32 @@ public static class WantedAtHome
             return closer;
         }
 
-        MaterialPool home = Home(player);
-        foreach (Target target in Targets(GameSession.Home, GameSession.Progress, ContentDatabase.Current))
+        List<Target> targets = Targets(GameSession.Home, GameSession.Progress, ContentDatabase.Current);
+        List<Dictionary<Object, int>> shares = Allot(targets, Home(player));
+        for (int i = 0; i < targets.Count; i++)
         {
-            if (!Brought(target, items, resources) || Compute(new[] { target }, home).Count == 0)
+            if (IsWhole(targets[i], shares[i]))
+            {
+                continue;
+            }
+
+            List<Object> advanced = Advanced(targets[i], shares[i], items, resources);
+            if (advanced.Count == 0)
             {
                 continue;
             }
 
             var parts = new List<string>();
-            foreach (ItemAmount cost in target.Items)
+            foreach (Object material in advanced)
             {
-                if (cost.Item != null && Has(items, cost.Item))
-                {
-                    parts.Add($"{cost.Item.DisplayName} {Mathf.Min(home.Have(cost.Item), cost.Amount)}/{cost.Amount}");
-                }
+                string name = material is ItemDefinition item ? item.DisplayName : material is ResourceDefinition resource ? resource.DisplayName : material.name;
+                parts.Add($"{name} {Of(shares[i], material)}/{Need(targets[i], material)}");
             }
 
-            foreach (ResourceAmount cost in target.Resources)
-            {
-                if (cost.Resource != null && Has(resources, cost.Resource))
-                {
-                    parts.Add($"{cost.Resource.DisplayName} {Mathf.Min(home.Have(cost.Resource), cost.Amount)}/{cost.Amount}");
-                }
-            }
-
-            closer.Add(new Closer(target.Name, string.Join("  ·  ", parts)));
+            closer.Add(new Closer(targets[i].Name, string.Join("  ·  ", parts)));
         }
 
         return closer;
-    }
-
-    private static bool Has(IReadOnlyList<ItemAmount> items, ItemDefinition item)
-    {
-        for (int i = 0; items != null && i < items.Count; i++)
-        {
-            if (items[i].Item == item && items[i].Amount > 0)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private static bool Has(IReadOnlyList<ResourceAmount> resources, ResourceDefinition resource)
-    {
-        for (int i = 0; resources != null && i < resources.Count; i++)
-        {
-            if (resources[i].Resource == resource && resources[i].Amount > 0)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    // Whether the target lacked something at home before the haul's share of it came.
-    private static bool ShortWithout(Target target, MaterialPool home, IReadOnlyList<ItemAmount> items, IReadOnlyList<ResourceAmount> resources)
-    {
-        foreach (ItemAmount cost in target.Items)
-        {
-            int brought = 0;
-            for (int i = 0; items != null && i < items.Count; i++)
-            {
-                brought += items[i].Item == cost.Item ? items[i].Amount : 0;
-            }
-
-            if (cost.Item != null && brought > 0 && home.Have(cost.Item) - brought < cost.Amount)
-            {
-                return true;
-            }
-        }
-
-        foreach (ResourceAmount cost in target.Resources)
-        {
-            int brought = 0;
-            for (int i = 0; resources != null && i < resources.Count; i++)
-            {
-                brought += resources[i].Resource == cost.Resource ? resources[i].Amount : 0;
-            }
-
-            if (cost.Resource != null && brought > 0 && home.Have(cost.Resource) - brought < cost.Amount)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private static bool Brought(Target target, IReadOnlyList<ItemAmount> items, IReadOnlyList<ResourceAmount> resources)
-    {
-        foreach (ItemAmount cost in target.Items)
-        {
-            for (int i = 0; items != null && i < items.Count; i++)
-            {
-                if (cost.Item != null && items[i].Item == cost.Item && items[i].Amount > 0)
-                {
-                    return true;
-                }
-            }
-        }
-
-        foreach (ResourceAmount cost in target.Resources)
-        {
-            for (int i = 0; resources != null && i < resources.Count; i++)
-            {
-                if (cost.Resource != null && resources[i].Resource == cost.Resource && resources[i].Amount > 0)
-                {
-                    return true;
-                }
-            }
-        }
-
-        return false;
     }
 
     /// <summary>The tooltip's line for a material, or null when nothing tracked wants it.</summary>
