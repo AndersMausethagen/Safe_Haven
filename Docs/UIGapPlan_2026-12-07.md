@@ -78,6 +78,9 @@ Next tier: F8, F10, F11, F9, R5, R6, F7 (after the user agrees).
   chips were left out: the detail's words are the item tooltip's own, and rebuilding them as chips risked dropping lines.
 - F5 pin notes built (341a48c09, fixes 69ad66eee): 30 letters, written when a pin is put down or on Shift-click (a plain click
   still sends the raven), shown under the pin, saved; not with a pad.
+- Unreviewed screens looked at (12-07): Buildings detail costs as tiles (KitCostTiles shared with the recipe browser, d5206e0c3);
+  Keeper's view chips hidden under its panels; BreachHud, Raids tab and Options kept as they are (on par, compact). Left as words:
+  Lands' "What it gives" (free text in the region data, not items).
 - Day dial (the user's ask, 12-07): the day line became a circle in the medallion ring, painted per part (UI Day Dial shader),
   the hour on hover; the third review's fixes (Allot, Closer, recipe homecoming line, tier-true minimap, no midnight seam).
 - Second review's fixes: docked effects fit their half; a stalled station shows over another one making; raid map layers kept apart
