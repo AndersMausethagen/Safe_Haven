@@ -95,7 +95,7 @@ public static class HavenBuildings
         // Repairs: ordered here, mended over time (Construction's repair).
         List<Construction> toRepair = placed.Select(one => one.TryGetComponent(out Construction c) ? c : null).Where(c => c != null && c.CanOrderRepair).ToList();
         int mending = placed.Count(one => one.TryGetComponent(out Construction c) && c.IsRepairing);
-        string doing = WhatItIsDoing(placed);
+        string doing = WhatItIsDoing(placed, out bool stalled);
         var notes = new List<string>();
         if (ruins > 0) notes.Add(ruins == 1 && placed.Count == 1 ? "In ruins" : $"{ruins} in ruins");
         if (scaffolds > 0) notes.Add(scaffolds == 1 && placed.Count == 1 ? "Being built" : $"{scaffolds} being built");
@@ -117,7 +117,7 @@ public static class HavenBuildings
             Icon = building.Icon,
             Line = rowLine,
             Badge = building.MaxLevel > 1 && up > 0 ? $"{highest}/{building.MaxLevel}" : "",
-            State = ruins > 0 || hurt > 0 ? HavenEntryState.Attention : scaffolds > 0 || plans > 0 || doing != null ? HavenEntryState.Working : HavenEntryState.Good,
+            State = ruins > 0 || hurt > 0 || stalled ? HavenEntryState.Attention : scaffolds > 0 || plans > 0 || doing != null ? HavenEntryState.Working : HavenEntryState.Good,
             Status = line,
             Description = building.Description,
         };
@@ -342,25 +342,46 @@ public static class HavenBuildings
         return entry;
     }
 
-    private static string WhatItIsDoing(List<BuildingObject> placed)
+    // Production at a glance (UI gap F11, the UI review of 2026-12-07; Manor Lords' building rows say who works there and what holds it
+    // up): who works the station, what it makes and how far, what waits behind it; or why it stands still (short of an input, its
+    // output full), marked for attention; or what is ready to collect. Read through KeeperReadouts, which finds a queue and never makes
+    // one by looking.
+    private static string WhatItIsDoing(List<BuildingObject> placed, out bool stalled)
     {
+        stalled = false;
         foreach (BuildingObject one in placed)
         {
-            if (!one.TryGetComponent(out CraftingStation station))
+            StationQueue queue = KeeperReadouts.QueueOf(one);
+            if (queue == null)
             {
                 continue;
             }
 
-            // Find, not station.Queue: only looking mustn't create a queue that gets saved.
-            StationQueue queue = GameSession.Here.Workshops.Find(station.Id);
-            if (queue != null && queue.Current != null)
+            ResidentRecord worker = KeeperReadouts.WorkerAt(queue);
+            string who = worker != null && worker.Resident != null ? worker.Resident.DisplayName + ": " : "";
+            if (queue.Current != null)
             {
-                return $"Making {queue.Current.DisplayName}";
+                int done = Mathf.Clamp(Mathf.FloorToInt(queue.Progress / queue.Current.CraftSeconds * 100f), 0, 99);
+                int behind = queue.QueuedCount - 1;
+                return $"{(who.Length > 0 ? who + "making" : "Making")} {queue.Current.DisplayName} {done}%" + (behind > 0 ? $", {behind} more queued" : "");
             }
 
-            if (queue != null && queue.OutputAmount > 0)
+            string why = KeeperReadouts.StationWhy(one, out BenchStall stall);
+            if (why != null && (stall == BenchStall.Short || stall == BenchStall.Full))
+            {
+                // The row is short: "Tor: not enough Wood", not "Tor: waiting: not enough Wood" (the amber says it waits).
+                stalled = true;
+                return who + (why.StartsWith("waiting: ") ? why.Substring("waiting: ".Length) : why);
+            }
+
+            if (queue.OutputAmount > 0)
             {
                 return $"{queue.OutputAmount} ready to collect";
+            }
+
+            if (worker != null && why != null)
+            {
+                return who + why;
             }
         }
 

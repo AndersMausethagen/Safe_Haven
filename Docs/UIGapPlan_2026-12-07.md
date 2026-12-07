@@ -59,3 +59,4 @@ Next tier: F8, F10, F11, F9, R5, R6, F7 (after the user agrees).
 - F5 + R7 built: the world map's legend down its right side (WorldMapLegend: each mark's picture and name, a click turns that layer
   off/on, remembered; replaced the words along the foot), and pins (MapPins: six pictures, right-click to put down or lift, saved in
   the journal at home, the raid's own on a raid, on the minimap's rim). The 30-character note on a pin is left out for now.
+- F11 built: Buildings rows say who works a station, what it makes and how far, what waits behind it, or why it stands still (amber).
