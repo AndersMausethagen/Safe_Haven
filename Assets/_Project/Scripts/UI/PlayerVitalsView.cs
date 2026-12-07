@@ -93,9 +93,80 @@ public sealed class PlayerVitalsView : MonoBehaviour
     private RectTransform regainSegment;
     private float lastActiveAt;
 
+    // Docked beside the skill bar (the UI review of 2026-12-07: health sat in the far corner, a long way from the fight,
+    // and twice that on an ultrawide screen; D4 and PoE2 keep it by the skill bar). The panel's right foot sits this
+    // many canvas units left of the skill bar's left foot.
+    private const float DockGap = 14f;
+    private RectTransform panel;
+    private RectTransform skillBar;
+    private Image hungerIcon;
+    private Image thirstIcon;
+    private readonly Vector3[] corners = new Vector3[4];
+
+    private void LateUpdate()
+    {
+        Dock();
+        if (bound != null && bound.Needs != null)
+        {
+            TintNeed(hungerIcon, bound.Needs.Hunger.Current / Mathf.Max(1f, bound.Needs.Hunger.Max));
+            TintNeed(thirstIcon, bound.Needs.Thirst.Current / Mathf.Max(1f, bound.Needs.Thirst.Max));
+        }
+    }
+
+    private void Dock()
+    {
+        if (panel == null)
+        {
+            return;
+        }
+
+        if (skillBar == null)
+        {
+            SkillBarView bar = FindAnyObjectByType<SkillBarView>();
+            skillBar = bar != null ? (RectTransform)bar.transform : null;
+            if (skillBar == null)
+            {
+                return;
+            }
+        }
+
+        if (!skillBar.gameObject.activeInHierarchy)
+        {
+            return; // keep where it was (the Keeper's view hides the bar)
+        }
+
+        skillBar.GetWorldCorners(corners);
+        float scale = panel.lossyScale.x;
+        Vector3 at = corners[0] - new Vector3(DockGap * scale, 0f, 0f);
+        if ((panel.position - at).sqrMagnitude > 0.25f)
+        {
+            panel.position = at;
+        }
+    }
+
+    // A need's icon: the text colour while there is plenty, amber below a third, a red pulse below a seventh.
+    private static void TintNeed(Image icon, float share)
+    {
+        if (icon == null)
+        {
+            return;
+        }
+
+        UIStyle style = UIStyle.Current;
+        Color plenty = style != null ? style.Text : Color.white;
+        Color low = style != null ? style.Warning : new Color(0.95f, 0.65f, 0.2f);
+        Color empty = style != null ? style.Danger : new Color(0.9f, 0.2f, 0.15f);
+        icon.color = share >= 0.3f ? plenty
+                   : share >= 0.15f ? low
+                   : Color.Lerp(low, empty, 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 6f));
+    }
+
     private void Awake()
     {
         HudGivesWay.Register(this);
+        panel = transform.Find("Vitals Panel") as RectTransform;
+        hungerIcon = panel != null ? panel.Find("Hunger Icon")?.GetComponent<Image>() : null;
+        thirstIcon = panel != null ? panel.Find("Thirst Icon")?.GetComponent<Image>() : null;
         if (staminaFrame != null)
         {
             frameColor = staminaFrame.color;
