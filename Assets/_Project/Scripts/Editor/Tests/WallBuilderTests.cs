@@ -117,8 +117,8 @@ public sealed class WallBuilderTests
         Dictionary<string, GameObject> pieces = Build();
 
         // The first span runs east from the start: its pieces cover 0..20 m with no gaps.
-        List<Bounds> span = pieces.Where(p => p.Key.StartsWith("W:0:")).OrderBy(p => int.Parse(p.Key.Split(':')[2]))
-                                  .Select(p => BoundsOf(p.Value)).ToList();
+        List<Bounds> span = pieces.Where(p => p.Key.StartsWith("W:")).Select(p => BoundsOf(p.Value))
+                                  .Where(b => b.center.z < Origin.z + 1f).OrderBy(b => b.center.x).ToList();
         Assert.Greater(span.Count, 3, "sections along the first span");
         Assert.AreEqual(Origin.x, span[0].min.x, 0.05f, "starts at the first knot");
         Assert.AreEqual(Origin.x + 20f, span[span.Count - 1].max.x, 0.05f, "ends at the corner");
@@ -133,7 +133,7 @@ public sealed class WallBuilderTests
             Assert.That(stretch, Is.InRange(0.8f, 1.2f), $"{piece.name} stretched within the kit's limit");
         }
 
-        Assert.IsTrue(pieces.Keys.Any(k => k.StartsWith("W:1:")), "the second span, round the corner");
+        Assert.IsTrue(pieces.Values.Any(p => BoundsOf(p).center.z > Origin.z + 2f), "the second span, round the corner");
     }
 
     [Test]
@@ -182,8 +182,9 @@ public sealed class WallBuilderTests
         wall.KnotKinds.Resize(3);
         wall.KnotKinds[1] = (int)WallFeature.Knot.Gate;
         Dictionary<string, GameObject> pieces = Build();
-        Assert.IsTrue(pieces.ContainsKey("G:1"), "a gate at the middle knot");
-        Bounds gate = BoundsOf(pieces["G:1"]);
+        GameObject gatePiece = pieces.FirstOrDefault(p => p.Key.StartsWith("G:")).Value;
+        Assert.IsNotNull(gatePiece, "a gate at the middle knot");
+        Bounds gate = BoundsOf(gatePiece);
         Assert.AreEqual(Origin.x + 12f, gate.center.x, 0.3f, "centred on it");
         foreach (KeyValuePair<string, GameObject> section in pieces.Where(p => p.Key.StartsWith("W:")))
         {
@@ -197,7 +198,9 @@ public sealed class WallBuilderTests
     {
         kit.Configure(new[] { Load("Stick Fence"), Load("Wattle Fence") }, null, null, 1f, true);
         Knots(Vector3.zero, new Vector3(20f, 0f, 0f), new Vector3(30f, 0f, 10f));
-        var first = Build().Where(p => p.Key.StartsWith("W:0:")).ToDictionary(p => p.Key, p => (p.Value.transform.position, p.Value.name));
+        var first = Build().Where(p => BoundsOf(p.Value).center.z < Origin.z + 1f)
+                           .ToDictionary(p => p.Key, p => (p.Value.transform.position, p.Value.name));
+        Assert.Greater(first.Count, 3);
 
         BezierKnot last = wall.Spline[2];
         last.Position = new float3(28f, 0f, 18f);
@@ -209,5 +212,81 @@ public sealed class WallBuilderTests
             Assert.AreEqual(spot.Value.name, after[spot.Key].name, $"{spot.Key} the same piece");
             Assert.Less(Vector3.Distance(spot.Value.position, after[spot.Key].transform.position), 0.01f, $"{spot.Key} where it was");
         }
+    }
+
+    [TestCase(4.6f, 1)] // 1.3 pieces: one stretched rather than two squeezed to 65 %
+    [TestCase(5.3f, 2)] // 1.5 pieces: two squeezed to 75 %
+    public void AShortSpanIsFilledExactlyAndNothingRunsPastItsKnot(float length, int count)
+    {
+        kit.Configure(new[] { Load("Stick Fence") }, null, null, 1f, false);
+        Knots(Vector3.zero, new Vector3(length, 0f, 0f));
+        List<Bounds> pieces = Build().Values.Select(BoundsOf).OrderBy(b => b.center.x).ToList();
+        Assert.AreEqual(count, pieces.Count);
+        Assert.AreEqual(Origin.x, pieces[0].min.x, 0.05f, "from the first knot");
+        Assert.AreEqual(Origin.x + length, pieces[pieces.Count - 1].max.x, 0.05f, "to the last, not past it");
+    }
+
+    [Test]
+    public void SectionsShareTheirEndPostThroughABareKnot()
+    {
+        kit.Configure(new[] { Load("Stick Fence") }, null, null, 1f, false, -0.59f);
+        Knots(Vector3.zero, new Vector3(14f, 0f, 0f), new Vector3(14f, 0f, 10f));
+        List<Bounds> pieces = Build().Values.Select(BoundsOf).ToList();
+        Bounds east = pieces.Where(b => b.center.z < Origin.z + 1f).OrderBy(b => b.max.x).Last();
+        Bounds north = pieces.Where(b => b.center.x > Origin.x + 13f).OrderBy(b => b.min.z).First();
+        Assert.AreEqual(Origin.x + 14f + 0.295f, east.max.x, 0.1f, "the first span reaches past the corner by half the overlap");
+        Assert.AreEqual(Origin.z - 0.295f, north.min.z, 0.1f, "and the second starts as far before it");
+        Assert.AreEqual(Origin.x, pieces.Min(b => b.min.x), 0.05f, "the line's own end is not overreached");
+    }
+
+    [Test]
+    public void AKnotInsertedElsewhereLeavesTheOtherSpansAlone()
+    {
+        kit.Configure(new[] { Load("Stick Fence"), Load("Wattle Fence") }, null, null, 1f, true);
+        Knots(Vector3.zero, new Vector3(20f, 0f, 0f), new Vector3(30f, 0f, 10f));
+        var far = Build().Where(p => BoundsOf(p.Value).center.x > Origin.x + 21f)
+                         .ToDictionary(p => p.Key, p => (p.Value.transform.position, p.Value.name));
+        Assert.Greater(far.Count, 1, "pieces on the last span");
+
+        wall.Spline.Insert(1, new BezierKnot(new float3(10f, 0f, 2f)), TangentMode.Linear); // a knot in the first span
+        Dictionary<string, GameObject> after = Build();
+        foreach (var spot in far)
+        {
+            Assert.IsTrue(after.ContainsKey(spot.Key), $"{spot.Key} keeps its spot");
+            Assert.AreEqual(spot.Value.name, after[spot.Key].name, $"{spot.Key} the same piece");
+            Assert.Less(Vector3.Distance(spot.Value.position, after[spot.Key].transform.position), 0.01f, $"{spot.Key} where it was");
+        }
+    }
+
+    [Test]
+    public void EditingTheKitChangesTheWallsFingerprint()
+    {
+        kit.Configure(new[] { Load("Stick Fence") }, null, null, 1f, false);
+        Knots(Vector3.zero, new Vector3(10f, 0f, 0f));
+        string before = WorldBuilder.Hash(wall);
+        kit.Configure(new[] { Load("Stick Fence") }, null, null, 0.5f, false);
+        Assert.AreNotEqual(before, WorldBuilder.Hash(wall), "a changed kit lays the wall again");
+    }
+
+    [Test]
+    public void NewKnotsGetAPostAndAGateWithoutAPieceIsLeftOpen()
+    {
+        KnotValues kinds = wall.KnotKinds;
+        kinds.Resize(2);
+        kinds[1] = (int)WallFeature.Knot.Gate;
+        kinds.Insert(2, 3, wall.NewKnotValue(kinds)); // added after the gate end (as WorldBuilder.OnSplineChanged does)
+        kinds.Insert(1, 4, wall.NewKnotValue(kinds)); // and between
+        Assert.AreEqual(1f, kinds[3], "an end knot after a gate is a post");
+        Assert.AreEqual(1f, kinds[1], "a knot inserted between is a post");
+
+        kit.Configure(new[] { Load("Stick Fence") }, null, null, 1f, false); // no gate piece
+        Knots(Vector3.zero, new Vector3(12f, 0f, 0f), new Vector3(24f, 0f, 0f));
+        kinds.Resize(0);
+        kinds.Resize(3);
+        kinds[1] = (int)WallFeature.Knot.Gate;
+        List<Bounds> pieces = Build().Values.Select(BoundsOf).ToList();
+        float half = wall.OpeningWidth * 0.5f;
+        Assert.IsTrue(pieces.All(b => b.max.x <= Origin.x + 12f - half + 0.05f || b.min.x >= Origin.x + 12f + half - 0.05f),
+            "an opening at the gate knot");
     }
 }

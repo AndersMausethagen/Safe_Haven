@@ -258,10 +258,15 @@ public sealed class WorldFeatureEditor : Editor
 
         bool wantsPosts = Enumerable.Range(0, knots).Any(k => wall.KindAt(k) == WallFeature.Knot.Post);
         bool wantsGates = Enumerable.Range(0, knots).Any(k => wall.KindAt(k) == WallFeature.Knot.Gate);
-        if ((wantsPosts && wall.Kit.Posts.Count == 0) || (wantsGates && wall.Kit.Gates.Count == 0))
+        if (wantsGates && wall.Kit.Gates.Count == 0)
         {
-            EditorGUILayout.HelpBox($"{wall.Kit.name} has no {(wantsGates && wall.Kit.Gates.Count == 0 ? "gate" : "post")} piece: " +
-                                    "the sections run on through those knots.", MessageType.None);
+            EditorGUILayout.HelpBox($"{wall.Kit.name} has no gate piece: Gate knots are left open ({wall.OpeningWidth:0.#} m).", MessageType.Info);
+        }
+
+        if (wantsPosts && wall.Kit.Posts.Count == 0)
+        {
+            EditorGUILayout.HelpBox($"{wall.Kit.name} has no post piece: its sections meet at those knots" +
+                                    (wall.Kit.Gap < 0f ? " and share their end posts." : "."), MessageType.None);
         }
     }
 

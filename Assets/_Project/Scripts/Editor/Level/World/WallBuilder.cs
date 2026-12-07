@@ -24,11 +24,12 @@ public sealed class WallBuilder : FeatureBuilder
     public readonly struct Run
     {
         public readonly Quaternion Turn;
-        public readonly float Start, End, Across, Bottom, Depth;
+        public readonly float Start, End, Across, Bottom, Depth, Height;
         public readonly int LengthAxis; // the prefab's own axis it is long along (0 x, 2 z)
 
-        public Run(Quaternion turn, float start, float end, float across, float bottom, float depth, int lengthAxis)
+        public Run(Quaternion turn, float start, float end, float across, float bottom, float depth, int lengthAxis, float height)
         {
+            Height = height;
             Turn = turn;
             Start = start;
             End = end;
@@ -92,7 +93,7 @@ public sealed class WallBuilder : FeatureBuilder
         Quaternion rotation = Quaternion.Euler(0f, turn, 0f) * (axis == 0 ? Quaternion.Euler(0f, -90f, 0f) : Quaternion.identity);
         Bounds line = new Bounds(rotation * points[0], Vector3.zero);
         foreach (Vector3 p in points) line.Encapsulate(rotation * p);
-        return runs[(prefab, turn)] = new Run(rotation, line.min.z, line.max.z, line.center.x, line.min.y, line.size.x, axis);
+        return runs[(prefab, turn)] = new Run(rotation, line.min.z, line.max.z, line.center.x, line.min.y, line.size.x, axis, line.size.y);
     }
 
     /// <summary>Forgets the measured pieces (a prefab was edited).</summary>
@@ -173,20 +174,44 @@ public sealed class WallBuilder : FeatureBuilder
             return;
         }
 
-        int knots = Feature.Spline.Count;
-        bool closed = Feature.Spline.Closed;
+        Spline spline = Feature.Spline;
+        int knots = spline.Count;
+        bool closed = spline.Closed;
+        Matrix4x4 toWorld = Feature.Container.transform.localToWorldMatrix;
+        // Spots are known by where their knots stand, not by their numbers: a knot inserted, removed or the line reversed
+        // leaves every other span's pieces (their random picks and hand edits) as they were.
+        var knotName = new string[knots];
+        for (int k = 0; k < knots; k++)
+        {
+            Vector3 p = toWorld.MultiplyPoint3x4(spline[k].Position);
+            knotName[k] = $"{Mathf.RoundToInt(p.x * 20f)},{Mathf.RoundToInt(p.z * 20f)}";
+        }
+
         // What stands at each knot, and how much of the line it takes (half each side).
         var halfAt = new float[knots];
+        var taken = new bool[knots];
         for (int k = 0; k < knots; k++)
         {
             WallFeature.Knot kind = wall.KindAt(k);
+            if (kind == WallFeature.Knot.Gate && kit.Gates.Count == 0)
+            {
+                kind = WallFeature.Knot.Opening; // no gate in the kit: left open as wide as one
+            }
+
+            if (kind == WallFeature.Knot.Opening)
+            {
+                halfAt[k] = wall.OpeningWidth * 0.5f;
+                taken[k] = true;
+                continue;
+            }
+
             List<WallKit.Piece> list = kind == WallFeature.Knot.Gate ? kit.Gates : kind == WallFeature.Knot.Post ? kit.Posts : null;
             if (list == null || list.Count == 0)
             {
                 continue;
             }
 
-            System.Random random = SpotRandom.For(Feature.Seed, 1000 + k, 0, 0);
+            System.Random random = SpotRandom.For(Feature.Seed, SpotRandom.Hash("K" + knotName[k]), 0, 0);
             WallKit.Piece piece = WallKit.Pick(list, random);
             Run run = piece != null ? Measure(piece.prefab, piece.turn) : default;
             if (!run.Valid)
@@ -195,6 +220,7 @@ public sealed class WallBuilder : FeatureBuilder
             }
 
             halfAt[k] = run.Length * 0.5f;
+            taken[k] = true;
             // Centred on its knot, facing the way the line runs through it (from a little before it to a little after), upright.
             float reach = Mathf.Max(halfAt[k], 0.25f);
             int before = k > 0 ? k - 1 : closed ? spans - 1 : -1;
@@ -203,31 +229,37 @@ public sealed class WallBuilder : FeatureBuilder
             Vector3 a = before >= 0 ? PointAt(before, Length(before) - reach) : middle;
             Vector3 b = after >= 0 ? PointAt(after, reach) : middle;
             Vector3 way = new Vector3(b.x - a.x, 0f, b.z - a.z).normalized;
-            Lay((kind == WallFeature.Knot.Gate ? "G:" : "P:") + k, piece.prefab, run,
-                middle - way * halfAt[k], middle + way * halfAt[k], 0f, kit.Sink, root);
+            Lay((kind == WallFeature.Knot.Gate ? "G:" : "P:") + knotName[k], piece.prefab, run,
+                middle - way * halfAt[k], middle + way * halfAt[k], 0f, kit.Sink, root, 1f);
         }
 
+        float beside = Mathf.Max(0f, kit.Gap);  // beside a post, gate or opening: the gap, never an overlap
+        float through = Mathf.Max(0f, -kit.Gap) * 0.5f; // a bare knot inside the line: the sections reach past it by half
+                                                         // their overlap, so the two meeting there share one end post
         for (int span = 0; span < spans; span++)
         {
             int next = (span + 1) % knots;
-            // Beside a post or gate the gap is kept but never an overlap (that is for sections sharing their own posts).
-            float beside = Mathf.Max(0f, kit.Gap);
-            float from = halfAt[span] + (halfAt[span] > 0f ? beside : 0f);
-            float to = Length(span) - halfAt[next] - (halfAt[next] > 0f ? beside : 0f);
-            Fill(span, from, to, kit, root);
+            bool startInside = span > 0 || closed, endInside = next != 0 || closed;
+            float from = taken[span] ? halfAt[span] + beside : startInside ? -through : 0f;
+            float to = taken[next] ? Length(span) - halfAt[next] - beside : endInside ? Length(span) + through : Length(span);
+            string a = knotName[span], b = knotName[next];
+            string spanName = SpotRandom.Hash(string.CompareOrdinal(a, b) < 0 ? a + "|" + b : b + "|" + a).ToString("x8");
+            Fill(span, spanName, from, to, kit, root);
         }
     }
 
-    // Sections end to end from `from` to `to` (metres along the line), stretched alike to fill it exactly.
-    private void Fill(int span, float from, float to, WallKit kit, Transform root)
+    // Sections end to end from `from` to `to` (metres along the span; past its ends where it reaches through a bare knot),
+    // filling it exactly: the count whose stretch is nearest none, all stretched alike. A span too short or too odd for
+    // whole pieces within the kit's limit stretches past it rather than leave a hole or run beyond its end.
+    private void Fill(int span, string spanName, float from, float to, WallKit kit, Transform root)
     {
         float room = to - from;
-        if (room < 0.2f || kit.Sections.Count == 0)
+        if (kit.Sections.Count == 0 || room < 0.2f)
         {
             return;
         }
 
-        System.Random random = SpotRandom.For(Feature.Seed, span, 0, 0);
+        System.Random random = SpotRandom.For(Feature.Seed, SpotRandom.Hash(spanName), 0, 0);
         var chosen = new List<(WallKit.Piece Piece, Run Run)>();
         float total = 0f;
         for (int guard = 0; guard < 500 && total + kit.Gap * chosen.Count < room; guard++)
@@ -247,7 +279,7 @@ public sealed class WallBuilder : FeatureBuilder
         {
             float last = chosen[chosen.Count - 1].Run.Length;
             float with = Stretch(chosen.Count, total), without = Stretch(chosen.Count - 1, total - last);
-            if (Mathf.Abs(Mathf.Log(without)) < Mathf.Abs(Mathf.Log(with)))
+            if (without > 0f && Mathf.Abs(Mathf.Log(without)) < Mathf.Abs(Mathf.Log(with)))
             {
                 chosen.RemoveAt(chosen.Count - 1);
                 total -= last;
@@ -255,32 +287,55 @@ public sealed class WallBuilder : FeatureBuilder
         }
 
         float stretch = Stretch(chosen.Count, total);
-        if (stretch < 1f - kit.MaxStretch && chosen.Count == 1 && stretch < 0.5f)
+        if (stretch < 0.5f)
         {
-            return; // a gap too short for even a squeezed piece: left open
+            return; // too short for even one squeezed piece: left open
         }
 
-        if (chosen.Count > 1)
-        {
-            stretch = Mathf.Clamp(stretch, 1f - kit.MaxStretch, 1f + kit.MaxStretch);
-        }
-
+        // Laid by the straight distance between its ends (a curve's arc is longer than the piece across it), the last
+        // ending exactly at `to`.
         float at = from;
         for (int i = 0; i < chosen.Count; i++)
         {
-            float length = chosen[i].Run.Length * stretch;
-            Lay($"W:{span}:{i}", chosen[i].Piece.prefab, chosen[i].Run, PointAt(span, at), PointAt(span, at + length), kit.FollowSlope, kit.Sink, root, stretch);
-            at += length + kit.Gap;
+            Run run = chosen[i].Run;
+            Vector3 start = PointAt(span, at);
+            float end = i == chosen.Count - 1 ? to : ChordEnd(span, at, run.Length * stretch, to);
+            Vector3 finish = PointAt(span, end);
+            float across = Vector2.Distance(new Vector2(start.x, start.z), new Vector2(finish.x, finish.z));
+            Lay($"W:{spanName}:{i}", chosen[i].Piece.prefab, run, start, finish, kit.FollowSlope, kit.Sink, root, across / run.Length);
+            at = end + kit.Gap;
         }
     }
 
+    // The distance along the span where the straight distance from `from` reaches `chord` (no further than `limit`).
+    private float ChordEnd(int span, float from, float chord, float limit)
+    {
+        Vector3 start = PointAt(span, from);
+        float lo = from, hi = limit;
+        if (Vector2.Distance(Flat2(start), Flat2(PointAt(span, hi))) <= chord)
+        {
+            return hi;
+        }
+
+        for (int i = 0; i < 24; i++)
+        {
+            float mid = (lo + hi) * 0.5f;
+            if (Vector2.Distance(Flat2(start), Flat2(PointAt(span, mid))) < chord) lo = mid; else hi = mid;
+        }
+
+        return (lo + hi) * 0.5f;
+    }
+
+    private static Vector2 Flat2(Vector3 v) => new Vector2(v.x, v.z);
+
     /// <summary>
-    /// Lays one piece from <paramref name="begin"/> to <paramref name="end"/> (points on the line; the ground height is
-    /// read under each): turned to face along it, tilted with the slope between its ends by <paramref name="follow"/>, the
-    /// rest sunk so neither end floats, stretched along its length by <paramref name="stretch"/>.
+    /// Lays one piece from <paramref name="begin"/> to <paramref name="end"/> (points on the line): turned to face along
+    /// it, tilted with the slope between its ends by <paramref name="follow"/>, then lowered until no point under it (five
+    /// read along it) is left in the air, by at most a third of its height (deeper hollows show under it rather than bury
+    /// the piece), stretched along its length by <paramref name="stretch"/>.
     /// </summary>
     private static GameObject Lay(string key, GameObject prefab, Run run, Vector3 begin, Vector3 end, float follow, float sink,
-                                  Transform root, float stretch = 1f)
+                                  Transform root, float stretch)
     {
         Vector3 flat = new Vector3(end.x - begin.x, 0f, end.z - begin.z);
         float across = flat.magnitude;
@@ -291,8 +346,16 @@ public sealed class WallBuilder : FeatureBuilder
 
         float h0 = GroundAt(begin), h1 = GroundAt(end);
         float pitch = Mathf.Atan2(h1 - h0, across) * Mathf.Rad2Deg * follow;
-        // The far end's bottom as tilted: everything goes down by any height it would float above the ground there.
-        float drop = Mathf.Max(0f, h0 + Mathf.Tan(pitch * Mathf.Deg2Rad) * across - h1);
+        float rise = Mathf.Tan(pitch * Mathf.Deg2Rad);
+        float drop = 0f;
+        for (int i = 0; i <= 4; i++)
+        {
+            float t = i / 4f;
+            float ground = GroundAt(Vector3.Lerp(begin, end, t));
+            drop = Mathf.Max(drop, h0 + rise * across * t - ground);
+        }
+
+        drop = Mathf.Min(drop, run.Height / 3f);
         Quaternion frame = Quaternion.LookRotation(flat / across, Vector3.up) * Quaternion.Euler(-pitch, 0f, 0f);
         Vector3 anchor = new Vector3(begin.x, h0 - drop - sink, begin.z);
         Vector3 position = anchor - frame * new Vector3(run.Across, run.Bottom, run.Start * stretch);
@@ -303,11 +366,21 @@ public sealed class WallBuilder : FeatureBuilder
 
     private float Length(int span) => spanLines[span].Along[spanLines[span].Along.Length - 1];
 
-    /// <summary>The point <paramref name="distance"/> metres (flat) along a span from its first knot.</summary>
+    /// <summary>The point <paramref name="distance"/> metres (flat) along a span from its first knot; before its start or
+    /// past its end the span's first or last stretch goes on straight (sections reaching through a bare knot).</summary>
     private Vector3 PointAt(int span, float distance)
     {
         (Vector3[] points, float[] along) = spanLines[span];
-        distance = Mathf.Clamp(distance, 0f, along[along.Length - 1]);
+        float length = along[along.Length - 1];
+        if (distance < 0f || distance > length)
+        {
+            bool before = distance < 0f;
+            Vector3 end = before ? points[0] : points[points.Length - 1];
+            Vector3 inner = before ? points[Mathf.Min(1, points.Length - 1)] : points[Mathf.Max(0, points.Length - 2)];
+            Vector3 outward = Flat(end - inner);
+            return outward.sqrMagnitude > 1e-8f ? end + outward.normalized * (before ? -distance : distance - length) : end;
+        }
+
         int lo = 0, hi = along.Length - 1;
         while (hi - lo > 1)
         {

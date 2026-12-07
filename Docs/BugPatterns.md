@@ -764,3 +764,13 @@ one knot moves.
   throwaway additive scene left the Haven's terrain and stash changed in memory (2026-12-07; discarded by reopening
   the scene and re-importing both assets, nothing saved). Guard: measure builds with `BuildChanged(false)` on a
   throwaway scene, or open the probe scene alone.
+- **A new serialized field anywhere inside a feature changes every feature's build fingerprint.** `WorldBuilder.Hash`
+  skips settings equal to the type's defaults, but for a nested value it writes every leaf (`AppendValue`), hidden
+  ones too: a bool added to `KnotValues` (2026-12-07) changed the fingerprint of every path, river and cliff with
+  per-knot values, and the next script reload rebuilt the whole Haven (171 features, 20 s), which `RunTests` then
+  saved. Guard: put new per-feature behaviour in code (a virtual on the feature, as `NewKnotValue`), not in a field of
+  a shared nested class; if a field must change, set `WorldBuilder.Paused` (kept through reloads) before compiling,
+  then `WorldBuilder.Settle(scene)` each open world scene, check none is stale, unpause and save.
+- **The stamp-drag preview writes terrain heights that must never be built on or saved**: every way into a build
+  (`BuildChanged`, `RebuildTerrain`, `Settle`), a scene closing or saving, an asset save, a reload and Play mode first
+  call `StampDragPreview.Restore()`. A new way into a build must too.

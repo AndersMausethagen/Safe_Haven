@@ -54,6 +54,13 @@ public abstract class WorldFeature : MonoBehaviour
     /// <summary>Whether the feature changes the terrain (heights, paint, plants) or only places objects.</summary>
     public virtual bool ShapesTerrain => true;
 
+    /// <summary>False for a feature built with the terrain (its paint, grass, trees and objects) that never changes the
+    /// heights (a wall): the height passes and the stamp-drag preview skip it.</summary>
+    public virtual bool AffectsHeights => true;
+
+    /// <summary>The value a knot inserted into <paramref name="values"/> takes (null: its neighbours' average).</summary>
+    public virtual float? NewKnotValue(KnotValues values) => null;
+
     /// <summary>A closed loop that covers what is inside it (a forest, a painted ground), rather than a line.</summary>
     public virtual bool IsArea => false;
 

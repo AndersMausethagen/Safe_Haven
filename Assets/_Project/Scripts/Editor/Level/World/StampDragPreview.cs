@@ -179,7 +179,7 @@ public static class StampDragPreview
         try
         {
             List<WorldFeature> shaping = WorldBuilder.LiveFeatures()
-                .Where(f => f.gameObject.scene == scene && f.ShapesTerrain && Flat(f.WorldBounds()).Overlaps(area)).ToList();
+                .Where(f => f.gameObject.scene == scene && f.ShapesTerrain && f.AffectsHeights && Flat(f.WorldBounds()).Overlaps(area)).ToList();
             var layers = new List<HeightLayer>();
             var grounds = new List<HeightLayer>();
             foreach (Terrain terrain in Terrain.activeTerrains)

@@ -36,6 +36,16 @@ public static class WorldBuilder
 
     public static bool Building { get; private set; }
 
+    private const string PausedKey = "SafeHaven.WorldBuilder.Paused";
+
+    /// <summary>Automatic builds wait while this is on (kept through script reloads, not between Editor sessions): for a
+    /// change that would otherwise rebuild a world the moment the scripts reload. Build Now still builds.</summary>
+    public static bool Paused
+    {
+        get => SessionState.GetBool(PausedKey, false);
+        set => SessionState.SetBool(PausedKey, value);
+    }
+
     /// <summary>What the last build did, for the World Terrain Inspector.</summary>
     public static string LastReport { get; private set; } = "";
 
@@ -87,9 +97,9 @@ public static class WorldBuilder
             return;
         }
 
-        if (held || EditorApplication.isCompiling || WorldFeatureEditor.IsDrawing)
+        if (held || EditorApplication.isCompiling || WorldFeatureEditor.IsDrawing || Paused)
         {
-            // Still dragging, or still drawing a feature (it builds when finished): wait.
+            // Still dragging, still drawing a feature (it builds when finished), or paused: wait.
             dueAt = EditorApplication.timeSinceStartup + 0.2;
             return;
         }
@@ -126,7 +136,7 @@ public static class WorldBuilder
             {
                 if (modification == SplineModification.KnotInserted)
                 {
-                    values.Insert(knot, spline.Count);
+                    values.Insert(knot, spline.Count, feature.NewKnotValue(values));
                 }
                 else if (modification == SplineModification.KnotRemoved)
                 {
@@ -168,9 +178,9 @@ public static class WorldBuilder
         {
             if (stream.GetEventType(i) == ObjectChangeKind.ChangeAssetObjectProperties)
             {
-                // A biome preset edited in its Inspector: the areas painted with it build again (their hash includes it).
+                // A biome preset or wall kit edited in its Inspector: what is made of it builds again (their hash includes it).
                 stream.GetChangeAssetObjectPropertiesEvent(i, out ChangeAssetObjectPropertiesEventArgs asset);
-                if (EditorUtility.EntityIdToObject(asset.entityId) is BiomePreset)
+                if (EditorUtility.EntityIdToObject(asset.entityId) is BiomePreset or WallKit)
                 {
                     Schedule(Delay);
                     return;
@@ -490,6 +500,10 @@ public static class WorldBuilder
         {
             text.Append(Rounded(EditorJsonUtility.ToJson(area.Biome))); // editing the preset regrows the areas painted with it
         }
+        if (feature is WallFeature wall && wall.Kit != null)
+        {
+            text.Append(Rounded(EditorJsonUtility.ToJson(wall.Kit))); // editing the kit lays the walls made of it again
+        }
 
         return Hash128.Compute(text.ToString()).ToString();
     }
@@ -593,6 +607,7 @@ public static class WorldBuilder
             List<WorldFeature> shaping = all.Where(f => f.ShapesTerrain &&
                                                         terrains.Any(t => FlatRect(f.WorldBounds()).Overlaps(FlatRect(t)))).ToList();
             List<FeatureBuilder> builders = shaping.Select(FeatureBuilder.For).Where(b => b != null).ToList();
+            WallBuilder.ForgetMeasures(); // a re-exported wall piece is measured afresh
             var glue = new GroundGlue(terrains, all);
 
             // Heights.
@@ -614,6 +629,11 @@ public static class WorldBuilder
             foreach (FeatureBuilder builder in builders)
             {
                 builder.Prepare(sampler);
+                if (!builder.Feature.AffectsHeights)
+                {
+                    continue; // a wall: prepared for its paint and objects, no heights
+                }
+
                 foreach (HeightLayer layer in layers)
                 {
                     builder.Heights(layer);
@@ -875,7 +895,7 @@ public static class WorldBuilder
     {
         TerrainData data = terrain.terrainData;
         TerrainGrid grid = TerrainGrid.Heights(terrain);
-        RectInt rect = WorkRect(grid, terrain, shaping, stash.HeightCells, data.heightmapResolution);
+        RectInt rect = WorkRect(grid, terrain, shaping.Where(f => f.AffectsHeights).ToList(), stash.HeightCells, data.heightmapResolution);
         var layer = new HeightLayer(terrain, rect);
         if (rect.width == 0 || rect.height == 0)
         {

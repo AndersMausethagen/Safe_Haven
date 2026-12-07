@@ -9,7 +9,6 @@ using UnityEngine;
 public sealed class KnotValues
 {
     [SerializeField] private List<float> values = new List<float>();
-
     public int Count => values.Count;
 
     public float this[int index]
@@ -58,13 +57,17 @@ public sealed class KnotValues
         }
     }
 
-    /// <summary>A knot was inserted at <paramref name="index"/>: it takes the average of its neighbours.</summary>
-    public void Insert(int index, int knotCountAfter)
+    /// <summary>A knot was inserted at <paramref name="index"/>: it takes <paramref name="value"/> when given (values that
+    /// are kinds, not amounts: a wall's post or gate), else the average of its neighbours.</summary>
+    /// <remarks>No new serialized field here: every leaf of a feature's knot values is in its build fingerprint
+    /// (WorldBuilder.Hash), so one more field changed every path's, river's and cliff's fingerprint and rebuilt every
+    /// world (2026-12-07, the Haven).</remarks>
+    public void Insert(int index, int knotCountAfter, float? value = null)
     {
         index = Mathf.Clamp(index, 0, values.Count);
         float before = index > 0 ? this[index - 1] : this[0];
         float after = index < values.Count ? this[index] : before;
-        values.Insert(index, (before + after) * 0.5f);
+        values.Insert(index, value ?? (before + after) * 0.5f);
         Resize(knotCountAfter);
     }
 
