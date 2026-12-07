@@ -139,9 +139,10 @@ public sealed class UIStyle : GameSettings<UIStyle>
     public Color Accent => accent;
     public Color OnAccent => onAccent;
     public Color RaidAccent => raidAccent;
-    public Color Good => good;
-    public Color Warning => warning;
-    public Color Danger => danger;
+    // Through the Colour Vision option (ColourVision): as made when it is Normal.
+    public Color Good => ColourVision.Good(good);
+    public Color Warning => ColourVision.Warning(warning);
+    public Color Danger => ColourVision.Danger(danger);
     public Color Water => water;
     public Color AccentBright => accentBright;
     public Color AccentDeep => accentDeep;
@@ -210,9 +211,23 @@ public sealed class UIStyle : GameSettings<UIStyle>
     public string TextHex => textHex ??= Hex(text);
     public string MutedHex => mutedHex ??= Hex(muted);
     public string AccentHex => accentHex ??= Hex(accent);
-    public string GoodHex => goodHex ??= Hex(good);
-    public string WarningHex => warningHex ??= Hex(warning);
-    public string DangerHex => dangerHex ??= Hex(danger);
+    public string GoodHex => Fresh(ref goodHex, Good);
+    public string WarningHex => Fresh(ref warningHex, Warning);
+    public string DangerHex => Fresh(ref dangerHex, Danger);
+
+    // The three that follow Colour Vision are written again when it changes.
+    private ColourVision.Mode hexMode;
+
+    private string Fresh(ref string hex, Color colour)
+    {
+        if (hexMode != ColourVision.Current)
+        {
+            hexMode = ColourVision.Current;
+            goodHex = warningHex = dangerHex = null;
+        }
+
+        return hex ??= Hex(colour);
+    }
     public string WaterHex => waterHex ??= Hex(water);
     private string infoHex, faintHex;
 

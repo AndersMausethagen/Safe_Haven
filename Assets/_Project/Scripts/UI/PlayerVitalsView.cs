@@ -207,6 +207,13 @@ public sealed class PlayerVitalsView : MonoBehaviour
             }
         }
 
+        staminaImage = stamina.fill != null ? stamina.fill.GetComponent<Image>() : null;
+        if (staminaImage != null)
+        {
+            staminaMade = staminaImage.color;
+            ShowColourVision();
+        }
+
         BuildDodgeGlow();
         Canvas canvas = GetComponentInParent<Canvas>();
         if (canvas != null)
@@ -330,13 +337,36 @@ public sealed class PlayerVitalsView : MonoBehaviour
     {
         // Binding waits for Player.Spawned or the first Update: during scene load the player's stats may not be built yet.
         Player.Spawned += Bind;
+        GameOption.AnyChanged += OnOptionChanged;
+        ShowColourVision();
         SetVisible(false);
     }
 
     private void OnDisable()
     {
         Player.Spawned -= Bind;
+        GameOption.AnyChanged -= OnOptionChanged;
         Unbind();
+    }
+
+    // The stamina bar amber beside the red health bar with red-green colour blindness (ColourVision); as made otherwise.
+    private Image staminaImage;
+    private Color staminaMade;
+
+    private void OnOptionChanged(GameOption option)
+    {
+        if (option == GameOptions.ColourVision)
+        {
+            ShowColourVision();
+        }
+    }
+
+    private void ShowColourVision()
+    {
+        if (staminaImage != null)
+        {
+            staminaImage.color = ColourVision.Stamina(staminaMade);
+        }
     }
 
     private void Bind(Player player)

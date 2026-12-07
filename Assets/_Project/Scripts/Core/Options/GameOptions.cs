@@ -203,9 +203,13 @@ public static class GameOptions
     // Docs/LookAndFeelResearch_2026-11-18.md U5: warnings that read on any ground, and fog thinned for the eye only.
     public static readonly GameOption HighContrastWarnings = GameOption.Toggle("HighContrastWarnings", "High-Contrast Warnings",
         "Attack warnings and hazards on the ground get wider, brighter rims with a dark line inside, so they stand out on any ground.", false);
+    // UI gap F8 (the UI review of 2026-12-07): ColourVision swaps the good, warning and danger colours, and the stamina bar's.
+    public static readonly GameOption ColourVision = GameOption.Choice("ColourVision", "Colour Vision",
+        "Good, warning and danger colours, and the stamina bar beside health, in colours told apart with red-green (the most common) or blue-yellow colour blindness.",
+        0, "Normal", "Red-green", "Blue-yellow");
     public static readonly GameOption FogAmount = GameOption.Slider("FogAmount", "Fog Amount",
         "How thick the fog and mist look. Only what you see changes: creatures see through the fog as they always do.", 1f, 0.4f, 1f, 0.05f);
-    public static readonly IReadOnlyList<GameOption> Accessibility = new[] { UiScale, SkillBarSize, ScreenShake, HitStop, ScreenFlash, TextSpeed, LargeTimer, AlwaysShowVitals, VitalsOverPlayer, SoundCaptions, RarityLetters, DamageTaken, RaidLength, TimingHelp, HighContrastWarnings, FogAmount };
+    public static readonly IReadOnlyList<GameOption> Accessibility = new[] { UiScale, SkillBarSize, ScreenShake, HitStop, ScreenFlash, TextSpeed, LargeTimer, AlwaysShowVitals, VitalsOverPlayer, SoundCaptions, RarityLetters, DamageTaken, RaidLength, TimingHelp, HighContrastWarnings, ColourVision, FogAmount };
 
     /// <summary>The share of the fog and mist that is drawn (Fog Amount): 0.4 to 1.</summary>
     public static float FogShown => UnityEngine.Mathf.Clamp(FogAmount.Value, 0.4f, 1f);
