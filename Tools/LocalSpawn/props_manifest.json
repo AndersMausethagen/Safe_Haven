@@ -1476,6 +1476,57 @@
         {"key": "B", "seed": 7302, "prompt": "The inner corner of a Nordic cliff carved out of one thick block: a turf plateau behind, two jointed faces meeting in a deep crease, fallen blocks at its foot.", "source": "MiniMax H3-Image single-piece concept, seed 7302 (prototype only: not licensed for EU/UK/US/Korea; remake before release) from the same CC-BY/CC0 Wikimedia reference photos and the Crag Ledge A concept as style. Remake of A, whose thin L-shaped walls came out as flat panels."},
         {"key": "C", "seed": 7301, "prompt": "The inner corner of a Nordic cliff carved out of one thick block, a narrower notch: a turf plateau behind, two jointed faces meeting in a deep crease, fallen blocks at its foot.", "source": "MiniMax H3-Image single-piece concept, seed 7301 (prototype only: not licensed for EU/UK/US/Korea; remake before release) from the same CC-BY/CC0 Wikimedia reference photos and the Crag Ledge A concept as style."}
       ]
+    },
+    {
+      "asset": "Scree Apron",
+      "set": "cliff",
+      "width": 8.0,
+      "max_height": 3.5,
+      "texture_size": 2048,
+      "lod0_triangles": 9000,
+      "view_scale": 3,
+      "lod0_floor": 5000,
+      "shape_deviation": 0.008,
+      "shape_silhouette": 0.98,
+      "quality": "hero",
+      "game_ready_hide": false,
+      "looks": [
+        {"key": "A", "seed": 8101, "prompt": "A scree apron at the foot of a Nordic cliff: a wedge of piled angular boulders and gravel, high at the back, low and wide at the front.", "source": "MiniMax H3-Image single-piece concept, seed 8101 (prototype only: not licensed for EU/UK/US/Korea; remake before release) from CC-BY/CC0 Wikimedia reference photos (Svalbard talus cones, blocky scree wall) and the Crag Ledge A concept as style"}
+      ]
+    },
+    {
+      "asset": "Grass Lip",
+      "set": "cliff",
+      "width": 7.0,
+      "max_height": 2.5,
+      "texture_size": 2048,
+      "lod0_triangles": 9000,
+      "view_scale": 3,
+      "lod0_floor": 5000,
+      "shape_deviation": 0.008,
+      "shape_silhouette": 0.98,
+      "quality": "hero",
+      "game_ready_hide": false,
+      "looks": [
+        {"key": "A", "seed": 8102, "prompt": "The top edge of a Nordic cliff as one long piece: jointed rock under turf and moss that rolls over and hangs down its front edge.", "source": "MiniMax H3-Image single-piece concept, seed 8102 (prototype only: not licensed for EU/UK/US/Korea; remake before release) from CC-BY/CC0 Wikimedia reference photos (Faroese grass-lipped cliff top, flat-topped sheer face) and the Crag Ledge A concept as style"}
+      ]
+    },
+    {
+      "asset": "Cliff Ramp",
+      "set": "cliff",
+      "width": 9.0,
+      "max_height": 4.5,
+      "texture_size": 2048,
+      "lod0_triangles": 9000,
+      "view_scale": 3,
+      "lod0_floor": 5000,
+      "shape_deviation": 0.008,
+      "shape_silhouette": 0.98,
+      "quality": "hero",
+      "game_ready_hide": false,
+      "looks": [
+        {"key": "A", "seed": 8102, "prompt": "A natural rock ramp climbing a Nordic cliff: a broad sloping ledge of broken rock from the ground to about 4 m, turf on its walkable top.", "source": "MiniMax H3-Image single-piece concept, seed 8102 (prototype only: not licensed for EU/UK/US/Korea; remake before release) from CC-BY/CC0 Wikimedia reference photos (tilted slab peak, jointed bedrock shore) and the Crag Ledge A concept as style"}
+      ]
     }
   ]
 }
