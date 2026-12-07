@@ -356,6 +356,7 @@ public static class SaveMapper
         into.havenRank = settlement.HavenRank;
         into.successfulExtractions = settlement.SuccessfulExtractions;
         into.daysPassed = settlement.DaysPassed;
+        into.history = new List<HavenDay>(settlement.History);
         into.blight = settlement.Blight;
         into.territory = WriteTerritory(settlement.Territory);
         into.spiritGifts = new List<string>(settlement.SpiritGifts);
@@ -583,6 +584,7 @@ public static class SaveMapper
         settlement.RestorePurifiedRemainder(saved.purifiedRemainder);
         settlement.RestorePortal(saved.portalLevel);
         settlement.RestoreDays(saved.daysPassed);
+        settlement.RestoreHistory(saved.history);
         settlement.RestoreBlight(saved.blight);
         ReadTerritory(saved.territory, settlement.Territory);
         settlement.RestoreSpirits(saved.spiritGifts, saved.huldraRespect, saved.huldraAwayUntil);

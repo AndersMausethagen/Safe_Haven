@@ -24,6 +24,7 @@ public sealed class SaveCoverageTests
     {
         ["Quests.entries"] = "QuestTests, QuestPacingTests (status, counts, rewards waiting)",
         ["Settlement.Territory.holds"] = "TerritoryTests.TheLands_SurviveASave",
+        ["Settlement.history"] = "HavenHistoryTests.TheHistory_IsSavedWithTheHome",
         // Traders by their real ids, with stock of real items: the probe's filler gives neither.
         ["Settlement.Trade.traders"] = "TradeTests.TheTraders_SurviveASave",
         ["Settlement.Plunder"] = "DeathRulesTests.TheRulesAndThePlunder_AreSaved_AndOldSavesAreNormal (its leader and items)",

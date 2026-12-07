@@ -421,5 +421,8 @@ public static class HavenDawn
         {
             HavenLog.Note($"Not enough to eat at breakfast for {KeeperReadouts.Names(hungry)}.", "Pot", ownHaven: true);
         }
+
+        // How the Haven stands this morning, after breakfast: its history (HavenHistory, the overview's trends).
+        HavenHistory.Record(home);
     }
 }

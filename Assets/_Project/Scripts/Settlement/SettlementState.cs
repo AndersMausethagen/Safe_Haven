@@ -360,6 +360,34 @@ public sealed class SettlementState : IHavenView
 
     public void RestoreDays(int days) => DaysPassed = Math.Max(0, days);
 
+    /// <summary>The most days of history kept.</summary>
+    public const int HistoryDays = 14;
+
+    private readonly List<HavenDay> history = new List<HavenDay>();
+
+    /// <summary>How the Haven stood at each of the last dawns, oldest first (HavenHistory records them; UI gap F4, the UI review of
+    /// 2026-12-07: Frostpunk and Manor Lords show trends, here only today's numbers were known).</summary>
+    public IReadOnlyList<HavenDay> History => history;
+
+    public void RecordDay(HavenDay day)
+    {
+        history.RemoveAll(other => other.Day == day.Day);
+        history.Add(day);
+        while (history.Count > HistoryDays)
+        {
+            history.RemoveAt(0);
+        }
+    }
+
+    public void RestoreHistory(IEnumerable<HavenDay> saved)
+    {
+        history.Clear();
+        foreach (HavenDay day in saved ?? new HavenDay[0])
+        {
+            RecordDay(day);
+        }
+    }
+
     /// <summary>How far the blight has crept into the woods round home, 0 to 1: corrupted nights whose creatures got away
     /// spread it; beating them back and the days passing ease it. Hollowed animals grow common as it spreads.</summary>
     public float Blight { get; private set; }

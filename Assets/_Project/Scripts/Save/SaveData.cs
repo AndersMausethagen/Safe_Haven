@@ -103,6 +103,8 @@ public sealed class SettlementSaveData
     public int successfulExtractions;
     /// <summary>Days that have passed at home (the seasons follow them). 0 in older saves.</summary>
     public int daysPassed;
+    /// <summary>How the Haven stood at the last dawns (SettlementState.History). Missing in older saves.</summary>
+    public List<HavenDay> history = new List<HavenDay>();
     /// <summary>How far the blight has crept into the woods round home (0-1). 0 in older saves.</summary>
     public float blight;
     /// <summary>The Haven's hold on the regions round it (Territory). Missing in older saves.</summary>
