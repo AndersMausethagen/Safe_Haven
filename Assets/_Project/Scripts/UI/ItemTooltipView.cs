@@ -463,6 +463,38 @@ public sealed class ItemTooltipView : MonoBehaviour
         KeepOnScreen();
     }
 
+    private readonly Vector3[] besideCorners = new Vector3[4];
+
+    /// <summary>Beside the slot it describes, at its top, to its right (to its left where there is no room), as WoW and D4 place
+    /// theirs (the UI review of 2026-12-07: following the pointer, it sat far from the cap it was about, over the recipe list).</summary>
+    public void Beside(RectTransform slot)
+    {
+        if (!panel.gameObject.activeSelf || slot == null)
+        {
+            return;
+        }
+
+        Canvas canvas = panel.GetComponentInParent<Canvas>();
+        if (canvas == null || !(canvas.rootCanvas.transform is RectTransform screen))
+        {
+            return;
+        }
+
+        slot.GetWorldCorners(besideCorners);
+        screen.GetWorldCorners(screenCorners);
+        Vector3 scale = panel.lossyScale;
+        float width = panel.rect.width * scale.x, height = panel.rect.height * scale.y, gap = 12f * scale.x;
+        float left = besideCorners[2].x + gap;
+        if (left + width > screenCorners[2].x)
+        {
+            left = besideCorners[1].x - gap - width;
+        }
+
+        float top = besideCorners[1].y;
+        panel.position = new Vector3(left + panel.pivot.x * width, top - (1f - panel.pivot.y) * height, panel.position.z);
+        KeepOnScreen();
+    }
+
     // And inside the screen: a window shrunk to fit it (UIWindow.FitToScreen) or reaching past it left a tall tooltip's foot cut off
     // under the screen's edge (UX pass 2026-11-28, a sword's tooltip in the bag). Measured in world space against the root canvas.
     private readonly Vector3[] tipCorners = new Vector3[4];

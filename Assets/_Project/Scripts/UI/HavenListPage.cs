@@ -97,6 +97,7 @@ public sealed class HavenListPage
         TMP_Text heading = Label("Title", root, Margin, TitleTop, listWidth, 48f, 34f, style.Text);
         style.Title(heading);
         heading.text = title;
+        titleLabel = heading;
         // Clear of the carved rule under the title (it ran through "25 of 28 pages written": the UI review of 2026-12-07).
         note = Label("Note", root, Margin, TitleTop + 49f, listWidth, 22f, 17f, style.Muted);
         // Shrinks to fit its one line (the Lands note ran off it).
@@ -118,6 +119,7 @@ public sealed class HavenListPage
     // ----- Finding (the Stores: the user, 2026-11-29, "sort by type, or filter by type ... search for an item") -----
 
     private const float FilterHeight = 40f;
+    private TMP_Text titleLabel;
     private const float FilterGap = 10f;
     private TMP_InputField search;
     private string emptyText = "";
@@ -185,12 +187,25 @@ public sealed class HavenListPage
             names.Add(shelf.Title);
         }
 
-        float x = Margin + 240f + 12f;
-        float width = Mathf.Max(64f, (listWidth - 252f - (names.Count - 1) * 6f) / names.Count);
+        // Beside the finding box while they fit at a readable width; else on a row of their own under it, across the list (the UI
+        // review of 2026-12-07: eight shelves squeezed beside it ran past the column into the detail pane, their names clipped).
+        const float Readable = 84f;
+        float beside = (listWidth - 252f - (names.Count - 1) * 6f) / names.Count;
+        bool ownRow = beside < Readable;
+        float x = ownRow ? Margin : Margin + 240f + 12f;
+        float y = ownRow ? ListTop + FilterHeight + FilterGap : ListTop + 2f;
+        float width = ownRow ? (listWidth - (names.Count - 1) * 6f) / names.Count : beside;
+        if (ownRow)
+        {
+            RectTransform list = (RectTransform)scroll.transform;
+            list.anchoredPosition += Vector2.down * (FilterHeight + FilterGap);
+            list.sizeDelta -= new Vector2(0f, FilterHeight + FilterGap);
+        }
+
         foreach (string name in names)
         {
             string shelf = name;
-            Button tab = AddTab("Shelf " + (name ?? "All"), root, x, ListTop + 2f, width, FilterHeight - 4f, style, out TMP_Text label, out Image underline);
+            Button tab = AddTab("Shelf " + (name ?? "All"), root, x, y, width, FilterHeight - 4f, style, out TMP_Text label, out Image underline);
             label.text = name ?? "All";
             label.enableAutoSizing = true;
             label.fontSizeMin = 11f;
@@ -249,6 +264,13 @@ public sealed class HavenListPage
         }
 
         note.text = summary;
+        // The carved rule under the title ran through this line (it hangs below the letters); the note does its work here.
+        Transform rule = titleLabel != null ? titleLabel.transform.Find(HearthlineArt.RuleName) : null;
+        if (rule != null && rule.gameObject.activeSelf)
+        {
+            rule.gameObject.SetActive(false);
+        }
+
         UIStyle style = UIStyle.Current;
         float rowWidth = (listWidth - ColumnGap * (columns - 1)) / columns;
         float y = 0f;
@@ -525,8 +547,29 @@ public sealed class HavenListPage
         }
 
         float bodyHeight = detailHeight - detailBodyTop - stacked * (ActionHeight + ActionGap) - (compact > 0 ? CompactHeight + ActionGap : 0f) - 4f;
+        // The words scroll, but a person's page stopped mid-line behind the buttons with nothing saying so (the UI review of
+        // 2026-12-07): when they are longer, the body gives up a line for a marker.
+        float needed = detailBody.GetPreferredValues(detailBody.text, detailWidth, 0f).y;
+        bool more = needed > bodyHeight + 2f;
+        if (detailMore == null)
+        {
+            detailMore = Label("More", detailScroll.transform.parent, detailWidth - 170f, 0f, 170f, 22f, 14f, UIStyle.Current.Accent, TextAlignmentOptions.Right);
+            detailMore.overflowMode = TextOverflowModes.Overflow;
+            detailMore.raycastTarget = false;
+            detailMore.text = "▾ more (scroll)";
+        }
+
+        detailMore.gameObject.SetActive(more);
+        if (more)
+        {
+            bodyHeight -= 22f;
+            detailMore.rectTransform.anchoredPosition = new Vector2(detailWidth - 170f, -(detailBodyTop + bodyHeight));
+        }
+
         ((RectTransform)detailScroll.transform).sizeDelta = new Vector2(detailWidth, bodyHeight);
     }
+
+    private TMP_Text detailMore;
 
     // A compact action's words: its kit icon (from its first word) and its label.
     private static string ChipText(HavenAction action)

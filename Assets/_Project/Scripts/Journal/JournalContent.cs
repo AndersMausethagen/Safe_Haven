@@ -144,6 +144,9 @@ public static class JournalContent
                 bool pinned = progress.Journal.PinnedQuest == entry.Quest.Id;
                 shown.Actions.Add(new HavenAction(pinned ? "Unpin from the tracker" : "Pin to the top of the tracker", () => pin(pinned ? null : entry.Quest), true, false, false));
                 AddGoThere(shown, entry.Quest, log);
+                // Where it is, on the world map (WoW's quest log has Show Map; the UI review of 2026-12-07). The journal closes
+                // (closesWindow) and the map opens over the world with the quest's markers.
+                shown.Actions.Add(new HavenAction($"Show on the map ({GameInput.KeyLabel(GameInput.WorldMap)})", ShowMap, true, true, false, true));
             }
 
             (entry.Status == QuestStatus.Completed ? done : entry.Status == QuestStatus.Lapsed ? letGo : underWay).Entries.Add(shown);
@@ -179,6 +182,16 @@ public static class JournalContent
     }
 
     // Only at home, where walking there is what going there means; a raid's ways are the raid's own.
+    // The map won't open over a window: the journal goes first.
+    private static void ShowMap()
+    {
+        UIStateManager.Current?.CloseAll();
+        if (!WorldMapHud.IsOpen)
+        {
+            WorldMapHud.Toggle();
+        }
+    }
+
     private static void AddGoThere(HavenEntry shown, QuestDefinition quest, QuestLog log)
     {
         if (HomePortal.Current == null)

@@ -222,7 +222,15 @@ public sealed partial class ItemInventoryWindow : MonoBehaviour, IItemSlotHandle
         KeepRecipesAboveTheBar();
         UpdateStoreButton();
         Vector2 pointer = GameInput.PointerPosition;
-        tooltip.Follow(pointer);
+        // Beside the slot pointed at; the pointer's place for anything else it describes (a recipe's tip).
+        if (hovered != null)
+        {
+            tooltip.Beside((RectTransform)hovered.transform);
+        }
+        else
+        {
+            tooltip.Follow(pointer);
+        }
         if (hovered != null && dragFrom < 0 && QuickKeyPressed())
         {
             ToggleQuick(ContainerOf(hovered).GetSlot(hovered.Index));

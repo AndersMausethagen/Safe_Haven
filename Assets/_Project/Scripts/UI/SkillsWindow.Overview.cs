@@ -24,6 +24,8 @@ public sealed partial class SkillsWindow
     private TMP_Text levelFigure;
     private TMP_Text insightFigure;
     private TMP_Text perkFigure;
+    private TMP_Text insightCall;
+    private TMP_Text perkCall;
     private readonly List<(KitProgressRow row, Image icon, Button button)> closestRows = new List<(KitProgressRow, Image, Button)>();
     private readonly List<ProficiencyDefinition> closestSkills = new List<ProficiencyDefinition>();
     private readonly List<(ProficiencyGroup group, TMP_Text total, TMP_Text skills)> groupRows = new List<(ProficiencyGroup, TMP_Text, TMP_Text)>();
@@ -79,6 +81,23 @@ public sealed partial class SkillsWindow
             figures[i] = CodeUI.Label("Figure", tile, 78f, 8f, 160f, 48f, 38f, style.AccentBright);
             figures[i].fontStyle = FontStyles.Bold;
             CodeUI.Label("Name", tile, 78f, 52f, tileWidth - 90f, 24f, 17f, style.Muted).text = names[i];
+            if (i > 0)
+            {
+                // What is waiting is the window's main action (the UI review of 2026-12-07: 154 Insight and a perk waited while the
+                // only buttons were Choose Perks Again and Close; D4 and PoE2 make points to spend the loudest thing): the card itself
+                // goes to the skills, and says so in gold while something waits.
+                Image face = tile.GetComponent<Image>();
+                face.raycastTarget = true;
+                var go = tile.gameObject.AddComponent<Button>();
+                go.targetGraphic = face;
+                HearthKit.Tint(go);
+                UIHighlight.On(tile.gameObject);
+                go.onClick.AddListener(() => ShowTab(1));
+                TMP_Text call = CodeUI.Label("Call", tile, tileWidth - 150f, 30f, 132f, 26f, 18f, style.AccentBright, TextAlignmentOptions.Right);
+                call.text = i == 1 ? "Spend ›" : "Choose ›";
+                call.gameObject.SetActive(false);
+                if (i == 1) insightCall = call; else perkCall = call;
+            }
         }
 
         levelFigure = figures[0];
@@ -208,6 +227,8 @@ public sealed partial class SkillsWindow
         int pending = progress.PendingChoices(settings);
         perkFigure.text = pending.ToString();
         perkFigure.color = pending > 0 ? style.Good : style.AccentBright;
+        insightCall?.gameObject.SetActive(progress.Insight > 0);
+        perkCall?.gameObject.SetActive(pending > 0);
 
         var ranked = new List<(ProficiencyDefinition skill, float toGo)>();
         foreach (ProficiencyDefinition skill in settings.Skills)
