@@ -46,7 +46,7 @@ public sealed class WallFeature : WorldFeature
     public override float? NewKnotValue(KnotValues values) => values == knotKinds ? (float)Knot.Post : base.NewKnotValue(values);
 
     /// <summary>A wall's pieces are always known by their knots' ids.</summary>
-    protected override bool WantsKnotIds => true;
+    public override bool WantsKnotIds => true;
 
     public override IEnumerable<KnotValues> PerKnot
     {

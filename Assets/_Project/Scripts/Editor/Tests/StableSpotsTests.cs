@@ -249,4 +249,34 @@ public sealed class StableSpotsTests
             Near(spot.Value, after[spot.Key].position, $"{spot.Key} did not move");
         }
     }
+
+    [Test]
+    public void GivingTheKnotsIdsKeepsEverySpotAsItWas()
+    {
+        var serialized = new SerializedObject(path);
+        serialized.FindProperty("knotIds").FindPropertyRelative("values").ClearArray(); // a line from before ids
+        serialized.ApplyModifiedPropertiesWithoutUndo();
+        var before = Build().ToDictionary(p => p.Key, p => p.Value.position);
+
+        path.EnsureKnotIds(); // as the first edit of its spline gives them
+        Dictionary<string, Transform> after = Build();
+        CollectionAssert.AreEquivalent(before.Keys, after.Keys, "the same spot names: their hand edits still find them");
+        foreach (KeyValuePair<string, Vector3> spot in before)
+        {
+            Near(spot.Value, after[spot.Key].position, $"{spot.Key} where it was");
+        }
+    }
+
+    [Test]
+    public void ATwoKnotLoopsSpansHaveNamesOfTheirOwn()
+    {
+        Spline spline = path.Spline;
+        spline.RemoveAt(2);
+        spline.Closed = true;
+        var serialized = new SerializedObject(path);
+        serialized.FindProperty("knotIds").FindPropertyRelative("values").ClearArray();
+        serialized.ApplyModifiedPropertiesWithoutUndo();
+        path.EnsureKnotIds();
+        Assert.AreNotEqual(path.SpanName(0, 1), path.SpanName(1, 0), "there and back are two spans");
+    }
 }

@@ -16,8 +16,8 @@ public sealed class SculptData : ScriptableObject
     [SerializeField] private List<float> deltas = new List<float>();
     [SerializeField] private string contentHash = "";
 
-    // Paint: for each sample of a second grid (as fine as the terrain's paint), the weight of each of paintLayers there,
-    // or -1 in the first where the sample was not painted. Row by row, layers innermost.
+    // Paint: for each sample of a second grid (as fine as the terrain's paint), the weight each of paintLayers was painted
+    // to there, or -2 for a layer left as it was (it gives way in proportion). Row by row, layers innermost.
     [SerializeField] private List<TerrainLayer> paintLayers = new List<TerrainLayer>();
     [SerializeField] private int paintWidth;
     [SerializeField] private int paintHeight;
@@ -33,7 +33,7 @@ public sealed class SculptData : ScriptableObject
     public int PaintHeight => paintHeight;
     public Vector2 PaintCorner => paintCorner;
 
-    /// <summary>Replaces the paint grid: per sample the weights of <paramref name="layers"/> (-1 first: not painted).</summary>
+    /// <summary>Replaces the paint grid: per sample the weights <paramref name="layers"/> were painted to (-2: left as it was).</summary>
     public void SetPaint(List<TerrainLayer> layers, Vector2 gridCorner, float gridSpacing, int columns, int rows, float[] weights)
     {
         paintLayers = new List<TerrainLayer>(layers);
@@ -47,8 +47,8 @@ public sealed class SculptData : ScriptableObject
         paintHash = Hash128.Compute(bytes).ToString() + $"{paintCorner}{paintSpacing}{paintWidth}x{paintHeight}{paintLayers.Count}";
     }
 
-    /// <summary>The painted weights at a point of the layer's own space (nearest sample), into <paramref name="weights"/>
-    /// (one per PaintLayers); false where it was not painted.</summary>
+    /// <summary>The weights painted at a point of the layer's own space (nearest sample), into <paramref name="weights"/>
+    /// (one per PaintLayers, -2 for a layer not painted there); false where nothing was painted.</summary>
     public bool PaintAt(Vector2 local, float[] weights)
     {
         if (paint.Count == 0)
@@ -63,13 +63,14 @@ public sealed class SculptData : ScriptableObject
         }
 
         int at = (z * paintWidth + x) * paintLayers.Count;
-        if (paint[at] < 0f)
+        bool any = false;
+        for (int l = 0; l < paintLayers.Count; l++)
         {
-            return false;
+            weights[l] = paint[at + l];
+            any |= weights[l] >= 0f;
         }
 
-        for (int l = 0; l < paintLayers.Count; l++) weights[l] = paint[at + l];
-        return true;
+        return any; // a sample with no layer painted (all -2) was not painted
     }
 
     public int Width => width;

@@ -249,4 +249,31 @@ public sealed class SculptLayerTests
         int edge = paint.IndexOf(2, 2) * paint.Layers;
         Assert.AreEqual(0f, paint.Values[edge + 1], 1e-3f, "and nowhere it was not painted");
     }
+
+    [Test]
+    public void PaintingWithALayerNewToTheTerrainIsKeptAndTheTerrainGoesBack()
+    {
+        var grass = new TerrainLayer { name = "Test Grass" };
+        var rock = new TerrainLayer { name = "Test New Rock" };
+        made.Add(grass);
+        made.Add(rock);
+        data.terrainLayers = new[] { grass };
+        int size = data.alphamapResolution;
+        var all = new float[size, size, 1];
+        for (int y = 0; y < size; y++) for (int x = 0; x < size; x++) all[y, x, 0] = 1f;
+        data.SetAlphamaps(0, 0, all);
+
+        SculptSession.Start(layer);
+        data.terrainLayers = new[] { grass, rock }; // as the Paint Texture tool adds the layer it paints with
+        int middle = size / 2;
+        var patch = new float[6, 6, 2];
+        for (int y = 0; y < 6; y++) for (int x = 0; x < 6; x++) patch[y, x, 1] = 1f;
+        data.SetAlphamaps(middle - 3, middle - 3, patch);
+        SculptSession.Keep();
+
+        float[,,] after = data.GetAlphamaps(middle, middle, 1, 1);
+        Assert.AreEqual(1f, after[0, 0, 0], 1e-3f, "grass back in the middle");
+        Assert.AreEqual(0f, after[0, 0, 1], 1e-3f, "the new layer's stroke gone from the terrain");
+        Assert.IsTrue(sculpt.PaintLayers.Contains(rock), "and kept in the layer");
+    }
 }

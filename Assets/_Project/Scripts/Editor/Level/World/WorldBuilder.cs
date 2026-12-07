@@ -132,6 +132,14 @@ public static class WorldBuilder
 
             // Per-knot values stay with their knots.
             Undo.RecordObject(feature, "Edit Spline");
+            if (feature.WantsKnotIds && feature.KnotIds.Count == 0)
+            {
+                // Ids for the knots as they were before this edit (in order: the spans keep their numbers as names).
+                int before = modification == SplineModification.KnotInserted ? spline.Count - 1
+                           : modification == SplineModification.KnotRemoved ? spline.Count + 1 : spline.Count;
+                for (int k = 0; k < before; k++) feature.KnotIds[k] = k + 2;
+            }
+
             foreach (KnotValues values in feature.AllPerKnot)
             {
                 if (modification == SplineModification.KnotInserted)

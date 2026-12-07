@@ -66,6 +66,8 @@ public abstract class WorldFeature : MonoBehaviour
     /// for the knot ids).</summary>
     public virtual float? NewKnotValue(KnotValues values) => values == knotIds ? NextId() : (float?)null;
 
+    public KnotValues KnotIds => knotIds;
+
     /// <summary>The knot values to keep in step with the spline: the feature's own (PerKnot) and the knot ids.</summary>
     public IEnumerable<KnotValues> AllPerKnot
     {
@@ -76,8 +78,9 @@ public abstract class WorldFeature : MonoBehaviour
         }
     }
 
-    /// <summary>True when its knots need ids of their own (Stable Spots; a wall always).</summary>
-    protected virtual bool WantsKnotIds => stableSpots;
+    /// <summary>True when its knots need ids of their own (Stable Spots; a wall always). Given at the first edit of its
+    /// spline (WorldBuilder.OnSplineChanged), never on load: giving them on load marked every such scene changed.</summary>
+    public virtual bool WantsKnotIds => stableSpots;
 
     /// <summary>A knot's own id; -1 where it has none (yet) or shares one.</summary>
     public int KnotId(int knot)
@@ -122,7 +125,15 @@ public abstract class WorldFeature : MonoBehaviour
     public string SpanName(int span, int next)
     {
         int a = KnotId(span), b = KnotId(next);
-        return a >= 0 && b >= 0 ? (a < b ? a + "-" + b : b + "-" + a) : span.ToString();
+        if (a < 0 || b < 0)
+        {
+            return span.ToString();
+        }
+
+        // Ids are first given in order (2, 3, 4...): a span between two ids in a row keeps the number it had before, so
+        // giving ids lays nothing anew (its spots, seeds, hand edits and save ids stay); spans made since are by their ids.
+        // (Only a forward span: a closed loop's closing span is by its ids, so a loop of two knots has two names.)
+        return next == span + 1 && Mathf.Abs(a - b) == 1 ? (Mathf.Min(a, b) - 2).ToString() : (a < b ? a + "-" + b : b + "-" + a);
     }
 
     /// <summary>A closed loop that covers what is inside it (a forest, a painted ground), rather than a line.</summary>
@@ -165,22 +176,6 @@ public abstract class WorldFeature : MonoBehaviour
 
     protected virtual void OnValidate()
     {
-#if UNITY_EDITOR
-        if (WantsKnotIds)
-        {
-            UnityEditor.EditorApplication.delayCall += () =>
-            {
-                if (this == null || Spline == null) return;
-                bool missing = knotIds.Count != Spline.Count;
-                for (int k = 0; k < Spline.Count && !missing; k++) missing = KnotId(k) < 0;
-                if (missing)
-                {
-                    UnityEditor.Undo.RecordObject(this, "Knot Ids");
-                    EnsureKnotIds();
-                }
-            };
-        }
-#endif
         Edited?.Invoke(this);
     }
 }

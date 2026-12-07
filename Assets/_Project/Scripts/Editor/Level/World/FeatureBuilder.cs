@@ -205,7 +205,7 @@ public abstract class FeatureBuilder
                 float each = length / steps;
                 // Known by its knots' ids: a knot inserted elsewhere leaves this span's spots and their hand edits alone.
                 string spanName = Feature.SpanName(span, (span + 1) % Feature.Spline.Count);
-                int spanHash = spanName == span.ToString() ? span : SpotRandom.Hash(spanName);
+                int spanHash = int.TryParse(spanName, out int number) ? number : SpotRandom.Hash(spanName); // a numbered span: its old seed
                 for (int i = 0; i < steps; i++)
                 {
                     System.Random random = SpotRandom.For(Feature.Seed, stageHash, spanHash, i);
