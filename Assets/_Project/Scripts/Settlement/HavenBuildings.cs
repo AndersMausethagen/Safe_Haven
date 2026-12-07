@@ -320,7 +320,7 @@ public static class HavenBuildings
             {
                 if (cost.Item != null)
                 {
-                    costs.Add(new HavenCost(cost.Item.DisplayName, pool != null ? pool.Have(cost.Item) : 0, cost.Amount));
+                    costs.Add(new HavenCost(cost.Item, cost.Item.Icon, cost.Item.DisplayName, pool != null ? pool.Have(cost.Item) : 0, cost.Amount));
                 }
             }
 
@@ -328,7 +328,7 @@ public static class HavenBuildings
             {
                 if (cost.Resource != null)
                 {
-                    costs.Add(new HavenCost(cost.Resource.DisplayName, pool != null ? pool.Have(cost.Resource) : 0, cost.Amount));
+                    costs.Add(new HavenCost(cost.Resource, cost.Resource.Icon, cost.Resource.DisplayName, pool != null ? pool.Have(cost.Resource) : 0, cost.Amount));
                 }
             }
 
@@ -496,7 +496,7 @@ public static class HavenBuildings
         {
             if (cost.Resource != null && cost.Amount > 0)
             {
-                costs.Add(new HavenCost(cost.Resource.DisplayName, pool != null ? pool.Have(cost.Resource) : 0, cost.Amount));
+                costs.Add(new HavenCost(cost.Resource, cost.Resource.Icon, cost.Resource.DisplayName, pool != null ? pool.Have(cost.Resource) : 0, cost.Amount));
             }
         }
 
@@ -504,7 +504,7 @@ public static class HavenBuildings
         {
             if (cost.Item != null && cost.Amount > 0)
             {
-                costs.Add(new HavenCost(cost.Item.DisplayName, pool != null ? pool.Have(cost.Item) : 0, cost.Amount));
+                costs.Add(new HavenCost(cost.Item, cost.Item.Icon, cost.Item.DisplayName, pool != null ? pool.Have(cost.Item) : 0, cost.Amount));
             }
         }
 

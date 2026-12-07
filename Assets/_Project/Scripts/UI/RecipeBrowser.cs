@@ -494,8 +494,7 @@ public sealed partial class RecipeBrowser : MonoBehaviour
     }
 
     // What the recipe needs, as picture tiles (RecipeBrowser.Costs).
-    private readonly List<(UnityEngine.Object Material, Sprite Icon, string Name, int Have, int Need)> costsShown =
-        new List<(UnityEngine.Object, Sprite, string, int, int)>();
+    private readonly List<KitCostTiles.Cost> costsShown = new List<KitCostTiles.Cost>();
 
     private void RefreshCosts()
     {
@@ -505,7 +504,7 @@ public sealed partial class RecipeBrowser : MonoBehaviour
         {
             if (cost.Resource != null)
             {
-                costsShown.Add((cost.Resource, cost.Resource.Icon, cost.Resource.DisplayName, pool.Have(cost.Resource), cost.Amount));
+                costsShown.Add(new KitCostTiles.Cost(cost.Resource, cost.Resource.Icon, cost.Resource.DisplayName, pool.Have(cost.Resource), cost.Amount));
             }
         }
 
@@ -513,7 +512,7 @@ public sealed partial class RecipeBrowser : MonoBehaviour
         {
             if (cost.Item != null)
             {
-                costsShown.Add((cost.Item, cost.Item.Icon, cost.Item.DisplayName, pool.Have(cost.Item), cost.Amount));
+                costsShown.Add(new KitCostTiles.Cost(cost.Item, cost.Item.Icon, cost.Item.DisplayName, pool.Have(cost.Item), cost.Amount));
             }
         }
 

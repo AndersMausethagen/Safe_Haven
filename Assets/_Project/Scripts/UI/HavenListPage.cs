@@ -547,7 +547,9 @@ public sealed class HavenListPage
             pictureAction = entry.PictureAction;
             play.SetActive(heroWide && pictureAction != null && pictureAction.Enabled && entry.Icon != null);
         }
-        detailBody.text = DetailText(entry, style);
+        tileParts.Clear();
+        detailBody.text = DetailText(entry, style, tileParts);
+        PlaceCostTiles();
         DrawActions(entry);
     }
 
@@ -726,7 +728,54 @@ public sealed class HavenListPage
     private static float ChipWidth(TMP_Text label, HavenAction action) =>
         Mathf.Ceil(label.GetPreferredValues(ChipText(action), 1000f, CompactHeight).x) + 34f;
 
-    private static string DetailText(HavenEntry entry, UIStyle style)
+    // Costs with pictures (a building's level, the ward's next tier) as tiles (KitCostTiles, as the recipe browser has them): the text
+    // keeps a marked line with room under it for each part's row, and PlaceCostTiles puts the row there.
+    private const char TileMark = '\u200B';
+    private readonly List<IReadOnlyList<HavenCost>> tileParts = new List<IReadOnlyList<HavenCost>>();
+    private readonly List<KitCostTiles> detailTiles = new List<KitCostTiles>();
+    private readonly List<KitCostTiles.Cost> tileCosts = new List<KitCostTiles.Cost>();
+
+    private void PlaceCostTiles()
+    {
+        foreach (KitCostTiles row in detailTiles)
+        {
+            row.Hide();
+        }
+
+        if (tileParts.Count == 0)
+        {
+            return;
+        }
+
+        detailBody.ForceMeshUpdate();
+        TMP_TextInfo info = detailBody.textInfo;
+        RectTransform body = detailBody.rectTransform;
+        int placed = 0;
+        for (int c = 0; c < info.characterCount && placed < tileParts.Count; c++)
+        {
+            if (info.characterInfo[c].character != TileMark)
+            {
+                continue;
+            }
+
+            float top = info.lineInfo[info.characterInfo[c].lineNumber].ascender;
+            while (detailTiles.Count <= placed)
+            {
+                detailTiles.Add(new KitCostTiles(body));
+            }
+
+            tileCosts.Clear();
+            foreach (HavenCost cost in tileParts[placed])
+            {
+                tileCosts.Add(new KitCostTiles.Cost(cost.Material, cost.Icon, cost.Name, cost.Have, cost.Need));
+            }
+
+            detailTiles[placed].Show(tileCosts, body.rect.width, new Vector2(0f, body.rect.yMax - top + 2f));
+            placed++;
+        }
+    }
+
+    private static string DetailText(HavenEntry entry, UIStyle style, List<IReadOnlyList<HavenCost>> tileParts = null)
     {
         var text = new StringBuilder();
         if (!string.IsNullOrWhiteSpace(entry.Description))
@@ -746,6 +795,15 @@ public sealed class HavenListPage
                 text.Append(part.Body).Append('\n');
             }
 
+            if (tileParts != null && part.Costs.Count > 0 && AllPictured(part.Costs))
+            {
+                // A marked line, and room under it for the row of tiles.
+                text.Append("<line-height=").Append(Mathf.RoundToInt(KitCostTiles.RowHeight)).Append('>').Append(TileMark).Append("</line-height>\n");
+                tileParts.Add(part.Costs);
+                text.Append('\n');
+                continue;
+            }
+
             foreach (HavenCost cost in part.Costs)
             {
                 text.Append(cost.Name).Append("<pos=68%><color=").Append(cost.Have >= cost.Need ? good : danger).Append('>').Append(cost.Have)
@@ -758,6 +816,19 @@ public sealed class HavenListPage
         return text.ToString().TrimEnd();
     }
 
+
+    private static bool AllPictured(IReadOnlyList<HavenCost> costs)
+    {
+        foreach (HavenCost cost in costs)
+        {
+            if (cost.Material == null)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
 
     private TMP_Text HeadingAt(int index, UIStyle style)
     {

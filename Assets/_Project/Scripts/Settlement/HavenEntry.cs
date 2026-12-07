@@ -23,12 +23,26 @@ public readonly struct HavenCost
     public readonly string Name;
     public readonly int Have;
     public readonly int Need;
+    /// <summary>The item or resource, when there is one: the page shows the cost as its picture tile (KitCostTiles).</summary>
+    public readonly UnityEngine.Object Material;
+    public readonly Sprite Icon;
 
     public HavenCost(string name, int have, int need)
     {
         Name = name;
         Have = have;
         Need = need;
+        Material = null;
+        Icon = null;
+    }
+
+    public HavenCost(UnityEngine.Object material, Sprite icon, string name, int have, int need)
+    {
+        Name = name;
+        Have = have;
+        Need = need;
+        Material = material;
+        Icon = icon;
     }
 }
 
