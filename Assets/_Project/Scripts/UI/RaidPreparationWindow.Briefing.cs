@@ -577,6 +577,19 @@ public sealed partial class RaidPreparationWindow
             }
         }
 
+        // What home wants first, marked (UI gap F1's "bring home": a tracked recipe's or building level's materials likely here).
+        Player player = plan.Player != null ? plan.Player.GetComponent<Player>() : null;
+        var wanted = new HashSet<UnityEngine.Object>();
+        foreach (WantedAtHome.Want want in player != null ? WantedAtHome.Now(player) : new List<WantedAtHome.Want>())
+        {
+            wanted.Add(want.Item != null ? want.Item : want.Resource);
+        }
+
+        var ordered = new List<(Sprite icon, UnityEngine.Object definition)>(finds.Count);
+        ordered.AddRange(finds.FindAll(find => wanted.Contains(find.definition)));
+        ordered.AddRange(finds.FindAll(find => !wanted.Contains(find.definition)));
+        finds = ordered;
+
         while (findSlots.Count < finds.Count)
         {
             findSlots.Add(AddFindSlot());
@@ -599,6 +612,10 @@ public sealed partial class RaidPreparationWindow
                 slot.Definition = finds[i].definition;
                 slot.Icon.sprite = finds[i].icon;
                 slot.Icon.enabled = finds[i].icon != null;
+                bool home = wanted.Contains(finds[i].definition);
+                slot.Wanted.enabled = home;
+                slot.Rim.effectColor = home ? UIStyle.Current.Accent : new Color(0f, 0f, 0f, 0.5f);
+                slot.Rim.effectDistance = home ? new Vector2(2f, -2f) : new Vector2(1f, -1f);
                 slot.Rect.anchoredPosition = new Vector2(Margin + i % perRow * step, -(y + i / perRow * step));
             }
         }

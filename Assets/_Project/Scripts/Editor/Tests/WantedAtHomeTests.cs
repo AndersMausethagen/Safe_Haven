@@ -59,6 +59,42 @@ public sealed class WantedAtHomeTests
         Assert.IsFalse(progress.ToggleTracked("building:c:2", WantedAtHome.MostTracked), "tracked again: untracked");
     }
 
+    // UI gap F1: a recipe tracked in the journal is gathered for like a building level, so the briefing, pickups and results count it.
+    [Test]
+    public void ATrackedRecipe_IsWanted_LessWhatIsHome_AndLetGoItIsNot()
+    {
+        RecipeDefinition recipe = null;
+        foreach (string guid in AssetDatabase.FindAssets("t:RecipeDefinition", new[] { "Assets/_Project/Data" }))
+        {
+            var found = AssetDatabase.LoadAssetAtPath<RecipeDefinition>(AssetDatabase.GUIDToAssetPath(guid));
+            if (found != null && found.ResourceCost.Count > 0 && found.ResourceCost[0].Resource != null && found.ResourceCost[0].Amount > 1
+                && Content.FindRecipe(found.Id) == found)
+            {
+                recipe = found;
+                break;
+            }
+        }
+
+        Assert.IsNotNull(recipe, "a shipped recipe with a resource cost");
+        ResourceAmount cost = recipe.ResourceCost[0];
+        var progress = new CharacterProgress();
+        var stash = new ResourceStorage(9999);
+        stash.Add(cost.Resource, 1);
+        var home = new MaterialPool(new ResourceStorage(), new ItemContainer(4, 4), stash, new ItemContainer(4, 4));
+        Assert.IsFalse(WantedAtHome.Compute(WantedAtHome.Targets(new SettlementState(), progress, Content), home)
+            .Exists(w => w.For == recipe.DisplayName), "not tracked: not wanted for it");
+
+        progress.Journal.Track(recipe.Id, true);
+        List<WantedAtHome.Want> wants = WantedAtHome.Compute(WantedAtHome.Targets(new SettlementState(), progress, Content), home);
+        WantedAtHome.Want want = wants.Find(w => w.Resource == cost.Resource);
+        Assert.AreEqual(cost.Resource, want.Resource, $"{recipe.DisplayName}: {cost.Resource.DisplayName} is wanted");
+        Assert.GreaterOrEqual(want.Need, cost.Amount, "at least the recipe's share");
+        Assert.AreEqual(1, want.Have, "less what is home");
+
+        Dictionary<Object, TrackedCosts.Want> stores = TrackedCosts.Wanted(WantedAtHome.Targets(new SettlementState(), progress, Content));
+        StringAssert.Contains(recipe.DisplayName, stores[cost.Resource].For, "the Stores flag it for the recipe");
+    }
+
     // A fuller homecoming (§2): what a station holds ready, what the people made, and an answerable ask, each a line.
     [Test]
     public void TheHomecoming_SaysWhatIsReady_AndWhatThePeopleMade()

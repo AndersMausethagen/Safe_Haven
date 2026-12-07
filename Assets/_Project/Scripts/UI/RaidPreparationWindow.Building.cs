@@ -371,11 +371,16 @@ public sealed partial class RaidPreparationWindow
     {
         RectTransform rect = At("Find", briefing.transform, Margin, 0f, FindSize, FindSize);
         rect.gameObject.AddComponent<Image>();
-        rect.gameObject.AddComponent<Outline>().effectDistance = new Vector2(1f, -1f);
+        var rim = rect.gameObject.AddComponent<Outline>();
+        rim.effectDistance = new Vector2(1f, -1f);
         rect.gameObject.AddComponent<UIRole>().Set(UIRole.Kind.Slot);
         var icon = At("Icon", rect, 4f, 4f, FindSize - 8f, FindSize - 8f).gameObject.AddComponent<Image>();
         icon.raycastTarget = false;
-        var slot = new FindSlot { Rect = rect, Icon = icon };
+        Image wanted = HearthKit.Icon(rect, "House", FindSize - 17f, 1f, 16f);
+        wanted.color = UIStyle.Current.AccentBright;
+        wanted.raycastTarget = false;
+        wanted.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.9f);
+        var slot = new FindSlot { Rect = rect, Icon = icon, Rim = rim, Wanted = wanted };
         Hover(rect.gameObject, () => tooltip.ShowDefinition(slot.Definition));
         return slot;
     }

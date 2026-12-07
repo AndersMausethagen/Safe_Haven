@@ -5,7 +5,8 @@ using UnityEngine;
 /// What the next step at home still needs (Docs/SystemsGapReview_2026-11-19.md §1): the player tracks up to three building levels (H ›
 /// Buildings, "Track"), and the portal's next tier is always among them, so there is a goal on the spine from the first day. For each
 /// material, what the tracked targets cost less what is home (the bag and the stash) is wanted: the tooltip says so, a pickup on a raid
-/// counts it ("Copper Ore 7/10 for the Smithy II"), and the raid's briefing lists it. It reads the costs that exist and adds no
+/// counts it ("Copper Ore 7/10 for the Smithy II"), the raid's briefing lists it, and the results tick it off. Recipes tracked in the
+/// journal are targets too (UI gap F1). It reads the costs that exist and adds no
 /// goal-giver; nothing is hidden or scaled. Plain C#; the tracked list is the character's (CharacterProgress), the costs the data's.
 /// </summary>
 public static class WantedAtHome
@@ -150,6 +151,22 @@ public static class WantedAtHome
             targets.Add(target);
         }
 
+        // Recipes tracked in the journal (UI gap F1, the UI review of 2026-12-07): what each costs is wanted as a building level's is, so
+        // the briefing's cards, a raid's pickups, the tooltips and the results count it too.
+        foreach (string id in progress.Journal.Tracked)
+        {
+            RecipeDefinition recipe = content.FindRecipe(id);
+            if (recipe == null)
+            {
+                continue;
+            }
+
+            var target = new Target { Name = recipe.DisplayName };
+            target.Items.AddRange(recipe.ItemCost);
+            target.Resources.AddRange(recipe.ResourceCost);
+            targets.Add(target);
+        }
+
         // Plans laid out at home (BuildPlans): what each still needs is wanted, on a raid too (noted on the settlement).
         if (!HavenVisit.IsVisiting && settlement is SettlementState keeping)
         {
@@ -260,6 +277,88 @@ public static class WantedAtHome
         }
 
         return whole;
+    }
+
+    /// <summary>One target a haul brought something for and left still short: its name, and what it brought as "name had/needed".</summary>
+    public readonly struct Closer
+    {
+        public Closer(string target, string line)
+        {
+            Target = target;
+            Line = line;
+        }
+
+        public string Target { get; }
+        public string Line { get; }
+    }
+
+    /// <summary>
+    /// The targets a raid's haul brought nearer without making whole (the results screen's tick-off: "Closer to the Smithy II", "Copper
+    /// Ore 7/10"), each with the materials it brought, had of needed; <see cref="MadeWhole"/> says the whole ones.
+    /// </summary>
+    public static List<Closer> BroughtCloser(Player player, IReadOnlyList<ItemAmount> items, IReadOnlyList<ResourceAmount> resources)
+    {
+        var closer = new List<Closer>();
+        if (player == null || GameSession.Progress == null)
+        {
+            return closer;
+        }
+
+        MaterialPool home = Home(player);
+        foreach (Target target in Targets(GameSession.Home, GameSession.Progress, ContentDatabase.Current))
+        {
+            if (!Brought(target, items, resources) || Compute(new[] { target }, home).Count == 0)
+            {
+                continue;
+            }
+
+            var parts = new List<string>();
+            foreach (ItemAmount cost in target.Items)
+            {
+                if (cost.Item != null && Has(items, cost.Item))
+                {
+                    parts.Add($"{cost.Item.DisplayName} {Mathf.Min(home.Have(cost.Item), cost.Amount)}/{cost.Amount}");
+                }
+            }
+
+            foreach (ResourceAmount cost in target.Resources)
+            {
+                if (cost.Resource != null && Has(resources, cost.Resource))
+                {
+                    parts.Add($"{cost.Resource.DisplayName} {Mathf.Min(home.Have(cost.Resource), cost.Amount)}/{cost.Amount}");
+                }
+            }
+
+            closer.Add(new Closer(target.Name, string.Join("  ·  ", parts)));
+        }
+
+        return closer;
+    }
+
+    private static bool Has(IReadOnlyList<ItemAmount> items, ItemDefinition item)
+    {
+        for (int i = 0; items != null && i < items.Count; i++)
+        {
+            if (items[i].Item == item && items[i].Amount > 0)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool Has(IReadOnlyList<ResourceAmount> resources, ResourceDefinition resource)
+    {
+        for (int i = 0; resources != null && i < resources.Count; i++)
+        {
+            if (resources[i].Resource == resource && resources[i].Amount > 0)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     // Whether the target lacked something at home before the haul's share of it came.

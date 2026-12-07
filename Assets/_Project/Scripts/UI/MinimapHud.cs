@@ -659,9 +659,63 @@ public sealed class MinimapHud : MonoBehaviour
 
             if (AnyLeft(nodes))
             {
-                Add(null, place.Icon, Color.white, 17f).Position = place.Position;
+                // A site giving something wanted at home (a tracked recipe's, a tracked level's) is drawn larger: no mark of its own.
+                Add(null, place.Icon, Color.white, GivesWanted(nodes) ? WantedSiteSize : 17f).Position = place.Position;
             }
         }
+    }
+
+    // What home still wants (WantedAtHome), read every few seconds rather than every frame.
+    private const float WantedSiteSize = 23f;
+    private readonly HashSet<UnityEngine.Object> wantedHere = new HashSet<UnityEngine.Object>();
+    private float wantedReadAt = float.NegativeInfinity;
+
+    private bool GivesWanted(List<ResourceNode> nodes)
+    {
+        if (Time.unscaledTime >= wantedReadAt)
+        {
+            wantedReadAt = Time.unscaledTime + 3f;
+            wantedHere.Clear();
+            foreach (WantedAtHome.Want want in WantedAtHome.Now(Player.Current))
+            {
+                wantedHere.Add(want.Item != null ? want.Item : want.Resource);
+            }
+        }
+
+        if (wantedHere.Count == 0)
+        {
+            return false;
+        }
+
+        foreach (ResourceNode node in nodes)
+        {
+            if (node != null && !node.IsDepleted && node.Definition != null
+                && (Yields(node.Definition.Yields) || Yields(node.Definition.BurstYields)))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private bool Yields(ItemDropTable table)
+    {
+        if (table == null)
+        {
+            return false;
+        }
+
+        IReadOnlyList<ItemDropEntry> entries = table.Entries;
+        for (int i = 0; i < entries.Count; i++)
+        {
+            if (entries[i] != null && entries[i].Drop != null && wantedHere.Contains(entries[i].Drop))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     // Once per site, the first time it is seen: the nodes its spawn group placed round it.

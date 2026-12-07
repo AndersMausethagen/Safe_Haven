@@ -53,11 +53,15 @@ public static class HavenStores
 
         GameObject player = Player.Current != null ? Player.Current.gameObject : null;
         MaterialPool pool = TrackedCosts.Pool(player);
-        return Read(GameSession.Stash, GameSession.Here.Workshops, cargo, TrackedCosts.Wanted(TrackedCosts.Recipes(player)), material =>
+        // Everything gathered for is flagged (the portal's next tier, tracked levels, plans, tracked recipes), as the briefing lists it.
+        var wanted = GameSession.Progress != null
+            ? TrackedCosts.Wanted(WantedAtHome.Targets(GameSession.Home, GameSession.Progress, ContentDatabase.Current))
+            : null;
+        return Read(GameSession.Stash, GameSession.Here.Workshops, cargo, wanted, material =>
             material is ItemDefinition item ? pool.Have(item) : material is ResourceDefinition resource ? pool.Have(resource) : 0);
     }
 
-    /// <param name="wanted">What tracked recipes call for (TrackedCosts.Wanted): those are flagged, and marked while short.</param>
+    /// <param name="wanted">What is gathered for (TrackedCosts.Wanted): those are flagged, and marked while short.</param>
     /// <param name="had">How many of a material count as had for them (carried and in the stash, as the quest list counts).</param>
     public static List<HavenShelf> Read(StashStorage stash, WorkshopState workshops, IEnumerable<(string Place, ItemContainer Items)> cargo,
         IReadOnlyDictionary<Object, TrackedCosts.Want> wanted = null, System.Func<Object, int> had = null)
@@ -180,7 +184,7 @@ public static class HavenStores
 
         int have = had != null ? had(tally.Definition) : tally.Total;
         entry.Pinned = true;
-        entry.Details.Insert(0, new HavenDetail("Tracked for", want.For, new[] { new HavenCost("Had (carried and stored)", have, want.Need) }));
+        entry.Details.Insert(0, new HavenDetail("Wanted for", want.For, new[] { new HavenCost("Had (carried and stored)", have, want.Need) }));
         if (have < want.Need)
         {
             entry.State = HavenEntryState.Attention;

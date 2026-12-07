@@ -90,7 +90,7 @@ public sealed class HavenManagementTests
         Assert.IsTrue(planks.Pinned);
         Assert.AreEqual(HavenEntryState.Attention, planks.State, "5 had of 7 wanted");
         Assert.AreEqual("need 2 more", planks.Line);
-        Assert.AreEqual("Tracked for", planks.Details[0].Heading);
+        Assert.AreEqual("Wanted for", planks.Details[0].Heading);
         Assert.IsFalse(stones.Pinned, "nothing tracked wants it");
         Assert.AreEqual(HavenEntryState.Good, stones.State);
 

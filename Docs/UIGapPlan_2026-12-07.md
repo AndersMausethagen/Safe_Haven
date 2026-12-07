@@ -43,6 +43,10 @@ Next tier: F8, F10, F11, F9, R5, R6, F7 (after the user agrees).
 
 ## Progress
 - F9 built (e3fab2e4c): the worn piece's tooltip beside the hovered item's (ItemTooltipView companion).
+- F1 rest built (12-07): tracked recipes are WantedAtHome targets (briefing cards, raid pickup counts, tooltips, "Everything is
+  home for"), "Closer to X" facts on the results (the tick-off), wanted materials first and gold-rimmed with a house in the
+  briefing's Likely finds, the Stores flag every target (portal tier, levels, plans, recipes: "Wanted for"), and a raid's
+  resource site giving a wanted material is drawn larger on the minimap (no new marks). Building tracking already existed.
 - F1 built (9147aa9e4): Track on recipes, "gathering" section in the quest list (TrackedCosts, JournalRecord.Tracked). Still to do:
   minimap highlight of sites giving a tracked material, raid briefing "Bring home", results tick-off, building/upgrade costs.
 - F3 built (fbf507af8): buff/debuff chip hover tips.

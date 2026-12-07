@@ -118,22 +118,36 @@ public static class TrackedCosts
     /// </summary>
     public static Dictionary<Object, Want> Wanted(IEnumerable<RecipeDefinition> recipes)
     {
-        var wanted = new Dictionary<Object, Want>();
+        var targets = new List<WantedAtHome.Target>();
         foreach (RecipeDefinition recipe in recipes)
         {
-            if (recipe == null)
+            if (recipe != null)
             {
-                continue;
+                var target = new WantedAtHome.Target { Name = recipe.DisplayName };
+                target.Items.AddRange(recipe.ItemCost);
+                target.Resources.AddRange(recipe.ResourceCost);
+                targets.Add(target);
+            }
+        }
+
+        return Wanted(targets);
+    }
+
+    /// <summary>The same for anything gathered for (WantedAtHome.Targets: the portal's next tier, tracked building levels, plans and
+    /// tracked recipes), per material, added up over them, with their names.</summary>
+    public static Dictionary<Object, Want> Wanted(IEnumerable<WantedAtHome.Target> targets)
+    {
+        var wanted = new Dictionary<Object, Want>();
+        foreach (WantedAtHome.Target target in targets)
+        {
+            foreach (ResourceAmount cost in target.Resources)
+            {
+                AddWant(wanted, cost.Resource, cost.Amount, target.Name);
             }
 
-            foreach (ResourceAmount cost in recipe.ResourceCost)
+            foreach (ItemAmount cost in target.Items)
             {
-                AddWant(wanted, cost.Resource, cost.Amount, recipe.DisplayName);
-            }
-
-            foreach (ItemAmount cost in recipe.ItemCost)
-            {
-                AddWant(wanted, cost.Item, cost.Amount, recipe.DisplayName);
+                AddWant(wanted, cost.Item, cost.Amount, target.Name);
             }
         }
 

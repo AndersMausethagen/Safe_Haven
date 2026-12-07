@@ -34,6 +34,8 @@ public static class RaidReportFacts
 
     // At most this many worn things are listed one by one; the rest are counted.
     private const int MostWorn = 3;
+    // At most this many targets the haul brought nearer.
+    private const int MostCloser = 3;
 
     /// <summary>The facts in reading order, grouped. <paramref name="eventPicture"/> finds an event's painting from its line ("The Troll
     /// Wedding: Watch unseen"), or null.</summary>
@@ -117,6 +119,13 @@ public static class RaidReportFacts
             foreach (string whole in WantedAtHome.MadeWhole(Player.Current, report.ItemsGained, report.ResourcesGained))
             {
                 facts.Add(new ReportFact { Group = AtHome, Icon = "Hammer", Title = $"Everything is home for {whole}", Line = "All it needs is in your bag and stash.", Tone = FactTone.Good });
+            }
+
+            // And what it brought nearer (UI gap F1's tick-off): the materials brought, had of needed. A few at most.
+            List<WantedAtHome.Closer> closer = WantedAtHome.BroughtCloser(Player.Current, report.ItemsGained, report.ResourcesGained);
+            for (int i = 0; i < closer.Count && i < MostCloser; i++)
+            {
+                facts.Add(new ReportFact { Group = AtHome, Icon = "Hammer", Title = $"Closer to {closer[i].Target}", Line = closer[i].Line, Tone = FactTone.Plain });
             }
         }
 

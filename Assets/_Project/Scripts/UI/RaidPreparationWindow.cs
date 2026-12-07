@@ -129,6 +129,9 @@ public sealed partial class RaidPreparationWindow : MonoBehaviour
         public RectTransform Rect;
         public Image Icon;
         public UnityEngine.Object Definition;
+        // Wanted at home (UI gap F1's "bring home"): a gold rim and a small house in the corner.
+        public Outline Rim;
+        public Image Wanted;
     }
 
     private sealed class ModifierRow
