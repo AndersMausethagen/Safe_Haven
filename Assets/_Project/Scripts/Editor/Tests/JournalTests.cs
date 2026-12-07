@@ -101,6 +101,26 @@ public sealed class JournalTests
     }
 
     [Test]
+    public void TrackedRecipes_KeepTheNewestTwo_AndSurviveASave()
+    {
+        var progress = new CharacterProgress();
+        progress.Journal.Track("torch", true);
+        progress.Journal.Track("hand axe", true);
+        progress.Journal.Track("bow", true);
+        CollectionAssert.AreEqual(new[] { "hand axe", "bow" }, progress.Journal.Tracked, "past two, the oldest gives way");
+        progress.Journal.Track("hand axe", false);
+        CollectionAssert.AreEqual(new[] { "bow" }, progress.Journal.Tracked, "let go");
+        progress.Journal.Track("torch", true);
+
+        var saved = new ProgressSaveData();
+        const BindingFlags Hidden = BindingFlags.NonPublic | BindingFlags.Static;
+        typeof(SaveMapper).GetMethod("WriteProgress", Hidden).Invoke(null, new object[] { progress, saved });
+        ProgressSaveData read = JsonUtility.FromJson<ProgressSaveData>(JsonUtility.ToJson(saved));
+        var loaded = (CharacterProgress)typeof(SaveMapper).GetMethod("ReadProgress", Hidden).Invoke(null, new object[] { read });
+        CollectionAssert.AreEqual(new[] { "bow", "torch" }, loaded.Journal.Tracked, "kept through a save, in order");
+    }
+
+    [Test]
     public void AnOldSave_HasARecordToo()
     {
         ProgressSaveData read = JsonUtility.FromJson<ProgressSaveData>("{\"level\":3}");

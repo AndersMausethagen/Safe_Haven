@@ -100,6 +100,45 @@ public sealed class JournalRecord
         seen.UnionWith(saved ?? new string[0]);
     }
 
+    /// <summary>The most things tracked at once (the quest list's "Gathering for" stays short).</summary>
+    public const int MostTracked = 2;
+
+    private readonly List<string> tracked = new List<string>();
+
+    /// <summary>What the player is gathering for (recipe ids), newest last: its costs show in the quest list (UI gap F1, the UI
+    /// review of 2026-12-07; Valheim and WoW track a recipe's materials).</summary>
+    public IReadOnlyList<string> Tracked => tracked;
+
+    public bool IsTracked(string id) => !string.IsNullOrEmpty(id) && tracked.Contains(id);
+
+    /// <summary>Tracks or stops tracking <paramref name="id"/>; past <see cref="MostTracked"/> the oldest gives way.</summary>
+    public void Track(string id, bool on)
+    {
+        if (string.IsNullOrEmpty(id))
+        {
+            return;
+        }
+
+        tracked.Remove(id);
+        if (on)
+        {
+            tracked.Add(id);
+            while (tracked.Count > MostTracked)
+            {
+                tracked.RemoveAt(0);
+            }
+        }
+    }
+
+    public void RestoreTracked(IEnumerable<string> saved)
+    {
+        tracked.Clear();
+        foreach (string id in saved ?? new string[0])
+        {
+            Track(id, true);
+        }
+    }
+
     /// <summary>True the first time a page is told about.</summary>
     public bool Announce(string page) => announced.Add(page);
 

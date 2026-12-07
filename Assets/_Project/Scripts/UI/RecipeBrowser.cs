@@ -145,6 +145,56 @@ public sealed partial class RecipeBrowser : MonoBehaviour
         makeButton.onClick.AddListener(() => Make(selected, AmountToMake));
         BuildKit();
         makeAllButton.onClick.AddListener(() => Make(selected, maker.HowMany(selected)));
+        BuildTrackButton();
+    }
+
+    // Track: the recipe's costs go to the quest list, had against needed, on raids too (UI gap F1, the UI review of 2026-12-07; Valheim's
+    // and WoW's tracked recipes). A copy of the Make-all button, over the amount row.
+    private Button trackButton;
+    private TMP_Text trackLabel;
+
+    private void BuildTrackButton()
+    {
+        if (makeAllButton == null || trackButton != null)
+        {
+            return;
+        }
+
+        trackButton = Instantiate(makeAllButton, makeAllButton.transform.parent);
+        trackButton.name = "Track Button";
+        trackButton.onClick = new Button.ButtonClickedEvent();
+        trackButton.onClick.AddListener(() =>
+        {
+            TrackedCosts.Track(selected, !TrackedCosts.IsTracked(selected));
+            RefreshSelected();
+        });
+        var rect = (RectTransform)trackButton.transform;
+        rect.SetParent(costList != null ? costList.parent : makeAllButton.transform.parent, false);
+        rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+        rect.pivot = new Vector2(1f, 0f);
+        rect.sizeDelta = new Vector2(150f, 32f);
+        trackLabel = trackButton.GetComponentInChildren<TMP_Text>();
+        if (trackLabel != null)
+        {
+            trackLabel.enableAutoSizing = true;
+            trackLabel.fontSizeMin = 12f;
+            trackLabel.fontSizeMax = 17f;
+        }
+    }
+
+    private readonly Vector3[] costCorners = new Vector3[4];
+
+    // At the right end of the Needs heading's row, just over the cost list (it covered a cost row from below).
+    private void PlaceTrackButton()
+    {
+        if (trackButton == null || costList == null)
+        {
+            return;
+        }
+
+        costList.GetWorldCorners(costCorners);
+        var rect = (RectTransform)trackButton.transform;
+        rect.position = costCorners[1] + (costCorners[2] - costCorners[1]) + Vector3.up * (4f * rect.lossyScale.y);
     }
 
     private void Make(RecipeDefinition recipe, int count)
@@ -424,6 +474,14 @@ public sealed partial class RecipeBrowser : MonoBehaviour
         makeAllButton.gameObject.SetActive(here);
         makeAllButton.interactable = count > 1;
         makeAllButton.GetComponentInChildren<TMP_Text>().text = count > 1 ? $"{maker.Verb} ×{count}" : $"{maker.Verb} all";
+        if (trackButton != null)
+        {
+            trackButton.gameObject.SetActive(true);
+            trackButton.interactable = true;
+            bool tracked = TrackedCosts.IsTracked(selected);
+            trackLabel.text = tracked ? "Stop tracking" : "Track";
+            PlaceTrackButton();
+        }
     }
 
     private string Owned(RecipeDefinition recipe, bool here)

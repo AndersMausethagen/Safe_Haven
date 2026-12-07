@@ -62,6 +62,7 @@ public sealed class QuestTrackerView : MonoBehaviour
         QuestManager.Changed += Refresh;
         QuestTimers.Changed += Refresh;
         GameInput.KeysChanged += Refresh;
+        TrackedCosts.Changed += Refresh;
         Refresh();
         if (waypoints == null && Application.isPlaying)
         {
@@ -74,6 +75,7 @@ public sealed class QuestTrackerView : MonoBehaviour
         QuestManager.Changed -= Refresh;
         QuestTimers.Changed -= Refresh;
         GameInput.KeysChanged -= Refresh;
+        TrackedCosts.Changed -= Refresh;
     }
 
     private float nextTick;
@@ -242,9 +244,12 @@ public sealed class QuestTrackerView : MonoBehaviour
         // What comes next at home is for home: on a raid the list keeps to what can be done there (the UI review of 2026-12-07; D4's
         // dungeon tracker shows the dungeon's objectives only).
         string nextRescue = onARaid ? null : NextRescueWaitsFor(manager);
-        panel.SetActive(active.Count + available.Count + atHome > 0 || nextRescue != null);
-        var builder = new StringBuilder();
-        timed = false;
+        // What is tracked for its costs (TrackedCosts, UI gap F1), first: what this raid or this walk is for. Counted again each second
+        // (timed), so a pickup shows at once.
+        string gathering = Player.Current != null ? TrackedCosts.TrackerSection(Player.Current.gameObject) : "";
+        panel.SetActive(active.Count + available.Count + atHome > 0 || nextRescue != null || gathering.Length > 0);
+        var builder = new StringBuilder(gathering);
+        timed = gathering.Length > 0;
         // A Contextual HUD (HudRules): every quest shown with its open steps (the user, 2026-11-21: those under the top one showed only
         // their names), finished and not-yet-open steps left out; what blocks a step only under the top one.
         // Minimal: the quest on top alone. Three quests with every step stood down the right edge (the HUD review of 2026-11-18).
@@ -253,7 +258,7 @@ public sealed class QuestTrackerView : MonoBehaviour
         for (int q = 0; q < active.Count && q < limit; q++)
         {
             QuestLog.Entry entry = active[q];
-            builder.Append(q > 0 ? "\n\n" : "").Append(Title(entry.Quest));
+            builder.Append(builder.Length > 0 ? "\n\n" : "").Append(Title(entry.Quest));
             if (QuestTimers.TryGet(entry.Quest, out float left))
             {
                 timed = true;
@@ -297,7 +302,7 @@ public sealed class QuestTrackerView : MonoBehaviour
             bool waiting = manager.IsWaiting(quest);
             string instruction = waiting && DialogueBox.IsSpeaking
                 ? "Finish the conversation to continue." : quest.AvailableObjective;
-            builder.Append(shown > 0 ? "\n\n" : "").Append(Title(quest));
+            builder.Append(builder.Length > 0 ? "\n\n" : "").Append(Title(quest));
             builder.Append("\n• ").Append(Fit(instruction));
 
             timed |= waiting;
