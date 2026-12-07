@@ -26,6 +26,11 @@ public static class GameOptions
         "Full shows everything all the time. Contextual shows bars, meters and the day's timeline when they matter, and the rest small. " +
         "Minimal also keeps the quest list to the quest you follow.", 1, "Full", "Contextual", "Minimal");
 
+    // The UI review of 2026-12-07: on an ultrawide screen the quest list, the Haven's bar and the minimap sat at the far edges,
+    // a long way from the fight (WoW, D4 and PoE2 keep the HUD in a narrower middle). HudSideInset reads it.
+    public static readonly GameOption HudWidth = GameOption.Choice("HudWidth", "HUD Width",
+        "On a screen wider than this, the HUD's corners move in to keep within it. Full uses the whole screen.", 1, "Full", "21:9", "16:9");
+
     // The user (2026-11-20): "Player should auto drink from water containers when less than 80% thirst" (ItemInventory.AutoDrink).
     public static readonly GameOption AutoDrink = GameOption.Toggle("AutoDrink", "Auto-Drink",
         "Drink from your waterskin by yourself when thirst falls below 80%.", true);
@@ -36,7 +41,7 @@ public static class GameOptions
     public static readonly GameOption AimSkillsFirst = GameOption.Toggle("AimSkillsFirst", "Aim Skills First",
         "Hold a skill's key to see where it will land, and let go to cast it. Skills around you still cast at once. Off: every skill casts as the key is pressed.", true);
 
-    public static readonly IReadOnlyList<GameOption> Gameplay = new[] { DamageNumbers, AutoGather, AutoDrink, ToggleSneak, FocusTarget, PoiseBars, Blood, MinimapDistance, Hud, AimSkillsFirst };
+    public static readonly IReadOnlyList<GameOption> Gameplay = new[] { DamageNumbers, AutoGather, AutoDrink, ToggleSneak, FocusTarget, PoiseBars, Blood, MinimapDistance, Hud, HudWidth, AimSkillsFirst };
 
     /// <summary>The minimap's reach in metres for each Minimap Distance (0 for Hidden).</summary>
     public static readonly float[] MinimapReaches = { 0f, 30f, 50f, 75f, 110f };

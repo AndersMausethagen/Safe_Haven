@@ -14,7 +14,15 @@ using TMPro;
 public sealed class QuestTrackerView : MonoBehaviour
 {
     // Gives way to windows (HudGivesWay), which is told of each HUD part as it is made.
-    private void Awake() => HudGivesWay.Register(this);
+    private void Awake()
+    {
+        HudGivesWay.Register(this);
+        Canvas canvas = GetComponentInParent<Canvas>();
+        if (canvas != null)
+        {
+            HudSideInset.OnSideChildren(canvas.rootCanvas.transform); // within the HUD width on an ultrawide screen
+        }
+    }
 
     private static string Done => UIStyle.Current.GoodHex;
     private static string Muted => UIStyle.Current.MutedHex;
@@ -50,6 +58,15 @@ public sealed class QuestTrackerView : MonoBehaviour
     private bool wasOnARaid;
 
     private CanvasGroup fade;
+    private const float FightAlpha = 0.35f;
+    private float nextFightLook;
+    private bool inAFight;
+
+    // A step longer than this ends in "…" (the list ran down a third of the screen in sentences): the journal has it whole.
+    private const int LongestStep = 52;
+
+    private static string Short(string line) =>
+        line == null || line.Length <= LongestStep ? line : line.Substring(0, LongestStep - 1).TrimEnd(' ', ',', ':') + "…";
 
     private void Update()
     {
@@ -64,7 +81,16 @@ public sealed class QuestTrackerView : MonoBehaviour
                 fade.blocksRaycasts = false;
             }
 
-            fade.alpha = Mathf.MoveTowards(fade.alpha, DialogueBox.IsOpen ? 0f : 1f, Time.unscaledDeltaTime * 4f);
+            // In a fight it steps back (WoW's tracker set to fade in combat; the UI review of 2026-12-07): the list stays
+            // readable but the fight is what the eye is drawn to.
+            if (Time.unscaledTime >= nextFightLook)
+            {
+                nextFightLook = Time.unscaledTime + 0.25f;
+                inAFight = HudRules.InAFight;
+            }
+
+            float wanted = DialogueBox.IsOpen ? 0f : inAFight ? FightAlpha : 1f;
+            fade.alpha = Mathf.MoveTowards(fade.alpha, wanted, Time.unscaledDeltaTime * 4f);
         }
 
         bool onARaid = RaidDirector.Current != null;
@@ -162,7 +188,7 @@ public sealed class QuestTrackerView : MonoBehaviour
             for (int i = 0; i < entry.Counts.Length; i++)
             {
                 QuestObjective objective = entry.Quest.Objectives[i];
-                string line = objective.Amount > 1 ? $"{objective.Describe()}  {entry.Counts[i]}/{objective.Amount}" : objective.Describe();
+                string line = objective.Amount > 1 ? $"{Short(objective.Describe())}  {entry.Counts[i]}/{objective.Amount}" : Short(objective.Describe());
                 if (entry.IsObjectiveDone(i))
                 {
                     if (everything) builder.Append($"\n<color={Done}>• {line}  (done)</color>");
@@ -192,7 +218,7 @@ public sealed class QuestTrackerView : MonoBehaviour
             string instruction = waiting && DialogueBox.IsSpeaking
                 ? "Finish the conversation to continue." : quest.AvailableObjective;
             builder.Append(shown > 0 ? "\n\n" : "").Append(Title(quest));
-            builder.Append("\n• ").Append(instruction);
+            builder.Append("\n• ").Append(Short(instruction));
 
             timed |= waiting;
             shown++;
@@ -261,7 +287,7 @@ public sealed class QuestTrackerView : MonoBehaviour
             // Free to begin already (it waits for word on a raid): that one is next.
             if (open == 0)
             {
-                return $"Next to be found: {quest.DisplayName}";
+                return $"Next: {quest.DisplayName}";
             }
 
             if (open == 1 && next == null)
@@ -271,7 +297,7 @@ public sealed class QuestTrackerView : MonoBehaviour
             }
         }
 
-        return next != null ? $"Next to be found: {next.DisplayName}, after {before.DisplayName}" : null;
+        return next != null ? $"Next: {next.DisplayName} (after {before.DisplayName})" : null;
     }
 
     // Anything with a clock, and anything with an open step that can be done out here.

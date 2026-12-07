@@ -110,6 +110,7 @@ public sealed class MinimapHud : MonoBehaviour
         hud.group = root.AddComponent<CanvasGroup>();
         hud.group.blocksRaycasts = false;
         hud.Build(root.transform);
+        HudSideInset.OnSideChildren(root.transform); // within the HUD width on an ultrawide screen
         return hud;
     }
 

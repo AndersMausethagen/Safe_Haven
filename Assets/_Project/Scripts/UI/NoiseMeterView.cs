@@ -43,6 +43,7 @@ public sealed class NoiseMeterView : MonoBehaviour
     // Whether something hostile is near enough to hear the player at their loudest, looked at twice a second.
     private bool heardNearby;
     private float nextNearbyLook;
+    private bool fighting;
 
     private void Update()
     {
@@ -52,11 +53,14 @@ public sealed class NoiseMeterView : MonoBehaviour
         {
             nextNearbyLook = Time.unscaledTime + 0.5f;
             heardNearby = AnyHostileWithin(noise.transform.position, PerceptionSettings.Current.NoiseMeterMax);
+            fighting = HudRules.InAFight;
         }
 
         // On a raid: all of it on a Full HUD; otherwise while sneaking or with something near enough to hear (HudRules).
         bool onARaid = RaidDirector.Current != null;
-        bool visible = noise != null && (heardNearby || (onARaid && (HudRules.ShowsEverything || noise.IsSneaking)));
+        // Once something hunts the player the noise no longer matters, unless sneaking: "Silent" stood mid-screen through a
+        // wolf fight (the UI review of 2026-12-07).
+        bool visible = noise != null && (noise.IsSneaking || (heardNearby && !fighting) || (onARaid && HudRules.ShowsEverything));
         if (panel.activeSelf != visible)
         {
             panel.SetActive(visible);
