@@ -759,3 +759,8 @@ Also from the three reviews: a stroke's mouse release must be handled before any
 reported back a frame later, so compare with what was pushed instead of a "pushing" flag; and generated objects need
 spots of their own (`SpotRandom`) before hand edits on them can be kept: one shared random stream moves every object when
 one knot moves.
+
+- **`WorldBuilder.BuildChanged(true)` rebuilds every loaded scene's terrains**, not only the active scene's: a probe in a
+  throwaway additive scene left the Haven's terrain and stash changed in memory (2026-12-07; discarded by reopening
+  the scene and re-importing both assets, nothing saved). Guard: measure builds with `BuildChanged(false)` on a
+  throwaway scene, or open the probe scene alone.
