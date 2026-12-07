@@ -17,6 +17,9 @@ public static class GameOptions
     public static readonly GameOption FocusTarget = GameOption.Toggle("FocusTarget", "Focus on Enemy",
         "In a melee fight you face the enemy you are fighting and your swings follow it. Off, you always face the cursor.", true);
     public static readonly GameOption PoiseBars = GameOption.Toggle("PoiseBars", "Poise Bars", "A thin bar under an enemy's health: when it runs out, the enemy staggers.", true);
+    // The user (2026-12-07): the target card under the clock is an option, off by default; the enemy's own bar over its head stays.
+    public static readonly GameOption EnemyCard = GameOption.Toggle("EnemyCard", "Enemy Card",
+        "A card under the clock for the enemy you fight: its health, its traits, what is on it and, once your journal knows it, how to live through it.", false);
     public static readonly GameOption Blood = GameOption.Toggle("Blood", "Blood", "Blood from blows, and the stains it leaves.", true);
     public static readonly GameOption MinimapDistance = GameOption.Choice("MinimapDistance", "Minimap Distance",
         "How far around you the minimap reaches. The mouse wheel over the minimap changes it too.", 2, "Hidden", "30 m", "50 m", "75 m", "110 m");
@@ -41,7 +44,7 @@ public static class GameOptions
     public static readonly GameOption AimSkillsFirst = GameOption.Toggle("AimSkillsFirst", "Aim Skills First",
         "Hold a skill's key to see where it will land, and let go to cast it. Skills around you still cast at once. Off: every skill casts as the key is pressed.", true);
 
-    public static readonly IReadOnlyList<GameOption> Gameplay = new[] { DamageNumbers, AutoGather, AutoDrink, ToggleSneak, FocusTarget, PoiseBars, Blood, MinimapDistance, Hud, HudWidth, AimSkillsFirst };
+    public static readonly IReadOnlyList<GameOption> Gameplay = new[] { DamageNumbers, AutoGather, AutoDrink, ToggleSneak, FocusTarget, PoiseBars, EnemyCard, Blood, MinimapDistance, Hud, HudWidth, AimSkillsFirst };
 
     /// <summary>The minimap's reach in metres for each Minimap Distance (0 for Hidden).</summary>
     public static readonly float[] MinimapReaches = { 0f, 30f, 50f, 75f, 110f };

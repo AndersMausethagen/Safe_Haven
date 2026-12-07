@@ -50,8 +50,11 @@ Next tier: F8, F10, F11, F9, R5, R6, F7 (after the user agrees).
 - R4 (56193bc6f, aac5a1f76, then): Haven overview gauges with history bars (HavenGauges); What-next rows lead with a picture card
   (HavenOverview.Step.Picture: the building, the person, a kit icon), the key a chip on its corner.
 - F2 built: TargetFrame (enemy card under the clock: portrait, name, health + poise, affixes, statuses, journal advice).
+  The user (2026-12-07): now the Enemy Card option (Gameplay), off by default; the bar over the enemy stays.
 - F10 built: RaidEdgeMarkers (a downed companion or hound with its bleed-out seconds, the cart left behind) on a ring round the
   player, not the screen's edge: the edges are the HUD's. The way out keeps RaidHudView's arrow.
+  Taken out again (the user, 2026-12-07: "less is more... not everything needs to be an icon on the screen"); the minimap's
+  rim already pins a downed companion in red.
 - R2 built: the Stores as picture tiles (HavenListPage.UseTiles), a flag on what tracked recipes want (TrackedCosts.Wanted), an amber
   edge and "need N more" while short, "Tracked for" in the detail. Per-item sparklines left out: they need per-item history in the save.
 - R1 built as a dock (KitDock), not one merged window: with the bag and the sheet both open, the sheet keeps its gear and portrait,

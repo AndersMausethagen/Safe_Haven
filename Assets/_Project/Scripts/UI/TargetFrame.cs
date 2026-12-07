@@ -8,7 +8,7 @@ using UnityEngine.UI;
 /// picture, its name (in its elite colour) and tier, its health with its poise strip under it, an elite's affixes by name in their
 /// colours, what is on it (a bleed, a burn), and, once the journal knows the creature, one line of how to live through it. The aim picks
 /// the target (PlayerFocusTarget, or the bow's PlayerArchery.Target); a boss keeps its own bar (BossBar). It fades a moment after the
-/// fight; off on a Minimal HUD. Only reads.
+/// fight; off on a Minimal HUD, and unless the Enemy Card option is on (off by default: the user, 2026-12-07). Only reads.
 /// <para>Where it belongs: on the player (PlayerInputHandler), beside the station bars; it makes its own canvas over the world.</para>
 /// </summary>
 public sealed class TargetFrame : MonoBehaviour
@@ -120,7 +120,7 @@ public sealed class TargetFrame : MonoBehaviour
 
     private void LateUpdate()
     {
-        Damageable now = HudRules.IsMinimal || HudGivesWay.Covered ? null : Current();
+        Damageable now = !GameOptions.EnemyCard.On || HudRules.IsMinimal || HudGivesWay.Covered ? null : Current();
         if (now != null)
         {
             shown = now;
@@ -129,7 +129,7 @@ public sealed class TargetFrame : MonoBehaviour
 
         // Gone at once when a window opens, the HUD goes Minimal or the game pauses; the linger is for a fight's turns only.
         bool up = shown != null && shown.IsAlive && Time.unscaledTime - lastSeen < LingerSeconds
-                  && !HudRules.IsMinimal && !HudGivesWay.Covered && !GamePause.HidesHud;
+                  && GameOptions.EnemyCard.On && !HudRules.IsMinimal && !HudGivesWay.Covered && !GamePause.HidesHud;
         group.alpha = Mathf.MoveTowards(group.alpha, up ? 1f : 0f, FadePerSecond * Time.unscaledDeltaTime);
         if (group.alpha <= 0f || shown == null)
         {
