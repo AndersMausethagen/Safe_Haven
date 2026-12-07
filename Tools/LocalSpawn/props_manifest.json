@@ -1440,6 +1440,40 @@
         {"key": "A", "seed": 28111, "prompt": "A low glacier-polished slab of granite gneiss, smooth on one side, plucked and broken on the other. One solid rock.", "source": "MiniMax H3-Image concept sheet (prototype only: not licensed for EU/UK/US/Korea; remake before release) from CC-BY/CC0 Wikimedia reference photos (Lysefjord domes, glacial erratics) and the Crag Ledge A concept as style, piece 1 of svaberg cut by LocalSpawn sheet_pieces.py"},
         {"key": "B", "seed": 28112, "prompt": "A low glacier-polished slab of granite gneiss with lichen, smooth on one side, plucked and broken on the other. One solid rock.", "source": "MiniMax H3-Image concept sheet (prototype only: not licensed for EU/UK/US/Korea; remake before release) from CC-BY/CC0 Wikimedia reference photos (Lysefjord domes, glacial erratics) and the Crag Ledge A concept as style, piece 3 of svaberg cut by LocalSpawn sheet_pieces.py"}
       ]
+    },
+    {
+      "asset": "Cliff Outer Corner",
+      "set": "cliff",
+      "width": 7.0,
+      "max_height": 6.0,
+      "texture_size": 2048,
+      "lod0_triangles": 9000,
+      "view_scale": 3,
+      "lod0_floor": 5000,
+      "shape_deviation": 0.008,
+      "shape_silhouette": 0.98,
+      "quality": "hero",
+      "game_ready_hide": false,
+      "looks": [
+        {"key": "A", "seed": 28121, "prompt": "The convex corner of a Nordic cliff wall, two jointed faces and a turf lip on top. One solid rock.", "source": "MiniMax H3-Image concept sheet (prototype only: not licensed for EU/UK/US/Korea; remake before release) from CC-BY/CC0 Wikimedia reference photos (Trollveggen, Faroese grass-lipped cliffs) and the Crag Ledge A concept as style, piece 1 of v2_corner_outer cut by LocalSpawn sheet_pieces.py"}
+      ]
+    },
+    {
+      "asset": "Cliff Inner Corner",
+      "set": "cliff",
+      "width": 8.0,
+      "max_height": 6.0,
+      "texture_size": 2048,
+      "lod0_triangles": 9000,
+      "view_scale": 3,
+      "lod0_floor": 5000,
+      "shape_deviation": 0.008,
+      "shape_silhouette": 0.98,
+      "quality": "hero",
+      "game_ready_hide": false,
+      "looks": [
+        {"key": "A", "seed": 28131, "prompt": "The concave inner corner of a Nordic cliff wall, layered strata and a moss lip on top. One solid rock.", "source": "MiniMax H3-Image concept sheet (prototype only: not licensed for EU/UK/US/Korea; remake before release) from CC-BY/CC0 Wikimedia reference photos (Trollveggen talus, Faroese grass-lipped cliffs) and the Crag Ledge A concept as style, piece 1 of corner_inner cut by LocalSpawn sheet_pieces.py"}
+      ]
     }
   ]
 }
