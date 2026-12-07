@@ -35,7 +35,9 @@ public sealed class JournalWindow : MonoBehaviour
     private const float ReadingWidth = 800f;
     private const float PortraitSize = 190f;
 
-    private static readonly Tab[] Tabs = { Tab.Backstory, Tab.Quests, Tab.Creatures, Tab.Mechanics, Tab.Modules, Tab.Raids, Tab.Lost };
+    // Quests first, and J opens on them (the UI review of 2026-12-07: the quest list's "+6 in the journal [J]" led to the backstory's
+    // cinematics; WoW's J/L is the quest log).
+    private static readonly Tab[] Tabs = { Tab.Quests, Tab.Backstory, Tab.Creatures, Tab.Mechanics, Tab.Modules, Tab.Raids, Tab.Lost };
 
     private sealed class TabView
     {
@@ -49,7 +51,7 @@ public sealed class JournalWindow : MonoBehaviour
     private readonly List<TabView> tabViews = new List<TabView>();
     private UIWindow window;
     private RectTransform panel;
-    private Tab shown = Tab.Backstory;
+    private Tab shown = Tab.Quests;
 
     public static JournalWindow Current { get; private set; }
 

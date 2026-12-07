@@ -97,7 +97,8 @@ public sealed class HavenListPage
         TMP_Text heading = Label("Title", root, Margin, TitleTop, listWidth, 48f, 34f, style.Text);
         style.Title(heading);
         heading.text = title;
-        note = Label("Note", root, Margin, TitleTop + 42f, listWidth, 24f, 17f, style.Muted);
+        // Clear of the carved rule under the title (it ran through "25 of 28 pages written": the UI review of 2026-12-07).
+        note = Label("Note", root, Margin, TitleTop + 49f, listWidth, 22f, 17f, style.Muted);
         // Shrinks to fit its one line (the Lands note ran off it).
         note.enableAutoSizing = true;
         note.fontSizeMin = 12f;
@@ -616,6 +617,11 @@ public sealed class HavenListPage
         row.Glyph = Label("Glyph", rect, 10f, iconTop, IconSize, IconSize, 28f, style.Accent, TextAlignmentOptions.Center);
         row.Name = Label("Name", rect, IconSize + 20f, 7f, 100f, 28f, 19f, style.Text);
         row.Line = Label("Line", rect, IconSize + 20f, 33f, 100f, 22f, 15f, style.Muted);
+        // One line, ending in "…" when longer (it was cut mid-word: "the winter the fire went out: wh").
+        row.Line.textWrappingMode = TextWrappingModes.NoWrap;
+        row.Line.overflowMode = TextOverflowModes.Ellipsis;
+        row.Name.textWrappingMode = TextWrappingModes.NoWrap;
+        row.Name.overflowMode = TextOverflowModes.Ellipsis;
         row.Badge = Label("Badge", rect, 0f, 8f, 52f, 46f, 22f, style.Text, TextAlignmentOptions.Right);
         return row;
     }

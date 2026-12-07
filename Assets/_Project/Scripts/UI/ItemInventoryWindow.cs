@@ -154,7 +154,8 @@ public sealed partial class ItemInventoryWindow : MonoBehaviour, IItemSlotHandle
 
         if (closeHint != null)
         {
-            closeHint.text = !pad ? closeHintForMouse : $"{GameInput.KeyLabel(GameInput.Inventory)} or {GameInput.KeyLabel(GameInput.Back)} to close";
+            // The key as it is bound (the prefab's "B to close" against the pause menu's I: the UI review of 2026-12-07).
+            closeHint.text = !pad ? $"{GameInput.KeyLabel(GameInput.Inventory)} to close" : $"{GameInput.KeyLabel(GameInput.Inventory)} or {GameInput.KeyLabel(GameInput.Back)} to close";
         }
     }
 

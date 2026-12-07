@@ -60,6 +60,14 @@ public sealed partial class CharacterWindow : MonoBehaviour, IItemSlotHandler
         }
 
         gear = equipment.Gear.Slots;
+        // The bag's key as it is bound (the hint said "(B)" while the pause menu's tile said I: the UI review of 2026-12-07).
+        foreach (TMP_Text hint in GetComponentsInChildren<TMP_Text>(true))
+        {
+            if (hint.name == "Hint" && hint.text.Contains("from the bag"))
+            {
+                hint.text = $"Right-click a worn item to take it off. Drag gear to and from the bag ({GameInput.KeyLabel(GameInput.Inventory)}).";
+            }
+        }
         combatant = equipment.GetComponent<Combatant>();
         health = equipment.GetComponent<Damageable>();
         gear.SlotChanged += OnGearSlotChanged;

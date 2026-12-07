@@ -798,7 +798,9 @@ public sealed class SkillBarView : MonoBehaviour, IItemSlotHandler
         }
 
         UIStateManager ui = UIStateManager.Current;
-        bool bagOpen = ui != null && (ui.IsOpen(UIWindowId.Items) || ui.IsOpen(UIWindowId.Skills)); // not the character sheet: it covers the bar (review 2026-11-28)
+        // Not the character sheet: it covers the bar (review 2026-11-28). Nor the skill book: it has its own bar, and two showed (the
+        // UI review of 2026-12-07).
+        bool bagOpen = ui != null && ui.IsOpen(UIWindowId.Items) && !ui.IsOpen(UIWindowId.Skills);
         bool hide = HudGivesWay.Covered && !bagOpen;
         float target = hide ? 0f : 1f;
         if (group.alpha != target)

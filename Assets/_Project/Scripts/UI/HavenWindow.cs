@@ -704,6 +704,9 @@ public sealed class HavenWindow : MonoBehaviour
         {
             var row = new PartRow { Root = At($"Part {i}", overviewPage, x, ColumnsTop + 36f + i * PartHeight, width, PartHeight).gameObject };
             row.Label = Label("Label", row.Root.transform, 0f, 0f, width - 50f, PartHeight, 19f, style.Text);
+            // A long name ends in "…" (it was cut mid-word, "Sharpened Woodcutter's Lo": the UI review of 2026-12-07).
+            row.Label.textWrappingMode = TextWrappingModes.NoWrap;
+            row.Label.overflowMode = TextOverflowModes.Ellipsis;
             row.Renown = Label("Renown", row.Root.transform, width - 50f, 0f, 50f, PartHeight, 20f, style.Accent, TextAlignmentOptions.Right);
             parts.Add(row);
         }

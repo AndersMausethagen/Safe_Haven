@@ -576,7 +576,7 @@ public sealed class PauseMenu : MonoBehaviour
 
         Jump("Bag", "Bags", UIWindowId.Items, GameInput.Inventory, () => true);
         Jump("Character", "Heart", UIWindowId.Character, GameInput.Character, () => true);
-        Jump("Skills", "Spark", UIWindowId.Skills, GameInput.Skills, () => true);
+        Jump("Skill Book", "Spark", UIWindowId.Skills, GameInput.Skills, () => true);
         Jump("Skill levels", "Stats", UIWindowId.Proficiencies, GameInput.Talents, () => true);
         Jump("Haven", "House", UIWindowId.Haven, GameInput.Haven, () => Place.AtHome);
         Jump("Journal", "Book", UIWindowId.Journal, GameInput.Journal, () => true);

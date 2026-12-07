@@ -440,7 +440,22 @@ public sealed class SkillWindow : MonoBehaviour, IItemSlotHandler
         // Without the button, the words take its room.
         detailView.sizeDelta = new Vector2(DetailWidth - 36f, bodyHeight + (equipButton.gameObject.activeSelf ? 0f : 50f));
         detailBody.rectTransform.anchoredPosition = Vector2.zero;
+        // The words scroll, but nothing said so: a long art's last line simply stopped mid-sentence (the UI review of 2026-12-07).
+        if (detailMore != null)
+        {
+            float needed = detailBody.GetPreferredValues(detailBody.text, DetailWidth - 36f, 0f).y;
+            bool more = needed > detailView.sizeDelta.y + 2f;
+            detailMore.gameObject.SetActive(more);
+            if (more)
+            {
+                // The view gives up a line's room at its foot for the marker, clear of the words and the hint under them.
+                detailView.sizeDelta -= new Vector2(0f, 20f);
+                Place(detailMore.rectTransform, DetailWidth - 178f, 194f + detailView.sizeDelta.y, 160f, 22f);
+            }
+        }
     }
+
+    private TMP_Text detailMore;
 
     private void BuildDetail()
     {
@@ -473,6 +488,11 @@ public sealed class SkillWindow : MonoBehaviour, IItemSlotHandler
         wordsScroll.movementType = ScrollRect.MovementType.Clamped;
         wordsScroll.scrollSensitivity = 30f;
         detailHint = CodeUI.Paragraph("Hint", detail, 18f, 360f, DetailWidth - 36f, 34f, 13f, style.Muted);
+        detailMore = CodeUI.Label("More", detail, DetailWidth - 178f, 340f, 160f, 22f, 13f, style.Accent, TextAlignmentOptions.Right);
+        detailMore.overflowMode = TextOverflowModes.Overflow;
+        detailMore.text = "▾ more (scroll)";
+        detailMore.raycastTarget = false;
+        detailMore.gameObject.SetActive(false);
         TMP_Text equip = CodeUI.AddButton("Equip", detail, (DetailWidth - 180f) * 0.5f, 300f, 180f, UIRole.Kind.PrimaryButton, () => EquipSelected(-1), out equipButton);
         equip.text = "Put on the bar";
         equip.fontSize = 17f;
@@ -508,6 +528,13 @@ public sealed class SkillWindow : MonoBehaviour, IItemSlotHandler
         if (bookTitle != null)
         {
             bookTitle.text = bookTitle.text.Replace("Known Skills", "Skill Book");
+        }
+
+        // K and N were both titled "Skills" (the UI review of 2026-12-07): this one is the book, N the levels.
+        TMP_Text windowTitle = Child("Title") != null ? Child("Title").GetComponent<TMP_Text>() : null;
+        if (windowTitle != null && windowTitle.text == "Skills")
+        {
+            windowTitle.text = "Skill Book";
         }
 
         // Two framed tabs at the right of the book's title: its sections by type (what slot takes it) or by element.

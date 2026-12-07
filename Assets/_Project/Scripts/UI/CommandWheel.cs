@@ -121,7 +121,7 @@ public sealed class CommandWheel : MonoBehaviour
         choices.Clear();
         choices.Add(new Choice("Character", () => Request(UIWindowId.Character)));
         choices.Add(new Choice("Abilities", () => Request(UIWindowId.Skills)));
-        choices.Add(new Choice("Skills", () => Request(UIWindowId.Proficiencies)));
+        choices.Add(new Choice("Skill Levels", () => Request(UIWindowId.Proficiencies)));
         choices.Add(new Choice("Journal", () => Request(UIWindowId.Journal)));
         choices.Add(new Choice("Map", WorldMapHud.Toggle));
         choices.Add(new Choice("Haven", () => Request(UIWindowId.Haven)));

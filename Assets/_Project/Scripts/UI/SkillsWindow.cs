@@ -158,7 +158,7 @@ public sealed partial class SkillsWindow : MonoBehaviour
         panel.gameObject.AddComponent<UIRole>().Set(UIRole.Kind.Window);
 
         TMP_Text title = CodeUI.Label("Title", panel, 0f, 14f, Width, 54f, 38f, style.Text, TextAlignmentOptions.Center);
-        title.text = "Skills";
+        title.text = "Skill Levels"; // K is the Skill Book: two windows were titled "Skills" (the UI review of 2026-12-07)
         style.Title(title);
         header = CodeUI.Label("Header", panel, 0f, 70f, Width, 36f, 21f, style.Text, TextAlignmentOptions.Center);
 
