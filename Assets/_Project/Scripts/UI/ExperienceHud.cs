@@ -90,7 +90,8 @@ public sealed class ExperienceHud : MonoBehaviour
         hud.screenGlow.raycastTarget = false;
         OnTop(hud.screenGlow.gameObject, 245);
 
-        RectTransform bar = Rect("Bar", root.transform, new Vector2(0.5f, 0f), new Vector2(560f, 8f), new Vector2(0f, 8f));
+        // As wide as the nine-slot skill bar it runs under (it was 560 against the bar's ~680: hidden under the slots).
+        RectTransform bar = Rect("Bar", root.transform, new Vector2(0.5f, 0f), new Vector2(690f, 8f), new Vector2(0f, 8f));
         hud.bar = bar;
         bar.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.6f);
         hud.fill = Rect("Fill", bar, new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero);
@@ -101,10 +102,10 @@ public sealed class ExperienceHud : MonoBehaviour
         hud.fillImage = hud.fill.gameObject.AddComponent<Image>();
         hud.fillImage.color = Gold;
 
-        // Above the bar's right end, reading leftwards, so a long line never runs off the screen.
-        hud.level = Label("Level", bar, new Vector2(1f, 1f), new Vector2(560f, 24f), Vector2.zero, 17f, TextAlignmentOptions.BottomRight);
-        hud.level.rectTransform.pivot = new Vector2(1f, 0f);
-        hud.level.rectTransform.anchoredPosition = new Vector2(0f, 4f);
+        // Just past the bar's right end, beside the last slot (above the end it lay over slot 9: the UI review of 2026-12-07).
+        hud.level = Label("Level", bar, new Vector2(1f, 0f), new Vector2(360f, 24f), Vector2.zero, 17f, TextAlignmentOptions.BottomLeft);
+        hud.level.rectTransform.pivot = new Vector2(0f, 0f);
+        hud.level.rectTransform.anchoredPosition = new Vector2(14f, -2f);
         hud.gain = Label("Gain", bar, new Vector2(0.5f, 1f), new Vector2(320f, 28f), new Vector2(0f, 112f), 19f, TextAlignmentOptions.Center);
 
         // The banner: type on nothing, like the rest of the HUD, between two thin lines.

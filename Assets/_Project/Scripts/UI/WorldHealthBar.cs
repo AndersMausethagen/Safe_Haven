@@ -47,6 +47,9 @@ public sealed class WorldHealthBar : MonoBehaviour
     private bool dead;
     private bool started;
 
+    /// <summary>Metres above its target's pivot that the bar floats (floating words start above it).</summary>
+    public float Height => height;
+
     private void Awake()
     {
         target = target != null ? target : GetComponentInParent<Damageable>();

@@ -137,11 +137,28 @@ public sealed class DamageNumberSpawner : MonoBehaviour
     private string lastWord;
     private float lastWordAt = float.NegativeInfinity;
 
+    // Words and numbers start above the creature's health bar: from just under it, "Dodged" was struck through by the
+    // bar (the UI review of 2026-12-07).
+    private const float AboveBar = 0.45f;
+    private WorldHealthBar bar;
+    private bool barLooked;
+
+    private float StartHeight()
+    {
+        if (!barLooked)
+        {
+            barLooked = true;
+            bar = GetComponentInChildren<WorldHealthBar>(true);
+        }
+
+        return bar != null ? Mathf.Max(height, bar.Height + AboveBar) : height;
+    }
+
     private Vector3 SpawnPoint()
     {
         stacked = Time.unscaledTime - lastSpawnAt < StackSeconds ? (stacked + 1) % (MostStacked + 1) : 0;
         lastSpawnAt = Time.unscaledTime;
         Vector2 offset = Random.insideUnitCircle * spread;
-        return transform.position + Vector3.up * (height + stacked * StackStep) + new Vector3(offset.x, 0f, offset.y);
+        return transform.position + Vector3.up * (StartHeight() + stacked * StackStep) + new Vector3(offset.x, 0f, offset.y);
     }
 }

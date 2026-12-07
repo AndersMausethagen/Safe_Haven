@@ -42,7 +42,9 @@ public sealed class StationProgressBars : MonoBehaviour
         root = new GameObject("Station Progress Bars", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
         Canvas canvas = root.GetComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 105;
+        // Under the HUD (its canvases sort 3 and up): a bar labels a thing in the world and must never cover the quest list
+        // or the vitals (it drew over "A Horse of Your Own": the UI review of 2026-12-07).
+        canvas.sortingOrder = 2;
         UIRoot.ConfigureScaler(root.GetComponent<CanvasScaler>());
         area = (RectTransform)root.transform;
     }
@@ -96,7 +98,7 @@ public sealed class StationProgressBars : MonoBehaviour
                 at.x = Mathf.Clamp(at.x, bounds.xMin + BarWidth, bounds.xMax - BarWidth);
                 at.y = Mathf.Min(at.y, bounds.yMax - ScreenTop);
                 Widget widget = WidgetAt(used++);
-                widget.Root.anchoredPosition = at;
+                widget.Root.anchoredPosition = at - new Vector2(0f, NamedNow(station) ? BelowName : 0f);
                 float share = Mathf.Clamp01(queue.Progress / Mathf.Max(0.01f, queue.Current.CraftSeconds));
                 UIStyle style = UIStyle.Current;
                 KitBar.Set(widget.Fill, widget.FillImage, share, queue.Blocked ? style.Danger : style.Accent);
@@ -133,7 +135,7 @@ public sealed class StationProgressBars : MonoBehaviour
             }
 
             Widget widget = WidgetAt(used++);
-            widget.Root.anchoredPosition = at;
+            widget.Root.anchoredPosition = at - new Vector2(0f, NamedNow(altar) ? BelowName : 0f);
             UIStyle style = UIStyle.Current;
             bool staffed = settlement.HasWorker(settings.PurifierJob);
             float share = Mathf.Clamp01(settlement.PurificationProgress / Mathf.Max(0.01f, settings.SecondsPerBatch));
@@ -161,6 +163,22 @@ public sealed class StationProgressBars : MonoBehaviour
         at.x = Mathf.Clamp(at.x, bounds.xMin + BarWidth, bounds.xMax - BarWidth);
         at.y = Mathf.Min(at.y, bounds.yMax - ScreenTop);
         return true;
+    }
+
+    // Canvas units the bar steps down while the interaction marker names the same thing at its roof: the two were drawn
+    // one over the other ("Purified Essence +37" over "Purification Altar"); the name stays on top, the bar under it.
+    private const float BelowName = 44f;
+    private WorldInteractionIndicator marker;
+
+    private bool NamedNow(Component thing)
+    {
+        if (marker == null)
+        {
+            marker = FindAnyObjectByType<WorldInteractionIndicator>();
+        }
+
+        Interactable target = marker != null ? marker.Target : null;
+        return target != null && (target.transform.IsChildOf(thing.transform) || thing.transform.IsChildOf(target.transform));
     }
 
     // Metres above its foot that the bar stands: the top of what is drawn, worked out once per building.

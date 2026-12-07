@@ -364,12 +364,15 @@ public sealed class PlayerVitalsView : MonoBehaviour
         SetAnchor(bar.fill, fraction);
         SetAnchor(bar.trail, bar.shown);
 
-        float whole = Mathf.Ceil(current);
-        if (bar.value != null && (whole != bar.labelCurrent || max != bar.labelMax))
+        // Rounded up (a sliver left never reads 0) but never past the maximum as shown: a maximum of 187.4 at full health
+        // read "188 / 187".
+        float shownMax = Mathf.Round(max);
+        float whole = Mathf.Min(Mathf.Ceil(current - 0.001f), shownMax);
+        if (bar.value != null && (whole != bar.labelCurrent || shownMax != bar.labelMax))
         {
             bar.labelCurrent = whole;
-            bar.labelMax = max;
-            bar.value.SetText("{0:0} / {1:0}", whole, max);
+            bar.labelMax = shownMax;
+            bar.value.SetText("{0:0} / {1:0}", whole, shownMax);
         }
     }
 

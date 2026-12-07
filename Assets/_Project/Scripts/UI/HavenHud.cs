@@ -298,7 +298,8 @@ public sealed class HavenHud : MonoBehaviour
         // Someone home without work while their trade's workplace stands empty: said here, where H is, as the Haven window's step says it.
         int idle = Place.AtHome ? HavenOverview.IdleAtTheirTrade(GameSession.Here).Count : 0;
         string idleNote = idle > 0 ? $"  <color={UIStyle.Hex(UIStyle.Current.Warning)}>{idle} idle</color>" : "";
-        standing.text = (last ? $"{renown} renown" : $"{renown} / {to} renown") + idleNote + $"  <alpha=#99>{key}";
+        // The key that opens the Haven window, as a small key cap (a bare "H" read as a stray letter).
+        standing.text = (last ? $"{renown} renown" : $"{renown} / {to} renown") + idleNote + $"  <alpha=#99><size=75%>[{key}]</size>";
         KitBar.Drive(fill, last ? 1f : Mathf.Clamp01((renown - from) / (float)Mathf.Max(1, to - from)));
     }
 
