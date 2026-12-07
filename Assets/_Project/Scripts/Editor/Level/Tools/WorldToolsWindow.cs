@@ -454,6 +454,46 @@ public sealed class WorldToolsWindow : EditorWindow
             }
         }
 
+        using (new EditorGUILayout.HorizontalScope())
+        {
+            DrawButton("Lake", "Draw its shore round: a dug basin, a sealed bank and still water at the lowest shore's level", () => WorldMenus.MakeLake(current));
+            DrawButton("Island", "Draw its shore round inside a lake: ground rising out of the water", () => WorldMenus.MakeIsland(current));
+            if (GUILayout.Button(new GUIContent("Wall ▾", "A fence, wall or hedge of a kit, drawn as a line: posts and gates at its knots"), GUILayout.Height(24f)))
+            {
+                var walls = new GenericMenu();
+                foreach (WallKits.Default kit in WallKits.Defaults)
+                {
+                    string name = kit.Name;
+                    walls.AddItem(new GUIContent(name), false, () => WorldMenus.MakeWall(WallKits.Named(name)));
+                }
+
+                walls.ShowAsContext();
+            }
+
+            if (GUILayout.Button(new GUIContent("Set Piece ▾", "A prefab of props placed as one, on levelled ground: the Haven's dressed places, or the prefab selected in the Project window"), GUILayout.Height(24f)))
+            {
+                var pieces = new GenericMenu();
+                if (Selection.activeObject is GameObject chosen && EditorUtility.IsPersistent(chosen))
+                {
+                    pieces.AddItem(new GUIContent("Selected: " + chosen.name), false, () => WorldMenus.MakeSetPiece(chosen));
+                    pieces.AddSeparator("");
+                }
+
+                foreach (string guid in AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/_Project/Prefabs/World/Haven Places" }))
+                {
+                    GameObject place = AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(guid));
+                    if (place != null)
+                    {
+                        pieces.AddItem(new GUIContent("Haven places/" + place.name), false, () => WorldMenus.MakeSetPiece(place));
+                    }
+                }
+
+                pieces.ShowAsContext();
+            }
+
+            DrawButton("Sculpt Layer", "Hand sculpting kept apart from the ground: switch it off, weaken it, move it, or bake it in", () => WorldMenus.MakeSculptLayer());
+        }
+
         DrawPresets(current);
         DrawBiomes(current);
         DrawBuildControls(terrain);
