@@ -29,7 +29,116 @@ public sealed class ItemTooltipView : MonoBehaviour
     private void Awake()
     {
         area = (RectTransform)panel.parent;
+        if (!isCompanion && Application.isPlaying)
+        {
+            MakeCompanion();
+        }
+
         Hide();
+    }
+
+    // ----- The worn piece beside it (the UI review of 2026-12-07: WoW shows the equipped item's own tooltip beside the one pointed
+    // at, D4 marks it "Equipped"; here the arrows said "vs your Iron Cap" but not what the Iron Cap is) -----
+
+    private ItemTooltipView companion;
+    private bool isCompanion;
+    private const float CompanionGap = 10f;
+    private readonly Vector3[] mainCorners = new Vector3[4];
+
+    // A twin of this panel as it was built (before the kit dressed it), shown beside it for the piece worn where the item would go.
+    private void MakeCompanion()
+    {
+        if (panel == null || titleLabel == null || bodyLabel == null || !titleLabel.transform.IsChildOf(panel) || !bodyLabel.transform.IsChildOf(panel))
+        {
+            return;
+        }
+
+        GameObject copy = Instantiate(panel.gameObject, panel.parent);
+        copy.name = panel.name + " (Worn)";
+        var holder = new GameObject("Worn Tooltip", typeof(RectTransform));
+        holder.SetActive(false);
+        holder.transform.SetParent(transform, false);
+        companion = holder.AddComponent<ItemTooltipView>();
+        companion.isCompanion = true;
+        companion.offset = offset;
+        companion.Configure((RectTransform)copy.transform, Twin(copy.transform, titleLabel.transform), Twin(copy.transform, bodyLabel.transform));
+        holder.SetActive(true);
+    }
+
+    // The same child in the copy as <paramref name="original"/> is in this panel.
+    private TMP_Text Twin(Transform copy, Transform original)
+    {
+        var path = new System.Collections.Generic.List<int>();
+        for (Transform at = original; at != panel; at = at.parent)
+        {
+            path.Add(at.GetSiblingIndex());
+        }
+
+        Transform found = copy;
+        for (int i = path.Count - 1; i >= 0; i--)
+        {
+            found = found.GetChild(path[i]);
+        }
+
+        return found.GetComponent<TMP_Text>();
+    }
+
+    // Gear with something worn where it would go: that piece beside it, marked worn, compared with nothing.
+    private void ShowWornBeside(ItemDefinition item)
+    {
+        if (companion == null)
+        {
+            return;
+        }
+
+        if (item == null || !WornFor(item, out ItemStack worn) || worn.IsEmpty || worn.Item == item)
+        {
+            companion.Hide();
+            return;
+        }
+
+        System.Func<ItemDefinition, ItemStack?> saved = ComparedTo;
+        ComparedTo = _ => null;
+        try
+        {
+            companion.Show(worn);
+        }
+        finally
+        {
+            ComparedTo = saved;
+        }
+
+        companion.titleLabel.text += $"  <size=60%><color={UIStyle.Current.MutedHex}>WORN</color></size>";
+        PlaceCompanion();
+    }
+
+    // Beside the main panel, at its top: to its right, or to its left where the screen ends.
+    private void PlaceCompanion()
+    {
+        if (companion == null || !companion.panel.gameObject.activeSelf || !panel.gameObject.activeSelf)
+        {
+            return;
+        }
+
+        Canvas canvas = panel.GetComponentInParent<Canvas>();
+        if (canvas == null || !(canvas.rootCanvas.transform is RectTransform screen))
+        {
+            return;
+        }
+
+        panel.GetWorldCorners(mainCorners);
+        screen.GetWorldCorners(screenCorners);
+        RectTransform other = companion.panel;
+        Vector3 scale = other.lossyScale;
+        float width = other.rect.width * scale.x, height = other.rect.height * scale.y, gap = CompanionGap * scale.x;
+        float left = mainCorners[2].x + gap;
+        if (left + width > screenCorners[2].x)
+        {
+            left = mainCorners[1].x - gap - width;
+        }
+
+        other.position = new Vector3(left + other.pivot.x * width, mainCorners[1].y - (1f - other.pivot.y) * height, other.position.z);
+        companion.KeepOnScreen();
     }
 
     /// <param name="footer">An extra last line from the screen showing it (the bag's quickbar hint), or null.</param>
@@ -51,6 +160,7 @@ public sealed class ItemTooltipView : MonoBehaviour
 
         Show(stack.DisplayName, NameColour(item.Rarity), text, item.Icon, hints.ToString());
         Header(item.Rarity, stack.Quality);
+        ShowWornBeside(item);
     }
 
     /// <summary>Shows a new item or a resource (an ItemDefinition or ResourceDefinition), such as a station's output.</summary>
@@ -228,6 +338,8 @@ public sealed class ItemTooltipView : MonoBehaviour
     /// </summary>
     public void Show(string title, Color titleColor, string body, Sprite icon, string hints = null)
     {
+        // Anything else shown (a recipe, a skill) has no worn piece beside it; an item puts its own back (Show(ItemStack)).
+        companion?.Hide();
         Kit();
         string sub = null;
         if (icon != null && subLabel != null && !string.IsNullOrEmpty(body))
@@ -442,6 +554,11 @@ public sealed class ItemTooltipView : MonoBehaviour
         {
             panel.gameObject.SetActive(false);
         }
+
+        if (companion != null)
+        {
+            companion.Hide();
+        }
     }
 
     public void Follow(Vector2 screenPosition)
@@ -461,6 +578,7 @@ public sealed class ItemTooltipView : MonoBehaviour
         position.y = Mathf.Max(position.y, bounds.yMin + size.y);
         panel.anchoredPosition = position;
         KeepOnScreen();
+        PlaceCompanion();
     }
 
     private readonly Vector3[] besideCorners = new Vector3[4];
@@ -493,6 +611,7 @@ public sealed class ItemTooltipView : MonoBehaviour
         float top = besideCorners[1].y;
         panel.position = new Vector3(left + panel.pivot.x * width, top - (1f - panel.pivot.y) * height, panel.position.z);
         KeepOnScreen();
+        PlaceCompanion();
     }
 
     // And inside the screen: a window shrunk to fit it (UIWindow.FitToScreen) or reaching past it left a tall tooltip's foot cut off

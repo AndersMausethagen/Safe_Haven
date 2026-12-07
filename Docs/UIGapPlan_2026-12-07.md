@@ -1,0 +1,45 @@
+# UI gaps and redesigns (2026-12-07)
+
+The user: "don't just look for small tweaks, also add to ui or redesign parts if there are better ways to show data or
+interactions etc. look at ways we are lacking and what other games do better as well as small tweaks".
+
+A read-only gap analysis by the standing UI reviewer (code checked before calling anything missing). Keep the Hearthline look,
+pictures with names, light management.
+
+## Already built (surface better, don't rebuild)
+- Edge-of-screen quest arrow (QuestWaypointHud); boss bar (BossBar); elite ring and name (EliteCreature).
+- Death recap "Brought down by" (RecentBlows); radial menus and ping (CommandWheel); extraction summary (RaidResultsScreen).
+- Crafting queue (StationWindow, StationProgressBars); Haven log (HavenLog, KeeperLogCard); tutorials (TutorialWindow).
+- Stash search (Stores); many accessibility options, but no colour-blind palette; Keeper inspection (KeeperReadouts).
+
+## Missing features
+| | Feature | Reference | Effort |
+|---|---|---|---|
+| F1 | Track this: pin any cost (recipe, upgrade, hand-in); "Gathering for" section in the quest list with have/need pictures; minimap brightens sites giving a tracked material; raid briefing "Bring home"; results tick-off. TrackedCosts in the save. | Valheim, WoW professions | S/M |
+| F2 | Enemy target frame: portrait, name, tier, health + poise, elite affix chips, statuses, journal know-how line; top centre; bosses keep BossBar. | WoW, D4 | M |
+| F3 | Hover tips on the buff/debuff chips (PlayerConditionsView): name, what it does, source, time left. | WoW, D4 | S |
+| F4 | Daily settlement snapshots (14 days, ~8 numbers) and sparklines: Stores tiles, Keeper top-bar hover, a "Last 7 days" strip. | Frostpunk, Manor Lords | M |
+| F5 | Map pins and notes (six pictures + 30-char note), minimap rim, saved at home, per raid on raids. | Valheim, WoW | M |
+| F6 | Message history: the feed keeps 60 lines; a Log list (journal tab or hover). | WoW, D4 | S |
+| F7 | Loot rules: "Always take" stars; E takes starred at once. Needs the user's yes. | Valheim, PoE2 | M |
+| F8 | Colour-blind palette (Good/Danger/Warning, bar fills, telegraph rims). | D4, PoE2 | S/M |
+| F9 | Gear comparison side by side: the worn piece's tooltip beside, marked Worn. | WoW, D4 | M |
+| F10 | Edge arrows for the nearest exit, the cart, a downed companion on raids. | Hunt | S |
+| F11 | Production at a glance in Haven › Buildings rows. | Manor Lords | S |
+
+## Redesigns
+- R1 One bag panel shared by Kit (doll), Crafting and Stats tabs; drag between doll and bag. (L)
+- R2 Stores as a 72px tile grid with sparklines, low edges, tracked pins, "Used for". (M)
+- R3 Recipe browser: 56px rows with count badge; detail as a card with stat chips, cost tiles have/need, Craft/Craft xN/Track under the costs. (M)
+- R4 Haven overview as a hearth board: five gauges (food, firewood, beds, mood, defence) with sparklines; What next as picture cards; renown breakdown on hover. (M)
+- R5 Journal picture pages: full-width 16:9 picture with a play button, text in a 60-character column. (S)
+- R6 Results screen "Where you went": route, kills, finds, death or exit marks. (M)
+- R7 World map layers and legend, hover cards. (S/M)
+
+## Build order
+1. F1 Track this. 2. F3 buff tips. 3. F4 snapshots. 4. F2 target frame. 5. R4 hearth board. 6. R3 recipe browser.
+7. R2 Stores grid. 8. F6 message history. 9. R1 shared bag panel. 10. F5 + R7 map pins and layers.
+Next tier: F8, F10, F11, F9, R5, R6, F7 (after the user agrees).
+
+## Progress
+- F9 started first (2026-12-07): the worn piece's tooltip beside the hovered item's (ItemTooltipView companion).
