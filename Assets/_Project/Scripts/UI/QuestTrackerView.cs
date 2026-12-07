@@ -22,6 +22,29 @@ public sealed class QuestTrackerView : MonoBehaviour
         {
             HudSideInset.OnSideChildren(canvas.rootCanvas.transform); // within the HUD width on an ultrawide screen
         }
+
+        BuildBacking();
+    }
+
+    // A soft dark ground behind the words, with no frame (the UI review of 2026-12-07): over torches, roofs and a world label the
+    // plain text was lost. Feathered edges, so it reads as shade rather than a window; outside the panel's layout.
+    private void BuildBacking()
+    {
+        if (panel == null || panel.transform.Find("Soft Backing") != null)
+        {
+            return;
+        }
+
+        RectTransform backing = CodeUI.Stretch("Soft Backing", panel.transform);
+        backing.offsetMin = new Vector2(-26f, -18f);
+        backing.offsetMax = new Vector2(16f, 14f);
+        backing.SetAsFirstSibling();
+        backing.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+        var image = backing.gameObject.AddComponent<Image>();
+        image.sprite = UISprites.Soft;
+        image.type = Image.Type.Sliced;
+        image.color = new Color(0.03f, 0.025f, 0.02f, 0.5f);
+        image.raycastTarget = false;
     }
 
     private static string Done => UIStyle.Current.GoodHex;
@@ -64,9 +87,53 @@ public sealed class QuestTrackerView : MonoBehaviour
 
     // A step longer than this ends in "…" (the list ran down a third of the screen in sentences): the journal has it whole.
     private const int LongestStep = 52;
+    private const string Bullet = "• ";
 
     private static string Short(string line) =>
         line == null || line.Length <= LongestStep ? line : line.Substring(0, LongestStep - 1).TrimEnd(' ', ',', ':') + "…";
+
+    // A step kept to one line by how wide its words are in the tracker's font (the UI review: 52 letters still wrapped at 300 wide,
+    // leaving "Kitchen)" alone on a line). The longest cut that fits, found by halving; by letters where the label can't be measured.
+    private string Fit(string line, string after = "")
+    {
+        // Hidden, or with no font yet, it can't be measured.
+        if (string.IsNullOrEmpty(line) || label == null || !label.isActiveAndEnabled || label.font == null)
+        {
+            return Short(line);
+        }
+
+        float width = label.rectTransform.rect.width;
+        if (width <= 1f)
+        {
+            return Short(line);
+        }
+
+        if (Wide(line + after) <= width)
+        {
+            return line;
+        }
+
+        int low = 1, high = line.Length - 1, best = 1;
+        while (low <= high)
+        {
+            int mid = (low + high) / 2;
+            if (Wide(Cut(line, mid) + after) <= width)
+            {
+                best = mid;
+                low = mid + 1;
+            }
+            else
+            {
+                high = mid - 1;
+            }
+        }
+
+        return Cut(line, best);
+    }
+
+    private float Wide(string text) => label.GetPreferredValues(Bullet + text, 100000f, 100000f).x;
+
+    private static string Cut(string line, int letters) => line.Substring(0, letters).TrimEnd(' ', ',', ':', '(') + "…";
 
     private void Update()
     {
@@ -188,7 +255,8 @@ public sealed class QuestTrackerView : MonoBehaviour
             for (int i = 0; i < entry.Counts.Length; i++)
             {
                 QuestObjective objective = entry.Quest.Objectives[i];
-                string line = objective.Amount > 1 ? $"{Short(objective.Describe())}  {entry.Counts[i]}/{objective.Amount}" : Short(objective.Describe());
+                string counts = objective.Amount > 1 ? $"  {entry.Counts[i]}/{objective.Amount}" : "";
+                string line = Fit(objective.Describe(), counts) + counts;
                 if (entry.IsObjectiveDone(i))
                 {
                     if (everything) builder.Append($"\n<color={Done}>• {line}  (done)</color>");
@@ -218,7 +286,7 @@ public sealed class QuestTrackerView : MonoBehaviour
             string instruction = waiting && DialogueBox.IsSpeaking
                 ? "Finish the conversation to continue." : quest.AvailableObjective;
             builder.Append(shown > 0 ? "\n\n" : "").Append(Title(quest));
-            builder.Append("\n• ").Append(Short(instruction));
+            builder.Append("\n• ").Append(Fit(instruction));
 
             timed |= waiting;
             shown++;
@@ -227,7 +295,7 @@ public sealed class QuestTrackerView : MonoBehaviour
         int more = hidden + Mathf.Max(0, active.Count + available.Count - limit);
         if (more > 0)
         {
-            builder.Append($"\n\n<color={Muted}>+{more} more in the journal</color>");
+            builder.Append($"\n\n<color={Muted}>+{more} in the journal  [{GameInput.KeyLabel(GameInput.Journal)}]</color>");
         }
 
         if (atHome > 0)
@@ -237,7 +305,7 @@ public sealed class QuestTrackerView : MonoBehaviour
 
         if (nextRescue != null)
         {
-            builder.Append(builder.Length > 0 ? "\n\n" : "").Append($"<color={Muted}>{nextRescue}</color>");
+            builder.Append(builder.Length > 0 ? "\n\n" : "").Append($"<color={Muted}>{Fit(nextRescue)}</color>");
         }
 
         label.text = GameInput.WithRebinds(builder.ToString());

@@ -39,6 +39,7 @@ public sealed class HudGivesWay : MonoBehaviour
         {
             waiting.Add(part);
             madeSince = true;
+            HudSideInset.Later(part); // and within the HUD width on an ultrawide screen
         }
     }
 
@@ -77,6 +78,8 @@ public sealed class HudGivesWay : MonoBehaviour
 
     private void Update()
     {
+        HudSideInset.ApplyPending();
+
         // The parts are only held while a window covers the HUD (new ones the moment they come, the HUD's own canvases the
         // moment one opens, then every second): uncovered, a part not yet held shows as it is, which is what showing means. And
         // by then the windows a part may share its canvas with are there, which decides how it is held.

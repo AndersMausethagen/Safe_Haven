@@ -11,9 +11,10 @@ using UnityEngine.UI;
 /// </summary>
 public sealed class OverheadVitalsView : MonoBehaviour
 {
-    private const float Width = 96f;
-    private const float HealthHeight = 7f;
-    private const float StaminaHeight = 4f;
+    // Smaller and gold-rimmed (the UI review of 2026-12-07): at 96 wide in red it read as one more wolf's bar and ran into the quest list.
+    private const float Width = 72f;
+    private const float HealthHeight = 6f;
+    private const float StaminaHeight = 3f;
     private const float Gap = 2f;
     private const float HeadHeight = 1.9f; // metres above the player's feet
     private const float ScreenLift = 6f;   // canvas units above the head's screen point
@@ -46,6 +47,8 @@ public sealed class OverheadVitalsView : MonoBehaviour
         Canvas canvas = hud.rootCanvas;
         var go = new GameObject("Overhead Vitals", typeof(RectTransform), typeof(CanvasGroup), typeof(OverheadVitalsView));
         go.transform.SetParent(canvas.transform, false);
+        // Under every HUD panel on the shared canvas: a bar over the head passing behind the quest list hid its words.
+        go.transform.SetAsFirstSibling();
         var view = go.GetComponent<OverheadVitalsView>();
         view.Build((RectTransform)canvas.transform, health, stamina);
         return view;
@@ -69,6 +72,7 @@ public sealed class OverheadVitalsView : MonoBehaviour
         var layer = new GameObject("Companion Vitals", typeof(RectTransform), typeof(CanvasGroup));
         companionLayer = (RectTransform)layer.transform;
         companionLayer.SetParent(canvas, false);
+        companionLayer.SetAsFirstSibling();
         companionLayer.anchorMin = companionLayer.anchorMax = new Vector2(0.5f, 0.5f);
         companionLayer.sizeDelta = Vector2.zero;
         companionGroup = layer.GetComponent<CanvasGroup>();
@@ -91,6 +95,10 @@ public sealed class OverheadVitalsView : MonoBehaviour
         Image backImage = back.GetComponent<Image>();
         backImage.color = track;
         backImage.raycastTarget = false;
+        // A thin gold rim: the player's own (and their companions'), never a creature's.
+        Outline rim = back.AddComponent<Outline>();
+        rim.effectColor = HearthKit.Faded(UIStyle.Current.Accent, 0.8f);
+        rim.effectDistance = new Vector2(1f, -1f);
 
         var fill = new GameObject("Fill", typeof(RectTransform), typeof(Image));
         var fillRect = (RectTransform)fill.transform;
@@ -175,7 +183,14 @@ public sealed class OverheadVitalsView : MonoBehaviour
 
         root.anchoredPosition = local + Vector2.up * ScreenLift;
         SetFill(healthFill, watched.HealthFraction);
-        SetFill(staminaFill, player.Stamina != null ? player.Stamina.Fraction : 0f);
+        float stamina = player.Stamina != null ? player.Stamina.Fraction : 0f;
+        SetFill(staminaFill, stamina);
+        // Stamina only while some is spent: a full one is nothing to read in a fight.
+        bool spent = stamina < 0.995f;
+        if (staminaFill.parent.gameObject.activeSelf != spent)
+        {
+            staminaFill.parent.gameObject.SetActive(spent);
+        }
     }
 
     private bool Fighting()

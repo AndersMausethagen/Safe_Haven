@@ -50,6 +50,31 @@ public static class UISprites
         return ends * edges;
     });
 
+    private static Sprite soft;
+
+    /// <summary>A rectangle whose edges fade out, drawn 9-sliced so the fade stays the same width at any size: a soft dark ground
+    /// behind words on the HUD that must read over the world (the quest list), with no frame of its own.</summary>
+    public static Sprite Soft
+    {
+        get
+        {
+            if (soft == null)
+            {
+                const int Side = 64;
+                const float Feather = 24f;
+                Sprite made = Make(Side, Side, (x, y) =>
+                {
+                    float edge = Mathf.Min(Mathf.Min(x, 1f - x), Mathf.Min(y, 1f - y)) * Side;
+                    return Mathf.SmoothStep(0f, 1f, edge / Feather);
+                });
+                soft = Sprite.Create(made.texture, new Rect(0, 0, Side, Side), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect,
+                    new Vector4(Feather + 2f, Feather + 2f, Feather + 2f, Feather + 2f));
+            }
+
+            return soft;
+        }
+    }
+
     private static Sprite Make(int width, int height, System.Func<float, float, float> alpha)
     {
         var texture = new Texture2D(width, height, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };

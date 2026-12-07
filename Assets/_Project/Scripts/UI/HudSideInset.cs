@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -66,6 +67,48 @@ public sealed class HudSideInset : MonoBehaviour
         if (!part.TryGetComponent(out HudSideInset _))
         {
             part.gameObject.AddComponent<HudSideInset>();
+        }
+    }
+
+    // HUD parts told of (HudGivesWay.Register, from their Awake) and the frame they were: looked over two frames on, when what they
+    // build in code (their Start, a Create after Awake) is there. The review of 2026-12-07: the inset was only put on the three parts
+    // that asked for it, so the party list, the raid's lines and anything made later stayed at the far edges.
+    private static readonly List<(Component part, int frame)> pending = new List<(Component, int)>();
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetPending() => pending.Clear();
+
+    /// <summary>A HUD part made: its side-pinned panels move in with the HUD width once it is built.</summary>
+    public static void Later(Component part)
+    {
+        if (part != null)
+        {
+            pending.Add((part, Time.frameCount));
+        }
+    }
+
+    /// <summary>Puts the inset on the parts told of two or more frames ago (HudGivesWay runs it every frame).</summary>
+    public static void ApplyPending()
+    {
+        for (int i = pending.Count - 1; i >= 0; i--)
+        {
+            (Component part, int frame) = pending[i];
+            if (part == null)
+            {
+                pending.RemoveAt(i);
+            }
+            else if (Time.frameCount - frame >= 2)
+            {
+                pending.RemoveAt(i);
+                if (part.transform is RectTransform own && Side(own) != 0)
+                {
+                    Add(own);
+                }
+                else
+                {
+                    OnSideChildren(part.transform);
+                }
+            }
         }
     }
 

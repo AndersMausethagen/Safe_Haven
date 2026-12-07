@@ -99,4 +99,17 @@ public sealed class HudTests
             Object.DestroyImmediate(texture);
         }
     }
+
+    [Test]
+    public void AFight_HoldsAMomentAfterTheLastEngagement()
+    {
+        float until = float.NegativeInfinity;
+        until = HudRules.Holds(true, 10f, until, 2.5f);
+        Assert.AreEqual(12.5f, until, 1e-4f, "engaged: held 2.5 s on");
+        until = HudRules.Holds(false, 11f, until, 2.5f);
+        Assert.AreEqual(12.5f, until, 1e-4f, "a wolf circling off for a second: still a fight");
+        Assert.IsTrue(11.9f < until && !(13f < until), "over once the hold runs out");
+        until = HudRules.Holds(true, 12f, until, 2.5f);
+        Assert.AreEqual(14.5f, until, 1e-4f, "engaged again: pushed on, never back");
+    }
 }
