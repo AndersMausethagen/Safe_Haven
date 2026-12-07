@@ -203,9 +203,12 @@ public abstract class FeatureBuilder
 
                 int steps = Mathf.Max(1, Mathf.RoundToInt(length / step));
                 float each = length / steps;
+                // Known by its knots' ids: a knot inserted elsewhere leaves this span's spots and their hand edits alone.
+                string spanName = Feature.SpanName(span, (span + 1) % Feature.Spline.Count);
+                int spanHash = spanName == span.ToString() ? span : SpotRandom.Hash(spanName);
                 for (int i = 0; i < steps; i++)
                 {
-                    System.Random random = SpotRandom.For(Feature.Seed, stageHash, span, i);
+                    System.Random random = SpotRandom.For(Feature.Seed, stageHash, spanHash, i);
                     Random = random; // what the builder's offset and accept draw comes from the spot too
                     for (int attempt = 0; attempt < 3; attempt++) // as the shared stream tried again, a few times per step
                     {
@@ -224,7 +227,7 @@ public abstract class FeatureBuilder
                         }
 
                         // A cleared spot keeps its room: nothing else grows into the gap made by hand.
-                        if (FeatureEdits.Place($"{stage}:{span}:{i}", entry, ground, normal, root, random, extraSink) != null)
+                        if (FeatureEdits.Place($"{stage}:{spanName}:{i}", entry, ground, normal, root, random, extraSink) != null)
                         {
                             placed++;
                         }

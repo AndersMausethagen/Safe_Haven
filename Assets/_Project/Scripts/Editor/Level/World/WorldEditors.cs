@@ -163,7 +163,7 @@ public sealed class WorldFeatureEditor : Editor
             if (!feature.IsArea && GUILayout.Button(new GUIContent("Reverse", "Swap the start and end (a river runs from the first knot to the last; a cliff's high side swaps)")))
             {
                 Undo.RecordObjects(new Object[] { feature.Container, feature }, "Reverse Spline");
-                foreach (KnotValues values in feature.PerKnot)
+                foreach (KnotValues values in feature.AllPerKnot)
                 {
                     values.Reverse();
                 }

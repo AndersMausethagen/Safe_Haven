@@ -132,7 +132,7 @@ public static class WorldBuilder
 
             // Per-knot values stay with their knots.
             Undo.RecordObject(feature, "Edit Spline");
-            foreach (KnotValues values in feature.PerKnot)
+            foreach (KnotValues values in feature.AllPerKnot)
             {
                 if (modification == SplineModification.KnotInserted)
                 {

@@ -52,6 +52,8 @@ public sealed class StableSpotsTests
             spline.Add(new BezierKnot(new float3(x, 0f, 0f)), TangentMode.Linear);
         }
 
+        path.EnsureKnotIds(); // as Stable Spots gives its knots ids
+
         Physics.SyncTransforms();
     }
 
@@ -128,7 +130,8 @@ public sealed class StableSpotsTests
             .ToDictionary(t => FeatureEdits.Owner(t.gameObject).Key ?? t.name, t => t);
     }
 
-    private static bool InSpan(string key, int span) => key.Split(':')[1] == span.ToString();
+    // A spot of the span from knot `span` to the next (spans are named by their knots' ids).
+    private bool InSpan(string key, int span) => key.Split(':')[1] == path.SpanName(span, span + 1);
 
     [Test]
     public void MovingOneKnotLeavesTheOtherSpansObjectsAsTheyWere()
@@ -227,5 +230,23 @@ public sealed class StableSpotsTests
         Assert.AreNotEqual(SpotRandom.For(7, 1, 2, 3).Next(), SpotRandom.For(7, 1, 2, 4).Next(), "the next spot, others");
         Assert.AreNotEqual(SpotRandom.For(7, 1, 2, 3).Next(), SpotRandom.For(8, 1, 2, 3).Next(), "another seed, others");
         Assert.AreEqual(SpotRandom.Hash("River Stones"), SpotRandom.Hash("River Stones"));
+    }
+
+    [Test]
+    public void AKnotInsertedInOneSpanLeavesTheOtherSpansSpotsAndKeys()
+    {
+        Dictionary<string, Transform> before = Build();
+        // Beyond a stone's reach of the shared knot (x 0): right beside it the new span's stones may take a spot's room.
+        var second = before.Where(p => InSpan(p.Key, 1) && p.Value.position.x > Origin.x + 5f).ToDictionary(p => p.Key, p => p.Value.position);
+        Assert.Greater(second.Count, 3, "stones along the second span");
+
+        path.Spline.Insert(1, new BezierKnot(new float3(-20f, 0f, 6f)), TangentMode.Linear); // into the first span
+        foreach (KnotValues values in path.AllPerKnot) values.Insert(1, path.Spline.Count, path.NewKnotValue(values)); // as WorldBuilder does
+        Dictionary<string, Transform> after = Build();
+        foreach (KeyValuePair<string, Vector3> spot in second)
+        {
+            Assert.IsTrue(after.ContainsKey(spot.Key), $"{spot.Key} keeps its key");
+            Near(spot.Value, after[spot.Key].position, $"{spot.Key} did not move");
+        }
     }
 }

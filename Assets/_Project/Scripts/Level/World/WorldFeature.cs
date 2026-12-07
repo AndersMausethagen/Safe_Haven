@@ -28,6 +28,10 @@ public abstract class WorldFeature : MonoBehaviour
              "or moving one with the Move tool) are kept through rebuilds. Turning it on lays the objects out anew once.")]
     [SerializeField] private bool stableSpots;
 
+    [Tooltip("Each knot's own id (kept with its knot through moves, inserts, removals and reversing): what Stable Spots " +
+             "and a wall's pieces are known by, so a knot inserted elsewhere leaves them where they are.")]
+    [SerializeField, HideInInspector] private KnotValues knotIds = new KnotValues();
+
     private SplineContainer container;
 
     /// <summary>Editor only: a setting changed in the Inspector (the World Builder rebuilds).</summary>
@@ -58,8 +62,68 @@ public abstract class WorldFeature : MonoBehaviour
     /// heights (a wall): the height passes and the stamp-drag preview skip it.</summary>
     public virtual bool AffectsHeights => true;
 
-    /// <summary>The value a knot inserted into <paramref name="values"/> takes (null: its neighbours' average).</summary>
-    public virtual float? NewKnotValue(KnotValues values) => null;
+    /// <summary>The value a knot inserted into <paramref name="values"/> takes (null: its neighbours' average; a new id
+    /// for the knot ids).</summary>
+    public virtual float? NewKnotValue(KnotValues values) => values == knotIds ? NextId() : (float?)null;
+
+    /// <summary>The knot values to keep in step with the spline: the feature's own (PerKnot) and the knot ids.</summary>
+    public IEnumerable<KnotValues> AllPerKnot
+    {
+        get
+        {
+            foreach (KnotValues values in PerKnot) yield return values;
+            yield return knotIds;
+        }
+    }
+
+    /// <summary>True when its knots need ids of their own (Stable Spots; a wall always).</summary>
+    protected virtual bool WantsKnotIds => stableSpots;
+
+    /// <summary>A knot's own id; -1 where it has none (yet) or shares one.</summary>
+    public int KnotId(int knot)
+    {
+        if (knot < 0 || knot >= knotIds.Count) return -1;
+        int id = Mathf.RoundToInt(knotIds[knot]);
+        for (int k = 0; k < knotIds.Count; k++)
+        {
+            if (k != knot && Mathf.RoundToInt(knotIds[k]) == id) return -1; // shared: not its own
+        }
+
+        return id >= 2 ? id : -1;
+    }
+
+    private float NextId()
+    {
+        float most = 1f;
+        for (int k = 0; k < knotIds.Count; k++) most = Mathf.Max(most, knotIds[k]);
+        return most + 1f;
+    }
+
+    /// <summary>Gives every knot without an id of its own one. True when any changed.</summary>
+    public bool EnsureKnotIds()
+    {
+        int knots = Spline != null ? Spline.Count : 0;
+        bool changed = knotIds.Count != knots;
+        knotIds.Resize(knots);
+        for (int k = 0; k < knots; k++)
+        {
+            if (KnotId(k) < 0)
+            {
+                knotIds[k] = NextId();
+                changed = true;
+            }
+        }
+
+        return changed;
+    }
+
+    /// <summary>The name of the span from a knot to the next by their ids (either way round), or by the knot's number
+    /// while either has none.</summary>
+    public string SpanName(int span, int next)
+    {
+        int a = KnotId(span), b = KnotId(next);
+        return a >= 0 && b >= 0 ? (a < b ? a + "-" + b : b + "-" + a) : span.ToString();
+    }
 
     /// <summary>A closed loop that covers what is inside it (a forest, a painted ground), rather than a line.</summary>
     public virtual bool IsArea => false;
@@ -99,5 +163,24 @@ public abstract class WorldFeature : MonoBehaviour
         seed = UnityEngine.Random.Range(1, 100000);
     }
 
-    protected virtual void OnValidate() => Edited?.Invoke(this);
+    protected virtual void OnValidate()
+    {
+#if UNITY_EDITOR
+        if (WantsKnotIds)
+        {
+            UnityEditor.EditorApplication.delayCall += () =>
+            {
+                if (this == null || Spline == null) return;
+                bool missing = knotIds.Count != Spline.Count;
+                for (int k = 0; k < Spline.Count && !missing; k++) missing = KnotId(k) < 0;
+                if (missing)
+                {
+                    UnityEditor.Undo.RecordObject(this, "Knot Ids");
+                    EnsureKnotIds();
+                }
+            };
+        }
+#endif
+        Edited?.Invoke(this);
+    }
 }

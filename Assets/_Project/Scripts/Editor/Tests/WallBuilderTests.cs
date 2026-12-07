@@ -251,7 +251,7 @@ public sealed class WallBuilderTests
         Assert.Greater(far.Count, 1, "pieces on the last span");
 
         wall.Spline.Insert(1, new BezierKnot(new float3(10f, 0f, 2f)), TangentMode.Linear); // a knot in the first span
-        foreach (KnotValues values in wall.PerKnot) values.Insert(1, wall.Spline.Count, wall.NewKnotValue(values)); // as WorldBuilder.OnSplineChanged does
+        foreach (KnotValues values in wall.AllPerKnot) values.Insert(1, wall.Spline.Count, wall.NewKnotValue(values)); // as WorldBuilder.OnSplineChanged does
         Dictionary<string, GameObject> after = Build();
         foreach (var spot in far)
         {
