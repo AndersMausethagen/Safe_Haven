@@ -39,6 +39,24 @@ public sealed class HavenSettings : GameSettings<HavenSettings>
     [Tooltip("Experience for each quarter of the overgrowth cleared, times the quarters cleared (25, 50, 75, 100).")]
     [SerializeField, Min(0)] private int clearingExperiencePerQuarter = 25;
     [SerializeField] private SoundDefinition rankSound;
+
+    [Header("Milestones (HavenMilestones: Docs/BaseProgressionReview_2026-12-08.md)")]
+    [Tooltip("Played as the portal is raised a tier (or woken): the Haven's greatest moments. Empty: the rank's sound.")]
+    [SerializeField] private SoundDefinition portalRaisedSound;
+    [Tooltip("Seconds the people at home gather at the portal after a great or major milestone (a portal tier, a rank, a breach won).")]
+    [SerializeField, Min(0f)] private float celebrationSeconds = 25f;
+    [Tooltip("What they do there once they stand. Empty: the character catalog's Applaud.")]
+    [SerializeField] private EmoteDefinition celebrationEmote;
+    [Tooltip("What someone says of the latest milestone the first time the player passes them after it: {0} is what happened " +
+             "(\"the Smithy raised\", \"Safe Haven a Hamlet\"). One is picked per person, so they don't all say the same.")]
+    [SerializeField] private List<string> milestoneRemarks = new List<string>
+    {
+        "{0}! I keep looking at it. We did that.",
+        "Did you see? {0}. Not bad for a camp in the mist.",
+        "{0}. My grandmother would never believe it.",
+        "{0}. Feels like the forest took a step back today.",
+        "{0}! Drinks are on the keeper, I say.",
+    };
     [Tooltip("The people lost with the player. The Haven window shows who is home and who is still out there.")]
     [SerializeField] private List<ResidentDefinition> expedition = new List<ResidentDefinition>();
     [Header("Well Rested")]
@@ -81,6 +99,10 @@ public sealed class HavenSettings : GameSettings<HavenSettings>
     public int RankExperience => rankExperience;
     public int ClearingExperiencePerQuarter => clearingExperiencePerQuarter;
     public SoundDefinition RankSound => rankSound;
+    public SoundDefinition PortalRaisedSound => portalRaisedSound != null ? portalRaisedSound : rankSound;
+    public float CelebrationSeconds => celebrationSeconds;
+    public EmoteDefinition CelebrationEmote => celebrationEmote;
+    public IReadOnlyList<string> MilestoneRemarks => milestoneRemarks;
     public IReadOnlyList<Rank> Ranks => ranks;
     public IReadOnlyList<HavenCustomDefinition> Customs => customs;
     public int CustomsFromRank => customsFromRank;

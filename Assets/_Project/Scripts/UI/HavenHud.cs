@@ -34,8 +34,33 @@ public sealed class HavenHud : MonoBehaviour
     private RectTransform fill;
     private TMP_Text gain;
     private CanvasGroup banner;
+    private TMP_Text bannerKicker;
     private TMP_Text bannerTitle;
     private TMP_Text bannerLine;
+    // What a milestone opened (HavenMilestones): pictures with names under the banner, one milestone at a time.
+    private const float OpenedSeconds = 7f;
+    private const float TileWidth = 104f;
+    private const float TilePicture = 84f;
+    private const float TileGap = 12f;
+    private RectTransform opened;
+    private CanvasGroup openedGroup;
+    private TMP_Text openedTitle;
+    private TMP_Text openedKicker;
+    private TMP_Text openedMore;
+    private RectTransform openedTiles;
+    private readonly List<KitPictureCard> tiles = new List<KitPictureCard>();
+    private sealed class Waiting
+    {
+        public MilestoneSize Size;
+        public string Kicker, Title, Line;
+        public List<HavenUnlocks.Opened> Things;
+        public int Most;
+        public int Merged = 1;
+    }
+
+    private readonly List<Waiting> milestonesWaiting = new List<Waiting>();
+    private float openedAt = -100f;
+    private float openedFor;
     private CanvasGroup group;
     private float gainAt = -10f;
     private float bannerAt = -10f;
@@ -101,9 +126,9 @@ public sealed class HavenHud : MonoBehaviour
         banner.alpha = 0f;
         HearthlineArt.AddIcon(plate, "Hearthmark", UIStyle.Current.Hearthmark, new Vector2(0.5f, 1f), Vector2.one * 34f,
             Vector2.zero, Gold, true);
-        TMP_Text kicker = Label(plate, "Kicker", new Vector2(0.5f, 1f), new Vector2(1000f, 30f), new Vector2(0f, -30f), 20f, Body);
-        kicker.text = "SAFE HAVEN HAS GROWN";
-        kicker.characterSpacing = 12f;
+        bannerKicker = Label(plate, "Kicker", new Vector2(0.5f, 1f), new Vector2(1000f, 30f), new Vector2(0f, -30f), 20f, Body);
+        bannerKicker.text = RankKicker;
+        bannerKicker.characterSpacing = 12f;
         bannerTitle = Label(plate, "Title", new Vector2(0.5f, 0.5f), new Vector2(1000f, 76f), new Vector2(0f, 8f), 60f, Gold, TextAlignmentOptions.Center, true);
         bannerLine = Label(plate, "Line", new Vector2(0.5f, 0f), new Vector2(1000f, 34f), new Vector2(0f, 34f), 24f, Body);
         foreach (float y in new[] { 0f, 1f })
@@ -114,6 +139,141 @@ public sealed class HavenHud : MonoBehaviour
 
         BuildStorePrompt(root);
         BuildLineCard(root);
+        BuildOpened(root);
+    }
+
+    private const string RankKicker = "SAFE HAVEN HAS GROWN";
+
+    // Under the banner: a title (a small milestone has no banner, so it says what happened here), "NOW OPEN", and one row of pictures.
+    private void BuildOpened(Transform root)
+    {
+        opened = Rect("Milestone Opened", root, new Vector2(0.5f, 0.5f), new Vector2(1100f, 210f), new Vector2(0f, -20f));
+        openedGroup = opened.gameObject.AddComponent<CanvasGroup>();
+        openedGroup.alpha = 0f;
+        openedGroup.blocksRaycasts = false;
+        // A soft dark backing so the names read over a bright meadow, fading out at its sides.
+        Image backing = HearthKit.Sliced(Rect("Backing", opened, new Vector2(0.5f, 0.5f), new Vector2(1060f, 200f), Vector2.zero)
+            .gameObject.AddComponent<Image>(), UIStyle.Current.Card, 1.2f);
+        backing.color = HearthKit.Faded(UIStyle.Current.Inset, 0.78f);
+        backing.raycastTarget = false;
+        openedTitle = Label(opened, "Title", new Vector2(0.5f, 1f), new Vector2(1000f, 40f), new Vector2(0f, -28f), 30f, Gold,
+            TextAlignmentOptions.Center, true);
+        openedKicker = Label(opened, "Kicker", new Vector2(0.5f, 1f), new Vector2(1000f, 24f), new Vector2(0f, -28f), 16f, Body);
+        openedKicker.text = "NOW OPEN";
+        openedKicker.characterSpacing = 10f;
+        openedTiles = Rect("Tiles", opened, new Vector2(0.5f, 1f), new Vector2(1000f, 150f), new Vector2(0f, -50f));
+        // Placed by its top edge (Fill moves it below the title or the kicker): its pictures hang from there.
+        openedTiles.pivot = new Vector2(0.5f, 1f);
+        openedMore = Label(opened, "More", new Vector2(0.5f, 0f), new Vector2(1000f, 22f), new Vector2(0f, 14f), 16f, Body);
+    }
+
+    /// <summary>True while a milestone's banner or card shows, or one waits (TutorialNoticeHud holds its notice meanwhile).</summary>
+    public bool ShowingMilestone => Time.unscaledTime - bannerAt < BannerSeconds || Time.unscaledTime - openedAt < openedFor + 0.6f
+        || milestonesWaiting.Count > 0;
+
+    /// <summary>
+    /// A milestone (HavenMilestones): for a great or major one the banner (with its kicker) and the people's gathering; for every one, the
+    /// pictures of what it opened under it. One at a time: a second waits until the first has gone.
+    /// </summary>
+    public void ShowMilestone(MilestoneSize size, string kicker, string title, string line, List<HavenUnlocks.Opened> things, int most)
+    {
+        var next = new Waiting { Size = size, Kicker = kicker, Title = title, Line = line, Things = new List<HavenUnlocks.Opened>(things), Most = most };
+        if (Time.unscaledTime - openedAt < openedFor || Time.unscaledTime - bannerAt < BannerSeconds)
+        {
+            // Small ones waiting together are one card (the builders finished several while the player was away): not a string of them.
+            Waiting last = milestonesWaiting.Count > 0 ? milestonesWaiting[milestonesWaiting.Count - 1] : null;
+            if (size == MilestoneSize.Minor && last != null && last.Size == MilestoneSize.Minor)
+            {
+                last.Things.AddRange(next.Things);
+                last.Merged++;
+                last.Title = $"{last.Merged} buildings finished";
+                return;
+            }
+
+            milestonesWaiting.Add(next);
+            return;
+        }
+
+        Show(next);
+    }
+
+    private void Show(Waiting milestone)
+    {
+        if (milestone.Size != MilestoneSize.Minor)
+        {
+            bannerKicker.text = string.IsNullOrEmpty(milestone.Kicker) ? RankKicker : milestone.Kicker;
+            ShowRank(milestone.Title, milestone.Line);
+        }
+
+        Fill(milestone.Size == MilestoneSize.Minor ? milestone.Title : "", milestone.Things, milestone.Most);
+    }
+
+    private void Fill(string title, List<HavenUnlocks.Opened> things, int most)
+    {
+        foreach (KitPictureCard tile in tiles)
+        {
+            Destroy(tile.Root.gameObject);
+        }
+
+        tiles.Clear();
+        int count = Mathf.Min(things.Count, most);
+        bool small = !string.IsNullOrEmpty(title);
+        openedAt = Time.unscaledTime;
+        // A big milestone's card waits for its banner to settle; a small one is its own title.
+        openedFor = count > 0 || small ? OpenedSeconds : 0f;
+        openedTitle.text = title;
+        openedTitle.gameObject.SetActive(small);
+        openedKicker.gameObject.SetActive(count > 0);
+        openedKicker.rectTransform.anchoredPosition = new Vector2(0f, small ? -62f : -28f);
+        openedTiles.anchoredPosition = new Vector2(0f, small ? -84f : -50f);
+        float rowWidth = count * TileWidth + Mathf.Max(0, count - 1) * TileGap;
+        // As wide as what it holds (a title, the row of pictures), not a band across the screen.
+        float width = Mathf.Max(small ? Mathf.Min(1000f, openedTitle.GetPreferredValues(title).x + 80f) : 0f, rowWidth + 80f, 360f);
+        opened.sizeDelta = new Vector2(width, count > 0 ? (small ? 236f : 196f) : 80f);
+        opened.Find("Backing").GetComponent<RectTransform>().sizeDelta = opened.sizeDelta;
+        // Under the banner for a great or major milestone; for a small one, where the banner would be, a little lower.
+        opened.anchoredPosition = new Vector2(0f, small ? 150f : -20f);
+        for (int i = 0; i < count; i++)
+        {
+            HavenUnlocks.Opened thing = things[i];
+            var tile = new KitPictureCard(openedTiles, "Opened " + i, TileWidth, TilePicture, 2, 15f, null, null);
+            if (thing.Painting && thing.Picture != null)
+            {
+                tile.ShowPainting(thing.Picture);
+            }
+            else
+            {
+                tile.ShowPicture(thing.Picture, "Hammer");
+            }
+
+            tile.SetName(thing.Name);
+            tile.Place((openedTiles.sizeDelta.x - rowWidth) * 0.5f + i * (TileWidth + TileGap), 0f);
+            tiles.Add(tile);
+        }
+
+        openedMore.text = things.Count > count ? $"and {things.Count - count} more" : "";
+        if (openedMore.text.Length > 0)
+        {
+            opened.sizeDelta += new Vector2(0f, 18f);
+            opened.Find("Backing").GetComponent<RectTransform>().sizeDelta = opened.sizeDelta;
+        }
+    }
+
+    private void UpdateOpened()
+    {
+        float age = Time.unscaledTime - openedAt;
+        // A big milestone's pictures come up as its banner has landed; a small one's at once.
+        float delay = openedTitle.gameObject.activeSelf ? 0f : 0.6f;
+        float shown = age - delay;
+        openedGroup.alpha = openedFor <= 0f || shown < 0f ? 0f
+            : shown < 0.35f ? shown / 0.35f : shown < openedFor - 1f ? 1f : Mathf.Clamp01(openedFor - shown);
+        bool done = (openedFor <= 0f || shown >= openedFor) && Time.unscaledTime - bannerAt >= BannerSeconds;
+        if (done && milestonesWaiting.Count > 0)
+        {
+            Waiting next = milestonesWaiting[0];
+            milestonesWaiting.RemoveAt(0);
+            Show(next);
+        }
     }
 
     // A dark card with a gold rim: the key in a keycap, the chest's painting, what it does and how much would go.
@@ -283,6 +443,7 @@ public sealed class HavenHud : MonoBehaviour
         banner.alpha = shown < 0.4f ? shown / 0.4f : shown < BannerSeconds - 1f ? 1f : Mathf.Clamp01(BannerSeconds - shown);
         float pop = shown < 0.4f ? Mathf.Lerp(1.15f, 1f, shown / 0.4f) : 1f;
         banner.transform.localScale = Vector3.one * pop;
+        UpdateOpened();
     }
 
     // Not every frame: renown is only counted every two seconds, and the key's label walks its bindings.

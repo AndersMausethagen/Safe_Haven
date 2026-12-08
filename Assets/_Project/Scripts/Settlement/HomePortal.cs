@@ -230,6 +230,18 @@ public sealed class HomePortal : MonoBehaviour, IArea, IBuildArea
             gameObject.AddComponent<HavenPaths>();
         }
 
+        // Its lights and motes grow with its tier (Docs/BaseProgressionReview_2026-12-08.md R2).
+        if (!TryGetComponent(out PortalTierLook _))
+        {
+            gameObject.AddComponent<PortalTierLook>();
+        }
+
+        // The people gather here for a milestone (HavenMilestones).
+        if (!TryGetComponent(out HavenCelebration _))
+        {
+            gameObject.AddComponent<HavenCelebration>();
+        }
+
         if (!TryGetComponent(out Yards _))
         {
             gameObject.AddComponent<Yards>();

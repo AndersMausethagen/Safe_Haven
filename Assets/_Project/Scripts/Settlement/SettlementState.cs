@@ -379,6 +379,32 @@ public sealed class SettlementState : IHavenView
         }
     }
 
+    /// <summary>The most milestones the chronicle keeps (the oldest go first; the firsts of a game are few).</summary>
+    public const int ChronicleMost = 200;
+
+    private readonly List<HavenMoment> chronicle = new List<HavenMoment>();
+
+    /// <summary>The Haven's milestones, oldest first (HavenMilestones writes them; Docs/BaseProgressionReview_2026-12-08.md R4).</summary>
+    public IReadOnlyList<HavenMoment> Chronicle => chronicle;
+
+    public void RecordMoment(HavenMoment moment)
+    {
+        chronicle.Add(moment);
+        while (chronicle.Count > ChronicleMost)
+        {
+            chronicle.RemoveAt(0);
+        }
+    }
+
+    public void RestoreChronicle(IEnumerable<HavenMoment> saved)
+    {
+        chronicle.Clear();
+        foreach (HavenMoment moment in saved ?? new HavenMoment[0])
+        {
+            RecordMoment(moment);
+        }
+    }
+
     public void RestoreHistory(IEnumerable<HavenDay> saved)
     {
         history.Clear();

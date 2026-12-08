@@ -25,6 +25,7 @@ public sealed class HavenProgress : MonoBehaviour
     private void OnEnable()
     {
         Current = this;
+        HavenMilestones.Forget();
         Construction.Finished += OnChanged;
         Overgrowth.Cleared += OnCleared;
     }
@@ -88,6 +89,7 @@ public sealed class HavenProgress : MonoBehaviour
         }
 
         KeepTrackOfBuildings();
+        HavenMilestones.Settle();
         int now = HavenRenown.Compute();
         if (announce && renown >= 0 && now > renown)
         {
@@ -103,12 +105,9 @@ public sealed class HavenProgress : MonoBehaviour
         if (GameSession.Home.ReachHavenRank(rank))
         {
             HavenSettings.Rank reached = settings.Ranks[rank];
-            if (HavenHud.Current != null)
-            {
-                HavenHud.Current.ShowRank(reached.name, reached.line);
-            }
-            AudioManager.Play(settings.RankSound, transform.position);
-            CameraShake.Add(0.15f);
+            // The banner, the sound, the people gathering and what the rank opened (HavenMilestones).
+            HavenMilestones.Mark(MilestoneSize.Major, null, reached.name, reached.line, $"Safe Haven is a {reached.name} now", "rank",
+                new[] { WardReach() });
             ExperienceTracker.GrantInsight(settings.RankExperience);
             GameMessages.Post($"Safe Haven is now a {reached.name}! The ward reaches {(HomePortal.Current != null ? HomePortal.Current.WardRadius : 0f):0} m.", MessageKind.Gain);
         }
@@ -116,6 +115,10 @@ public sealed class HavenProgress : MonoBehaviour
         RaiseRankEvents(settings);
         WelcomeSettlers(settings);
     }
+
+    /// <summary>The ward's reach as a picture for a milestone's card: what a rank or a portal tier widens.</summary>
+    public static HavenUnlocks.Opened WardReach() =>
+        new HavenUnlocks.Opened($"Ward {(HomePortal.Current != null ? HomePortal.Current.WardRadius : 0f):0} m", UIStyle.Current.Hearthmark, -1);
 
     // Every rank reached counts, so a haven that got there before this settler existed still gets them. Beds help, but nobody waits for one.
     private static void WelcomeSettlers(HavenSettings settings)

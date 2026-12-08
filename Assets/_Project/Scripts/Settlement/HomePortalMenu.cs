@@ -282,6 +282,9 @@ public sealed class HomePortalMenu
         string opens = settings.WardLevels[level].opens;
         float reach = settings.WardRadiusAt(GameSession.Here.WardLevel);
         string tier = PortalTiers.Title(PortalTiers.Current);
+        HavenMilestones.Mark(MilestoneSize.Great, "THE PORTAL GROWS STRONGER", PortalTiers.Name(PortalTiers.Current),
+            PortalTiers.Line(PortalTiers.Current), $"The portal stands {PortalTiers.Name(PortalTiers.Current)}", "portal",
+            new[] { HavenProgress.WardReach() });
         return HavenDecisions.Outcome.Made($"The portal glows brighter: it stands at {tier}. The ward now reaches {reach:0} m.{(string.IsNullOrEmpty(opens) ? "" : " " + opens)}");
     }
 

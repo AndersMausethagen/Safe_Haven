@@ -888,8 +888,23 @@ public sealed class Construction : MonoBehaviour, ISaveable, ISharedState, IStat
         }
         GameObject builder = by != null ? by : Player.Current != null ? Player.Current.gameObject : null;
         GameEvents.Raise(first ? new GameEvent(GameEventKind.Built, Definition, 1, builder) : new GameEvent(GameEventKind.Upgraded, Definition, Level, builder));
+        MarkMilestone(first);
 
         Finished?.Invoke(this);
+    }
+
+    // A building raised or upgraded is a small milestone (HavenMilestones): the card of what it opened, the chronicle, a word from the people.
+    // Only the first of a kind is told as raised (a fourth fence piece is no milestone); every upgrade is.
+    private void MarkMilestone(bool first)
+    {
+        if (Definition == null || (first && BuildingUnlocks.Standing(Definition) > 1))
+        {
+            return;
+        }
+
+        string title = first ? $"The {Definition.DisplayName} stands" : $"The {Definition.DisplayName} at Tier {Tiers.ToRoman(Level)}";
+        string said = first ? $"A {Definition.DisplayName} of our own" : $"The {Definition.DisplayName} made better";
+        HavenMilestones.Mark(MilestoneSize.Minor, null, title, Definition.Description, said, HavenMilestones.BuildingPicture(Definition));
     }
 
     private static void Teach(GameObject by, IEnumerable<RecipeDefinition> recipes)

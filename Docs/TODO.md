@@ -48,6 +48,16 @@ Open work and ideas. Tick items off (`[x]`) or delete them when done. Architectu
    easier; the size on the fish item (looks only), and the biggest catch in the journal.~~ (done 2026-11-12: FishInTheWater,
    FishSizes, ARCHITECTURE "Fish you can see". Checked in Play at the Haven pond; a whole catch not played by hand.)
 
+## Haven milestones (2026-12-08, Docs/BaseProgressionReview_2026-12-08.md)
+
+Seen in Play on a copy of Hakon's save (probes), not played by hand:
+- [ ] Raise the portal for real: does the flare, banner, gathering and "Now open" card feel like the big moment it should? Too long?
+- [ ] A rank and a breach won: the banner and the gathering at the portal. Does the gathering get in the way of work (25 s)?
+- [ ] Upgrading a building: is the small card welcome, or too often? Builders finishing several while away: one card?
+- [ ] The Chronicle tab (H): worth keeping? Pictures for every milestone kind?
+- [ ] People's remarks after a milestone: varied enough, or repetitive?
+- [ ] For the user: a choice at each rank (Manor Lords' development points)? A Haven evaluation by Sigrid? (BaseProgressionReview R6)
+
 ## Running and laying buildings down (2026-12-08, Docs/SystemsFunReview_2026-12-08.md)
 
 Measured in Play by probes, not played by hand:

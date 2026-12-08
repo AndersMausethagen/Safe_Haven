@@ -242,6 +242,16 @@ public sealed class SettlementSettings : GameSettings<SettlementSettings>
     [Tooltip("The portal's tiers by name (decision 8.3, 2026-11-14: the one ladder the Haven's progress is shown on): " +
              "0 not yet repaired, 1 repaired, then one per ward level.")]
     [SerializeField] private List<string> portalTierNames = new List<string> { "Dormant", "Awakened", "Stabilized", "Restored", "Reclaimed" };
+    [Tooltip("How the portal looks at each tier from Awakened on (the first entry is tier 1): its lights' brightness and reach and its " +
+             "motes, times as made (PortalTierLook). The Haven's heart grows with its tier, as Enshrouded's flame and V Rising's castle heart do.")]
+    [SerializeField] private List<PortalLook> portalLooks = new List<PortalLook>
+    {
+        new PortalLook(1f, 1f, 1f),
+        new PortalLook(1.3f, 1.15f, 1.8f),
+        new PortalLook(1.65f, 1.3f, 2.8f),
+        new PortalLook(2f, 1.5f, 4f),
+        new PortalLook(2.4f, 1.7f, 5.5f),
+    };
     [Tooltip("What each tier means, for the player, in the same order.")]
     [SerializeField] private List<string> portalTierLines = new List<string>
     {
@@ -274,6 +284,29 @@ public sealed class SettlementSettings : GameSettings<SettlementSettings>
     public float BaseWardRadius => baseWardRadius;
     public IReadOnlyList<WardLevel> WardLevels => wardLevels;
     public string PortalTierName(int tier) => tier >= 0 && tier < portalTierNames.Count ? portalTierNames[tier] : $"Tier {tier}";
+    /// <summary>How the portal looks at <paramref name="tier"/> (PortalTierLook): as made below tier 1, the last look above the list.</summary>
+    public PortalLook PortalLookAt(int tier) =>
+        tier < 1 || portalLooks.Count == 0 ? new PortalLook(1f, 1f, 1f) : portalLooks[Mathf.Min(tier, portalLooks.Count) - 1];
+
+    /// <summary>One portal tier's look, as multiples of the portal as made.</summary>
+    [System.Serializable]
+    public struct PortalLook
+    {
+        [Tooltip("Brightness of its lights.")]
+        public float light;
+        [Tooltip("How far its lights reach.")]
+        public float reach;
+        [Tooltip("How many motes rise from it.")]
+        public float motes;
+
+        public PortalLook(float light, float reach, float motes)
+        {
+            this.light = light;
+            this.reach = reach;
+            this.motes = motes;
+        }
+    }
+
     public string PortalTierLine(int tier) => tier >= 0 && tier < portalTierLines.Count ? portalTierLines[tier] : "";
     public IReadOnlyList<PortalLevel> PortalLevels => portalLevels;
 

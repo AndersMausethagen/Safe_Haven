@@ -268,12 +268,30 @@ MonoBehaviour:
   - Stabilized
   - Restored
   - Reclaimed
+  - Hallowed
+  portalLooks:
+  - light: 1
+    reach: 1
+    motes: 1
+  - light: 1.3
+    reach: 1.15
+    motes: 1.8
+  - light: 1.65
+    reach: 1.3
+    motes: 2.8
+  - light: 2
+    reach: 1.5
+    motes: 4
+  - light: 2.4
+    reach: 1.7
+    motes: 5.5
   portalTierLines:
   - The portal sleeps, cracked and dark.
   - 'The portal is awake: the way to the raids stands open.'
   - The ward holds steady around the clearing.
   - The portal's light reaches the edge of the meadows.
   - 'The clearing is the forest''s no longer: it is yours.'
+  - 'The portal burns as the old guardians'' fire did: the deepest woods lie open.'
   cursedEssence: {fileID: 11400000, guid: c0e409a7cd38400498ff1c7037737b96, type: 2}
   purifiedEssence: {fileID: 11400000, guid: e991fd5ccf0ce314cafafff8badfe173, type: 2}
   cursedPerBatch: 2

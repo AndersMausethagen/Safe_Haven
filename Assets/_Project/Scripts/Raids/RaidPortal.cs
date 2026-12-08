@@ -328,6 +328,8 @@ public sealed class RaidPortal : MonoBehaviour, IStationMenuExtension, IInteract
 
         GameSession.Home.RepairPortal();
         GameMessages.Post("The stones drink the Life Orbs' light. The portal wakes, humming, and the mist beyond it parts.", MessageKind.Gain);
+        HavenMilestones.Mark(MilestoneSize.Great, "THE PORTAL WAKES", PortalTiers.Name(PortalTiers.Current), PortalTiers.Line(PortalTiers.Current),
+            "The portal is awake again", "portal");
         if (repairedEvent != null)
         {
             GameEvents.Raise(repairedEvent, user);

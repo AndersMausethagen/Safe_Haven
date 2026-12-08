@@ -298,7 +298,15 @@ public sealed class TutorialNoticeHud : MonoBehaviour
             Refresh();
         }
 
-        bool noWindow = UIStateManager.Current == null || !UIStateManager.Current.IsAnyWindowOpen;
+        // A milestone's banner and card (HavenHud) have the middle of the screen for their few seconds: a notice waits, its time held.
+        bool milestone = HavenHud.Current != null && HavenHud.Current.ShowingMilestone;
+        if (milestone)
+        {
+            shownUntil += Time.unscaledDeltaTime;
+            lessonUntil += Time.unscaledDeltaTime;
+        }
+
+        bool noWindow = (UIStateManager.Current == null || !UIStateManager.Current.IsAnyWindowOpen) && !milestone;
         bool pending = Tutorials.Pending.Count > 0 && noWindow;
         bool waiting = (Tutorials.Pending.Count > 0 || learnedUntil > 0f) && noWindow;
         bool teaching = lesson != null && !lesson.Finished && Time.unscaledTime < lessonUntil;

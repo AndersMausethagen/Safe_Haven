@@ -113,7 +113,7 @@ public sealed class ResidentNpc : MonoBehaviour, IConversationTopics, IQuestPers
             return null;
         }
 
-        string news = Grief() ?? BossTalk();
+        string news = Grief() ?? BossTalk() ?? HavenMilestones.RemarkFor(resident);
         if (news != null)
         {
             return news;

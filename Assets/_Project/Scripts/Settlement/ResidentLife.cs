@@ -502,15 +502,15 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
             == ResidentActivity.Work;
         inWorkHours = workTime;
         // An order from the Keeper's view is seen to at once, at any hour but danger's or a festival's.
-        bool orderedNow = !danger && Festivals.Now == null && HasOrder;
-        Construction scaffold = (workTime || orderedNow) && ordered == null && Festivals.Now == null ? ScaffoldToBuild() : null;
+        bool orderedNow = !danger && !Gathered && HasOrder;
+        Construction scaffold = (workTime || orderedNow) && ordered == null && !Gathered ? ScaffoldToBuild() : null;
         if (scaffold != null)
         {
             next = ResidentActivity.Work;
         }
 
         // A woodcutter or mason with a ring drawn works it in working hours, after any scaffold (RingWork); anyone ordered to a mark, now.
-        RingOrder ring = (workTime || orderedNow) && scaffold == null && Festivals.Now == null ? RingToWork() : null;
+        RingOrder ring = (workTime || orderedNow) && scaffold == null && !Gathered ? RingToWork() : null;
         if (ring != null)
         {
             next = ResidentActivity.Work;
@@ -536,9 +536,9 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
             workFacing = outFacing;
         }
 
-        if (Festivals.Now != null && !danger)
+        if (Gathered && !danger)
         {
-            next = ResidentActivity.Fire; // everyone to the festival's bonfire
+            next = ResidentActivity.Fire; // everyone to the festival's bonfire, or to the portal for a milestone
         }
         if (next != ResidentActivity.Work)
         {
@@ -547,11 +547,11 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
         }
 
         // Two friends meeting (SmallScenes): their free time at the spot the scene chose, facing each other.
-        bool scene = next == ResidentActivity.Fire && !danger && Festivals.Now == null && npc.Resident != null
+        bool scene = next == ResidentActivity.Fire && !danger && !Gathered && npc.Resident != null
             && SmallScenes.SpotFor(npc.Resident, out sceneAt, out sceneLook);
         // A habit of one of their traits (PeopleHabits): free time, or a meal, spent where it says, not at the fire.
         TraitHabit doing = default;
-        bool habit = !scene && !danger && Festivals.Now == null && PeopleHabits.Now(npc.Record, hour, next, out doing);
+        bool habit = !scene && !danger && !Gathered && PeopleHabits.Now(npc.Record, hour, next, out doing);
         if (habit)
         {
             // Found once for a habit (the lanes once a half hour), not every think: places are looked up in the scene.
@@ -868,8 +868,17 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
         return true;
     }
 
+    // Everyone gathers: a festival at its bonfire, or a milestone at the portal (HavenCelebration). Work, habits and small scenes wait.
+    private static bool Gathered => Festivals.Now != null || HavenCelebration.IsOn;
+
     private Vector3 Gathering(ResidentActivity next, SettlementSettings settings)
     {
+        // A milestone's gathering at the portal (HavenCelebration) is short and comes first; a festival's at its bonfire.
+        if (HavenCelebration.IsOn && next != ResidentActivity.Shelter)
+        {
+            return HavenCelebration.Place;
+        }
+
         if (Festivals.Now != null && next != ResidentActivity.Shelter)
         {
             return Festivals.Place;
@@ -1421,7 +1430,7 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
 
     /// <summary>True in their free time at the fire, out and about, not on guard, indoors or talking with the player: a small scene may
     /// take them (SmallScenes).</summary>
-    public bool IsFreeForAScene => started && activity == ResidentActivity.Fire && insideOf == null && Festivals.Now == null
+    public bool IsFreeForAScene => started && activity == ResidentActivity.Fire && insideOf == null && !Gathered
         && (defender == null || !defender.IsOnGuard) && (talkable == null || !talkable.IsTalking);
 
     /// <summary>True while in a small scene with a friend (SmallScenes).</summary>
@@ -1670,7 +1679,7 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
     private bool MaybeHaul()
     {
         nextHaulLook = Time.time + HaulLookSeconds * Random.Range(0.8f, 1.3f);
-        if (!started || agent == null || HavenVisit.IsVisiting || npc == null || npc.Record == null || Festivals.Now != null
+        if (!started || agent == null || HavenVisit.IsVisiting || npc == null || npc.Record == null || Gathered
             || (talkable != null && talkable.IsTalking))
         {
             return false;

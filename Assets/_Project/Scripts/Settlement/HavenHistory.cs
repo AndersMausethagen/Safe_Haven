@@ -20,6 +20,20 @@ public struct HavenDay
 }
 
 /// <summary>
+/// One milestone in the Haven's chronicle (HavenMilestones, Docs/BaseProgressionReview_2026-12-08.md R4): the day it came, what it was and
+/// a line on it, and its picture as a key (HavenMilestones.PictureOf: "building:&lt;asset&gt;", "portal", "rank", "breach"). Serializable:
+/// kept in the save as it is.
+/// </summary>
+[Serializable]
+public struct HavenMoment
+{
+    public int Day;
+    public string Title;
+    public string Line;
+    public string Picture;
+}
+
+/// <summary>
 /// The Haven's history (UI gap F4, the UI review of 2026-12-07; Frostpunk and Manor Lords show how things trend, here only today's
 /// numbers were known): each dawn (HavenDawn) the morning's numbers go into SettlementState.History, the last
 /// <see cref="SettlementState.HistoryDays"/> kept and saved. The overview's gauges read today against the days before.

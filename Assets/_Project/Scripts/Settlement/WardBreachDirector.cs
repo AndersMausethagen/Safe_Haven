@@ -560,6 +560,7 @@ public sealed partial class WardBreachDirector : MonoBehaviour
         }
 
         GameMessages.Post(breach.WonText + rewards, MessageKind.Gain);
+        HavenMilestones.Mark(MilestoneSize.Major, "THE WARD HELD", "The Breach Is Beaten Back", breach.WonText, "We held the ward", "breach");
         // Those who stood at the ward (a post, or everyone when Everyone Fights): a breach won may leave its mark (Defended the Ward).
         DefenceSettings defence = DefenceSettings.Current;
         foreach (ResidentRecord defender in GameSession.Home.Residents)

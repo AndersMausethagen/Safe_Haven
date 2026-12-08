@@ -2024,6 +2024,20 @@ Everything in [the combat research](../../../Docs/CombatResearch.md) was built, 
   `MonsterHumanoid`, `Attack` copies a template attack, and `FitAttack` fits it to its clip so the blow lands at Hit Delay and the clip
   plays out by Recovery Time (the retired builder's fitting, kept here). `Set` writes serialized fields by name.
 
+## Haven milestones (2026-12-08, Docs/BaseProgressionReview_2026-12-08.md)
+
+Every milestone of the Haven goes through `HavenMilestones.Mark(size, kicker, title, line, said, picture, extra)`: the portal woken
+(`RaidPortal`) or raised (`HomePortalMenu.RaiseWard`) is `Great`, a rank (`HavenProgress`) and a breach won (`WardBreachDirector`) `Major`,
+the first of a building kind raised or any upgrade (`Construction.MarkMilestone`) `Minor`. It records a `HavenMoment` in
+`SettlementState.Chronicle` (saved; the Haven window's Chronicle tab, `HavenChronicle`), notes what people say of it
+(`RemarkFor`, read by `ResidentNpc.News`), and celebrates by size: `PortalTierLook.Flare` and the portal's sound for Great, the banner
+and `HavenCelebration` (residents gather at the portal like a festival: `ResidentLife.Gathered`, applauding once there) for Great and
+Major, and `HavenHud.ShowMilestone`'s card of what opened for all (Minor only when something opened). What opened is
+`HavenUnlocks.Take(player).NewSince(last)`: buildings that can be raised, next tiers that can be ordered, recipes at the stations' tiers,
+raid tiers the ward holds open. `HavenProgress` calls `Settle` once the player is home and `Forget` on load, so what opened away isn't
+claimed by the next milestone. Only in one's own Haven, in Play. `PortalTierLook` (added by `HomePortal`) scales the portal's lights and
+motes by `SettlementSettings` › Portal Looks. Numbers and lines: `HavenSettings` › Milestones.
+
 ## Running (2026-12-08, Docs/SystemsFunReview_2026-12-08.md)
 
 `PlayerRunning` (on the PlayerArmature) runs the player while the run key is held (`GameInput.Run`, the same action as

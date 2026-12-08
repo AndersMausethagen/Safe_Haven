@@ -15,7 +15,8 @@ public sealed class HavenWindow : MonoBehaviour
 {
     private const float Width = 1240f;
     private const float TabBarHeight = 56f;
-    private const float TabWidth = 176f;
+    // Seven tabs since the Chronicle (2026-12-08) within the window's width: 7 x (156 + 8) + the margin.
+    private const float TabWidth = 156f;
     private const float Height = 776f + TabBarHeight;
     private const float Margin = 44f;
     private const float ColumnsTop = 314f;
@@ -41,9 +42,10 @@ public sealed class HavenWindow : MonoBehaviour
         People,
         Lands,
         Raids,
+        Chronicle,
     }
 
-    private static readonly Tab[] Tabs = { Tab.Overview, Tab.Stores, Tab.Buildings, Tab.People, Tab.Lands, Tab.Raids };
+    private static readonly Tab[] Tabs = { Tab.Overview, Tab.Stores, Tab.Buildings, Tab.People, Tab.Lands, Tab.Raids, Tab.Chronicle };
     private static Tab lastTab = Tab.Overview;
 
     private sealed class TabView
@@ -99,6 +101,7 @@ public sealed class HavenWindow : MonoBehaviour
     private HavenListPage peoplePage;
     private HavenListPage raidsPage;
     private HavenListPage landsPage;
+    private HavenListPage chroniclePage;
     private readonly List<TabView> tabViews = new List<TabView>();
     private Tab shown = Tab.Overview;
     private TMP_Text rankName;
@@ -240,6 +243,8 @@ public sealed class HavenWindow : MonoBehaviour
         peoplePage.SetVisible(tab == Tab.People);
         raidsPage.SetVisible(tab == Tab.Raids);
         landsPage.SetVisible(tab == Tab.Lands);
+        chroniclePage.SetVisible(tab == Tab.Chronicle);
+        chroniclePage.ScrollToTop();
         landsPage.ScrollToTop();
         storesPage.ScrollToTop();
         buildingsPage.ScrollToTop();
@@ -307,6 +312,10 @@ public sealed class HavenWindow : MonoBehaviour
                 break;
             case Tab.Lands:
                 landsPage.Draw(lands, HavenLands.Summary());
+                break;
+            case Tab.Chronicle:
+                List<HavenShelf> chronicle = HavenChronicle.Read(GameSession.Here, user != null ? user.GetComponent<PlayerCrafting>() : null);
+                chroniclePage.Draw(chronicle, HavenChronicle.Summary(GameSession.Here));
                 break;
         }
 
@@ -547,6 +556,8 @@ public sealed class HavenWindow : MonoBehaviour
         peoplePage = new HavenListPage(body, "People", Width, PageHeight, 1, "Nobody has come home yet.", RunAction, detailIconSize: 150f);
         raidsPage = new HavenListPage(body, "Raids", Width, PageHeight, 1, "", RunAction);
         landsPage = new HavenListPage(body, "Lands", Width, PageHeight, 1, "No regions are known yet.", RunAction);
+        chroniclePage = new HavenListPage(body, "Chronicle", Width, PageHeight, 1,
+            "Nothing written yet. The Haven's milestones are kept here: the buildings raised, the ranks, the portal's tiers.", RunAction);
         BuildFooter(body, style);
 
         window = root.gameObject.AddComponent<UIWindow>();
