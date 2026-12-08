@@ -21,7 +21,13 @@
    "non_manifold_edges": 1,
    "unwrap": "source",
    "texel_density": 86.7,
-   "uv_per_metre": 0.042334
+   "uv_per_metre": 0.042334,
+   "maps": {
+    "normal_into_surface_pct": 0.028,
+    "normal_grazing_pct": 0.032,
+    "uv_overlap_texels": 452,
+    "atlas_texels": 484725
+   }
   },
   "Cliff Buttress B": {
    "source": 29962,
@@ -41,7 +47,13 @@
    "non_manifold_edges": 0,
    "unwrap": "source",
    "texel_density": 86.7,
-   "uv_per_metre": 0.042334
+   "uv_per_metre": 0.042334,
+   "maps": {
+    "normal_into_surface_pct": 0.034,
+    "normal_grazing_pct": 0.039,
+    "uv_overlap_texels": 706,
+    "atlas_texels": 728272
+   }
   },
   "Cliff Buttress C": {
    "source": 29980,
@@ -61,7 +73,13 @@
    "non_manifold_edges": 1,
    "unwrap": "source",
    "texel_density": 86.8,
-   "uv_per_metre": 0.042383
+   "uv_per_metre": 0.042383,
+   "maps": {
+    "normal_into_surface_pct": 0.023,
+    "normal_grazing_pct": 0.025,
+    "uv_overlap_texels": 152,
+    "atlas_texels": 495822
+   }
   }
  }
 }

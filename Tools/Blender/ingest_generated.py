@@ -703,6 +703,8 @@ def save_budgets():
             entry["texel_density"] = prop_bake.TEXEL_DENSITY[look]
             # UV units a metre: what Layered Lit's _Parallax (UV units) needs, whatever size the maps ship at.
             entry["uv_per_metre"] = round(prop_bake.TEXEL_DENSITY[look] / TEXTURE_SIZE, 6)
+        if look in prop_bake.MAP_CHECKS:
+            entry["maps"] = prop_bake.MAP_CHECKS[look]
     with open(os.path.join(ART, NAME, f"{NAME}_Budget.json"), "w", encoding="utf-8") as f:
         json.dump({"bake_size": TEXTURE_SIZE, "margin_texels": prop_bake.SOURCE_MARGIN_TEXELS, "note": "LOD0 triangles per look, by ingest_generated.py: the measured game-ready budget where it has "
                            "one (game_ready_*: unseen faces removed, meshoptimizer to the lowest count whose top-down look "

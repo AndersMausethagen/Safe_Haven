@@ -6,42 +6,54 @@
   "Crag Ledge A": {
    "source": 29974,
    "view": null,
-   "triangles": 6923,
+   "triangles": 8996,
    "shape_limited": false,
-   "check": "(game-ready: raised after the ingest check, every face kept (game_ready_hide false), 0 unseen faces removed)",
-   "game_ready_budget": 6924,
-   "game_ready_why": "raised after the ingest check, every face kept (game_ready_hide false)",
+   "check": "(game-ready: capped by lod0_triangles (measured 10386), 0 unseen faces removed)",
+   "game_ready_budget": 9000,
+   "game_ready_why": "capped by lod0_triangles (measured 10386)",
    "game_ready_diff": 3.32,
    "hidden_removed": 0,
-   "bake_gap": 0.0198,
+   "bake_gap": 0.0169,
    "holes_generated": 0,
    "holes_filled": 0,
-   "holes": 1,
-   "largest_hole": 0.011,
-   "non_manifold_edges": 3,
+   "holes": 0,
+   "largest_hole": 0.0,
+   "non_manifold_edges": 1,
    "unwrap": "source",
-   "texel_density": 45.3,
-   "uv_per_metre": 0.022119
+   "texel_density": 45.2,
+   "uv_per_metre": 0.02207,
+   "maps": {
+    "normal_into_surface_pct": 0.048,
+    "normal_grazing_pct": 0.063,
+    "uv_overlap_texels": 177,
+    "atlas_texels": 161123
+   }
   },
   "Crag Ledge B": {
    "source": 29994,
    "view": null,
-   "triangles": 3223,
+   "triangles": 4835,
    "shape_limited": false,
-   "check": "(game-ready: measured, every face kept (game_ready_hide false), 0 unseen faces removed)",
-   "game_ready_budget": 3225,
-   "game_ready_why": "measured, every face kept (game_ready_hide false)",
+   "check": "(game-ready: raised after the ingest check, every face kept (game_ready_hide false), 0 unseen faces removed)",
+   "game_ready_budget": 4837,
+   "game_ready_why": "raised after the ingest check, every face kept (game_ready_hide false)",
    "game_ready_diff": 3.77,
    "hidden_removed": 0,
-   "bake_gap": 0.0404,
+   "bake_gap": 0.03,
    "holes_generated": 0,
    "holes_filled": 0,
    "holes": 1,
-   "largest_hole": 0.039,
+   "largest_hole": 0.021,
    "non_manifold_edges": 1,
    "unwrap": "source",
-   "texel_density": 45.3,
-   "uv_per_metre": 0.022119
+   "texel_density": 45.1,
+   "uv_per_metre": 0.022021,
+   "maps": {
+    "normal_into_surface_pct": 0.006,
+    "normal_grazing_pct": 0.01,
+    "uv_overlap_texels": 43,
+    "atlas_texels": 159655
+   }
   },
   "Crag Ledge C": {
    "source": 29988,
@@ -60,8 +72,14 @@
    "largest_hole": 0.019,
    "non_manifold_edges": 3,
    "unwrap": "source",
-   "texel_density": 45.3,
-   "uv_per_metre": 0.022119
+   "texel_density": 45.2,
+   "uv_per_metre": 0.02207,
+   "maps": {
+    "normal_into_surface_pct": 0.03,
+    "normal_grazing_pct": 0.034,
+    "uv_overlap_texels": 166,
+    "atlas_texels": 166937
+   }
   },
   "Crag Ledge D": {
    "source": 29968,
@@ -80,8 +98,14 @@
    "largest_hole": 0.0,
    "non_manifold_edges": 0,
    "unwrap": "source",
-   "texel_density": 45.3,
-   "uv_per_metre": 0.022119
+   "texel_density": 45.2,
+   "uv_per_metre": 0.02207,
+   "maps": {
+    "normal_into_surface_pct": 0.057,
+    "normal_grazing_pct": 0.071,
+    "uv_overlap_texels": 60,
+    "atlas_texels": 71803
+   }
   },
   "Crag Ledge E": {
    "source": 29976,
@@ -100,28 +124,40 @@
    "largest_hole": 0.036,
    "non_manifold_edges": 4,
    "unwrap": "source",
-   "texel_density": 45.3,
-   "uv_per_metre": 0.022119
+   "texel_density": 45.1,
+   "uv_per_metre": 0.022021,
+   "maps": {
+    "normal_into_surface_pct": 0.121,
+    "normal_grazing_pct": 0.144,
+    "uv_overlap_texels": 203,
+    "atlas_texels": 220613
+   }
   },
   "Crag Ledge F": {
    "source": 29984,
    "view": null,
-   "triangles": 2136,
+   "triangles": 3205,
    "shape_limited": false,
-   "check": "(game-ready: measured, every face kept (game_ready_hide false), 0 unseen faces removed)",
-   "game_ready_budget": 2139,
-   "game_ready_why": "measured, every face kept (game_ready_hide false)",
+   "check": "(game-ready: raised after the ingest check, every face kept (game_ready_hide false), 0 unseen faces removed)",
+   "game_ready_budget": 3209,
+   "game_ready_why": "raised after the ingest check, every face kept (game_ready_hide false)",
    "game_ready_diff": 4.0,
    "hidden_removed": 0,
-   "bake_gap": 0.0499,
+   "bake_gap": 0.0355,
    "holes_generated": 0,
    "holes_filled": 0,
-   "holes": 2,
-   "largest_hole": 0.043,
-   "non_manifold_edges": 2,
+   "holes": 3,
+   "largest_hole": 0.042,
+   "non_manifold_edges": 3,
    "unwrap": "source",
-   "texel_density": 45.4,
-   "uv_per_metre": 0.022168
+   "texel_density": 45.2,
+   "uv_per_metre": 0.02207,
+   "maps": {
+    "normal_into_surface_pct": 0.018,
+    "normal_grazing_pct": 0.021,
+    "uv_overlap_texels": 53,
+    "atlas_texels": 185097
+   }
   },
   "Crag Ledge G": {
    "source": 29982,
@@ -140,8 +176,14 @@
    "largest_hole": 0.011,
    "non_manifold_edges": 3,
    "unwrap": "source",
-   "texel_density": 45.1,
-   "uv_per_metre": 0.022021
+   "texel_density": 44.9,
+   "uv_per_metre": 0.021924,
+   "maps": {
+    "normal_into_surface_pct": 0.124,
+    "normal_grazing_pct": 0.14,
+    "uv_overlap_texels": 74,
+    "atlas_texels": 127745
+   }
   },
   "Crag Ledge H": {
    "source": 29990,
@@ -160,8 +202,14 @@
    "largest_hole": 0.04,
    "non_manifold_edges": 1,
    "unwrap": "source",
-   "texel_density": 45.3,
-   "uv_per_metre": 0.022119
+   "texel_density": 45.2,
+   "uv_per_metre": 0.02207,
+   "maps": {
+    "normal_into_surface_pct": 0.011,
+    "normal_grazing_pct": 0.026,
+    "uv_overlap_texels": 40,
+    "atlas_texels": 151374
+   }
   },
   "Crag Ledge I": {
    "source": 29976,
@@ -180,8 +228,14 @@
    "largest_hole": 0.073,
    "non_manifold_edges": 4,
    "unwrap": "source",
-   "texel_density": 45.4,
-   "uv_per_metre": 0.022168
+   "texel_density": 45.2,
+   "uv_per_metre": 0.02207,
+   "maps": {
+    "normal_into_surface_pct": 0.026,
+    "normal_grazing_pct": 0.037,
+    "uv_overlap_texels": 97,
+    "atlas_texels": 145774
+   }
   }
  }
 }

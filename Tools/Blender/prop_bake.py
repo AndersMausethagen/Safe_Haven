@@ -1147,6 +1147,71 @@ def export(objects, name):
     return path
 
 
+MAP_CHECKS = {}  # look -> its baked maps' checks (map_checks; the ingest writes them into <Asset>_Budget.json)
+# A tangent normal's Z below this (0..1 encoded 0.65, about 72 degrees off the surface) is grazing; below 0.5 it faces
+# into the surface. The rasteriser and both counts follow aeon-unity-tools' hp_to_lp_pbr_bake.py (MIT).
+GRAZING_Z = 0.65
+
+
+def _raster(uv, size, owner, look, overlaps):
+    """Rasterises one look's UV triangles ((T, 3, 2), 0..1) at size x size texel centres into owner (look index per
+    texel, -1 empty; rows bottom-up as Blender's pixels). Texels strictly inside a triangle that another triangle
+    already holds are counted into overlaps[look] (triangles sharing an edge never count). Returns this look's mask."""
+    mask = numpy.zeros((size, size), bool)
+    tri_owner = numpy.full((size, size), -1, numpy.int64)
+    points = uv * size
+    for t, p in enumerate(points):
+        x0, x1 = max(int(math.floor(p[:, 0].min())), 0), min(int(math.ceil(p[:, 0].max())), size)
+        y0, y1 = max(int(math.floor(p[:, 1].min())), 0), min(int(math.ceil(p[:, 1].max())), size)
+        if x1 <= x0 or y1 <= y0:
+            continue
+        xs = numpy.arange(x0, x1) + 0.5
+        ys = (numpy.arange(y0, y1) + 0.5)[:, None]
+        a, b, c = p
+        w0 = (c[0] - b[0]) * (ys - b[1]) - (c[1] - b[1]) * (xs - b[0])
+        w1 = (a[0] - c[0]) * (ys - c[1]) - (a[1] - c[1]) * (xs - c[0])
+        w2 = (b[0] - a[0]) * (ys - a[1]) - (b[1] - a[1]) * (xs - a[0])
+        strict = ((w0 > 0) & (w1 > 0) & (w2 > 0)) | ((w0 < 0) & (w1 < 0) & (w2 < 0))
+        held = (tri_owner[y0:y1, x0:x1] >= 0) | (owner[y0:y1, x0:x1] >= 0)
+        overlaps[look] = overlaps.get(look, 0) + int((strict & held).sum())
+        tri_owner[y0:y1, x0:x1][strict] = t
+        mask[y0:y1, x0:x1] |= strict
+    owner[mask] = look
+    return mask
+
+
+def map_checks(lows, normal_image, size):
+    """What the bake left in each look's own texels: how many tangent normals face into the surface or graze it (a
+    ray that hit a wrong surface or the back of one; a fold the reduction bridged), and how many texels two triangles
+    share in the atlas (overlapping charts bake one over the other). Into MAP_CHECKS by look; printed per look."""
+    normal = pixels(normal_image).reshape(normal_image.size[1], normal_image.size[0], 4)
+    if normal.shape[0] != size:
+        size = normal.shape[0]
+    owner = numpy.full((size, size), -1, numpy.int64)
+    overlaps = {}
+    for index, low in enumerate(lows):
+        layer = low.data.uv_layers.get("atlas")
+        if layer is None:
+            continue
+        mesh = low.data
+        mesh.calc_loop_triangles()
+        loops = numpy.empty(len(mesh.loop_triangles) * 3, numpy.int64)
+        mesh.loop_triangles.foreach_get("loops", loops)
+        coords = numpy.empty(len(mesh.loops) * 2, numpy.float32)
+        layer.data.foreach_get("uv", coords)
+        uv = coords.reshape(-1, 2)[loops].reshape(-1, 3, 2).astype(numpy.float64)
+        mask = _raster(uv, size, owner, index, overlaps)
+        z = normal[..., 2][mask]
+        texels = max(1, int(mask.sum()))
+        MAP_CHECKS[low.name] = {
+            "normal_into_surface_pct": round(float((z < 0.5).sum()) / texels * 100, 3),
+            "normal_grazing_pct": round(float((z < GRAZING_Z).sum()) / texels * 100, 3),
+            "uv_overlap_texels": overlaps.get(index, 0),
+            "atlas_texels": int(mask.sum()),
+        }
+        print("MAPCHECK", low.name, MAP_CHECKS[low.name])
+
+
 def make_asset(name, builder, size, coll, glow=False, cavity_distance=0.05, masks=True, lods=(0.5, 0.22),
                lod_mode='decimate', collider=False, alpha=False, solid_region=(0.0, 0.0, 1.0, 1.0), unwrap='smart',
                after_bake=None):
@@ -1193,6 +1258,10 @@ def make_asset(name, builder, size, coll, glow=False, cavity_distance=0.05, mask
         sheet.location = (-20.0, 0.0, 30.0)  # flat, high and far from everything, so nothing shades it
     images = bake(name, lows + ([sheet] if sheet else []), highs, size, ground, glow=glow,
                   cavity_distance=cavity_distance, masks=masks, alpha=alpha, colour_sources=colour or None)
+    try:
+        map_checks(lows, images["Normal"], size)
+    except Exception as exc:  # a check must not cost the ingest
+        print("MAPCHECK failed:", exc)
     for copy in colour:
         if copy is not None:
             mesh = copy.data

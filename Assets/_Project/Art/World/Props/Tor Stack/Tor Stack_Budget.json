@@ -21,7 +21,13 @@
    "non_manifold_edges": 4,
    "unwrap": "source",
    "texel_density": 104.2,
-   "uv_per_metre": 0.050879
+   "uv_per_metre": 0.050879,
+   "maps": {
+    "normal_into_surface_pct": 0.315,
+    "normal_grazing_pct": 0.356,
+    "uv_overlap_texels": 185,
+    "atlas_texels": 697322
+   }
   },
   "Tor Stack B": {
    "source": 9988,
@@ -41,7 +47,13 @@
    "non_manifold_edges": 4,
    "unwrap": "source",
    "texel_density": 104.2,
-   "uv_per_metre": 0.050879
+   "uv_per_metre": 0.050879,
+   "maps": {
+    "normal_into_surface_pct": 0.142,
+    "normal_grazing_pct": 0.211,
+    "uv_overlap_texels": 63,
+    "atlas_texels": 736930
+   }
   },
   "Tor Stack C": {
    "source": 9998,
@@ -61,7 +73,13 @@
    "non_manifold_edges": 1,
    "unwrap": "source",
    "texel_density": 104.2,
-   "uv_per_metre": 0.050879
+   "uv_per_metre": 0.050879,
+   "maps": {
+    "normal_into_surface_pct": 0.037,
+    "normal_grazing_pct": 0.055,
+    "uv_overlap_texels": 843,
+    "atlas_texels": 508130
+   }
   }
  }
 }

@@ -21,7 +21,13 @@
    "non_manifold_edges": 2,
    "unwrap": "source",
    "texel_density": 136.8,
-   "uv_per_metre": 0.066797
+   "uv_per_metre": 0.066797,
+   "maps": {
+    "normal_into_surface_pct": 0.033,
+    "normal_grazing_pct": 0.037,
+    "uv_overlap_texels": 468,
+    "atlas_texels": 1932626
+   }
   }
  }
 }

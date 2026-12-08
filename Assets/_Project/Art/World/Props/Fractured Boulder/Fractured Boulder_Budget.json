@@ -21,7 +21,13 @@
    "non_manifold_edges": 0,
    "unwrap": "source",
    "texel_density": 99.7,
-   "uv_per_metre": 0.048682
+   "uv_per_metre": 0.048682,
+   "maps": {
+    "normal_into_surface_pct": 0.004,
+    "normal_grazing_pct": 0.006,
+    "uv_overlap_texels": 56,
+    "atlas_texels": 152164
+   }
   },
   "Fractured Boulder B": {
    "source": 9994,
@@ -41,7 +47,13 @@
    "non_manifold_edges": 0,
    "unwrap": "source",
    "texel_density": 99.7,
-   "uv_per_metre": 0.048682
+   "uv_per_metre": 0.048682,
+   "maps": {
+    "normal_into_surface_pct": 0.005,
+    "normal_grazing_pct": 0.005,
+    "uv_overlap_texels": 11,
+    "atlas_texels": 138033
+   }
   },
   "Fractured Boulder C": {
    "source": 9992,
@@ -61,7 +73,13 @@
    "non_manifold_edges": 0,
    "unwrap": "source",
    "texel_density": 99.7,
-   "uv_per_metre": 0.048682
+   "uv_per_metre": 0.048682,
+   "maps": {
+    "normal_into_surface_pct": 0.0,
+    "normal_grazing_pct": 0.005,
+    "uv_overlap_texels": 14,
+    "atlas_texels": 176889
+   }
   },
   "Fractured Boulder D": {
    "source": 9988,
@@ -81,7 +99,13 @@
    "non_manifold_edges": 1,
    "unwrap": "source",
    "texel_density": 99.7,
-   "uv_per_metre": 0.048682
+   "uv_per_metre": 0.048682,
+   "maps": {
+    "normal_into_surface_pct": 0.004,
+    "normal_grazing_pct": 0.009,
+    "uv_overlap_texels": 158,
+    "atlas_texels": 159460
+   }
   },
   "Fractured Boulder E": {
    "source": 9998,
@@ -101,7 +125,13 @@
    "non_manifold_edges": 0,
    "unwrap": "source",
    "texel_density": 99.7,
-   "uv_per_metre": 0.048682
+   "uv_per_metre": 0.048682,
+   "maps": {
+    "normal_into_surface_pct": 0.003,
+    "normal_grazing_pct": 0.008,
+    "uv_overlap_texels": 24,
+    "atlas_texels": 192131
+   }
   },
   "Fractured Boulder F": {
    "source": 9996,
@@ -121,7 +151,13 @@
    "non_manifold_edges": 1,
    "unwrap": "source",
    "texel_density": 99.7,
-   "uv_per_metre": 0.048682
+   "uv_per_metre": 0.048682,
+   "maps": {
+    "normal_into_surface_pct": 0.011,
+    "normal_grazing_pct": 0.015,
+    "uv_overlap_texels": 97,
+    "atlas_texels": 195700
+   }
   },
   "Fractured Boulder G": {
    "source": 9998,
@@ -141,7 +177,13 @@
    "non_manifold_edges": 0,
    "unwrap": "source",
    "texel_density": 99.7,
-   "uv_per_metre": 0.048682
+   "uv_per_metre": 0.048682,
+   "maps": {
+    "normal_into_surface_pct": 0.018,
+    "normal_grazing_pct": 0.021,
+    "uv_overlap_texels": 97,
+    "atlas_texels": 124703
+   }
   },
   "Fractured Boulder H": {
    "source": 9988,
@@ -161,7 +203,13 @@
    "non_manifold_edges": 0,
    "unwrap": "source",
    "texel_density": 99.7,
-   "uv_per_metre": 0.048682
+   "uv_per_metre": 0.048682,
+   "maps": {
+    "normal_into_surface_pct": 0.003,
+    "normal_grazing_pct": 0.003,
+    "uv_overlap_texels": 24,
+    "atlas_texels": 116693
+   }
   },
   "Fractured Boulder I": {
    "source": 9993,
@@ -181,7 +229,13 @@
    "non_manifold_edges": 1,
    "unwrap": "source",
    "texel_density": 99.7,
-   "uv_per_metre": 0.048682
+   "uv_per_metre": 0.048682,
+   "maps": {
+    "normal_into_surface_pct": 0.001,
+    "normal_grazing_pct": 0.002,
+    "uv_overlap_texels": 6,
+    "atlas_texels": 253270
+   }
   }
  }
 }

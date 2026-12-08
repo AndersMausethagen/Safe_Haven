@@ -21,7 +21,13 @@
    "non_manifold_edges": 0,
    "unwrap": "source",
    "texel_density": 34.2,
-   "uv_per_metre": 0.016699
+   "uv_per_metre": 0.016699,
+   "maps": {
+    "normal_into_surface_pct": 0.012,
+    "normal_grazing_pct": 0.014,
+    "uv_overlap_texels": 89,
+    "atlas_texels": 112329
+   }
   },
   "Crag Chunk B": {
    "source": 29974,
@@ -41,7 +47,13 @@
    "non_manifold_edges": 6,
    "unwrap": "source",
    "texel_density": 34.1,
-   "uv_per_metre": 0.01665
+   "uv_per_metre": 0.01665,
+   "maps": {
+    "normal_into_surface_pct": 0.047,
+    "normal_grazing_pct": 0.074,
+    "uv_overlap_texels": 92,
+    "atlas_texels": 112646
+   }
   },
   "Crag Chunk C": {
    "source": 29976,
@@ -61,7 +73,13 @@
    "non_manifold_edges": 7,
    "unwrap": "source",
    "texel_density": 34.2,
-   "uv_per_metre": 0.016699
+   "uv_per_metre": 0.016699,
+   "maps": {
+    "normal_into_surface_pct": 0.088,
+    "normal_grazing_pct": 0.121,
+    "uv_overlap_texels": 117,
+    "atlas_texels": 165528
+   }
   },
   "Crag Chunk D": {
    "source": 29983,
@@ -81,7 +99,13 @@
    "non_manifold_edges": 10,
    "unwrap": "source",
    "texel_density": 34.1,
-   "uv_per_metre": 0.01665
+   "uv_per_metre": 0.01665,
+   "maps": {
+    "normal_into_surface_pct": 0.211,
+    "normal_grazing_pct": 0.256,
+    "uv_overlap_texels": 98,
+    "atlas_texels": 136478
+   }
   },
   "Crag Chunk E": {
    "source": 29976,
@@ -101,7 +125,13 @@
    "non_manifold_edges": 10,
    "unwrap": "source",
    "texel_density": 34.2,
-   "uv_per_metre": 0.016699
+   "uv_per_metre": 0.016699,
+   "maps": {
+    "normal_into_surface_pct": 0.16,
+    "normal_grazing_pct": 0.201,
+    "uv_overlap_texels": 130,
+    "atlas_texels": 193699
+   }
   },
   "Crag Chunk F": {
    "source": 29984,
@@ -121,7 +151,13 @@
    "non_manifold_edges": 4,
    "unwrap": "source",
    "texel_density": 34.2,
-   "uv_per_metre": 0.016699
+   "uv_per_metre": 0.016699,
+   "maps": {
+    "normal_into_surface_pct": 0.016,
+    "normal_grazing_pct": 0.03,
+    "uv_overlap_texels": 83,
+    "atlas_texels": 121466
+   }
   },
   "Crag Chunk G": {
    "source": 29982,
@@ -141,7 +177,13 @@
    "non_manifold_edges": 1,
    "unwrap": "source",
    "texel_density": 34.2,
-   "uv_per_metre": 0.016699
+   "uv_per_metre": 0.016699,
+   "maps": {
+    "normal_into_surface_pct": 0.01,
+    "normal_grazing_pct": 0.016,
+    "uv_overlap_texels": 57,
+    "atlas_texels": 103488
+   }
   },
   "Crag Chunk H": {
    "source": 29990,
@@ -161,7 +203,13 @@
    "non_manifold_edges": 8,
    "unwrap": "source",
    "texel_density": 34.2,
-   "uv_per_metre": 0.016699
+   "uv_per_metre": 0.016699,
+   "maps": {
+    "normal_into_surface_pct": 0.046,
+    "normal_grazing_pct": 0.052,
+    "uv_overlap_texels": 11,
+    "atlas_texels": 93926
+   }
   },
   "Crag Chunk I": {
    "source": 29988,
@@ -181,7 +229,13 @@
    "non_manifold_edges": 24,
    "unwrap": "source",
    "texel_density": 34.1,
-   "uv_per_metre": 0.01665
+   "uv_per_metre": 0.01665,
+   "maps": {
+    "normal_into_surface_pct": 0.227,
+    "normal_grazing_pct": 0.28,
+    "uv_overlap_texels": 73,
+    "atlas_texels": 138626
+   }
   },
   "Crag Chunk J": {
    "source": 29955,
@@ -201,7 +255,13 @@
    "non_manifold_edges": 0,
    "unwrap": "source",
    "texel_density": 34.2,
-   "uv_per_metre": 0.016699
+   "uv_per_metre": 0.016699,
+   "maps": {
+    "normal_into_surface_pct": 0.152,
+    "normal_grazing_pct": 0.154,
+    "uv_overlap_texels": 78,
+    "atlas_texels": 40168
+   }
   }
  }
 }

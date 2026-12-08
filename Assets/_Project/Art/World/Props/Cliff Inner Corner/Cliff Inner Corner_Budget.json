@@ -21,7 +21,13 @@
    "non_manifold_edges": 0,
    "unwrap": "source",
    "texel_density": 46.2,
-   "uv_per_metre": 0.022559
+   "uv_per_metre": 0.022559,
+   "maps": {
+    "normal_into_surface_pct": 0.012,
+    "normal_grazing_pct": 0.013,
+    "uv_overlap_texels": 308,
+    "atlas_texels": 446766
+   }
   },
   "Cliff Inner Corner B": {
    "source": 29975,
@@ -41,7 +47,13 @@
    "non_manifold_edges": 3,
    "unwrap": "source",
    "texel_density": 46.2,
-   "uv_per_metre": 0.022559
+   "uv_per_metre": 0.022559,
+   "maps": {
+    "normal_into_surface_pct": 0.094,
+    "normal_grazing_pct": 0.101,
+    "uv_overlap_texels": 537,
+    "atlas_texels": 678859
+   }
   },
   "Cliff Inner Corner C": {
    "source": 29978,
@@ -61,7 +73,13 @@
    "non_manifold_edges": 3,
    "unwrap": "source",
    "texel_density": 46.2,
-   "uv_per_metre": 0.022559
+   "uv_per_metre": 0.022559,
+   "maps": {
+    "normal_into_surface_pct": 0.04,
+    "normal_grazing_pct": 0.053,
+    "uv_overlap_texels": 228,
+    "atlas_texels": 644018
+   }
   }
  }
 }

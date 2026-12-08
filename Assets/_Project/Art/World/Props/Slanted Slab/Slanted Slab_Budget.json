@@ -21,7 +21,13 @@
    "non_manifold_edges": 1,
    "unwrap": "source",
    "texel_density": 154.0,
-   "uv_per_metre": 0.075195
+   "uv_per_metre": 0.075195,
+   "maps": {
+    "normal_into_surface_pct": 0.038,
+    "normal_grazing_pct": 0.102,
+    "uv_overlap_texels": 733,
+    "atlas_texels": 1068335
+   }
   },
   "Slanted Slab B": {
    "source": 9998,
@@ -41,7 +47,13 @@
    "non_manifold_edges": 0,
    "unwrap": "source",
    "texel_density": 154.0,
-   "uv_per_metre": 0.075195
+   "uv_per_metre": 0.075195,
+   "maps": {
+    "normal_into_surface_pct": 0.043,
+    "normal_grazing_pct": 0.049,
+    "uv_overlap_texels": 1143,
+    "atlas_texels": 1115845
+   }
   }
  }
 }

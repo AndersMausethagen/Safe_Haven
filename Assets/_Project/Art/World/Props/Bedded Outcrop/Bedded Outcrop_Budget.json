@@ -21,7 +21,13 @@
    "non_manifold_edges": 6,
    "unwrap": "source",
    "texel_density": 95.3,
-   "uv_per_metre": 0.046533
+   "uv_per_metre": 0.046533,
+   "maps": {
+    "normal_into_surface_pct": 0.068,
+    "normal_grazing_pct": 0.124,
+    "uv_overlap_texels": 956,
+    "atlas_texels": 1222059
+   }
   },
   "Bedded Outcrop B": {
    "source": 29981,
@@ -41,7 +47,13 @@
    "non_manifold_edges": 4,
    "unwrap": "source",
    "texel_density": 95.3,
-   "uv_per_metre": 0.046533
+   "uv_per_metre": 0.046533,
+   "maps": {
+    "normal_into_surface_pct": 0.076,
+    "normal_grazing_pct": 0.103,
+    "uv_overlap_texels": 138,
+    "atlas_texels": 459116
+   }
   }
  }
 }

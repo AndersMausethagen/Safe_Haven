@@ -21,7 +21,13 @@
    "non_manifold_edges": 2,
    "unwrap": "source",
    "texel_density": 89.8,
-   "uv_per_metre": 0.043848
+   "uv_per_metre": 0.043848,
+   "maps": {
+    "normal_into_surface_pct": 0.018,
+    "normal_grazing_pct": 0.025,
+    "uv_overlap_texels": 802,
+    "atlas_texels": 518344
+   }
   },
   "Layered Cliff Face B": {
    "source": 29960,
@@ -41,7 +47,13 @@
    "non_manifold_edges": 1,
    "unwrap": "source",
    "texel_density": 89.8,
-   "uv_per_metre": 0.043848
+   "uv_per_metre": 0.043848,
+   "maps": {
+    "normal_into_surface_pct": 0.026,
+    "normal_grazing_pct": 0.036,
+    "uv_overlap_texels": 1879,
+    "atlas_texels": 717687
+   }
   },
   "Layered Cliff Face C": {
    "source": 29986,
@@ -61,7 +73,13 @@
    "non_manifold_edges": 4,
    "unwrap": "source",
    "texel_density": 89.8,
-   "uv_per_metre": 0.043848
+   "uv_per_metre": 0.043848,
+   "maps": {
+    "normal_into_surface_pct": 0.04,
+    "normal_grazing_pct": 0.047,
+    "uv_overlap_texels": 290,
+    "atlas_texels": 664092
+   }
   }
  }
 }
