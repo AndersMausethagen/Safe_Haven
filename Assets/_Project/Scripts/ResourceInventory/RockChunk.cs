@@ -30,12 +30,7 @@ public sealed class RockChunk : MonoBehaviour
     /// away from whoever stands at <paramref name="from"/>. A part that isn't cracked flies off whole. Returns how many there are.</summary>
     public static int Burst(IEnumerable<MeshRenderer> parts, Bounds whole, NodeFracture fracture, HarvestFeedbackProfile feel, Vector3 from)
     {
-        Vector3 away = whole.center - from;
-        away.y = 0f;
-        away = away.sqrMagnitude > 0.0001f ? away.normalized : Vector3.zero;
-        float reach = Mathf.Max(whole.size.magnitude, 0.01f);
-
-        var made = new List<Collider>();
+        var pieces = new List<(Mesh piece, MeshRenderer part)>();
         foreach (MeshRenderer part in parts)
         {
             Mesh source = part.TryGetComponent(out MeshFilter filter) ? filter.sharedMesh : null;
@@ -44,19 +39,24 @@ public sealed class RockChunk : MonoBehaviour
                 continue;
             }
 
-            Mesh[] pieces = fracture != null ? fracture.PiecesOf(source) : null;
-            foreach (Mesh piece in pieces ?? new[] { source })
+            foreach (Mesh piece in (fracture != null ? fracture.PiecesOf(source) : null) ?? new[] { source })
             {
-                Transform model = part.transform;
-                Vector3 centre = model.TransformPoint(piece.bounds.center);
-                Vector3 outward = centre - whole.center;
-                outward.y = 0f;
-                outward = outward.sqrMagnitude > 0.0001f ? outward.normalized : Random.onUnitSphere;
-                float share = Mathf.Clamp01(Vector3.Scale(piece.bounds.size, model.lossyScale).magnitude / reach);
-                // The small bits fly further than the big halves.
-                float speed = feel.BurstSpeed * Random.Range(0.75f, 1.1f) * Mathf.Lerp(1.3f, 0.7f, share);
-                Vector3 velocity = (outward + away * 0.35f + Vector3.up * Random.Range(0.45f, 1f)).normalized * speed;
-                made.Add(Make(piece, part, velocity, share, feel));
+                pieces.Add((piece, part));
+            }
+        }
+
+        return Burst(pieces, whole, feel, from);
+    }
+
+    /// <summary>The same for pieces already chosen (what a worked rock has left: ResourceNodeFeedback), each drawn where its part is.</summary>
+    public static int Burst(IReadOnlyList<(Mesh piece, MeshRenderer part)> pieces, Bounds whole, HarvestFeedbackProfile feel, Vector3 from)
+    {
+        var made = new List<Collider>();
+        foreach ((Mesh piece, MeshRenderer part) in pieces)
+        {
+            if (piece != null && part != null)
+            {
+                made.Add(Make(piece, part, Throw(piece, part, whole, feel, from, 1f), Share(piece, part, whole), feel));
             }
         }
 
@@ -70,6 +70,35 @@ public sealed class RockChunk : MonoBehaviour
         }
 
         return made.Count;
+    }
+
+    /// <summary>
+    /// One piece knocked loose by a blow (ResourceNodeFeedback: a rock eaten from the side it is worked), thrown out more gently than a
+    /// burst (<paramref name="strength"/> of its speed), from exactly where it was.
+    /// </summary>
+    public static void Knock(Mesh piece, MeshRenderer part, Bounds whole, HarvestFeedbackProfile feel, Vector3 from, float strength)
+    {
+        if (piece != null && part != null && feel != null)
+        {
+            Make(piece, part, Throw(piece, part, whole, feel, from, strength), Share(piece, part, whole), feel);
+        }
+    }
+
+    // How big a piece is against the whole rock, 0-1.
+    private static float Share(Mesh piece, MeshRenderer part, Bounds whole) =>
+        Mathf.Clamp01(Vector3.Scale(piece.bounds.size, part.transform.lossyScale).magnitude / Mathf.Max(whole.size.magnitude, 0.01f));
+
+    // Out from the middle of the rock and a little away from whoever stands at from: the small bits fly further than the big halves.
+    private static Vector3 Throw(Mesh piece, MeshRenderer part, Bounds whole, HarvestFeedbackProfile feel, Vector3 from, float strength)
+    {
+        Vector3 away = whole.center - from;
+        away.y = 0f;
+        away = away.sqrMagnitude > 0.0001f ? away.normalized : Vector3.zero;
+        Vector3 outward = part.transform.TransformPoint(piece.bounds.center) - whole.center;
+        outward.y = 0f;
+        outward = outward.sqrMagnitude > 0.0001f ? outward.normalized : Random.onUnitSphere;
+        float speed = feel.BurstSpeed * strength * Random.Range(0.75f, 1.1f) * Mathf.Lerp(1.3f, 0.7f, Share(piece, part, whole));
+        return (outward + away * 0.35f + Vector3.up * Random.Range(0.45f, 1f)).normalized * speed;
     }
 
     private static Collider Make(Mesh mesh, MeshRenderer from, Vector3 velocity, float share, HarvestFeedbackProfile feel)

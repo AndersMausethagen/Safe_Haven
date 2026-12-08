@@ -125,9 +125,16 @@ isn't Valheim's long chip-away: it is making the first blow visibly bite, then t
 
 Cost: about one batch (two files plus a small PlayerGathering change), plus the visual pass.
 
+**Built 2026-12-08** as mapped, with the recommended choice (the rock keeps its damage until it regrows, in memory, not saved). Pieces
+come off in step with the work done (`ResourceNodeFeedback.LooseFor`: at least one for any blow that bites, at most half before the
+last), nearest the blow first, so a critical, which counts for more, takes more. Seen in Play on a Boulder: the first blow took a wedge out
+of the side facing the player with the moss staying on the rest; the last burst the remaining six pieces and left nothing behind.
+Not seen yet: ore nodes (none near the fresh Haven's start), a rock at a distance (every level of the model hides while the pieces
+stand in), a terrain-painted rock.
+
 ## Proposed next, best value first
 
-1. **Rocks lose a piece with every sound blow** (gathering, above).
+1. ~~Rocks lose a piece with every sound blow~~ (built, see above).
 2. **Tune running after a playtest:** the 1.35x speed against the wolves' chase, the 12/s cost, the 30% winded threshold, the 1.6x noise.
 
 Built after the first commit: **Toggle Run** (Options › Gameplay, off by default), as Toggle Sneak, for players who can't hold a key:

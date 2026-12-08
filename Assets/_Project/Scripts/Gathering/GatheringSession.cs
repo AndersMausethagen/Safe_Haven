@@ -106,6 +106,10 @@ public sealed class GatheringSession : ITimingBar
 
     public bool IsComplete => Progress >= SwingsRequired - 0.001f;
 
+    /// <summary>Goes on from work done before (a node's ResourceNode.Worked, in swings' worth), never as far as the end: the last
+    /// swing is still the player's.</summary>
+    public void ResumeFrom(float progress) => Progress = Mathf.Clamp(progress, 0f, Mathf.Max(0f, SwingsRequired - 0.01f));
+
     /// <summary>Hold to raise: the tool is on its way up.</summary>
     public bool IsRaising => raising;
 

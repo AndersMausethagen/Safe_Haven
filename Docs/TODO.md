@@ -69,7 +69,7 @@ Measured in Play by probes, not played by hand:
 - [ ] Does the rush (an attack out of a run) now crowd out the opening light swing?
 - [ ] Laying a scaffold down: is the knock and dust enough, or too much on a line of walls?
 - [ ] Toggle Run (Options › Gameplay): a press runs until another press, a stop or running dry. Natural?
-- [ ] Next from the review: rocks lose a piece every sound blow.
+- [ ] Rocks lose pieces as they are worked (built 12-08, seen on a Boulder): try ore, a rock far off, a terrain-painted rock; is half before the last blow right?
 
 ## Combat rework (2026-11-15)
 

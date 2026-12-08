@@ -56,6 +56,16 @@ public sealed class ResourceNode : MonoBehaviour, IInteractionCondition, ISaveab
     public string InteractionName => node != null ? node.DisplayName : null;
     public bool IsDepleted { get; private set; }
 
+    /// <summary>
+    /// How far into gathering it a worker got, 0 to 1 (PlayerGathering, for nodes that break apart): kept while it stands, so a gather broken
+    /// off goes on from there, as Valheim's deposits keep their hits, and the model shows it (ResourceNodeFeedback loosens pieces). Not saved;
+    /// cleared when it is gathered, broken down or grows back.
+    /// </summary>
+    public float Worked { get; private set; }
+
+    /// <summary>Notes how far into gathering it the worker is now (PlayerGathering, before the swing is announced).</summary>
+    public void NoteWorked(float share) => Worked = Mathf.Clamp01(share);
+
     /// <summary>A minigame swing landed on this node: its result and where the swinger stood.</summary>
     public event System.Action<SwingResult, Vector3> Swung;
 
@@ -262,6 +272,7 @@ public sealed class ResourceNode : MonoBehaviour, IInteractionCondition, ISaveab
                 }
                 else
                 {
+                    Worked = 0f;
                     SetPresent(true);
                     Regrown?.Invoke();
                 }
@@ -392,6 +403,7 @@ public sealed class ResourceNode : MonoBehaviour, IInteractionCondition, ISaveab
             return false;
         }
 
+        Worked = 0f;
         BreaksQuietly = quietly;
         try
         {
@@ -420,6 +432,7 @@ public sealed class ResourceNode : MonoBehaviour, IInteractionCondition, ISaveab
             source.GrantExtra(by, node.BurstYields);
         }
 
+        Worked = 0f;
         Harvested?.Invoke();
         if (node == null || !node.DepleteOnGather)
         {
@@ -446,6 +459,7 @@ public sealed class ResourceNode : MonoBehaviour, IInteractionCondition, ISaveab
 
         regrowOnDay = 0;
         regrowOnRaid = 0;
+        Worked = 0f;
         SetPresent(true);
         Regrown?.Invoke();
     }

@@ -337,6 +337,11 @@ public sealed class PlayerGathering : MonoBehaviour
             random,
             ProgressFor(definition.GatherTool, settings));
         Session.KeepsComboOnNormal = definition.GatherTool == ToolType.Axe && Techniques.Has(PerkTechnique.SteadyRhythm);
+        // A rock worked before goes on from where it was left (its loosened pieces say how far: ResourceNodeFeedback).
+        if (definition.BurstPieces > 0 && startedNode.Worked > 0f)
+        {
+            Session.ResumeFrom(startedNode.Worked * Session.SwingsRequired);
+        }
         Session.MinimumRaise = settings.HoldToRaise ? settings.MinimumRaise : 0f;
         riseSeconds = rise;
 
@@ -462,6 +467,11 @@ public sealed class PlayerGathering : MonoBehaviour
         float loudness = profile != null ? profile.Loudness : 1f;
         if (node != null)
         {
+            if (Session != null && node.Definition != null && node.Definition.BurstPieces > 0)
+            {
+                node.NoteWorked(Session.Progress / Session.SwingsRequired);
+            }
+
             node.NotifySwing(result, transform.position);
         }
 

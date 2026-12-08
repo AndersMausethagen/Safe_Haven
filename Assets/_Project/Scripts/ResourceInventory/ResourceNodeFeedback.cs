@@ -57,6 +57,17 @@ public sealed class ResourceNodeFeedback : MonoBehaviour
     private float regrowSeconds;
     private float sinkDepth;
 
+    // A worked rock (Break Apart) drawn as its pieces in the model's place, so a blow can knock some loose (the 2026-12-08 review: rocks
+    // showed no progress between blows; Valheim's deposits and Deep Rock Galactic's minerals lose a piece with each). At most half come off
+    // before the last blow, which bursts the rest.
+    private const float LooseMost = 0.5f;
+    private const float KnockStrength = 0.55f;
+    private readonly List<(Mesh piece, MeshRenderer part, GameObject shown)> pieces = new List<(Mesh, MeshRenderer, GameObject)>();
+    private readonly List<Renderer> hiddenModel = new List<Renderer>();
+    private Bounds splitBounds;
+    private int loosened;
+    private bool split;
+
     /// <summary>The profile in use: the node's own, else the default one. May be null.</summary>
     public HarvestFeedbackProfile Profile
     {
@@ -120,6 +131,7 @@ public sealed class ResourceNodeFeedback : MonoBehaviour
         }
 
         breakStart = -1f;
+        Mend();
     }
 
     private void Initialise()
@@ -185,6 +197,11 @@ public sealed class ResourceNodeFeedback : MonoBehaviour
             enabled = true;
         }
 
+        if (Bursts && Application.isPlaying && node.Worked > 0f && result != SwingResult.Glancing)
+        {
+            Loosen(point, from);
+        }
+
         switch (result)
         {
             case SwingResult.Critical: onCritical.Invoke(); break;
@@ -198,6 +215,7 @@ public sealed class ResourceNodeFeedback : MonoBehaviour
         // Broken while the player was away, laid down on coming home: nothing to hear or see break.
         if (node.BreaksQuietly)
         {
+            ClearPieces();
             return;
         }
 
@@ -234,16 +252,36 @@ public sealed class ResourceNodeFeedback : MonoBehaviour
             return;
         }
 
-        List<MeshRenderer> parts = NodeFracture.DrawnParts(visualRoot);
-        parts.RemoveAll(part => OutlineCopies.IsCopy(part) || !part.gameObject.activeInHierarchy);
         GameObject worker = node.TryGetComponent(out Interactable interaction) ? interaction.Interactor : null;
         Vector3 from = worker != null ? worker.transform.position : whole.center;
-        RockChunk.Burst(parts, whole, node.Definition.Fracture, feel, from);
+        if (split)
+        {
+            // Worked already: what is left of it bursts, the loosened pieces long gone.
+            var left = new List<(Mesh piece, MeshRenderer part)>();
+            foreach ((Mesh piece, MeshRenderer part, GameObject shown) in pieces)
+            {
+                if (shown != null)
+                {
+                    left.Add((piece, part));
+                }
+            }
+
+            RockChunk.Burst(left, splitBounds, feel, from);
+            ClearPieces();
+        }
+        else
+        {
+            List<MeshRenderer> parts = NodeFracture.DrawnParts(visualRoot);
+            parts.RemoveAll(part => OutlineCopies.IsCopy(part) || !part.gameObject.activeInHierarchy);
+            RockChunk.Burst(parts, whole, node.Definition.Fracture, feel, from);
+        }
+
         CameraShake.Add(feel.BurstShake);
     }
 
     private void OnRegrown()
     {
+        Mend();
         breakStart = -1f;
         ResetPose();
         regrowSeconds = Profile != null ? Profile.RegrowSeconds : 0f;
@@ -255,6 +293,156 @@ public sealed class ResourceNodeFeedback : MonoBehaviour
         }
 
         onRegrown.Invoke();
+    }
+
+    // Knocks loose the pieces the work done so far asks for (ResourceNode.Worked: up to LooseMost of them), those nearest the blow first.
+    private void Loosen(Vector3 point, Vector3 from)
+    {
+        HarvestFeedbackProfile feel = Profile;
+        if (feel == null || (!split && !Split()))
+        {
+            return;
+        }
+
+        int wanted = LooseFor(node.Worked, pieces.Count);
+        while (loosened < wanted)
+        {
+            int nearest = -1;
+            float best = float.MaxValue;
+            for (int i = 0; i < pieces.Count; i++)
+            {
+                if (pieces[i].shown == null)
+                {
+                    continue;
+                }
+
+                float distance = (pieces[i].part.transform.TransformPoint(pieces[i].piece.bounds.center) - point).sqrMagnitude;
+                if (distance < best)
+                {
+                    best = distance;
+                    nearest = i;
+                }
+            }
+
+            if (nearest < 0)
+            {
+                return;
+            }
+
+            (Mesh piece, MeshRenderer part, GameObject shown) = pieces[nearest];
+            Destroy(shown);
+            pieces[nearest] = (piece, part, null);
+            loosened++;
+            RockChunk.Knock(piece, part, splitBounds, feel, from, KnockStrength);
+        }
+    }
+
+    /// <summary>How many of <paramref name="count"/> pieces are loose with <paramref name="worked"/> (0-1) of the work done: at least one
+    /// for any blow that bit (a 2-swing ore's first blow), at most half before the last.</summary>
+    public static int LooseFor(float worked, int count)
+    {
+        if (worked <= 0f || count <= 0)
+        {
+            return 0;
+        }
+
+        int most = Mathf.FloorToInt(count * LooseMost);
+        return Mathf.Clamp(Mathf.RoundToInt(worked * count * LooseMost), Mathf.Min(1, most), most);
+    }
+
+    // The model's place taken by its pieces, laid exactly where they were cracked from, so nothing moves until one is knocked loose. False
+    // when the model has no pieces (a part that isn't cracked stays whole).
+    private bool Split()
+    {
+        NodeFracture fracture = node.Definition != null ? node.Definition.Fracture : null;
+        if (fracture == null || visualRoot == null || !Bounds(out splitBounds))
+        {
+            return false;
+        }
+
+        List<MeshRenderer> parts = NodeFracture.DrawnParts(visualRoot);
+        parts.RemoveAll(part => OutlineCopies.IsCopy(part) || !part.gameObject.activeInHierarchy || !part.enabled);
+        HarvestFeedbackProfile feel = Profile;
+        foreach (MeshRenderer part in parts)
+        {
+            Mesh source = part.TryGetComponent(out MeshFilter filter) ? filter.sharedMesh : null;
+            Mesh[] cracked = source != null ? fracture.PiecesOf(source) : null;
+            if (cracked == null)
+            {
+                continue;
+            }
+
+            Material surface = part.sharedMaterial;
+            Material inside = feel != null && feel.PieceInterior != null ? feel.PieceInterior : surface;
+            foreach (Mesh piece in cracked)
+            {
+                var shown = new GameObject("Piece");
+                shown.transform.SetParent(part.transform, false);
+                shown.layer = part.gameObject.layer;
+                shown.AddComponent<MeshFilter>().sharedMesh = piece;
+                var look = shown.AddComponent<MeshRenderer>();
+                look.sharedMaterials = piece.subMeshCount > 1 ? new[] { surface, inside } : new[] { surface };
+                look.shadowCastingMode = part.shadowCastingMode;
+                look.receiveShadows = part.receiveShadows;
+                pieces.Add((piece, part, shown));
+            }
+        }
+
+        if (pieces.Count == 0)
+        {
+            return false;
+        }
+
+        // Every level of the model goes while its pieces stand in for it: a far level left drawn would show a whole rock behind them.
+        foreach (Renderer drawn in visualRoot.GetComponentsInChildren<Renderer>(false))
+        {
+            if (drawn.enabled && !(drawn is ParticleSystemRenderer) && !OutlineCopies.IsCopy(drawn) && drawn.name != "Piece")
+            {
+                drawn.enabled = false;
+                hiddenModel.Add(drawn);
+            }
+        }
+
+        split = true;
+        loosened = 0;
+        return true;
+    }
+
+    // The pieces taken away (burst, broken quietly): the model stays hidden, as the depleted node keeps it (ResourceNode).
+    private void ClearPieces()
+    {
+        foreach ((Mesh _, MeshRenderer _, GameObject shown) in pieces)
+        {
+            if (shown != null)
+            {
+                Destroy(shown);
+            }
+        }
+
+        pieces.Clear();
+        hiddenModel.Clear();
+        loosened = 0;
+        split = false;
+    }
+
+    // The whole model back (grown back, or put away while worked): its pieces gone, its own renderers drawn while the node stands.
+    private void Mend()
+    {
+        if (!split)
+        {
+            return;
+        }
+
+        bool standing = node == null || !node.IsDepleted;
+        foreach (Renderer drawn in hiddenModel)
+        {
+            if (drawn != null)
+            {
+                drawn.enabled = standing;
+            }
+        }
+
+        ClearPieces();
     }
 
     private void Play(HarvestMoment moment, Vector3 point, Vector3 facing)
