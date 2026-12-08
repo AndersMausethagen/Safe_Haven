@@ -65,6 +65,34 @@ public sealed class BodyLootTests
         Assert.IsTrue(remains == null, "emptied, the body's loot is gone");
     }
 
+    // Quick Loot (the user, 2026-12-08, a Gameplay option): only a body of common things is taken at once.
+    [Test]
+    public void QuickLoot_IsForABodyOfCommonThingsOnly()
+    {
+        ItemDefinition finer = null;
+        foreach (string guid in AssetDatabase.FindAssets("t:ItemDefinition", new[] { "Assets/_Project/Data/Items" }))
+        {
+            var item = AssetDatabase.LoadAssetAtPath<ItemDefinition>(AssetDatabase.GUIDToAssetPath(guid));
+            if (item != null && item.Rarity != ItemRarity.Common)
+            {
+                finer = item;
+                break;
+            }
+        }
+
+        Assert.IsNotNull(finer, "a shipped item finer than Common");
+        Assert.AreEqual(ItemRarity.Common, Hide.Rarity, "hide is common");
+        Assert.AreEqual(0f, GameOptions.QuickLoot.Default, "off by default");
+
+        LootableRemains plain = LootableRemains.Leave(Made("A test's wolf").AddComponent<Damageable>(), "Wolf",
+            new List<ItemAmount> { new ItemAmount(Hide, 3) }, new List<ResourceAmount>(), false, 0, null);
+        Assert.IsTrue(plain.HoldsOnlyCommon, "hide alone: taken at once");
+
+        LootableRemains mixed = LootableRemains.Leave(Made("A test's bear").AddComponent<Damageable>(), "Bear",
+            new List<ItemAmount> { new ItemAmount(Hide, 2), new ItemAmount(finer, 1) }, new List<ResourceAmount>(), false, 0, null);
+        Assert.IsFalse(mixed.HoldsOnlyCommon, $"with a {finer.Rarity} {finer.DisplayName}: the window opens");
+    }
+
     // The user, 2026-11-28: "all lootable interactions should open the loot UI". A chest is a loot source as a body is: its roll waits
     // inside, is taken a stack at a time or all, and once empty it is gone from the window and can't be searched again.
     [Test]

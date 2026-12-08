@@ -311,7 +311,35 @@ public sealed class LootableRemains : MonoBehaviour, IInteractionVerb, IInteract
             return;
         }
 
+        // Quick Loot (Gameplay option, off by default): a body of common things is emptied at once; what doesn't fit opens the window.
+        if (GameOptions.QuickLoot.On && HoldsOnlyCommon)
+        {
+            TakeAll(looter, false);
+            if (IsEmpty)
+            {
+                return;
+            }
+        }
+
         LootWindow.Show(this, looter);
+    }
+
+    /// <summary>True when everything on it is common: plain-made, unenchanted Common items, and resources (Quick Loot takes these at once).</summary>
+    public bool HoldsOnlyCommon
+    {
+        get
+        {
+            for (int i = 0; i < Items.SlotCount; i++)
+            {
+                ItemStack stack = Items.GetSlot(i);
+                if (!stack.IsEmpty && (stack.Item.Rarity != ItemRarity.Common || stack.Enchantment != null || stack.Quality != ItemQuality.Plain))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
     }
 
     // A relic or an inscription is found as the body is searched, with its own words and sound.

@@ -60,33 +60,12 @@ public sealed class EnvironmentHudView : MonoBehaviour
 
     private void BuildDial()
     {
-        var made = new GameObject("Day Dial", typeof(RectTransform), typeof(CanvasRenderer), typeof(EnvironmentDialGraphic));
-        var rect = (RectTransform)made.transform;
-        rect.SetParent(transform, false);
+        dial = EnvironmentDialGraphic.Make(transform, DialSize);
+        var rect = (RectTransform)dial.transform;
         rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 1f);
         rect.pivot = new Vector2(0.5f, 0.5f);
         rect.anchoredPosition = new Vector2(0f, RowY);
-        rect.sizeDelta = Vector2.one * DialSize;
-        dial = made.GetComponent<EnvironmentDialGraphic>();
         dialRect = rect;
-        dial.UsePainted(UIStyle.Current.DayDial);
-        Sprite ring = UIStyle.Current.ClockFrame;
-        if (ring != null)
-        {
-            var frame = new GameObject("Frame", typeof(RectTransform), typeof(CanvasRenderer), typeof(UnityEngine.UI.Image));
-            var frameRect = (RectTransform)frame.transform;
-            frameRect.SetParent(rect, false);
-            frameRect.anchorMin = Vector2.zero;
-            frameRect.anchorMax = Vector2.one;
-            frameRect.offsetMin = frameRect.offsetMax = Vector2.zero;
-            var image = frame.GetComponent<UnityEngine.UI.Image>();
-            image.sprite = ring;
-            image.preserveAspect = true;
-            image.raycastTarget = false;
-        }
-
-        // The HUD takes no pointer: nothing to hover.
-        dial.raycastTarget = false;
 
         // The time to the dial's left, the weather to its right, on its middle.
         float side = DialSize * 0.5f + 10f;

@@ -29,7 +29,11 @@ public sealed class KeeperStores
     private readonly TMP_Text rank;
     private readonly TMP_Text renown;
     private readonly RectTransform clock;
-    private readonly Image clockIcon;
+    private const float DialSize = 44f;
+    private readonly EnvironmentDialGraphic dial;
+    // The scene's clock, for when its parts of the day begin.
+    private DayNightCycle cycle;
+    private string clockTip = "";
     private readonly TMP_Text clockLabel;
     private readonly List<Chip> chips = new List<Chip>();
     private readonly float headWidth;
@@ -74,15 +78,20 @@ public sealed class KeeperStores
         clock.anchorMin = clock.anchorMax = new Vector2(1f, 1f);
         clock.pivot = new Vector2(1f, 1f);
         clock.anchoredPosition = new Vector2(-20f, -20f);
-        clockIcon = HearthKit.Icon(clock, "Sun", 16f, (Height - 30f) * 0.5f, 30f);
-        clockLabel = CodeUI.Label("Time", clock, 56f, 0f, 146f, Height, 18f, style.Text, TextAlignmentOptions.MidlineLeft);
+        // The day's dial, as on the HUD (the user, 2026-12-08); the hour and what comes next on hover.
+        dial = EnvironmentDialGraphic.Make(clock, DialSize);
+        var dialRect = (RectTransform)dial.transform;
+        dialRect.anchorMin = dialRect.anchorMax = new Vector2(0f, 0.5f);
+        dialRect.pivot = new Vector2(0f, 0.5f);
+        dialRect.anchoredPosition = new Vector2(8f, 0f);
+        clockLabel = CodeUI.Label("Time", clock, DialSize + 18f, 0f, 200f - DialSize - 18f, Height, 18f, style.Text, TextAlignmentOptions.MidlineLeft);
         clockLabel.overflowMode = TextOverflowModes.Overflow;
         if (style.TitleFont != null)
         {
             clockLabel.font = style.TitleFont;
         }
 
-        Hover(clock, () => ("The day", $"{clockLabel.text}: the Haven's day and hour."));
+        Hover(clock, () => ("The day", clockTip));
 
         foreach (ItemDefinition item in KeeperViewSettings.Current.Stores)
         {
@@ -207,15 +216,24 @@ public sealed class KeeperStores
             renown.text = standing;
         }
 
+        // The day and its part beside the dial; the hour and what comes next on hover (as the HUD's clock).
         float hour = Mathf.Repeat(AtmosphereConditions.Hour, 24f);
-        bool night = NightSettings.Darkness > 0.5f;
-        string time = $"Day {GameSession.Here.DaysPassed + 1} · {Mathf.FloorToInt(hour):00}:{Mathf.FloorToInt(hour % 1f * 60f):00}";
+        if (cycle == null || cycle.Profile == null)
+        {
+            cycle = Object.FindAnyObjectByType<DayNightCycle>();
+        }
+
+        float sunrise = cycle != null && cycle.Profile != null ? cycle.Profile.Sunrise : 6f;
+        float sunset = cycle != null && cycle.Profile != null ? cycle.Profile.Sunset : 20f;
+        dial.SetTime(hour, sunrise, sunset);
+        string time = $"Day {GameSession.Here.DaysPassed + 1} · {EnvironmentHudView.PhaseAt(hour, sunrise, sunset)}";
         if (time != shownClock)
         {
             shownClock = time;
             clockLabel.text = time;
-            clockIcon.sprite = UIStyle.Current.Icon(night ? "Lantern" : "Sun");
         }
+
+        clockTip = $"{EnvironmentHudView.FormatHour(hour)}. {EnvironmentHudView.NextPart(hour, sunrise, sunset)}.";
 
         bool moved = false;
         UIStyle style = UIStyle.Current;

@@ -34,6 +34,37 @@ public sealed class EnvironmentDialGraphic : MaskableGraphic
     // The dial's own copy of the painted material, or null for the flat mesh.
     private Material painted;
 
+    /// <summary>
+    /// A dial <paramref name="size"/> across under <paramref name="parent"/>, painted (UIStyle.DayDial) and framed by the medallion's ring
+    /// (UIStyle.ClockFrame) as the style gives them: the HUD's clock and the Keeper's view's. Takes no pointer itself.
+    /// </summary>
+    public static EnvironmentDialGraphic Make(Transform parent, float size)
+    {
+        var made = new GameObject("Day Dial", typeof(RectTransform), typeof(CanvasRenderer), typeof(EnvironmentDialGraphic));
+        var rect = (RectTransform)made.transform;
+        rect.SetParent(parent, false);
+        rect.sizeDelta = Vector2.one * size;
+        var dial = made.GetComponent<EnvironmentDialGraphic>();
+        dial.raycastTarget = false;
+        dial.UsePainted(UIStyle.Current.DayDial);
+        Sprite ring = UIStyle.Current.ClockFrame;
+        if (ring != null)
+        {
+            var frame = new GameObject("Frame", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            var frameRect = (RectTransform)frame.transform;
+            frameRect.SetParent(rect, false);
+            frameRect.anchorMin = Vector2.zero;
+            frameRect.anchorMax = Vector2.one;
+            frameRect.offsetMin = frameRect.offsetMax = Vector2.zero;
+            var image = frame.GetComponent<Image>();
+            image.sprite = ring;
+            image.preserveAspect = true;
+            image.raycastTarget = false;
+        }
+
+        return dial;
+    }
+
     /// <summary>Paints the dial with its own copy of <paramref name="template"/> (the shader draws it all on one quad).</summary>
     public void UsePainted(Material template)
     {
@@ -54,7 +85,15 @@ public sealed class EnvironmentDialGraphic : MaskableGraphic
         base.OnDestroy();
         if (painted != null)
         {
-            Destroy(painted);
+            // Made in edit mode too (the Keeper's HUD built by a test).
+            if (Application.isPlaying)
+            {
+                Destroy(painted);
+            }
+            else
+            {
+                DestroyImmediate(painted);
+            }
         }
     }
 

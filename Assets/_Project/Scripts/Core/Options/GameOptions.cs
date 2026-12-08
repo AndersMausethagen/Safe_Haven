@@ -20,6 +20,9 @@ public static class GameOptions
     // The user (2026-12-07): the target card under the clock is an option, off by default; the enemy's own bar over its head stays.
     public static readonly GameOption EnemyCard = GameOption.Toggle("EnemyCard", "Enemy Card",
         "A card under the clock for the enemy you fight: its health, its traits, what is on it and, once your journal knows it, how to live through it.", false);
+    // The user (2026-12-08): Diablo IV's quick loot as a choice, off by default (LootableRemains.Open).
+    public static readonly GameOption QuickLoot = GameOption.Toggle("QuickLoot", "Quick Loot",
+        "Use on a body that holds only common things takes them all at once, without the loot window. Anything finer, or what doesn't fit, still opens it.", false);
     public static readonly GameOption Blood = GameOption.Toggle("Blood", "Blood", "Blood from blows, and the stains it leaves.", true);
     public static readonly GameOption MinimapDistance = GameOption.Choice("MinimapDistance", "Minimap Distance",
         "How far around you the minimap reaches. The mouse wheel over the minimap changes it too.", 2, "Hidden", "30 m", "50 m", "75 m", "110 m");
@@ -44,7 +47,7 @@ public static class GameOptions
     public static readonly GameOption AimSkillsFirst = GameOption.Toggle("AimSkillsFirst", "Aim Skills First",
         "Hold a skill's key to see where it will land, and let go to cast it. Skills around you still cast at once. Off: every skill casts as the key is pressed.", true);
 
-    public static readonly IReadOnlyList<GameOption> Gameplay = new[] { DamageNumbers, AutoGather, AutoDrink, ToggleSneak, FocusTarget, PoiseBars, EnemyCard, Blood, MinimapDistance, Hud, HudWidth, AimSkillsFirst };
+    public static readonly IReadOnlyList<GameOption> Gameplay = new[] { DamageNumbers, AutoGather, AutoDrink, ToggleSneak, FocusTarget, PoiseBars, EnemyCard, QuickLoot, Blood, MinimapDistance, Hud, HudWidth, AimSkillsFirst };
 
     /// <summary>The minimap's reach in metres for each Minimap Distance (0 for Hidden).</summary>
     public static readonly float[] MinimapReaches = { 0f, 30f, 50f, 75f, 110f };
