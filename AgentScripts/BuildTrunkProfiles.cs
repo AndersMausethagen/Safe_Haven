@@ -69,6 +69,14 @@ public static class BuildTrunkProfiles
         foreach (MeshRenderer renderer in model.GetComponentsInChildren<MeshRenderer>(true))
         {
             Mesh mesh = renderer.TryGetComponent(out MeshFilter filter) ? filter.sharedMesh : null;
+            // Rows are measured along the mesh's own +Y: a mesh laid on its side in the model (Z-up imports turned on their transform)
+            // would measure across the trunk, so it is left to the capsule's guess.
+            Vector3 up = (model.transform.worldToLocalMatrix * renderer.transform.localToWorldMatrix).MultiplyVector(Vector3.up).normalized;
+            if (Vector3.Dot(up, Vector3.up) < 0.98f)
+            {
+                continue;
+            }
+
             if (mesh != null && !meshes.ContainsKey(mesh))
             {
                 meshes[mesh] = renderer.sharedMaterials;

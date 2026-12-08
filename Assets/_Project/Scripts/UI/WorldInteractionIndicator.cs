@@ -240,13 +240,14 @@ public sealed class WorldInteractionIndicator : MonoBehaviour
             }
 
             slate.gameObject.SetActive(true);
-            slate.color = new Color(0.06f, 0.05f, 0.04f, slateOpacity);
             slate.raycastTarget = false;
             var plate = slate.rectTransform;
             plate.anchorMin = plate.anchorMax = new Vector2(0.5f, 0.5f);
             plate.pivot = new Vector2(0f, 0.5f);
         }
 
+        // Set each fit, so Slate Opacity can be tuned while playing.
+        slate.color = new Color(0.06f, 0.05f, 0.04f, slateOpacity);
         RectTransform name = title.rectTransform;
         float left = name.anchoredPosition.x - name.rect.width * name.pivot.x;
         float wide = title.GetPreferredValues(title.text).x;

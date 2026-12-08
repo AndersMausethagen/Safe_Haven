@@ -65,8 +65,10 @@ public static class BuildTreeChop
     }
 
     private const string StrikeClip = "Assets/_Project/Animation/Clips/Chop Tree Strike.anim";
-    private const float Contact = 0.43f;
-    private const float ReturnSeconds = 0.45f;
+    // The player's chop owns these (GatheringMinigameSettings: Chop Swing Contact, Return Seconds): the residents' strike stops and eases
+    // back as the player's does. Rerun this after changing them.
+    private static float Contact => GatheringMinigameSettings.Current.SwingContact(InteractionAnimation.ChopTree);
+    private static float ReturnSeconds => GatheringMinigameSettings.Current.ReturnSeconds;
     private const float Rate = 60f;
 
     // The swing to just past contact, then the same path back to the start at a slower pace, as one looping clip: the residents' chop

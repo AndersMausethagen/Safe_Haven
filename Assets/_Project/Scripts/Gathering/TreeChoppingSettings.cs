@@ -144,6 +144,8 @@ public sealed class TreeChoppingSettings : GameSettings<TreeChoppingSettings>
     [SerializeField] private SoundDefinition effortSound;
     [Tooltip("Share of chops that grunt: every one sounds like a loop.")]
     [SerializeField, Range(0f, 1f)] private float effortChance = 0.75f;
+    [Tooltip("Seconds at least between two grunts, but for the felling blow (quick chops in a row would grunt on top of each other).")]
+    [SerializeField, Min(0f)] private float effortGap = 1.2f;
 
     public GameObject FelledTreePrefab => felledTreePrefab;
     public float FallSpreadDegrees => fallSpreadDegrees;
@@ -168,6 +170,7 @@ public sealed class TreeChoppingSettings : GameSettings<TreeChoppingSettings>
     public SoundDefinition CrushSound => crushSound;
     public SoundDefinition EffortSound => effortSound;
     public float EffortChance => effortChance;
+    public float EffortGap => effortGap;
     public float CrushDamage => crushDamage;
     public float CrushFromSpeed => crushFromSpeed;
     public float CrushFullSpeed => crushFullSpeed;

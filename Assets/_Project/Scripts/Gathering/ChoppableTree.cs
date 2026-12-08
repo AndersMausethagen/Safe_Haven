@@ -153,8 +153,9 @@ public sealed class ChoppableTree : MonoBehaviour, IHarvestBody
             {
                 // On the bark itself where the model's trunk was measured (TrunkProfiles); else the capsule's round guess.
                 Vector3 at = TrunkCentre + Vector3.up * ChopHeight;
-                System.Func<Vector3, float> toward = null;
-                if (TrunkProfiles.Current != null && TrunkProfiles.Current.Fit(tree, at.y - tree.Base.y, out Vector3 fitted, out toward))
+                System.Func<Vector3, float, float> toward = null;
+                if (TrunkProfiles.Current != null
+                    && TrunkProfiles.Current.Fit(tree, at.y - tree.Base.y, at, TrunkRadius, out Vector3 fitted, out toward))
                 {
                     at = fitted;
                 }

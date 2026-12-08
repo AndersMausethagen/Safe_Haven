@@ -48,6 +48,7 @@ public sealed class PlayerGathering : MonoBehaviour
     private float blowLandsAt;
     private Interactable target;
     private ResourceNode node;
+    private float lastGruntAt = float.NegativeInfinity;
     private GatheringToolProfile profile;
     private float autoTimer;
     private TimingBarView barView;
@@ -424,11 +425,15 @@ public sealed class PlayerGathering : MonoBehaviour
         blowResult = result;
         // The blow that fells the tree swings on through (its follow-through); the others stop at the trunk (the user, 2026-12-08).
         float wait = animations != null ? animations.StrikeWork(Session != null && Session.IsComplete) : 0f;
-        // A heavy chop that bites goes in with a grunt (the felling blow always): TreeChoppingSettings › Effort Sound.
+        // A heavy chop into a standing tree that bites goes in with a grunt (the felling blow always; never two within Effort Gap, and not
+        // on logs being cut up): TreeChoppingSettings › Effort Sound.
         TreeChoppingSettings chopping = TreeChoppingSettings.Current;
-        if (Tool == ToolType.Axe && result != SwingResult.Glancing && chopping.EffortSound != null
-            && (Session == null || Session.IsComplete || UnityEngine.Random.value < chopping.EffortChance))
+        bool felling = Session == null || Session.IsComplete;
+        if (Tool == ToolType.Axe && result != SwingResult.Glancing && chopping.EffortSound != null && node != null
+            && node.GetComponent<ChoppableTree>() != null
+            && (felling || (Time.time >= lastGruntAt + chopping.EffortGap && UnityEngine.Random.value < chopping.EffortChance)))
         {
+            lastGruntAt = Time.time;
             AudioManager.Play(chopping.EffortSound, transform.position + Vector3.up * 1.5f);
         }
         blowComing = true;

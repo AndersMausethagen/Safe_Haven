@@ -163,6 +163,10 @@ public sealed partial class PlayerAnimationController : MonoBehaviour
     // This swing finishes the work (a tree's felling blow): it plays its follow-through, and the pose stays until it has (workEndsAt).
     private bool workPlayThrough;
     private float workEndsAt = -1f;
+    private int workEndsFor;
+
+    /// <summary>True while a felling blow's follow-through plays out after the work ended (TwoHandGrip waits for it).</summary>
+    public bool FinishingWork => workEndsAt >= 0f;
     // Speed of the tool's rise to the raised point. 1 plays the clip as made; hold-to-raise gathering sets it from how
     // long the button is held (0 keeps the tool down until the button is pressed).
     private float workRaiseSpeed = 1f;
@@ -397,10 +401,15 @@ public sealed partial class PlayerAnimationController : MonoBehaviour
         ClearUnderFullBody();
         ApplyPendingEquipment();
         UpdateWorkSwing();
-        if (workEndsAt >= 0f && Time.time >= workEndsAt)
+        // The felling blow's follow-through ends at its end, or at once when the player moves off (no sliding in the chop pose as the
+        // tree comes down); and it lets go of the pose only if nothing else took the Interaction layer meanwhile (fishing sets it itself).
+        if (workEndsAt >= 0f && (Time.time >= workEndsAt || movement.MovedSpeed > MovingLegsSpeed))
         {
             workEndsAt = -1f;
-            SetBool(InteractingHash, false);
+            if (animator.GetInteger(InteractionHash) == workEndsFor)
+            {
+                SetBool(InteractingHash, false);
+            }
         }
         float deltaTime = Time.deltaTime;
         UpdateLocomotion(deltaTime);
@@ -491,6 +500,8 @@ public sealed partial class PlayerAnimationController : MonoBehaviour
         Following,
         /// <summary>Let go too soon: the tool goes back down to the ready pose, no blow.</summary>
         Lowering,
+        /// <summary>A chop has bitten: the tool eases back to the ready pose (a cross-fade), then rises again as Rising does.</summary>
+        Returning,
     }
 
     /// <summary>The tool is at the ready or rising (not following through a blow or going back down): a new hold may raise it.</summary>

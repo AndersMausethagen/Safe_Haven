@@ -24,6 +24,7 @@ public sealed class TwoHandGrip : MonoBehaviour
     private const float FistWidth = 0.1f;
 
     private PlayerCombat combat;
+    private PlayerAnimationController animations;
     private HeldItemView held;
     private PlayerMovement movement;
     private PlayerStateMachine stateMachine;
@@ -45,6 +46,7 @@ public sealed class TwoHandGrip : MonoBehaviour
     private void Awake()
     {
         combat = GetComponent<PlayerCombat>();
+        animations = GetComponent<PlayerAnimationController>();
         held = GetComponent<HeldItemView>();
         movement = GetComponent<PlayerMovement>();
         stateMachine = GetComponent<PlayerStateMachine>();
@@ -78,7 +80,8 @@ public sealed class TwoHandGrip : MonoBehaviour
         {
             WeaponDefinition weapon = combat.Weapon;
             return weapon != null && weapon.Kind == WeaponKind.Melee && weapon.RequiresBothHands && held.Shown != null && held.ShownModel != null
-                   && stateMachine.CurrentState != PlayerState.Interacting && (eating == null || !eating.IsEating)
+                   && stateMachine.CurrentState != PlayerState.Interacting && (animations == null || !animations.FinishingWork)
+                   && (eating == null || !eating.IsEating)
                    && (swimming == null || !swimming.IsSwimming) && (health == null || health.IsAlive);
         }
     }

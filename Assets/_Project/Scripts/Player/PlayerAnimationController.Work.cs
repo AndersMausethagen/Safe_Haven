@@ -40,6 +40,7 @@ public sealed partial class PlayerAnimationController
         if (left > 0f)
         {
             workEndsAt = Time.time + left;
+            workEndsFor = animator.GetInteger(InteractionHash);
         }
         else
         {
@@ -171,6 +172,14 @@ public sealed partial class PlayerAnimationController
             return;
         }
 
+        // Back at the ready pose after a chop: rise again as any swing does, at the pace asked (hold to raise sets it each frame; the timing
+        // bar and auto-gather rise by themselves at 1: setting it during the fade let the clip run on through a phantom swing).
+        if (workPhase == WorkPhase.Returning)
+        {
+            workPhase = WorkPhase.Rising;
+            SetFloat(WorkSpeedHash, workRaiseSpeed);
+        }
+
         // Seconds into the clip itself. AnimatorStateInfo.length is divided by the state's speed, so while the tool waits
         // (speed 0) it is infinite and during a slow raise far too long: reading time from it put the tool "at the top"
         // before it moved, and every hold after that was ignored.
@@ -197,7 +206,7 @@ public sealed partial class PlayerAnimationController
         {
             animator.CrossFadeInFixedTime(state.shortNameHash, GatheringMinigameSettings.Current.ReturnSeconds, layer, 0f);
             SetFloat(WorkSpeedHash, 0f);
-            workPhase = WorkPhase.Rising;
+            workPhase = WorkPhase.Returning;
             workTime = 0f;
             return;
         }
