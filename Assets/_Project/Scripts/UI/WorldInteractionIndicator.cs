@@ -29,6 +29,13 @@ public sealed class WorldInteractionIndicator : MonoBehaviour
     [SerializeField, Min(0f)] private float fadeOutTime = 0.25f;
     [Tooltip("Size the marker grows from while fading in, as a share of its full size.")]
     [SerializeField, Range(0.5f, 1f)] private float appearScale = 0.85f;
+    [Tooltip("The prompt's size, times Unit Size: the user (2026-12-08) found it far too big (\"takes up way too much space\").")]
+    [SerializeField, Range(0.3f, 1f)] private float compact = 0.7f;
+    [Tooltip("Camera distance (metres) at and beyond which the prompt has its full size. Nearer, it shrinks with the distance, so it keeps " +
+             "its size on screen instead of swelling as the view comes in (a close-up, the over-the-shoulder view).")]
+    [SerializeField, Min(1f)] private float fullSizeFrom = 20f;
+    [Tooltip("How see-through the dark plate behind the words is (0 = clear): the words stay solid.")]
+    [SerializeField, Range(0f, 1f)] private float slateOpacity = 0.5f;
 
     private PlayerInteractor interactor;
     private PlayerStateMachine stateMachine;
@@ -233,7 +240,7 @@ public sealed class WorldInteractionIndicator : MonoBehaviour
             }
 
             slate.gameObject.SetActive(true);
-            slate.color = new Color(0.06f, 0.05f, 0.04f, 0.9f);
+            slate.color = new Color(0.06f, 0.05f, 0.04f, slateOpacity);
             slate.raycastTarget = false;
             var plate = slate.rectTransform;
             plate.anchorMin = plate.anchorMax = new Vector2(0.5f, 0.5f);
@@ -277,7 +284,9 @@ public sealed class WorldInteractionIndicator : MonoBehaviour
     private void ApplyScale(float factor)
     {
         Vector3 scale = transform.parent != null ? transform.parent.lossyScale : Vector3.one;
-        float size = unitSize * factor;
+        // Steady on screen as the view comes in: nearer than Full Size From, smaller in step with the distance (never below a third).
+        float near = viewCamera != null ? Mathf.Clamp(Vector3.Distance(viewCamera.transform.position, transform.position) / fullSizeFrom, 0.33f, 1f) : 1f;
+        float size = unitSize * compact * near * factor;
         transform.localScale = new Vector3(
             size / Mathf.Max(0.0001f, Mathf.Abs(scale.x)),
             size / Mathf.Max(0.0001f, Mathf.Abs(scale.y)),

@@ -151,7 +151,15 @@ public sealed class ChoppableTree : MonoBehaviour, IHarvestBody
         {
             if (notch == null)
             {
-                notch = TreeNotch.Open(transform, TrunkCentre + Vector3.up * ChopHeight, TrunkRadius, rules.CutFace);
+                // On the bark itself where the model's trunk was measured (TrunkProfiles); else the capsule's round guess.
+                Vector3 at = TrunkCentre + Vector3.up * ChopHeight;
+                System.Func<Vector3, float> toward = null;
+                if (TrunkProfiles.Current != null && TrunkProfiles.Current.Fit(tree, at.y - tree.Base.y, out Vector3 fitted, out toward))
+                {
+                    at = fitted;
+                }
+
+                notch = TreeNotch.Open(transform, at, TrunkRadius, rules.CutFace, toward);
             }
 
             notch.Widen(Mathf.Min(blows / swings, 1f), from);

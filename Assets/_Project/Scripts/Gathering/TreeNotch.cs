@@ -22,9 +22,13 @@ public sealed class TreeNotch : MonoBehaviour
     private MeshFilter filter;
     private Mesh mesh;
     private float radius;
+    // The bark's own radius toward a world direction, when the tree's model has a trunk profile (TrunkProfiles): the lens lies on the bark
+    // column by column instead of on a round guess that hovered where a trunk tapers or isn't round (the user, 2026-12-08).
+    private System.Func<Vector3, float> radiusToward;
 
-    /// <summary>A notch on a trunk of this radius, not cut yet.</summary>
-    public static TreeNotch Open(Transform tree, Vector3 position, float radius, Material wood)
+    /// <summary>A notch on a trunk of this radius, not cut yet. <paramref name="toward"/>: the bark's measured radius toward a world
+    /// direction, when known (TrunkProfiles.Fit); <paramref name="position"/> is then the trunk's measured centre at the cut.</summary>
+    public static TreeNotch Open(Transform tree, Vector3 position, float radius, Material wood, System.Func<Vector3, float> toward = null)
     {
         var made = new GameObject("Notch");
         made.transform.SetParent(tree, true);
@@ -35,6 +39,7 @@ public sealed class TreeNotch : MonoBehaviour
         var notch = made.AddComponent<TreeNotch>();
         notch.filter = made.GetComponent<MeshFilter>();
         notch.radius = radius;
+        notch.radiusToward = toward;
         return notch;
     }
 
@@ -55,17 +60,34 @@ public sealed class TreeNotch : MonoBehaviour
             Destroy(mesh);
         }
 
-        mesh = Build(radius, progress);
+        if (radiusToward != null)
+        {
+            Quaternion facing = transform.rotation;
+            System.Func<Vector3, float> bark = radiusToward;
+            float fallback = radius;
+            mesh = Build(degrees =>
+            {
+                float measured = bark(facing * new Vector3(Mathf.Sin(degrees * Mathf.Deg2Rad), 0f, Mathf.Cos(degrees * Mathf.Deg2Rad)));
+                return measured > 0.01f ? measured : fallback;
+            }, progress);
+        }
+        else
+        {
+            mesh = Build(radius, progress);
+        }
+
         filter.sharedMesh = mesh;
     }
 
     /// <summary>The lens for a trunk of this radius and a cut this far through, facing +Z.</summary>
-    public static Mesh Build(float radius, float progress)
+    public static Mesh Build(float radius, float progress) => Build(_ => radius, progress);
+
+    /// <summary>The lens laid on a trunk whose radius at an angle off the facing (degrees) is <paramref name="radiusAt"/>.</summary>
+    public static Mesh Build(System.Func<float, float> radiusAt, float progress)
     {
         progress = Mathf.Clamp01(progress);
         float halfAngle = Mathf.Lerp(StartDegrees, EndDegrees, progress) * Mathf.Deg2Rad * 0.5f;
         float height = Mathf.Lerp(StartHeight, EndHeight, progress) * 0.5f;
-        float around = radius + StandOff;
         int rows = 3;
         var vertices = new Vector3[(Columns + 1) * rows];
         var normals = new Vector3[vertices.Length];
@@ -75,6 +97,7 @@ public sealed class TreeNotch : MonoBehaviour
             float along = column / (float)Columns * 2f - 1f;
             float angle = along * halfAngle;
             var outward = new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle));
+            float around = radiusAt(angle * Mathf.Rad2Deg) + StandOff;
             float open = height * Mathf.Cos(along * Mathf.PI * 0.5f);
             for (int row = 0; row < rows; row++)
             {

@@ -491,8 +491,6 @@ public sealed partial class PlayerAnimationController : MonoBehaviour
         Following,
         /// <summary>Let go too soon: the tool goes back down to the ready pose, no blow.</summary>
         Lowering,
-        /// <summary>The blade has bitten (a chop stops at the trunk): the swing plays back to the raised hold, no follow-through.</summary>
-        Recoiling,
     }
 
     /// <summary>The tool is at the ready or rising (not following through a blow or going back down): a new hold may raise it.</summary>

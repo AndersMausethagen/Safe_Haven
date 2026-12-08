@@ -190,26 +190,15 @@ public sealed partial class PlayerAnimationController
             return;
         }
 
-        // A chop stops at the trunk (the user, 2026-12-08: "stop it right after it hits the tree"): a moment past contact the swing plays
-        // back to the raised hold instead of on through its follow-through.
+        // A chop stops at the trunk (the user, 2026-12-08: "stop it right after it hits the tree"): a moment past contact it eases back to
+        // the ready pose and waits there, so the next swing rises again under the player's hold, with its wind-up and its glint (going back to
+        // the raised hold skipped both: the user's second note).
         if (workPhase == WorkPhase.Following && workRecoil >= 0f && !workPlayThrough && time >= workContact + workRecoil && time > workTime)
         {
-            workPhase = WorkPhase.Recoiling;
-            SetFloat(WorkSpeedHash, -GatheringMinigameSettings.Current.RecoilSpeed);
-        }
-
-        if (workPhase == WorkPhase.Recoiling)
-        {
-            if (time <= workHold + 0.01f || time > workContact + workRecoil + 0.1f)
-            {
-                // At the hold again: wait there for the next swing.
-                animator.Play(state.shortNameHash, layer, workHold / Mathf.Max(0.01f, ClipLength(layer, state)));
-                SetFloat(WorkSpeedHash, 0f);
-                workPhase = WorkPhase.Holding;
-                time = workHold;
-            }
-
-            workTime = time;
+            animator.CrossFadeInFixedTime(state.shortNameHash, GatheringMinigameSettings.Current.ReturnSeconds, layer, 0f);
+            SetFloat(WorkSpeedHash, 0f);
+            workPhase = WorkPhase.Rising;
+            workTime = 0f;
             return;
         }
 

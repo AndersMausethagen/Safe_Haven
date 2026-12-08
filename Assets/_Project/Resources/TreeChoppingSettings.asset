@@ -25,6 +25,7 @@ MonoBehaviour:
   chancePerAxeTier: 0.2
   chancePerSize: 0.12
   maxChance: 0.75
+  homeMaxWoodTier: 2
   terrainTreeProxy: {fileID: 1000865458160168767, guid: 36ef7e4c9d335574089c821a1f07f8f1, type: 3}
   terrainTreeRegrowSeconds: 900
   smallTreeHeight: 6
@@ -68,3 +69,5 @@ MonoBehaviour:
   logKnockSound: {fileID: 11400000, guid: 84f7d6afac392a849b3bcbd17b2ce417, type: 2}
   strikeSound: {fileID: 11400000, guid: a64f38233b55f984ba11d164ae419e94, type: 2}
   crushSound: {fileID: 11400000, guid: 1634eb2e81876944b8728e0657939a78, type: 2}
+  effortSound: {fileID: 11400000, guid: 0c72fda2f8fef8e4c858d4ca9903382b, type: 2}
+  effortChance: 0.75

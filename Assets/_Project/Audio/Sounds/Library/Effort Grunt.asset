@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0de871765cd6fce4c8fed103ef0082e3, type: 3}
+  m_Name: Effort Grunt
+  m_EditorClassIdentifier: SafeHaven::SoundDefinition
+  displayName: Effort Grunt
+  caption: 
+  clips:
+  - {fileID: 8300000, guid: ecf3d1a3a580d954abf3a98626a47fef, type: 3}
+  - {fileID: 8300000, guid: 3bfc88f042be76d42802a1923a230f8b, type: 3}
+  channel: 2
+  volume: 0.75
+  volumeVariation: 0.08
+  pitchRange: {x: 0.96, y: 1.02}
+  positional: 1
+  fullVolumeDistance: 4
+  audibleDistance: 25
+  maxAtOnce: 1
+  minimumGap: 0.2
+  priority: 1
+  takesTheMix: 0
