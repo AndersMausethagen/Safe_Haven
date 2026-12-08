@@ -1,4 +1,5 @@
 using System.Text;
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEditor.Animations;
 using UnityEngine;
@@ -27,8 +28,10 @@ public static class BuildTreeChop
         AnimationClip clip = LoopingCopy(report);
         var player = AssetDatabase.LoadAssetAtPath<AnimatorController>(Player);
         report.Append(States(player, clip));
-        report.Append(Emote(player, clip, "Player"));
-        report.Append(Emote(AssetDatabase.LoadAssetAtPath<AnimatorController>(Villager), clip, "Villager"));
+        // The emote loops by itself (residents felling): it strikes and comes back, never swinging through over the shoulder.
+        AnimationClip strike = StrikeAndReturn(clip, report);
+        report.Append(Emote(player, strike, "Player"));
+        report.Append(Emote(AssetDatabase.LoadAssetAtPath<AnimatorController>(Villager), strike, "Villager"));
         AssetDatabase.SaveAssets();
         return report.ToString();
     }
@@ -59,6 +62,58 @@ public static class BuildTreeChop
         AssetDatabase.CreateAsset(copy, Looping);
         report.Append($"Looping copy of {SourceClip} made. ");
         return copy;
+    }
+
+    private const string StrikeClip = "Assets/_Project/Animation/Clips/Chop Tree Strike.anim";
+    private const float Contact = 0.43f;
+    private const float ReturnSeconds = 0.45f;
+    private const float Rate = 60f;
+
+    // The swing to just past contact, then the same path back to the start at a slower pace, as one looping clip: the residents' chop
+    // (the Chopping emote) stops at the trunk as the player's does (the user, 2026-12-08), and the loop joins seamlessly.
+    private static AnimationClip StrikeAndReturn(AnimationClip source, StringBuilder report)
+    {
+        var made = new AnimationClip { name = "Chop Tree Strike", frameRate = Rate };
+        foreach (EditorCurveBinding binding in AnimationUtility.GetCurveBindings(source))
+        {
+            AnimationCurve curve = AnimationUtility.GetEditorCurve(source, binding);
+            var keys = new System.Collections.Generic.List<Keyframe>();
+            for (float time = 0f; time <= Contact + 1e-4f; time += 1f / Rate)
+            {
+                keys.Add(new Keyframe(time, curve.Evaluate(time)));
+            }
+
+            for (float back = 1f / Rate; back <= ReturnSeconds + 1e-4f; back += 1f / Rate)
+            {
+                float eased = Mathf.SmoothStep(0f, 1f, back / ReturnSeconds);
+                keys.Add(new Keyframe(Contact + back, curve.Evaluate(Contact * (1f - eased))));
+            }
+
+            var built = new AnimationCurve(keys.ToArray());
+            for (int i = 0; i < built.length; i++)
+            {
+                AnimationUtility.SetKeyLeftTangentMode(built, i, AnimationUtility.TangentMode.ClampedAuto);
+                AnimationUtility.SetKeyRightTangentMode(built, i, AnimationUtility.TangentMode.ClampedAuto);
+            }
+
+            AnimationUtility.SetEditorCurve(made, binding, built);
+        }
+
+        AnimationClipSettings settings = AnimationUtility.GetAnimationClipSettings(made);
+        settings.loopTime = true;
+        AnimationUtility.SetAnimationClipSettings(made, settings);
+        var existing = AssetDatabase.LoadAssetAtPath<AnimationClip>(StrikeClip);
+        if (existing != null)
+        {
+            EditorUtility.CopySerialized(made, existing);
+            AssetDatabase.SaveAssetIfDirty(existing);
+            report.Append("Strike clip remade. ");
+            return existing;
+        }
+
+        AssetDatabase.CreateAsset(made, StrikeClip);
+        report.Append("Strike clip made. ");
+        return made;
     }
 
     // As Mine Wall Right and Left: from None while interacting with Interaction = 10 (handedness picks the side), back to None when
