@@ -102,12 +102,20 @@ public sealed class RaidInvite
             }
         }
 
-        // The host's Omens, which no item carries.
+        // The host's Omens and the Norns' Well's fate, which no item carries.
         foreach (RaidModifierDefinition omen in RaidOmens.All)
         {
             if (omen != null && modifiers.Contains(omen.Id) && !found.Contains(omen))
             {
                 found.Add(omen);
+            }
+        }
+
+        foreach (RaidModifierDefinition fate in OathSettings.Current.Fates)
+        {
+            if (fate != null && modifiers.Contains(fate.Id) && !found.Contains(fate))
+            {
+                found.Add(fate);
             }
         }
 

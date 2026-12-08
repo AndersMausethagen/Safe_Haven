@@ -191,6 +191,8 @@ public sealed class ItemDefinition : ScriptableObject, IStackDefinition
     [Header("Horses")]
     [Tooltip("Makes this item a lasso: using it throws it over a wild horse in reach, which has to be crept up on. It isn't used up.")]
     [SerializeField] private bool lasso;
+    [Tooltip("Used by a Haven oath (RaidOathPowers.UseItem): the Barrow's horn, a Briar Seed.")]
+    [SerializeField] private bool oathItem;
     [Tooltip("Makes this item a saddle: on a tamed horse its bags hold this many stacks, as much as the horse can carry. 0 for other items.")]
     [SerializeField, Min(0)] private int saddleSlots;
     [Tooltip("Makes this item horse armour (barding): the armour a tamed horse wearing it gains, 0 to 1 of a blow kept off. 0 for other items.")]
@@ -287,6 +289,7 @@ public sealed class ItemDefinition : ScriptableObject, IStackDefinition
     public LanternDefinition Lantern => lantern;
     public bool IsLantern => lantern != null;
     public bool IsLasso => lasso;
+    public bool IsOathItem => oathItem;
     public int SaddleSlots => saddleSlots;
     public bool IsSaddle => saddleSlots > 0;
     public float HorseArmour => horseArmour;
@@ -332,7 +335,7 @@ public sealed class ItemDefinition : ScriptableObject, IStackDefinition
     }
     public GameObject PlacesInRaid => placesInRaid;
     /// <summary>True when right-clicking does something: eat, drink, heal, equip or read.</summary>
-    public bool IsUsable => IsConsumable || IsEquippable || IsBlueprint || experience > 0 || transport != null || IsSapling || lasso || IsArtRune || inscription || teachesSkill != null;
+    public bool IsUsable => IsConsumable || IsEquippable || IsBlueprint || experience > 0 || transport != null || IsSapling || lasso || oathItem || IsArtRune || inscription || teachesSkill != null;
     /// <summary>An art rune: attuning it gives the weapons of its kind a second art (ArtRunes).</summary>
     public bool IsArtRune => runeArt != null && runeFor != WeaponSignature.None;
     public AttackDefinition RuneArt => runeArt;

@@ -56,7 +56,23 @@ Seen in Play on a copy of Hakon's save (probes), not played by hand:
 - [ ] Upgrading a building: is the small card welcome, or too often? Builders finishing several while away: one card?
 - [ ] The Chronicle tab (H): worth keeping? Pictures for every milestone kind?
 - [ ] People's remarks after a milestone: varied enough, or repetitive?
-- [ ] For the user: a choice at each rank (Manor Lords' development points)? A Haven evaluation by Sigrid? (BaseProgressionReview R6)
+- [x] A choice at each rank and a Haven evaluation by Sigrid: built as the Haven oaths (below).
+
+## Haven oaths (2026-12-08, Docs/HavenOaths_2026-12-08.md)
+
+Built and tested (HavenOathsTests), the oath card seen in Play on a copy of Hakon's save; not played by hand:
+- [ ] Each pair: does either side make you hesitate? (Dovecote / Seekers' Lodge, Sparring Ring / Briar Ward, Norns' Well / Mead Hall, Hearth-Tree / Barrow)
+- [ ] Doves: right-click a find in a raid, send it, fall on purpose: is it in the stash? Is 20 kg a good load?
+- [ ] Seekers: fall with a full bag: is 35% (50% at tier II) worth the oath?
+- [ ] The straw warrior: does the tally read well over its head? Drill pace for companions.
+- [ ] Briar Ward in a breach: does the hold at the ward line show and help? Seeds in a raid.
+- [ ] Fates: are three numbers-twists interesting enough? Ideas for special fates (new raid levers).
+- [ ] Sagas: thresholds (40 wolves, 8 trolls, 20 raids home...) against real play.
+- [ ] Hearth-Tree: the pull home feels like a save, not a cheat? Barrow: is 45 s of a shade worth a horn?
+- [ ] Real models for the eight buildings (stand-ins from the Haven's pieces now): LocalSpawn from the oath paintings.
+- [ ] Icons of their own for the Barrow Horn and Briar Seed (borrowed now), and a dove seen flying off.
+- [ ] Later: a second companion (a Shield-Hall) needs the co-op mirror, results and journal to take two.
+- [ ] Early grind measured (2-12% of home time gathering): Homestead to Hamlet took ~2 h 15 min in both long runs. Recheck with oaths.
 
 ## Running and laying buildings down (2026-12-08, Docs/SystemsFunReview_2026-12-08.md)
 

@@ -634,6 +634,12 @@ public sealed class CreaturePuppets : IRaidCreatureSource
             return true;
         }
 
+        // An ancestor this player called from the Barrow (RaidOathPowers) fights for them too.
+        if (source.GetComponent<AncestorShade>() != null)
+        {
+            return true;
+        }
+
         RaidDirector raid = RaidDirector.Current;
         Companion mine = raid != null && raid.Companions != null ? raid.Companions.Companion : null;
         return mine != null && source.gameObject == mine.gameObject;

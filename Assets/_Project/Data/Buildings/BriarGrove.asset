@@ -1,0 +1,110 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 55433f6de2238c643b7ddfb32e5977d0, type: 3}
+  m_Name: BriarGrove
+  m_EditorClassIdentifier: SafeHaven::BuildingDefinition
+  id: briargrove
+  displayName: Briar Grove
+  description: The thornwarden's grove. The ward's edge grows briars that catch what crosses it, and the grove grows Briar Seeds.
+  whatItDoes: []
+  icon: {fileID: 21300000, guid: 5f250512c94c8b3478702787744ed869, type: 3}
+  faction: 0
+  combatStats: {fileID: 11400000, guid: 01155c9e2dd7c27468c1a359f747e1a1, type: 2}
+  prefab: {fileID: 6107072101232828150, guid: 912f5062182f22c43a3a8cfb23d68568, type: 3}
+  constructionCost: []
+  constructionItems:
+  - item: {fileID: 11400000, guid: 8ae2883815327b74fa7975309c803f92, type: 2}
+    amount: 10
+  - item: {fileID: 11400000, guid: e8bb5d2fbded52b42a179a47cce32d53, type: 2}
+    amount: 20
+  - item: {fileID: 11400000, guid: 7e57bf86766de2341bd9c47b5830cf76, type: 2}
+    amount: 4
+  - item: {fileID: 11400000, guid: 59d371b7b63e8e24bb946051d808bc9b, type: 2}
+    amount: 4
+  showInBuildMenu: 1
+  knownFromStart: 1
+  sortOrder: 34
+  requires: []
+  requiredRank: 0
+  requiredOath: {fileID: 11400000, guid: fe25707fe9155f04cb95d8e337873d52, type: 2}
+  limitByRank: 01000000i
+  modelScale: 1
+  modelHeight: 1
+  yardDepth: 1.5
+  yardSide: 0
+  placeInLines: 0
+  decoration: 0
+  defence: 0
+  pathSpeed: 1
+  paved: 0
+  pathDecal: {fileID: 0}
+  encloses: 0
+  isGate: 0
+  gateVersion: {fileID: 0}
+  wallTorch: {fileID: 0}
+  wallTorchCost: []
+  extensionSlots: 0
+  extends: {fileID: 0}
+  extensionReach: 6
+  extensionBonus:
+    craftSpeed: 0
+    extraQueue: 0
+    extraOutput: 0
+    extraChance: 0
+  extensionGroup: 
+  station: 0
+  outputCapacity: 10
+  queueLength: 5
+  buildWork: 8
+  renown: 10
+  upgrades:
+  - renown: 6
+    craftSpeed: 0
+    extraQueue: 0
+    extraOutput: 0
+    extraStorage: 0
+    extraOutputSlots: 0
+    extraChance: 0
+    raidSeconds: 0
+    extraRumours: 0
+    foretoldEvents: 0
+    comfort: 0
+    extraLogs: 0
+    beds: 0
+    purifyYield: 0
+    extraMealSlots: 0
+    extraTonicSlots: 0
+    extraGame: 0
+    extraLight: 0
+    extensionSlots: 0
+    healthShare: 0
+    fightShare: 0
+    turnBackShare: 0
+    mendCostShare: 0
+    fineChance: 0
+    title: Deep Roots
+    description: Four Briar Seeds kept ready.
+    cost:
+    - item: {fileID: 11400000, guid: 50d6dfa982b3a264980eaec31b4aae11, type: 2}
+      amount: 2
+    - item: {fileID: 11400000, guid: 3b6626518ea9eb040b7d45591fac015b, type: 2}
+      amount: 4
+    essence: []
+    work: 8
+    teachesRecipes: []
+    unlocksModules: []
+    requires: []
+    breachesWon: 0
+  comfort: 0
+  beds: 0
+  teachesRecipes: []
+  deathSound: {fileID: 0}

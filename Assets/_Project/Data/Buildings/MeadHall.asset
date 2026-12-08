@@ -1,0 +1,73 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 55433f6de2238c643b7ddfb32e5977d0, type: 3}
+  m_Name: MeadHall
+  m_EditorClassIdentifier: SafeHaven::BuildingDefinition
+  id: meadhall
+  displayName: Mead Hall
+  description: Where your deeds are sung. Every saga sung goes with you on each raid.
+  whatItDoes: []
+  icon: {fileID: 21300000, guid: 9a4c87851337b824a9e6bde20b35c737, type: 3}
+  faction: 0
+  combatStats: {fileID: 11400000, guid: 01155c9e2dd7c27468c1a359f747e1a1, type: 2}
+  prefab: {fileID: 5833114046415244856, guid: 54f05e02e7611a24fa51e2bb9d6eabb1, type: 3}
+  constructionCost: []
+  constructionItems:
+  - item: {fileID: 11400000, guid: 8865a285b55516842a98bac1e1e53ef6, type: 2}
+    amount: 16
+  - item: {fileID: 11400000, guid: 3b6626518ea9eb040b7d45591fac015b, type: 2}
+    amount: 8
+  - item: {fileID: 11400000, guid: 616026fe07c265041bdcd10e32bcd168, type: 2}
+    amount: 6
+  - item: {fileID: 11400000, guid: 1dd65120c9bb0304c8a45a8012af934c, type: 2}
+    amount: 4
+  showInBuildMenu: 1
+  knownFromStart: 1
+  sortOrder: 36
+  requires: []
+  requiredRank: 0
+  requiredOath: {fileID: 11400000, guid: 4847b4b16471c3d438e5f60c8c9f3779, type: 2}
+  limitByRank: 01000000i
+  modelScale: 1
+  modelHeight: 1
+  yardDepth: 1.5
+  yardSide: 0
+  placeInLines: 0
+  decoration: 0
+  defence: 0
+  pathSpeed: 1
+  paved: 0
+  pathDecal: {fileID: 0}
+  encloses: 0
+  isGate: 0
+  gateVersion: {fileID: 0}
+  wallTorch: {fileID: 0}
+  wallTorchCost: []
+  extensionSlots: 0
+  extends: {fileID: 0}
+  extensionReach: 6
+  extensionBonus:
+    craftSpeed: 0
+    extraQueue: 0
+    extraOutput: 0
+    extraChance: 0
+  extensionGroup: 
+  station: 0
+  outputCapacity: 10
+  queueLength: 5
+  buildWork: 12
+  renown: 14
+  upgrades: []
+  comfort: 0
+  beds: 0
+  teachesRecipes: []
+  deathSound: {fileID: 0}

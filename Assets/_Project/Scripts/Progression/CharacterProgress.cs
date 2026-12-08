@@ -165,6 +165,9 @@ public sealed class CharacterProgress
     public DateTime? LastKill(string raidId) =>
         !string.IsNullOrEmpty(raidId) && encounterKills.TryGetValue(raidId, out DateTime at) ? at : (DateTime?)null;
 
+    /// <summary>How many different bosses this character has beaten (their encounters won).</summary>
+    public int BossesBeaten => encounterKills.Count;
+
     public void RecordKill(string raidId, DateTime utc)
     {
         if (!string.IsNullOrEmpty(raidId))

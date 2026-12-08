@@ -435,6 +435,12 @@ public sealed class ItemInventory : MonoBehaviour
             return HorseLasso.Throw(gameObject);
         }
 
+        // An oath's item: the Barrow's horn, a Briar Seed (RaidOathPowers).
+        if (item.IsOathItem)
+        {
+            return RaidOathPowers.UseItem(gameObject, from, slot, item);
+        }
+
         if (item.Experience > 0)
         {
             // Reading a rune book: the experience is granted by whoever listens (ExperienceTracker).

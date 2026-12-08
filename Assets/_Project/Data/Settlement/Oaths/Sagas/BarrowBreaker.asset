@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7dd280d0a30443a4782abfc8cd4d93f5, type: 3}
+  m_Name: BarrowBreaker
+  m_EditorClassIdentifier: SafeHaven::SagaDefinition
+  id: saga_barrow_breaker
+  displayName: The Barrow-breaker's Saga
+  icon: Skull
+  deedText: Draugar laid down
+  deed: 0
+  count: 25
+  creatures:
+  - {fileID: 11400000, guid: 18c8362f09cf64a468e9ae4ae6d4422b, type: 2}
+  - {fileID: 11400000, guid: 6831da450ee487246b0f7f72b7e0272f, type: 2}
+  - {fileID: 11400000, guid: bf4568e2018a87644b6336e2cc9f41a9, type: 2}
+  - {fileID: 11400000, guid: e9b28d70ec1cc3b458b7d5e48846e1f9, type: 2}
+  - {fileID: 11400000, guid: 60953acbfa1a5314c84fedf2be42cf9d, type: 2}
+  seconds: 240
+  bane: 0.15
+  bonuses: []

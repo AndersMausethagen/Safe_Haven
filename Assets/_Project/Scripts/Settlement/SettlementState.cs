@@ -902,6 +902,22 @@ public sealed class SettlementState : IHavenView
     /// <summary>The customs the Haven has settled (HavenCustomDefinition ids), in the order chosen.</summary>
     public IReadOnlyList<string> Customs => customs;
 
+    private readonly List<string> oaths = new List<string>();
+
+    /// <summary>The oaths the Haven has sworn (HavenOathDefinition ids), in the order sworn.</summary>
+    public IReadOnlyList<string> Oaths => oaths;
+
+    /// <summary>Swears an oath (HavenOaths.Swear checks it may be).</summary>
+    public void AddOath(string id)
+    {
+        Borrowed();
+        if (!string.IsNullOrEmpty(id) && !oaths.Contains(id))
+        {
+            oaths.Add(id);
+            Changed?.Invoke();
+        }
+    }
+
     /// <summary>Settles a custom (HavenCustoms.Settle checks it may be).</summary>
     public void AddCustom(string id)
     {

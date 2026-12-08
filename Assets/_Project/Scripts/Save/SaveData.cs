@@ -170,6 +170,8 @@ public sealed class SettlementSaveData
     public List<string> scaffoldPriorities = new List<string>();
     /// <summary>The customs settled (HavenCustomDefinition ids, in order). Missing in older saves: none.</summary>
     public List<string> customs = new List<string>();
+    /// <summary>The oaths sworn (HavenOathDefinition ids, in order). Missing in older saves: none.</summary>
+    public List<string> oaths = new List<string>();
     /// <summary>Tidings (HavenTidings): the day each last came ("id|day"), the one waiting for an answer and since when (hours since the
     /// first dawn), the last drawn day, rumours for the next raid, a work share and its last day, and what the night took. Missing in
     /// older saves: none.</summary>
@@ -497,6 +499,8 @@ public sealed class RaidRecordSaveData
 {
     public string raid;
     public string outcome;
+    /// <summary>Came home through a way out. Missing in older saves: read from the outcome's words.</summary>
+    public bool extracted;
     public int seconds;
     public int value;
     public string broughtDownBy;

@@ -199,6 +199,8 @@ public sealed class BuildingDefinition : ScriptableObject, ICombatSounds
     [SerializeField] private List<BuildingRequirement> requires = new List<BuildingRequirement>();
     [Tooltip("The Haven rank needed before it can be built (HavenSettings: 0 is the first). What only a known settlement can draw.")]
     [SerializeField, Min(0)] private int requiredRank;
+    [Tooltip("The Haven oath that raises it (HavenOaths): it can only be built in a Haven that swore it. Empty: none needed.")]
+    [SerializeField] private HavenOathDefinition requiredOath;
     [Tooltip("How many may stand at each Haven rank, in rank order (HavenSettings: Overgrown Camp, Homestead, Hamlet, Village, Haven); " +
              "the last number holds for any rank after it. The Farm Plot: fields grow with the Haven (the user, 2026-11-22). Empty: no limit.")]
     [SerializeField] private List<int> limitByRank = new List<int>();
@@ -304,6 +306,7 @@ public sealed class BuildingDefinition : ScriptableObject, ICombatSounds
     public int Comfort => comfort;
     public int Beds => beds;
     public int RequiredRank => requiredRank;
+    public HavenOathDefinition RequiredOath => requiredOath;
     /// <summary>How many may stand at Haven rank <paramref name="rank"/>; int.MaxValue with no limit.</summary>
     public int LimitAt(int rank) => limitByRank.Count == 0 ? int.MaxValue : Mathf.Max(0, limitByRank[Mathf.Clamp(rank, 0, limitByRank.Count - 1)]);
     /// <summary>True when how many may stand depends on the Haven's rank.</summary>

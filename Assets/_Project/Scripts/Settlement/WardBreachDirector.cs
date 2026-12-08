@@ -248,6 +248,8 @@ public sealed partial class WardBreachDirector : MonoBehaviour
         if (IsActive)
         {
             DirectAttackers();
+            // The Briar Ward's oath: whatever crosses the ward is caught in its thorns.
+            BriarWard.Watch(hunters, HomePortal.Current);
             PlaceGuards();
             if (Time.time >= startedAt + WardBreachSettings.Current.LongestDefense)
             {

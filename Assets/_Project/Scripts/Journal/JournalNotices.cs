@@ -185,6 +185,7 @@ public static class JournalNotices
         {
             Raid = report.RaidName,
             Outcome = RaidReportText.Title(report),
+            Extracted = report.Extracted,
             Seconds = Mathf.RoundToInt(report.TimeSpent),
             Value = report.Extracted ? report.ValueGained : report.ValueLost,
             BroughtDownBy = broughtDownBy,

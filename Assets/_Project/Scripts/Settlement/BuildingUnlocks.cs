@@ -31,8 +31,12 @@ public static class BuildingUnlocks
             return true;
         }
 
-        return GameSession.Here.HavenRank >= building.RequiredRank && AllStand(building.Requires) && HasRoom(building);
+        return GameSession.Here.HavenRank >= building.RequiredRank && OathSworn(building) && AllStand(building.Requires) && HasRoom(building);
     }
+
+    /// <summary>True when the building needs no oath, or the Haven swore the one it needs.</summary>
+    public static bool OathSworn(BuildingDefinition building) =>
+        building == null || building.RequiredOath == null || HavenOaths.IsSworn(building.RequiredOath.Id);
 
     /// <summary>How many of <paramref name="building"/> stand in the loaded scene: scaffolds and plans too.</summary>
     public static int Standing(BuildingDefinition building)
@@ -62,6 +66,11 @@ public static class BuildingUnlocks
         if (GameSession.Here.HavenRank < building.RequiredRank && building.RequiredRank < ranks.Count)
         {
             missing.Insert(0, $"Safe Haven to be a {ranks[building.RequiredRank].name}");
+        }
+
+        if (!OathSworn(building))
+        {
+            missing.Insert(0, $"the oath of the {building.RequiredOath.DisplayName} sworn");
         }
 
         // Full for the rank: what the next rank that allows more is called, and how many it allows.

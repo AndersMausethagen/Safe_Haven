@@ -1,0 +1,110 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 55433f6de2238c643b7ddfb32e5977d0, type: 3}
+  m_Name: Dovecote
+  m_EditorClassIdentifier: SafeHaven::BuildingDefinition
+  id: dovecote
+  displayName: Dovecote
+  description: A tower of homing doves. On a raid, a dove takes a find home for you.
+  whatItDoes: []
+  icon: {fileID: 21300000, guid: 169f2486936dc3d44a3f8859002c0d34, type: 3}
+  faction: 0
+  combatStats: {fileID: 11400000, guid: 01155c9e2dd7c27468c1a359f747e1a1, type: 2}
+  prefab: {fileID: 5274653057851412261, guid: 972768c94bba916419d3bdbdad631056, type: 3}
+  constructionCost: []
+  constructionItems:
+  - item: {fileID: 11400000, guid: a370187223419a048b6cebe8f7e345a3, type: 2}
+    amount: 10
+  - item: {fileID: 11400000, guid: 59d371b7b63e8e24bb946051d808bc9b, type: 2}
+    amount: 4
+  - item: {fileID: 11400000, guid: e8bb5d2fbded52b42a179a47cce32d53, type: 2}
+    amount: 10
+  - item: {fileID: 11400000, guid: 4df650debd4ce21459e04a0c92ffa207, type: 2}
+    amount: 4
+  showInBuildMenu: 1
+  knownFromStart: 1
+  sortOrder: 31
+  requires: []
+  requiredRank: 0
+  requiredOath: {fileID: 11400000, guid: 4a549d5512a2c4c43adec6fffc36fe94, type: 2}
+  limitByRank: 01000000i
+  modelScale: 1
+  modelHeight: 1
+  yardDepth: 1.5
+  yardSide: 0
+  placeInLines: 0
+  decoration: 0
+  defence: 0
+  pathSpeed: 1
+  paved: 0
+  pathDecal: {fileID: 0}
+  encloses: 0
+  isGate: 0
+  gateVersion: {fileID: 0}
+  wallTorch: {fileID: 0}
+  wallTorchCost: []
+  extensionSlots: 0
+  extends: {fileID: 0}
+  extensionReach: 6
+  extensionBonus:
+    craftSpeed: 0
+    extraQueue: 0
+    extraOutput: 0
+    extraChance: 0
+  extensionGroup: 
+  station: 0
+  outputCapacity: 10
+  queueLength: 5
+  buildWork: 8
+  renown: 10
+  upgrades:
+  - renown: 6
+    craftSpeed: 0
+    extraQueue: 0
+    extraOutput: 0
+    extraStorage: 0
+    extraOutputSlots: 0
+    extraChance: 0
+    raidSeconds: 0
+    extraRumours: 0
+    foretoldEvents: 0
+    comfort: 0
+    extraLogs: 0
+    beds: 0
+    purifyYield: 0
+    extraMealSlots: 0
+    extraTonicSlots: 0
+    extraGame: 0
+    extraLight: 0
+    extensionSlots: 0
+    healthShare: 0
+    fightShare: 0
+    turnBackShare: 0
+    mendCostShare: 0
+    fineChance: 0
+    title: Second Loft
+    description: Two doves a raid.
+    cost:
+    - item: {fileID: 11400000, guid: 8865a285b55516842a98bac1e1e53ef6, type: 2}
+      amount: 8
+    - item: {fileID: 11400000, guid: 8cf878eb4a61eb943917a1f9421bb40a, type: 2}
+      amount: 2
+    essence: []
+    work: 8
+    teachesRecipes: []
+    unlocksModules: []
+    requires: []
+    breachesWon: 0
+  comfort: 0
+  beds: 0
+  teachesRecipes: []
+  deathSound: {fileID: 0}

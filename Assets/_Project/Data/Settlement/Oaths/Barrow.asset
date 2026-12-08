@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 02e18c468456d564c9a6839468e1056e, type: 3}
+  m_Name: Barrow
+  m_EditorClassIdentifier: SafeHaven::HavenOathDefinition
+  id: barrow
+  displayName: Barrow
+  icon: Horn
+  picture: {fileID: 21300000, guid: e3e7046dda0a809459bc646f3a1d0b2b, type: 3}
+  pitch: Once a raid, its horn calls an ancestor to fight beside you, in the likeness of the Lost laid to rest.
+  does:
+  - Horn|Two Barrow Horns a raid
+  - Skull|Each calls an ancestor to fight beside you
+  - Star|The Lost laid to rest answer, stronger by rank
+  swornLine: We honour the fallen, and they won't let us walk alone.
+  building: {fileID: 11400000, guid: b0daed220dd701746a1e333cbc2a6cba, type: 2}

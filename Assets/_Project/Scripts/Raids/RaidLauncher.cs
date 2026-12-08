@@ -249,7 +249,7 @@ public static class RaidLauncher
         {
             foreach (RaidModifierDefinition omen in omens)
             {
-                if (RaidOmens.IsOmen(omen) && !modifiers.Contains(omen))
+                if ((RaidOmens.IsOmen(omen) || NornsWell.IsFate(omen)) && !modifiers.Contains(omen))
                 {
                     modifiers.Add(omen);
                 }

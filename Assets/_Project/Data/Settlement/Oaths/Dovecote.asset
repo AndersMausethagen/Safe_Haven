@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 02e18c468456d564c9a6839468e1056e, type: 3}
+  m_Name: Dovecote
+  m_EditorClassIdentifier: SafeHaven::HavenOathDefinition
+  id: dovecote
+  displayName: Dovecote
+  icon: Bags
+  picture: {fileID: 21300000, guid: a96c76e9728fa534b9e99680166e61af, type: 3}
+  pitch: 'A tower of homing doves: on a raid, a dove takes your best find home, whatever happens after.'
+  does:
+  - Bags|Send a find home from a raid
+  - Lock|Safe even if you fall
+  - Star|Two doves at its second loft
+  swornLine: The doves are ours now. Whatever you find out there, they'll bring home.
+  building: {fileID: 11400000, guid: 0762dc9aed2857e49bbc857bf2425712, type: 2}

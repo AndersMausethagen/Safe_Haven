@@ -12,6 +12,14 @@ using UnityEngine;
 public sealed class HavenSettings : GameSettings<HavenSettings>
 {
     [Serializable]
+    public sealed class AppraisalLines
+    {
+        public HavenAspect aspect;
+        [TextArea(1, 2)] public string good;
+        [TextArea(1, 2)] public string lacking;
+    }
+
+    [System.Serializable]
     public sealed class Rank
     {
         public string name = "Camp";
@@ -26,6 +34,10 @@ public sealed class HavenSettings : GameSettings<HavenSettings>
         public ResidentDefinition settler;
         [Tooltip("The Haven window's picture of the camp at this rank (LocalSpawn: Tools/LocalSpawn/haven_art.json). Optional.")]
         public Sprite picture;
+        [Tooltip("The two oaths this rank offers (HavenOaths): one is sworn for good. Empty: none.")]
+        public HavenOathDefinition[] oaths = new HavenOathDefinition[0];
+        [Tooltip("The question the rank's oaths answer, on their card (\"What comes home?\").")]
+        public string oathQuestion;
     }
 
     [Tooltip("Each more building of a kind already standing brings this share of its renown: variety is worth more.")]
@@ -77,6 +89,19 @@ public sealed class HavenSettings : GameSettings<HavenSettings>
     [SerializeField, Min(0)] private int regrowAfterDays = 3;
     [Tooltip("The same, counted in raids run since it was gathered. 0: never by raids.")]
     [SerializeField, Min(0)] private int regrowAfterRaids = 3;
+    [Header("Oaths")]
+    [Tooltip("Who brings each rank's oaths with a word on how the Haven stands (the leader, Sigrid), once home; before, the portal speaks.")]
+    [SerializeField] private ResidentDefinition appraiser;
+    [Tooltip("What the appraiser says the Haven is good at and lacks, by aspect (HavenAppraisal): the best and the worst are said.")]
+    [SerializeField] private List<AppraisalLines> appraisal = new List<AppraisalLines>
+    {
+        new AppraisalLines { aspect = HavenAspect.Rest, good = "Folk sleep sound here; you set out rested.", lacking = "There's little rest to be had. Beds and warmth would send you out stronger." },
+        new AppraisalLines { aspect = HavenAspect.Defence, good = "The ward is well kept; a war band would break its teeth on us.", lacking = "Our ward is thin. Walls, a watch post, traps: something to meet a war band with." },
+        new AppraisalLines { aspect = HavenAspect.Craft, good = "Our workshops are ahead of what we are; the gear shows it.", lacking = "The workshops lag. Better stations make better kit for the woods." },
+        new AppraisalLines { aspect = HavenAspect.People, good = "There are many hands here now, and they're glad of it.", lacking = "We're few. More of the lost brought home would make light work." },
+        new AppraisalLines { aspect = HavenAspect.Portal, good = "The portal burns bright; it opens deeper ways than most could walk.", lacking = "The portal's ward is low. Raising it opens the deeper raids." },
+    };
+
     [Header("Customs")]
     [Tooltip("The customs the Haven can settle (HavenCustoms; Docs/KeepersViewResearch_2026-11-30.md Step 7), each a trade. Offered in turn.")]
     [SerializeField] private List<HavenCustomDefinition> customs = new List<HavenCustomDefinition>();
@@ -104,6 +129,8 @@ public sealed class HavenSettings : GameSettings<HavenSettings>
     public EmoteDefinition CelebrationEmote => celebrationEmote;
     public IReadOnlyList<string> MilestoneRemarks => milestoneRemarks;
     public IReadOnlyList<Rank> Ranks => ranks;
+    public ResidentDefinition Appraiser => appraiser;
+    public IReadOnlyList<AppraisalLines> Appraisal => appraisal;
     public IReadOnlyList<HavenCustomDefinition> Customs => customs;
     public int CustomsFromRank => customsFromRank;
     public int CustomsOffered => customsOffered;

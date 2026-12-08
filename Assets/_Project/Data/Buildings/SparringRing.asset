@@ -1,0 +1,108 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 55433f6de2238c643b7ddfb32e5977d0, type: 3}
+  m_Name: SparringRing
+  m_EditorClassIdentifier: SafeHaven::BuildingDefinition
+  id: sparringring
+  displayName: Sparring Ring
+  description: A straw warrior and a rack of practice arms. Your people drill here at dawn; strike the warrior to try your kit.
+  whatItDoes: []
+  icon: {fileID: 21300000, guid: f91c5e71ef07f144c8012575b0af253c, type: 3}
+  faction: 0
+  combatStats: {fileID: 11400000, guid: 01155c9e2dd7c27468c1a359f747e1a1, type: 2}
+  prefab: {fileID: 8836671235863632528, guid: 35d4a2f871d784c47987b3ef2b322eca, type: 3}
+  constructionCost: []
+  constructionItems:
+  - item: {fileID: 11400000, guid: a370187223419a048b6cebe8f7e345a3, type: 2}
+    amount: 10
+  - item: {fileID: 11400000, guid: 5022422f3d793b34dab4ad85e9581321, type: 2}
+    amount: 4
+  - item: {fileID: 11400000, guid: 4df650debd4ce21459e04a0c92ffa207, type: 2}
+    amount: 6
+  showInBuildMenu: 1
+  knownFromStart: 1
+  sortOrder: 33
+  requires: []
+  requiredRank: 0
+  requiredOath: {fileID: 11400000, guid: c20e399963e817b489eb97142714a7a1, type: 2}
+  limitByRank: 01000000i
+  modelScale: 1
+  modelHeight: 1
+  yardDepth: 1.5
+  yardSide: 0
+  placeInLines: 0
+  decoration: 0
+  defence: 0
+  pathSpeed: 1
+  paved: 0
+  pathDecal: {fileID: 0}
+  encloses: 0
+  isGate: 0
+  gateVersion: {fileID: 0}
+  wallTorch: {fileID: 0}
+  wallTorchCost: []
+  extensionSlots: 0
+  extends: {fileID: 0}
+  extensionReach: 6
+  extensionBonus:
+    craftSpeed: 0
+    extraQueue: 0
+    extraOutput: 0
+    extraChance: 0
+  extensionGroup: 
+  station: 0
+  outputCapacity: 10
+  queueLength: 5
+  buildWork: 8
+  renown: 10
+  upgrades:
+  - renown: 6
+    craftSpeed: 0
+    extraQueue: 0
+    extraOutput: 0
+    extraStorage: 0
+    extraOutputSlots: 0
+    extraChance: 0
+    raidSeconds: 0
+    extraRumours: 0
+    foretoldEvents: 0
+    comfort: 0
+    extraLogs: 0
+    beds: 0
+    purifyYield: 0
+    extraMealSlots: 0
+    extraTonicSlots: 0
+    extraGame: 0
+    extraLight: 0
+    extensionSlots: 0
+    healthShare: 0
+    fightShare: 0
+    turnBackShare: 0
+    mendCostShare: 0
+    fineChance: 0
+    title: Hard Drills
+    description: Twice the drill at every dawn.
+    cost:
+    - item: {fileID: 11400000, guid: 8865a285b55516842a98bac1e1e53ef6, type: 2}
+      amount: 8
+    - item: {fileID: 11400000, guid: 8cf878eb4a61eb943917a1f9421bb40a, type: 2}
+      amount: 4
+    essence: []
+    work: 8
+    teachesRecipes: []
+    unlocksModules: []
+    requires: []
+    breachesWon: 0
+  comfort: 0
+  beds: 0
+  teachesRecipes: []
+  deathSound: {fileID: 0}

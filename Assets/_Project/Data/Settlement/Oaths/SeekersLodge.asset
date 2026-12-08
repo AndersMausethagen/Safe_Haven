@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 02e18c468456d564c9a6839468e1056e, type: 3}
+  m_Name: SeekersLodge
+  m_EditorClassIdentifier: SafeHaven::HavenOathDefinition
+  id: seekers-lodge
+  displayName: Seekers' Lodge
+  icon: Return
+  picture: {fileID: 21300000, guid: ece3a4a915325da41a6647e4d0d03352, type: 3}
+  pitch: Seekers who go after you when you fall, and bring part of what was lost home.
+  does:
+  - Return|After a fall, a share of the bag comes home
+  - Skull|What the Lost carry off is theirs to win back
+  - Star|Half the bag at its second tier
+  swornLine: No one we send out is left out there alone again. The seekers will go.
+  building: {fileID: 11400000, guid: f9329c1a99739ee4ab835333dce06ab4, type: 2}

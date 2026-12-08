@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 02e18c468456d564c9a6839468e1056e, type: 3}
+  m_Name: BriarWard
+  m_EditorClassIdentifier: SafeHaven::HavenOathDefinition
+  id: briar-ward
+  displayName: Briar Ward
+  icon: Graze
+  picture: {fileID: 21300000, guid: a83425a4d3d8f234ea1aed9616aa9a0c, type: 3}
+  pitch: The ward's edge grows briars that catch whatever crosses it, and the grove grows Briar Seeds.
+  does:
+  - Fence|What crosses the ward in a breach is caught
+  - 'Graze|Briar Seeds: a ring of thorns, in a raid'
+  - Star|More seeds kept at its second tier
+  swornLine: Let the forest that hunts us keep our door.
+  building: {fileID: 11400000, guid: 9b8ae0678b384434f971901ba240498e, type: 2}

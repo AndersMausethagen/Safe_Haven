@@ -85,6 +85,15 @@ public sealed class HomePortalMenu
             page.Add(new MenuAction("Listen", "It has more to tell", true, portal.SayNext) { Icon = "Book" });
         }
 
+        // A rank's oath waiting to be sworn (HavenOaths): its card, from here.
+        int oathRank = sleeping || HavenVisit.IsVisiting ? -1 : HavenOaths.Waiting(settlement, HavenSettings.Current);
+        if (oathRank >= 0)
+        {
+            HavenSettings.Rank swearing = HavenSettings.Current.Ranks[oathRank];
+            page.Add(new MenuAction($"Swear the {swearing.name}'s oath", $"{swearing.oaths[0].DisplayName} or {swearing.oaths[1].DisplayName}", true,
+                HavenOathWindow.Show, closesMenu: true) { Icon = "Flag", Status = "Now" });
+        }
+
         int level = settlement.WardLevel;
         SettlementSettings.WardLevel next = sleeping ? null : PortalTiers.Next(settlement);
         if (next != null)

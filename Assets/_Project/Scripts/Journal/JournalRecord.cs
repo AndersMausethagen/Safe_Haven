@@ -43,6 +43,8 @@ public sealed class RaidRecord
 {
     public string Raid;
     public string Outcome;
+    /// <summary>Came home through a way out (the Mead Hall's sagas count these). Older saves: read from the outcome's words.</summary>
+    public bool Extracted;
     public int Seconds;
     public int Value;
     public string BroughtDownBy;

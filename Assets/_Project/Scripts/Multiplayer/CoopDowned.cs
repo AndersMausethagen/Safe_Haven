@@ -50,6 +50,10 @@ public sealed class CoopDowned : ICoopPart, IDisposable
     /// <summary>True while this player is down, waiting for a friend.</summary>
     public static bool IsDown { get; private set; }
 
+    /// <summary>Asked as one bleeds out, before the death: true when something took them out of it (the Hearth-Tree's pull home).
+    /// Set by RaidOathPowers for its raid, cleared as it goes.</summary>
+    public static System.Func<bool> RescueAtBleedOut { get; set; }
+
     /// <summary>Downed rather than fallen in a Haven, with a friend there (the death rules): not in the prologue, which teaches.</summary>
     private static bool DownedAtHome => Place.InAHaven && !DeathSettings.Spared;
 
@@ -469,6 +473,12 @@ public sealed class CoopDowned : ICoopPart, IDisposable
             stealth.SetSneaking(false);
         }
 
+        // The Hearth-Tree's oath may pull them home instead, once a raid (RaidOathPowers.RescueAtBleedOut).
+        if (RescueAtBleedOut != null && RescueAtBleedOut())
+        {
+            return;
+        }
+
         health.Finish(null);
         // At home the same body wakes at the portal (HomeRevival): the crawl's hold must not outlive the fall. In a raid the scene changes.
         if (GameSession.ActiveRaid == null)
@@ -512,5 +522,6 @@ public sealed class CoopDowned : ICoopPart, IDisposable
     private static void ResetForNewPlaySession()
     {
         IsDown = false;
+        RescueAtBleedOut = null;
     }
 }

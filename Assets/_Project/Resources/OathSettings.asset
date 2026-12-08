@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 04a65e6afcca63242acf6ea25dfeba9f, type: 3}
+  m_Name: OathSettings
+  m_EditorClassIdentifier: SafeHaven::OathSettings
+  dovesByTier: 0100000002000000i
+  doveLoad: 20
+  doveSound: {fileID: 11400000, guid: cfcb0f733264b9945a75d013432b8cc2, type: 2}
+  doveEffect: {fileID: 3614697328570660469, guid: a5926e01b9cc05d43b62488551dd24e9, type: 3}
+  seekersShareByTier:
+  - 0.35
+  - 0.5
+  hearthPullSeconds: 1.6
+  hearthEffect: {fileID: 9099556386326363634, guid: 03d413258b558c648bd5c140be287aca, type: 3}
+  hearthSound: {fileID: 11400000, guid: f443c04be342be847a34cf586fe684b1, type: 2}
+  ancestorHorn: {fileID: 11400000, guid: 3f01dcdcde55af24cafd434f317eb591, type: 2}
+  hornsPerRaid: 2
+  firstKeeper: {fileID: 11400000, guid: cc48c17944df9bf4c9bf4107892fe24d, type: 2}
+  ancestorFights: {fileID: 11400000, guid: 60d284aaf3c06f24fba9e928940c43c5, type: 2}
+  ancestorSeconds: 45
+  ancestorPerRank: 0.25
+  ancestorMaterial: {fileID: 2100000, guid: 1cff57afa28dbc24e84f9b8e2533bd4b, type: 2}
+  ancestorEffect: {fileID: 4412319369331812712, guid: ae5ee7d2951b6ef478507716be3d40bb, type: 3}
+  ancestorSound: {fileID: 11400000, guid: d97657b0fc02de74889e233c5cddef21, type: 2}
+  briarSnare: {fileID: 11400000, guid: 9f86a6c79b960fc45a8ae06599f169bb, type: 2}
+  briarSeed: {fileID: 11400000, guid: 8c11db0c62dabc54a8bd1a6241075448, type: 2}
+  seedRadius: 6
+  seedSnare: {fileID: 11400000, guid: 38bbafd18cebb834abbf84381a239699, type: 2}
+  briarEffect: {fileID: 5671477447213754943, guid: 67e07367916973e4b80d71d56d437f19, type: 3}
+  briarSound: {fileID: 11400000, guid: d67d781650a4592488de5f920c90ef8f, type: 2}
+  drillShare: 0.3
+  tallyRestSeconds: 4
+  fates:
+  - {fileID: 11400000, guid: 0b8021d242f104a4bb0cdf1bc002b544, type: 2}
+  - {fileID: 11400000, guid: d8413ea46d873fa45baf669ec600cd01, type: 2}
+  - {fileID: 11400000, guid: 43a45b132bcebb2419e389ad38a971cb, type: 2}
+  - {fileID: 11400000, guid: ca31bfc5f15c029428b894da5b0a8d03, type: 2}
+  - {fileID: 11400000, guid: 8e2b400a7c686f640a95e514608c3fa7, type: 2}
+  - {fileID: 11400000, guid: 47d6d52425ea70146b8991f49cc209b4, type: 2}
+  fatesShown: 3
+  sagas:
+  - {fileID: 11400000, guid: 2c96109b5ef4ba849b53ff0b0d22874c, type: 2}
+  - {fileID: 11400000, guid: dd029cb3313291740987e331913896dc, type: 2}
+  - {fileID: 11400000, guid: a8fc5a8704b84854c8b224c70af4ddaf, type: 2}
+  - {fileID: 11400000, guid: eda0aa571028f314c8ae0d5e9efccee9, type: 2}
+  - {fileID: 11400000, guid: f969418efa35e9240aae1037cdfbadea, type: 2}
+  - {fileID: 11400000, guid: 0195bd90874c24e419a05d5d8ee3eda4, type: 2}
+  - {fileID: 11400000, guid: 91111cca9ff59f445826e67086f4fd0f, type: 2}
+  - {fileID: 11400000, guid: 707246b1b357c7c44a83153ef710b81d, type: 2}
+  - {fileID: 11400000, guid: d9346e153ab13b046a60d06cebd30bfa, type: 2}

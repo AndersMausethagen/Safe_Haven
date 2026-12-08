@@ -2041,6 +2041,34 @@ raid tiers the ward holds open. `HavenProgress` calls `Settle` once the player i
 claimed by the next milestone. Only in one's own Haven, in Play. `PortalTierLook` (added by `HomePortal`) scales the portal's lights and
 motes by `SettlementSettings` › Portal Looks. Numbers and lines: `HavenSettings` › Milestones.
 
+## Haven oaths (2026-12-08, Docs/HavenOaths_2026-12-08.md)
+
+Each Haven rank from Homestead offers two oaths (`HavenSettings` › Ranks › Oaths, `HavenOathDefinition` in Data/Settlement/Oaths); one is
+sworn for good through the `haven.oath` decision (`HavenOaths.Swear`) and saved (`SettlementState.Oaths`, `SettlementSaveData.oaths`). The
+oath waiting is the lowest reached rank with neither sworn (`HavenOaths.Waiting`), so ranks are answered in order and nothing forces a
+choice. `HavenOathWindow` shows it: the rank's question, the leader's word (`HavenAppraisal`: Rest, Defence, Craft, People, Portal weighed
+against the rank, the best and worst said from `HavenSettings` › Appraisal, by the Appraiser once home or else the portal) and the two
+oaths with their paintings (`Art/UI/Oaths`, `Tools/LocalSpawn/oath_art.json`). It opens once by itself after a rank's banner
+(`HavenProgress`, when the screen is free), from the portal (`HomePortalMenu`), and What next names it (`HavenOverview`). Swearing marks a
+Major milestone (key `oath:<id>`). Each oath opens its building (`BuildingDefinition` › Required Oath; `BuildingUnlocks.OathSworn`; an
+unsworn one is never known, `PlayerCrafting.IsKnown`), and what it does scales with that building's tier as the Haven last noted it
+(`HavenOaths.TierIn`/`OwnTier`, from `SettlementState.BuiltTier`), so raids can read it. Each building's prefab has an `OathBuilding`
+(its page when used: what it does and how it stands now). Numbers and things: `OathSettings` (Resources).
+
+| Rank | Oath | Where it works |
+|---|---|---|
+| Homestead | Dovecote | `RaidOathPowers.Send` from the bag's right-click (`ItemInventoryWindow.OfferBreakDown`); `Settle` puts the bundles in the stash at `RaidDirector.Finish` |
+| Homestead | Seekers' Lodge | `SeekersLodge.AfterFall` after `LostOnes.Settle` in `RaidDirector.Finish`: a share of each lost stack, none a walking Lost One carries |
+| Hamlet | Sparring Ring | `SparringRing.Drill` at `PeopleDay.Morning`; the straw warrior `SparringDummy` (never falls, a damage-a-second tally) |
+| Hamlet | Briar Ward | `BriarWard.Watch` in `WardBreachDirector.Update` (each attacker inside the ward caught once, Briar Snare); seeds at `Homecoming.Tell`; `BriarWard.Burst` from the Briar Seed |
+| Village | Norns' Well | `NornsWell.Offered`: three fates drawn per homecoming, shown with the Omens on the raid's preparation; one at most (`RaidPlan.ToggleOmen`), sent as an Omen (`RaidLauncher`, `RaidInvite`) |
+| Village | Mead Hall | `MeadHallSagas`: `SagaDefinition` deeds counted from kills, bosses, breaches, the journal's raids (`RaidRecord.Extracted`) and the people; sung once at home (`SingNew`, milestone `saga:<id>`); on a raid one boon and `SagaBane` (an `IBlowShaper` put on creatures in `MonsterAI.Start`) |
+| Haven | Hearth-Tree | `RaidOathPowers`: holds health at 1, and the blow that reaches it makes the player untouchable and extracts them after Hearth Pull Seconds |
+| Haven | Barrow | the Barrow Horn put in the bag as a raid begins; `RaidOathPowers.UseItem` → `CallAncestor` (a `Companion` with `AncestorShade`: a shade for Ancestor Seconds, untouchable) |
+
+`RaidOathPowers` is added to the `RaidDirector` in `BeginRaid`. Content and stand-in models: `AgentScripts/BuildHavenOaths.cs`. Tests:
+`HavenOathsTests`.
+
 ## Running (2026-12-08, Docs/SystemsFunReview_2026-12-08.md)
 
 `PlayerRunning` (on the PlayerArmature) runs the player while the run key is held (`GameInput.Run`, the same action as

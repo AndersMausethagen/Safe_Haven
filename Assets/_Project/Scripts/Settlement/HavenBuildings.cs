@@ -28,7 +28,7 @@ public static class HavenBuildings
         ILookup<BuildingDefinition, BuildingObject> placed = BuildingObject.Active
             .Where(building => building.Definition != null && building.Definition.Faction == Faction.Player)
             .ToLookup(building => building.Definition);
-        IEnumerable<BuildingDefinition> known = crafting != null ? crafting.Buildings.Where(b => b != null && b.ShowInBuildMenu) : Enumerable.Empty<BuildingDefinition>();
+        IEnumerable<BuildingDefinition> known = crafting != null ? crafting.Buildings.Where(b => b != null && b.ShowInBuildMenu && BuildingUnlocks.OathSworn(b)) : Enumerable.Empty<BuildingDefinition>();
         foreach (BuildingDefinition building in known.Union(placed.Select(group => group.Key)).OrderBy(b => b.SortOrder).ThenBy(b => b.DisplayName))
         {
             if (placed.Contains(building))

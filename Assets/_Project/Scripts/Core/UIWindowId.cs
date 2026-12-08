@@ -62,4 +62,6 @@ public enum UIWindowId
     Trade = 27,
     /// <summary>The Haven's fighters' kit: their weapon and body piece, given, swapped and taken back (PeopleKitWindow).</summary>
     PeopleKit = 28,
+    /// <summary>A Haven rank's two oaths, one to swear for good (HavenOathWindow).</summary>
+    HavenOath = 29,
 }

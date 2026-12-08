@@ -15,6 +15,7 @@ public sealed class HavenProgress : MonoBehaviour
     private int renown = -1;
     private int clearedQuarter = -1;
     private float nextCount;
+    private bool offerOath;
 
     public static HavenProgress Current { get; private set; }
 
@@ -60,7 +61,20 @@ public sealed class HavenProgress : MonoBehaviour
         {
             Count(true);
         }
+
+        if (offerOath && FreeForOath())
+        {
+            offerOath = false;
+            HavenOathWindow.Show();
+        }
     }
+
+    // A rank's oath card opens by itself once, when nothing else holds the screen: not over the banner, a window, a breach or a fall.
+    private static bool FreeForOath() =>
+        Place.AtHome && !HavenVisit.IsVisiting && (HavenHud.Current == null || !HavenHud.Current.ShowingMilestone)
+        && (UIStateManager.Current == null || !UIStateManager.Current.IsAnyWindowOpen)
+        && (WardBreachDirector.Current == null || !WardBreachDirector.Current.IsUnderWay)
+        && Player.Current != null && (!Player.Current.TryGetComponent(out Damageable health) || health.IsAlive);
 
     private void OnChanged(Construction _) => Count(true);
 
@@ -109,11 +123,15 @@ public sealed class HavenProgress : MonoBehaviour
             HavenMilestones.Mark(MilestoneSize.Major, null, reached.name, reached.line, $"Safe Haven is a {reached.name} now", "rank",
                 new[] { WardReach() }, "rank:" + rank);
             ExperienceTracker.GrantInsight(settings.RankExperience);
+            // Its oaths, once the banner and the card have had their moment (Update).
+            offerOath = HavenOaths.Waiting(GameSession.Here, settings) >= 0;
             GameMessages.Post($"Safe Haven is now a {reached.name}! The ward reaches {(HomePortal.Current != null ? HomePortal.Current.WardRadius : 0f):0} m.", MessageKind.Gain);
         }
 
         RaiseRankEvents(settings);
         WelcomeSettlers(settings);
+        // Deeds done that the Mead Hall now sings (its oath sworn and the Hall standing).
+        MeadHallSagas.SingNew();
     }
 
     /// <summary>The ward's reach as a picture for a milestone's card: what a rank or a portal tier widens.</summary>

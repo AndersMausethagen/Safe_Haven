@@ -281,6 +281,8 @@ public sealed class RaidDirector : MonoBehaviour
         RaidRoute.Begin(player, MinimapMap.TryGetArea(out Rect routeArea) ? routeArea : default);
         Creatures.StrengthenAll(true);
         Companions.BringCompanion();
+        // What the Haven's sworn oaths give on a raid: doves, the Hearth-Tree, the Barrow's horn, the Hall's sagas (RaidOathPowers).
+        RaidOathPowers.Begin(this, player);
         if (Session.Definition.IsEncounter)
         {
             // A boss encounter: no guards, tolls or elites; the boss waits beyond the gate (EncounterArena).
@@ -599,6 +601,13 @@ public sealed class RaidDirector : MonoBehaviour
         running = false;
         LiftMist();
         HavenReadiness.EndRest(player);
+        // The oaths as any end of a raid: the sagas' boon off, what the doves took into the stash.
+        MeadHallSagas.End(player);
+        if (TryGetComponent(out RaidOathPowers oaths))
+        {
+            oaths.Settle(null);
+        }
+
         PlayerHandover.Settle(player);
         PlayerSnapshot final = PlayerSnapshot.Capture(player);
         GameSession.AbandonRaid(Session);
@@ -710,6 +719,8 @@ public sealed class RaidDirector : MonoBehaviour
         // The mist lets go first, and the rest that was for this raid ends, so the bag and the body copied for home are the player's own.
         LiftMist();
         HavenReadiness.EndRest(player);
+        // The Hall's sagas were for this raid: ended before the body is copied for home, or the boon would go along.
+        MeadHallSagas.End(player);
         // Crafts under way, loot still in a window: into the bag before it is copied for home (one finishing on the way, or a take after
         // the copy, would land in a bag no longer kept).
         PlayerHandover.Settle(player);
@@ -730,6 +741,11 @@ public sealed class RaidDirector : MonoBehaviour
         }
 
         Report = RaidReport.Create(Session, Session.Loadout, keeps, final, wear);
+        // What the Dovecote's doves took home, into the stash however the raid ended; the Hall's sagas were for this raid.
+        if (TryGetComponent(out RaidOathPowers oaths))
+        {
+            oaths.Settle(Report);
+        }
         // Those who went home ahead through a stone are among the rescued, however the raid ended.
         foreach (ResidentDefinition early in sentHome)
         {
@@ -757,7 +773,14 @@ public sealed class RaidDirector : MonoBehaviour
         // reads it. As a RaidFinished listener it ran after the Lost Ones' gate, which had to add this raid's extraction by hand.
         CountReturn(Session.Outcome);
         // A Lost One that brought the player down takes the most valuable of what the death took; new ones rise at the homecoming.
+        // What the Lost carried before this death, so the seekers know what one of them took from it.
+        Dictionary<ItemDefinition, int> carriedBefore = SeekersLodge.CarriedByTheLost();
         LostOnes.Settle(final, keeps);
+        // A fall: the Seekers' Lodge's searchers bring part of what it took home, all but what a Lost One just carried off.
+        if (!extracted)
+        {
+            SeekersLodge.AfterFall(final, keeps, Report, carriedBefore);
+        }
         ExperienceTracker.SettleRaid(Report, extracted);
         GameSession.EndRaid(Report);
         // Saved again once home; and below, before the results screen (a crash there lost the haul).

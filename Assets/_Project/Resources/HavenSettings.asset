@@ -18,6 +18,15 @@ MonoBehaviour:
   rankExperience: 150
   clearingExperiencePerQuarter: 25
   rankSound: {fileID: 11400000, guid: c08cfff61a51d7442a93c4dae8255955, type: 2}
+  portalRaisedSound: {fileID: 0}
+  celebrationSeconds: 25
+  celebrationEmote: {fileID: 0}
+  milestoneRemarks:
+  - '{0}! I keep looking at it. We did that.'
+  - Did you see? {0}. Not bad for a camp in the mist.
+  - '{0}. My grandmother would never believe it.'
+  - '{0}. Feels like the forest took a step back today.'
+  - '{0}! Drinks are on the keeper, I say.'
   expedition:
   - {fileID: 11400000, guid: b230d041259b863428e4e973c6ff0d86, type: 2}
   - {fileID: 11400000, guid: 272895da9ba7e784b8a97bcd2be637c8, type: 2}
@@ -40,6 +49,23 @@ MonoBehaviour:
   nodesRegrowAtHome: 0
   regrowAfterDays: 3
   regrowAfterRaids: 3
+  appraiser: {fileID: 11400000, guid: b230d041259b863428e4e973c6ff0d86, type: 2}
+  appraisal:
+  - aspect: 0
+    good: Folk sleep sound here; you set out rested.
+    lacking: There's little rest to be had. Beds and warmth would send you out stronger.
+  - aspect: 1
+    good: The ward is well kept; a war band would break its teeth on us.
+    lacking: 'Our ward is thin. Walls, a watch post, traps: something to meet a war band with.'
+  - aspect: 2
+    good: Our workshops are ahead of what we are; the gear shows it.
+    lacking: The workshops lag. Better stations make better kit for the woods.
+  - aspect: 3
+    good: There are many hands here now, and they're glad of it.
+    lacking: We're few. More of the lost brought home would make light work.
+  - aspect: 4
+    good: The portal burns bright; it opens deeper ways than most could walk.
+    lacking: The portal's ward is low. Raising it opens the deeper raids.
   customs:
   - {fileID: 11400000, guid: fea5f2485af8a0e4f8dc071492887dc6, type: 2}
   - {fileID: 11400000, guid: a07415c7da48fa64ab7ee2b005c0243d, type: 2}
@@ -57,6 +83,8 @@ MonoBehaviour:
     reachedEvent: {fileID: 0}
     settler: {fileID: 0}
     picture: {fileID: 21300000, guid: dbad434c7ef747a429eb46b4d61636fd, type: 3}
+    oaths: []
+    oathQuestion: 
   - name: Homestead
     renown: 25
     wardBonus: 3
@@ -64,6 +92,10 @@ MonoBehaviour:
     reachedEvent: {fileID: 0}
     settler: {fileID: 0}
     picture: {fileID: 21300000, guid: 77778d91af6ac804fb348c463766ad9c, type: 3}
+    oaths:
+    - {fileID: 11400000, guid: 4a549d5512a2c4c43adec6fffc36fe94, type: 2}
+    - {fileID: 11400000, guid: 1682af3a69baa2041ad21107faae3c8d, type: 2}
+    oathQuestion: What comes home?
   - name: Hamlet
     renown: 90
     wardBonus: 6
@@ -71,6 +103,10 @@ MonoBehaviour:
     reachedEvent: {fileID: 0}
     settler: {fileID: 0}
     picture: {fileID: 21300000, guid: de53093bdac94aa4aadd0d25f77bf85e, type: 3}
+    oaths:
+    - {fileID: 11400000, guid: c20e399963e817b489eb97142714a7a1, type: 2}
+    - {fileID: 11400000, guid: fe25707fe9155f04cb95d8e337873d52, type: 2}
+    oathQuestion: Who stands at the wall?
   - name: Village
     renown: 180
     wardBonus: 10
@@ -78,6 +114,10 @@ MonoBehaviour:
     reachedEvent: {fileID: 0}
     settler: {fileID: 0}
     picture: {fileID: 21300000, guid: 1650a55b31fcc4445b8ccb5346b0b014, type: 3}
+    oaths:
+    - {fileID: 11400000, guid: caf9ee2e2f2616b4298a9eba00eff3fe, type: 2}
+    - {fileID: 11400000, guid: 4847b4b16471c3d438e5f60c8c9f3779, type: 2}
+    oathQuestion: How do we meet the unknown?
   - name: Haven
     renown: 300
     wardBonus: 15
@@ -85,3 +125,7 @@ MonoBehaviour:
     reachedEvent: {fileID: 0}
     settler: {fileID: 0}
     picture: {fileID: 21300000, guid: c1c40bb7cae200e4085d99500b37538b, type: 3}
+    oaths:
+    - {fileID: 11400000, guid: d029434a741c4ff44b85c07bd868ec84, type: 2}
+    - {fileID: 11400000, guid: 48aa9ba6deedad1499b165dfb08156fb, type: 2}
+    oathQuestion: What does the Haven become?

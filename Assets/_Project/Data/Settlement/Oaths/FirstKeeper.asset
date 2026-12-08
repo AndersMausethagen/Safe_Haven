@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 761f1ee1822cb4844a3034bb7c1d4011, type: 3}
+  m_Name: FirstKeeper
+  m_EditorClassIdentifier: SafeHaven::ResidentDefinition
+  id: oath.first-keeper
+  displayName: The First Keeper
+  description: Who kept the hearth before any of us. The Barrow's first answer.
+  portrait: {fileID: 0}
+  rescueLine: Thank you! Get me out of here and I'll follow you anywhere.
+  arrivalLine: So this is your haven. I could be useful here.
+  welcomeLine: 
+  fallenLine: I can't go on... come back for me.
+  fightLines:
+    spotted: []
+    behindYou: []
+    hurt: []
+    won: []
+    helpedUp: []
+  model: {fileID: 4545198816639002052, guid: d1bff4db31900154b9550b8dd8a37606, type: 3}
+  raidCompanion: {fileID: 11400000, guid: 60d284aaf3c06f24fba9e928940c43c5, type: 2}
+  raidCalling: {fileID: 0}
+  memoryLines: []
+  returningLines: []
+  fightsWhenFreed: 0
+  foundWithWeapon: {fileID: 0}
+  foundWithArmour: {fileID: 0}
+  talents: []
+  traits: []
+  friend: {fileID: 0}
+  friction: {fileID: 0}
+  loves: []
+  favouriteDish: {fileID: 0}
+  homeLiking:
+    resident: {fileID: 11400000}
+    likes: 
+    line: 
+    thanks: 
+  jobs: []
+  questLine: []
+  questLineDone: 
+  sideQuests: []

@@ -390,6 +390,9 @@ public sealed partial class RaidPreparationWindow : MonoBehaviour
                     omens.Add(omen);
                 }
             }
+
+            // The Norns' Well's fates for this homecoming, one to take or none (the Norns' Well's oath).
+            omens.AddRange(NornsWell.Offered());
         }
 
         runeRowsShown = order.Count;

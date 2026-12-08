@@ -157,6 +157,13 @@ public static class Homecoming
             }
         }
 
+        // The briar grove's seeds, grown while away (BriarWard, the Briar Ward's oath).
+        string grove = BriarWard.GrowSeeds(GameSession.Home, GameSession.Stash);
+        if (grove != null && lines.Count < MostLines)
+        {
+            lines.Add(grove);
+        }
+
         if (lines.Count == 0)
         {
             return false;

@@ -493,6 +493,7 @@ public static class SaveMapper
         }
 
         into.customs.AddRange(settlement.Customs);
+        into.oaths.AddRange(settlement.Oaths);
         foreach (KeyValuePair<string, int> tiding in settlement.TidingDays)
         {
             into.tidingDays.Add(tiding.Key + "|" + tiding.Value.ToString(System.Globalization.CultureInfo.InvariantCulture));
@@ -831,6 +832,11 @@ public static class SaveMapper
         foreach (string custom in saved.customs ?? new List<string>())
         {
             settlement.AddCustom(custom);
+        }
+
+        foreach (string oath in saved.oaths ?? new List<string>())
+        {
+            settlement.AddOath(oath);
         }
 
         var tidingDays = new List<KeyValuePair<string, int>>();
@@ -1342,7 +1348,7 @@ public static class SaveMapper
         }
         foreach (RaidRecord raid in journal.Raids)
         {
-            into.journal.raids.Add(new RaidRecordSaveData { raid = raid.Raid, outcome = raid.Outcome, seconds = raid.Seconds, value = raid.Value, broughtDownBy = raid.BroughtDownBy ?? "", lines = new List<string>(raid.Lines) });
+            into.journal.raids.Add(new RaidRecordSaveData { raid = raid.Raid, outcome = raid.Outcome, extracted = raid.Extracted, seconds = raid.Seconds, value = raid.Value, broughtDownBy = raid.BroughtDownBy ?? "", lines = new List<string>(raid.Lines) });
         }
 
         WriteLostOnes(progress.LostOnes, into.lostOnes = new LostRosterSaveData());
@@ -1571,7 +1577,8 @@ public static class SaveMapper
         var raids = new List<RaidRecord>();
         foreach (RaidRecordSaveData raid in journal.raids ?? new List<RaidRecordSaveData>())
         {
-            raids.Add(new RaidRecord { Raid = raid.raid, Outcome = raid.outcome, Seconds = raid.seconds, Value = raid.value, BroughtDownBy = string.IsNullOrEmpty(raid.broughtDownBy) ? null : raid.broughtDownBy, Lines = raid.lines ?? new List<string>() });
+            raids.Add(new RaidRecord { Raid = raid.raid, Outcome = raid.outcome,
+                Extracted = raid.extracted || (raid.outcome ?? "").StartsWith("Extracted", System.StringComparison.OrdinalIgnoreCase), Seconds = raid.seconds, Value = raid.value, BroughtDownBy = string.IsNullOrEmpty(raid.broughtDownBy) ? null : raid.broughtDownBy, Lines = raid.lines ?? new List<string>() });
         }
 
         progress.Journal.Restore(journal.read ?? new List<string>(), journal.announced ?? new List<string>(), journal.found ?? new List<string>(), journal.killedBy ?? new List<string>(), raids, string.IsNullOrEmpty(journal.pinned) ? null : journal.pinned,

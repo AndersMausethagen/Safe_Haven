@@ -550,7 +550,7 @@ public sealed partial class RaidPreparationWindow
         row.Omen = omen;
         row.Icon.sprite = omen.Icon;
         row.Icon.enabled = omen.Icon != null;
-        row.Name.text = $"{omen.DisplayName}  <color={UIStyle.Hex(UIStyle.Current.Muted)}>Omen</color>";
+        row.Name.text = $"{omen.DisplayName}  <color={UIStyle.Hex(UIStyle.Current.Muted)}>{(NornsWell.IsFate(omen) ? "Fate" : "Omen")}</color>";
         row.Effect.text = omen.DescribeEffects();
         ShowPicked(row);
     }

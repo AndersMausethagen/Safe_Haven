@@ -12,6 +12,7 @@ folder the finished paintings go to, which the Unity builders read:
   haven       haven_art.json           1920x1088  -> HavenArt/<rank>.png            AgentScripts/BuildUIArt.cs (Haven)
   surfaces    surface_art.json         per entry  -> SurfaceArt/<key>.png           AgentScripts/BuildUIArt.cs (Surfaces)
   windows     window_art.json          1536x512   -> WindowArt/<key>.png            AgentScripts/BuildUIArt.cs (Windows)
+  oaths       oath_art.json            1040x800   -> OathArt/<oath id>.png          AgentScripts/BuildHavenOaths.cs (Paintings)
 
 An entry may give its own "width" and "height" (multiples of 16).
 
@@ -48,6 +49,7 @@ SETS = {
     "haven": ("haven_art.json", "HavenArt", 1920, 1088, "home", None, False),
     "surfaces": ("surface_art.json", "SurfaceArt", 1024, 1024, "none", None, False),
     "windows": ("window_art.json", "WindowArt", 1536, 512, "home", None, False),
+    "oaths": ("oath_art.json", "OathArt", 1040, 800, "home", None, False),
 }
 
 

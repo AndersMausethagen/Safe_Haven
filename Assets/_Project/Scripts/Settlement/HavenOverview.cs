@@ -223,6 +223,15 @@ public sealed class HavenOverview
             Steps.Add(new Step("Mend the clearing", $"{hurt} building{(hurt == 1 ? " is" : "s are")} damaged. Pay for repairs at the portal.", use, 0, Step.Mend));
         }
 
+        // A rank's oath waiting (HavenOaths), sworn at the portal.
+        int oathRank = HavenVisit.IsVisiting ? -1 : HavenOaths.Waiting(GameSession.Here, settings);
+        if (oathRank >= 0)
+        {
+            HavenSettings.Rank swearing = settings.Ranks[oathRank];
+            Steps.Add(new Step($"Swear the {swearing.name}'s oath", $"{swearing.oaths[0].DisplayName} or {swearing.oaths[1].DisplayName}, at the portal.",
+                use, 0, UIStyle.Current != null ? UIStyle.Current.Icon("Flag") : null));
+        }
+
         ReadIdleWorkStep();
         // A trader at the post now is a thing to do before the next raid; who is on the road is said last.
         ReadTradeStep(use, hereNow: true);

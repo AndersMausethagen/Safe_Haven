@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 02e18c468456d564c9a6839468e1056e, type: 3}
+  m_Name: HearthTree
+  m_EditorClassIdentifier: SafeHaven::HavenOathDefinition
+  id: hearth-tree
+  displayName: Hearth-Tree
+  icon: Flame
+  picture: {fileID: 21300000, guid: 19056e5e2cd60cf458773e1cff538907, type: 3}
+  pitch: Once a raid, the blow that would fell you pulls you home through a column of light, bag and all.
+  does:
+  - Flame|Once a raid, a killing blow sends you home
+  - Bags|Bag and all
+  - Heart|The Haven keeps its promise
+  swornLine: It's what we are. A safe haven. It will bring you home.
+  building: {fileID: 11400000, guid: f1dfd6b2a2cf6ab47a75d29dfc0ad059, type: 2}

@@ -60,6 +60,9 @@ public interface IHavenView
     /// <summary>The customs the Haven has settled (HavenCustoms), by id.</summary>
     IReadOnlyList<string> Customs { get; }
 
+    /// <summary>The oaths the Haven has sworn (HavenOaths), by id, in the order sworn.</summary>
+    IReadOnlyList<string> Oaths { get; }
+
     /// <summary>The tiding's work share in force today (HavenTidings), or 0.</summary>
     float TidingWorkNow { get; }
 

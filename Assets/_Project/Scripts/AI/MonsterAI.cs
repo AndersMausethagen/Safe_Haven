@@ -561,6 +561,8 @@ public sealed partial class MonsterAI : MonoBehaviour, IEventSubject, IStaggerab
         // could lie off the mesh, a place it could never walk back to.
         movement.EnsureOnNavMesh();
         ResetHome();
+        // A sung saga's bane on what it is sung of (MeadHallSagas): the player's blows bite deeper.
+        SagaBane.Fit(this);
         lastSenseTime = Time.time;
         nextGlanceAt = Time.time + UnityEngine.Random.Range(0f, PerceptionSettings.Current.IdleGlanceSeconds.y);
         RefreshAmbush();

@@ -371,8 +371,9 @@ public sealed partial class ItemInventoryWindow : MonoBehaviour, IItemSlotHandle
     }
 
     // Something that breaks down (tools, armour, weapons, junk finds): a right-click asks what to do with it, breaking it down among the
-    // choices with what it gives (the user, 2026-12-02: "right click an item and choose break down"). Anything else is used at once, as
-    // before. False when it doesn't break down.
+    // choices with what it gives (the user, 2026-12-02: "right click an item and choose break down"). On a raid with a dove left (the
+    // Dovecote's oath, RaidOathPowers), any find can be sent home from the same menu. Anything else is used at once, as before. False
+    // when there is nothing to choose between.
     private bool OfferBreakDown(ItemContainer owner, int index, GameObject from)
     {
         ItemStack stack = owner != null ? owner.GetSlot(index) : ItemStack.Empty;
@@ -383,7 +384,9 @@ public sealed partial class ItemInventoryWindow : MonoBehaviour, IItemSlotHandle
         }
 
         List<ItemAmount> yield = Salvage.YieldOf(stack, crafting.Recipes, DurabilitySettings.Current);
-        if (yield.Count == 0)
+        RaidOathPowers doves = RaidOathPowers.Current;
+        bool dove = doves != null && owner == inventory.Container && doves.CanSend(stack);
+        if (yield.Count == 0 && !dove)
         {
             return false;
         }
@@ -403,10 +406,21 @@ public sealed partial class ItemInventoryWindow : MonoBehaviour, IItemSlotHandle
         var choices = new List<MenuAction>
         {
             new MenuAction(gear ? "Equip" : "Use", gear ? "Put it on, or take it in hand" : "Use it", true, () => { if (Still()) inventory.Use(owner, index); }) { Icon = gear ? "Sword" : "Spark" },
-            new MenuAction("Break down", "→  " + AmountText.Describe(yield) + (lost != null ? $"   <color={style.DangerHex}>loses {lost}</color>" : ""), true,
-                () => { if (Still()) Salvage.TryBreakDown(user, owner, index, 1, crafting.Recipes); }) { Icon = "Hammer" },
         };
-        if (stack.Count > 1)
+        if (dove)
+        {
+            int carried = RaidOathPowers.Carried(stack, OathSettings.Current.DoveLoad);
+            choices.Add(new MenuAction("Send home with a dove", $"{(carried < stack.Count ? $"{carried} of {stack.Count}" : "All of it")}, safe whatever happens  ·  {doves.DovesLeft} left",
+                true, () => { if (Still() && RaidOathPowers.Current != null) RaidOathPowers.Current.Send(owner, index); }) { Icon = "Bags" });
+        }
+
+        if (yield.Count > 0)
+        {
+            choices.Add(new MenuAction("Break down", "→  " + AmountText.Describe(yield) + (lost != null ? $"   <color={style.DangerHex}>loses {lost}</color>" : ""), true,
+                () => { if (Still()) Salvage.TryBreakDown(user, owner, index, 1, crafting.Recipes); }) { Icon = "Hammer" });
+        }
+
+        if (yield.Count > 0 && stack.Count > 1)
         {
             List<ItemAmount> all = Salvage.YieldOf(stack, stack.Count, crafting.Recipes, DurabilitySettings.Current);
             choices.Add(new MenuAction($"Break down all {stack.Count}", "→  " + AmountText.Describe(all), true,

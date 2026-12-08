@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 31b2a2fc172e1d9488596043f27fc341, type: 3}
+  m_Name: BriarSnare
+  m_EditorClassIdentifier: SafeHaven::StatusEffectDefinition
+  id: briar_snare
+  displayName: Briar Snare
+  description: Thorns hold it fast, and it bleeds.
+  color: {r: 0.7, g: 0.6, b: 0.35, a: 1}
+  icon: {fileID: 21300000, guid: 1635a2f3a83860546a6d43ddd48e7965, type: 3}
+  look: {fileID: 5671477447213754943, guid: 67e07367916973e4b80d71d56d437f19, type: 3}
+  seconds: 2.5
+  damagePerSecond: 4
+  damageType: 0
+  moveSpeed: 0
+  damageTaken: 1
+  stopsStrikes: 0
+  damageDealt: 1
+  consumedBy: 0
+  consumeDamage: 0
+  consumeLook: {fileID: 2091314267833908535, guid: 24c8ede100256084aba8e738f54cc17d, type: 3}
+  consumeSound: {fileID: 11400000, guid: 9797b7297a9563e448c1b028090d3203, type: 2}
+  consumeLine: 
+  reactions: []
+  refreshes: 1
+  endsOnDodge: 0
+  restSeconds: 0
+  takesHoldLine: 

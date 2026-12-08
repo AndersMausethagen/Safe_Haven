@@ -213,16 +213,23 @@ public sealed class RaidPlan
 
     public IReadOnlyCollection<RaidModifierDefinition> Omens => omens;
 
-    /// <summary>Takes an Omen on, or lets it go (RaidOmens). Not while following a friend: the host's raid has the host's.</summary>
+    /// <summary>Takes an Omen on, or lets it go (RaidOmens); or one of the Norns' Well's fates, at most one (NornsWell). Not while
+    /// following a friend: the host's raid has the host's.</summary>
     public void ToggleOmen(RaidModifierDefinition omen)
     {
-        if (Following || omen == null || !RaidOmens.IsOmen(omen))
+        bool fate = NornsWell.IsOffered(omen);
+        if (Following || omen == null || (!RaidOmens.IsOmen(omen) && !fate))
         {
             return;
         }
 
         if (!omens.Remove(omen))
         {
+            if (fate)
+            {
+                omens.RemoveWhere(NornsWell.IsFate);
+            }
+
             omens.Add(omen);
         }
     }

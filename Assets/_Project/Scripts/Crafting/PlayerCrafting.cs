@@ -130,7 +130,8 @@ public sealed class PlayerCrafting : MonoBehaviour
     public bool IsKnown(BuildingDefinition building)
     {
         EnsureInitialised();
-        return building != null && knownBuildings.Contains(building);
+        // An oath's building is known only where its oath was sworn (HavenOaths): the one passed over is never offered, even locked.
+        return building != null && knownBuildings.Contains(building) && BuildingUnlocks.OathSworn(building);
     }
 
     /// <summary>
