@@ -11,10 +11,12 @@ public sealed class TreeNotch : MonoBehaviour
 {
     private const int Columns = 10;
     private const float StandOff = 0.012f;
-    private const float StartDegrees = 35f;
-    private const float EndDegrees = 80f;
-    private const float StartHeight = 0.1f;
-    private const float EndHeight = 0.3f;
+    // Bigger since 2026-12-08 (the user: "increase the notch that the axe creates"): read from the top-down view, it opens across about
+    // a third of the trunk and stands about half a metre tall by the felling blow.
+    private const float StartDegrees = 60f;
+    private const float EndDegrees = 140f;
+    private const float StartHeight = 0.18f;
+    private const float EndHeight = 0.5f;
     private const float Slope = 0.75f;
 
     private MeshFilter filter;

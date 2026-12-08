@@ -422,7 +422,15 @@ public sealed class PlayerGathering : MonoBehaviour
         }
 
         blowResult = result;
-        float wait = animations != null ? animations.StrikeWork() : 0f;
+        // The blow that fells the tree swings on through (its follow-through); the others stop at the trunk (the user, 2026-12-08).
+        float wait = animations != null ? animations.StrikeWork(Session != null && Session.IsComplete) : 0f;
+        // A heavy chop that bites goes in with a grunt (the felling blow always): TreeChoppingSettings › Effort Sound.
+        TreeChoppingSettings chopping = TreeChoppingSettings.Current;
+        if (Tool == ToolType.Axe && result != SwingResult.Glancing && chopping.EffortSound != null
+            && (Session == null || Session.IsComplete || UnityEngine.Random.value < chopping.EffortChance))
+        {
+            AudioManager.Play(chopping.EffortSound, transform.position + Vector3.up * 1.5f);
+        }
         blowComing = true;
         blowLandsAt = Time.time + wait;
         if (wait <= 0f)

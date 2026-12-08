@@ -76,6 +76,12 @@ public sealed class GatheringMinigameSettings : GameSettings<GatheringMinigameSe
     [Tooltip("Seconds into the two-handed side chop (felling: Chop Tree, the Stylized pack's Combat_2H_Attack02) when the axe meets the " +
              "trunk, measured from the clip (AgentScripts/BuildTreeChop.cs).")]
     [SerializeField, Min(0f)] private float chopSwingContact = 0.4f;
+    [Tooltip("Seconds of the chop played past contact before the axe comes back to the raised hold: it stops at the trunk instead of " +
+             "swinging on over the shoulder (the user, 2026-12-08). Below 0: plays through, as the other swings do.")]
+    [SerializeField] private float chopRecoilAfter = 0.1f;
+    [Tooltip("How fast the swing plays back from the trunk to the raised hold (1 = the clip's own pace, backwards). At 1.6 the user found " +
+             "the snap back far too fast (2026-12-08): the axe is worked free and lifted, not flung.")]
+    [SerializeField, Range(0.2f, 4f)] private float recoilSpeed = 0.55f;
     [Tooltip("The tool waits this long before contact, raised, until the player swings: the delay from the press to the blow.")]
     [SerializeField, Range(0.02f, 0.4f)] private float swingWindUp = 0.15f;
     [Tooltip("How fast the blow plays from the raised point through contact and back (1 = as the clip was made). " +
@@ -228,6 +234,11 @@ public sealed class GatheringMinigameSettings : GameSettings<GatheringMinigameSe
     }
 
     public float SwingWindUp => swingWindUp;
+
+    /// <summary>Seconds past contact a swing plays before recoiling to its hold (a chop stops at the trunk), or below 0 to play through.</summary>
+    public float RecoilAfterContact(InteractionAnimation animation) => animation == InteractionAnimation.ChopTree ? chopRecoilAfter : -1f;
+
+    public float RecoilSpeed => recoilSpeed;
     public float StrikeSpeed => strikeSpeed;
 
     public float NoiseRadius(SwingResult result)

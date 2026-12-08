@@ -139,6 +139,11 @@ public sealed class TreeChoppingSettings : GameSettings<TreeChoppingSettings>
     [SerializeField] private SoundDefinition strikeSound;
     [Tooltip("A falling tree coming down on someone.")]
     [SerializeField] private SoundDefinition crushSound;
+    [Tooltip("The feller's grunt as a heavy chop goes in (the user, 2026-12-08: a man grunting with effort on a heavy swing). Played as the " +
+             "swing is let go, a blow that bites only. Empty: silent.")]
+    [SerializeField] private SoundDefinition effortSound;
+    [Tooltip("Share of chops that grunt: every one sounds like a loop.")]
+    [SerializeField, Range(0f, 1f)] private float effortChance = 0.75f;
 
     public GameObject FelledTreePrefab => felledTreePrefab;
     public float FallSpreadDegrees => fallSpreadDegrees;
@@ -161,6 +166,8 @@ public sealed class TreeChoppingSettings : GameSettings<TreeChoppingSettings>
     public SoundDefinition LogKnockSound => logKnockSound;
     public SoundDefinition StrikeSound => strikeSound;
     public SoundDefinition CrushSound => crushSound;
+    public SoundDefinition EffortSound => effortSound;
+    public float EffortChance => effortChance;
     public float CrushDamage => crushDamage;
     public float CrushFromSpeed => crushFromSpeed;
     public float CrushFullSpeed => crushFullSpeed;

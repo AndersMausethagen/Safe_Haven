@@ -158,6 +158,11 @@ public sealed partial class PlayerAnimationController : MonoBehaviour
     private WorkPhase workPhase;
     private float workContact;
     private float workHold;
+    // Seconds past contact a swing plays before it recoils to the hold (a chop into a trunk), or below 0 to play through (GatheringMinigameSettings).
+    private float workRecoil = -1f;
+    // This swing finishes the work (a tree's felling blow): it plays its follow-through, and the pose stays until it has (workEndsAt).
+    private bool workPlayThrough;
+    private float workEndsAt = -1f;
     // Speed of the tool's rise to the raised point. 1 plays the clip as made; hold-to-raise gathering sets it from how
     // long the button is held (0 keeps the tool down until the button is pressed).
     private float workRaiseSpeed = 1f;
@@ -392,6 +397,11 @@ public sealed partial class PlayerAnimationController : MonoBehaviour
         ClearUnderFullBody();
         ApplyPendingEquipment();
         UpdateWorkSwing();
+        if (workEndsAt >= 0f && Time.time >= workEndsAt)
+        {
+            workEndsAt = -1f;
+            SetBool(InteractingHash, false);
+        }
         float deltaTime = Time.deltaTime;
         UpdateLocomotion(deltaTime);
         UpdateTurn(deltaTime);
@@ -481,6 +491,8 @@ public sealed partial class PlayerAnimationController : MonoBehaviour
         Following,
         /// <summary>Let go too soon: the tool goes back down to the ready pose, no blow.</summary>
         Lowering,
+        /// <summary>The blade has bitten (a chop stops at the trunk): the swing plays back to the raised hold, no follow-through.</summary>
+        Recoiling,
     }
 
     /// <summary>The tool is at the ready or rising (not following through a blow or going back down): a new hold may raise it.</summary>

@@ -27,6 +27,7 @@ public sealed partial class PlayerAnimationController
 
     private void OnInteractionStarted(Interactable interactable)
     {
+        workEndsAt = -1f;
         SetInt(InteractionHash, (int)interactable.AnimationType);
         SetInt(InteractionStageHash, 0);
         SetBool(InteractingHash, true);
@@ -34,9 +35,39 @@ public sealed partial class PlayerAnimationController
 
     private void OnInteractionEnded(Interactable interactable, InteractionResult result)
     {
-        SetBool(InteractingHash, false);
+        // The felling blow ended the work as it landed: its follow-through plays out (at the clip's own pace) before the pose goes.
+        float left = workPlayThrough && workPhase == WorkPhase.Following ? WorkClipLeft() : 0f;
+        if (left > 0f)
+        {
+            workEndsAt = Time.time + left;
+        }
+        else
+        {
+            SetBool(InteractingHash, false);
+        }
+
+        workPlayThrough = false;
         workContact = 0f;
         SetFloat(WorkSpeedHash, 1f);
+    }
+
+    // Seconds of the work swing's clip still to play at its own pace, less the fade out; 0 when no work swing plays.
+    private float WorkClipLeft()
+    {
+        int layer = animator != null ? animator.GetLayerIndex(InteractionLayer) : -1;
+        if (layer < 0)
+        {
+            return 0f;
+        }
+
+        AnimatorStateInfo state = animator.GetCurrentAnimatorStateInfo(layer);
+        if (System.Array.IndexOf(WorkStates, state.shortNameHash) < 0)
+        {
+            return 0f;
+        }
+
+        float length = ClipLength(layer, state);
+        return Mathf.Max(0f, length - Mathf.Repeat(state.normalizedTime, 1f) * length - 0.2f);
     }
 
     /// <summary>Hands this interaction's swings to the player: the tool rises and waits instead of swinging by itself.
@@ -46,6 +77,7 @@ public sealed partial class PlayerAnimationController
         GatheringMinigameSettings settings = GatheringMinigameSettings.Current;
         workContact = animator != null ? settings.SwingContact(animation) : 0f;
         workHold = Mathf.Max(0f, workContact - settings.SwingWindUp);
+        workRecoil = settings.RecoilAfterContact(animation);
         workPhase = WorkPhase.Rising;
         workTime = 0f;
         workRaiseSpeed = 1f;
@@ -74,13 +106,16 @@ public sealed partial class PlayerAnimationController
         SetFloat(WorkSpeedHash, -Mathf.Max(0.1f, speed));
     }
 
-    /// <summary>Brings the tool down. Returns the seconds until it lands, or 0 when swings aren't being held.</summary>
-    public float StrikeWork()
+    /// <summary>Brings the tool down. Returns the seconds until it lands, or 0 when swings aren't being held. <paramref name="playThrough"/>:
+    /// this blow finishes the work (fells the tree), so it swings on through instead of stopping at the trunk.</summary>
+    public float StrikeWork(bool playThrough = false)
     {
         if (workContact <= 0f)
         {
             return 0f;
         }
+
+        workPlayThrough = playThrough;
 
         int layer = animator.GetLayerIndex(InteractionLayer);
         float strike = Mathf.Max(0.1f, GatheringMinigameSettings.Current.StrikeSpeed);
@@ -149,6 +184,29 @@ public sealed partial class PlayerAnimationController
                 SetFloat(WorkSpeedHash, 0f);
                 workPhase = WorkPhase.Rising;
                 time = 0f;
+            }
+
+            workTime = time;
+            return;
+        }
+
+        // A chop stops at the trunk (the user, 2026-12-08: "stop it right after it hits the tree"): a moment past contact the swing plays
+        // back to the raised hold instead of on through its follow-through.
+        if (workPhase == WorkPhase.Following && workRecoil >= 0f && !workPlayThrough && time >= workContact + workRecoil && time > workTime)
+        {
+            workPhase = WorkPhase.Recoiling;
+            SetFloat(WorkSpeedHash, -GatheringMinigameSettings.Current.RecoilSpeed);
+        }
+
+        if (workPhase == WorkPhase.Recoiling)
+        {
+            if (time <= workHold + 0.01f || time > workContact + workRecoil + 0.1f)
+            {
+                // At the hold again: wait there for the next swing.
+                animator.Play(state.shortNameHash, layer, workHold / Mathf.Max(0.01f, ClipLength(layer, state)));
+                SetFloat(WorkSpeedHash, 0f);
+                workPhase = WorkPhase.Holding;
+                time = workHold;
             }
 
             workTime = time;

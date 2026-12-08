@@ -23,12 +23,7 @@ public sealed class TwoHandGrip : MonoBehaviour
     // The closest the left hand slides to the right on the handle, in metres.
     private const float FistWidth = 0.1f;
 
-    // How far the left hand holds from the right on a tool held two-handed (an axe felling a tree), in metres: a tool has no weapon's
-    // Second Hand Distance.
-    private const float ToolHandSpacing = 0.28f;
-
     private PlayerCombat combat;
-    private PlayerInteractor interactor;
     private HeldItemView held;
     private PlayerMovement movement;
     private PlayerStateMachine stateMachine;
@@ -50,7 +45,6 @@ public sealed class TwoHandGrip : MonoBehaviour
     private void Awake()
     {
         combat = GetComponent<PlayerCombat>();
-        interactor = GetComponent<PlayerInteractor>();
         held = GetComponent<HeldItemView>();
         movement = GetComponent<PlayerMovement>();
         stateMachine = GetComponent<PlayerStateMachine>();
@@ -89,18 +83,12 @@ public sealed class TwoHandGrip : MonoBehaviour
         }
     }
 
-    // Felling a tree: the axe is a two-handed tool (the user, 2026-12-08), whatever it is as a weapon.
-    private bool Chopping =>
-        stateMachine.CurrentState == PlayerState.Interacting && interactor != null && interactor.Current != null
-        && interactor.Current.AnimationType == InteractionAnimation.ChopTree && held.Shown != null && held.ShownModel != null
-        && (health == null || health.IsAlive);
-
-    // How far down the handle from the right hand the left holds: the weapon's own, or a tool's.
-    private float Spacing => Chopping || combat.Weapon == null ? ToolHandSpacing : combat.Weapon.SecondHandDistance;
 
     private void LateUpdate()
     {
-        weight = Mathf.MoveTowards(weight, ShouldGrip || Chopping ? 1f : 0f, FadePerSecond * Time.deltaTime);
+        // Not while felling: the two-handed chop (Chop Tree) holds the haft in both hands by itself, and bending the left arm onto the
+        // handle on top of it twisted the hands through the strike (the user, 2026-12-08). Interacting lets go, as for any work.
+        weight = Mathf.MoveTowards(weight, ShouldGrip ? 1f : 0f, FadePerSecond * Time.deltaTime);
         if (weight <= 0f || held.ShownModel == null || !FindHandle())
         {
             return;
@@ -110,7 +98,7 @@ public sealed class TwoHandGrip : MonoBehaviour
         Vector3 tip = model.TransformPoint(localTip);
         Vector3 butt = model.TransformPoint(localButt);
         Vector3 axis = (tip - butt).normalized;
-        Vector3 hold = HoldPoint(tip, butt, axis, Spacing, out Vector3 towardRight, out float slide);
+        Vector3 hold = HoldPoint(tip, butt, axis, combat.Weapon.SecondHandDistance, out Vector3 towardRight, out float slide);
 
         // The fingers go across the handle; keep the rest of how the clip holds the hand.
         Vector3 toKnuckle = knuckle != null ? knuckle.position - hand.position : hand.right * 0.08f;
