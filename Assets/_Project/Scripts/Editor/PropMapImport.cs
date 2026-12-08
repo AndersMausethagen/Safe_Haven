@@ -74,19 +74,31 @@ public sealed class PropMapImport : AssetPostprocessor
         };
     }
 
-    /// <summary>The mean texels per metre the import measured on the prop's looks (seen faces), or 0 without a record.</summary>
-    internal static float TexelDensity(string folder)
+    /// <summary>What the import measured: the mean texels per metre on the looks' seen faces, the mean UV units per metre,
+    /// the size the maps were baked at and the gap between charts in baked texels. Zeros without a record.</summary>
+    internal readonly struct Measure
     {
-        string name = Path.GetFileName(folder);
-        string path = $"{folder}/{name}_Budget.json";
-        if (!File.Exists(path))
-        {
-            return 0f;
-        }
+        public readonly float TexelsPerMetre, UvPerMetre;
+        public readonly int BakeSize, MarginTexels;
 
+        public Measure(float texels, float uv, int size, int margin)
+        {
+            TexelsPerMetre = texels;
+            UvPerMetre = uv;
+            BakeSize = size;
+            MarginTexels = margin;
+        }
+    }
+
+    private static readonly Regex UvPattern = new Regex(@"""uv_per_metre"":\s*([0-9.eE-]+)", RegexOptions.Compiled);
+    private static readonly Regex SizePattern = new Regex(@"""bake_size"":\s*([0-9]+)", RegexOptions.Compiled);
+    private static readonly Regex MarginPattern = new Regex(@"""margin_texels"":\s*([0-9]+)", RegexOptions.Compiled);
+
+    private static float Mean(Regex pattern, string text)
+    {
         float sum = 0f;
         int count = 0;
-        foreach (Match match in DensityPattern.Matches(File.ReadAllText(path)))
+        foreach (Match match in pattern.Matches(text))
         {
             sum += float.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture);
             count++;
@@ -95,16 +107,39 @@ public sealed class PropMapImport : AssetPostprocessor
         return count > 0 ? sum / count : 0f;
     }
 
-    /// <summary>The parallax in UV units that reaches ParallaxDepthMetres at this density and map size; 0 (off) where that is
-    /// less than a texel deep, which parallax can't show.</summary>
-    internal static float ParallaxFor(float texelsPerMetre, int mapSize)
+    internal static Measure Measured(string folder)
     {
-        if (texelsPerMetre <= 0f || mapSize <= 0 || ParallaxDepthMetres * texelsPerMetre < 1f)
+        string name = Path.GetFileName(folder);
+        string path = $"{folder}/{name}_Budget.json";
+        if (!File.Exists(path))
+        {
+            return default;
+        }
+
+        string text = File.ReadAllText(path);
+        Match size = SizePattern.Match(text), margin = MarginPattern.Match(text);
+        // Records from before 2026-12-08 carry no bake size or UV units: those maps were baked at 2048.
+        int bake = size.Success ? int.Parse(size.Groups[1].Value, CultureInfo.InvariantCulture) : 2048;
+        float texels = Mean(DensityPattern, text);
+        float uv = Mean(UvPattern, text);
+        return new Measure(texels, uv > 0f ? uv : texels / bake, bake,
+            margin.Success ? int.Parse(margin.Groups[1].Value, CultureInfo.InvariantCulture) : 4);
+    }
+
+    /// <summary>The mean texels per metre the import measured on the prop's looks (seen faces), or 0 without a record.</summary>
+    internal static float TexelDensity(string folder) => Measured(folder).TexelsPerMetre;
+
+    /// <summary>The parallax in UV units: ParallaxDepthMetres deep, but never shifting further than half the gap between
+    /// charts (a further shift samples the neighbouring chart: seam streaks), and 0 (off) where it would be less than one
+    /// baked texel deep. UV units are the same at any size the maps ship at.</summary>
+    internal static float ParallaxFor(Measure m)
+    {
+        if (m.UvPerMetre <= 0f || m.BakeSize <= 0 || ParallaxDepthMetres * m.UvPerMetre * m.BakeSize < 1f)
         {
             return 0f;
         }
 
-        return ParallaxDepthMetres * texelsPerMetre / mapSize;
+        return Mathf.Min(ParallaxDepthMetres * m.UvPerMetre, 0.5f * m.MarginTexels / m.BakeSize);
     }
 
     /// <summary>The prop's own material and its other surfaces ("&lt;name&gt; (Original).mat", see PropSurfaces).</summary>
@@ -124,32 +159,32 @@ public sealed class PropMapImport : AssetPostprocessor
     /// <summary>Sets the parallax depth of the prop's materials from its measured texel density. Returns whether one changed.</summary>
     internal static bool ApplyParallax(string folder)
     {
-        float density = TexelDensity(folder);
+        Measure measure = Measured(folder);
         bool changed = false;
         foreach (Material material in Materials(folder))
         {
-            changed |= ApplyParallax(material, density);
+            changed |= ApplyParallax(material, measure);
         }
 
         return changed;
     }
 
-    private static bool ApplyParallax(Material material, float density)
+    // Set from the import's measurement on every import of its record (a hand-set depth is replaced): no Undo entry, it is
+    // an import step, not an edit. A material without a height map is left as it is.
+    private static bool ApplyParallax(Material material, Measure measure)
     {
-        if (material == null || density <= 0f || !material.HasProperty("_Parallax"))
+        if (material == null || measure.UvPerMetre <= 0f || !material.HasProperty("_Parallax") || material.GetTexture("_ParallaxMap") == null)
         {
             return false;
         }
 
-        Texture map = material.GetTexture("_BaseMap");
-        float parallax = ParallaxFor(density, map != null ? map.width : 0);
-        bool on = parallax > 0f && material.GetTexture("_ParallaxMap") != null;
+        float parallax = ParallaxFor(measure);
+        bool on = parallax > 0f;
         if (Mathf.Approximately(material.GetFloat("_Parallax"), on ? parallax : 0f) && material.IsKeywordEnabled("_PARALLAXMAP") == on)
         {
             return false;
         }
 
-        Undo.RecordObject(material, "Prop parallax depth");
         material.SetFloat("_Parallax", on ? parallax : 0f);
         if (on)
         {

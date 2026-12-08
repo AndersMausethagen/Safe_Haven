@@ -20,7 +20,11 @@ public static class PropSurfaces
     private static readonly Dictionary<string, (Material Own, Dictionary<string, Material> Others)> folders =
         new Dictionary<string, (Material, Dictionary<string, Material>)>();
 
-    static PropSurfaces() => EditorApplication.projectChanged += folders.Clear;
+    static PropSurfaces() => EditorApplication.projectChanged += () =>
+    {
+        folders.Clear();
+        sets = null;
+    };
 
     /// <summary>The prop folder a material lives in and the prop's name ("Crag Chunk"), when it is one of the props'.</summary>
     private static bool PropOf(Material material, out string folder, out string asset)
@@ -45,18 +49,23 @@ public static class PropSurfaces
         }
 
         var others = new Dictionary<string, Material>();
+        var own = AssetDatabase.LoadAssetAtPath<Material>($"{folder}/{asset}.mat");
         string prefix = asset + " (";
         foreach (string guid in AssetDatabase.FindAssets("t:Material", new[] { folder }))
         {
             string path = AssetDatabase.GUIDToAssetPath(guid);
             string name = Path.GetFileNameWithoutExtension(path);
-            if (Path.GetDirectoryName(path).Replace('\\', '/') == folder && name.StartsWith(prefix, System.StringComparison.Ordinal) && name.EndsWith(")"))
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            // A surface wears the prop's own colour map: any other "(...)" material there (a wheel's, a part's) is not one.
+            if (own != null && Path.GetDirectoryName(path).Replace('\\', '/') == folder && name.StartsWith(prefix, System.StringComparison.Ordinal)
+                && name.EndsWith(")") && material != null && material.HasProperty("_BaseMap") && own.HasProperty("_BaseMap")
+                && material.GetTexture("_BaseMap") == own.GetTexture("_BaseMap"))
             {
-                others[name.Substring(prefix.Length, name.Length - prefix.Length - 1)] = AssetDatabase.LoadAssetAtPath<Material>(path);
+                others[name.Substring(prefix.Length, name.Length - prefix.Length - 1)] = material;
             }
         }
 
-        var found = (AssetDatabase.LoadAssetAtPath<Material>($"{folder}/{asset}.mat"), others);
+        var found = (own, others);
         folders[folder] = found;
         return found;
     }
@@ -142,11 +151,15 @@ public static class PropSurfaces
             changed++;
             if (surface == AsMade && PrefabUtility.IsPartOfPrefabInstance(renderer))
             {
+                // Only the slots this changed go back to the prefab: an override on another slot is someone's own.
                 var serialized = new SerializedObject(renderer);
-                SerializedProperty property = serialized.FindProperty("m_Materials");
-                if (property != null)
+                for (int i = 0; i < materials.Length; i++)
                 {
-                    PrefabUtility.RevertPropertyOverride(property, InteractionMode.UserAction);
+                    SerializedProperty slot = materials[i] != swapped[i] ? serialized.FindProperty($"m_Materials.Array.data[{i}]") : null;
+                    if (slot != null && slot.prefabOverride)
+                    {
+                        PrefabUtility.RevertPropertyOverride(slot, InteractionMode.UserAction);
+                    }
                 }
             }
         }
@@ -259,6 +272,13 @@ public static class PropSurfaces
                 continue; // a carved stone, a troll, a flowering or icy rock: the grey stone would hide what it is
             }
 
+            if (!stone && !Mathf.Approximately(own.GetFloat("_LayerTriplanar"), reference.GetFloat("_LayerTriplanar")))
+            {
+                // The stone needs the reference's projection, which both layers share: the rock's own moss would change.
+                Debug.LogWarning($"Prop surfaces: {asset} projects its layers differently from the grey stone; no grey stone made for it.");
+                continue;
+            }
+
             string path = $"{folder}/{asset} ({(stone ? OriginalSurface : StoneSurface)}).mat";
             if (File.Exists(path))
             {
@@ -281,7 +301,6 @@ public static class PropSurfaces
 
                 CopyLayer(own, "_L1", other, "_L2");
                 CopyLayer(reference, "_L1", other, "_L1");
-                other.SetFloat("_LayerTriplanar", reference.GetFloat("_LayerTriplanar"));
             }
 
             AssetDatabase.CreateAsset(other, path);

@@ -126,11 +126,16 @@ public sealed class WorldToolsWindow : EditorWindow
     internal const string GuidePath = "Docs/WorldToolsGuide/index.html";
     internal static readonly string[] GuideSections = { "place", "build", "ground", "water", "sky", "scene" };
 
-    /// <summary>The guide's address for a tab: a file URL with the tab's section, or null when the guide is missing.</summary>
+    /// <summary>A section's page beside the guide (go/&lt;section&gt;.html), which sends the browser to that section: Windows
+    /// drops a "#section" from a file URL it opens.</summary>
+    internal static string GuideSectionPath(Tab of) =>
+        System.IO.Path.Combine(System.IO.Path.GetDirectoryName(GuidePath), "go", GuideSections[(int)of] + ".html").Replace('\\', '/');
+
+    /// <summary>The guide's address for a tab: its section's page as a file URL, or null when the guide is missing.</summary>
     internal static string GuideUrl(Tab of)
     {
-        string path = System.IO.Path.GetFullPath(GuidePath);
-        return System.IO.File.Exists(path) ? new Uri(path).AbsoluteUri + "#" + GuideSections[(int)of] : null;
+        string path = System.IO.Path.GetFullPath(GuideSectionPath(of));
+        return System.IO.File.Exists(path) ? new Uri(path).AbsoluteUri : null;
     }
 
     private void OnGUI()

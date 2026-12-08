@@ -701,8 +701,10 @@ def save_budgets():
         entry["unwrap"] = "smart" if UNWRAP == "smart" or look in prop_bake.SMART_FALLBACK else UNWRAP
         if look in prop_bake.TEXEL_DENSITY:
             entry["texel_density"] = prop_bake.TEXEL_DENSITY[look]
+            # UV units a metre: what Layered Lit's _Parallax (UV units) needs, whatever size the maps ship at.
+            entry["uv_per_metre"] = round(prop_bake.TEXEL_DENSITY[look] / TEXTURE_SIZE, 6)
     with open(os.path.join(ART, NAME, f"{NAME}_Budget.json"), "w", encoding="utf-8") as f:
-        json.dump({"note": "LOD0 triangles per look, by ingest_generated.py: the measured game-ready budget where it has "
+        json.dump({"bake_size": TEXTURE_SIZE, "margin_texels": prop_bake.SOURCE_MARGIN_TEXELS, "note": "LOD0 triangles per look, by ingest_generated.py: the measured game-ready budget where it has "
                            "one (game_ready_*: unseen faces removed, meshoptimizer to the lowest count whose top-down look "
                            "holds), else the top-down view's budget, raised where a decimation would break the shape "
                            "(shape_limited)", "looks": BUDGETS}, f, indent=1)

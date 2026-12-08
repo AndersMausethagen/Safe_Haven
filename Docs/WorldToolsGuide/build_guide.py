@@ -381,4 +381,13 @@ if __name__ == "__main__":
         f.write(page())
     with open(os.path.join(HERE, "README.md"), "w", encoding="utf-8", newline="\n") as f:
         f.write(markdown())
-    print("wrote index.html and README.md")
+    # One tiny page per section, which World Tools' "?" opens: Windows drops a "#section" from a file URL it hands to the
+    # browser, so each page sends the browser to its section itself.
+    os.makedirs(os.path.join(HERE, "go"), exist_ok=True)
+    for s in SECTIONS:
+        target = f"../index.html#{s['id']}"
+        with open(os.path.join(HERE, "go", s["id"] + ".html"), "w", encoding="utf-8", newline="\n") as f:
+            f.write(f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>{e(s["title"])}</title>\n'
+                    f'<meta http-equiv="refresh" content="0; url={target}"></head>\n'
+                    f'<body><script>location.replace("{target}")</script><a href="{target}">{e(s["title"])}</a></body></html>\n')
+    print("wrote index.html, README.md and go/*.html")

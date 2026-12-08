@@ -19,7 +19,10 @@ public sealed class WorldToolsTests
         {
             string section = WorldToolsWindow.GuideSections[(int)tab];
             StringAssert.Contains($"id=\"{section}\"", page, $"the guide's section for {tab}");
-            StringAssert.EndsWith("#" + section, WorldToolsWindow.GuideUrl(tab));
+            string go = WorldToolsWindow.GuideSectionPath(tab);
+            Assert.IsTrue(System.IO.File.Exists(go), go);
+            StringAssert.Contains($"index.html#{section}\"", System.IO.File.ReadAllText(go), $"{go} sends the browser to its section");
+            Assert.IsNotNull(WorldToolsWindow.GuideUrl(tab), $"{tab}: the ? opens a page");
         }
     }
 

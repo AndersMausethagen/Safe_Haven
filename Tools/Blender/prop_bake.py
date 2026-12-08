@@ -510,7 +510,9 @@ def source_uvs(objects, margin):
     for obj in objects:
         layers = obj.data.uv_layers
         grain = layers.get("grain")
-        if grain is None or uv_area(obj, "grain") < 0.02:
+        # Only a look the game-ready reduce rebuilt (it carries the seen record) has its source charts intact: a look
+        # decimated in Blender (a cart's wheel) collapsed across them.
+        if grain is None or SEEN_ATTRIBUTE not in obj.data.attributes or uv_area(obj, "grain") < 0.02:
             unusable.append(obj)
             continue
         data = numpy.empty(len(obj.data.loops) * 2, dtype=numpy.float32)
@@ -537,7 +539,7 @@ def atlas_uvs(objects, margin=0.004, region=(0.0, 0.0, 1.0, 1.0), unwrap='smart'
     """A shared "atlas" UV map over all of an asset's variants, for the bake (the old UVs stay as "grain"): islands at
     one texel density (averaged), packed tightly with rotation into region (u0, v0, u1, v1) of the texture.
     unwrap 'source' keeps each look's own source charts (see source_uvs); a look without usable ones is unwrapped by
-    regions."""
+    regions (smart project if that runs away)."""
     for obj in objects:
         layers = obj.data.uv_layers
         if "atlas" not in layers:
@@ -549,19 +551,14 @@ def atlas_uvs(objects, margin=0.004, region=(0.0, 0.0, 1.0, 1.0), unwrap='smart'
     if unwrap == 'source':
         fresh = source_uvs(objects, margin)
         for obj in fresh:
-            print("ATLAS", obj.name, "has no usable source UVs - smart project for it")
-            SMART_FALLBACK.append(obj.name)
-            select_only([obj])
-            bpy.ops.object.mode_set(mode='EDIT')
-            bpy.ops.mesh.select_all(action='SELECT')
-            bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=margin, scale_to_bounds=False)
-            bpy.ops.uv.select_all(action='SELECT')
-            bpy.ops.uv.average_islands_scale()
-            bpy.ops.object.mode_set(mode='OBJECT')
+            print("ATLAS", obj.name, "has no usable source charts - unwrapped by regions")
+            _regions_unwrap(obj, margin)
+        # One texel density for every look (a fresh unwrap was scaled alone), then packed together.
         select_only(objects)
         bpy.ops.object.mode_set(mode='EDIT')
         bpy.ops.mesh.select_all(action='SELECT')
         bpy.ops.uv.select_all(action='SELECT')
+        bpy.ops.uv.average_islands_scale()
         bpy.ops.uv.pack_islands(rotate=True, rotate_method='ANY', scale=True, margin_method='FRACTION',
                                 margin=SOURCE_MARGIN_TEXELS / size, shape_method='CONCAVE')
         bpy.ops.object.mode_set(mode='OBJECT')
@@ -623,6 +620,24 @@ def atlas_uvs(objects, margin=0.004, region=(0.0, 0.0, 1.0, 1.0), unwrap='smart'
                                 shape_method='CONCAVE')
         bpy.ops.object.mode_set(mode='OBJECT')
     _place_in_region(objects, region)
+
+
+def _regions_unwrap(obj, margin):
+    """One look unwrapped by regions (region_seams + minimum stretch), smart project when that runs away."""
+    region_seams(obj)
+    select_only([obj])
+    bpy.ops.object.mode_set(mode='EDIT')
+    bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.uv.unwrap(method='MINIMUM_STRETCH', margin=margin)
+    bpy.ops.object.mode_set(mode='OBJECT')
+    if uv_area(obj) < 0.05:
+        print("ATLAS region unwrap ran away on", obj.name, "- smart project for it")
+        SMART_FALLBACK.append(obj.name)
+        bpy.ops.object.mode_set(mode='EDIT')
+        bpy.ops.mesh.select_all(action='SELECT')
+        bpy.ops.mesh.mark_seam(clear=True)
+        bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=margin, scale_to_bounds=False)
+        bpy.ops.object.mode_set(mode='OBJECT')
 
 
 def _place_in_region(objects, region):
@@ -778,6 +793,29 @@ def pixels(img):
     return data.reshape(-1, 4)
 
 
+def grow_margin(img, mask, margin):
+    """The texels outside every chart filled, margin rings deep, from the chart texels next to them; chart texels are
+    never written. One pass after all looks have baked (a per-look margin painted over the other looks' charts)."""
+    w, h = img.size
+    px = numpy.empty(w * h * 4, dtype=numpy.float32)
+    img.pixels.foreach_get(px)
+    px = px.reshape(h, w, 4)
+    filled = mask.copy()
+    for _ in range(margin):
+        acc = numpy.zeros_like(px)
+        count = numpy.zeros((h, w), dtype=numpy.float32)
+        for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            f = numpy.roll(filled, (dy, dx), (0, 1))
+            acc += numpy.roll(px, (dy, dx), (0, 1)) * f[..., None]
+            count += f
+        new = ~filled & (count > 0)
+        if not new.any():
+            break
+        px[new] = acc[new] / count[new, None]
+        filled |= new
+    img.pixels.foreach_set(px.ravel())
+
+
 def pack(name, size, channels, colourspace='Non-Color'):
     """A new RGBA image from four single-channel arrays (None leaves 0, alpha 1)."""
     img = bpy.data.images.new(name, size, size, alpha=True)
@@ -791,7 +829,11 @@ def pack(name, size, channels, colourspace='Non-Color'):
     return img
 
 
-def bake(name, lows, highs, size, ground, glow=False, cavity_distance=0.05, masks=True, alpha=False):
+# Maps read straight off a look's own material (its colour): baked from colour_sources when bake() has them.
+COLOUR_KINDS = {"Albedo", "Rough", "Metal", "Emission", "Coverage", "ColourMask"}
+
+
+def bake(name, lows, highs, size, ground, glow=False, cavity_distance=0.05, masks=True, alpha=False, colour_sources=None):
     """Every map the game reads (see the module's notes) for the lows, from the highs when there are any (selected to
     active), else from the lows' own materials. masks=False skips Height and BlendMask (no parallax, no moss). alpha=True
     puts the coverage (what was baked at all: leaf shapes on a sprite sheet) into the albedo's alpha, unpadded so cut-out
@@ -801,7 +843,7 @@ def bake(name, lows, highs, size, ground, glow=False, cavity_distance=0.05, mask
     scene.cycles.samples = 16
     folder = os.path.join(ART, name)
     os.makedirs(folder, exist_ok=True)
-    sources = highs or lows
+    sources = (highs or lows) + [c for c in (colour_sources or []) if c is not None]
     source_trees = list({m.node_tree for obj in sources for m in obj.data.materials})
     if highs:
         target_material, tree, _ = new_material(f"{name} (target)")
@@ -830,10 +872,17 @@ def bake(name, lows, highs, size, ground, glow=False, cavity_distance=0.05, mask
         restores = [emit(tree, signal_sockets[tree][signal]) for tree in source_trees] if signal else []
         ground.hide_render = not with_ground
         pairs = list(zip(lows, highs)) if highs else [(low, None) for low in lows]
+        if kind in COLOUR_KINDS and colour_sources:
+            # The look's own colour, read off an exact copy wearing the source material on the kept source UVs: no ray
+            # can miss it (rays from the reduced mesh to the full one missed in folds and left flat patches).
+            pairs = [(low, colour_sources[i] if i < len(colour_sources) and colour_sources[i] is not None else high)
+                     for i, (low, high) in enumerate(pairs)]
+        extras = [c for c in (colour_sources or []) if c is not None]
         for index, (low, high) in enumerate(pairs):
             # Only this pair renders while it bakes: another look's mesh in the scene could stop every ray (two generated
             # copper ores baked entirely black together, each fine alone).
             others = [o for pair in pairs for o in pair if o is not None and o is not low and o is not high]
+            others += [c for c in extras if c is not high and c not in others]
             hidden = [(o, o.hide_render) for o in others]
             for o, _ in hidden:
                 o.hide_render = True
@@ -846,13 +895,18 @@ def bake(name, lows, highs, size, ground, glow=False, cavity_distance=0.05, mask
                     lo = [round(min(c[k] for c in corners), 2) for k in range(3)]
                     hi = [round(max(c[k] for c in corners), 2) for k in range(3)]
                     print("BAKEPOS", o.name, "world", lo, hi, "hidden", o.hide_render, "selected", o.select_get(), "polys", len(o.data.polygons))
-            kwargs = dict(type=bake_type, use_clear=index == 0, margin=margin)
+            # Several looks share the image and bake one after another: a bake's margin paints every texel its own
+            # faces don't cover, so each look smeared flat colour over the charts the looks before it had baked
+            # (flat, straight-edged patches on Crag Chunk once the source charts packed 4 texels apart). Each pair
+            # bakes without a margin; the margin is grown once, over all the charts, after the last pair.
+            shared = len(pairs) > 1 and margin > 0
+            kwargs = dict(type=bake_type, use_clear=index == 0, margin=0 if shared else margin)
             if pass_filter:
                 kwargs["pass_filter"] = pass_filter
             if bake_type == 'NORMAL':
                 kwargs["normal_space"] = 'TANGENT'
             if high is not None:
-                cage, reach = BAKE_RAYS.get(low.name, (0.03, 0.08))
+                cage, reach = (0.002, 0.004) if high in extras else BAKE_RAYS.get(low.name, (0.03, 0.08))
                 kwargs.update(use_selected_to_active=True, cage_extrusion=cage, max_ray_distance=reach)
             bpy.ops.object.bake(**kwargs)
             for o, was in hidden:
@@ -864,7 +918,19 @@ def bake(name, lows, highs, size, ground, glow=False, cavity_distance=0.05, mask
         for restore in restores:
             restore()
         ground.hide_render = True
+        if len(pairs) > 1 and margin > 0:
+            grow_margin(img, chart_mask(kind in COLOUR_KINDS and bool(colour_sources)), margin)
         return img
+
+    covered = {}
+
+    def chart_mask(colour):
+        """The texels some look baked into (a flat white bake without margin, made once per bake call and source), bottom
+        row first. A texel whose ray found nothing stays out, so the margin pass fills it from its neighbours too."""
+        if colour not in covered:
+            solid = pixels(run("ColourMask" if colour else "Mask", 'EMIT', signal="Solid", margin=0))[:, 0] > 0.5
+            covered[colour] = solid.reshape(size, size)
+        return covered[colour]
 
     # The base colour itself (a diffuse-colour bake would leave metals black).
     albedo = run("Albedo", 'EMIT', 'sRGB', signal="Albedo")
@@ -1077,16 +1143,36 @@ def make_asset(name, builder, size, coll, glow=False, cavity_distance=0.05, mask
     atlas_uvs(lows, margin=0.006 if highs else 0.003, region=solid_region, unwrap=unwrap, size=size)
     for low in lows:
         TEXEL_DENSITY[low.name] = round(texel_density([low], size), 1)
+    colour = []
+    if unwrap == 'source' and highs:
+        # A look that kept its source charts reads its colour off a copy of itself in the source material (see bake()).
+        for low in lows:
+            if SEEN_ATTRIBUTE in low.data.attributes and low.data.uv_layers.get("grain") is not None:
+                copy = low.copy()
+                copy.data = low.data.copy()
+                copy.name = copy.data.name = f"{low.name} (colour)"
+                for c in low.users_collection:
+                    c.objects.link(copy)
+                colour.append(copy)
+            else:
+                colour.append(None)
     ground = ground_for_ao(coll)
     # The variants share the origin: spread them out for the bake so they don't shade each other.
     for i, low in enumerate(lows):
         low.location.x = i * 5.0
         if highs:
             highs[i].location.x = i * 5.0
+        if i < len(colour) and colour[i] is not None:
+            colour[i].location.x = i * 5.0
     if sheet is not None:
         sheet.location = (-20.0, 0.0, 30.0)  # flat, high and far from everything, so nothing shades it
     images = bake(name, lows + ([sheet] if sheet else []), highs, size, ground, glow=glow,
-                  cavity_distance=cavity_distance, masks=masks, alpha=alpha)
+                  cavity_distance=cavity_distance, masks=masks, alpha=alpha, colour_sources=colour or None)
+    for copy in colour:
+        if copy is not None:
+            mesh = copy.data
+            bpy.data.objects.remove(copy)
+            bpy.data.meshes.remove(mesh)
     for low in lows:
         low.location.x = 0.0
     bpy.data.objects.remove(ground)

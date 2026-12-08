@@ -698,7 +698,7 @@ public static class WorldSelect
 
             // Generated props with other surfaces (PropSurfaces): the selected ones switched to one, the material overridden
             // on the placed instance only. The first few hundred decide what is offered, so a big selection stays quick.
-            string[] surfaces = PropSurfaces.Choices(selected.Take(300));
+            string[] surfaces = SurfaceChoices(selected);
             if (surfaces.Length > 1)
             {
                 using (new EditorGUILayout.HorizontalScope())
@@ -736,6 +736,28 @@ public static class WorldSelect
 
         BrushFilter.Draw();
         EditorGUILayout.LabelField("Click: one · Drag: select · Shift: deselect · Ctrl: add · Esc: done", EditorStyles.miniLabel);
+    }
+
+    private static string[] surfaceChoices = { PropSurfaces.AsMade };
+    private static int surfaceKey;
+
+    /// <summary>The surfaces the selection can wear, worked out again only when the selection changes (the panel redraws on
+    /// every mouse move).</summary>
+    private static string[] SurfaceChoices(List<GameObject> selected)
+    {
+        int key = selected.Count;
+        foreach (GameObject prop in selected)
+        {
+            key = key * 31 + (prop != null ? prop.GetHashCode() : 0);
+        }
+
+        if (key != surfaceKey)
+        {
+            surfaceKey = key;
+            surfaceChoices = PropSurfaces.Choices(selected.Take(300));
+        }
+
+        return surfaceChoices;
     }
 
     /// <summary>The selected props in this surface (one Undo step); returns how many changed.</summary>

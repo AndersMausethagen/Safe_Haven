@@ -57,8 +57,8 @@ public sealed class PropMaterialTests
         {
             string name = Path.GetFileName(folder);
             var material = AssetDatabase.LoadAssetAtPath<Material>($"{folder}/{name}.mat");
-            float density = PropMapImport.TexelDensity(folder);
-            if (material == null || density <= 0f)
+            PropMapImport.Measure m = PropMapImport.Measured(folder);
+            if (material == null || m.UvPerMetre <= 0f)
             {
                 continue;
             }
@@ -69,8 +69,12 @@ public sealed class PropMaterialTests
                 continue;
             }
 
-            float metres = material.GetFloat("_Parallax") * material.GetTexture("_BaseMap").width / density;
-            Assert.LessOrEqual(metres, 0.03f, $"{name}: parallax {metres:0.000} m deep at {density:0} texels a metre");
+            // UV units over UV units a metre: metres, whatever size the maps ship at (a 4096 bake shipped at 2048 reached
+            // twice as deep when this divided by the shipped width).
+            float parallax = material.GetFloat("_Parallax");
+            Assert.LessOrEqual(parallax / m.UvPerMetre, 0.03f, $"{name}: parallax {parallax / m.UvPerMetre:0.000} m deep");
+            Assert.LessOrEqual(parallax * m.BakeSize, m.MarginTexels * 0.5f + 1e-3f,
+                $"{name}: parallax shifts {parallax * m.BakeSize:0.0} baked texels, past half the {m.MarginTexels}-texel gap between charts");
         }
 
         Assert.Greater(measured, 0, "props with a measured texel density (their _Budget.json)");
@@ -94,12 +98,14 @@ public sealed class PropMaterialTests
             foreach (string layer in new[] { "_L1", "_L2" })
             {
                 float amount = material.GetFloat(layer + "Amount");
-                if (amount <= 0f || material.GetFloat(layer + "Source") < 3.5f)
+                if (amount <= 0f || material.GetFloat(layer + "Source") < 3.5f || material.GetFloat(layer + "Upward") > 0f)
                 {
-                    continue; // grows from a mask: there are places it leaves bare
+                    continue; // grows from a mask, or only on upward faces: there are places it leaves bare
                 }
 
-                float grow = Mathf.Lerp(1f, 0f, material.GetFloat(layer + "Patchiness"))
+                // The shader skips the patches at full amount (patch = 1).
+                bool patches = amount < 0.999f && material.GetFloat(layer + "Patchiness") > 0f;
+                float grow = (patches ? Mathf.Lerp(1f, 0f, material.GetFloat(layer + "Patchiness")) : 1f)
                     - 0.5f * 0.35f * material.GetFloat(layer + "HeightBlend");
                 float least = Mathf.Clamp01((Mathf.Clamp01(grow) - (1f - amount)) * material.GetFloat(layer + "Sharpness"));
                 if (least >= 0.99f)
