@@ -2027,7 +2027,8 @@ Everything in [the combat research](../../../Docs/CombatResearch.md) was built, 
 ## Running (2026-12-08, Docs/SystemsFunReview_2026-12-08.md)
 
 `PlayerRunning` (on the PlayerArmature) runs the player while the run key is held (`GameInput.Run`, the same action as
-`HorseGallop`: Shift; only a keyboard's counts on foot, since a pad's is the stick click that sneaks) or Dodge is held past
+`HorseGallop`: Shift, held or pressed on and off with `GameOptions.ToggleRun`; only a keyboard's counts on foot, since a pad's is the stick click
+that sneaks) or Dodge is held past
 `PlayerMovementSettings` › Dodge Held To Run (the dodge itself goes on the press). The rules are `RunningGait` (plain C#, tested in
 `RunningTests`): a run needs the key, a free body (`FreeToRun`: no swing, guard, aim, channel, swim, seat, dash or locked facing, and the
 move pushed past Run From Push) and stamina; running dry leaves the player winded until the bar is back to Run Again From.

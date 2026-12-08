@@ -39,4 +39,19 @@ public sealed class RunningGait
     /// seconds the player runs on out of it, as Dark Souls' run on its dodge button, but without waiting for the release to dodge.
     /// </summary>
     public static bool DodgeHeld(bool pressed, float heldFor, float need) => pressed && heldFor >= need;
+
+    /// <summary>
+    /// Toggle Run: whether a toggled run is on after this frame. A press of the run key flips it; coming to a stop (moving last frame,
+    /// not now) or running dry puts it off, as most games' toggle sprint, so it never starts again by itself when the player moves on or
+    /// the bar refills. A press while standing waits for the first step (the key a moment before the stick).
+    /// </summary>
+    public static bool Toggled(bool on, bool pressedNow, bool moving, bool wasMoving, bool winded)
+    {
+        if (pressedNow)
+        {
+            on = !on;
+        }
+
+        return on && !winded && !(wasMoving && !moving);
+    }
 }

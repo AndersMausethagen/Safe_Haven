@@ -93,8 +93,9 @@ sprint. Now the run for an exit costs stamina you'd want for a dodge, and noise 
 ## Proposed next, best value first
 
 1. **Rocks lose a piece with every sound blow** (gathering, above).
-2. **A Toggle Run option**, as Toggle Sneak has, for players who can't hold a key (Options › Gameplay). Pads already run on a held button.
-3. **Paths quicken walking** a little (Manor Lords' roads; the Haven's `PathPiece` already speeds horses on roads): a reason to lay paths
-   between the buildings you walk most.
-4. **Tune running after a playtest:** the 1.35x speed against the wolves' chase, the 12/s cost, the 30% winded threshold, the 1.6x noise.
+2. **Tune running after a playtest:** the 1.35x speed against the wolves' chase, the 12/s cost, the 30% winded threshold, the 1.6x noise.
+
+Built after the first commit: **Toggle Run** (Options › Gameplay, off by default), as Toggle Sneak, for players who can't hold a key:
+a press runs until another press, a stop or running dry. Checked and dropped: "paths quicken walking" (Manor Lords' roads) is already
+built (`HavenPaths`: 10% on dirt, 15% on stone, since 11-15); a run on a path stacks with it.
 

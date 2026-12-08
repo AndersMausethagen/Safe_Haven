@@ -51,6 +51,21 @@ public sealed class RunningTests
     }
 
     [Test]
+    public void ToggleRun_APressRuns_AnotherStops_AndStoppingOrRunningDryPutsItOff()
+    {
+        Assert.IsTrue(RunningGait.Toggled(false, true, true, true, false), "A press runs.");
+        Assert.IsTrue(RunningGait.Toggled(true, false, true, true, false), "It stays on with no key held.");
+        Assert.IsFalse(RunningGait.Toggled(true, true, true, true, false), "Another press stops it.");
+        Assert.IsFalse(RunningGait.Toggled(true, false, false, true, false), "Coming to a stop puts it off.");
+        Assert.IsFalse(RunningGait.Toggled(true, false, true, true, true), "Running dry puts it off.");
+        Assert.IsFalse(RunningGait.Toggled(false, false, true, true, false), "Off stays off until a press, whatever the stick does.");
+        // The key a moment before the stick: pressed standing, it waits for the first step.
+        bool on = RunningGait.Toggled(false, true, false, false, false);
+        Assert.IsTrue(on, "Pressed while standing: still on.");
+        Assert.IsTrue(RunningGait.Toggled(on, false, true, false, false), "And running from the first step.");
+    }
+
+    [Test]
     public void EveryLocomotionTree_ReachesTheSprintClipAtTheSpeedOfARun()
     {
         var settings = AssetDatabase.LoadAssetAtPath<PlayerMovementSettings>("Assets/_Project/Data/Player/PlayerMovementSettings.asset");

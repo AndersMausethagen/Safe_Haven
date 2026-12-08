@@ -28,6 +28,9 @@ public sealed class PlayerRunning : MonoBehaviour
     private PlayerStealth stealth;
     private Damageable health;
     private float dodgePressedAt = float.NegativeInfinity;
+    // Toggle Run (Options › Gameplay): on from a press of the run key until another, a stop or running dry.
+    private bool toggled;
+    private bool wasPushed;
     private bool leading;
 
     /// <summary>True while running.</summary>
@@ -63,7 +66,7 @@ public sealed class PlayerRunning : MonoBehaviour
             return;
         }
 
-        bool wants = Asked || RunKeyHeld() || DodgeHeld(settings);
+        bool wants = Asked || RunKey(settings) || DodgeHeld(settings);
         bool running = gait.Tick(wants, FreeToRun(settings), stamina.Fraction, settings.RunAgainFrom);
         if (running)
         {
@@ -81,11 +84,27 @@ public sealed class PlayerRunning : MonoBehaviour
         Lead(running);
     }
 
-    // Shift on a keyboard. On a pad the same action is the stick click, which on foot is Sneak, so only the keyboard's counts here.
-    private static bool RunKeyHeld()
+    // Shift on a keyboard, held, or pressed on and off with Toggle Run. On a pad the same action is the stick click, which on foot is
+    // Sneak, so only the keyboard's counts here (a pad holds Dodge).
+    private bool RunKey(PlayerMovementSettings settings)
     {
         InputAction run = GameInput.Run;
-        return run != null && run.IsPressed() && !(run.activeControl?.device is Gamepad);
+        if (run == null)
+        {
+            return false;
+        }
+
+        bool keyboard = !(run.activeControl?.device is Gamepad);
+        if (!GameOptions.ToggleRun.On)
+        {
+            toggled = false;
+            return keyboard && run.IsPressed();
+        }
+
+        bool pushed = movement.InputMagnitude >= settings.RunFromPush;
+        toggled = RunningGait.Toggled(toggled, keyboard && run.WasPressedThisFrame(), pushed, wasPushed, gait.Winded);
+        wasPushed = pushed;
+        return toggled;
     }
 
     // Dodge held past the dodge itself (a pad's A, the keyboard's Space): the dodge went on the press, the run follows from it.
@@ -159,6 +178,7 @@ public sealed class PlayerRunning : MonoBehaviour
     {
         gait.Stop();
         Asked = false;
+        toggled = false;
         if (movement != null)
         {
             movement.IsRunning = false;

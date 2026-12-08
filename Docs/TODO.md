@@ -57,7 +57,8 @@ Measured in Play by probes, not played by hand:
 - [ ] Running footsteps 1.6x louder: in a raid, does a run wake what it should?
 - [ ] Does the rush (an attack out of a run) now crowd out the opening light swing?
 - [ ] Laying a scaffold down: is the knock and dust enough, or too much on a line of walls?
-- [ ] Next from the review: rocks lose a piece every sound blow; a Toggle Run option; paths quicken walking.
+- [ ] Toggle Run (Options › Gameplay): a press runs until another press, a stop or running dry. Natural?
+- [ ] Next from the review: rocks lose a piece every sound blow.
 
 ## Combat rework (2026-11-15)
 

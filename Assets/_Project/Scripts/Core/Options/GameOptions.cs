@@ -14,6 +14,8 @@ public static class GameOptions
     public static readonly GameOption AutoGather = GameOption.Toggle("AutoGather", "Auto-Gather",
         "Tools swing by themselves instead of the timing bar. No critical swings, but no glancing blows.", false);
     public static readonly GameOption ToggleSneak = GameOption.Toggle("ToggleSneak", "Toggle Sneak", "Press once to sneak and again to stop, instead of holding the key.", false);
+    public static readonly GameOption ToggleRun = GameOption.Toggle("ToggleRun", "Toggle Run",
+        "Press the run key once to run and again to stop, instead of holding it. A run also stops when you stand still or run out of stamina.", false);
     public static readonly GameOption FocusTarget = GameOption.Toggle("FocusTarget", "Focus on Enemy",
         "In a melee fight you face the enemy you are fighting and your swings follow it. Off, you always face the cursor.", true);
     public static readonly GameOption PoiseBars = GameOption.Toggle("PoiseBars", "Poise Bars", "A thin bar under an enemy's health: when it runs out, the enemy staggers.", true);
@@ -47,7 +49,7 @@ public static class GameOptions
     public static readonly GameOption AimSkillsFirst = GameOption.Toggle("AimSkillsFirst", "Aim Skills First",
         "Hold a skill's key to see where it will land, and let go to cast it. Skills around you still cast at once. Off: every skill casts as the key is pressed.", true);
 
-    public static readonly IReadOnlyList<GameOption> Gameplay = new[] { DamageNumbers, AutoGather, AutoDrink, ToggleSneak, FocusTarget, PoiseBars, EnemyCard, QuickLoot, Blood, MinimapDistance, Hud, HudWidth, AimSkillsFirst };
+    public static readonly IReadOnlyList<GameOption> Gameplay = new[] { DamageNumbers, AutoGather, AutoDrink, ToggleSneak, ToggleRun, FocusTarget, PoiseBars, EnemyCard, QuickLoot, Blood, MinimapDistance, Hud, HudWidth, AimSkillsFirst };
 
     /// <summary>The minimap's reach in metres for each Minimap Distance (0 for Hidden).</summary>
     public static readonly float[] MinimapReaches = { 0f, 30f, 50f, 75f, 110f };
