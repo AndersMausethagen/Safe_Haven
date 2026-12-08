@@ -869,12 +869,13 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
     }
 
     // Everyone gathers: a festival at its bonfire, or a milestone at the portal (HavenCelebration). Work, habits and small scenes wait.
-    private static bool Gathered => Festivals.Now != null || HavenCelebration.IsOn;
+    // Only those the celebration took in when it began (HavenCelebration.Joins: awake, outdoors, near enough): nobody is got out of bed.
+    private bool Gathered => Festivals.Now != null || HavenCelebration.Joins(this);
 
     private Vector3 Gathering(ResidentActivity next, SettlementSettings settings)
     {
         // A milestone's gathering at the portal (HavenCelebration) is short and comes first; a festival's at its bonfire.
-        if (HavenCelebration.IsOn && next != ResidentActivity.Shelter)
+        if (HavenCelebration.Joins(this) && next != ResidentActivity.Shelter)
         {
             return HavenCelebration.Place;
         }

@@ -252,6 +252,8 @@ public sealed class SettlementSettings : GameSettings<SettlementSettings>
         new PortalLook(2f, 1.5f, 4f),
         new PortalLook(2.4f, 1.7f, 5.5f),
     };
+    [Tooltip("How the sleeping portal looks (tier 0), as the looks above: dimmer than awake, so waking it is seen.")]
+    [SerializeField] private PortalLook dormantLook = new PortalLook(0.45f, 0.8f, 0.3f);
     [Tooltip("What each tier means, for the player, in the same order.")]
     [SerializeField] private List<string> portalTierLines = new List<string>
     {
@@ -284,9 +286,9 @@ public sealed class SettlementSettings : GameSettings<SettlementSettings>
     public float BaseWardRadius => baseWardRadius;
     public IReadOnlyList<WardLevel> WardLevels => wardLevels;
     public string PortalTierName(int tier) => tier >= 0 && tier < portalTierNames.Count ? portalTierNames[tier] : $"Tier {tier}";
-    /// <summary>How the portal looks at <paramref name="tier"/> (PortalTierLook): as made below tier 1, the last look above the list.</summary>
+    /// <summary>How the portal looks at <paramref name="tier"/> (PortalTierLook): the dormant look below tier 1, the last look above the list.</summary>
     public PortalLook PortalLookAt(int tier) =>
-        tier < 1 || portalLooks.Count == 0 ? new PortalLook(1f, 1f, 1f) : portalLooks[Mathf.Min(tier, portalLooks.Count) - 1];
+        tier < 1 ? dormantLook : portalLooks.Count == 0 ? new PortalLook(1f, 1f, 1f) : portalLooks[Mathf.Min(tier, portalLooks.Count) - 1];
 
     /// <summary>One portal tier's look, as multiples of the portal as made.</summary>
     [System.Serializable]

@@ -10,7 +10,7 @@ public sealed class HavenMilestoneTests
         var content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
         var home = new SettlementState();
         home.RecordMoment(new HavenMoment { Day = 2, Title = "The Workshop stands", Line = "Tools and stone work.", Picture = "building:Workshop" });
-        home.RecordMoment(new HavenMoment { Day = 9, Title = "Stabilized", Line = "The ward holds.", Picture = "portal" });
+        home.RecordMoment(new HavenMoment { Day = 9, Title = "Stabilized", Line = "The ward holds.", Picture = "portal", Key = "portal:2" });
 
         SettlementState back = SaveMapper.SettlementFrom(JsonUtility.FromJson<SettlementSaveData>(JsonUtility.ToJson(SaveMapper.ToData(home))), content);
 
@@ -19,6 +19,9 @@ public sealed class HavenMilestoneTests
         Assert.AreEqual(9, back.Chronicle[1].Day);
         Assert.AreEqual("portal", back.Chronicle[1].Picture);
         Assert.AreEqual("The ward holds.", back.Chronicle[1].Line);
+        Assert.IsTrue(back.HasMoment("portal:2"), "What it was the first of comes back, so it isn't marked again after a load.");
+        Assert.IsFalse(back.HasMoment("portal:3"));
+        Assert.IsFalse(back.HasMoment(null), "A milestone with no key is never 'already marked'.");
     }
 
     [Test]
@@ -63,9 +66,7 @@ public sealed class HavenMilestoneTests
     public void ThePortal_GrowsBrighterAndBusier_WithEachTier()
     {
         SettlementSettings settings = SettlementSettings.Current;
-        SettlementSettings.PortalLook dormant = settings.PortalLookAt(0);
-        Assert.AreEqual(1f, dormant.light, "Below Awakened the portal is as made.");
-        for (int tier = 2; tier <= PortalTiers.Most; tier++)
+        for (int tier = 1; tier <= PortalTiers.Most; tier++)
         {
             SettlementSettings.PortalLook was = settings.PortalLookAt(tier - 1), now = settings.PortalLookAt(tier);
             Assert.Greater(now.light, was.light, $"Tier {tier} is brighter than the one before.");

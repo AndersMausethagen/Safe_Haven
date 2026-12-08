@@ -352,26 +352,27 @@ public sealed class PlayerInputHandler : MonoBehaviour
             return;
         }
 
+        if (context.performed && (PadInWindow(context) || ItemInventoryWindow.ClaimsKeys))
+        {
+            return;
+        }
+
+        // A stick click with the stick pushed far is a run (PlayerRunning.PadClick: Valheim's and Enshrouded's pads); a lighter push sneaks.
+        if (context.performed && context.control?.device is Gamepad && stateMachine != null && !stateMachine.IsAboard
+            && running != null && running.PadClick())
+        {
+            return;
+        }
+
         if (context.performed)
         {
             // The first crouch opens the sneaking tutorial, before any creature is near enough to train it.
             JournalNotices.Tried(ProficiencyTraining.Sneaking);
         }
 
-        if (context.performed && (PadInWindow(context) || ItemInventoryWindow.ClaimsKeys))
-        {
-            return;
-        }
-
         // In the saddle the key is the horse's (a stick click gallops, Ctrl walks it): every canter flipped sneaking, still on after
         // getting down, slowed.
         if (stateMachine != null && stateMachine.IsAboard)
-        {
-            return;
-        }
-
-        // A stick click with the stick pushed far is a run (PlayerRunning.PadClick: Valheim's and Enshrouded's pads); a lighter push sneaks.
-        if (context.performed && context.control?.device is Gamepad && running != null && running.PadClick())
         {
             return;
         }

@@ -54,19 +54,20 @@ public static class HavenMilestones
     /// <summary>
     /// A milestone: <paramref name="kicker"/> above the title on the banner ("THE PORTAL GROWS STRONGER"), <paramref name="title"/> and
     /// <paramref name="line"/> as the banner and the chronicle show them, <paramref name="said"/> what people say of it ("A Smithy of our own",
-    /// null for nothing), <paramref name="picture"/> its chronicle picture (<see cref="PictureOf"/>), and <paramref name="extra"/> what it
-    /// opened that the unlocks can't see (the ward's reach, a settler on the way), shown first.
+    /// null for nothing), <paramref name="picture"/> its chronicle picture (<see cref="PictureOf"/>), <paramref name="extra"/> what it
+    /// opened that the unlocks can't see (the ward's reach), shown first, and <paramref name="key"/> what it is the first of: a key already
+    /// in the chronicle marks nothing (a kind raised again, a second house reaching a tier).
     /// </summary>
     public static void Mark(MilestoneSize size, string kicker, string title, string line, string said, string picture,
-        IEnumerable<HavenUnlocks.Opened> extra = null)
+        IEnumerable<HavenUnlocks.Opened> extra = null, string key = null)
     {
-        if (!Application.isPlaying || !Place.AtHome || HavenVisit.IsVisiting)
+        if (!Application.isPlaying || !Place.AtHome || HavenVisit.IsVisiting || GameSession.Home.HasMoment(key))
         {
             return;
         }
 
         List<HavenUnlocks.Opened> opened = Opened(extra);
-        GameSession.Home.RecordMoment(new HavenMoment { Day = GameSession.Home.DaysPassed, Title = title, Line = line, Picture = picture });
+        GameSession.Home.RecordMoment(new HavenMoment { Day = GameSession.Home.DaysPassed, Title = title, Line = line, Picture = picture, Key = key });
         NoteSaid(said);
         Celebrate(size, kicker, title, line, opened);
     }
@@ -86,15 +87,34 @@ public static class HavenMilestones
             if (known != null)
             {
                 opened.AddRange(now.NewSince(known));
+                // Everything ever open, not only what is open now: a station broken in a breach and mended, or a kind at its cap and
+                // then not, isn't announced again (the review of 2026-12-08).
+                known.Add(now);
             }
-
-            known = now;
+            else
+            {
+                known = now;
+            }
         }
 
         return opened;
     }
 
     private static void Celebrate(MilestoneSize size, string kicker, string title, string line, List<HavenUnlocks.Opened> opened)
+    {
+        // The sound, the flare and the gathering go with the banner: one waiting behind another card keeps its fanfare until it shows.
+        void Fanfare() => Herald(size);
+        if (HavenHud.Current != null && (size != MilestoneSize.Minor || opened.Count > 0))
+        {
+            HavenHud.Current.ShowMilestone(size, kicker, title, line, opened, MostShown, Fanfare);
+        }
+        else
+        {
+            Fanfare();
+        }
+    }
+
+    private static void Herald(MilestoneSize size)
     {
         HavenSettings settings = HavenSettings.Current;
         HomePortal portal = HomePortal.Current;
@@ -119,11 +139,6 @@ public static class HavenMilestones
         if (size != MilestoneSize.Minor && portal != null && !MonsterAI.AnyHuntingPlayerSide())
         {
             HavenCelebration.Begin(portal.transform.position, settings.CelebrationSeconds);
-        }
-
-        if (HavenHud.Current != null && (size != MilestoneSize.Minor || opened.Count > 0))
-        {
-            HavenHud.Current.ShowMilestone(size, kicker, title, line, opened, MostShown);
         }
     }
 

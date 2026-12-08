@@ -97,6 +97,34 @@ once. Seen in Play beside the ruined shed.
 GameDesignResearch_2026-11-17 quoted extraction design's aim, "the heart-pounding tension of a desperate sprint", and the game had no
 sprint. Now the run for an exit costs stamina you'd want for a dodge, and noise that wakes what sleeps beside the path.
 
+## Next job, mapped: rocks lose pieces as they are worked
+
+**What exists.** Ten mined node kinds have cracked pieces (`GatheringNodeDefinition` › Break Apart + `NodeFracture`): ore 6 pieces on
+its finest LOD (12 across both LODs), Grey Stone and boulders 7-8, the Great Boulder 10. `ResourceNodeFeedback` shakes the model on
+each `ResourceNode.Swung` and calls `RockChunk.Burst` with all of them on `Harvested`. The pieces line up exactly with the model.
+
+**What the numbers say.** Ore and stone take **2 swings**, boulders 3, the Great Boulder 5 (`GatheringNodeDefinition.Swings`). So this
+isn't Valheim's long chip-away: it is making the first blow visibly bite, then the last one finish it.
+
+**The plan.**
+1. `ResourceNodeFeedback.OnSwung`: a sound blow knocks loose 1-2 of the not-yet-loosened pieces, a critical 2-3, a glancing one none
+   (dust only). The piece nearest the hit point goes first, so the rock is eaten from the side the player works. Never more than about
+   half before the last blow, which bursts the rest as now.
+2. Showing pieces: on the first blow the model's renderers hide and the pieces are drawn in their place (the same meshes `Burst` uses, so
+   nothing moves). A loosened piece becomes a `RockChunk` with a small outward throw (`RockChunk.Make`, made public as `Knock`).
+3. State resets on regrow (`OnRegrown`), on a terrain stand reused for another rock (`TerrainNodeHarvesting.Release`: the stands are
+   pooled) and on disable, so no stand keeps a chipped look.
+4. **Stopping halfway.** A session starts fresh (`PlayerGathering` makes a new `GatheringSession`), so a chipped rock would show progress
+   that is gone. Either keep the node's worked share in memory (`ResourceNode.Worked`, not saved, cleared on regrow; the session starts
+   from it, which is what Valheim does), or put the pieces back after a few seconds idle. **Recommended: keep the worked share.** With 2-3
+   swings it changes little in balance and keeps what the player sees honest.
+5. Co-op: feedback stays local, as the shake is now. A friend's blow on the same rock isn't seen as chips (the node's shared state is
+   only depleted or not).
+6. Checks: a Play probe swinging at Copper Ore, a Boulder and the Great Boulder (close-up captures paused after each blow: seams,
+   interior faces, LOD swap at distance); `GatheringTests`-style edit tests for the piece-count rule and the reset.
+
+Cost: about one batch (two files plus a small PlayerGathering change), plus the visual pass.
+
 ## Proposed next, best value first
 
 1. **Rocks lose a piece with every sound blow** (gathering, above).

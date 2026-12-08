@@ -2026,14 +2026,17 @@ Everything in [the combat research](../../../Docs/CombatResearch.md) was built, 
 
 ## Haven milestones (2026-12-08, Docs/BaseProgressionReview_2026-12-08.md)
 
-Every milestone of the Haven goes through `HavenMilestones.Mark(size, kicker, title, line, said, picture, extra)`: the portal woken
-(`RaidPortal`) or raised (`HomePortalMenu.RaiseWard`) is `Great`, a rank (`HavenProgress`) and a breach won (`WardBreachDirector`) `Major`,
-the first of a building kind raised or any upgrade (`Construction.MarkMilestone`) `Minor`. It records a `HavenMoment` in
+Every milestone of the Haven goes through `HavenMilestones.Mark(size, kicker, title, line, said, picture, extra, key)`: the portal woken
+(`RaidPortal`) or raised (`HomePortalMenu.RaiseWard`) is `Great`, a rank (`HavenProgress`) and the first breach won (`WardBreachDirector`)
+`Major`, a building kind's first raising or first reach of a tier (`Construction.MarkMilestone`) `Minor`. A `key` already in the chronicle
+(`SettlementState.HasMoment`) marks nothing: firsts only. The sound, flare and gathering play when the banner shows (`HavenHud`'s queue;
+Great and Major go ahead of small cards). It records a `HavenMoment` in
 `SettlementState.Chronicle` (saved; the Haven window's Chronicle tab, `HavenChronicle`), notes what people say of it
-(`RemarkFor`, read by `ResidentNpc.News`), and celebrates by size: `PortalTierLook.Flare` and the portal's sound for Great, the banner
-and `HavenCelebration` (residents gather at the portal like a festival: `ResidentLife.Gathered`, applauding once there) for Great and
-Major, and `HavenHud.ShowMilestone`'s card of what opened for all (Minor only when something opened). What opened is
-`HavenUnlocks.Take(player).NewSince(last)`: buildings that can be raised, next tiers that can be ordered, recipes at the stations' tiers,
+(`RemarkFor`, read by `ResidentAsides` outside the homecoming's news gate), and celebrates by size: `PortalTierLook.Flare` and the
+portal's sound for Great, the banner and `HavenCelebration` (residents awake, outdoors and within 60 m gather at the portal like a
+festival: `HavenCelebration.Joins`, `ResidentLife.Gathered`; it ends if anything hunts at home) for Great and Major, and
+`HavenHud.ShowMilestone`'s card of what opened for all (Minor only when something opened). What opened is
+`HavenUnlocks.Take(player).NewSince(known)`, `known` a running union of everything ever open: buildings that can be raised, next tiers that can be ordered, recipes at the stations' tiers,
 raid tiers the ward holds open. `HavenProgress` calls `Settle` once the player is home and `Forget` on load, so what opened away isn't
 claimed by the next milestone. Only in one's own Haven, in Play. `PortalTierLook` (added by `HomePortal`) scales the portal's lights and
 motes by `SettlementSettings` › Portal Looks. Numbers and lines: `HavenSettings` › Milestones.

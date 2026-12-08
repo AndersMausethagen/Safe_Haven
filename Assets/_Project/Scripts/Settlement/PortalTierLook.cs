@@ -18,6 +18,8 @@ public sealed class PortalTierLook : MonoBehaviour
     private readonly List<(Light light, float intensity, float range)> lights = new List<(Light, float, float)>();
     private readonly List<(ParticleSystem motes, float rate)> motes = new List<(ParticleSystem, float)>();
     private int shownTier = -1;
+    // The Haven it listens to, kept so the one subscribed to is the one let go (GameSession.Here may have changed by OnDisable).
+    private IHavenView watched;
     private float flareAt = float.NegativeInfinity;
 
     private void Awake()
@@ -35,11 +37,19 @@ public sealed class PortalTierLook : MonoBehaviour
 
     private void OnEnable()
     {
-        GameSession.Here.Changed += Show;
+        watched = GameSession.Here;
+        watched.Changed += Show;
         Show();
     }
 
-    private void OnDisable() => GameSession.Here.Changed -= Show;
+    private void OnDisable()
+    {
+        if (watched != null)
+        {
+            watched.Changed -= Show;
+            watched = null;
+        }
+    }
 
     /// <summary>A flare as the tier is raised: the lights surge and ease back to the tier's look over a few seconds, a burst of motes.</summary>
     public void Flare()

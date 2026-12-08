@@ -107,7 +107,7 @@ public sealed class HavenProgress : MonoBehaviour
             HavenSettings.Rank reached = settings.Ranks[rank];
             // The banner, the sound, the people gathering and what the rank opened (HavenMilestones).
             HavenMilestones.Mark(MilestoneSize.Major, null, reached.name, reached.line, $"Safe Haven is a {reached.name} now", "rank",
-                new[] { WardReach() });
+                new[] { WardReach() }, "rank:" + rank);
             ExperienceTracker.GrantInsight(settings.RankExperience);
             GameMessages.Post($"Safe Haven is now a {reached.name}! The ward reaches {(HomePortal.Current != null ? HomePortal.Current.WardRadius : 0f):0} m.", MessageKind.Gain);
         }

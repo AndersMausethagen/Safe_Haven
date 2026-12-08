@@ -288,12 +288,12 @@ public sealed class PlayerMovement : MonoBehaviour
 
     /// <summary>The slowest any source but <paramref name="except"/> holds the player to now (1 when none slows them): a run asks that
     /// nothing else holds them back (PlayerRunning), whatever it is (a flinch, a held skill, eating, a burden carried).</summary>
-    public float SlowestScale(object except)
+    public float SlowestScale(object except, object alsoExcept = null)
     {
         float slowest = 1f;
         foreach (System.Collections.Generic.KeyValuePair<object, float> held in speedScales)
         {
-            if (!ReferenceEquals(held.Key, except))
+            if (!ReferenceEquals(held.Key, except) && !ReferenceEquals(held.Key, alsoExcept))
             {
                 slowest = Mathf.Min(slowest, held.Value);
             }

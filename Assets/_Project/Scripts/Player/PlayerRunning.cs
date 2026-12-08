@@ -18,8 +18,9 @@ using UnityEngine.InputSystem;
 [RequireComponent(typeof(PlayerMovement))]
 public sealed class PlayerRunning : MonoBehaviour
 {
-    // The share of Move Speed the body must actually cover for a run to cost stamina and be heard: pressed against a wall, it isn't running.
-    private const float CoveringShare = 0.9f;
+    // The share of the speed it means to go that the body must actually cover for a run to cost stamina and be heard: pressed against a
+    // wall, it isn't running. Of the speed meant, not of Move Speed: slows stacked under the hold rule (heavy gear, a full bag) still pay.
+    private const float CoveringShare = 0.8f;
     // The least time between two "too tired" sounds (going winded, a run asked for while winded).
     private const float TiredSoundSeconds = 0.6f;
 
@@ -34,7 +35,6 @@ public sealed class PlayerRunning : MonoBehaviour
     private PlayerStealth stealth;
     private Damageable health;
     private float dodgePressedAt = float.NegativeInfinity;
-    private bool dodgeAsked;
     // Toggle Run (Options › Gameplay) on the keyboard, and a pad's stick click: on until another press, a stop or running dry.
     private bool toggled;
     private bool padToggled;
@@ -62,6 +62,13 @@ public sealed class PlayerRunning : MonoBehaviour
     {
         PlayerMovementSettings settings = movement.Settings;
         if (settings == null || movement.InputMagnitude < settings.RunFromPush || Blocked())
+        {
+            return false;
+        }
+
+        // Taken only to end the run going or to start one that can start: otherwise the click is a sneak's, not lost (winded, mid-swing).
+        bool canStart = !gait.Winded && stamina != null && !stamina.IsEmpty && FreeToRun(settings);
+        if (!padToggled && !canStart)
         {
             return false;
         }
@@ -104,13 +111,13 @@ public sealed class PlayerRunning : MonoBehaviour
         }
 
         bool pushed = movement.InputMagnitude >= settings.RunFromPush;
-        bool asked = RunKey(settings, pushed, out bool pressed) | Pad(pushed) | DodgeHeld(settings, out bool dodgeStarted);
+        bool asked = RunKey(settings, pushed, out bool pressed) | Pad(pushed) | DodgeHeld(settings);
         bool wasWinded = gait.Winded;
         bool running = gait.Tick(Asked || asked, FreeToRun(settings), stamina.Fraction, settings.RunAgainFrom);
         wasPushed = pushed;
 
         // Too tired: heard as the run gives out, and when one is asked for while winded (a refused dodge's sound), so the key isn't simply dead.
-        if ((gait.Winded && !wasWinded) || (gait.Winded && (pressed || dodgeStarted || padClicked)))
+        if ((gait.Winded && !wasWinded) || (gait.Winded && (pressed || padClicked)))
         {
             Tired();
         }
@@ -122,7 +129,7 @@ public sealed class PlayerRunning : MonoBehaviour
     private void Apply(PlayerMovementSettings settings, bool running)
     {
         // A run held against a wall or a body costs nothing and isn't heard: only one covering the ground does.
-        covering = running && movement.MovedSpeed >= settings.MoveSpeed * CoveringShare;
+        covering = running && movement.HorizontalSpeed > 0.1f && movement.MovedSpeed >= movement.HorizontalSpeed * CoveringShare;
         if (running)
         {
             // Running stands the player up out of a sneak, as Valheim's sprint does: one can't be both.
@@ -142,10 +149,11 @@ public sealed class PlayerRunning : MonoBehaviour
         Lead(running);
     }
 
-    // What the run key and its other uses can't share: the saddle, the oars, a seat, building, a window.
+    // What the run key and its other uses can't share: the saddle, the oars, a seat, building, a window (but a body's loot window, which
+    // stays open in a fight).
     private bool Blocked() =>
         (state != null && (state.IsAboard || state.IsSwimming)) || movement.IsSeated || BuildPlacer.IsBusy
-        || (UIStateManager.Current != null && UIStateManager.Current.IsAnyWindowOpen);
+        || (UIStateManager.Current != null && UIStateManager.Current.IsAnyWindowOpen && !UIStateManager.Current.OnlyOpen(UIWindowId.Loot));
 
     // Shift on a keyboard, held, or pressed on and off with Toggle Run. A pad's own binding of the action is the stick click that sneaks
     // on foot, so it doesn't count here (the click is PadClick's); a pad control rebound onto it (a bumper, R3) does.
@@ -197,9 +205,8 @@ public sealed class PlayerRunning : MonoBehaviour
     }
 
     // Dodge held past the dodge itself (a pad's A, the keyboard's Space): the dodge went on the press, the run follows from it.
-    private bool DodgeHeld(PlayerMovementSettings settings, out bool started)
+    private bool DodgeHeld(PlayerMovementSettings settings)
     {
-        started = false;
         InputAction dodge = GameInput.Dodge;
         if (dodge == null)
         {
@@ -211,10 +218,7 @@ public sealed class PlayerRunning : MonoBehaviour
             dodgePressedAt = Time.time;
         }
 
-        bool held = RunningGait.DodgeHeld(dodge.IsPressed(), Time.time - dodgePressedAt, settings.DodgeHeldToRun);
-        started = held && !dodgeAsked;
-        dodgeAsked = held;
-        return held;
+        return RunningGait.DodgeHeld(dodge.IsPressed(), Time.time - dodgePressedAt, settings.DodgeHeldToRun);
     }
 
     private bool FreeToRun(PlayerMovementSettings settings)
@@ -231,7 +235,8 @@ public sealed class PlayerRunning : MonoBehaviour
 
         // Whatever else holds the player back (a flinch or a knockdown, a stun, a skill held still, eating, fishing, a burden in the
         // hands) holds the run too, without a list of them to keep up (the review of 2026-12-08: a floored player ran on the spot).
-        if (movement.SlowestScale(this) <= settings.RunHeldBelow)
+        // A sneak's own slowness doesn't count: a run stands the player up out of it (Apply).
+        if (movement.SlowestScale(this, stealth) <= settings.RunHeldBelow)
         {
             return false;
         }

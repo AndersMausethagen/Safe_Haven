@@ -31,6 +31,9 @@ public struct HavenMoment
     public string Title;
     public string Line;
     public string Picture;
+    /// <summary>What it was the first of ("raised:Smithy", "tier:Smithy:3", "portal:4"), so it is marked once (HavenMilestones). Empty in
+    /// older saves.</summary>
+    public string Key;
 }
 
 /// <summary>

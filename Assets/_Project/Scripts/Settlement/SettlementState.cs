@@ -379,13 +379,33 @@ public sealed class SettlementState : IHavenView
         }
     }
 
-    /// <summary>The most milestones the chronicle keeps (the oldest go first; the firsts of a game are few).</summary>
-    public const int ChronicleMost = 200;
+    /// <summary>The most milestones the chronicle keeps, the oldest going first: each first is kept once (a kind raised, a tier reached,
+    /// a rank, a portal tier: HavenMilestones), about 300 in a whole game.</summary>
+    public const int ChronicleMost = 500;
 
     private readonly List<HavenMoment> chronicle = new List<HavenMoment>();
 
     /// <summary>The Haven's milestones, oldest first (HavenMilestones writes them; Docs/BaseProgressionReview_2026-12-08.md R4).</summary>
     public IReadOnlyList<HavenMoment> Chronicle => chronicle;
+
+    /// <summary>True when a milestone with this key was recorded (HavenMoment.Key).</summary>
+    public bool HasMoment(string key)
+    {
+        if (string.IsNullOrEmpty(key))
+        {
+            return false;
+        }
+
+        foreach (HavenMoment moment in chronicle)
+        {
+            if (moment.Key == key)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     public void RecordMoment(HavenMoment moment)
     {

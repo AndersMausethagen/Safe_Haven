@@ -894,17 +894,34 @@ public sealed class Construction : MonoBehaviour, ISaveable, ISharedState, IStat
     }
 
     // A building raised or upgraded is a small milestone (HavenMilestones): the card of what it opened, the chronicle, a word from the people.
-    // Only the first of a kind is told as raised (a fourth fence piece is no milestone); every upgrade is.
+    // Only firsts: the first of a kind raised, the first of a kind to reach a tier (keyed in the chronicle, so a second house, a plan laid
+    // beside it or a kind pulled down and raised again marks nothing). A save from before the keys: one already standing as far counts.
     private void MarkMilestone(bool first)
     {
-        if (Definition == null || (first && BuildingUnlocks.Standing(Definition) > 1))
+        if (Definition == null || OtherStandsAt(first ? 1 : Level))
         {
             return;
         }
 
         string title = first ? $"The {Definition.DisplayName} stands" : $"The {Definition.DisplayName} at Tier {Tiers.ToRoman(Level)}";
         string said = first ? $"A {Definition.DisplayName} of our own" : $"The {Definition.DisplayName} made better";
-        HavenMilestones.Mark(MilestoneSize.Minor, null, title, Definition.Description, said, HavenMilestones.BuildingPicture(Definition));
+        string key = first ? "raised:" + Definition.name : $"tier:{Definition.name}:{Level}";
+        HavenMilestones.Mark(MilestoneSize.Minor, null, title, Definition.Description, said, HavenMilestones.BuildingPicture(Definition), key: key);
+    }
+
+    // Another of this kind, finished (not a scaffold or a plan), standing at this level or above.
+    private bool OtherStandsAt(int level)
+    {
+        foreach (BuildingObject other in BuildingObject.Active)
+        {
+            if (other != building && other.Definition == Definition && other.TryGetComponent(out Construction built) && built.IsStanding
+                && built.Level >= level)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static void Teach(GameObject by, IEnumerable<RecipeDefinition> recipes)

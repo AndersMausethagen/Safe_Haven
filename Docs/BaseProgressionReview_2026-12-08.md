@@ -97,24 +97,34 @@ reacts to a new kind of building (Dragon Quest Builders 2, Animal Crossing). A l
 - **Early-game grind** (EconomyAndPhases §0: hand-gathering wood and stone at home is the bottleneck): measure from new playtest logs first,
   as that study advised.
 
-## 3. Built from this (2026-12-08), seen in Play on a copy of Hakon's save
+## 3. Built from this (2026-12-08), seen in Play on a copy of Hakon's save, then corrected after the review agent's pass
 
-- **R1 milestones** (`HavenMilestones`, `MilestoneSize`): the portal woken or raised (Great) flares the portal, plays its sound, puts up
-  the banner ("THE PORTAL GROWS STRONGER · Reclaimed") and gathers the people at the portal (`HavenCelebration`, 25 s: residents leave
-  work as for a festival and each applauds once there). A rank and a breach won (Major) get the banner, the sound and the gathering. A
-  building raised (the first of its kind) or upgraded (Minor) gets a small card with its title when it opened anything. Seen: all five of
-  Hakon's people gathered and applauded; four stood 5-6 m from the portal.
-- **R2 the portal shows its tier** (`PortalTierLook`, `SettlementSettings` › Portal Looks): lights x1 to x2.4, reach x1 to x1.7, motes x1 to
-  x5.5 from Awakened to the top tier. It flares when raised. Seen: lights 2.2 at Awakened, 4.4 at tier 4.
-- **R3 "Now open"** (`HavenUnlocks`, the card in `HavenHud`): a snapshot of what can be built, ordered, made and raided, before against
-  after, so no milestone lists its unlocks by hand. Seen: the portal at Reclaimed showed the ward's 44 m and five raids at tier IV with
-  their paintings. Several small milestones while one shows become one card ("3 buildings finished", the builders while away), and a
-  tutorial notice waits while a milestone shows.
-- **R4 the Chronicle**: a seventh tab in the Haven window (H), the milestones by day, newest first, each with its picture; saved
-  (`SettlementState.Chronicle`, at most 200).
-- **R5 people remark on it**: the first time the player passes each person after a milestone they say a line of it (Haven Settings ›
-  Milestone Remarks), e.g. "The portal stands Reclaimed! Drinks are on the keeper, I say."
+- **R1 milestones** (`HavenMilestones`, `MilestoneSize`). Only **firsts** count: the first of a kind raised, the first of a kind to
+  reach a tier, each rank, each portal tier (a key on each chronicle entry, so a second house, a plan laid beside the first, or a kind
+  pulled down and raised again marks nothing).
+  - **Great** (the portal woken or raised): the portal flares, its sound, the banner ("THE PORTAL GROWS STRONGER · Reclaimed"), the
+    gathering, the card.
+  - **Major** (a rank, the **first** breach held): the banner, the sound, the gathering, the card. Later breaches held are told, kept in
+    the chronicle and show what they opened, without the gathering (they come every few raids).
+  - **Minor** (a building's first): a small card with its title, only when it opened something.
+  - The sound, the flare and the gathering play when the milestone's banner shows. A rank or portal tier goes ahead of small cards
+    waiting (a building finished in the same frame as the rank it brought). Small cards waiting together merge into one.
+- **The gathering** (`HavenCelebration`): those awake, outdoors and within 60 m of the portal walk there and applaud. Nobody is got out
+  of bed or out of a house. It ends at once if something hunts at home, and 8 s after the last of them has applauded (25 s at most).
+  Seen: all five of Hakon's people gathered and applauded; four stood 5-6 m from the portal.
+- **R2 the portal shows its tier** (`PortalTierLook`, `SettlementSettings` › Portal Looks and Dormant Look). Lights go from x0.45
+  asleep to x1 awake and x2.4 at the top tier; reach x0.8 to x1.7; motes x0.3 to x5.5. It flares when raised. Seen: lights 2.2 at
+  Awakened, 4.4 at tier 4.
+- **R3 "Now open"** (`HavenUnlocks`, the card in `HavenHud`). A snapshot of what can be built, ordered, made and raided, against
+  everything open before (a running union, so a station broken in a breach and mended isn't announced again). Seen: the portal at
+  Reclaimed showed the ward's 44 m and five raids at tier IV with their paintings. A tutorial notice waits while a milestone shows. Not
+  built: modules and settlers on the way, and closing the card with a click (it fades after 7 s).
+- **R4 the Chronicle**: a seventh tab in the Haven window (H), the milestones by day, newest first, each with its picture. Saved
+  (`SettlementState.Chronicle`, at most 500).
+- **R5 people remark on it**: the first time the player passes each person after a milestone, they say one of the generic Milestone
+  Remarks lines about it (Haven Settings), e.g. "The portal stands Reclaimed! Drinks are on the keeper, I say." Not by trade yet.
 - Found on the way: the top portal tier (the fourth ward level, tier V raids) had no name and showed as "Tier 5". It is **Hallowed** now.
 
-Not done: R6 (a choice at each rank, a Haven evaluation, the early-game grind) waits for the user. The camera doesn't move to the portal
-for a Great milestone (the banner and the gathering carry it); the place sound is one knock for every material.
+Differs from §2: no skipping (the banner is 5 s and nothing waits on it), no camera move for a Great milestone, the remarks aren't per
+trade, the place sound is one knock for every material. A guest in co-op sees the host's people gather but no banner (milestones are the
+host's). Not done: R6 (a choice at each rank, a Haven evaluation, the early-game grind) waits for the user.

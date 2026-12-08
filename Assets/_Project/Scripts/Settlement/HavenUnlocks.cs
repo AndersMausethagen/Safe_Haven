@@ -51,6 +51,15 @@ public sealed class HavenUnlocks
         return now;
     }
 
+    /// <summary>Takes in everything open in <paramref name="other"/> as well (HavenMilestones keeps what was ever open).</summary>
+    public void Add(HavenUnlocks other)
+    {
+        foreach (KeyValuePair<string, Opened> entry in other.open)
+        {
+            open[entry.Key] = entry.Value;
+        }
+    }
+
     /// <summary>What is open now and wasn't in <paramref name="before"/>, in showing order.</summary>
     public List<Opened> NewSince(HavenUnlocks before)
     {

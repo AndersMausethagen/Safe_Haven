@@ -379,8 +379,8 @@ public static class GameInput
     private static readonly IReadOnlyDictionary<string, string> PadVerbs = new Dictionary<string, string>(System.StringComparer.OrdinalIgnoreCase)
     {
         { "Dismount", "System/Back" }, { "GetDown", "System/Back" },
-        // On foot a pad runs by holding Dodge (PlayerRunning): its stick click, the gallop's, sneaks there.
-        { "Run", "Dodge" }, { "Sprint", "Dodge" },
+        // On foot a pad runs by clicking the move stick pushed far (PlayerRunning.PadClick): the Sneak action's button, the gallop's too.
+        { "Run", "Sneak" }, { "Sprint", "Sneak" },
     };
 
     private static readonly System.Text.RegularExpressions.Regex KeyToken = new System.Text.RegularExpressions.Regex(@"\{key:([A-Za-z0-9/]+)\}");

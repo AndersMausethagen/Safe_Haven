@@ -56,6 +56,7 @@ public sealed class HavenHud : MonoBehaviour
         public List<HavenUnlocks.Opened> Things;
         public int Most;
         public int Merged = 1;
+        public System.Action Fanfare;
     }
 
     private readonly List<Waiting> milestonesWaiting = new List<Waiting>();
@@ -175,11 +176,23 @@ public sealed class HavenHud : MonoBehaviour
     /// A milestone (HavenMilestones): for a great or major one the banner (with its kicker) and the people's gathering; for every one, the
     /// pictures of what it opened under it. One at a time: a second waits until the first has gone.
     /// </summary>
-    public void ShowMilestone(MilestoneSize size, string kicker, string title, string line, List<HavenUnlocks.Opened> things, int most)
+    public void ShowMilestone(MilestoneSize size, string kicker, string title, string line, List<HavenUnlocks.Opened> things, int most,
+        System.Action fanfare = null)
     {
-        var next = new Waiting { Size = size, Kicker = kicker, Title = title, Line = line, Things = new List<HavenUnlocks.Opened>(things), Most = most };
+        var next = new Waiting
+        {
+            Size = size, Kicker = kicker, Title = title, Line = line, Things = new List<HavenUnlocks.Opened>(things), Most = most, Fanfare = fanfare,
+        };
         if (Time.unscaledTime - openedAt < openedFor || Time.unscaledTime - bannerAt < BannerSeconds)
         {
+            // A rank or a portal tier goes ahead of the small cards waiting (a building finished in the same frame as the rank it brought).
+            if (size != MilestoneSize.Minor)
+            {
+                int at = milestonesWaiting.FindIndex(waiting => waiting.Size == MilestoneSize.Minor);
+                milestonesWaiting.Insert(at < 0 ? milestonesWaiting.Count : at, next);
+                return;
+            }
+
             // Small ones waiting together are one card (the builders finished several while the player was away): not a string of them.
             Waiting last = milestonesWaiting.Count > 0 ? milestonesWaiting[milestonesWaiting.Count - 1] : null;
             if (size == MilestoneSize.Minor && last != null && last.Size == MilestoneSize.Minor)
@@ -199,6 +212,7 @@ public sealed class HavenHud : MonoBehaviour
 
     private void Show(Waiting milestone)
     {
+        milestone.Fanfare?.Invoke();
         if (milestone.Size != MilestoneSize.Minor)
         {
             bannerKicker.text = string.IsNullOrEmpty(milestone.Kicker) ? RankKicker : milestone.Kicker;
