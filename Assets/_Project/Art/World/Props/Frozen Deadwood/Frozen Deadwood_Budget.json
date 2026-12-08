@@ -1,23 +1,27 @@
 {
+ "bake_size": 2048,
+ "margin_texels": 4,
  "note": "LOD0 triangles per look, by ingest_generated.py: the measured game-ready budget where it has one (game_ready_*: unseen faces removed, meshoptimizer to the lowest count whose top-down look holds), else the top-down view's budget, raised where a decimation would break the shape (shape_limited)",
  "looks": {
   "Frozen Deadwood A": {
    "source": 9992,
    "view": null,
-   "triangles": 5983,
+   "triangles": 5990,
    "shape_limited": false,
    "check": "(game-ready: raised after the ingest check, 223 unseen faces removed)",
    "game_ready_budget": 6000,
    "game_ready_why": "raised after the ingest check",
    "game_ready_diff": 3.2,
    "hidden_removed": 223,
-   "bake_gap": 0.0056,
+   "bake_gap": 0.0062,
    "holes_generated": 0,
    "holes_filled": 0,
-   "holes": 33,
+   "holes": 37,
    "largest_hole": 0.168,
-   "non_manifold_edges": 16,
-   "unwrap": "smart"
+   "non_manifold_edges": 15,
+   "unwrap": "source",
+   "texel_density": 341.3,
+   "uv_per_metre": 0.16665
   },
   "Frozen Deadwood B": {
    "source": 9986,
@@ -29,13 +33,15 @@
    "game_ready_why": "raised after the ingest check",
    "game_ready_diff": 2.97,
    "hidden_removed": 623,
-   "bake_gap": 0.001,
+   "bake_gap": 0.0012,
    "holes_generated": 0,
    "holes_filled": 0,
    "holes": 54,
    "largest_hole": 0.642,
    "non_manifold_edges": 4,
-   "unwrap": "regions"
+   "unwrap": "source",
+   "texel_density": 341.2,
+   "uv_per_metre": 0.166602
   }
  }
 }

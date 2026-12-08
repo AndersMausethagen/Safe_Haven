@@ -118,6 +118,7 @@ Material:
     - _L1HeightBlend: 0.6
     - _L1HeightChannel: 0
     - _L1Metallic: 0
+    - _L1NormalOver: 0
     - _L1NormalScale: 1
     - _L1PatchScale: 3
     - _L1Patchiness: 0.5
@@ -130,6 +131,7 @@ Material:
     - _L2HeightBlend: 0.6
     - _L2HeightChannel: 0
     - _L2Metallic: 0
+    - _L2NormalOver: 0
     - _L2NormalScale: 1
     - _L2PatchScale: 0.5
     - _L2Patchiness: 0.7
@@ -142,7 +144,7 @@ Material:
     - _Metallic: 1
     - _Mode: 0
     - _OcclusionStrength: 1
-    - _Parallax: 0.012
+    - _Parallax: 0.000762306
     - _QueueOffset: 0
     - _ReceiveShadows: 1
     - _Roughness: 1

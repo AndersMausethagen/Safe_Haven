@@ -1,23 +1,27 @@
 {
+ "bake_size": 2048,
+ "margin_texels": 4,
  "note": "LOD0 triangles per look, by ingest_generated.py: the measured game-ready budget where it has one (game_ready_*: unseen faces removed, meshoptimizer to the lowest count whose top-down look holds), else the top-down view's budget, raised where a decimation would break the shape (shape_limited)",
  "looks": {
   "Fallen Cliff Block A": {
    "source": 29990,
    "view": null,
-   "triangles": 2030,
+   "triangles": 3045,
    "shape_limited": false,
-   "check": "(game-ready: measured, every face kept (game_ready_hide false), 0 unseen faces removed)",
-   "game_ready_budget": 2033,
-   "game_ready_why": "measured, every face kept (game_ready_hide false)",
+   "check": "(game-ready: raised after the ingest check, every face kept (game_ready_hide false), 0 unseen faces removed)",
+   "game_ready_budget": 3049,
+   "game_ready_why": "raised after the ingest check, every face kept (game_ready_hide false)",
    "game_ready_diff": 3.28,
    "hidden_removed": 0,
-   "bake_gap": 0.0243,
+   "bake_gap": 0.0235,
    "holes_generated": 0,
    "holes_filled": 0,
-   "holes": 0,
-   "largest_hole": 0.0,
-   "non_manifold_edges": 0,
-   "unwrap": "regions"
+   "holes": 1,
+   "largest_hole": 0.015,
+   "non_manifold_edges": 1,
+   "unwrap": "source",
+   "texel_density": 140.3,
+   "uv_per_metre": 0.068506
   },
   "Fallen Cliff Block B": {
    "source": 29984,
@@ -29,31 +33,35 @@
    "game_ready_why": "measured, every face kept (game_ready_hide false)",
    "game_ready_diff": 3.34,
    "hidden_removed": 0,
-   "bake_gap": 0.0139,
+   "bake_gap": 0.0186,
    "holes_generated": 0,
    "holes_filled": 0,
-   "holes": 2,
-   "largest_hole": 0.024,
-   "non_manifold_edges": 3,
-   "unwrap": "regions"
+   "holes": 4,
+   "largest_hole": 0.027,
+   "non_manifold_edges": 4,
+   "unwrap": "source",
+   "texel_density": 140.3,
+   "uv_per_metre": 0.068506
   },
   "Fallen Cliff Block C": {
    "source": 29963,
    "view": null,
-   "triangles": 1009,
+   "triangles": 1008,
    "shape_limited": false,
    "check": "(game-ready: measured, every face kept (game_ready_hide false), 0 unseen faces removed)",
    "game_ready_budget": 1011,
    "game_ready_why": "measured, every face kept (game_ready_hide false)",
    "game_ready_diff": 3.33,
    "hidden_removed": 0,
-   "bake_gap": 0.0263,
+   "bake_gap": 0.042,
    "holes_generated": 0,
    "holes_filled": 0,
-   "holes": 1,
-   "largest_hole": 0.02,
-   "non_manifold_edges": 1,
-   "unwrap": "regions"
+   "holes": 2,
+   "largest_hole": 0.007,
+   "non_manifold_edges": 2,
+   "unwrap": "source",
+   "texel_density": 140.2,
+   "uv_per_metre": 0.068457
   }
  }
 }

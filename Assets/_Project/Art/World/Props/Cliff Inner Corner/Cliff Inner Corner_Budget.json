@@ -1,4 +1,6 @@
 {
+ "bake_size": 2048,
+ "margin_texels": 4,
  "note": "LOD0 triangles per look, by ingest_generated.py: the measured game-ready budget where it has one (game_ready_*: unseen faces removed, meshoptimizer to the lowest count whose top-down look holds), else the top-down view's budget, raised where a decimation would break the shape (shape_limited)",
  "looks": {
   "Cliff Inner Corner A": {
@@ -11,49 +13,55 @@
    "game_ready_why": "measured, every face kept (game_ready_hide false)",
    "game_ready_diff": 3.35,
    "hidden_removed": 0,
-   "bake_gap": 0.0511,
+   "bake_gap": 0.0718,
    "holes_generated": 0,
    "holes_filled": 0,
    "holes": 0,
    "largest_hole": 0.0,
    "non_manifold_edges": 0,
-   "unwrap": "regions"
+   "unwrap": "source",
+   "texel_density": 46.2,
+   "uv_per_metre": 0.022559
   },
   "Cliff Inner Corner B": {
    "source": 29975,
    "view": null,
-   "triangles": 4687,
+   "triangles": 6259,
    "shape_limited": false,
    "check": "(game-ready: raised after the ingest check, every face kept (game_ready_hide false), 0 unseen faces removed)",
-   "game_ready_budget": 4695,
+   "game_ready_budget": 6260,
    "game_ready_why": "raised after the ingest check, every face kept (game_ready_hide false)",
    "game_ready_diff": 3.88,
    "hidden_removed": 0,
-   "bake_gap": 0.0439,
+   "bake_gap": 0.0416,
    "holes_generated": 0,
    "holes_filled": 0,
-   "holes": 3,
-   "largest_hole": 0.033,
-   "non_manifold_edges": 4,
-   "unwrap": "regions"
+   "holes": 1,
+   "largest_hole": 0.04,
+   "non_manifold_edges": 3,
+   "unwrap": "source",
+   "texel_density": 46.2,
+   "uv_per_metre": 0.022559
   },
   "Cliff Inner Corner C": {
    "source": 29978,
    "view": null,
-   "triangles": 4694,
+   "triangles": 4697,
    "shape_limited": false,
    "check": "(game-ready: measured, every face kept (game_ready_hide false), 0 unseen faces removed)",
    "game_ready_budget": 4698,
    "game_ready_why": "measured, every face kept (game_ready_hide false)",
    "game_ready_diff": 2.59,
    "hidden_removed": 0,
-   "bake_gap": 0.0409,
+   "bake_gap": 0.0568,
    "holes_generated": 0,
    "holes_filled": 0,
-   "holes": 2,
-   "largest_hole": 0.024,
-   "non_manifold_edges": 6,
-   "unwrap": "regions"
+   "holes": 1,
+   "largest_hole": 0.056,
+   "non_manifold_edges": 3,
+   "unwrap": "source",
+   "texel_density": 46.2,
+   "uv_per_metre": 0.022559
   }
  }
 }

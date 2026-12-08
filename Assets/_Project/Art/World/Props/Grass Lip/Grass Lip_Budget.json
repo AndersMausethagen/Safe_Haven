@@ -1,4 +1,6 @@
 {
+ "bake_size": 2048,
+ "margin_texels": 4,
  "note": "LOD0 triangles per look, by ingest_generated.py: the measured game-ready budget where it has one (game_ready_*: unseen faces removed, meshoptimizer to the lowest count whose top-down look holds), else the top-down view's budget, raised where a decimation would break the shape (shape_limited)",
  "looks": {
   "Grass Lip A": {
@@ -11,13 +13,15 @@
    "game_ready_why": "measured, every face kept (game_ready_hide false)",
    "game_ready_diff": 3.56,
    "hidden_removed": 0,
-   "bake_gap": 0.0308,
+   "bake_gap": 0.0416,
    "holes_generated": 0,
    "holes_filled": 0,
    "holes": 1,
-   "largest_hole": 0.026,
+   "largest_hole": 0.006,
    "non_manifold_edges": 2,
-   "unwrap": "regions"
+   "unwrap": "source",
+   "texel_density": 165.8,
+   "uv_per_metre": 0.080957
   }
  }
 }

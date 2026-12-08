@@ -830,7 +830,7 @@ def pack(name, size, channels, colourspace='Non-Color'):
 
 
 # Maps read straight off a look's own material (its colour): baked from colour_sources when bake() has them.
-COLOUR_KINDS = {"Albedo", "Rough", "Metal", "Emission", "Coverage", "ColourMask"}
+COLOUR_KINDS = {"Albedo", "Rough", "Metal", "Emission", "Coverage", "ColourMask", "NormalCopy"}
 
 
 def bake(name, lows, highs, size, ground, glow=False, cavity_distance=0.05, masks=True, alpha=False, colour_sources=None):
@@ -938,7 +938,21 @@ def bake(name, lows, highs, size, ground, glow=False, cavity_distance=0.05, mask
         coverage = pixels(run("Coverage", 'EMIT', signal="Solid", margin=0))[:, 0]
         colour = pixels(albedo)
         albedo = pack(f"{name}_Albedo", size, (colour[:, 0], colour[:, 1], colour[:, 2], coverage), 'sRGB')
-    normal = run("Normal", 'NORMAL')
+    if colour_sources and any(c is not None for c in colour_sources):
+        # Where a ray from the reduced mesh found the full model, its normal (with the shape the reduction lost); where it
+        # missed (folds, overhangs), the source's own normal map read off the exact copy. A fill from the neighbours there
+        # left whole triangles shaded flat (straight-edged patches on Crag Chunk C).
+        normal = run("Normal", 'NORMAL', margin=0)
+        copy = run("NormalCopy", 'NORMAL', margin=0)
+        hit, own = chart_mask(False), chart_mask(True)
+        px, fill = pixels(normal).reshape(size, size, 4), pixels(copy).reshape(size, size, 4)
+        use = own & ~hit
+        px[use] = fill[use]
+        normal.pixels.foreach_set(px.ravel())
+        grow_margin(normal, own | hit, 16)
+        print("NORMAL", name, f"{use.sum() / max(1, own.sum()) * 100:.1f}% of the charts from the source's own normal map")
+    else:
+        normal = run("Normal", 'NORMAL')
     ao = pixels(run("AO", 'EMIT', signal="Occlusion"))[:, 0]
     rough = pixels(run("Rough", 'ROUGHNESS'))[:, 0]
     metal = pixels(run("Metal", 'EMIT', signal="Metal"))[:, 0] if any(labelled(t, "SH Metal") for t in source_trees) else None

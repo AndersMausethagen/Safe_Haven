@@ -1,23 +1,27 @@
 {
+ "bake_size": 2048,
+ "margin_texels": 4,
  "note": "LOD0 triangles per look, by ingest_generated.py: the measured game-ready budget where it has one (game_ready_*: unseen faces removed, meshoptimizer to the lowest count whose top-down look holds), else the top-down view's budget, raised where a decimation would break the shape (shape_limited)",
  "looks": {
   "Drying Rack A": {
    "source": 9994,
    "view": null,
-   "triangles": 4481,
+   "triangles": 8999,
    "shape_limited": false,
-   "check": "(game-ready: measured, 105 unseen faces removed)",
-   "game_ready_budget": 4500,
-   "game_ready_why": "measured",
+   "check": "(game-ready: raised after the ingest check, 105 unseen faces removed)",
+   "game_ready_budget": 9000,
+   "game_ready_why": "raised after the ingest check",
    "game_ready_diff": 3.32,
    "hidden_removed": 105,
-   "bake_gap": 0.0089,
+   "bake_gap": 0.0021,
    "holes_generated": 0,
    "holes_filled": 0,
-   "holes": 36,
+   "holes": 40,
    "largest_hole": 0.134,
-   "non_manifold_edges": 41,
-   "unwrap": "smart"
+   "non_manifold_edges": 2,
+   "unwrap": "source",
+   "texel_density": 541.9,
+   "uv_per_metre": 0.2646
   }
  }
 }

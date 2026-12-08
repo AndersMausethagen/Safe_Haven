@@ -1,23 +1,27 @@
 {
+ "bake_size": 2048,
+ "margin_texels": 4,
  "note": "LOD0 triangles per look, by ingest_generated.py: the measured game-ready budget where it has one (game_ready_*: unseen faces removed, meshoptimizer to the lowest count whose top-down look holds), else the top-down view's budget, raised where a decimation would break the shape (shape_limited)",
  "looks": {
   "Camp Stash A": {
    "source": 9980,
    "view": null,
-   "triangles": 4320,
+   "triangles": 8999,
    "shape_limited": false,
-   "check": "(game-ready: measured, 330 unseen faces removed)",
-   "game_ready_budget": 4500,
-   "game_ready_why": "measured",
+   "check": "(game-ready: raised after the ingest check, 330 unseen faces removed)",
+   "game_ready_budget": 9000,
+   "game_ready_why": "raised after the ingest check",
    "game_ready_diff": 3.32,
    "hidden_removed": 330,
-   "bake_gap": 0.0065,
+   "bake_gap": 0.0013,
    "holes_generated": 0,
    "holes_filled": 0,
-   "holes": 80,
-   "largest_hole": 0.339,
-   "non_manifold_edges": 190,
-   "unwrap": "smart"
+   "holes": 82,
+   "largest_hole": 0.338,
+   "non_manifold_edges": 23,
+   "unwrap": "source",
+   "texel_density": 805.1,
+   "uv_per_metre": 0.393115
   }
  }
 }

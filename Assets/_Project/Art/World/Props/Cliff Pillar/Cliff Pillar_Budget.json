@@ -1,41 +1,47 @@
 {
+ "bake_size": 2048,
+ "margin_texels": 4,
  "note": "LOD0 triangles per look, by ingest_generated.py: the measured game-ready budget where it has one (game_ready_*: unseen faces removed, meshoptimizer to the lowest count whose top-down look holds), else the top-down view's budget, raised where a decimation would break the shape (shape_limited)",
  "looks": {
   "Cliff Pillar A": {
    "source": 29952,
    "view": null,
-   "triangles": 2147,
+   "triangles": 2150,
    "shape_limited": false,
    "check": "(game-ready: measured, every face kept (game_ready_hide false), 0 unseen faces removed)",
    "game_ready_budget": 2150,
    "game_ready_why": "measured, every face kept (game_ready_hide false)",
    "game_ready_diff": 3.44,
    "hidden_removed": 0,
-   "bake_gap": 0.0153,
+   "bake_gap": 0.0226,
    "holes_generated": 0,
    "holes_filled": 0,
-   "holes": 1,
-   "largest_hole": 0.037,
+   "holes": 0,
+   "largest_hole": 0.0,
    "non_manifold_edges": 2,
-   "unwrap": "regions"
+   "unwrap": "source",
+   "texel_density": 146.0,
+   "uv_per_metre": 0.071289
   },
   "Cliff Pillar B": {
    "source": 29988,
    "view": null,
-   "triangles": 4576,
+   "triangles": 4574,
    "shape_limited": false,
    "check": "(game-ready: measured, every face kept (game_ready_hide false), 0 unseen faces removed)",
    "game_ready_budget": 4578,
    "game_ready_why": "measured, every face kept (game_ready_hide false)",
    "game_ready_diff": 3.65,
    "hidden_removed": 0,
-   "bake_gap": 0.0256,
+   "bake_gap": 0.0295,
    "holes_generated": 0,
    "holes_filled": 0,
-   "holes": 2,
-   "largest_hole": 0.048,
-   "non_manifold_edges": 2,
-   "unwrap": "regions"
+   "holes": 3,
+   "largest_hole": 0.071,
+   "non_manifold_edges": 3,
+   "unwrap": "source",
+   "texel_density": 146.0,
+   "uv_per_metre": 0.071289
   }
  }
 }

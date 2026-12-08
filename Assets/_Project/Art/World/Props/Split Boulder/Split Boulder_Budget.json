@@ -1,41 +1,47 @@
 {
+ "bake_size": 2048,
+ "margin_texels": 4,
  "note": "LOD0 triangles per look, by ingest_generated.py: the measured game-ready budget where it has one (game_ready_*: unseen faces removed, meshoptimizer to the lowest count whose top-down look holds), else the top-down view's budget, raised where a decimation would break the shape (shape_limited)",
  "looks": {
   "Split Boulder A": {
    "source": 9996,
    "view": null,
-   "triangles": 1498,
+   "triangles": 1499,
    "shape_limited": false,
    "check": "(game-ready: raised after the ingest check, 333 unseen faces removed)",
    "game_ready_budget": 1500,
    "game_ready_why": "raised after the ingest check",
    "game_ready_diff": 3.92,
    "hidden_removed": 333,
-   "bake_gap": 0.0216,
+   "bake_gap": 0.024,
    "holes_generated": 0,
    "holes_filled": 0,
    "holes": 22,
-   "largest_hole": 0.739,
-   "non_manifold_edges": 0,
-   "unwrap": "regions"
+   "largest_hole": 0.738,
+   "non_manifold_edges": 1,
+   "unwrap": "source",
+   "texel_density": 234.9,
+   "uv_per_metre": 0.114697
   },
   "Split Boulder B": {
    "source": 10000,
    "view": null,
-   "triangles": 1497,
+   "triangles": 1496,
    "shape_limited": false,
    "check": "(game-ready: measured, 548 unseen faces removed)",
    "game_ready_budget": 1500,
    "game_ready_why": "measured",
    "game_ready_diff": 3.34,
    "hidden_removed": 548,
-   "bake_gap": 0.0247,
+   "bake_gap": 0.031,
    "holes_generated": 0,
    "holes_filled": 0,
-   "holes": 29,
-   "largest_hole": 0.485,
-   "non_manifold_edges": 0,
-   "unwrap": "regions"
+   "holes": 32,
+   "largest_hole": 0.486,
+   "non_manifold_edges": 3,
+   "unwrap": "source",
+   "texel_density": 234.8,
+   "uv_per_metre": 0.114648
   }
  }
 }

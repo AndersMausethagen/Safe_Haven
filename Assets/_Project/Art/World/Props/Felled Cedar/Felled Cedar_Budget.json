@@ -1,23 +1,27 @@
 {
+ "bake_size": 2048,
+ "margin_texels": 4,
  "note": "LOD0 triangles per look, by ingest_generated.py: the measured game-ready budget where it has one (game_ready_*: unseen faces removed, meshoptimizer to the lowest count whose top-down look holds), else the top-down view's budget, raised where a decimation would break the shape (shape_limited)",
  "looks": {
   "Felled Cedar A": {
    "source": 9962,
    "view": null,
-   "triangles": 4367,
+   "triangles": 9000,
    "shape_limited": false,
-   "check": "(game-ready: measured, 612 unseen faces removed)",
-   "game_ready_budget": 4500,
-   "game_ready_why": "measured",
+   "check": "(game-ready: raised after the ingest check, 612 unseen faces removed)",
+   "game_ready_budget": 9000,
+   "game_ready_why": "raised after the ingest check",
    "game_ready_diff": 3.95,
    "hidden_removed": 612,
-   "bake_gap": 0.0232,
+   "bake_gap": 0.0026,
    "holes_generated": 0,
    "holes_filled": 0,
-   "holes": 116,
+   "holes": 110,
    "largest_hole": 0.293,
-   "non_manifold_edges": 198,
-   "unwrap": "smart"
+   "non_manifold_edges": 10,
+   "unwrap": "source",
+   "texel_density": 282.7,
+   "uv_per_metre": 0.138037
   }
  }
 }

@@ -1,41 +1,47 @@
 {
+ "bake_size": 2048,
+ "margin_texels": 4,
  "note": "LOD0 triangles per look, by ingest_generated.py: the measured game-ready budget where it has one (game_ready_*: unseen faces removed, meshoptimizer to the lowest count whose top-down look holds), else the top-down view's budget, raised where a decimation would break the shape (shape_limited)",
  "looks": {
   "Sun-cracked Flagstones A": {
    "source": 9996,
    "view": null,
-   "triangles": 2976,
+   "triangles": 2982,
    "shape_limited": false,
    "check": "(game-ready: measured, 1414 unseen faces removed)",
    "game_ready_budget": 3000,
    "game_ready_why": "measured",
    "game_ready_diff": 2.39,
    "hidden_removed": 1414,
-   "bake_gap": 0.0183,
+   "bake_gap": 0.0154,
    "holes_generated": 0,
    "holes_filled": 0,
-   "holes": 75,
-   "largest_hole": 0.58,
-   "non_manifold_edges": 45,
-   "unwrap": "regions"
+   "holes": 87,
+   "largest_hole": 0.582,
+   "non_manifold_edges": 29,
+   "unwrap": "source",
+   "texel_density": 362.5,
+   "uv_per_metre": 0.177002
   },
   "Sun-cracked Flagstones B": {
    "source": 9982,
    "view": null,
-   "triangles": 1945,
+   "triangles": 1970,
    "shape_limited": false,
    "check": "(game-ready: measured, 645 unseen faces removed)",
    "game_ready_budget": 2000,
    "game_ready_why": "measured",
    "game_ready_diff": 2.73,
    "hidden_removed": 645,
-   "bake_gap": 0.0143,
+   "bake_gap": 0.0157,
    "holes_generated": 0,
    "holes_filled": 0,
-   "holes": 87,
-   "largest_hole": 0.161,
-   "non_manifold_edges": 12,
-   "unwrap": "regions"
+   "holes": 91,
+   "largest_hole": 0.157,
+   "non_manifold_edges": 21,
+   "unwrap": "source",
+   "texel_density": 362.5,
+   "uv_per_metre": 0.177002
   }
  }
 }

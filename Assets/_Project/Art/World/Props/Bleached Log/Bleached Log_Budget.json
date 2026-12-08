@@ -1,41 +1,47 @@
 {
+ "bake_size": 2048,
+ "margin_texels": 4,
  "note": "LOD0 triangles per look, by ingest_generated.py: the measured game-ready budget where it has one (game_ready_*: unseen faces removed, meshoptimizer to the lowest count whose top-down look holds), else the top-down view's budget, raised where a decimation would break the shape (shape_limited)",
  "looks": {
   "Bleached Log A": {
    "source": 9988,
    "view": null,
-   "triangles": 5998,
+   "triangles": 9000,
    "shape_limited": false,
    "check": "(game-ready: raised after the ingest check, 262 unseen faces removed)",
-   "game_ready_budget": 6000,
+   "game_ready_budget": 9000,
    "game_ready_why": "raised after the ingest check",
    "game_ready_diff": 2.96,
    "hidden_removed": 262,
-   "bake_gap": 0.0056,
+   "bake_gap": 0.0017,
    "holes_generated": 0,
    "holes_filled": 0,
-   "holes": 63,
-   "largest_hole": 0.187,
-   "non_manifold_edges": 9,
-   "unwrap": "smart"
+   "holes": 70,
+   "largest_hole": 0.186,
+   "non_manifold_edges": 1,
+   "unwrap": "source",
+   "texel_density": 303.7,
+   "uv_per_metre": 0.148291
   },
   "Bleached Log B": {
    "source": 9970,
    "view": null,
-   "triangles": 5919,
+   "triangles": 5971,
    "shape_limited": false,
    "check": "(game-ready: measured, 1515 unseen faces removed)",
    "game_ready_budget": 6000,
    "game_ready_why": "measured",
    "game_ready_diff": 2.81,
    "hidden_removed": 1515,
-   "bake_gap": 0.012,
+   "bake_gap": 0.0129,
    "holes_generated": 0,
    "holes_filled": 0,
-   "holes": 73,
+   "holes": 84,
    "largest_hole": 0.334,
-   "non_manifold_edges": 260,
-   "unwrap": "smart"
+   "non_manifold_edges": 129,
+   "unwrap": "source",
+   "texel_density": 303.8,
+   "uv_per_metre": 0.14834
   }
  }
 }
