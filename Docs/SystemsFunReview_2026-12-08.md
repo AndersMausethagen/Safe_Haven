@@ -46,7 +46,7 @@ had no way to spend effort on speed. The sprint clips in both animation packs we
 - **1.35x speed** (6.75 m/s; 7.1 with the starting speed bonus). **This outpaces every chaser** in the game's data: wolves chase at
   5.5-5.8, the undead knights at 6.5. A full bar (about ten seconds at **12 stamina a second**, 10 after the cost dial) gains 12-15 m on
   wolves, and winded the player jogs at 5.25 while they close at about 0.25 m/s. So running escapes a pack where Valheim's wolves can't
-  be outrun. **For the user to decide:** keep it (escape is part of extraction), or give chasers a burst when their prey runs.
+  be outrun. **Decided by the user (2026-12-08): kept.** A run can't be held long, as it drains stamina, so chasers get no burst.
 - **Winded:** run dry and there is no running until the bar is back to 30%. The stamina bar pulses the exhausted colour meanwhile and
   the out-of-stamina sound plays as the run gives out, and again for a run asked for while winded (no new icon: HUD less is more).
 - **Louder footsteps (x1.6)**: creatures hear a run further (PlayerNoise). Running stands you up out of a sneak.
