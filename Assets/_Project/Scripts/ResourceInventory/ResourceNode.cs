@@ -172,6 +172,13 @@ public sealed class ResourceNode : MonoBehaviour, IInteractionCondition, ISaveab
             ApplyVariant();
         }
 
+        // A tree is felled with a wide two-handed side chop, not the one-handed swing at a wall its prefabs were made with (the user,
+        // 2026-12-08): whatever an axe works that was set to MineWall chops (a cave wall a pickaxe works keeps MineWall).
+        if (interactable != null && node != null && node.GatherTool == ToolType.Axe && interactable.AnimationType == InteractionAnimation.MineWall)
+        {
+            interactable.SetAnimation(InteractionAnimation.ChopTree);
+        }
+
         renderers = GetComponentsInChildren<Renderer>(true);
         colliders = GetComponentsInChildren<Collider>(true);
         if (!TryGetComponent(out feedback))

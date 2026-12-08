@@ -110,6 +110,8 @@ public sealed partial class PlayerAnimationController : MonoBehaviour
     {
         Animator.StringToHash("Mine Wall Right"), Animator.StringToHash("Mine Wall Left"),
         Animator.StringToHash("Mine Ground Right"), Animator.StringToHash("Mine Ground Left"),
+        // Felling's two-handed side chop (AgentScripts/BuildTreeChop.cs): without it here the swing went on looping after a release.
+        Animator.StringToHash("Chop Tree"), Animator.StringToHash("Chop Tree Left"),
     };
     private const string InteractionLayer = "Interaction";
     private const float WorkReturnFade = 0.06f;

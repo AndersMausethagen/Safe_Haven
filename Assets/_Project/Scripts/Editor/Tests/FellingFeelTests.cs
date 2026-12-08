@@ -39,12 +39,47 @@ public sealed class FellingFeelTests
         Assert.IsNotNull(speed);
         Assert.AreEqual(1f, speed.defaultFloat, 0.001f);
         UnityEditor.Animations.AnimatorStateMachine work = controller.layers.First(layer => layer.name == "Interaction").stateMachine;
-        foreach (string name in new[] { "Mine Wall Right", "Mine Wall Left", "Mine Ground Right", "Mine Ground Left" })
+        foreach (string name in new[] { "Mine Wall Right", "Mine Wall Left", "Mine Ground Right", "Mine Ground Left", "Chop Tree", "Chop Tree Left" })
         {
             UnityEditor.Animations.AnimatorState state = work.states.First(child => child.state.name == name).state;
             Assert.IsTrue(state.speedParameterActive, name);
             Assert.AreEqual("WorkSpeed", state.speedParameter, name);
         }
+    }
+
+    [Test]
+    public void EverySwingHeldByWorkSpeed_IsWatchedAsAWorkSwing()
+    {
+        // A state on WorkSpeed that PlayerAnimationController doesn't count as a work swing is never caught at the top again: after a
+        // release it loops on (the user, 2026-12-08, the new two-handed chop).
+        var watched = (int[])typeof(PlayerAnimationController).GetField("WorkStates",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).GetValue(null);
+        var controller = AssetDatabase.LoadAssetAtPath<UnityEditor.Animations.AnimatorController>(Controller);
+        UnityEditor.Animations.AnimatorStateMachine work = controller.layers.First(layer => layer.name == "Interaction").stateMachine;
+        int swings = 0;
+        foreach (UnityEditor.Animations.ChildAnimatorState child in work.states)
+        {
+            if (child.state.speedParameterActive && child.state.speedParameter == "WorkSpeed")
+            {
+                swings++;
+                CollectionAssert.Contains(watched, Animator.StringToHash(child.state.name), child.state.name + " isn't in WorkStates");
+            }
+        }
+
+        Assert.GreaterOrEqual(swings, 6);
+    }
+
+    [Test]
+    public void ATreeChops_WithTheTwoHandedSideSwing_ItsBlowWithinTheClip()
+    {
+        var controller = AssetDatabase.LoadAssetAtPath<UnityEditor.Animations.AnimatorController>(Controller);
+        UnityEditor.Animations.AnimatorState chop = controller.layers.First(layer => layer.name == "Interaction").stateMachine.states
+            .First(child => child.state.name == "Chop Tree").state;
+        var clip = (AnimationClip)chop.motion;
+        Assert.IsTrue(AnimationUtility.GetAnimationClipSettings(clip).loopTime, "Work swings loop, held and released by WorkSpeed.");
+        float contact = GatheringMinigameSettings.Current.SwingContact(InteractionAnimation.ChopTree);
+        Assert.Greater(contact, GatheringMinigameSettings.Current.SwingWindUp, "The tool must have room to rise before its hold.");
+        Assert.Less(contact, clip.length);
     }
 
     [Test]

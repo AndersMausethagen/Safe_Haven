@@ -99,6 +99,9 @@ public sealed class Interactable : MonoBehaviour
         conditions = GetComponents<IInteractionCondition>();
     }
 
+    /// <summary>Changes only which animation plays while it is worked (a tree's axe swing: ResourceNode).</summary>
+    public void SetAnimation(InteractionAnimation animation) => animationType = animation;
+
     /// <summary>Sets it up from code (an interaction made while playing, such as a construction site, or a Use such as a
     /// door to knock at).</summary>
     public void Configure(InteractionAnimation animation, float seconds, float reach, bool deactivateWhenComplete,

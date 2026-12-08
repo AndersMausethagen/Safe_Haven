@@ -12,7 +12,7 @@ public enum InteractionAnimation
     GatherLow = 2,
     /// <summary>Crouched pick with an alternate motion.</summary>
     GatherLowAlt = 3,
-    /// <summary>One-handed swing at a vertical surface: chopping a tree, mining a cave wall.</summary>
+    /// <summary>One-handed swing at a vertical surface: mining a cave wall (trees chop with ChopTree).</summary>
     MineWall = 4,
     /// <summary>Overhead swing down at the ground: ore, rocks.</summary>
     MineGround = 5,
@@ -24,4 +24,7 @@ public enum InteractionAnimation
     Fish = 8,
     /// <summary>Conversation gestures.</summary>
     Talk = 9,
+    /// <summary>A wide two-handed side chop into a trunk: felling a tree with an axe (the user, 2026-12-08: "a wide two-handed
+    /// sidechop" instead of the one-handed overhead swing MineWall gave trees). Nodes gathered with an axe take it (ResourceNode).</summary>
+    ChopTree = 10,
 }

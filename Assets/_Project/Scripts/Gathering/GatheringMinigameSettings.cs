@@ -73,6 +73,9 @@ public sealed class GatheringMinigameSettings : GameSettings<GatheringMinigameSe
     [SerializeField, Min(0f)] private float wallSwingContact = 0.367f;
     [Tooltip("Seconds into the ground swing clip when the tool lands, measured from the clip (BuildWoodcutting).")]
     [SerializeField, Min(0f)] private float groundSwingContact = 0.4f;
+    [Tooltip("Seconds into the two-handed side chop (felling: Chop Tree, the Stylized pack's Combat_2H_Attack02) when the axe meets the " +
+             "trunk, measured from the clip (AgentScripts/BuildTreeChop.cs).")]
+    [SerializeField, Min(0f)] private float chopSwingContact = 0.4f;
     [Tooltip("The tool waits this long before contact, raised, until the player swings: the delay from the press to the blow.")]
     [SerializeField, Range(0.02f, 0.4f)] private float swingWindUp = 0.15f;
     [Tooltip("How fast the blow plays from the raised point through contact and back (1 = as the clip was made). " +
@@ -219,6 +222,7 @@ public sealed class GatheringMinigameSettings : GameSettings<GatheringMinigameSe
         {
             case InteractionAnimation.MineWall: return wallSwingContact;
             case InteractionAnimation.MineGround: return groundSwingContact;
+            case InteractionAnimation.ChopTree: return chopSwingContact;
             default: return 0f;
         }
     }
