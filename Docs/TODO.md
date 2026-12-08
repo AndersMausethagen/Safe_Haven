@@ -52,7 +52,8 @@ Open work and ideas. Tick items off (`[x]`) or delete them when done. Architectu
 
 Measured in Play by probes, not played by hand:
 - [ ] Hold Shift, and on a pad hold A after a dodge: does running feel quick to start and stop? Is holding Dodge on a pad natural?
-- [ ] 1.35x speed (wolves chase at about the same), 12 stamina a second, winded until 30%: escapes possible but not free?
+- [ ] 1.35x speed outruns every chaser (wolves 5.5-5.8, knights 6.5): keep, or give chasers a burst at a running prey? 12 stamina a second, winded until 30%.
+- [ ] On a pad: the stick click pushed far runs, lighter sneaks. Natural?
 - [ ] The sprint clip with a weapon in hand (the pack's sprint is unarmed): do the arms read right with a sword, a bow, a polearm?
 - [ ] Running footsteps 1.6x louder: in a raid, does a run wake what it should?
 - [ ] Does the rush (an attack out of a run) now crowd out the opening light swing?

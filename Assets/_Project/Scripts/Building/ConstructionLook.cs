@@ -177,25 +177,33 @@ public sealed class ConstructionLook
     /// footprint, so the placing lands (Valheim's and Enshrouded's pieces thud down with a puff); it was silent, the menu's click the
     /// only answer.
     /// </summary>
-    public void Laid()
+    public void Laid() => LaidAt(Root, building.LocalBounds);
+
+    /// <summary>The same for anything laid down whose bounds are <paramref name="footprint"/> (in <paramref name="root"/>'s space): a piece
+    /// that stands at once (a campfire, a torch, a trap, a path) lands as a scaffold does.</summary>
+    public static void LaidAt(Transform root, Bounds footprint)
     {
+        if (!Application.isPlaying || root == null)
+        {
+            return;
+        }
+
         ConstructionSettings settings = ConstructionSettings.Current;
         // A wall dragged in a line lays a dozen pieces in one frame: one knock and one nudge for them all, dust on each.
         if (lastLaidFrame != Time.frameCount)
         {
             lastLaidFrame = Time.frameCount;
-            AudioManager.Play(settings.PlaceSound != null ? settings.PlaceSound : settings.HammerSound, Root.position);
+            AudioManager.Play(settings.PlaceSound != null ? settings.PlaceSound : settings.HammerSound, root.position);
             CameraShake.Add(settings.BlowShake);
         }
 
         // The work dust (Burst) is too fine to read from the top-down view: the felled tree's landing dust, as a box on the footprint.
-        // Seen in Play from the top-down view (2026-12-08): 12 puffs at a fallen tree's tint were lost on a shed; about 40 at the
-        // lighter tint read as a soft puff.
-        Bounds footprint = building.LocalBounds;
+        // The box shape emits along its local +Z: turned -90 about X that is up, so the dust rises off the footprint (turned +90 it was
+        // fired into the ground, the review of 2026-12-08).
         Vector2 size = new Vector2(footprint.size.x + 0.6f, footprint.size.z + 0.6f);
-        int puffs = Mathf.Clamp(Mathf.RoundToInt(16f + size.x * size.y * 2f), 24, 80);
-        TreeEffects.Play(settings.PlaceDust, Root.TransformPoint(new Vector3(footprint.center.x, 0.25f, footprint.center.z)),
-            Root.rotation * Quaternion.Euler(90f, 0f, 0f), new Vector3(size.x, size.y, 0.4f), settings.PlaceDustTint, puffs);
+        int puffs = Mathf.Clamp(Mathf.RoundToInt(8f + size.x * size.y * 1.2f), 12, 40);
+        TreeEffects.Play(settings.PlaceDust, root.TransformPoint(new Vector3(footprint.center.x, 0.25f, footprint.center.z)),
+            root.rotation * Quaternion.Euler(-90f, 0f, 0f), new Vector3(size.x, size.y, 0.4f), settings.PlaceDustTint, puffs);
     }
 
     /// <summary>Work finished: the building pops, dust rings it, the camera shakes and the finish sounds.</summary>

@@ -158,9 +158,10 @@ public sealed partial class PlayerAnimationController
         // Faster than a run, straight ahead, the trees blend the run into the sprint clip (at Sprint Blend Speed), which covers more
         // ground a cycle: count with what the blend covers, or the sprint plays as fast as a jog would and the legs spin.
         float ahead = runClipSpeed;
-        if (speed > runClipSpeed && sprintBlendSpeed > runClipSpeed)
+        float sprintAt = SprintBlendSpeed;
+        if (speed > runClipSpeed && sprintAt > runClipSpeed)
         {
-            float sprint = Mathf.Lerp(runClipSpeed, sprintClipSpeed, Mathf.InverseLerp(runClipSpeed, sprintBlendSpeed, speed));
+            float sprint = Mathf.Lerp(runClipSpeed, sprintClipSpeed, Mathf.InverseLerp(runClipSpeed, sprintAt, speed));
             ahead = Mathf.Lerp(sprint, runClipSpeed, Mathf.InverseLerp(0f, 45f, angle));
         }
 

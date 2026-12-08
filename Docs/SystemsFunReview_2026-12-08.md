@@ -6,7 +6,8 @@ The user's request: look at Safe Haven's mechanics, systems and skills, compare 
 Most of these systems have had their own deep pass already: combat (CombatResearch, CombatFeelReview 11-19, CombatFeelAnalysis 11-26,
 CombatAndAnimationReview 12-03), the UI (UIGapPlan 12-07), raids (RaidLoopResearch, RaidEventsPlan), the Haven (KeepersViewResearch,
 HavenWorldStory), skills (SkillChoiceResearch, SkillRewardsResearch). So this pass looks across them for the gaps those passes didn't
-cover. Every claim below about Safe Haven was checked in the code, and the "built" items were checked in Play.
+cover. The claims below about Safe Haven were checked in the code, and the "built" items in Play; the review agent still caught a wrong
+one (running against wolves, corrected below) and two built items that weren't right yet (fixed the same day).
 
 ## Ranked by how much of a session each takes
 
@@ -39,21 +40,27 @@ make it a choice, not a default:
 had no way to spend effort on speed. The sprint clips in both animation packs were unused.
 
 **Built (`PlayerRunning`, `RunningGait`):**
-- Hold **Shift** (the key that gallops a horse: one "go faster" key, mounted or not), or **hold Dodge** on from a dodge (a pad's A, or
-  Space). The dodge still goes on the press, so it is never late (the 12-03 lesson: instant actions stay instant). The pad's stick
-  click stays Sneak.
-- **1.35x speed** (6.75 m/s; 7.1 with the starting speed bonus): about a wolf's chase speed, so a run gains on a pack only while the
-  stamina lasts. **12 stamina a second** (10 after the game's cost dial): about ten seconds from a full bar.
-- **Winded:** run dry and there is no running until the bar is back to 30%. The stamina bar pulses the exhausted colour meanwhile
-  (no new icon: HUD less is more).
+- Hold **Shift** (the key that gallops a horse: one "go faster" key, mounted or not). On a pad, **click the move stick with it pushed
+  far** (Valheim's and Enshrouded's pads; a lighter push still sneaks). On both, **hold Dodge** on from a dodge. The dodge still goes on
+  the press, so it is never late (the 12-03 lesson: instant actions stay instant).
+- **1.35x speed** (6.75 m/s; 7.1 with the starting speed bonus). **This outpaces every chaser** in the game's data: wolves chase at
+  5.5-5.8, the undead knights at 6.5. A full bar (about ten seconds at **12 stamina a second**, 10 after the cost dial) gains 12-15 m on
+  wolves, and winded the player jogs at 5.25 while they close at about 0.25 m/s. So running escapes a pack where Valheim's wolves can't
+  be outrun. **For the user to decide:** keep it (escape is part of extraction), or give chasers a burst when their prey runs.
+- **Winded:** run dry and there is no running until the bar is back to 30%. The stamina bar pulses the exhausted colour meanwhile and
+  the out-of-stamina sound plays as the run gives out, and again for a run asked for while winded (no new icon: HUD less is more).
 - **Louder footsteps (x1.6)**: creatures hear a run further (PlayerNoise). Running stands you up out of a sneak.
-- The body **faces the way it runs**, even with a weapon drawn, and turns at 55% speed.
+- The body **faces the way it runs**, even with a weapon drawn. (A slower run turn made the feet slide sideways, since the velocity
+  follows the keys at once, so it turns at full speed.)
 - The **Stylized pack's Sprint_Forward** at the run's speed in all ten locomotion trees, played at the speed moved over the clip's own
   5.7 m/s (1.24x at a run), so the legs don't spin.
 - The view **leads 1.6 m ahead** while running, as it does at a gallop.
 - An attack out of a run is already a **rush** (CombatTechniqueSettings › Rush on the run), so this needed nothing new.
-- Swimming, the saddle, a swing, a guard, an aimed bow and a channelled skill all stop a run.
-- In the journal: the Sneaking page now says how to run and what it costs; Controls lists the key under Movement.
+- Swimming, the saddle, a swing, a guard, an aimed bow and a channelled skill all stop a run. So does anything else that holds the player
+  to 65% of their speed or less (a flinch or a knockdown, a stun, a skill held still, eating, fishing, a carried burden). A run held against
+  a wall costs nothing and isn't heard. Build mode and open windows don't read the run key (it is also the fine turn and the stack split).
+- In the journal: a **Running** page under Getting about, open from the start, and a line on the Dodging page; Controls lists the key
+  under Movement.
 
 Measured in Play (isolated Haven): jog 5.25 m/s, run 7.09 m/s, stamina 10.2/s, empty after about 10 s, winded at 0, running again at
 30%; animator Speed 6.76 and MotionSpeed 1.24 at a run. The sprint pose was seen in the game view (lean, long stride, arms driving).
@@ -69,7 +76,7 @@ open ground. Before, it came only out of a dodge or at full jog. Watch whether r
 **Ahead of the field on trees.** A tree falls as a body, crushes what is under it (feller credited, allies step clear), knocks its
 neighbours and is worked where it lies. Valheim is the model, and the timing glint adds Dragonwilds' skill layer.
 
-**Gap (proposed, not built): rocks and ore don't show progress between blows.** Valheim's copper deposits lose a chunk with every hit, and
+**Gap (proposed, not built): rocks and ore don't show progress on the model between blows** (only as text: the use bar's "3/8"). Valheim's copper deposits lose a chunk with every hit, and
 Deep Rock Galactic's minerals flake away. Here a rock rocks on its hinge and bursts only at the last blow. The pieces already exist
 (`NodeFracture`, cracked ahead of time for the burst), so each sound or critical blow could knock one piece loose (the one nearest the hit)
 as a `RockChunk`, with the last blow taking the rest. It needs a careful visual pass (seams between pieces, the terrain-painted

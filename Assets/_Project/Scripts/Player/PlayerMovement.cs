@@ -286,6 +286,22 @@ public sealed class PlayerMovement : MonoBehaviour
         }
     }
 
+    /// <summary>The slowest any source but <paramref name="except"/> holds the player to now (1 when none slows them): a run asks that
+    /// nothing else holds them back (PlayerRunning), whatever it is (a flinch, a held skill, eating, a burden carried).</summary>
+    public float SlowestScale(object except)
+    {
+        float slowest = 1f;
+        foreach (System.Collections.Generic.KeyValuePair<object, float> held in speedScales)
+        {
+            if (!ReferenceEquals(held.Key, except))
+            {
+                slowest = Mathf.Min(slowest, held.Value);
+            }
+        }
+
+        return slowest;
+    }
+
     /// <summary>Holds the feet at <paramref name="feetHeight"/> instead of letting gravity act, pushed there by the
     /// settings' Buoyancy (so a jump in dips under first). Asked every frame by PlayerSwimming while swimming.</summary>
     public void FloatAt(float feetHeight)

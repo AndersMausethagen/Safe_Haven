@@ -94,6 +94,38 @@ public sealed class RunningTests
         }
 
         Assert.AreEqual(5, trees, "One plain locomotion tree a stance.");
+
+        // The weapon-drawn strafe trees: the sprint straight ahead, at the run's speed.
+        int strafes = 0;
+        foreach (ChildAnimatorState child in controller.layers[0].stateMachine.states)
+        {
+            if (child.state.name == "Combat Locomotion" && child.state.motion is BlendTree combat)
+            {
+                strafes += StrafesWithSprint(combat, run);
+            }
+        }
+
+        Assert.AreEqual(5, strafes, "One combat strafe tree a stance, each reaching the sprint straight ahead.");
+    }
+
+    private static int StrafesWithSprint(BlendTree tree, float run)
+    {
+        int found = 0;
+        foreach (ChildMotion child in tree.children)
+        {
+            if (child.motion is BlendTree inner)
+            {
+                found += StrafesWithSprint(inner, run);
+            }
+            else if (tree.name.StartsWith("Combat Strafe") && child.motion != null && child.motion.name == "Sprint_Forward")
+            {
+                Assert.AreEqual(0f, child.position.x, 0.01f, tree.name);
+                Assert.AreEqual(run, child.position.y, 0.01f, $"{tree.name}: rerun AgentScripts/BuildRunning.cs after changing the run speed.");
+                found++;
+            }
+        }
+
+        return found;
     }
 
     [Test]

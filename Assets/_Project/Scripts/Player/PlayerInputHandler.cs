@@ -19,6 +19,7 @@ public sealed class PlayerInputHandler : MonoBehaviour
     private PlayerStateMachine stateMachine;
 
     private PlayerStealth stealth;
+    private PlayerRunning running;
     private PlayerEquipment equipment;
     private PlayerLantern lantern;
     private CommandWheel commandWheel;
@@ -42,6 +43,7 @@ public sealed class PlayerInputHandler : MonoBehaviour
         movement = GetComponent<PlayerMovement>();
         stateMachine = GetComponent<PlayerStateMachine>();
         stealth = GetComponent<PlayerStealth>();
+        running = GetComponent<PlayerRunning>();
         equipment = GetComponent<PlayerEquipment>();
         lantern = GetComponent<PlayerLantern>();
         movementCamera = movementCamera != null ? movementCamera : Camera.main;
@@ -364,6 +366,12 @@ public sealed class PlayerInputHandler : MonoBehaviour
         // In the saddle the key is the horse's (a stick click gallops, Ctrl walks it): every canter flipped sneaking, still on after
         // getting down, slowed.
         if (stateMachine != null && stateMachine.IsAboard)
+        {
+            return;
+        }
+
+        // A stick click with the stick pushed far is a run (PlayerRunning.PadClick: Valheim's and Enshrouded's pads); a lighter push sneaks.
+        if (context.performed && context.control?.device is Gamepad && running != null && running.PadClick())
         {
             return;
         }

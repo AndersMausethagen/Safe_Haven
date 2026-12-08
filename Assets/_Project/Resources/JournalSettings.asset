@@ -606,10 +606,7 @@ MonoBehaviour:
     body: 'Hold [{key:Sneak}] to sneak: half speed, quiet and hard to see. A hit on a creature that hasn''t noticed you is an ambush, worth half again as much.
 
 
-      Creatures notice you three ways. They see in a cone in front of them, and cover blocks it. They sense what is very close. And they hear, so running, fighting, chopping and picking locks all carry. Rain muffles you. A heavy bag doesn''t.
-
-
-      The other way round: hold [{key:Run}] to run, a third faster. It costs stamina every second and your footsteps carry further. Run the bar dry and you are winded: no running until it is a third full again. On a controller, hold Dodge after a dodge to run on.'
+      Creatures notice you three ways. They see in a cone in front of them, and cover blocks it. They sense what is very close. And they hear, so running, fighting, chopping and picking locks all carry. Rain muffles you. A heavy bag doesn''t.'
     unlockedByQuest: {fileID: 0}
     unlockedByCreature: {fileID: 0}
     unlockedByResident: {fileID: 0}
@@ -621,6 +618,22 @@ MonoBehaviour:
     steps:
     - '[{key:Sneak}] Sneak: slow, quiet, hard to see'
     - '[{key:Attack}] Try an ambush: strike unseen'
+  - group: Getting about
+    title: Running
+    line: Quick, loud and tiring
+    body: 'Hold [{key:Run}] to run, a third faster than a jog. It costs stamina every second, so you may come to a fight with too little left to dodge, and your footsteps carry further: what sleeps beside the path may wake.
+
+
+      Run the bar dry and you are winded: no running until it is a third full again. On a controller, click the move stick with it pushed all the way (a lighter push sneaks), or hold Dodge after a dodge. Toggle Run is under Options, Gameplay.'
+    unlockedByQuest: {fileID: 0}
+    unlockedByCreature: {fileID: 0}
+    unlockedByResident: {fileID: 0}
+    foundInRaids: 0
+    unlockedBySkill: {fileID: 0}
+    unlockedByTechnique: 
+    art: {fileID: 21300000, guid: 73168179ecadba64aa0f05aa045be5e0, type: 3}
+    summary: 'Trading stamina and quiet for speed: getting clear of a fight, or to the exit before the clock runs out.'
+    steps:
     - '[{key:Run}] Run: quick, loud, tiring'
   - group: Gathering
     title: Woodcutting
@@ -767,7 +780,7 @@ MonoBehaviour:
   - group: Combat
     title: Dodging
     line: Your way out of almost anything
-    body: '[{key:Dodge}] dodges. A dodge can cut a swing short at any time, though during the wind-up that swing is lost and its stamina spent.
+    body: '[{key:Dodge}] dodges. A dodge can cut a swing short at any time, though during the wind-up that swing is lost and its stamina spent. Hold it after the dodge to run on.
 
 
       Dodging through a blow as it lands is a perfect dodge, and readies a counter. With an enemy in focus, a dodge steered towards or past it curves around to the spot behind it.

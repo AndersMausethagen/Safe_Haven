@@ -662,10 +662,7 @@ public sealed partial class BuildPlacer : MonoBehaviour, IPlayerActivity
             moving.transform.SetPositionAndRotation(point, rotation);
             moving.gameObject.SetActive(true);
             SetCarried(moving, false);
-            if (moving.TryGetComponent(out Construction set))
-            {
-                set.Laid();
-            }
+            Landed(moving.gameObject);
 
             GameMessages.Post($"Moved the {moving.Definition.DisplayName}.");
             moving = null;
@@ -697,6 +694,19 @@ public sealed partial class BuildPlacer : MonoBehaviour, IPlayerActivity
         }
 
         Cancel();
+    }
+
+    // Laid down (placed or moved): a knock and dust, a scaffold's through its look, a piece that stands at once round its own bounds.
+    private static void Landed(GameObject placed)
+    {
+        if (placed.TryGetComponent(out Construction construction))
+        {
+            construction.Laid();
+        }
+        else if (placed.TryGetComponent(out BuildingObject building))
+        {
+            ConstructionLook.LaidAt(building.transform, building.LocalBounds);
+        }
     }
 
     // True when what was placed stands at once; false for a scaffold to hammer up (Construction), which is Built when finished.
@@ -743,8 +753,9 @@ public sealed partial class BuildPlacer : MonoBehaviour, IPlayerActivity
                 construction.BeginBuilding();
             }
 
-            construction.Laid();
         }
+
+        Landed(placed);
 
         return placed;
     }
