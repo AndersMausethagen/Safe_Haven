@@ -60,7 +60,22 @@ public sealed class NeededNearby : MonoBehaviour
         }
     }
 
-    private void OnDisable() => StopGlow();
+    private void OnEnable() => ResourceNodeFeedback.LookChanged += OnLookChanged;
+
+    private void OnDisable()
+    {
+        ResourceNodeFeedback.LookChanged -= OnLookChanged;
+        StopGlow();
+    }
+
+    // The glowing rock split into its pieces or whole again: its glow is made again from what is drawn now (Glow, next look).
+    private void OnLookChanged(GameObject node)
+    {
+        if (glowing != null && glowing.gameObject == node)
+        {
+            StopGlow();
+        }
+    }
 
     private void OnDestroy()
     {

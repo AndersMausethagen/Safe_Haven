@@ -64,9 +64,21 @@ public sealed class ResourceNodeFeedback : MonoBehaviour
     private const float KnockStrength = 0.55f;
     private readonly List<(Mesh piece, MeshRenderer part, GameObject shown)> pieces = new List<(Mesh, MeshRenderer, GameObject)>();
     private readonly List<Renderer> hiddenModel = new List<Renderer>();
+    private readonly List<(LODGroup group, LOD[] made)> splitLods = new List<(LODGroup, LOD[])>();
     private Bounds splitBounds;
     private int loosened;
     private bool split;
+    // A blow on a terrain-painted rock lands before its copy is drawn (TerrainNodeHarvesting draws it on the same swing): loosened next frame.
+    private bool pendingBlow;
+    private Vector3 pendingPoint;
+    private Vector3 pendingFrom;
+
+    /// <summary>Raised with the node when its drawn look changes (split into pieces, mended, cleared): outlines and glows made from the
+    /// whole model are made again (PlayerInteractionOutline, NeededNearby).</summary>
+    public static event System.Action<GameObject> LookChanged;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetForNewPlaySession() => LookChanged = null;
 
     /// <summary>The profile in use: the node's own, else the default one. May be null.</summary>
     public HarvestFeedbackProfile Profile
@@ -95,6 +107,7 @@ public sealed class ResourceNodeFeedback : MonoBehaviour
             node.Swung += OnSwung;
             node.Harvested += OnHarvested;
             node.Regrown += OnRegrown;
+            node.PresenceRestored += OnPresenceRestored;
         }
 
         enabled = false;
@@ -107,6 +120,7 @@ public sealed class ResourceNodeFeedback : MonoBehaviour
             node.Swung -= OnSwung;
             node.Harvested -= OnHarvested;
             node.Regrown -= OnRegrown;
+            node.PresenceRestored -= OnPresenceRestored;
         }
     }
 
@@ -267,7 +281,15 @@ public sealed class ResourceNodeFeedback : MonoBehaviour
             }
 
             RockChunk.Burst(left, splitBounds, feel, from);
-            ClearPieces();
+            // A node that stays when gathered (none burst so today) is drawn whole again; one that goes keeps its model hidden.
+            if (node.Definition.DepleteOnGather)
+            {
+                ClearPieces();
+            }
+            else
+            {
+                Mend();
+            }
         }
         else
         {
@@ -277,6 +299,21 @@ public sealed class ResourceNodeFeedback : MonoBehaviour
         }
 
         CameraShake.Add(feel.BurstShake);
+    }
+
+    // Gathered or grown back in a friend's game (co-op: ResourceNode.RestoreState, no Harvested or Regrown here): pieces don't stay drawn
+    // over a rock that is gone, nor inside one that came back.
+    private void OnPresenceRestored()
+    {
+        pendingBlow = false;
+        if (node.IsDepleted)
+        {
+            ClearPieces();
+        }
+        else
+        {
+            Mend();
+        }
     }
 
     private void OnRegrown()
@@ -299,8 +336,21 @@ public sealed class ResourceNodeFeedback : MonoBehaviour
     private void Loosen(Vector3 point, Vector3 from)
     {
         HarvestFeedbackProfile feel = Profile;
-        if (feel == null || (!split && !Split()))
+        if (feel == null)
         {
+            return;
+        }
+
+        if (!split && !Split(out bool notDrawnYet))
+        {
+            if (notDrawnYet)
+            {
+                pendingBlow = true;
+                pendingPoint = point;
+                pendingFrom = from;
+                enabled = true;
+            }
+
             return;
         }
 
@@ -330,10 +380,19 @@ public sealed class ResourceNodeFeedback : MonoBehaviour
             }
 
             (Mesh piece, MeshRenderer part, GameObject shown) = pieces[nearest];
+            DropFromLods(shown.GetComponent<Renderer>());
             Destroy(shown);
             pieces[nearest] = (piece, part, null);
             loosened++;
-            RockChunk.Knock(piece, part, splitBounds, feel, from, KnockStrength);
+            Collider chunk = RockChunk.Knock(piece, part, splitBounds, feel, from, KnockStrength);
+            // Born inside the rock's own collider, which stands until the last blow: it would jitter there or pop out sideways.
+            if (chunk != null)
+            {
+                foreach (Collider rock in node.GetComponentsInChildren<Collider>())
+                {
+                    Physics.IgnoreCollision(chunk, rock);
+                }
+            }
         }
     }
 
@@ -350,42 +409,61 @@ public sealed class ResourceNodeFeedback : MonoBehaviour
         return Mathf.Clamp(Mathf.RoundToInt(worked * count * LooseMost), Mathf.Min(1, most), most);
     }
 
-    // The model's place taken by its pieces, laid exactly where they were cracked from, so nothing moves until one is knocked loose. False
-    // when the model has no pieces (a part that isn't cracked stays whole).
-    private bool Split()
+    // The model's place taken by its pieces, laid exactly where they were cracked from, so nothing moves until one is knocked loose; a part
+    // that isn't cracked (an ore's crystal) stands in whole and flies off whole. False when there is nothing to split: notDrawnYet when
+    // the model isn't drawn yet (a painted rock's copy, drawn on this same blow).
+    private bool Split(out bool notDrawnYet)
     {
+        notDrawnYet = false;
         NodeFracture fracture = node.Definition != null ? node.Definition.Fracture : null;
-        if (fracture == null || visualRoot == null || !Bounds(out splitBounds))
+        if (fracture == null || visualRoot == null)
         {
             return false;
         }
 
         List<MeshRenderer> parts = NodeFracture.DrawnParts(visualRoot);
-        parts.RemoveAll(part => OutlineCopies.IsCopy(part) || !part.gameObject.activeInHierarchy || !part.enabled);
+        parts.RemoveAll(part => OutlineCopies.IsCopy(part) || !part.gameObject.activeInHierarchy || part.name == "Piece");
+        int drawn = parts.RemoveAll(part => !part.enabled);
+        if (parts.Count == 0)
+        {
+            notDrawnYet = drawn > 0;
+            return false;
+        }
+
+        if (!Bounds(out splitBounds))
+        {
+            return false;
+        }
+
         HarvestFeedbackProfile feel = Profile;
+        var shownFor = new Dictionary<Renderer, List<Renderer>>();
         foreach (MeshRenderer part in parts)
         {
             Mesh source = part.TryGetComponent(out MeshFilter filter) ? filter.sharedMesh : null;
-            Mesh[] cracked = source != null ? fracture.PiecesOf(source) : null;
-            if (cracked == null)
+            if (source == null)
             {
                 continue;
             }
 
             Material surface = part.sharedMaterial;
             Material inside = feel != null && feel.PieceInterior != null ? feel.PieceInterior : surface;
-            foreach (Mesh piece in cracked)
+            var made = new List<Renderer>();
+            foreach (Mesh piece in fracture.PiecesOf(source) ?? new[] { source })
             {
                 var shown = new GameObject("Piece");
                 shown.transform.SetParent(part.transform, false);
                 shown.layer = part.gameObject.layer;
                 shown.AddComponent<MeshFilter>().sharedMesh = piece;
                 var look = shown.AddComponent<MeshRenderer>();
-                look.sharedMaterials = piece.subMeshCount > 1 ? new[] { surface, inside } : new[] { surface };
-                look.shadowCastingMode = part.shadowCastingMode;
-                look.receiveShadows = part.receiveShadows;
+                look.sharedMaterials = piece != source && piece.subMeshCount > 1 ? new[] { surface, inside } : part.sharedMaterials;
+                CopyLook(part, look);
                 pieces.Add((piece, part, shown));
+                made.Add(look);
             }
+
+            part.enabled = false;
+            hiddenModel.Add(part);
+            shownFor[part] = made;
         }
 
         if (pieces.Count == 0)
@@ -393,19 +471,76 @@ public sealed class ResourceNodeFeedback : MonoBehaviour
             return false;
         }
 
-        // Every level of the model goes while its pieces stand in for it: a far level left drawn would show a whole rock behind them.
-        foreach (Renderer drawn in visualRoot.GetComponentsInChildren<Renderer>(false))
+        // In a level of detail group the pieces take the finest level's place, so far off the group's coarser levels and its culling go
+        // on as before (the review of 2026-12-08: pieces outside the group were drawn at every distance).
+        foreach (LODGroup group in visualRoot.GetComponentsInChildren<LODGroup>(true))
         {
-            if (drawn.enabled && !(drawn is ParticleSystemRenderer) && !OutlineCopies.IsCopy(drawn) && drawn.name != "Piece")
+            LOD[] made = group.GetLODs();
+            if (made.Length == 0)
             {
-                drawn.enabled = false;
-                hiddenModel.Add(drawn);
+                continue;
             }
+
+            LOD[] withPieces = group.GetLODs();
+            var finest = new List<Renderer>();
+            foreach (Renderer member in made[0].renderers)
+            {
+                if (member != null && shownFor.TryGetValue(member, out List<Renderer> standIns))
+                {
+                    finest.AddRange(standIns);
+                }
+                else if (member != null)
+                {
+                    finest.Add(member);
+                }
+            }
+
+            withPieces[0].renderers = finest.ToArray();
+            group.SetLODs(withPieces);
+            splitLods.Add((group, made));
         }
 
         split = true;
         loosened = 0;
+        LookChanged?.Invoke(node.gameObject);
         return true;
+    }
+
+    // A loosened piece leaves the finest level of its group, so the group holds no empty slots.
+    private void DropFromLods(Renderer gone)
+    {
+        foreach ((LODGroup group, LOD[] _) in splitLods)
+        {
+            if (group == null)
+            {
+                continue;
+            }
+
+            LOD[] levels = group.GetLODs();
+            if (levels.Length > 0 && System.Array.IndexOf(levels[0].renderers, gone) >= 0)
+            {
+                levels[0].renderers = System.Array.FindAll(levels[0].renderers, member => member != null && member != gone);
+                group.SetLODs(levels);
+            }
+        }
+    }
+
+    // What a piece must share with the part it stands in for: the rendering layers decals and grades read, probes, and a per-instance look.
+    private static void CopyLook(MeshRenderer part, MeshRenderer look)
+    {
+        look.shadowCastingMode = part.shadowCastingMode;
+        look.receiveShadows = part.receiveShadows;
+        look.renderingLayerMask = part.renderingLayerMask;
+        look.lightProbeUsage = part.lightProbeUsage;
+        look.reflectionProbeUsage = part.reflectionProbeUsage;
+        look.probeAnchor = part.probeAnchor;
+        look.allowOcclusionWhenDynamic = part.allowOcclusionWhenDynamic;
+        if (part.HasPropertyBlock())
+        {
+            var block = new MaterialPropertyBlock();
+            part.GetPropertyBlock(block);
+            look.SetPropertyBlock(block);
+        }
     }
 
     // The pieces taken away (burst, broken quietly): the model stays hidden, as the depleted node keeps it (ResourceNode).
@@ -419,10 +554,25 @@ public sealed class ResourceNodeFeedback : MonoBehaviour
             }
         }
 
+        foreach ((LODGroup group, LOD[] made) in splitLods)
+        {
+            if (group != null)
+            {
+                group.SetLODs(made);
+            }
+        }
+
+        bool was = split;
+        splitLods.Clear();
         pieces.Clear();
         hiddenModel.Clear();
         loosened = 0;
         split = false;
+        pendingBlow = false;
+        if (was && node != null)
+        {
+            LookChanged?.Invoke(node.gameObject);
+        }
     }
 
     // The whole model back (grown back, or put away while worked): its pieces gone, its own renderers drawn while the node stands.
@@ -504,6 +654,17 @@ public sealed class ResourceNodeFeedback : MonoBehaviour
         {
             enabled = false;
             return;
+        }
+
+        if (pendingBlow)
+        {
+            pendingBlow = false;
+            if (!node.IsDepleted && node.Worked > 0f)
+            {
+                Loosen(pendingPoint, pendingFrom);
+                // One frame's wait only: a model still not drawn then never will be by this blow.
+                pendingBlow = false;
+            }
         }
 
         bool busy = false;

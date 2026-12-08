@@ -185,14 +185,33 @@ public sealed class PlayerInteractionOutline : MonoBehaviour
         return true;
     }
 
+    private void OnEnable() => ResourceNodeFeedback.LookChanged += OnLookChanged;
+
     private void OnDisable()
     {
+        ResourceNodeFeedback.LookChanged -= OnLookChanged;
         foreach (var pair in outlines)
         {
             OutlineCopies.SetShown(pair.Value, false);
         }
 
         shown.Clear();
+        nextScan = 0f;
+    }
+
+    // A worked rock's look changed (split into its pieces, or whole again): its outline, copied from what was drawn, is made again on the
+    // next hover or scan.
+    private void OnLookChanged(GameObject node)
+    {
+        if (node == null || !node.TryGetComponent(out Interactable target) || !outlines.TryGetValue(target, out List<OutlineCopies.Entry> copies))
+        {
+            return;
+        }
+
+        OutlineCopies.Destroy(copies);
+        outlines.Remove(target);
+        shown.Remove(target);
+        hiddenSince.Remove(target);
         nextScan = 0f;
     }
 

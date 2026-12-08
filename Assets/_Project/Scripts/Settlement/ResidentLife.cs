@@ -145,6 +145,11 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
     private Vector3 sceneAt;
     private Vector3 sceneLook;
     private float chopLeft;
+    // The whole of the work on the tree or rock in hand, and when a quarrier's next blow shows on the rock (NPCs work like the player:
+    // a placed rock loses pieces to their blows as to the player's, ResourceNodeFeedback).
+    private float chopTotal;
+    private float nextChipAt;
+    private const float ChipSeconds = 1.1f;
     // Seconds of building work not yet counted toward their Construction (counted a second's worth at a time).
     private float hammeredSince;
     private bool logsToChest;
@@ -866,6 +871,21 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
         toward.y = 0f;
         facingThere = toward.sqrMagnitude > 0.01f ? Quaternion.LookRotation(toward) : transform.rotation;
         return true;
+    }
+
+    // A placed rock being quarried shows each blow as the player's do: how far the work is, then the swing (pieces loosen, sound, dust).
+    private void ChipRock()
+    {
+        ResourceNode rock = ringAt.Rock;
+        if (rock == null || rock.IsDepleted || rock.Definition == null || rock.Definition.BurstPieces <= 0 || chopTotal <= 0f
+            || Time.time < nextChipAt)
+        {
+            return;
+        }
+
+        nextChipAt = Time.time + ChipSeconds;
+        rock.NoteWorked(1f - chopLeft / chopTotal);
+        rock.NotifySwing(SwingResult.Normal, transform.position);
     }
 
     // Everyone gathers: a festival at its bonfire, or a milestone at the portal (HavenCelebration). Work, habits and small scenes wait.
@@ -2941,6 +2961,7 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
         chopLeft -= Time.deltaTime * WorkRate(npc.Record, ringSkill) * 2f * Territory.WorkPaceAt(ringAt.Foot);
         if (chopLeft > 0f)
         {
+            ChipRock();
             return true;
         }
 
@@ -3168,6 +3189,8 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
         RingWork.Claim(next);
         WorkerSettings settings = WorkerSettings.Current;
         chopLeft = RingWork.WorkSeconds(fellingRing.Kind, settings);
+        chopTotal = chopLeft;
+        nextChipAt = Time.time + ChipSeconds;
         ShowTool(next.IsRock ? settings.QuarryTool : settings.FellingTool, 1f);
         GoTo(TreeSpot(out facing));
         return false;

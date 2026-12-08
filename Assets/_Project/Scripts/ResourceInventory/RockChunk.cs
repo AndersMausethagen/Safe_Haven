@@ -74,15 +74,13 @@ public sealed class RockChunk : MonoBehaviour
 
     /// <summary>
     /// One piece knocked loose by a blow (ResourceNodeFeedback: a rock eaten from the side it is worked), thrown out more gently than a
-    /// burst (<paramref name="strength"/> of its speed), from exactly where it was.
+    /// burst (<paramref name="strength"/> of its speed), from exactly where it was. Returns its collider (null when nothing was made), for the
+    /// caller to keep it clear of the rock it came from.
     /// </summary>
-    public static void Knock(Mesh piece, MeshRenderer part, Bounds whole, HarvestFeedbackProfile feel, Vector3 from, float strength)
-    {
-        if (piece != null && part != null && feel != null)
-        {
-            Make(piece, part, Throw(piece, part, whole, feel, from, strength), Share(piece, part, whole), feel);
-        }
-    }
+    public static Collider Knock(Mesh piece, MeshRenderer part, Bounds whole, HarvestFeedbackProfile feel, Vector3 from, float strength) =>
+        piece != null && part != null && feel != null
+            ? Make(piece, part, Throw(piece, part, whole, feel, from, strength), Share(piece, part, whole), feel)
+            : null;
 
     // How big a piece is against the whole rock, 0-1.
     private static float Share(Mesh piece, MeshRenderer part, Bounds whole) =>

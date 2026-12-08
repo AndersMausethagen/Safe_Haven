@@ -63,8 +63,11 @@ public sealed class ResourceNode : MonoBehaviour, IInteractionCondition, ISaveab
     /// </summary>
     public float Worked { get; private set; }
 
-    /// <summary>Notes how far into gathering it the worker is now (PlayerGathering, before the swing is announced).</summary>
-    public void NoteWorked(float share) => Worked = Mathf.Clamp01(share);
+    /// <summary>Notes how far into gathering it the worker is now (PlayerGathering, a quarrier's blows; before the swing is announced).</summary>
+    public void NoteWorked(float share) => Worked = float.IsNaN(share) ? 0f : Mathf.Clamp01(share);
+
+    /// <summary>Raised when a friend's game sets it gathered or grown back (co-op, RestoreState): no Harvested or Regrown comes here.</summary>
+    public event System.Action PresenceRestored;
 
     /// <summary>A minigame swing landed on this node: its result and where the swinger stood.</summary>
     public event System.Action<SwingResult, Vector3> Swung;
@@ -110,12 +113,20 @@ public sealed class ResourceNode : MonoBehaviour, IInteractionCondition, ISaveab
                 GameSession.Home.DaysPassed, AtOwnHome);
             regrowOnRaid = RestoredRegrowDay(saved.regrowOnRaid, IsDepleted ? regrowOnRaid : 0, Regrowth.HomeRaids(node),
                 Regrowth.RaidsRun, AtOwnHome);
+            bool was = IsDepleted;
+            Worked = 0f;
             SetPresent(false);
+            if (!was)
+            {
+                PresenceRestored?.Invoke();
+            }
         }
         else if (IsDepleted)
         {
             // Grown back in a friend's Haven (co-op).
+            Worked = 0f;
             SetPresent(true);
+            PresenceRestored?.Invoke();
         }
     }
 
