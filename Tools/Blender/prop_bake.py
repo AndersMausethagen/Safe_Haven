@@ -830,6 +830,8 @@ def pack(name, size, channels, colourspace='Non-Color'):
 
 
 # Maps read straight off a look's own material (its colour): baked from colour_sources when bake() has them.
+# Degrees between the full model's baked normal and the source's own past which the full model's is a wrong hit.
+WRONG_HIT = 35.0
 COLOUR_KINDS = {"Albedo", "Rough", "Metal", "Emission", "Coverage", "ColourMask", "NormalCopy"}
 
 
@@ -946,11 +948,20 @@ def bake(name, lows, highs, size, ground, glow=False, cavity_distance=0.05, mask
         copy = run("NormalCopy", 'NORMAL', margin=0)
         hit, own = chart_mask(False), chart_mask(True)
         px, fill = pixels(normal).reshape(size, size, 4), pixels(copy).reshape(size, size, 4)
-        use = own & ~hit
+        # Both maps are in the reduced mesh's tangent space, so they compare texel by texel. A ray can also hit the wrong
+        # surface (the next block across a crevice on Crag Chunk): those normals disagree with the source's own by far more
+        # than the shape the reduction lost, and whole triangles shaded as straight-edged patches. Past WRONG_HIT degrees
+        # the source's own normal is kept.
+        a = px[..., :3] * 2.0 - 1.0
+        b = fill[..., :3] * 2.0 - 1.0
+        cos = (a * b).sum(-1) / numpy.maximum(numpy.linalg.norm(a, axis=-1) * numpy.linalg.norm(b, axis=-1), 1e-6)
+        wrong = hit & (cos < math.cos(math.radians(WRONG_HIT)))
+        use = own & (~hit | wrong)
         px[use] = fill[use]
         normal.pixels.foreach_set(px.ravel())
         grow_margin(normal, own | hit, 16)
-        print("NORMAL", name, f"{use.sum() / max(1, own.sum()) * 100:.1f}% of the charts from the source's own normal map")
+        print("NORMAL", name, f"{(own & ~hit).sum() / max(1, own.sum()) * 100:.1f}% missed, "
+              f"{(own & wrong).sum() / max(1, own.sum()) * 100:.1f}% wrong hits: from the source's own normal map")
     else:
         normal = run("Normal", 'NORMAL')
     ao = pixels(run("AO", 'EMIT', signal="Occlusion"))[:, 0]
