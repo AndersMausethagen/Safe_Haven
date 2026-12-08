@@ -27,6 +27,13 @@ Shader "Safe Haven/Layered Lit"
         [HDR] _EmissionColor ("Emission Color", Color) = (0, 0, 0, 1)
         [NoScaleOffset] _BlendMask ("Blend Mask (R curvature, G edge wear, B cavity, A coverage)", 2D) = "black" {}
         [Toggle] _LayerTriplanar ("Project layers in object space (no UV seams)", Float) = 1
+        // Creases darkened by the Blend Mask's cavity (the user, 2026-12-08: the rocks' deep creases looked flat): colour and
+        // ambient light, after the layers, so every surface of a prop has them. 0 leaves the prop as it was.
+        _CavityDarken ("Crease darkening (cavity mask)", Range(0, 1)) = 0
+        _CavityStart ("Crease darkening starts at (cavity)", Range(0, 0.9)) = 0.15
+        // The baked occlusion (ORM R / Occlusion map) laid on the colour too, not only on the ambient light: the broad dark inside
+        // a crease that the cavity's thin lines leave out.
+        _OcclusionDarken ("Crease darkening (baked occlusion on the colour)", Range(0, 1)) = 0
 
         [Header(Layer 1)]
         _L1Amount ("Amount", Range(0, 1)) = 0
@@ -98,6 +105,7 @@ Shader "Safe Haven/Layered Lit"
             half _L2Amount, _L2Source, _L2Upward, _L2HeightBlend, _L2Sharpness, _L2NormalScale, _L2Patchiness;
             half _L2Metallic, _L2Smoothness, _L2HeightChannel, _L2NormalOver;
             float _L1Tiling, _L2Tiling, _L1PatchScale, _L2PatchScale;
+            half _CavityDarken, _CavityStart, _OcclusionDarken;
         CBUFFER_END
         float3 _LightDirection;
         float3 _LightPosition;
@@ -405,6 +413,10 @@ Shader "Safe Haven/Layered Lit"
                 half upward = smoothstep(0.2, 0.75, frame.normal.y);
                 APPLY_LAYER(_L1, surface, input, frame, blendMask, upward)
                 APPLY_LAYER(_L2, surface, input, frame, blendMask, upward)
+                // Deep creases darker, in colour and in the ambient light that reaches them.
+                half crease = smoothstep(_CavityStart, 1.0, blendMask.b) * _CavityDarken;
+                surface.albedo *= (1.0 - crease) * lerp(1.0, occlusion, _OcclusionDarken);
+                occlusion *= 1.0 - crease * 0.5;
 
                 InputData lighting = (InputData)0;
                 lighting.positionWS = input.positionWS;

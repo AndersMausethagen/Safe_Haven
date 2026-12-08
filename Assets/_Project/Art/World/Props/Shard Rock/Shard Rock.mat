@@ -102,6 +102,8 @@ Material:
     - _Blend: 0
     - _BlendModePreserveSpecular: 1
     - _BumpScale: 1
+    - _CavityDarken: 0.5
+    - _CavityStart: 0.15
     - _ClearCoatMask: 0
     - _ClearCoatSmoothness: 0
     - _Cull: 2
@@ -143,6 +145,7 @@ Material:
     - _LayerTriplanar: 1
     - _Metallic: 1
     - _Mode: 0
+    - _OcclusionDarken: 0.8
     - _OcclusionStrength: 1
     - _Parallax: 0.00083496585
     - _QueueOffset: 0

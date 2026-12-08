@@ -310,6 +310,8 @@ public static class PropSurfaces
         folders.Clear();
         AssetDatabase.SaveAssets();
         Debug.Log($"Prop surfaces: made {made.Count}: {string.Join(", ", made.Select(Path.GetFileNameWithoutExtension))}");
+        // New rocks' creases, and their new surfaces' (copies of an own material made before it was darkened).
+        DarkenCreases();
         return made;
     }
 
@@ -397,6 +399,55 @@ public static class PropSurfaces
         AssetDatabase.SaveAssets();
         Debug.Log($"Prop surfaces: realistic stone on {made.Count} props.");
         return made;
+    }
+
+    // The creases (2026-12-08, the user: the rocks "has a lot of deep creases ... add some darkness to the creases in the rocks?
+    // Making them look less flat"): Layered Lit darkens the colour by the Blend Mask's cavity (thin, deep cracks) and by the baked
+    // occlusion (the broad dark inside a crease), compared in LocalSpawnPreview renders of Crag Chunk, Cliff Buttress, Bedded
+    // Outcrop and Layered Cliff Face at 0.5 / 0.8.
+    internal const float CreaseCavity = 0.5f;
+    internal const float CreaseOcclusion = 0.8f;
+
+    /// <summary>Darkens the creases of every generated rock and cliff piece (the same props that get the stone surfaces) and of
+    /// all their surfaces. A material whose crease darkening was already set is left as it is, so hand tuning stays; new props get
+    /// it when Make Original And Grey Stone Surfaces runs after an ingest. Returns the materials changed.</summary>
+    [MenuItem("Tools/Safe Haven/Props/Darken Rock Creases")]
+    public static List<string> DarkenCreases()
+    {
+        var changed = new List<string>();
+        var reference = AssetDatabase.LoadAssetAtPath<Material>(StoneReference);
+        foreach (string directory in Directory.GetDirectories(PropMapImport.PropsRoot))
+        {
+            string folder = directory.Replace('\\', '/');
+            string asset = Path.GetFileName(folder);
+            var own = AssetDatabase.LoadAssetAtPath<Material>($"{folder}/{asset}.mat");
+            if (own == null || !own.HasProperty("_OcclusionDarken")
+                || PrefabCatalog.CategoryOf($"{folder}/{asset}.prefab", asset) != PrefabCatalog.Categories[0]
+                || own.GetTexture("_EmissionMap") != null
+                || (!(reference != null && WearsStone(own, reference)) && !StoneSets.Contains(SetOf(asset))))
+            {
+                continue; // not a generated rock or cliff piece (the stone surfaces' rule)
+            }
+
+            folders.Remove(folder);
+            var (mine, others) = Surfaces(folder, asset);
+            foreach (Material material in others.Values.Prepend(mine))
+            {
+                if (material == null || material.GetFloat("_CavityDarken") > 0f || material.GetFloat("_OcclusionDarken") > 0f)
+                {
+                    continue;
+                }
+
+                material.SetFloat("_CavityDarken", CreaseCavity);
+                material.SetFloat("_OcclusionDarken", CreaseOcclusion);
+                EditorUtility.SetDirty(material);
+                changed.Add(AssetDatabase.GetAssetPath(material));
+            }
+        }
+
+        AssetDatabase.SaveAssets();
+        Debug.Log($"Prop surfaces: creases darkened on {changed.Count} materials.");
+        return changed;
     }
 
     /// <summary>The surface a placed prop wears (As made when it wears its prefab's, or it isn't a prop with surfaces).</summary>

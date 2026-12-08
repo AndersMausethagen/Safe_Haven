@@ -38,6 +38,11 @@ public sealed class PropSurfacesTests
             Assert.AreEqual(own.GetTexture("_BaseMap"), other.GetTexture("_BaseMap"), $"{name} ({wanted}): the prop's own colour map");
             Assert.AreEqual(own.GetTexture("_BumpMap"), other.GetTexture("_BumpMap"), $"{name} ({wanted}): the prop's own normal map");
             Assert.AreEqual(wanted == PropSurfaces.StoneSurface, PropSurfaces.WearsStone(other, reference), $"{name} ({wanted}): the stone layer");
+            // The creases darkened on the rock and every surface of it (Darken Rock Creases, run with the surfaces after an ingest).
+            foreach (Material surface in materials.Where(m => m == own || m.name.StartsWith(name + " (") && m.GetTexture("_BaseMap") == own.GetTexture("_BaseMap")))
+            {
+                Assert.Greater(surface.GetFloat("_CavityDarken") + surface.GetFloat("_OcclusionDarken"), 0f, $"{surface.name}: its creases darkened");
+            }
         }
 
         Assert.Greater(rocks, 10, "generated rocks found");
