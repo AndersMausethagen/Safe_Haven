@@ -1105,6 +1105,13 @@ public sealed class PrefabBrowserSection : ContentSection
                     GUIUtility.ExitGUI();
                 }
 
+                if (GUILayout.Button(new GUIContent("Place with World Tools", "Place it over the ground with the World Tools placer (its looks, turn and size, rows)")))
+                {
+                    WorldToolsWindow.Open(WorldToolsWindow.Tab.Place);
+                    PrefabPlacer.Start(prefab);
+                    GUIUtility.ExitGUI();
+                }
+
                 if (GUILayout.Button(new GUIContent("Paint with Scatter Brush", "Paint many of it over the ground in the Scene view")))
                 {
                     ScatterBrush.OpenWith(prefab);

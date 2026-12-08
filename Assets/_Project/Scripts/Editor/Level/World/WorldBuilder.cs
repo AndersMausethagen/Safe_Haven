@@ -23,7 +23,10 @@ using Object = UnityEngine.Object;
 [InitializeOnLoad]
 public static class WorldBuilder
 {
-    private const float HeightTolerance = 2.5e-5f; // normalised: ~1.6 steps of the 16-bit heightmap
+    private const float HeightTolerance = 2.5e-5f; // normalised: under one step of the heightmap
+    // Unity keeps a terrain's heights as whole steps of 1/32766 (not 1/65535): compared in finer steps, a height worked out again
+    // and the same height read back differed by a step, and every cell of the Haven looked changed.
+    private const float HeightSteps = 32766f;
     private const float PaintTolerance = 2.5f / 255f;
     private const double Delay = 0.35;
     private const double HandEditDelay = 0.8;
@@ -49,9 +52,20 @@ public static class WorldBuilder
     /// <summary>What the last build did, for the World Terrain Inspector.</summary>
     public static string LastReport { get; private set; } = "";
 
+    // When the user last changed something the world is built from (a feature, a spline, a terrain stroke): a build that
+    // finds many features changed long after any such edit is a fingerprint drift, not work (the review's A3).
+    private static double lastGestureAt = -100;
+    private const double GestureWindow = 8.0;
+    private const int StormFeatures = 8;
+
+    /// <summary>Why the last build check paused: the features that looked changed with nobody editing, and what differed.</summary>
+    public static string StormReport { get; private set; } = "";
+
+    private static void NoteGesture() => lastGestureAt = EditorApplication.timeSinceStartup;
+
     static WorldBuilder()
     {
-        WorldFeature.Edited += _ => Schedule(Delay);
+        WorldFeature.Edited += _ => { NoteGesture(); Schedule(Delay); };
         Spline.Changed += OnSplineChanged;
         TerrainCallbacks.heightmapChanged += OnHeightmapChanged;
         // Only changes to the world's features schedule a build: any hierarchy change anywhere used to, so a scene
@@ -59,7 +73,32 @@ public static class WorldBuilder
         EditorApplication.hierarchyChanged += OnHierarchyChanged;
         ObjectChangeEvents.changesPublished += OnChangesPublished;
         EditorApplication.update += Tick;
+        UnityEditor.SceneManagement.EditorSceneManager.sceneSaving += SaveTerrainsWithScene;
         Undo.undoRedoPerformed += () => ignoreTerrainUntil = EditorApplication.timeSinceStartup + 1.0;
+    }
+
+    // A world's heights, paint and ground stash are assets beside its scene: written as the scene is saved, so the two are
+    // always saved together, and a scene left unsaved (or reverted) leaves its terrain as it was too (the review's A4: they
+    // were written on every build, tens of MB, and a scene left unsaved then disagreed with its terrain).
+    private static void SaveTerrainsWithScene(UnityEngine.SceneManagement.Scene scene, string path)
+    {
+        foreach (WorldTerrain world in Object.FindObjectsByType<WorldTerrain>(FindObjectsInactive.Include))
+        {
+            if (world == null || world.gameObject.scene != scene)
+            {
+                continue;
+            }
+
+            if (world.TryGetComponent(out Terrain terrain) && terrain.terrainData != null)
+            {
+                AssetDatabase.SaveAssetIfDirty(terrain.terrainData);
+            }
+
+            if (world.Stash != null)
+            {
+                AssetDatabase.SaveAssetIfDirty(world.Stash);
+            }
+        }
     }
 
     public static void Schedule(double delay)
@@ -122,6 +161,8 @@ public static class WorldBuilder
         {
             return;
         }
+
+        NoteGesture();
 
         foreach (WorldFeature feature in Object.FindObjectsByType<WorldFeature>())
         {
@@ -190,6 +231,7 @@ public static class WorldBuilder
                 stream.GetChangeAssetObjectPropertiesEvent(i, out ChangeAssetObjectPropertiesEventArgs asset);
                 if (EditorUtility.EntityIdToObject(asset.entityId) is BiomePreset or WallKit or SculptData or ScatterPalette)
                 {
+                    NoteGesture();
                     Schedule(Delay);
                     return;
                 }
@@ -207,6 +249,7 @@ public static class WorldBuilder
             GameObject owner = changed is Component component ? component.gameObject : changed as GameObject;
             if (owner != null && owner.GetComponent<WorldFeature>() != null)
             {
+                NoteGesture();
                 Schedule(Delay);
                 return;
             }
@@ -223,8 +266,21 @@ public static class WorldBuilder
 
         TerrainGrid grid = TerrainGrid.Heights(terrain);
         Vector2 a = grid.World(region.xMin, region.yMin), b = grid.World(region.xMax, region.yMax);
+        bool stroke = GUIUtility.hotControl != 0;
+        if (stroke)
+        {
+            NoteGesture(); // a stroke under the mouse; a terrain loading tells of a change too, and that is no edit
+        }
+
         handEdited.Add(terrain);
-        handEditedAreas.Add((terrain.gameObject.scene, Rect.MinMaxRect(a.x, a.y, b.x, b.y)));
+        // A whole terrain told of as it loads is no place a hand edited: the build finds what really changed (its own diff), so
+        // it isn't taken as a change everywhere (that laid all 171 Haven features and its forests again, 26 s).
+        int resolution = terrain.terrainData.heightmapResolution;
+        bool whole = region.width >= resolution - 1 && region.height >= resolution - 1;
+        if (!whole || stroke)
+        {
+            handEditedAreas.Add((terrain.gameObject.scene, Rect.MinMaxRect(a.x, a.y, b.x, b.y)));
+        }
         Schedule(HandEditDelay);
     }
 
@@ -232,10 +288,96 @@ public static class WorldBuilder
 
     /// <summary>Builds what changed since the last build (or everything, when <paramref name="everything"/>). Returns
     /// how many terrains were rebuilt.</summary>
+    /// <summary>The features of <paramref name="scene"/> waiting to be built: changed since their terrain's record, or never
+    /// built (for World Tools' list). A fingerprint each, so the window asks now and then, not every frame.</summary>
+    public static HashSet<WorldFeature> Pending(UnityEngine.SceneManagement.Scene scene)
+    {
+        var pending = new HashSet<WorldFeature>();
+        var recorded = new Dictionary<WorldFeature, string>();
+        foreach (WorldTerrain world in Object.FindObjectsByType<WorldTerrain>(FindObjectsInactive.Exclude))
+        {
+            if (world.gameObject.scene != scene)
+            {
+                continue;
+            }
+
+            foreach (WorldTerrain.Built built in world.BuiltFeatures)
+            {
+                if (built.feature != null)
+                {
+                    recorded[built.feature] = built.hash;
+                }
+            }
+        }
+
+        foreach (WorldFeature feature in LiveFeatures().Where(f => f.gameObject.scene == scene))
+        {
+            if (!recorded.TryGetValue(feature, out string hash) || (hash != Hash(feature) && hash != HashV1(feature)))
+            {
+                pending.Add(feature);
+            }
+        }
+
+        return pending;
+    }
+
+    /// <summary>Takes a paused drift as built (Settle on the active scene) and lets the builder run again.</summary>
+    public static int SettleAndResume()
+    {
+        int settled = Settle(UnityEngine.SceneManagement.SceneManager.GetActiveScene());
+        StormReport = "";
+        Paused = false;
+        return settled;
+    }
+
+    /// <summary>Builds a paused drift (what changed) and lets the builder run again.</summary>
+    public static int BuildAndResume()
+    {
+        StormReport = "";
+        Paused = false;
+        return BuildNow();
+    }
+
+    /// <summary>Build Now: what changed, asked for by the user (so never taken for a drift), paused or not.</summary>
+    public static int BuildNow()
+    {
+        NoteGesture();
+        return BuildChanged(false);
+    }
+
+    /// <summary>Rebuilds every terrain, feature and area of the active scene from scratch, after asking (a full build of the
+    /// Haven takes many seconds): only that scene, not every scene open beside it (the review's A8).</summary>
+    public static int RebuildActiveScene(bool ask)
+    {
+        UnityEngine.SceneManagement.Scene scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+        string took = LastBuildMilliseconds > 0 ? $" The last build took {LastBuildMilliseconds / 1000f:0.0} s; a full one takes longer." : "";
+        if (ask && !EditorUtility.DisplayDialog("Rebuild everything?",
+                $"Every terrain, feature and area of {scene.name} is built again from scratch.{took}", "Rebuild", "Cancel"))
+        {
+            return 0;
+        }
+
+        StampDragPreview.Restore();
+        SculptSession.KeepIfActive();
+        passHashes.Clear();
+        NoteGesture();
+        int built = BuildChangedIn(scene, true);
+        handEdited.Clear();
+        handEditedAreas.Clear();
+        passHashes.Clear();
+        return built;
+    }
+
     public static int BuildChanged(bool everything)
     {
         StampDragPreview.Restore(); // never build on (or record) a stamp drag's preview heights
         SculptSession.KeepIfActive(); // nor on strokes being sculpted into a layer: they go into it first
+        passHashes.Clear();
+        if (everything)
+        {
+            NoteGesture(); // Build Now / Rebuild: asked for
+        }
+
         // Scene by scene: scenes can lie on the same coordinates (the Haven and the prologue do), and one scene's
         // features must never shape, paint or regrow another scene's terrains and forests.
         int built = 0;
@@ -253,12 +395,15 @@ public static class WorldBuilder
 
         handEdited.Clear();
         handEditedAreas.Clear();
+        passHashes.Clear();
         return built;
     }
 
     private static int BuildChangedIn(UnityEngine.SceneManagement.Scene scene, bool everything)
     {
         List<WorldFeature> features = LiveFeatures().Where(f => f.gameObject.scene == scene).ToList();
+        var changedFeatures = new HashSet<WorldFeature>();
+        var drifted = new HashSet<WorldFeature>(); // built before and looking changed now
         var terrainsToBuild = new List<Terrain>();
         var changedAreas = handEditedAreas.Where(e => e.scene == scene).Select(e => e.area).ToList();
         var areasToBuild = new HashSet<BiomeArea>();
@@ -302,16 +447,33 @@ public static class WorldBuilder
             }
 
             bool shape = everything || (handEdited.Contains(terrain) && here.Any(f => f.ShapesTerrain));
-            foreach (WorldTerrain.Built built in world.BuiltFeatures)
+            List<WorldTerrain.Built> records = world.BuiltFeatures;
+            for (int r = 0; r < records.Count; r++)
             {
+                WorldTerrain.Built built = records[r];
                 bool gone = built.feature == null || !here.Contains(built.feature);
-                bool changed = !gone && built.hash != Hash(built.feature);
+                bool changed = !gone && built.hash != CachedHash(built.feature);
+                if (changed && built.hash == HashV1(built.feature))
+                {
+                    // Built with the old fingerprint and unchanged since: moved over to the new one, nothing to build.
+                    built.hash = CachedHash(built.feature);
+                    records[r] = built;
+                    EditorUtility.SetDirty(world);
+                    changed = false;
+                }
+
                 if (!gone && !changed)
                 {
                     continue;
                 }
 
+                changedFeatures.Add(built.feature);
                 changedAreas.Add(FlatRect(built.bounds));
+                if (!gone)
+                {
+                    changedAreas.Add(FlatRect(built.feature.WorldBounds())); // where it is now, as well as where it was
+                    drifted.Add(built.feature);
+                }
                 if (built.feature is BiomeArea area && !gone)
                 {
                     areasToBuild.Add(area);
@@ -332,6 +494,7 @@ public static class WorldBuilder
                 }
 
                 changedAreas.Add(FlatRect(feature.WorldBounds()));
+                changedFeatures.Add(feature);
                 if (feature is BiomeArea area)
                 {
                     areasToBuild.Add(area);
@@ -349,11 +512,13 @@ public static class WorldBuilder
             }
         }
 
-        // Forests regrow where the ground changed under them.
+        // Forests regrow where the ground was sculpted by hand (the build adds those where its own diff changed the ground:
+        // a feature's bounds were taken for that, and a long trail's box covers most of the Haven).
+        List<Rect> handAreas = handEditedAreas.Where(e => e.scene == scene).Select(e => e.area).ToList();
         foreach (BiomeArea area in features.OfType<BiomeArea>())
         {
             Rect rect = FlatRect(area.WorldBounds());
-            if (everything || changedAreas.Any(r => r.Overlaps(rect)))
+            if (everything || handAreas.Any(r => r.Overlaps(rect)))
             {
                 areasToBuild.Add(area);
             }
@@ -365,8 +530,105 @@ public static class WorldBuilder
             return 0;
         }
 
-        Build(terrainsToBuild, areasToBuild.ToList(), features);
+        // Many features changed with nobody editing: a fingerprint drift (a load, a script change, a package), not work. It
+        // waits for the user (World Tools: Build, Settle, or why) instead of rebuilding and dirtying the scene unasked (A3).
+        if (!everything && drifted.Count >= StormFeatures && EditorApplication.timeSinceStartup - lastGestureAt > GestureWindow)
+        {
+            Paused = true;
+            triggerGroup = -1;
+            StormReport = Why(drifted);
+            string line = $"World Builder paused: {drifted.Count} features in {scene.name} look changed though nothing was edited. " +
+                          "World Tools: Build Now to build them, Settle to take them as built, or read why.";
+            Debug.LogWarning(line + "\n" + StormReport);
+            if (SceneView.lastActiveSceneView != null)
+            {
+                SceneView.lastActiveSceneView.ShowNotification(new GUIContent("World Builder paused: features look changed with no edit (see World Tools)"), 6.0);
+            }
+
+            return 0;
+        }
+
+        Build(terrainsToBuild, areasToBuild.ToList(), features, everything ? null : changedFeatures, everything ? null : handAreas,
+              everything ? null : changedAreas);
         return terrainsToBuild.Count;
+    }
+
+    // ------------------------------------------------------------------ why a feature looks changed
+
+    private const string HashTextsKey = "SafeHaven.WorldBuilder.HashTexts";
+    private static Dictionary<string, string> hashTexts;
+
+    [System.Serializable]
+    private sealed class HashTextList
+    {
+        public List<string> keys = new List<string>();
+        public List<string> texts = new List<string>();
+    }
+
+    private static Dictionary<string, string> HashTexts()
+    {
+        if (hashTexts == null)
+        {
+            hashTexts = new Dictionary<string, string>();
+            var kept = JsonUtility.FromJson<HashTextList>(SessionState.GetString(HashTextsKey, "{}")) ?? new HashTextList();
+            for (int i = 0; i < kept.keys.Count && i < kept.texts.Count; i++)
+            {
+                hashTexts[kept.keys[i]] = kept.texts[i];
+            }
+        }
+
+        return hashTexts;
+    }
+
+    // Kept through script reloads (SessionState), not between Editor sessions: enough to say why after a reload.
+    private static void KeepHashTexts(IEnumerable<WorldFeature> features)
+    {
+        Dictionary<string, string> texts = HashTexts();
+        foreach (WorldFeature feature in features)
+        {
+            if (feature != null)
+            {
+                texts[GlobalObjectId.GetGlobalObjectIdSlow(feature).ToString()] = HashText(feature);
+            }
+        }
+
+        var list = new HashTextList();
+        foreach (KeyValuePair<string, string> pair in texts)
+        {
+            list.keys.Add(pair.Key);
+            list.texts.Add(pair.Value);
+        }
+
+        SessionState.SetString(HashTextsKey, JsonUtility.ToJson(list));
+    }
+
+    /// <summary>For each feature, where its fingerprint's text first differs from the one kept at its last build ("no record"
+    /// when this Editor session has none).</summary>
+    public static string Why(IEnumerable<WorldFeature> features)
+    {
+        Dictionary<string, string> texts = HashTexts();
+        var lines = new List<string>();
+        foreach (WorldFeature feature in features.Where(f => f != null).Take(30))
+        {
+            string now = HashText(feature);
+            if (!texts.TryGetValue(GlobalObjectId.GetGlobalObjectIdSlow(feature).ToString(), out string then))
+            {
+                lines.Add($"{feature.name}: no record of its last build in this Editor session");
+                continue;
+            }
+
+            int at = 0;
+            while (at < now.Length && at < then.Length && now[at] == then[at])
+            {
+                at++;
+            }
+
+            int from = Mathf.Max(0, at - 30);
+            string Part(string s) => s.Length > from ? s.Substring(from, Mathf.Min(90, s.Length - from)) : "";
+            lines.Add($"{feature.name}: was \"…{Part(then)}…\" now \"…{Part(now)}…\"");
+        }
+
+        return string.Join("\n", lines);
     }
 
     /// <summary>
@@ -435,7 +697,9 @@ public static class WorldBuilder
             {
                 for (int x = 0; x < size; x++)
                 {
-                    hash = (hash ^ BitConverter.SingleToInt32Bits(heights[y, x])) * 1099511628211L;
+                    // In the heightmap's own 16-bit steps: heights just written and the same heights loaded again can differ in
+                    // the last float bits, and that read as a hand edit on the next load.
+                    hash = (hash ^ Mathf.RoundToInt(heights[y, x] * HeightSteps)) * 1099511628211L;
                 }
             }
 
@@ -471,7 +735,44 @@ public static class WorldBuilder
     /// what differs from the defaults counts, so giving a feature type a new setting later doesn't change every such
     /// feature's fingerprint (which made the next automatic build rebuild all of them).
     /// </summary>
-    public static string Hash(WorldFeature feature)
+    /// <summary>
+    /// A feature's build fingerprint: the same settings, spline and place, the same text. Version 2 (2026-12-08, the World
+    /// Tools review A3): asset references by GUID (a palette or kit renamed or moved no longer rebuilds what uses it), the
+    /// seed always (a defaults instance's random seed could equal it and drop it), per-knot values without trailing 1s (a
+    /// list filled with 1s by a handle means the same as an empty one: selecting a generated path rebuilt the Haven), and
+    /// the splines by their knots (a Splines package that writes one more field no longer rebuilds every world). Records made
+    /// with version 1 are moved over without a build when they still match it (<see cref="HashV1"/>).
+    /// </summary>
+    public static string Hash(WorldFeature feature) => Hash(feature, 2);
+
+    /// <summary>The fingerprint as it was made before 2026-12-08, only to recognise records made with it.</summary>
+    public static string HashV1(WorldFeature feature) => Hash(feature, 1);
+
+    // One fingerprint per feature per build check (a SerializedObject walk, JSON and a regex each): the check and the record
+    // asked for each twice (the review's A9).
+    private static readonly Dictionary<WorldFeature, string> passHashes = new Dictionary<WorldFeature, string>();
+
+    private static string CachedHash(WorldFeature feature)
+    {
+        if (feature == null)
+        {
+            return "";
+        }
+
+        if (!passHashes.TryGetValue(feature, out string hash))
+        {
+            hash = Hash(feature);
+            passHashes[feature] = hash;
+        }
+
+        return hash;
+    }
+
+    private static string Hash(WorldFeature feature, int version) => feature == null ? "" : Hash128.Compute(HashText(feature, version)).ToString();
+
+    /// <summary>What a feature's fingerprint is made from, as text: compared with the text kept at its last build, it says
+    /// why the World Builder sees it as changed.</summary>
+    public static string HashText(WorldFeature feature, int version = 2)
     {
         if (feature == null)
         {
@@ -491,18 +792,31 @@ public static class WorldBuilder
                 continue;
             }
 
+            if (version >= 2 && property.type == nameof(KnotValues))
+            {
+                string knots = KnotText(property);
+                if (knots.Length > 0)
+                {
+                    text.Append(property.propertyPath).Append('=').Append(knots).Append(';');
+                }
+
+                continue;
+            }
+
             SerializedProperty standard = defaults?.FindProperty(property.propertyPath);
-            if (standard != null && SerializedProperty.DataEquals(property, standard))
+            bool always = version >= 2 && property.propertyPath == "seed";
+            if (!always && standard != null && SerializedProperty.DataEquals(property, standard))
             {
                 continue;
             }
 
             text.Append(property.propertyPath).Append('=');
-            AppendValue(text, property);
+            AppendValue(text, property, version);
             text.Append(';');
         }
 
-        text.Append(Rounded(EditorJsonUtility.ToJson(feature.Container))).Append(feature.transform.localToWorldMatrix);
+        text.Append(version >= 2 ? SplineText(feature.Container) : Rounded(EditorJsonUtility.ToJson(feature.Container)))
+            .Append(feature.transform.localToWorldMatrix);
         if (feature is StampFeature stamp && stamp.HeightMap != null)
         {
             text.Append(stamp.HeightMap.imageContentsHash); // a height map painted again or re-imported rebuilds it
@@ -525,10 +839,10 @@ public static class WorldBuilder
         }
         if (feature is WallFeature wall && wall.Kit != null)
         {
-            text.Append(Rounded(EditorJsonUtility.ToJson(wall.Kit))); // editing the kit lays the walls made of it again
+            text.Append(KitText(wall.Kit)); // editing the kit lays the walls made of it again
         }
 
-        return Hash128.Compute(text.ToString()).ToString();
+        return text.ToString();
     }
 
     private static readonly System.Text.RegularExpressions.Regex Number =
@@ -546,8 +860,11 @@ public static class WorldBuilder
     });
 
     private static readonly Dictionary<System.Type, SerializedObject> Defaults = new Dictionary<System.Type, SerializedObject>();
+    private const string DefaultsHolderName = "World Feature Defaults";
 
     // A fresh, hidden instance of the feature type, read for its default settings.
+    private static bool defaultsSwept;
+
     private static SerializedObject DefaultsOf(System.Type type)
     {
         if (Defaults.TryGetValue(type, out SerializedObject known) && known.targetObject != null)
@@ -555,7 +872,21 @@ public static class WorldBuilder
             return known;
         }
 
-        var holder = new GameObject("World Feature Defaults") { hideFlags = HideFlags.HideAndDontSave };
+        // The holders of the last script domain outlive it (hidden, not saved) while the cache that knew them doesn't: each
+        // reload left a dozen behind (the review's A3).
+        if (!defaultsSwept)
+        {
+            defaultsSwept = true;
+            foreach (GameObject stale in Resources.FindObjectsOfTypeAll<GameObject>())
+            {
+                if (stale != null && stale.name == DefaultsHolderName && stale.hideFlags == HideFlags.HideAndDontSave)
+                {
+                    Object.DestroyImmediate(stale);
+                }
+            }
+        }
+
+        var holder = new GameObject(DefaultsHolderName) { hideFlags = HideFlags.HideAndDontSave };
         holder.SetActive(false);
         Component instance = holder.AddComponent(type);
         var serialized = new SerializedObject(instance);
@@ -573,8 +904,64 @@ public static class WorldBuilder
         }
     }
 
+    // A wall kit as its walls' fingerprint reads it: its JSON, without the corner settings while they are as they came (the
+    // corners came in 2026-12-08; written always, every wall's fingerprint would have changed and every wall been laid again).
+    private static readonly System.Text.RegularExpressions.Regex DefaultCorners = new System.Text.RegularExpressions.Regex(
+        @",""corners"":\[\]|,""cornerAngle"":35(?:\.0+)?(?=[,}])");
+
+    public static string KitText(WallKit kit) => kit == null ? "" : Rounded(DefaultCorners.Replace(EditorJsonUtility.ToJson(kit), ""));
+
+    // A feature's per-knot values without their trailing 1s (missing values count as 1): "" when they are all 1.
+    private static string KnotText(SerializedProperty knotValues)
+    {
+        SerializedProperty list = knotValues.FindPropertyRelative("values");
+        int last = list != null ? list.arraySize - 1 : -1;
+        while (last >= 0 && Mathf.Approximately(list.GetArrayElementAtIndex(last).floatValue, 1f))
+        {
+            last--;
+        }
+
+        var text = new System.Text.StringBuilder();
+        for (int i = 0; i <= last; i++)
+        {
+            text.Append(list.GetArrayElementAtIndex(i).floatValue.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)).Append(',');
+        }
+
+        return text.ToString();
+    }
+
+    // The splines by what shapes them: whether each is closed, and each knot's place, tangents, turn and mode, to three places.
+    private static string SplineText(SplineContainer container)
+    {
+        var text = new System.Text.StringBuilder();
+        if (container == null)
+        {
+            return "";
+        }
+
+        System.Globalization.CultureInfo culture = System.Globalization.CultureInfo.InvariantCulture;
+        void Number(float value) => text.Append(System.Math.Round(value, 3) == 0d ? "0" : System.Math.Round(value, 3).ToString("0.###", culture)).Append(',');
+        foreach (Spline spline in container.Splines)
+        {
+            text.Append(spline.Closed ? "closed:" : "open:");
+            for (int i = 0; i < spline.Count; i++)
+            {
+                BezierKnot knot = spline[i];
+                Number(knot.Position.x); Number(knot.Position.y); Number(knot.Position.z);
+                Number(knot.TangentIn.x); Number(knot.TangentIn.y); Number(knot.TangentIn.z);
+                Number(knot.TangentOut.x); Number(knot.TangentOut.y); Number(knot.TangentOut.z);
+                Number(knot.Rotation.value.x); Number(knot.Rotation.value.y); Number(knot.Rotation.value.z); Number(knot.Rotation.value.w);
+                text.Append((int)spline.GetTangentMode(i)).Append('|');
+            }
+
+            text.Append(';');
+        }
+
+        return text.ToString();
+    }
+
     // Every leaf value under a property, in order, as text.
-    private static void AppendValue(System.Text.StringBuilder text, SerializedProperty property)
+    private static void AppendValue(System.Text.StringBuilder text, SerializedProperty property, int version = 1)
     {
         SerializedProperty walk = property.Copy();
         SerializedProperty end = property.GetEndProperty();
@@ -590,8 +977,17 @@ public static class WorldBuilder
             switch (walk.propertyType)
             {
                 case SerializedPropertyType.ObjectReference:
-                    text.Append(walk.objectReferenceValue != null
-                        ? AssetDatabase.GetAssetPath(walk.objectReferenceValue) + "#" + walk.objectReferenceValue.name : "null");
+                    if (version >= 2 && walk.objectReferenceValue != null
+                        && AssetDatabase.TryGetGUIDAndLocalFileIdentifier(walk.objectReferenceValue, out string guid, out long local))
+                    {
+                        text.Append(guid).Append(':').Append(local);
+                    }
+                    else
+                    {
+                        text.Append(walk.objectReferenceValue != null
+                            ? AssetDatabase.GetAssetPath(walk.objectReferenceValue) + "#" + walk.objectReferenceValue.name : "null");
+                    }
+
                     AppendPaletteRules(text, walk.objectReferenceValue as ScatterPalette);
                     break;
                 case SerializedPropertyType.Generic:
@@ -609,8 +1005,83 @@ public static class WorldBuilder
 
     // ------------------------------------------------------------------ building
 
-    private static void Build(List<Terrain> terrains, List<BiomeArea> areas, List<WorldFeature> all)
+    // The terrains whose heights, paint, grass or trees this build has put in the undo step so far: each is recorded just
+    // before its first real change, and only the parts that change (the review's A5: every build recorded all of every
+    // terrain's data, tens of MB a step on the Haven, whether anything changed or not).
+    private static readonly HashSet<Object> recorded = new HashSet<Object>();
+
+    private static void RecordBeforeChange(Object part)
     {
+        if (part != null && recorded.Add(part) && EditorUtility.IsPersistent(part))
+        {
+            Undo.RegisterCompleteObjectUndo(part, "Build World");
+        }
+    }
+
+    // Where this build changed the ground (heights or paint), world x-z, by terrain: the features whose objects stand there
+    // are laid again, and only they and the ones that changed themselves (the review's A1).
+    private static readonly List<Rect> changedGround = new List<Rect>();
+
+    private static void NoteChanged(TerrainGrid grid, RectInt cells)
+    {
+        if (cells.width <= 0 || cells.height <= 0)
+        {
+            return;
+        }
+
+        Vector2 a = grid.World(cells.xMin, cells.yMin), b = grid.World(cells.xMax, cells.yMax);
+        changedGround.Add(Rect.MinMaxRect(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Max(a.x, b.x), Mathf.Max(a.y, b.y)));
+    }
+
+    // Whether ground changed in `changed` lies under a feature: its box, and for a line (a path, a river, a wall) near the line
+    // itself (a long trail's box covers most of the Haven; its objects stand within a few tens of metres of it).
+    private const float LineReach = 25f;
+
+    private static bool Touches(FeatureBuilder builder, Rect bounds, Rect changed)
+    {
+        if (!bounds.Overlaps(changed))
+        {
+            return false;
+        }
+
+        SplineLine line = builder.Line;
+        if (line == null || line.Count < 2 || builder.Feature.IsArea)
+        {
+            return true;
+        }
+
+        // How far its objects lie from its line: its own reach (a path's half width and banks, a cliff's face), and a few metres.
+        float reach = changed.size.magnitude * 0.5f + Mathf.Min(LineReach, builder.Feature.Reach + 6f);
+        return line.Nearest(changed.center, out _, out _) <= reach;
+    }
+
+    // The ground's changes are noted in blocks of this many cells a side: a box round all of them was as big as the terrain
+    // whenever two far places changed, and then every feature was laid again.
+    private const int ChangeBlock = 32;
+    private const float ObjectsMoveAt = 0.03f;
+
+    private static int heightBlocks, paintBlocksNoted;
+
+    private static void NoteBlocks(TerrainGrid grid, RectInt rect, HashSet<int> blocks, bool paint = false)
+    {
+        if (paint) paintBlocksNoted += blocks.Count; else heightBlocks += blocks.Count;
+        foreach (int block in blocks)
+        {
+            int bx = block % 100000, by = block / 100000;
+            NoteChanged(grid, new RectInt(rect.x + bx * ChangeBlock, rect.y + by * ChangeBlock, ChangeBlock, ChangeBlock));
+        }
+    }
+
+    /// <summary>How long the last automatic build took (for World Tools; a slow one shows its progress).</summary>
+    public static long LastBuildMilliseconds { get; private set; }
+
+    private static void Build(List<Terrain> terrains, List<BiomeArea> areas, List<WorldFeature> all,
+                              HashSet<WorldFeature> changedFeatures = null, List<Rect> changedAreas = null, List<Rect> treeFocus = null)
+    {
+        recorded.Clear();
+        changedGround.Clear();
+        heightBlocks = paintBlocksNoted = 0;
+        bool showProgress = LastBuildMilliseconds > 1500 || changedFeatures == null;
         var watch = System.Diagnostics.Stopwatch.StartNew();
         Building = true;
         LastObjects.Clear();
@@ -629,10 +1100,16 @@ public static class WorldBuilder
         var report = new List<string>();
         var phases = new List<string>();
         var lap = System.Diagnostics.Stopwatch.StartNew();
+        int lapCount = 0;
         void Lap(string phase)
         {
             if (lap.ElapsedMilliseconds >= 50) phases.Add($"{phase} {lap.ElapsedMilliseconds} ms");
             lap.Restart();
+            // A long build says how far it is (it can't be stopped halfway: the ground would be half built).
+            if (showProgress)
+            {
+                EditorUtility.DisplayProgressBar("World Builder", $"{phase} ({watch.ElapsedMilliseconds / 1000f:0.0} s)", Mathf.Min(0.95f, ++lapCount / 12f));
+            }
         }
 
         try
@@ -653,7 +1130,7 @@ public static class WorldBuilder
             {
                 WorldTerrain world = terrain.GetComponent<WorldTerrain>();
                 EnsureStash(world);
-                Record(terrain, world, "Build World");
+                Record(terrain, world, "Build World"); // the record, the stash and the transform; the terrain's data as it changes
                 AddMissingLayers(terrain, builders);
                 AddMissingDetails(terrain, builders);
                 world.Stash.Prepare(terrain.terrainData.heightmapResolution, terrain.terrainData.alphamapResolution,
@@ -701,7 +1178,7 @@ public static class WorldBuilder
                 phases.AddRange(PaintTimings);
                 ClearDetails(terrain, stash, shaping, builders);
                 Lap("grass");
-                ClearTrees(terrain, stash, builders);
+                ClearTrees(terrain, stash, builders, treeFocus);
                 Lap("trees");
                 terrain.Flush();
                 Lap("flush");
@@ -713,14 +1190,40 @@ public static class WorldBuilder
             // Objects: the shaping features on the rebuilt terrains, then the areas.
             var context = new BuildContext();
             context.Builders.AddRange(builders);
+            // Only the features that changed, and those standing where the ground changed under them, lay their objects again:
+            // the rest are as they were (everything when asked, or on a first build).
+            List<Rect> moved = new List<Rect>(changedGround);
+            if (changedAreas != null)
+            {
+                moved.AddRange(changedAreas);
+            }
+
+            int laid = 0;
             foreach (FeatureBuilder builder in builders)
             {
-                if (!(builder.Feature is BiomeArea))
+                if (builder.Feature is BiomeArea)
                 {
-                    RegenerateObjects(builder, context); // areas (painting ones too) grow theirs below, after every feature
+                    continue; // areas (painting ones too) grow theirs below, after every feature
+                }
+
+                Rect bounds = FlatRect(builder.Feature.WorldBounds());
+                if (changedFeatures == null || changedFeatures.Contains(builder.Feature) || moved.Any(r => Touches(builder, bounds, r))
+                    || builder.Feature.GeneratedRoot(false) == null)
+                {
+                    RegenerateObjects(builder, context);
+                    laid++;
                 }
             }
             Lap("feature objects");
+
+            // Forests regrow where this build changed the ground under them (found by the build's own diff, not guessed).
+            foreach (BiomeArea area in all.OfType<BiomeArea>())
+            {
+                if (!areas.Contains(area) && changedGround.Any(r => r.Overlaps(FlatRect(area.WorldBounds()))))
+                {
+                    areas.Add(area);
+                }
+            }
 
             foreach (WorldFeature feature in all.Where(f => f.ShapesTerrain && !shaping.Contains(f)))
             {
@@ -748,15 +1251,8 @@ public static class WorldBuilder
             }
 
             RecordBuilt(all, terrains, areas);
-            // The heights, paint and ground stash live in assets beside the scene, which saving the scene doesn't write: left
-            // unsaved, every Editor start loaded the old heights, found them changed and rebuilt the world (2026-11-11).
-            foreach (Terrain terrain in terrains)
-            {
-                if (terrain == null) continue;
-                AssetDatabase.SaveAssetIfDirty(terrain.terrainData);
-                WorldTerrain world = terrain.GetComponent<WorldTerrain>();
-                if (world != null && world.Stash != null) AssetDatabase.SaveAssetIfDirty(world.Stash);
-            }
+            // The heights, paint and ground stash live in assets beside the scene: they are written as the scene is saved
+            // (SaveTerrainsWithScene), not on every build, so a scene left unsaved and its terrain stay in step (A4).
             Lap("saveable ids + record");
             foreach (Terrain terrain in terrains)
             {
@@ -775,7 +1271,8 @@ public static class WorldBuilder
             }
 
             Lap("mark dirty");
-            report.Add($"{terrains.Count} terrain(s), {builders.Count} feature(s), {areas.Count} area(s) in {watch.ElapsedMilliseconds} ms" +
+            report.Add($"{terrains.Count} terrain(s), {builders.Count} feature(s) ({laid} laid again), {areas.Count} area(s), ground changed in " +
+                       $"{heightBlocks} height and {paintBlocksNoted} paint block(s), in {watch.ElapsedMilliseconds} ms" +
                        (phases.Count > 0 ? " (" + string.Join(", ", phases) + ")" : ""));
             if (terrains.Any(t => t.GetComponent<WorldTerrain>().RebakeNavMeshAfterBuild))
             {
@@ -793,6 +1290,17 @@ public static class WorldBuilder
             Building = false;
             Undo.CollapseUndoOperations(group);
             ignoreTerrainUntil = EditorApplication.timeSinceStartup + 0.5;
+            recorded.Clear();
+            if (showProgress)
+            {
+                EditorUtility.ClearProgressBar();
+            }
+        }
+
+        LastBuildMilliseconds = watch.ElapsedMilliseconds;
+        if (SceneView.lastActiveSceneView != null && watch.ElapsedMilliseconds > 300)
+        {
+            SceneView.lastActiveSceneView.ShowNotification(new GUIContent($"World built in {watch.ElapsedMilliseconds / 1000f:0.0} s"), 1.5);
         }
 
         List<string> lost = QuestTargetGuard.Report(questTargets, builtScene, "The World Builder");
@@ -807,8 +1315,7 @@ public static class WorldBuilder
 
     private static void Record(Terrain terrain, WorldTerrain world, string name)
     {
-        var objects = new List<Object> { terrain.terrainData, world, world.Stash, terrain.transform };
-        objects.AddRange(terrain.terrainData.alphamapTextures);
+        var objects = new List<Object> { world, world.Stash, terrain.transform };
         // Only saved assets and objects of the terrain's own scene: Unity puts the undo record of a loose in-memory object
         // (a new terrain's paint textures before they are saved) on the first open scene, which then asks to be saved.
         Undo.RegisterCompleteObjectUndo(objects.Where(o => o != null && (EditorUtility.IsPersistent(o) ||
@@ -819,6 +1326,7 @@ public static class WorldBuilder
     /// the others (a terrain left for a manual build keeps its record, so its changes are still seen as pending).</summary>
     private static void RecordBuilt(List<WorldFeature> all, List<Terrain> terrains, List<BiomeArea> areas)
     {
+        KeepHashTexts(all);
         // Only the scene being built: another scene's terrain on the same coordinates is none of its business.
         UnityEngine.SceneManagement.Scene scene = terrains.Count > 0 ? terrains[0].gameObject.scene
             : areas.Count > 0 ? areas[0].gameObject.scene : default;
@@ -861,7 +1369,7 @@ public static class WorldBuilder
                 }
 
                 world.BuiltFeatures.RemoveAll(b => b.feature == feature);
-                world.BuiltFeatures.Add(new WorldTerrain.Built { feature = feature, hash = Hash(feature), bounds = feature.WorldBounds(), paints = feature.ShapesTerrain });
+                world.BuiltFeatures.Add(new WorldTerrain.Built { feature = feature, hash = CachedHash(feature), bounds = feature.WorldBounds(), paints = feature.ShapesTerrain });
             }
         }
     }
@@ -888,6 +1396,7 @@ public static class WorldBuilder
                 FeatureEdits.EndBuild();
             }
 
+            FeatureEdits.ApplyFeatureSurface(builder.Feature, root); // the feature's surface on its rocks (B5)
             return;
         }
 
@@ -911,6 +1420,7 @@ public static class WorldBuilder
             FeatureEdits.EndBuild();
         }
 
+        FeatureEdits.ApplyFeatureSurface(builder.Feature, fresh); // the feature's surface on its rocks (B5)
         if (!GeneratedObjects.CanReconcile(old, fresh))
         {
             Undo.DestroyObjectImmediate(old.gameObject);
@@ -1099,8 +1609,48 @@ public static class WorldBuilder
         }
 
         stash.RemoveHeights(released);
-        data.SetHeightsDelayLOD(rect.x, rect.y, heights);
+        // Only the cells that come out different are written (and recorded for undo): a feature moved a little changes a
+        // little of the ground, though every feature was worked out over all of it (A1).
+        int x0 = int.MaxValue, y0 = int.MaxValue, x1 = -1, y1 = -1;
+        var blocks = new HashSet<int>();
+        for (int y = 0; y < rect.height; y++)
+        {
+            for (int x = 0; x < rect.width; x++)
+            {
+                // In the heightmap's 16-bit steps: a float worked out again lands within half a step of what is stored, and
+                // compared finer every cell read as changed (the whole terrain written and every feature laid again).
+                float was = Mathf.Clamp01((layer.Original[y * rect.width + x] - offset) / scale);
+                if (Mathf.RoundToInt(heights[y, x] * HeightSteps) != Mathf.RoundToInt(was * HeightSteps))
+                {
+                    x0 = Mathf.Min(x0, x); y0 = Mathf.Min(y0, y); x1 = Mathf.Max(x1, x); y1 = Mathf.Max(y1, y);
+                    // Written however little it moved; counted for objects (laid again on it) only past a few centimetres: a
+                    // path's whole length moves a step (a millimetre) when one knot moves, as its line is sampled again.
+                    if (Mathf.Abs(heights[y, x] - was) * scale > ObjectsMoveAt)
+                    {
+                        blocks.Add((y / ChangeBlock) * 100000 + x / ChangeBlock);
+                    }
+                }
+            }
+        }
+
+        if (x1 < 0)
+        {
+            return;
+        }
+
+        var changed = new float[y1 - y0 + 1, x1 - x0 + 1];
+        for (int y = y0; y <= y1; y++)
+        {
+            for (int x = x0; x <= x1; x++)
+            {
+                changed[y - y0, x - x0] = heights[y, x];
+            }
+        }
+
+        RecordBeforeChange(data);
+        data.SetHeightsDelayLOD(rect.x + x0, rect.y + y0, changed);
         data.SyncHeightmap();
+        NoteBlocks(TerrainGrid.Heights(terrain), rect, blocks);
     }
 
     // ------------------------------------------------------------------ paint
@@ -1109,6 +1659,11 @@ public static class WorldBuilder
     {
         foreach (GameObject plant in builders.SelectMany(b => b.DetailPrefabs).Where(p => p != null).Distinct())
         {
+            if (!terrain.terrainData.detailPrototypes.Any(d => d.prototype == plant))
+            {
+                RecordBeforeChange(terrain.terrainData);
+            }
+
             BiomeBrush.EnsureDetail(terrain.terrainData, plant);
         }
     }
@@ -1128,6 +1683,7 @@ public static class WorldBuilder
 
         if (layers.Count != before)
         {
+            RecordBeforeChange(data);
             data.terrainLayers = layers.ToArray();
             if (layers.Count > 4 && before <= 4)
             {
@@ -1191,6 +1747,9 @@ public static class WorldBuilder
         }
 
         var released = new HashSet<int>();
+        int px0 = int.MaxValue, py0 = int.MaxValue, px1 = -1, py1 = -1;
+        var paintedLayers = new bool[layers];
+        var paintBlocks = new HashSet<int>();
         for (int y = 0; y < rect.height; y++)
         {
             for (int x = 0; x < rect.width; x++)
@@ -1211,6 +1770,17 @@ public static class WorldBuilder
 
                     baseWeights[l] = bases[offset + l];
                     lastWeights[l] = touched ? layer.Values[offset + l] : bases[offset + l];
+                    float shift = Mathf.Abs(maps[y, x, l] - lastWeights[l]);
+                    if (shift > PaintTolerance * 0.25f)
+                    {
+                        px0 = Mathf.Min(px0, x); py0 = Mathf.Min(py0, y); px1 = Mathf.Max(px1, x); py1 = Mathf.Max(py1, y);
+                        paintedLayers[l] = true;
+                        if (shift > 0.1f)
+                        {
+                            paintBlocks.Add((y / ChangeBlock) * 100000 + x / ChangeBlock); // enough to change a ground rule's answer
+                        }
+                    }
+
                     maps[y, x, l] = lastWeights[l];
                 }
 
@@ -1226,7 +1796,36 @@ public static class WorldBuilder
         }
 
         stash.RemoveAlphas(released);
-        data.SetAlphamaps(rect.x, rect.y, maps);
+        if (px1 < 0)
+        {
+            return; // the paint came out as it was
+        }
+
+        // Only what came out different is written, and only the paint textures holding a changed layer are recorded for undo.
+        var changed = new float[py1 - py0 + 1, px1 - px0 + 1, layers];
+        for (int y = py0; y <= py1; y++)
+        {
+            for (int x = px0; x <= px1; x++)
+            {
+                for (int l = 0; l < layers; l++)
+                {
+                    changed[y - py0, x - px0, l] = maps[y, x, l];
+                }
+            }
+        }
+
+        Texture2D[] textures = data.alphamapTextures;
+        for (int l = 0; l < layers; l++)
+        {
+            if (paintedLayers[l] && l / 4 < textures.Length)
+            {
+                RecordBeforeChange(textures[l / 4]);
+            }
+        }
+
+        RecordBeforeChange(data);
+        data.SetAlphamaps(rect.x + px0, rect.y + py0, changed);
+        NoteBlocks(grid, rect, paintBlocks, true);
     }
 
     // ------------------------------------------------------------------ grass and trees
@@ -1296,6 +1895,7 @@ public static class WorldBuilder
 
             if (changed)
             {
+                RecordBeforeChange(data);
                 data.SetDetailLayer(rect.x, rect.y, prototype, cells);
             }
         }
@@ -1306,7 +1906,10 @@ public static class WorldBuilder
     private const float TreeClearMargin = 6f;
     private const float TreeCell = 32f;
 
-    private static void ClearTrees(Terrain terrain, WorldTerrainStash stash, List<FeatureBuilder> builders)
+    // focus: where the features changed (where they were and are now, and hand edits); null: everywhere. Which trees a
+    // feature clears depends on where it lies, not on the ground: outside these places every tree stays as it is, standing or
+    // kept, and only the trees inside are asked again (150 000 in the Haven were, on every build: 4 s).
+    private static void ClearTrees(Terrain terrain, WorldTerrainStash stash, List<FeatureBuilder> builders, List<Rect> focus = null)
     {
         TerrainData data = terrain.terrainData;
         if (data.treeInstanceCount == 0 && stash.Trees.Count == 0)
@@ -1344,6 +1947,17 @@ public static class WorldBuilder
         }
 
         var cleared = new bool[total];
+        var asked = new bool[total];
+        List<Rect> near = focus?.Select(r => new Rect(r.x - TreeClearMargin, r.y - TreeClearMargin, r.width + TreeClearMargin * 2f, r.height + TreeClearMargin * 2f)).ToList();
+        for (int i = 0; i < total; i++)
+        {
+            asked[i] = near == null || near.Any(r => r.Contains(points[i]));
+            if (!asked[i] && i >= standing.Length)
+            {
+                cleared[i] = true; // kept away from somewhere nothing changed: it stays kept
+            }
+        }
+
         var visit = new HashSet<int>();
         foreach (FeatureBuilder builder in builders)
         {
@@ -1391,7 +2005,7 @@ public static class WorldBuilder
 
                 foreach (int tree in here)
                 {
-                    if (!cleared[tree] && builder.ClearsTree(points[tree]))
+                    if (asked[tree] && !cleared[tree] && builder.ClearsTree(points[tree]))
                     {
                         cleared[tree] = true;
                     }
@@ -1401,11 +2015,13 @@ public static class WorldBuilder
 
         var standingKept = new List<TreeInstance>(standing.Length);
         var stashed = new List<WorldTerrainStash.StashedTree>();
+        int moved = 0; // trees newly cleared, or given back
         for (int i = 0; i < standing.Length; i++)
         {
             if (cleared[i])
             {
                 stashed.Add(new WorldTerrainStash.StashedTree(standing[i]));
+                moved++;
             }
             else
             {
@@ -1422,11 +2038,18 @@ public static class WorldBuilder
             else if (kept[i].prototypeIndex < data.treePrototypes.Length)
             {
                 standingKept.Add(kept[i].ToTree()); // the feature moved away: the tree comes back
+                moved++;
             }
         }
 
         stash.Trees.Clear();
         stash.Trees.AddRange(stashed);
+        if (moved == 0)
+        {
+            return; // the same trees stand: writing all of them again (150 000 in the Haven) changed nothing
+        }
+
+        RecordBeforeChange(data);
         data.SetTreeInstances(standingKept.ToArray(), true);
     }
 

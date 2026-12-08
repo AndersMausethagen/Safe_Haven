@@ -29,7 +29,8 @@ public static class PrefabPlacer
 
     /// <summary>The keys and mouse moves while placing, shown in the Scene view (Place tab › Show the keys) and in the
     /// Place tab.</summary>
-    public static readonly (string Keys, string Does)[] Keys =
+    /// <summary>The placer's keys as they are bound now (WorldKeys: the user can change the single keys).</summary>
+    public static (string Keys, string Does)[] Keys => new[]
     {
         ("Click", "place one"),
         ("Click + drag", "place, turned the way you drag"),
@@ -38,10 +39,10 @@ public static class PrefabPlacer
         ("Right-drag · Alt-drag · wheel", "look around, orbit, zoom (keeps placing)"),
         ("Shift + wheel", "smaller / larger"),
         ("Ctrl + wheel", "turn 15°"),
-        ("Alt + wheel  ·  Page Up / Down", "raise / sink 0.1 m (Shift+Page: 0.5 m)"),
-        ("Tab / Shift+Tab", "next / previous look"),
-        ("B", "new random turn and size"),
-        ("Home", "undo your size, turn and height changes"),
+        ($"Alt + wheel  ·  {WorldKeys.Name(WorldKeys.Action.Raise)} / {WorldKeys.Name(WorldKeys.Action.Lower)}", "raise / sink 0.1 m (Shift: 0.5 m)"),
+        ($"{WorldKeys.Name(WorldKeys.Action.NextLook)} / Shift+{WorldKeys.Name(WorldKeys.Action.NextLook)}", "next / previous look"),
+        (WorldKeys.Name(WorldKeys.Action.Reroll), "new random turn and size"),
+        (WorldKeys.Name(WorldKeys.Action.ResetChanges), "undo your size, turn and height changes"),
         ("Ctrl+Z", "undo the last placed or erased"),
         ("Esc", "stop placing"),
     };
@@ -210,21 +211,29 @@ public static class PrefabPlacer
     /// <summary>A key while placing; true when it was one of ours (<see cref="Keys"/>). Esc is handled by the caller.</summary>
     internal static bool HandleKey(KeyCode key, bool shift)
     {
-        switch (key)
+        // The keys are the user's to change (World Tools › Keys while placing: WorldKeys).
+        if (WorldKeys.Is(key, WorldKeys.Action.NextLook))
         {
-            case KeyCode.Tab:
-                ShowLook(look + (shift ? -1 : 1));
-                return true;
-            case KeyCode.PageUp:
-            case KeyCode.PageDown:
-                ExtraHeight += (key == KeyCode.PageUp ? 1f : -1f) * (shift ? 0.5f : 0.1f);
-                return true;
-            case KeyCode.Home:
-                ResetExtras();
-                return true;
-            case KeyCode.B:
-                Reroll(false);
-                return true;
+            ShowLook(look + (shift ? -1 : 1));
+            return true;
+        }
+
+        if (WorldKeys.Is(key, WorldKeys.Action.Raise) || WorldKeys.Is(key, WorldKeys.Action.Lower))
+        {
+            ExtraHeight += (WorldKeys.Is(key, WorldKeys.Action.Raise) ? 1f : -1f) * (shift ? 0.5f : 0.1f);
+            return true;
+        }
+
+        if (WorldKeys.Is(key, WorldKeys.Action.ResetChanges))
+        {
+            ResetExtras();
+            return true;
+        }
+
+        if (WorldKeys.Is(key, WorldKeys.Action.Reroll))
+        {
+            Reroll(false);
+            return true;
         }
 
         return false;

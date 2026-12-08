@@ -143,9 +143,49 @@ public static class FeatureEdits
         return Finish(made, use.name, key, edit);
     }
 
+    /// <summary>
+    /// A spot's object made and fitted by its builder (a cliff's piece, stood against the face): named for its spot, and its
+    /// hand edit put on it as <see cref="Place"/> does: taken away when cleared (null), made as the other prefab at the same
+    /// pose when replaced, the hand change on top when moved, its surface.
+    /// </summary>
+    public static GameObject Adopt(string key, GameObject made)
+    {
+        if (made == null)
+        {
+            return null;
+        }
+
+        seen?.Add(key);
+        GeneratedEdits.Edit edit = null;
+        buildingEdits?.TryGetValue(key, out edit);
+        if (edit != null && edit.excluded)
+        {
+            Object.DestroyImmediate(made);
+            return null;
+        }
+
+        GameObject source = PrefabUtility.GetCorrespondingObjectFromSource(made);
+        if (edit != null && edit.replacement != null && edit.replacement != source)
+        {
+            var other = (GameObject)PrefabUtility.InstantiatePrefab(edit.replacement, made.transform.parent);
+            other.transform.SetPositionAndRotation(made.transform.position, made.transform.rotation);
+            other.transform.localScale = made.transform.localScale;
+            Object.DestroyImmediate(made);
+            made = other;
+            source = edit.replacement;
+        }
+
+        return Finish(made, source != null ? source.name : made.name, key, edit);
+    }
+
     private static GameObject Finish(GameObject made, string prefabName, string key, GeneratedEdits.Edit edit)
     {
         made.name = prefabName + Mark + key;
+        if (edit != null && !string.IsNullOrEmpty(edit.surface))
+        {
+            PropSurfaces.Apply(made, edit.surface); // the surface chosen by hand, made again in it
+        }
+
         if (edit != null)
         {
             Transform t = made.transform;
@@ -252,6 +292,56 @@ public static class FeatureEdits
 
         EditorUtility.SetDirty(edits);
         return edit;
+    }
+
+    /// <summary>A feature's own surface (WorldFeature › Surface) on its fresh objects, except where a hand surface was chosen
+    /// for a spot (that one wins: it was made in it already). Returns how many changed.</summary>
+    public static int ApplyFeatureSurface(WorldFeature feature, Transform root)
+    {
+        if (feature == null || root == null || string.IsNullOrEmpty(feature.Surface))
+        {
+            return 0;
+        }
+
+        GeneratedEdits edits = feature.GetComponent<GeneratedEdits>();
+        int changed = 0;
+        foreach (Transform child in root.GetComponentsInChildren<Transform>(true))
+        {
+            if (child == root || child.parent == null || child.GetComponent<Renderer>() == null && child.GetComponentInChildren<Renderer>(true) == null)
+            {
+                continue;
+            }
+
+            if (PrefabUtility.GetNearestPrefabInstanceRoot(child.gameObject) != child.gameObject)
+            {
+                continue; // one prop at a time, at its own root
+            }
+
+            string key = Owner(child.gameObject).Key;
+            if (edits != null && key != null && edits.Edits.Any(e => e.key == key && !string.IsNullOrEmpty(e.surface)))
+            {
+                continue;
+            }
+
+            changed += PropSurfaces.Apply(child.gameObject, feature.Surface) > 0 ? 1 : 0;
+        }
+
+        return changed;
+    }
+
+    /// <summary>The object was put in <paramref name="surface"/> by hand (World: Select): rebuilds make the spot's object in it
+    /// (the review's A6: the next build put the as-made one back). False when it is no Stable Spots object.</summary>
+    public static bool Surfaced(GameObject go, string surface)
+    {
+        (WorldFeature feature, string key) = Owner(go);
+        if (feature == null)
+        {
+            return false;
+        }
+
+        GeneratedEdits.Edit edit = EditFor(feature, key);
+        edit.surface = surface == PropSurfaces.AsMade ? null : surface;
+        return true;
     }
 
     /// <summary>The object is about to be removed by hand: its spot stays clear through rebuilds. False when it is no

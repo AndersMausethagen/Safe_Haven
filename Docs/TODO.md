@@ -662,7 +662,7 @@ Found, not tools (Content Editor › Needs Attention):
 - [ ] Elder Tree (building) has no combat stats; Awakening the Portal has a Quest Giver that neither starts nor takes it.
 
 Next:
-- [ ] Two prefab browsers: World Tools › Place (to place) and Content Editor › All Prefabs (to edit). One catalogue with both actions would be simpler.
+- [x] Two prefab browsers: World Tools › Place tiles now right-click to Edit in Content Editor / Open / Show; Content Editor › All Prefabs has Place with World Tools (2026-12-08).
 - [ ] Sky Controller, Terrain Surface and Mesh Surface are still windows of their own; they could become World Tools panels.
 
 ## Suggested improvements (2026-11-05)

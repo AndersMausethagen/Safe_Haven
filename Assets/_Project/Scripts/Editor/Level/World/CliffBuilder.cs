@@ -204,6 +204,7 @@ public sealed class CliffBuilder : FeatureBuilder
             Overlap = cliff.Overlap,
             SizeVariation = cliff.SizeVariation,
             Overhangs = cliff.Overhangs,
+            Keyed = cliff.StableSpots,
         });
     }
 

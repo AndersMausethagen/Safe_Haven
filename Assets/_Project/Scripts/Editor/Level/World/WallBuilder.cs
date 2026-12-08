@@ -180,7 +180,9 @@ public sealed class WallBuilder : FeatureBuilder
                 continue;
             }
 
-            List<WallKit.Piece> list = kind == WallFeature.Knot.Gate ? kit.Gates : kind == WallFeature.Knot.Post ? kit.Posts : null;
+            // A bare knot where the line turns sharply gets the kit's corner block, if it has one.
+            bool corner = kind == WallFeature.Knot.None && kit.Corners.Count > 0 && TurnAt(k, spans, closed) > kit.CornerAngle;
+            List<WallKit.Piece> list = kind == WallFeature.Knot.Gate ? kit.Gates : kind == WallFeature.Knot.Post ? kit.Posts : corner ? kit.Corners : null;
             if (list == null || list.Count == 0)
             {
                 continue;
@@ -204,7 +206,7 @@ public sealed class WallBuilder : FeatureBuilder
             Vector3 a = before >= 0 ? PointAt(before, Length(before) - reach) : middle;
             Vector3 b = after >= 0 ? PointAt(after, reach) : middle;
             Vector3 way = new Vector3(b.x - a.x, 0f, b.z - a.z).normalized;
-            Lay((kind == WallFeature.Knot.Gate ? "G:" : "P:") + knotName[k], piece.prefab, run,
+            Lay((kind == WallFeature.Knot.Gate ? "G:" : corner ? "C:" : "P:") + knotName[k], piece.prefab, run,
                 middle - way * halfAt[k], middle + way * halfAt[k], 0f, kit.Sink, root, 1f);
         }
 
@@ -221,6 +223,22 @@ public sealed class WallBuilder : FeatureBuilder
             string spanName = SpotRandom.Hash(string.CompareOrdinal(a, b) < 0 ? a + "|" + b : b + "|" + a).ToString("x8");
             Fill(span, spanName, from, to, kit, root);
         }
+    }
+
+    /// <summary>Degrees the line turns at knot <paramref name="k"/> (0 at an open line's ends).</summary>
+    private float TurnAt(int k, int spans, bool closed)
+    {
+        int before = k > 0 ? k - 1 : closed ? spans - 1 : -1;
+        int after = k < spans ? k : -1;
+        if (before < 0 || after < 0)
+        {
+            return 0f;
+        }
+
+        Vector3 into = SpanEnd(before) - PointAt(before, Mathf.Max(0f, Length(before) - 1f));
+        Vector3 outOf = PointAt(after, Mathf.Min(1f, Length(after))) - SpanStart(after);
+        Vector2 a = new Vector2(into.x, into.z), b = new Vector2(outOf.x, outOf.z);
+        return a.sqrMagnitude < 1e-6f || b.sqrMagnitude < 1e-6f ? 0f : Vector2.Angle(a, b);
     }
 
     // Sections end to end from `from` to `to` (metres along the span; past its ends where it reaches through a bare knot),

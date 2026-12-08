@@ -315,6 +315,17 @@ public sealed class WorldToolsWindow : EditorWindow
 
                     e.Use();
                 }
+                else if (e.type == EventType.ContextClick || (e.type == EventType.MouseDown && e.button == 1))
+                {
+                    // One catalogue, both ways (TODO: two prefab browsers): place it from here, edit it in the Content Editor.
+                    GameObject prefab = entry.Prefab;
+                    var menu = new GenericMenu();
+                    menu.AddItem(new GUIContent("Edit in Content Editor"), false, () => ContentEditorWindow.OpenOn(typeof(PrefabBrowserSection), prefab));
+                    menu.AddItem(new GUIContent("Open Prefab"), false, () => AssetDatabase.OpenAsset(prefab));
+                    menu.AddItem(new GUIContent("Show in Project"), false, () => EditorGUIUtility.PingObject(prefab));
+                    menu.ShowAsContext();
+                    e.Use();
+                }
                 else if (e.type == EventType.MouseDrag && (e.mousePosition - tilePressedAt).sqrMagnitude > 64f)
                 {
                     // Drag into the Scene view like from the Project window (Stick to Ground sets it down). Only past a
@@ -415,6 +426,10 @@ public sealed class WorldToolsWindow : EditorWindow
                     EditorGUILayout.LabelField(does, EditorStyles.miniLabel);
                 }
             }
+
+            EditorGUILayout.Space(4f);
+            EditorGUILayout.LabelField("Change a key: click it, then press the new one", EditorStyles.miniBoldLabel);
+            WorldKeys.DrawRebinding();
         }
     }
 
@@ -541,6 +556,12 @@ public sealed class WorldToolsWindow : EditorWindow
         DrawBiomes(current);
         DrawBuildControls(terrain);
         DrawFeatureList();
+        EditorGUILayout.Space(6f);
+        showOverlays = EditorGUILayout.Foldout(showOverlays, "Overlays (Scene view)", true, EditorStyles.foldoutHeader);
+        if (showOverlays)
+        {
+            WorldOverlays.DrawControls();
+        }
     }
 
     /// <summary>Feature presets as one-click tiles (a creek, a wide ford, a low crag...): click, draw, Enter. The feature
@@ -664,13 +685,58 @@ public sealed class WorldToolsWindow : EditorWindow
         }
     }
 
+    private static bool showWhy;
+    private static bool showOverlays;
+
     private static void DrawBuildControls(Terrain terrain)
     {
         Section("Build");
+        // Paused, by hand or because many features looked changed with nobody editing (a fingerprint drift): what to do now.
+        if (WorldBuilder.Paused)
+        {
+            bool drift = !string.IsNullOrEmpty(WorldBuilder.StormReport);
+            EditorGUILayout.HelpBox(drift
+                ? "Automatic builds are paused: many features look changed though nothing was edited (a load, a script or package change). " +
+                  "Build them, take them as built (nothing changes on the ground), or read why."
+                : "Automatic builds are paused. Build Now still builds.", drift ? MessageType.Warning : MessageType.Info);
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                if (GUILayout.Button(new GUIContent("Build them", "Build what changed, then build as you edit again")))
+                {
+                    WorldBuilder.BuildAndResume();
+                }
+
+                if (drift && GUILayout.Button(new GUIContent("Take as built", "Record them as built without building (Settle): for a drift that changed nothing real")))
+                {
+                    WorldBuilder.SettleAndResume();
+                }
+
+                if (!drift && GUILayout.Button("Resume"))
+                {
+                    WorldBuilder.Paused = false;
+                }
+
+                if (drift)
+                {
+                    showWhy = GUILayout.Toggle(showWhy, "Why?", EditorStyles.miniButton, GUILayout.Width(48f));
+                }
+            }
+
+            if (drift && showWhy)
+            {
+                EditorGUILayout.SelectableLabel(WorldBuilder.StormReport, EditorStyles.wordWrappedMiniLabel, GUILayout.MinHeight(80f));
+            }
+        }
+
         using (new EditorGUILayout.HorizontalScope())
         {
             MenuButton("Build Now", "Safe Haven/World/Build Now", "Build whatever changed");
-            MenuButton("Rebuild Everything", "Safe Haven/World/Rebuild Everything", "Every terrain, feature and area from scratch");
+            MenuButton("Rebuild Everything", "Safe Haven/World/Rebuild Everything", "Every terrain, feature and area of this scene from scratch (asks first)");
+        }
+
+        if (WorldBuilder.LastBuildMilliseconds > 0)
+        {
+            EditorGUILayout.LabelField($"Last build: {WorldBuilder.LastBuildMilliseconds / 1000f:0.00} s", EditorStyles.miniLabel);
         }
 
         WorldTerrain world = terrain != null ? terrain.GetComponent<WorldTerrain>() : null;
@@ -708,19 +774,65 @@ public sealed class WorldToolsWindow : EditorWindow
         }
     }
 
-    /// <summary>Every World Builder feature in the active scene: its kind (in its outline colour), on or off, select it.</summary>
+    // The feature list, found once and again when the hierarchy changes (not on every repaint: the review's A9), and which of
+    // them wait for a build, asked every few seconds (a fingerprint each).
+    private static List<WorldFeature> listed;
+    private static Scene listedScene;
+    private static HashSet<WorldFeature> pending = new HashSet<WorldFeature>();
+    private static double pendingAt = -10;
+    private static string featureSearch = "";
+    private static int featureKind;
+    private static bool listHooked;
+
+    private static List<WorldFeature> ListedFeatures(Scene scene)
+    {
+        if (!listHooked)
+        {
+            listHooked = true;
+            EditorApplication.hierarchyChanged += () => listed = null;
+        }
+
+        if (listed == null || listedScene != scene || listed.Any(f => f == null))
+        {
+            listedScene = scene;
+            listed = Object.FindObjectsByType<WorldFeature>(FindObjectsInactive.Include).Where(f => f.gameObject.scene == scene).ToList();
+        }
+
+        if (EditorApplication.timeSinceStartup - pendingAt > 3.0 && !WorldBuilder.Building)
+        {
+            pendingAt = EditorApplication.timeSinceStartup;
+            pending = WorldBuilder.Pending(scene);
+        }
+
+        return listed;
+    }
+
+    /// <summary>Every World Builder feature in the active scene, in build order: its kind (in its outline colour), on or off,
+    /// waiting for a build or not, shown or hidden in the Scene view (no rebuild), moved earlier or later, selected. Like
+    /// Unreal's Landmass brush manager.</summary>
     private static void DrawFeatureList()
     {
         Scene scene = SceneManager.GetActiveScene();
-        List<WorldFeature> features = Object.FindObjectsByType<WorldFeature>(FindObjectsInactive.Include)
-            .Where(f => f.gameObject.scene == scene)
-            .OrderBy(f => f.Order).ThenBy(f => f.name).ToList();
+        List<WorldFeature> all = ListedFeatures(scene).OrderBy(f => f.Order).ThenBy(f => f.name).ToList();
         EditorGUILayout.Space(6f);
-        showFeatures = EditorGUILayout.Foldout(showFeatures, $"Features in {scene.name} ({features.Count})", true, EditorStyles.foldoutHeader);
+        int waiting = all.Count(pending.Contains);
+        showFeatures = EditorGUILayout.Foldout(showFeatures, $"Features in {scene.name} ({all.Count}{(waiting > 0 ? $", {waiting} to build" : "")})",
+                                               true, EditorStyles.foldoutHeader);
         if (!showFeatures)
         {
             return;
         }
+
+        string[] kinds = new[] { "All" }.Concat(all.Select(KindOf).Distinct().OrderBy(k => k)).ToArray();
+        using (new EditorGUILayout.HorizontalScope())
+        {
+            featureSearch = EditorGUILayout.TextField(featureSearch, EditorStyles.toolbarSearchField);
+            featureKind = Mathf.Clamp(EditorGUILayout.Popup(featureKind, kinds, GUILayout.Width(110f)), 0, kinds.Length - 1);
+        }
+
+        string kindFilter = featureKind > 0 ? kinds[featureKind] : null;
+        List<WorldFeature> features = all.Where(f => (kindFilter == null || KindOf(f) == kindFilter)
+            && (string.IsNullOrEmpty(featureSearch) || f.name.IndexOf(featureSearch, System.StringComparison.OrdinalIgnoreCase) >= 0)).ToList();
 
         if (features.Count == 0)
         {
@@ -750,13 +862,45 @@ public sealed class WorldToolsWindow : EditorWindow
                     WorldBuilder.Schedule(0.1);
                 }
 
+                // Shown or hidden in the Scene view only: nothing is built or saved (unlike turning it off).
+                bool hidden = SceneVisibilityManager.instance.IsHidden(feature.gameObject, true);
+                if (GUILayout.Button(new GUIContent(hidden ? "◌" : "●", hidden ? "Hidden in the Scene view: show it" : "Hide it and its objects in the Scene view (no rebuild); Alt-click: show only this"),
+                                     EditorStyles.miniLabel, GUILayout.Width(14f)))
+                {
+                    if (Event.current.alt)
+                    {
+                        SceneVisibilityManager.instance.Hide(all.Where(f => f != feature).Select(f => f.gameObject).ToArray(), true);
+                        SceneVisibilityManager.instance.Show(feature.gameObject, true);
+                    }
+                    else
+                    {
+                        SceneVisibilityManager.instance.ToggleVisibility(feature.gameObject, true);
+                    }
+                }
+
                 bool selected = Selection.activeGameObject == feature.gameObject;
                 string detail = KindOf(feature) + (feature is BiomeArea area && area.Biome != null ? " · " + area.Biome.name : "");
                 bool shapeless = feature.Spline == null || feature.Spline.Count < (feature.IsArea ? 3 : 2);
                 GUILayout.Label(new GUIContent(feature.name, detail + (shapeless ? " (no shape yet: select it and press Draw)" : "")),
                                 selected ? EditorStyles.boldLabel : EditorStyles.label, GUILayout.MinWidth(60f));
                 GUILayout.FlexibleSpace();
+                if (pending.Contains(feature))
+                {
+                    GUILayout.Label(new GUIContent("to build", "Changed since its last build (or never built): Build Now, or it builds as you edit"), EditorStyles.miniBoldLabel);
+                }
+
                 GUILayout.Label(shapeless ? "no shape" : detail, EditorStyles.miniLabel);
+                // Build order: later features shape the ground over earlier ones.
+                if (GUILayout.Button(new GUIContent("▲", $"Build earlier (order {feature.Order})"), EditorStyles.miniButtonLeft, GUILayout.Width(20f)))
+                {
+                    SetOrder(feature, feature.Order - 1);
+                }
+
+                if (GUILayout.Button(new GUIContent("▼", $"Build later (order {feature.Order})"), EditorStyles.miniButtonRight, GUILayout.Width(20f)))
+                {
+                    SetOrder(feature, feature.Order + 1);
+                }
+
                 if (GUILayout.Button(new GUIContent("Select", "Select it and frame it in the Scene view"), EditorStyles.miniButton, GUILayout.Width(48f)))
                 {
                     Selection.activeGameObject = feature.gameObject;
@@ -768,8 +912,27 @@ public sealed class WorldToolsWindow : EditorWindow
         EditorGUILayout.EndScrollView();
     }
 
+    private static void SetOrder(WorldFeature feature, int order)
+    {
+        var serialized = new SerializedObject(feature);
+        SerializedProperty property = serialized.FindProperty("order");
+        if (property == null)
+        {
+            return;
+        }
+
+        property.intValue = Mathf.Max(0, order);
+        serialized.ApplyModifiedProperties(); // with Undo; the builder sees the feature changed and builds it in its new place
+    }
+
     private static string KindOf(WorldFeature feature) => feature switch
     {
+        LakeFeature _ => "Lake",
+        IslandFeature _ => "Island",
+        WallFeature _ => "Wall",
+        StampFeature _ => "Stamp",
+        SetPieceFeature _ => "Set piece",
+        SculptLayerFeature _ => "Sculpt layer",
         RiverFeature _ => "River",
         PathFeature _ => "Path",
         CliffFeature _ => "Cliff",

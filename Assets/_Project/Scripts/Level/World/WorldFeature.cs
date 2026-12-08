@@ -27,6 +27,9 @@ public abstract class WorldFeature : MonoBehaviour
              "moving one knot or the outline changes only the objects near the change, and hand edits (World: Select, " +
              "or moving one with the Move tool) are kept through rebuilds. Turning it on lays the objects out anew once.")]
     [SerializeField] private bool stableSpots;
+    [Tooltip("The surface its generated rocks and cliff pieces wear (\"Original\", \"Grey Stone\", \"Realistic\"...: a prop's " +
+             "other materials beside its own). Empty: as made. A surface chosen by hand on one of them (World: Select) wins.")]
+    [SerializeField] private string propSurface; // not "surface": the River's is its water's (two fields of one name can't be serialized)
 
     [Tooltip("Each knot's own id (kept with its knot through moves, inserts, removals and reversing): what Stable Spots " +
              "and a wall's pieces are known by, so a knot inserted elsewhere leaves them where they are.")]
@@ -41,6 +44,7 @@ public abstract class WorldFeature : MonoBehaviour
     public int Seed => seed;
     public bool FreezeObjects => freezeObjects;
     public bool StableSpots => stableSpots;
+    public string Surface => propSurface;
 
     public SplineContainer Container => container != null ? container : container = GetComponent<SplineContainer>();
 

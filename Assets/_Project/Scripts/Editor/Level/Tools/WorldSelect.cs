@@ -372,10 +372,12 @@ public static class WorldSelect
             case KeyCode.Escape:
                 WorldMode.Leave<SelectTool>();
                 return true;
-            case KeyCode.LeftBracket:
-            case KeyCode.RightBracket:
-                Radius = ScatterBrush.Resize(Radius, key == KeyCode.RightBracket ? 1f : -1f, 0.5f);
-                return true;
+        }
+
+        if (WorldKeys.Is(key, WorldKeys.Action.BrushLarger) || WorldKeys.Is(key, WorldKeys.Action.BrushSmaller))
+        {
+            Radius = ScatterBrush.Resize(Radius, WorldKeys.Is(key, WorldKeys.Action.BrushLarger) ? 1f : -1f, 0.5f);
+            return true;
         }
 
         return false;
@@ -771,6 +773,7 @@ public static class WorldSelect
             if (prop != null && PropSurfaces.Apply(prop, surface) > 0)
             {
                 changed++;
+                FeatureEdits.Surfaced(prop, surface); // a World Builder object keeps it through rebuilds
             }
         }
 

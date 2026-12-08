@@ -40,6 +40,9 @@ public static class CragWall
         public Vector2 SizeVariation;
         /// <summary>Share of pieces that get a second piece leaning out over the rim (an overhang). 0: none.</summary>
         public float Overhangs;
+        /// <summary>Each piece known by its place along the face ("C12:0", "O12") so hand edits and surfaces stay with it
+        /// through rebuilds (the feature's Stable Spots: the World Tools review's A6). Off: pieces are made as before.</summary>
+        public bool Keyed;
     }
 
     /// <summary>A piece as it is stood: its points (prefab root space), the turn that stands it, and its size stood up at the
@@ -140,8 +143,10 @@ public static class CragWall
         SplineLine line = face.Line;
         float along = 0f;
         int guard = 0;
+        int count = -1;
         while (along < line.Length && guard++ < 4000)
         {
+            count++;
             CliffKit.Piece piece = face.Kit.Pick(face.Random);
             if (piece == null)
             {
@@ -191,6 +196,10 @@ public static class CragWall
                 float stepOut = row * 0.35f * face.FaceDepth; // lower rows stand a little further out
                 float wantedFront = Vector3.Dot(new Vector3(front.x, 0f, front.y), outward) + stepOut;
                 instance.transform.position += outward * (wantedFront - frontmost) + Vector3.up * (wantedTop - top);
+                if (face.Keyed)
+                {
+                    FeatureEdits.Adopt($"C{count}:{row}", instance); // its hand edit (cleared, moved, its surface), as the builder makes it
+                }
             }
 
             // Now and then a block leaning out over the rim: the overhang a heightmap can't make. (No random draw when
@@ -207,6 +216,10 @@ public static class CragWall
                 float reach = shape.Size.x * scale * 0.7f * 0.35f;
                 float wantedLedgeFront = Vector3.Dot(new Vector3(front.x, 0f, front.y), outward) + reach;
                 ledge.transform.position += outward * (wantedLedgeFront - ledgeFront) + Vector3.up * (rim + 0.25f - ledgeTop);
+                if (face.Keyed)
+                {
+                    FeatureEdits.Adopt($"O{count}", ledge);
+                }
             }
 
             along += width * (0.5f - face.Overlap); // to this piece's far end, back by the overlap

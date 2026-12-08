@@ -147,6 +147,23 @@ public static class BrushFilter
 
     private static float LayerWeight(TerrainData data, TerrainLayer layer, float u, float v)
     {
+        // Straight from the layer's own paint texture (four layers a texture, readable in the Editor): no copy of the whole
+        // paint (9.4 million floats on the Haven) made again every second of a stroke or a build (the review's A9).
+        int layerIndex = System.Array.IndexOf(data.terrainLayers, layer);
+        if (layerIndex < 0)
+        {
+            return 0f;
+        }
+
+        Texture2D[] textures = data.alphamapTextures;
+        if (layerIndex / 4 < textures.Length && textures[layerIndex / 4] != null && textures[layerIndex / 4].isReadable)
+        {
+            Texture2D texture = textures[layerIndex / 4];
+            int tx = Mathf.Clamp(Mathf.RoundToInt(u * (texture.width - 1)), 0, texture.width - 1);
+            int ty = Mathf.Clamp(Mathf.RoundToInt(v * (texture.height - 1)), 0, texture.height - 1);
+            return texture.GetPixel(tx, ty)[layerIndex % 4];
+        }
+
         double now = EditorApplication.timeSinceStartup;
         if (!ground.TryGetValue(data, out var paint) || now - paint.At > 1.0)
         {

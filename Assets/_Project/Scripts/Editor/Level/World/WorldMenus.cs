@@ -117,10 +117,10 @@ public static class WorldMenus
     }
 
     [MenuItem("Safe Haven/World/Build Now")]
-    private static void BuildNow() => WorldBuilder.BuildChanged(false);
+    private static void BuildNow() => WorldBuilder.BuildNow();
 
     [MenuItem("Safe Haven/World/Rebuild Everything")]
-    private static void RebuildAll() => WorldBuilder.BuildChanged(true);
+    private static void RebuildAll() => WorldBuilder.RebuildActiveScene(true);
 
     /// <summary>Ground painted (and grass grown or cleared) by hand over a feature's stays as it is through every build.
     /// This lets the features paint it again: under the selected features, or on the whole terrain when none is selected.</summary>

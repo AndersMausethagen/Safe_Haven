@@ -180,7 +180,7 @@ public sealed class WorldFeatureEditor : Editor
 
         if (GUILayout.Button("Build Now"))
         {
-            WorldBuilder.BuildChanged(false);
+            WorldBuilder.BuildNow();
         }
 
         if (feature.Spline != null && feature.Spline.Count < (feature.IsArea ? 3 : 2))
@@ -579,6 +579,7 @@ public sealed class WorldFeatureEditor : Editor
         {
             DrawOutline(feature); // while drawing, the Scene view hook draws it
             KnotHandles(feature);
+            KnotEditing(feature);
         }
 
         if (feature is LakeFeature lake && drawing != feature)
@@ -841,6 +842,38 @@ public sealed class WorldFeatureEditor : Editor
 
     // ------------------------------------------------------------------ outline and handles
 
+    private static readonly System.Collections.Generic.Dictionary<WorldFeature, (int Version, SplineLine Line, Vector3[] Drawn)> outlines =
+        new System.Collections.Generic.Dictionary<WorldFeature, (int, SplineLine, Vector3[])>();
+
+    private static (SplineLine Line, Vector3[] Drawn) SampledOutline(WorldFeature feature)
+    {
+        // A cheap fingerprint of what the outline is drawn from: its knots and the feature's place.
+        int version = feature.transform.localToWorldMatrix.GetHashCode();
+        Spline spline = feature.Spline;
+        version = version * 31 + spline.Count + (spline.Closed ? 7 : 0);
+        for (int i = 0; i < spline.Count; i++)
+        {
+            BezierKnot knot = spline[i];
+            version = version * 31 + knot.Position.GetHashCode();
+            version = version * 31 + knot.TangentOut.GetHashCode() + knot.Rotation.GetHashCode();
+        }
+
+        if (outlines.TryGetValue(feature, out var known) && known.Version == version)
+        {
+            return (known.Line, known.Drawn);
+        }
+
+        if (outlines.Count > 512)
+        {
+            outlines.Clear();
+        }
+
+        SplineLine line = SplineLine.Sample(feature.Container, 1.5f);
+        Vector3[] drawn = line.Points.Select(p => p + Vector3.up * 0.3f).ToArray();
+        outlines[feature] = (version, line, drawn);
+        return (line, drawn);
+    }
+
     private static void DrawOutline(WorldFeature feature)
     {
         if (feature.Spline.Count < 2)
@@ -848,10 +881,11 @@ public sealed class WorldFeatureEditor : Editor
             return;
         }
 
-        SplineLine line = SplineLine.Sample(feature.Container, 1.5f);
+        // Sampled again only when the line or its place changed, not on every Scene view event (the review's A9).
+        (SplineLine line, Vector3[] drawn) = SampledOutline(feature);
         Color colour = ColourOf(feature);
         Handles.color = colour;
-        Handles.DrawAAPolyLine(3f, line.Points.Select(p => p + Vector3.up * 0.3f).ToArray());
+        Handles.DrawAAPolyLine(3f, drawn);
         switch (feature)
         {
             case CliffFeature cliff:
@@ -892,11 +926,8 @@ public sealed class WorldFeatureEditor : Editor
     {
         Spline spline = feature.Spline;
         Transform t = feature.transform;
-        foreach (KnotValues values in feature.PerKnot)
-        {
-            values.Resize(spline.Count);
-        }
-
+        // No Resize here: filling a generated path's empty list with 1s as it was looked at changed its fingerprint and rebuilt
+        // the Haven (the review's A2). A missing value already counts as 1; adding or removing a knot keeps them in step.
         for (int i = 0; i < spline.Count; i++)
         {
             Vector3 position = t.TransformPoint((Vector3)spline[i].Position);
@@ -917,6 +948,93 @@ public sealed class WorldFeatureEditor : Editor
                 case CliffFeature cliff:
                     Slide(feature, cliff.HeightAtKnots, i, position, Vector3.up, cliff.Height, size, "Change Cliff Height");
                     break;
+                case RavineFeature ravine:
+                    Slide(feature, ravine.WidthAtKnots, i, position, left, ravine.FloorWidth * 0.5f + ravine.WallRun, size, "Change Ravine Width");
+                    Slide(feature, ravine.DepthAtKnots, i, position, Vector3.down, ravine.Depth, size, "Change Ravine Depth");
+                    break;
+            }
+        }
+    }
+
+    // The knot picked for Delete (World mode's own knot editing: the review's B4), and its feature.
+    private static WorldFeature pickedFeature;
+    private static int pickedKnot = -1;
+
+    /// <summary>Knots edited in World mode, without switching to the Splines tools: drag a knot (it stays on the ground), click
+    /// one to pick it and press Delete to take it out, Ctrl-click the line to put a knot in there.</summary>
+    private static void KnotEditing(WorldFeature feature)
+    {
+        Spline spline = feature.Spline;
+        SplineContainer container = feature.Container;
+        // The Splines tools (Edit Knots) draw their own: not both.
+        if (spline == null || container == null || ToolManager.activeContextType == typeof(SplineToolContext))
+        {
+            return;
+        }
+
+        Transform t = feature.transform;
+        Event e = Event.current;
+        for (int i = 0; i < spline.Count; i++)
+        {
+            Vector3 position = t.TransformPoint((Vector3)spline[i].Position);
+            float size = HandleUtility.GetHandleSize(position) * 0.07f;
+            bool picked = pickedFeature == feature && pickedKnot == i;
+            Handles.color = picked ? new Color(1f, 0.8f, 0.2f) : new Color(1f, 1f, 1f, 0.85f);
+            EditorGUI.BeginChangeCheck();
+            var moved = Handles.FreeMoveHandle(position, size, Vector3.zero, Handles.SphereHandleCap);
+            if (EditorGUI.EndChangeCheck())
+            {
+                pickedFeature = feature;
+                pickedKnot = i;
+                // Onto the ground under where it was dragged (a knot in the air would lift the path off the terrain).
+                Vector3 onGround = WorldGround.TryGround(new Vector2(moved.x, moved.z), out Vector3 ground, out _) ? ground : moved;
+                Undo.RecordObject(container, "Move Knot");
+                BezierKnot knot = spline[i];
+                knot.Position = t.InverseTransformPoint(onGround);
+                spline[i] = knot;
+                EditorUtility.SetDirty(container);
+            }
+
+            if (e.type == EventType.MouseDown && e.button == 0 && HandleUtility.nearestControl != 0
+                && Vector2.Distance(HandleUtility.WorldToGUIPoint(position), e.mousePosition) < 10f)
+            {
+                pickedFeature = feature;
+                pickedKnot = i;
+            }
+        }
+
+        // Delete takes the picked knot out (a line keeps two, an area three).
+        int least = feature.IsArea ? 3 : 2;
+        if (e.type == EventType.KeyDown && (e.keyCode == KeyCode.Delete || e.keyCode == KeyCode.Backspace) && pickedFeature == feature
+            && pickedKnot >= 0 && pickedKnot < spline.Count && spline.Count > least)
+        {
+            Undo.RecordObject(container, "Delete Knot");
+            spline.RemoveAt(pickedKnot);
+            EditorUtility.SetDirty(container);
+            pickedKnot = -1;
+            e.Use();
+        }
+
+        // Ctrl-click on the line puts a knot in there, its tangents fitted so the line keeps its shape.
+        if (e.type == EventType.MouseDown && e.button == 0 && (e.control || e.command) && !e.alt && spline.Count >= 2)
+        {
+            Ray ray = HandleUtility.GUIPointToWorldRay(e.mousePosition);
+            Ray local = new Ray(t.InverseTransformPoint(ray.origin), t.InverseTransformDirection(ray.direction));
+            float distance = SplineUtility.GetNearestPoint(spline, local, out Unity.Mathematics.float3 nearest, out float along);
+            Vector3 world = t.TransformPoint((Vector3)nearest);
+            if (Vector2.Distance(HandleUtility.WorldToGUIPoint(world), e.mousePosition) < 14f && distance < float.MaxValue)
+            {
+                Undo.RecordObject(container, "Insert Knot");
+                int curve = spline.SplineToCurveT(along, out _);
+                float3 forward = spline.EvaluateTangent(along);
+                var knot = new BezierKnot(nearest, float3.zero, float3.zero,
+                    math.lengthsq(forward) > 1e-8f ? quaternion.LookRotationSafe(math.normalize(forward), math.up()) : quaternion.identity);
+                int index = Mathf.Clamp(curve + 1, 0, spline.Count);
+                spline.Insert(index, knot, TangentMode.AutoSmooth); // its values (width, height...) join in step (WorldBuilder)
+                EditorUtility.SetDirty(container);
+                pickedFeature = feature;
+                pickedKnot = index;
+                e.Use();
             }
         }
     }
@@ -952,12 +1070,12 @@ public sealed class WorldTerrainEditor : Editor
         {
             if (GUILayout.Button(new GUIContent("Build Now", "Build whatever changed")))
             {
-                WorldBuilder.BuildChanged(false);
+                WorldBuilder.BuildNow();
             }
 
             if (GUILayout.Button(new GUIContent("Rebuild Everything", "Every terrain, feature and area from scratch")))
             {
-                WorldBuilder.BuildChanged(true);
+                WorldBuilder.RebuildActiveScene(true);
             }
         }
 

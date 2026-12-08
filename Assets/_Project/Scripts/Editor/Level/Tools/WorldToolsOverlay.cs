@@ -100,7 +100,7 @@ public sealed class WorldToolsOverlay : Overlay
         {
             if (GUILayout.Button(new GUIContent("Build World", "Rebuild the rivers, paths, cliffs and forests that changed")))
             {
-                WorldBuilder.BuildChanged(false);
+                WorldBuilder.BuildNow();
             }
 
             if (GUILayout.Button(new GUIContent("Check Scene", "Make it playable as a home or a raid, and see what is missing")))

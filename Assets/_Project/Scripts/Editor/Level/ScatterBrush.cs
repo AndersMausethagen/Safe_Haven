@@ -144,9 +144,9 @@ public sealed class ScatterBrush : EditorWindow
             return true;
         }
 
-        if (key == KeyCode.LeftBracket || key == KeyCode.RightBracket)
+        if (WorldKeys.Is(key, WorldKeys.Action.BrushSmaller) || WorldKeys.Is(key, WorldKeys.Action.BrushLarger))
         {
-            radius = Resize(radius, key == KeyCode.RightBracket ? 1f : -1f, 0.5f);
+            radius = Resize(radius, WorldKeys.Is(key, WorldKeys.Action.BrushLarger) ? 1f : -1f, 0.5f);
             Repaint();
             return true;
         }
@@ -250,9 +250,9 @@ public sealed class ScatterBrush : EditorWindow
                 return;
             }
 
-            if (e.keyCode == KeyCode.LeftBracket || e.keyCode == KeyCode.RightBracket)
+            if (WorldKeys.Is(e.keyCode, WorldKeys.Action.BrushSmaller) || WorldKeys.Is(e.keyCode, WorldKeys.Action.BrushLarger))
             {
-                radius = Resize(radius, e.keyCode == KeyCode.RightBracket ? 1f : -1f, 0.5f);
+                radius = Resize(radius, WorldKeys.Is(e.keyCode, WorldKeys.Action.BrushLarger) ? 1f : -1f, 0.5f);
                 Repaint();
                 e.Use();
             }

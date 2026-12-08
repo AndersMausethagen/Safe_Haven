@@ -26,6 +26,11 @@ public sealed class WallKit : ScriptableObject
     [SerializeField] private List<Piece> posts = new List<Piece>();
     [Tooltip("Stood across a knot marked as a gate (the sections stop short of it on both sides).")]
     [SerializeField] private List<Piece> gates = new List<Piece>();
+    [Tooltip("Stood at a bare knot (no post) where the line turns more than Corner Angle: a corner block instead of two " +
+             "sections meeting at a kink (the World Tools review's B7). Empty: none.")]
+    [SerializeField] private List<Piece> corners = new List<Piece>();
+    [Tooltip("Degrees the line must turn at a bare knot for a corner piece to stand there.")]
+    [SerializeField, Range(10f, 120f)] private float cornerAngle = 35f;
 
     [Tooltip("How much a piece tilts with the slope along the line: 1 follows it (fences), 0 stays upright and sinks its " +
              "low end into the ground instead (stacked stone).")]
@@ -43,6 +48,8 @@ public sealed class WallKit : ScriptableObject
     public List<Piece> Sections => sections;
     public List<Piece> Posts => posts;
     public List<Piece> Gates => gates;
+    public List<Piece> Corners => corners;
+    public float CornerAngle => cornerAngle;
     public float FollowSlope => followSlope;
     public float MaxStretch => maxStretch;
     public float Gap => gap;

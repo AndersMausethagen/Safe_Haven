@@ -29,6 +29,9 @@ public sealed class GeneratedEdits : MonoBehaviour
         [Tooltip("Moved, turned or resized by hand: the change below, from where the builder puts it.")]
         public bool moved;
 
+        [Tooltip("Worn in this surface (World: Select's Surface: Original, Grey Stone...): empty for as made.")]
+        public string surface;
+
         // The hand change, in the frame of the pose the builder gives the spot (so it follows the spot when the line moves).
         public Vector3 position;
         public Quaternion rotation = Quaternion.identity;

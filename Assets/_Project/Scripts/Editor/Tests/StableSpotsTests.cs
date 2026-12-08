@@ -165,6 +165,34 @@ public sealed class StableSpotsTests
     }
 
     [Test]
+    public void ASurfaceChosenByHand_IsKeptThroughARebuild_AndTheFeaturesOwnCoversTheRest()
+    {
+        string[] choices = PropSurfaces.Choices(new[] { AssetDatabase.LoadAssetAtPath<GameObject>(Rock) });
+        Assume.That(choices.Length, Is.GreaterThan(1), "the rock has another surface to wear");
+        string surface = choices[1];
+        Dictionary<string, Transform> first = Build();
+        string key = first.Keys.First(k => InSpan(k, 0));
+        GameObject stone = first[key].gameObject;
+        Assert.Greater(PropSurfaces.Apply(stone, surface), 0);
+        Assert.IsTrue(FeatureEdits.Surfaced(stone, surface), "kept as the spot's hand edit");
+
+        Dictionary<string, Transform> after = Build();
+        Assert.AreEqual(surface, PropSurfaces.Current(after[key].gameObject), "made again in it (it used to come back as made)");
+        string other = after.Keys.First(k => k != key);
+        Assert.AreEqual(PropSurfaces.AsMade, PropSurfaces.Current(after[other].gameObject), "the others as made");
+
+        // The feature's own surface: every object in it, but the one a hand chose otherwise.
+        Assert.Greater(PropSurfaces.Apply(after[key].gameObject, PropSurfaces.AsMade), -1);
+        FeatureEdits.Surfaced(after[key].gameObject, PropSurfaces.AsMade);
+        var serialized = new SerializedObject(path);
+        serialized.FindProperty("propSurface").stringValue = surface;
+        serialized.ApplyModifiedPropertiesWithoutUndo();
+        Dictionary<string, Transform> covered = Build();
+        FeatureEdits.ApplyFeatureSurface(path, path.GeneratedRoot(false));
+        Assert.AreEqual(surface, PropSurfaces.Current(covered[other].gameObject), "the feature's surface on its stones");
+    }
+
+    [Test]
     public void HandEditsAreKeptThroughARebuild()
     {
         Dictionary<string, Transform> first = Build();

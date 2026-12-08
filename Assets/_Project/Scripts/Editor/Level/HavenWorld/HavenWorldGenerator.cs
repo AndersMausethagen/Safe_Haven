@@ -41,29 +41,56 @@ public static class HavenWorldGenerator
             return;
         }
 
-        if (!EditorUtility.DisplayDialog("Generate Haven World",
-                "This replaces the Haven's terrain, World Builder features, woods, water, points of interest and spawns with a newly generated " +
-                "world. The portal, buildings, residents, quest and story objects stay. The scene is not saved. Continue?", "Generate", "Cancel"))
+        // A generation can't be taken back step by step (it remakes the terrain): the scene is saved first, so File > Revert can.
+        UnityEngine.SceneManagement.Scene active = EditorSceneManager.GetActiveScene();
+        if (active.isDirty)
+        {
+            if (!EditorUtility.DisplayDialog("Generate Haven World",
+                    "The scene has unsaved changes. A generation can't be undone, so the scene is saved first: File > Revert then takes the " +
+                    "generation back.", "Save and continue", "Cancel") || !EditorSceneManager.SaveScene(active))
+            {
+                return;
+            }
+        }
+
+        // Features the generator didn't make (drawn by hand, or made by a generation before they were marked) stay unless asked.
+        int unmarked = LiveFeatures().Count(feature => feature.GetComponent<RecipeMade>() == null);
+        bool keepHand = true;
+        string replaces = "This replaces the Haven's terrain, its generated World Builder features, woods, water, points of interest and spawns " +
+                          "with a newly generated world. The portal, buildings, residents, quest and story objects stay.";
+        if (unmarked > 0)
+        {
+            int choice = EditorUtility.DisplayDialogComplex("Generate Haven World",
+                replaces + "\n\n" + unmarked + " World Builder feature(s) here weren't made by the generator (drawn by hand, or made before " +
+                "generated features were marked). Keep them?", "Keep them", "Cancel", "Replace them too");
+            if (choice == 1)
+            {
+                return;
+            }
+
+            keepHand = choice == 0;
+        }
+        else if (!EditorUtility.DisplayDialog("Generate Haven World", replaces + " Continue?", "Generate", "Cancel"))
         {
             return;
         }
 
-        Debug.Log(Generate(recipe));
+        Debug.Log(Generate(recipe, keepHand));
     }
 
-    public static string Generate(HavenWorldRecipe recipe)
+    public static string Generate(HavenWorldRecipe recipe, bool keepHandFeatures = true)
     {
         // What quests know by name in the Haven: a generation that loses one says so (QuestTargetGuard).
         UnityEngine.SceneManagement.Scene scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
         Dictionary<UnityEngine.Object, string> questTargets = QuestTargetGuard.Snapshot(scene);
-        string done = Prepare(recipe) + "\n" + Build() + "\n" + Finish(recipe);
+        string done = Prepare(recipe, keepHandFeatures) + "\n" + Build() + "\n" + Finish(recipe);
         List<string> lost = QuestTargetGuard.Report(questTargets, scene, "The Haven World Generator");
         return lost.Count > 0 ? done + "\nREMOVED QUEST TARGETS: " + string.Join(", ", lost) : done;
     }
 
     // ----- Step 1 -----
 
-    public static string Prepare(HavenWorldRecipe recipe)
+    public static string Prepare(HavenWorldRecipe recipe, bool keepHandFeatures = true)
     {
         var clock = Stopwatch.StartNew();
         var report = new System.Text.StringBuilder("Haven world: ");
@@ -87,7 +114,15 @@ public static class HavenWorldGenerator
         Material bog = StillWater(true);
         var made = new GameObject("World (generated)").transform;
         MakeFeatures(plan, templates, made);
-        ClearOld(made);
+        foreach (WorldFeature feature in made.GetComponentsInChildren<WorldFeature>(true))
+        {
+            if (feature.GetComponent<RecipeMade>() == null)
+            {
+                feature.gameObject.AddComponent<RecipeMade>(); // the next generation replaces it; a hand-drawn one stays
+            }
+        }
+
+        ClearOld(made, keepHandFeatures);
         report.Append($"features made, old cleared {clock.ElapsedMilliseconds} ms; ");
 
         Resize(terrain, world, recipe);
@@ -148,11 +183,11 @@ public static class HavenWorldGenerator
     }
 
     // The world's features, its water and woods are regenerated; the gameplay stays (05 Gameplay, 06 Story & Events, the overgrowth).
-    private static void ClearOld(Transform keep)
+    private static void ClearOld(Transform keep, bool keepHandFeatures)
     {
         foreach (WorldFeature feature in LiveFeatures())
         {
-            if (!feature.transform.IsChildOf(keep))
+            if (feature != null && !feature.transform.IsChildOf(keep) && (!keepHandFeatures || feature.GetComponent<RecipeMade>() != null))
             {
                 Object.DestroyImmediate(feature.gameObject);
             }
