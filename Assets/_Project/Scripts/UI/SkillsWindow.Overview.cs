@@ -227,8 +227,15 @@ public sealed partial class SkillsWindow
         int pending = progress.PendingChoices(settings);
         perkFigure.text = pending.ToString();
         perkFigure.color = pending > 0 ? style.Good : style.AccentBright;
-        insightCall?.gameObject.SetActive(progress.Insight > 0);
-        perkCall?.gameObject.SetActive(pending > 0);
+        if (insightCall != null)
+        {
+            insightCall.gameObject.SetActive(progress.Insight > 0);
+        }
+
+        if (perkCall != null)
+        {
+            perkCall.gameObject.SetActive(pending > 0);
+        }
 
         var ranked = new List<(ProficiencyDefinition skill, float toGo)>();
         foreach (ProficiencyDefinition skill in settings.Skills)

@@ -23,6 +23,13 @@ public sealed class ConstructionSettings : GameSettings<ConstructionSettings>
     [Header("Feel")]
     [SerializeField] private SoundDefinition hammerSound;
     [SerializeField] private SoundDefinition finishSound;
+    [Tooltip("Played as a scaffold or a plan is laid down, or a building is set down where it was moved. Empty: the hammer's knock.")]
+    [SerializeField] private SoundDefinition placeSound;
+    [Tooltip("Dust thrown up round a footprint as it is laid down (a pooled particle prefab with a box shape, fitted to the footprint " +
+             "at each play, as TreeEffects fits a fallen tree). Empty: a felled tree's landing dust (Tree Chopping settings).")]
+    [SerializeField] private GameObject placeDust;
+    [Tooltip("Colour of that dust: lighter and thicker than a fallen tree's, which has a whole trunk's length of it to be seen by.")]
+    [SerializeField] private Color placeDustTint = new Color(0.66f, 0.58f, 0.46f, 0.6f);
     [Tooltip("Seconds between hammer blows while the player works.")]
     [SerializeField, Min(0.1f)] private float blowInterval = 0.55f;
     [SerializeField, Range(0f, 1f)] private float blowShake = 0.05f;
@@ -51,6 +58,9 @@ public sealed class ConstructionSettings : GameSettings<ConstructionSettings>
     public float FallenShare => fallenShare;
     public SoundDefinition HammerSound => hammerSound;
     public SoundDefinition FinishSound => finishSound;
+    public SoundDefinition PlaceSound => placeSound;
+    public GameObject PlaceDust => placeDust != null ? placeDust : TreeChoppingSettings.Current.LandingDust;
+    public Color PlaceDustTint => placeDustTint;
     public float BlowInterval => blowInterval;
     public float BlowShake => blowShake;
     public float FinishShake => finishShake;

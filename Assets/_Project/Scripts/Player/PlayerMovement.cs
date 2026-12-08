@@ -56,6 +56,12 @@ public sealed class PlayerMovement : MonoBehaviour
     public bool IsDashing => dashUntil >= 0f;
     /// <summary>Holds the way the character faces (a swing winding up): neither the aim nor travel turns it.</summary>
     public bool FacingLocked { get; set; }
+
+    /// <summary>
+    /// Running (PlayerRunning, which also sets the speed): the body faces the way it runs even where it would face the cursor (a drawn
+    /// weapon), as Elden Ring's sprint turns the body out of a lock-on, and turns more slowly. Running backwards at the cursor read wrong.
+    /// </summary>
+    public bool IsRunning { get; set; }
     /// <summary>The requested movement direction (camera-relative, 0-1 long), before any gating.</summary>
     public Vector3 MovementInput => movementInput;
 
@@ -165,6 +171,7 @@ public sealed class PlayerMovement : MonoBehaviour
         speedScale = 1f;
         floating = false;
         FacingLocked = false;
+        IsRunning = false;
         seat = null;
     }
 
@@ -375,7 +382,8 @@ public sealed class PlayerMovement : MonoBehaviour
             return;
         }
 
-        float turnSpeed = settings.TurnSpeed * settings.GetTurnSpeedMultiplier(currentGameState) * (floating ? settings.SwimTurnSpeed : 1f);
+        float turnSpeed = settings.TurnSpeed * settings.GetTurnSpeedMultiplier(currentGameState) * (floating ? settings.SwimTurnSpeed : 1f)
+            * (IsRunning ? settings.RunTurnSpeed : 1f);
         Quaternion targetRotation = Quaternion.LookRotation(direction.normalized, Vector3.up);
         transform.rotation = Quaternion.RotateTowards(
             transform.rotation,
@@ -405,7 +413,7 @@ public sealed class PlayerMovement : MonoBehaviour
 
         // Cursor-facing states keep aiming at the cursor even while standing still; otherwise (and swimming) face the
         // travel direction.
-        bool facingAim = settings.FacesCursor(currentGameState) && (hasAimDirection || hasFocus) && !floating;
+        bool facingAim = settings.FacesCursor(currentGameState) && (hasAimDirection || hasFocus) && !floating && !IsRunning;
         if (facingAim)
         {
             FaceDirection(hasFocus ? focusDirection : aimDirection);

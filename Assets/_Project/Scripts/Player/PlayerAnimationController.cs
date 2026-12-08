@@ -124,6 +124,12 @@ public sealed partial class PlayerAnimationController : MonoBehaviour
     [SerializeField, Min(0.1f)] private float backRunClipSpeed = 2.1f;
     [Tooltip("Fastest the locomotion plays to keep up. Beyond it the feet slide a little rather than spin.")]
     [SerializeField, Min(1f)] private float maxMotionSpeed = 1.6f;
+    [Tooltip("Speed in m/s the forward sprint clip covers (Sprint_Forward; the Kevin Iglesias root-motion copy measures 5.69). Running " +
+             "(PlayerRunning) blends into it, and the locomotion plays at the speed moved over this, so a sprint isn't a sped-up jog.")]
+    [SerializeField, Min(0.1f)] private float sprintClipSpeed = 5.7f;
+    [Tooltip("The Speed at which the locomotion trees reach the sprint clip (AgentScripts/BuildRunning.cs puts it there): the speed " +
+             "of a run, PlayerMovementSettings › Move Speed times Run Speed.")]
+    [SerializeField, Min(0.1f)] private float sprintBlendSpeed = 6.75f;
 
     [Header("Equipment")]
     [Tooltip("The stance when no weapon is equipped. An equipped weapon sets its own.")]

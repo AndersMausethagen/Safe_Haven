@@ -257,6 +257,15 @@ public sealed class Construction : MonoBehaviour, ISaveable, ISharedState, IStat
         Refresh();
     }
 
+    /// <summary>Plays its laying down: a knock and dust over its footprint (ConstructionLook.Laid). Only in Play; nothing changes.</summary>
+    public void Laid()
+    {
+        if (Application.isPlaying && look != null)
+        {
+            look.Laid();
+        }
+    }
+
     /// <summary>
     /// A plan (the Keeper's view, Docs/ColonyModeResearch_2026-11-21.md §4.5): the scaffold laid out before its materials are home. It
     /// costs nothing yet; its materials are wanted at home (WantedAtHome), it is paid from the chests the moment they hold it all

@@ -14,6 +14,7 @@ public sealed class PlayerNoise : MonoBehaviour
     private readonly NoiseMeter meter = new NoiseMeter();
     private PlayerMovement movement;
     private PlayerStealth stealth;
+    private PlayerRunning running;
     private PlayerDodge dodge;
     private PlayerSwimming swimming;
     private PlayerEquipment equipment;
@@ -36,6 +37,7 @@ public sealed class PlayerNoise : MonoBehaviour
     {
         movement = GetComponent<PlayerMovement>();
         stealth = GetComponent<PlayerStealth>();
+        running = GetComponent<PlayerRunning>();
         dodge = GetComponent<PlayerDodge>();
         swimming = GetComponent<PlayerSwimming>();
         equipment = GetComponent<PlayerEquipment>();
@@ -116,7 +118,9 @@ public sealed class PlayerNoise : MonoBehaviour
         else if (movement.IsGrounded)
         {
             nextStepAt = Time.time + rules.FootstepInterval;
-            Make(transform.position, (IsSneaking ? rules.SneakingFootstepNoise * SneakSkillScale : rules.FootstepNoise) * GearScale(rules) + (burden != null ? burden.StepNoise(IsSneaking) : 0f));
+            // A run is heard further (PlayerMovementSettings › Run Noise): speed is bought with noise as well as stamina.
+            float run = running != null && running.IsRunning ? movement.Settings.RunNoise : 1f;
+            Make(transform.position, (IsSneaking ? rules.SneakingFootstepNoise * SneakSkillScale : rules.FootstepNoise * run) * GearScale(rules) + (burden != null ? burden.StepNoise(IsSneaking) : 0f));
         }
     }
 

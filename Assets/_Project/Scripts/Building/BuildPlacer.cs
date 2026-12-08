@@ -662,6 +662,11 @@ public sealed partial class BuildPlacer : MonoBehaviour, IPlayerActivity
             moving.transform.SetPositionAndRotation(point, rotation);
             moving.gameObject.SetActive(true);
             SetCarried(moving, false);
+            if (moving.TryGetComponent(out Construction set))
+            {
+                set.Laid();
+            }
+
             GameMessages.Post($"Moved the {moving.Definition.DisplayName}.");
             moving = null;
             Cancel();
@@ -737,6 +742,8 @@ public sealed partial class BuildPlacer : MonoBehaviour, IPlayerActivity
             {
                 construction.BeginBuilding();
             }
+
+            construction.Laid();
         }
 
         return placed;

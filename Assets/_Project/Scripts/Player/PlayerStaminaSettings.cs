@@ -22,6 +22,9 @@ public sealed class PlayerStaminaSettings : ScriptableObject
     [Tooltip("Stamina per second while swimming forward (treading water costs nothing). Out of stamina, the player " +
              "swims slower (PlayerMovementSettings › Exhausted Swim Speed).")]
     [SerializeField, Min(0f)] private float swimCostPerSecond = 7f;
+    [Tooltip("Stamina per second while running (PlayerRunning: Shift, or Dodge held). Run dry, the player is winded and jogs until " +
+             "the bar is back to Run Again From (PlayerMovementSettings).")]
+    [SerializeField, Min(0f)] private float runCostPerSecond = 12f;
     [Tooltip("Every stamina cost, times this: swings, blocks, dodges, abilities, swimming, hauling. 0.85 = 15% cheaper. " +
              "One dial for the whole game's stamina feel, on top of each action's own cost.")]
     [SerializeField, Range(0.1f, 2f)] private float actionCostScale = 1f;
@@ -40,4 +43,5 @@ public sealed class PlayerStaminaSettings : ScriptableObject
     public float ShieldBashCost => shieldBashCost;
     public float DodgeCost => dodgeCost;
     public float SwimCostPerSecond => swimCostPerSecond;
+    public float RunCostPerSecond => runCostPerSecond;
 }

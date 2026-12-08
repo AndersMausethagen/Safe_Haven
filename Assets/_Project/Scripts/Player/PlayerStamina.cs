@@ -31,6 +31,7 @@ public sealed class PlayerStamina : MonoBehaviour
     public float ShieldBashCost => settings != null ? settings.ShieldBashCost : 0f;
     public float DodgeCost => settings != null ? settings.DodgeCost : 0f;
     public float SwimCostPerSecond => settings != null ? settings.SwimCostPerSecond : 0f;
+    public float RunCostPerSecond => settings != null ? settings.RunCostPerSecond : 0f;
 
     /// <summary>Raised whenever stamina changes. Arguments: current stamina, max stamina.</summary>
     public event Action<float, float> StaminaChanged;

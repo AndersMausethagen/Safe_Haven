@@ -188,7 +188,11 @@ public static class JournalContent
     // The map won't open over a window: the journal goes first.
     private static void ShowMap()
     {
-        UIStateManager.Current?.CloseAll();
+        if (UIStateManager.Current != null)
+        {
+            UIStateManager.Current.CloseAll();
+        }
+
         if (!WorldMapHud.IsOpen)
         {
             WorldMapHud.Toggle();

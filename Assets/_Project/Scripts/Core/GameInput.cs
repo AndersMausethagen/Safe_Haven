@@ -63,6 +63,9 @@ public static class GameInput
     public static InputAction StackOnStored => Find("Player/StackOnStored");
     /// <summary>In the saddle: a tap canters, a hold gallops (Shift, or the left stick's click). Space (Dodge) jumps.</summary>
     public static InputAction HorseGallop => Find("Player/HorseGallop");
+    /// <summary>On foot, held: run (PlayerRunning). The same action as <see cref="HorseGallop"/>, one key to go faster mounted or
+    /// not; only a keyboard's counts on foot, since a pad's is the stick click that sneaks there (a pad runs by holding Dodge).</summary>
+    public static InputAction Run => HorseGallop;
     /// <summary>In the saddle: the horse rears and strikes out ahead (PlayerRiding).</summary>
     public static InputAction HorseKick => Find("Player/HorseKick");
     /// <summary>A controller only (hold View): the wheel of the game's windows. The keyboard has a key for each.</summary>
@@ -369,12 +372,15 @@ public static class GameInput
         { "Hammer", "Interact" }, { "PickUp", "Interact" }, { "Talk", "Interact" }, { "Kick", "HorseKick" }, { "Bag", "Items" },
         { "BuildMenu", "Build" }, { "Map", "WorldMap" }, { "Perks", "Talents" }, { "Abilities", "Skills" }, { "Light", "ToggleTorch" },
         { "Lasso", "Attack" }, { "Roll", "Dodge" }, { "Dodge", "Dodge" }, { "Guard", "Guard" }, { "Attack", "Attack" },
+        { "Run", "HorseGallop" }, { "Sprint", "HorseGallop" },
     };
 
     // A verb that is another button on a controller: in the saddle, B gets you down (PlayerRiding).
     private static readonly IReadOnlyDictionary<string, string> PadVerbs = new Dictionary<string, string>(System.StringComparer.OrdinalIgnoreCase)
     {
         { "Dismount", "System/Back" }, { "GetDown", "System/Back" },
+        // On foot a pad runs by holding Dodge (PlayerRunning): its stick click, the gallop's, sneaks there.
+        { "Run", "Dodge" }, { "Sprint", "Dodge" },
     };
 
     private static readonly System.Text.RegularExpressions.Regex KeyToken = new System.Text.RegularExpressions.Regex(@"\{key:([A-Za-z0-9/]+)\}");

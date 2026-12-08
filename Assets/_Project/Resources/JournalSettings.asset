@@ -606,7 +606,10 @@ MonoBehaviour:
     body: 'Hold [{key:Sneak}] to sneak: half speed, quiet and hard to see. A hit on a creature that hasn''t noticed you is an ambush, worth half again as much.
 
 
-      Creatures notice you three ways. They see in a cone in front of them, and cover blocks it. They sense what is very close. And they hear, so running, fighting, chopping and picking locks all carry. Rain muffles you. A heavy bag doesn''t.'
+      Creatures notice you three ways. They see in a cone in front of them, and cover blocks it. They sense what is very close. And they hear, so running, fighting, chopping and picking locks all carry. Rain muffles you. A heavy bag doesn''t.
+
+
+      The other way round: hold [{key:Run}] to run, a third faster. It costs stamina every second and your footsteps carry further. Run the bar dry and you are winded: no running until it is a third full again. On a controller, hold Dodge after a dodge to run on.'
     unlockedByQuest: {fileID: 0}
     unlockedByCreature: {fileID: 0}
     unlockedByResident: {fileID: 0}
@@ -618,6 +621,7 @@ MonoBehaviour:
     steps:
     - '[{key:Sneak}] Sneak: slow, quiet, hard to see'
     - '[{key:Attack}] Try an ambush: strike unseen'
+    - '[{key:Run}] Run: quick, loud, tiring'
   - group: Gathering
     title: Woodcutting
     line: Fell it, then work it where it lies

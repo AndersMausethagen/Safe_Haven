@@ -9048,6 +9048,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 4416926081852918481, guid: 64dce48905ffd9b4293e595fa6941544, type: 3}
       insertIndex: -1
       addedObject: {fileID: 4895143207005028683}
+    - targetCorrespondingSourceObject: {fileID: 4416926081852918481, guid: 64dce48905ffd9b4293e595fa6941544, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 3811919581573644724}
   m_SourcePrefab: {fileID: 100100000, guid: 64dce48905ffd9b4293e595fa6941544, type: 3}
 --- !u!1 &5943822763764690748 stripped
 GameObject:
@@ -9073,6 +9076,8 @@ MonoBehaviour:
   runClipSpeed: 4.8
   backRunClipSpeed: 2.1
   maxMotionSpeed: 1.6
+  sprintClipSpeed: 5.7
+  sprintBlendSpeed: 6.75
   weaponStance: 0
   carryPose: 0
   leftHanded: 0
@@ -9923,6 +9928,9 @@ MonoBehaviour:
   releaseTurn: 40
   standingSpeed: 0.45
   fadeRate: 10
+  stopStepDistance: 0.15
+  stopStepSeconds: 0.2
+  stopStepHeight: 0.07
 --- !u!114 &7757538515050540507
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -11351,6 +11359,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1591bd3ace781884aaae7e40dc0be66e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SafeHaven::PlayerRestingHeal
+--- !u!114 &3811919581573644724
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5943822763764690748}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5d52c0156001f9c488bdb701471980f3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SafeHaven::PlayerRunning
 --- !u!4 &6428716820787852678 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 3893294197879345259, guid: 64dce48905ffd9b4293e595fa6941544, type: 3}

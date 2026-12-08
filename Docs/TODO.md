@@ -48,6 +48,17 @@ Open work and ideas. Tick items off (`[x]`) or delete them when done. Architectu
    easier; the size on the fish item (looks only), and the biggest catch in the journal.~~ (done 2026-11-12: FishInTheWater,
    FishSizes, ARCHITECTURE "Fish you can see". Checked in Play at the Haven pond; a whole catch not played by hand.)
 
+## Running and laying buildings down (2026-12-08, Docs/SystemsFunReview_2026-12-08.md)
+
+Measured in Play by probes, not played by hand:
+- [ ] Hold Shift, and on a pad hold A after a dodge: does running feel quick to start and stop? Is holding Dodge on a pad natural?
+- [ ] 1.35x speed (wolves chase at about the same), 12 stamina a second, winded until 30%: escapes possible but not free?
+- [ ] The sprint clip with a weapon in hand (the pack's sprint is unarmed): do the arms read right with a sword, a bow, a polearm?
+- [ ] Running footsteps 1.6x louder: in a raid, does a run wake what it should?
+- [ ] Does the rush (an attack out of a run) now crowd out the opening light swing?
+- [ ] Laying a scaffold down: is the knock and dust enough, or too much on a line of walls?
+- [ ] Next from the review: rocks lose a piece every sound blow; a Toggle Run option; paths quicken walking.
+
 ## Combat rework (2026-11-15)
 
 Everything in Docs/CombatResearch.md was built (its Status section lists what and where; rules in Docs/Combat.md). Checked by

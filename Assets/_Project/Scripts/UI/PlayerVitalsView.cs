@@ -82,6 +82,8 @@ public sealed class PlayerVitalsView : MonoBehaviour
 
     private Image dodgeGlow;
     private PlayerDodge boundDodge;
+    private PlayerRunning boundRunning;
+    private bool shownWinded;
     private Player bound;
     private Color frameColor;
     private float flashUntil = -1f;
@@ -319,6 +321,31 @@ public sealed class PlayerVitalsView : MonoBehaviour
         regainSegment.offsetMax = new Vector2(0f, health.fill.offsetMax.y);
     }
 
+    // Winded from a run (PlayerRunning): the stamina fill pulses the exhausted colour until running is back, as Breath of the Wild's
+    // emptied wheel goes red. The one sign of why the run key does nothing for a moment; no new icon (HUD: less is more).
+    private void UpdateWinded()
+    {
+        bool winded = boundRunning != null && boundRunning.IsWinded;
+        if (staminaImage == null || (!winded && !shownWinded))
+        {
+            return;
+        }
+
+        Color made = ColourVision.Stamina(staminaMade);
+        if (winded)
+        {
+            Color tint = Color.Lerp(made, exhaustedColor, 0.5f + 0.2f * Mathf.Sin(Time.unscaledTime * 6f));
+            tint.a = made.a;
+            staminaImage.color = tint;
+        }
+        else
+        {
+            staminaImage.color = made;
+        }
+
+        shownWinded = winded;
+    }
+
     private void UpdateDodgeGlow()
     {
         if (dodgeGlow == null)
@@ -402,6 +429,7 @@ public sealed class PlayerVitalsView : MonoBehaviour
         }
 
         boundDodge = bound.GetComponent<PlayerDodge>();
+        boundRunning = bound.GetComponent<PlayerRunning>();
         boundFocus = bound.GetComponent<PlayerFocus>();
         boundRegain = bound.GetComponent<PlayerRegain>();
         if (boundFocus != null)
@@ -436,6 +464,13 @@ public sealed class PlayerVitalsView : MonoBehaviour
         boundFocus = null;
         boundRegain = null;
         boundDodge = null;
+        boundRunning = null;
+        if (shownWinded && staminaImage != null)
+        {
+            staminaImage.color = ColourVision.Stamina(staminaMade);
+        }
+
+        shownWinded = false;
         bound = null;
         nextStaminaMessageAt = -1f;
     }
@@ -539,6 +574,7 @@ public sealed class PlayerVitalsView : MonoBehaviour
 
         UpdateQuiet();
         UpdateDodgeGlow();
+        UpdateWinded();
         UpdateRegain();
         if (staminaFrame != null && flashUntil >= 0f)
         {

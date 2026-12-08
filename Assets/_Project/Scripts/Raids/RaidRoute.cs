@@ -62,6 +62,7 @@ public static class RaidRoute
         recording = false;
         Damageable.AnyDied -= OnDied;
         Map = null;
+        Area = default;
     }
 
     /// <summary>A raid's clock has started: a new route.</summary>

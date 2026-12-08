@@ -46,10 +46,33 @@ public sealed class PlayerMovementSettings : ScriptableObject
     public float Gravity => gravity;
     public float GroundedVerticalVelocity => groundedVerticalVelocity;
     public float TurnSpeed => turnSpeed;
+    public float RunSpeed => runSpeed;
+    public float RunTurnSpeed => runTurnSpeed;
+    public float RunNoise => runNoise;
+    public float RunAgainFrom => runAgainFrom;
+    public float DodgeHeldToRun => dodgeHeldToRun;
+    public float RunFromPush => runFromPush;
 
     /// <summary>Speed share for moving at <paramref name="angle"/> degrees off the facing: 1 up to 90°, easing to
     /// Backpedal Speed at 135° and beyond.</summary>
     public float BackpedalShare(float angle) => Mathf.Lerp(1f, backpedalSpeed, Mathf.InverseLerp(90f, 135f, angle));
+    [Header("Running (Shift, or Dodge held: PlayerRunning)")]
+    [Tooltip("Speed while running, as a share of Move Speed: 1.35 makes 6.75 m/s, about a wolf's chase, so running gains on a pack " +
+             "only while the stamina lasts (stamina per second: PlayerStaminaSettings › Run Cost Per Second).")]
+    [SerializeField, Range(1f, 2f)] private float runSpeed = 1.35f;
+    [Tooltip("Turning speed while running, as a share of normal: a run carries the body on, it doesn't spin on the spot.")]
+    [SerializeField, Range(0.1f, 1f)] private float runTurnSpeed = 0.55f;
+    [Tooltip("How far running footsteps carry, times normal: speed is bought with noise as well as stamina.")]
+    [SerializeField, Range(1f, 3f)] private float runNoise = 1.6f;
+    [Tooltip("Run dry, the player is winded: no running until stamina is back to this share, so an empty bar doesn't stutter " +
+             "between a run and a jog.")]
+    [SerializeField, Range(0f, 1f)] private float runAgainFrom = 0.3f;
+    [Tooltip("Seconds Dodge must be held before the player runs on from the dodge (Dark Souls' run on the dodge button): a tap only " +
+             "dodges. The dodge itself still goes on the press, so it is never late.")]
+    [SerializeField, Range(0.1f, 1f)] private float dodgeHeldToRun = 0.3f;
+    [Tooltip("How far the move stick or keys must be pushed to run (0-1): a light push on a stick never runs.")]
+    [SerializeField, Range(0.1f, 1f)] private float runFromPush = 0.6f;
+
     [Header("Equipment load (armor, rings and weapon weight)")]
     [Tooltip("At or below this load the dodge is a quickstep; at or above Heavy Load it is a heavy roll that barges.")]
     [SerializeField, Min(0f)] private float lightLoad = 6f;

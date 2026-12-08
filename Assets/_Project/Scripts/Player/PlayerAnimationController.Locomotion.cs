@@ -155,7 +155,16 @@ public sealed partial class PlayerAnimationController
         }
 
         float angle = Mathf.Abs(Mathf.Atan2(local.x, local.z) * Mathf.Rad2Deg);
-        float clipSpeed = Mathf.Lerp(runClipSpeed, backRunClipSpeed, Mathf.InverseLerp(90f, 135f, angle));
+        // Faster than a run, straight ahead, the trees blend the run into the sprint clip (at Sprint Blend Speed), which covers more
+        // ground a cycle: count with what the blend covers, or the sprint plays as fast as a jog would and the legs spin.
+        float ahead = runClipSpeed;
+        if (speed > runClipSpeed && sprintBlendSpeed > runClipSpeed)
+        {
+            float sprint = Mathf.Lerp(runClipSpeed, sprintClipSpeed, Mathf.InverseLerp(runClipSpeed, sprintBlendSpeed, speed));
+            ahead = Mathf.Lerp(sprint, runClipSpeed, Mathf.InverseLerp(0f, 45f, angle));
+        }
+
+        float clipSpeed = Mathf.Lerp(ahead, backRunClipSpeed, Mathf.InverseLerp(90f, 135f, angle));
         // Below the walk ring the tree fades the walk towards the idle but kept its full cadence: at a crawl the feet lifted fast and
         // low, stepping on the spot. Slower there, down to Crawl Rate (technical animation review 2026-12-03, A4).
         float least = Mathf.Lerp(CrawlRate, 1f, speed / WalkRing);

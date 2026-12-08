@@ -339,7 +339,10 @@ public sealed class ItemTooltipView : MonoBehaviour
     public void Show(string title, Color titleColor, string body, Sprite icon, string hints = null)
     {
         // Anything else shown (a recipe, a skill) has no worn piece beside it; an item puts its own back (Show(ItemStack)).
-        companion?.Hide();
+        if (companion != null)
+        {
+            companion.Hide();
+        }
         Kit();
         string sub = null;
         if (icon != null && subLabel != null && !string.IsNullOrEmpty(body))
