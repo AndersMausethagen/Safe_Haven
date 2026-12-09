@@ -1,0 +1,59 @@
+{
+ "bake_size": 2048,
+ "margin_texels": 4,
+ "note": "LOD0 triangles per look, by ingest_generated.py: the measured game-ready budget where it has one (game_ready_*: unseen faces removed, meshoptimizer to the lowest count whose top-down look holds), else the top-down view's budget, raised where a decimation would break the shape (shape_limited)",
+ "looks": {
+  "Columnar Fin A": {
+   "source": 29970,
+   "view": null,
+   "triangles": 4839,
+   "shape_limited": false,
+   "check": "(game-ready: measured, every face kept (game_ready_hide false), 0 unseen faces removed)",
+   "game_ready_budget": 4843,
+   "game_ready_why": "measured, every face kept (game_ready_hide false)",
+   "game_ready_diff": 1.44,
+   "hidden_removed": 0,
+   "bake_gap": 0.0114,
+   "holes_generated": 0,
+   "holes_filled": 0,
+   "holes": 3,
+   "largest_hole": 0.042,
+   "non_manifold_edges": 3,
+   "unwrap": "source",
+   "texel_density": 200.9,
+   "uv_per_metre": 0.098096,
+   "maps": {
+    "normal_into_surface_pct": 0.052,
+    "normal_grazing_pct": 0.06,
+    "uv_overlap_texels": 191,
+    "atlas_texels": 884130
+   }
+  },
+  "Columnar Fin B": {
+   "source": 29968,
+   "view": null,
+   "triangles": 9000,
+   "shape_limited": false,
+   "check": "(game-ready: capped by lod0_triangles (measured 9447), 0 unseen faces removed)",
+   "game_ready_budget": 9000,
+   "game_ready_why": "capped by lod0_triangles (measured 9447)",
+   "game_ready_diff": 3.89,
+   "hidden_removed": 0,
+   "bake_gap": 0.0077,
+   "holes_generated": 0,
+   "holes_filled": 0,
+   "holes": 0,
+   "largest_hole": 0.0,
+   "non_manifold_edges": 0,
+   "unwrap": "source",
+   "texel_density": 200.8,
+   "uv_per_metre": 0.098047,
+   "maps": {
+    "normal_into_surface_pct": 0.01,
+    "normal_grazing_pct": 0.012,
+    "uv_overlap_texels": 156,
+    "atlas_texels": 1002056
+   }
+  }
+ }
+}

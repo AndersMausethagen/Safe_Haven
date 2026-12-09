@@ -1,0 +1,59 @@
+{
+ "bake_size": 2048,
+ "margin_texels": 4,
+ "note": "LOD0 triangles per look, by ingest_generated.py: the measured game-ready budget where it has one (game_ready_*: unseen faces removed, meshoptimizer to the lowest count whose top-down look holds), else the top-down view's budget, raised where a decimation would break the shape (shape_limited)",
+ "looks": {
+  "Columnar Spire A": {
+   "source": 29974,
+   "view": null,
+   "triangles": 8995,
+   "shape_limited": false,
+   "check": "(game-ready: capped by lod0_triangles (measured 12821), 0 unseen faces removed)",
+   "game_ready_budget": 9000,
+   "game_ready_why": "capped by lod0_triangles (measured 12821)",
+   "game_ready_diff": 3.3,
+   "hidden_removed": 0,
+   "bake_gap": 0.0092,
+   "holes_generated": 0,
+   "holes_filled": 0,
+   "holes": 5,
+   "largest_hole": 0.041,
+   "non_manifold_edges": 5,
+   "unwrap": "source",
+   "texel_density": 157.6,
+   "uv_per_metre": 0.076953,
+   "maps": {
+    "normal_into_surface_pct": 0.007,
+    "normal_grazing_pct": 0.012,
+    "uv_overlap_texels": 158,
+    "atlas_texels": 895469
+   }
+  },
+  "Columnar Spire B": {
+   "source": 29974,
+   "view": null,
+   "triangles": 8994,
+   "shape_limited": false,
+   "check": "(game-ready: every seen face, capped, 0 unseen faces removed)",
+   "game_ready_budget": 9000,
+   "game_ready_why": "every seen face, capped",
+   "game_ready_diff": 0.01,
+   "hidden_removed": 0,
+   "bake_gap": 0.0098,
+   "holes_generated": 0,
+   "holes_filled": 0,
+   "holes": 6,
+   "largest_hole": 0.032,
+   "non_manifold_edges": 7,
+   "unwrap": "source",
+   "texel_density": 157.6,
+   "uv_per_metre": 0.076953,
+   "maps": {
+    "normal_into_surface_pct": 0.02,
+    "normal_grazing_pct": 0.04,
+    "uv_overlap_texels": 391,
+    "atlas_texels": 893482
+   }
+  }
+ }
+}

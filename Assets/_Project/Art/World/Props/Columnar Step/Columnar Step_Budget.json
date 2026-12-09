@@ -1,0 +1,111 @@
+{
+ "bake_size": 2048,
+ "margin_texels": 4,
+ "note": "LOD0 triangles per look, by ingest_generated.py: the measured game-ready budget where it has one (game_ready_*: unseen faces removed, meshoptimizer to the lowest count whose top-down look holds), else the top-down view's budget, raised where a decimation would break the shape (shape_limited)",
+ "looks": {
+  "Columnar Step A": {
+   "source": 29986,
+   "view": null,
+   "triangles": 3165,
+   "shape_limited": false,
+   "check": "(game-ready: measured, every face kept (game_ready_hide false), 0 unseen faces removed)",
+   "game_ready_budget": 3167,
+   "game_ready_why": "measured, every face kept (game_ready_hide false)",
+   "game_ready_diff": 3.0,
+   "hidden_removed": 0,
+   "bake_gap": 0.0329,
+   "holes_generated": 0,
+   "holes_filled": 0,
+   "holes": 1,
+   "largest_hole": 0.017,
+   "non_manifold_edges": 1,
+   "unwrap": "source",
+   "texel_density": 84.6,
+   "uv_per_metre": 0.041309,
+   "maps": {
+    "normal_into_surface_pct": 0.031,
+    "normal_grazing_pct": 0.035,
+    "uv_overlap_texels": 209,
+    "atlas_texels": 341812
+   }
+  },
+  "Columnar Step B": {
+   "source": 29988,
+   "view": null,
+   "triangles": 3227,
+   "shape_limited": false,
+   "check": "(game-ready: measured, every face kept (game_ready_hide false), 0 unseen faces removed)",
+   "game_ready_budget": 3231,
+   "game_ready_why": "measured, every face kept (game_ready_hide false)",
+   "game_ready_diff": 2.86,
+   "hidden_removed": 0,
+   "bake_gap": 0.027,
+   "holes_generated": 0,
+   "holes_filled": 0,
+   "holes": 1,
+   "largest_hole": 0.054,
+   "non_manifold_edges": 1,
+   "unwrap": "source",
+   "texel_density": 84.6,
+   "uv_per_metre": 0.041309,
+   "maps": {
+    "normal_into_surface_pct": 0.041,
+    "normal_grazing_pct": 0.055,
+    "uv_overlap_texels": 92,
+    "atlas_texels": 332428
+   }
+  },
+  "Columnar Step C": {
+   "source": 29978,
+   "view": null,
+   "triangles": 3130,
+   "shape_limited": false,
+   "check": "(game-ready: measured, every face kept (game_ready_hide false), 0 unseen faces removed)",
+   "game_ready_budget": 3130,
+   "game_ready_why": "measured, every face kept (game_ready_hide false)",
+   "game_ready_diff": 3.01,
+   "hidden_removed": 0,
+   "bake_gap": 0.0399,
+   "holes_generated": 0,
+   "holes_filled": 0,
+   "holes": 0,
+   "largest_hole": 0.0,
+   "non_manifold_edges": 0,
+   "unwrap": "source",
+   "texel_density": 84.6,
+   "uv_per_metre": 0.041309,
+   "maps": {
+    "normal_into_surface_pct": 0.107,
+    "normal_grazing_pct": 0.132,
+    "uv_overlap_texels": 472,
+    "atlas_texels": 548932
+   }
+  },
+  "Columnar Step D": {
+   "source": 29978,
+   "view": null,
+   "triangles": 3170,
+   "shape_limited": false,
+   "check": "(game-ready: raised after the ingest check, every face kept (game_ready_hide false), 0 unseen faces removed)",
+   "game_ready_budget": 3171,
+   "game_ready_why": "raised after the ingest check, every face kept (game_ready_hide false)",
+   "game_ready_diff": 3.85,
+   "hidden_removed": 0,
+   "bake_gap": 0.0288,
+   "holes_generated": 0,
+   "holes_filled": 0,
+   "holes": 0,
+   "largest_hole": 0.0,
+   "non_manifold_edges": 0,
+   "unwrap": "source",
+   "texel_density": 84.6,
+   "uv_per_metre": 0.041309,
+   "maps": {
+    "normal_into_surface_pct": 0.008,
+    "normal_grazing_pct": 0.01,
+    "uv_overlap_texels": 127,
+    "atlas_texels": 394991
+   }
+  }
+ }
+}

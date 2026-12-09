@@ -263,6 +263,18 @@ def import_look(path, key, turn, coll):
             tree.links.new(bsdf.inputs["Base Color"].links[0].from_socket, brighten.inputs["A"])
             tree.links.new(factor.outputs["Value"], brighten.inputs["B"])
             tree.links.new(brighten.outputs["Result"], bsdf.inputs["Base Color"])
+        gain = look_value(key, "albedo_gain")
+        if bsdf is not None and gain and bsdf.inputs["Base Color"].links:
+            # A look generated paler than its family (one shared atlas, so the material's tint can't single it out):
+            # its colour times the gain, in linear colour (an sRGB ratio r is a gain of about r ** 2.2).
+            tree = material.node_tree
+            scale = tree.nodes.new("ShaderNodeMix")
+            scale.data_type = 'RGBA'
+            scale.blend_type = 'MULTIPLY'
+            scale.inputs["Factor"].default_value = 1.0
+            scale.inputs["B"].default_value = (gain, gain, gain, 1.0)
+            tree.links.new(bsdf.inputs["Base Color"].links[0].from_socket, scale.inputs["A"])
+            tree.links.new(scale.outputs["Result"], bsdf.inputs["Base Color"])
         if bsdf is not None and ROUGHNESS:
             set_roughness(material.node_tree, bsdf, metal_out)
     for poly in obj.data.polygons:

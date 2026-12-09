@@ -44,7 +44,7 @@ public static class PrefabCatalog
     private static readonly HashSet<string> RockWords = new HashSet<string>
     {
         "rock", "rocks", "boulder", "stone", "stones", "crag", "cliff", "outcrop", "slab", "shard", "pillar", "buttress",
-        "overhang", "ledge", "tor", "scree", "flagstones", "erratic",
+        "overhang", "ledge", "tor", "scree", "flagstones", "erratic", "columnar", "rubble", "spire",
     };
 
     // "Shard Rock K" -> "Shard Rock": a single capital letter at the end names a look.

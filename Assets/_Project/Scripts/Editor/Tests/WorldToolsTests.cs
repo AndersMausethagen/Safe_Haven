@@ -220,6 +220,8 @@ public sealed class WorldToolsTests
     [TestCase("Assets/_Project/Art/World/Props/Tor Stack/Tor Stack A.prefab", "Tor Stack A", "Rocks & Cliffs")]
     [TestCase("Assets/_Project/Art/World/Props/Bedded Outcrop/Bedded Outcrop B.prefab", "Bedded Outcrop B", "Rocks & Cliffs")]
     [TestCase("Assets/_Project/Art/World/Props/Slanted Slab/Slanted Slab A.prefab", "Slanted Slab A", "Rocks & Cliffs")]
+    [TestCase("Assets/_Project/Art/World/Props/Columnar Step/Columnar Step C.prefab", "Columnar Step C", "Rocks & Cliffs")]
+    [TestCase("Assets/_Project/Art/World/Props/Columnar Rubble/Columnar Rubble A.prefab", "Columnar Rubble A", "Rocks & Cliffs")]
     [TestCase("Assets/_Project/Art/World/Props/Fungus Log/Fungus Log A.prefab", "Fungus Log A", "Forest Floor")]
     [TestCase("Assets/_Project/Prefabs/Environment/World/Storm-felled Oak.prefab", "Storm-felled Oak", "Forest Floor")]
     public void PrefabsAreSortedIntoTheGroupsADesignerLooksFor(string path, string name, string expected)
