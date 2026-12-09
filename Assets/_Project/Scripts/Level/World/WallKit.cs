@@ -44,6 +44,12 @@ public sealed class WallKit : ScriptableObject
     [SerializeField] private bool flipSome = true;
     [Tooltip("Metres every piece is sunk into the ground (hides a gap under it on uneven ground).")]
     [SerializeField, Min(0f)] private float sink = 0.05f;
+    [Tooltip("How much a section bends to follow a curving line (as Unreal's spline meshes): 1 follows it, 0 stays a " +
+             "straight piece across the curve. Needs its models' Read/Write on (World Tools turns it on).")]
+    [SerializeField, Range(0f, 1f)] private float bend = 1f;
+    [Tooltip("How much a section bends up and down to sit on the ground along its length: 1 hugs every bump (fences, " +
+             "hedges), 0 stays straight and is sunk instead (stacked stone).")]
+    [SerializeField, Range(0f, 1f)] private float followGround;
 
     public List<Piece> Sections => sections;
     public List<Piece> Posts => posts;
@@ -55,6 +61,9 @@ public sealed class WallKit : ScriptableObject
     public float Gap => gap;
     public bool FlipSome => flipSome;
     public float Sink => sink;
+    public float Bend => bend;
+    public float FollowGround => followGround;
+    public bool Bends => bend > 0f || followGround > 0f;
 
     /// <summary>A piece of the list by weight (null when it has none with a prefab).</summary>
     public static Piece Pick(List<Piece> list, System.Random random)

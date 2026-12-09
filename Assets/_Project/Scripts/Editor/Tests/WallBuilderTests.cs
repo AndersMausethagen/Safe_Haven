@@ -311,4 +311,127 @@ public sealed class WallBuilderTests
             Assert.AreEqual(spot.Value, after[spot.Key].name, $"{spot.Key} the same piece");
         }
     }
+
+    // The bend itself (BendAlongLine), on a 4 m long box: a bow 1 m across at its middle moves the middle's vertices across
+    // and leaves its ends; taking the bend off gives its own mesh back; a straight bend makes no copy.
+    [Test]
+    public void ABend_MovesTheMiddleAcross_LeavesTheEnds_AndGivesItsMeshBack()
+    {
+        GameObject box = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        made.Add(box);
+        box.transform.position = Origin;
+        box.transform.localScale = new Vector3(0.4f, 1f, 4f);
+        Mesh own = box.GetComponent<MeshFilter>().sharedMesh;
+        BendAlongLine bend = box.AddComponent<BendAlongLine>();
+
+        bend.Set(Quaternion.identity, new Vector3[5]);
+        Assert.IsFalse(bend.IsBent, "a straight bend makes no copy");
+        Assert.AreSame(own, box.GetComponent<MeshFilter>().sharedMesh);
+
+        bend.Set(Quaternion.identity, new[] { Vector3.zero, new Vector3(0.75f, 0f, 0f), new Vector3(1f, 0f, 0f), new Vector3(0.75f, 0f, 0f), Vector3.zero });
+        Assert.IsTrue(bend.IsBent);
+        Mesh bent = box.GetComponent<MeshFilter>().sharedMesh;
+        Assert.AreNotSame(own, bent);
+        Assert.AreSame(bent, box.GetComponent<MeshCollider>() != null ? box.GetComponent<MeshCollider>().sharedMesh : bent, "its collider bent alike");
+        Matrix4x4 toWorld = box.transform.localToWorldMatrix;
+        Vector3[] before = own.vertices, after = bent.vertices;
+        for (int v = 0; v < before.Length; v++)
+        {
+            Vector3 a = toWorld.MultiplyPoint3x4(before[v]), b = toWorld.MultiplyPoint3x4(after[v]);
+            float alongFromMiddle = Mathf.Abs(a.z - Origin.z);
+            if (alongFromMiddle > 1.99f)
+            {
+                Assert.AreEqual(a.x, b.x, 0.01f, "an end stays put");
+            }
+            else if (alongFromMiddle < 0.01f)
+            {
+                Assert.AreEqual(a.x + 1f, b.x, 0.01f, "the middle moves 1 m across");
+            }
+        }
+
+        bend.Unbend();
+        Assert.AreSame(own, box.GetComponent<MeshFilter>().sharedMesh, "its own mesh back");
+        Assert.IsTrue(bent == null, "the bent copy gone");
+    }
+
+    // A wall along a curving line: its sections bend onto the line (their middles on it), where straight ones cut across.
+    [Test]
+    public void ACurvingWall_BendsItsSectionsOntoTheLine()
+    {
+        kit.Configure(new[] { Load("Stick Fence") }, null, null, 1f, false);
+        Spline spline = wall.Spline;
+        spline.Clear();
+        // A quarter circle of 12 m radius, its middle knot smooth.
+        foreach (Vector3 p in new[] { new Vector3(0f, 0f, 0f), new Vector3(12f * (1f - Mathf.Cos(Mathf.PI / 4f)), 0f, 12f * Mathf.Sin(Mathf.PI / 4f)), new Vector3(12f, 0f, 12f) })
+        {
+            spline.Add(new BezierKnot(new float3(p.x, p.y, p.z)), TangentMode.AutoSmooth);
+        }
+
+        wall.EnsureKnotIds();
+        float Error(Dictionary<string, GameObject> pieces)
+        {
+            float worst = 0f;
+            WallBuilder.Run run = WallBuilder.Measure(Load("Stick Fence"), 0f);
+            foreach (GameObject piece in pieces.Where(p => p.Key.StartsWith("W:")).Select(p => p.Value))
+            {
+                LODGroup lods = piece.GetComponentInChildren<LODGroup>();
+                MeshFilter filter = (lods != null ? lods.GetLODs()[0].renderers[0] : piece.GetComponentInChildren<Renderer>()).GetComponent<MeshFilter>();
+                Matrix4x4 toRoot = piece.transform.worldToLocalMatrix * filter.transform.localToWorldMatrix;
+                Vector3[] vertices = filter.sharedMesh.vertices;
+                float[] along = vertices.Select(v => (run.Turn * Vector3.Scale(piece.transform.localScale, toRoot.MultiplyPoint3x4(v))).z).ToArray();
+                float lo = along.Min(), hi = along.Max(), mid = (lo + hi) * 0.5f;
+                Vector3 sum = Vector3.zero;
+                int count = 0;
+                for (int v = 0; v < vertices.Length; v++)
+                {
+                    if (Mathf.Abs(along[v] - mid) > (hi - lo) * 0.1f) continue;
+                    sum += filter.transform.TransformPoint(vertices[v]);
+                    count++;
+                }
+
+                Vector3 middle = sum / Mathf.Max(1, count) - Origin;
+                SplineUtility.GetNearestPoint(spline, new float3(middle.x, 0f, middle.z), out float3 nearest, out float _);
+                worst = Mathf.Max(worst, Vector2.Distance(new Vector2(middle.x, middle.z), new Vector2(nearest.x, nearest.z)));
+            }
+
+            return worst;
+        }
+
+        Dictionary<string, GameObject> bent = Build();
+        Assert.IsTrue(bent.Where(p => p.Key.StartsWith("W:")).All(p => p.Value.GetComponent<BendAlongLine>() != null), "every section bends");
+        float bentError = Error(bent);
+
+        var straightKit = new SerializedObject(kit);
+        straightKit.FindProperty("bend").floatValue = 0f;
+        straightKit.ApplyModifiedPropertiesWithoutUndo();
+        Dictionary<string, GameObject> straight = Build();
+        Assert.IsTrue(straight.Values.All(p => p.GetComponent<BendAlongLine>() == null), "a kit that does not bend adds nothing");
+        float straightError = Error(straight);
+
+        Assert.Less(bentError, 0.08f, "bent sections' middles on the line");
+        Assert.Less(bentError, straightError * 0.5f, $"bent {bentError:0.000} m off the line, straight {straightError:0.000} m");
+    }
+
+    // A kit that bends copies its sections' meshes in the built game, where only a model with Read/Write on can be copied:
+    // without it a wall would bend in the Editor and stand straight in the game.
+    [Test]
+    public void EveryBendingKit_HasItsSectionsModelsReadable()
+    {
+        int checkedModels = 0;
+        foreach (string guid in AssetDatabase.FindAssets("t:WallKit"))
+        {
+            var bendingKit = AssetDatabase.LoadAssetAtPath<WallKit>(AssetDatabase.GUIDToAssetPath(guid));
+            if (!bendingKit.Bends) continue;
+            foreach (WallKit.Piece piece in bendingKit.Sections.Where(p => p.prefab != null))
+            {
+                foreach (MeshFilter filter in piece.prefab.GetComponentsInChildren<MeshFilter>(true).Where(f => f.sharedMesh != null))
+                {
+                    Assert.IsTrue(filter.sharedMesh.isReadable, $"{bendingKit.name}: {AssetDatabase.GetAssetPath(filter.sharedMesh)} needs Read/Write on");
+                    checkedModels++;
+                }
+            }
+        }
+
+        Assert.Greater(checkedModels, 0, "bending kits' models found");
+    }
 }

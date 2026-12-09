@@ -295,7 +295,13 @@ public sealed class WallBuilder : FeatureBuilder
             float end = i == chosen.Count - 1 ? to : ChordEnd(span, at, run.Length * stretch, to);
             Vector3 finish = PointAt(span, end);
             float across = Vector2.Distance(new Vector2(start.x, start.z), new Vector2(finish.x, finish.z));
-            Lay($"W:{spanName}:{i}", chosen[i].Piece.prefab, run, start, finish, kit.FollowSlope, kit.Sink, root, across / run.Length);
+            GameObject laid = Lay($"W:{spanName}:{i}", chosen[i].Piece.prefab, run, start, finish, kit.FollowSlope, kit.Sink, root,
+                across / run.Length, out LaidFrame frame);
+            if (laid != null && kit.Bends)
+            {
+                Bend(laid, run, frame, span, at, end, kit);
+            }
+
             at = end + kit.Gap;
         }
     }
@@ -321,6 +327,52 @@ public sealed class WallBuilder : FeatureBuilder
 
     private static Vector2 Flat2(Vector3 v) => new Vector2(v.x, v.z);
 
+    /// <summary>How a piece was laid: the chord between its ends, and the height of
+    /// its bottom along the chord (at <c>Bottom + Rise * t</c>, t from 0 at its start to 1 at its end).</summary>
+    private readonly struct LaidFrame
+    {
+        public readonly Vector3 Begin, End;
+        public readonly float Bottom, Rise;
+
+        public LaidFrame(Vector3 begin, Vector3 end, float bottom, float rise)
+        {
+            Begin = begin;
+            End = end;
+            Bottom = bottom;
+            Rise = rise;
+        }
+    }
+
+    // Samples along a bent section (BendAlongLine): enough that a quarter-circle span of five pieces reads round.
+    internal const int BendSamples = 9;
+
+    /// <summary>
+    /// Bends a section laid straight across its stretch of the line (from <paramref name="from"/> to <paramref name="to"/>
+    /// metres along the span) to follow it (as Unreal's spline meshes): at each sample, how far the line runs beside the
+    /// straight piece and how much it turns there (by the kit's Bend), and how far the ground lies above or below the piece's
+    /// straight bottom (by its Follow Ground).
+    /// </summary>
+    private void Bend(GameObject piece, Run run, LaidFrame frame, int span, float from, float to, WallKit kit)
+    {
+        Quaternion flatFrame = Quaternion.LookRotation(Flat(frame.End - frame.Begin).normalized, Vector3.up);
+        Quaternion toFrame = Quaternion.Inverse(flatFrame);
+        var samples = new Vector3[BendSamples];
+        for (int i = 0; i < BendSamples; i++)
+        {
+            float t = i / (BendSamples - 1f);
+            float along = Mathf.Lerp(from, to, t);
+            Vector3 onLine = PointAt(span, along);
+            Vector3 chord = Vector3.Lerp(frame.Begin, frame.End, t);
+            Vector3 beside = toFrame * Flat(onLine - chord);
+            Vector3 way = toFrame * Flat(PointAt(span, along + 0.05f) - PointAt(span, along - 0.05f));
+            float turn = way.sqrMagnitude > 1e-8f ? Mathf.Atan2(way.x, way.z) * Mathf.Rad2Deg : 0f;
+            float up = GroundAt(onLine) - (frame.Bottom + frame.Rise * t);
+            samples[i] = new Vector3(beside.x * kit.Bend, up * kit.FollowGround, turn * kit.Bend);
+        }
+
+        piece.AddComponent<BendAlongLine>().Set(run.Turn, samples);
+    }
+
     /// <summary>
     /// Lays one piece from <paramref name="begin"/> to <paramref name="end"/> (points on the line): turned to face along
     /// it, tilted with the slope between its ends by <paramref name="follow"/>, then lowered until no point under it (five
@@ -328,8 +380,12 @@ public sealed class WallBuilder : FeatureBuilder
     /// the piece), stretched along its length by <paramref name="stretch"/>.
     /// </summary>
     private static GameObject Lay(string key, GameObject prefab, Run run, Vector3 begin, Vector3 end, float follow, float sink,
-                                  Transform root, float stretch)
+                                  Transform root, float stretch) => Lay(key, prefab, run, begin, end, follow, sink, root, stretch, out _);
+
+    private static GameObject Lay(string key, GameObject prefab, Run run, Vector3 begin, Vector3 end, float follow, float sink,
+                                  Transform root, float stretch, out LaidFrame laid)
     {
+        laid = default;
         Vector3 flat = new Vector3(end.x - begin.x, 0f, end.z - begin.z);
         float across = flat.magnitude;
         if (across < 1e-3f)
@@ -354,6 +410,7 @@ public sealed class WallBuilder : FeatureBuilder
         Vector3 position = anchor - frame * new Vector3(run.Across, run.Bottom, run.Start * stretch);
         Vector3 scale = prefab.transform.localScale;
         scale[run.LengthAxis] *= stretch;
+        laid = new LaidFrame(begin, end, h0 - drop, rise * across);
         return FeatureEdits.PlaceAt(key, prefab, position, frame * run.Turn, scale, root);
     }
 

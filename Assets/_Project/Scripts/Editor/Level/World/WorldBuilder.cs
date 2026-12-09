@@ -904,10 +904,11 @@ public static class WorldBuilder
         }
     }
 
-    // A wall kit as its walls' fingerprint reads it: its JSON, without the corner settings while they are as they came (the
-    // corners came in 2026-12-08; written always, every wall's fingerprint would have changed and every wall been laid again).
+    // A wall kit as its walls' fingerprint reads it: its JSON, without the settings that came later while they are as they
+    // came (the corners 2026-12-08, bending 2026-12-09; written always, every wall's fingerprint would have changed and every
+    // wall been laid again).
     private static readonly System.Text.RegularExpressions.Regex DefaultCorners = new System.Text.RegularExpressions.Regex(
-        @",""corners"":\[\]|,""cornerAngle"":35(?:\.0+)?(?=[,}])");
+        @",""corners"":\[\]|,""cornerAngle"":35(?:\.0+)?(?=[,}])|,""bend"":1(?:\.0+)?(?=[,}])|,""followGround"":0(?:\.0+)?(?=[,}])");
 
     public static string KitText(WallKit kit) => kit == null ? "" : Rounded(DefaultCorners.Replace(EditorJsonUtility.ToJson(kit), ""));
 
