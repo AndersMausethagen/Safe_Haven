@@ -11,7 +11,7 @@ This follows [WorldToolsReview_2026-12-08.md](WorldToolsReview_2026-12-08.md).
 |---|---|
 | Walls bend along their line (spline meshes) and can follow the ground | **Done** (d06e8c8e1): WallKit Bend / Follow Ground, BendAlongLine |
 | GPU stamp preview | Open (L) |
-| A sculpt session that isn't modal | Open (L) |
+| A sculpt session that isn't modal | **Done**: the active sculpt layer (F) |
 | The build's fixed cost of ~3.5 s | Open (L): measure first |
 
 ## A. Stability review
@@ -41,7 +41,7 @@ toolbar icon name (an error in the Console on every reload).
 | 1 | Biome-aware surfaces: a biome preset or scatter palette picks the stone surfaces its rocks wear ("From biome" in Place) | Gaia biome spawners, UE PCG attribute sets | M | **Done**: a biome preset's Stone Surface; From biome in Place and in a feature's Prop Surface (no palette holds a rock with surfaces, so palettes got none) |
 | 2 | Raid biome kits: presets, palettes and wall/cliff kits per raid biome (Woods, Troll Valley, Marsh) | Gaia biomes | M | **Not now**: the raid scenes (Misty Woods, Moss Marsh, Troll Valley) hold no World Builder features (their maps come from the raid tools), so kits would serve nothing built today |
 | 3 | Scatter brush up to Foliage parity: density, erase only what the brush placed or everything, per-entry weights, a preview | UE Foliage mode | M | **Done** but the preview: fill to a density per 100 m², paint only ticked entries, Shift erases every palette's if wanted |
-| 4 | Sculpting that isn't modal | UE Landscape, Terrain Tools | L | Open |
+| 4 | Sculpting that isn't modal | UE Landscape, Terrain Tools | L | **Done**: a Sculpt Layer can be the active layer; sculpting with the terrain selected goes into it, no Sculpt here or Keep (F) |
 | 5 | GPU stamp preview and a lower fixed build cost | UE Landmass | L | Open |
 | 6 | Walls bend along their line | UE spline meshes | M | **Done** |
 | 7 | Tool keys, favourites and search-to-place | UE Place Actors search | S | **Done**: Alt+Shift+P/S/B/E for Place/Scatter/Biome/Select (Alt+1-4 are the Scene view's render modes), ★ Favourites and Recent shelves in Place (search was there) |
@@ -88,10 +88,29 @@ start Place/Scatter/Biome/Select. The Terrain Toolbox button now says if Unity's
 the package is installed, 5.3.3 through the World Building feature set, so the button always worked; only the manifest
 was checked at first.) The review's 5 findings on this batch are fixed.
 
+## F. The active sculpt layer
+
+Unreal's active edit layer: tick "Active layer" on a Sculpt Layer once. From then on, selecting a terrain under it opens a
+sculpt session by itself (builds wait while the terrain is selected), and selecting anything else, or taking up one of the
+World tools (their brushes need builds), keeps the strokes in the layer and builds; the session opens again once that build
+is done. A label at the bottom left of the Scene view says which layer the strokes go into, with Keep now and Stop. Sculpt
+here / Keep / Cancel stay as they were, and a session started by hand is never kept by a selection change. Keep with
+nothing sculpted now leaves the layer as it was: no data made, no resampling, no build, no undo cleared.
+
+Its review's 7 findings are fixed: putting the ground back was taken for a hand edit (a build after every terrain
+deselect, the scene dirty again after a save); Resume during a session was paused again when it ended; a layer deleted
+mid-session left builds paused for good; a paint-only Keep never saved its data; every session cleared the terrain's undo;
+an undo inside a session marked the terrain as stale output; Play right after sculpting showed the ground without the
+strokes (built on the way into Play now, unless paused by hand). Also: the active layer comes back when its deletion is
+undone, and the tests put the user's own active layer back.
+
+Not checked by hand in the Editor: real brush strokes on the Haven's terrain through the active layer, and the Scene view
+label (tests drive the session directly; the Haven was not changed).
+
 ## Tests
 
 New: WorldToolsReviewTests (a terrain with an unsaved scene is held back from another save; one left unsaved is read again
 from disk when its scene closes; Rebuild marks only that feature) and PropSurfacesTests (Mixed draws only from the ticked surfaces; the Inspector's list has every variant).
 WorldToolsTests 35, WorldToolsReviewTests 8, WallBuilderTests 15, StableSpotsTests 9, PropSurfacesTests 4 and
-ConventionTests 10 pass. Not checked by hand in the Editor: the new popups and the tick list (the Inspector capture came out
+ConventionTests 10 pass. SculptLayerTests 18 pass (7 new: the active layer, Keep with nothing, the review fixes). Not checked by hand in the Editor: the new popups and the tick list (the Inspector capture came out
 blank).

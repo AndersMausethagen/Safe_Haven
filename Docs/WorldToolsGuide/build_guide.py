@@ -154,7 +154,8 @@ SECTIONS = [
              ["Set Piece", "A prefab of props placed as one, on levelled ground."],
              ["Sculpt Layer", "Hand sculpting kept apart from the ground: switch it off, weaken it, move it, or bake it in. "
                               "Every Paint Terrain brush works in it, Terrain Tools' too: Erosion (hydraulic, thermal, wind), "
-                              "Terrace, Noise, Bridge, Smudge."],
+                              "Terrace, Noise, Bridge, Smudge. Tick Active layer and just sculpt with the terrain selected: "
+                              "selecting anything else keeps the strokes in the layer (or use Sculpt here, then Keep)."],
          ]),
          ("text", "After drawing, Edit Knots in the Inspector moves points with Unity's spline tools; the white dots beside a "
                   "river's or path's points set its width, the dots above a cliff's set its height. Seed gives another version of "

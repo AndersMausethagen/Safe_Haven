@@ -262,6 +262,18 @@ public sealed class WorldFeatureEditor : Editor
         }
 
         EditorGUILayout.Space();
+        DrawActiveLayer(sculpt);
+        if (SculptSession.Active == sculpt && SculptSession.Automatic)
+        {
+            EditorGUILayout.HelpBox("Sculpting into this layer with the terrain selected: selecting anything else keeps the strokes and builds.", MessageType.Info);
+            if (GUILayout.Button(new GUIContent("Keep now", "Keep the strokes in the layer and build; sculpting goes on after")))
+            {
+                SculptSession.Keep();
+            }
+
+            return;
+        }
+
         if (SculptSession.Active == sculpt)
         {
             EditorGUILayout.HelpBox("Sculpting into this layer: use the Terrain tools (Raise or Lower, Smooth, Set Height, Paint Texture...) inside " +
@@ -317,6 +329,30 @@ public sealed class WorldFeatureEditor : Editor
         if (SculptSession.Active != null && SculptSession.Active != sculpt)
         {
             EditorGUILayout.HelpBox($"Sculpting into {SculptSession.Active.name}: Keep or Cancel there first.", MessageType.None);
+        }
+    }
+
+    // The active layer (Unreal's): sculpting with the terrain selected goes into it, no Sculpt here or Keep.
+    private static void DrawActiveLayer(SculptLayerFeature sculpt)
+    {
+        bool active = ActiveSculptLayer.Layer == sculpt;
+        bool weak = sculpt.Strength < SculptSession.WeakestToSculpt;
+        using (new EditorGUI.DisabledScope(weak && !active))
+        {
+            bool want = EditorGUILayout.ToggleLeft(new GUIContent("Active layer: sculpt into it with the terrain selected",
+                    weak ? "Raise its Strength first: at almost none the strokes would be kept many times over"
+                         : "Select the terrain and use its tools (Raise or Lower, Smooth, Paint Texture, Terrain Tools' erosion...): " +
+                           "the strokes inside this outline go into this layer; selecting anything else keeps them and builds. " +
+                           "One layer is active at a time."), active);
+            if (want != active)
+            {
+                ActiveSculptLayer.Layer = want ? sculpt : null;
+            }
+        }
+
+        if (!active && ActiveSculptLayer.Layer != null)
+        {
+            EditorGUILayout.LabelField($"Active layer: {ActiveSculptLayer.Layer.name}", EditorStyles.miniLabel);
         }
     }
 

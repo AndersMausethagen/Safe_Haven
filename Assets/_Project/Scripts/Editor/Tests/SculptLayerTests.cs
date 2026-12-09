@@ -17,11 +17,16 @@ public sealed class SculptLayerTests
     private TerrainData data;
     private SculptLayerFeature layer;
     private SculptData sculpt;
+    private Object[] selectedBefore;
+    private SculptLayerFeature activeBefore;
+    private bool pausedBefore;
 
     [SetUp]
     public void SetUp()
     {
         Assume.That(SceneManager.GetActiveScene().path, Is.Empty, "only in the test runner's own scene");
+        activeBefore = ActiveSculptLayer.Layer;
+        pausedBefore = WorldBuilder.Paused;
         data = new TerrainData { heightmapResolution = 129 };
         data.size = new Vector3(128f, 40f, 128f);
         var flat = new float[129, 129];
@@ -46,6 +51,9 @@ public sealed class SculptLayerTests
     public void TearDown()
     {
         SculptSession.Cancel();
+        ActiveSculptLayer.Layer = activeBefore; // the user's own active layer, if any, back
+        WorldBuilder.Paused = pausedBefore;
+        if (selectedBefore != null) UnityEditor.Selection.objects = selectedBefore;
         // Undo records go before the objects do (one left pointing at a destroyed object crashed the Editor when the
         // test runner reverted it).
         foreach (Object o in made)
@@ -275,5 +283,111 @@ public sealed class SculptLayerTests
         Assert.AreEqual(1f, after[0, 0, 0], 1e-3f, "grass back in the middle");
         Assert.AreEqual(0f, after[0, 0, 1], 1e-3f, "the new layer's stroke gone from the terrain");
         Assert.IsTrue(sculpt.PaintLayers.Contains(rock), "and kept in the layer");
+    }
+
+    [Test]
+    public void KeepWithNothingSculptedMakesNoDataAndBuildsNothing()
+    {
+        layer.Configure(new Vector2(20f, 20f), null);
+        Assert.IsTrue(SculptSession.Start(layer));
+        Assert.AreEqual(0, SculptSession.Keep());
+        Assert.IsNull(layer.Data, "no sculpt asset made for a session with no strokes (the active layer opens one per terrain selection)");
+    }
+
+    [Test]
+    public void KeepWithNothingSculptedLeavesWhatTheLayerKeptUntouched()
+    {
+        SculptSession.Start(layer);
+        SculptBump();
+        SculptSession.Keep();
+        float kept = sculpt.At(new Vector2(3.3f, -2.7f)), middle = sculpt.At(Vector2.zero);
+        Assert.IsTrue(SculptSession.Start(layer));
+        Assert.AreEqual(0, SculptSession.Keep());
+        Assert.AreEqual(kept, sculpt.At(new Vector2(3.3f, -2.7f)), "not resampled");
+        Assert.AreEqual(middle, sculpt.At(Vector2.zero));
+    }
+
+    [Test]
+    public void SelectingTheTerrainUnderTheActiveLayerSculptsIntoItAndLeavingKeeps()
+    {
+        selectedBefore = UnityEditor.Selection.objects;
+        layer.gameObject.SetActive(true); // an active layer must show
+        ActiveSculptLayer.Layer = layer;
+        UnityEditor.Selection.activeGameObject = layer.gameObject;
+        Assert.IsFalse(ActiveSculptLayer.Open(), "the layer selected, not the terrain: nothing opens");
+
+        UnityEditor.Selection.activeGameObject = terrain.gameObject;
+        Assert.IsTrue(ActiveSculptLayer.Open(), "the terrain selected: a session opens by itself");
+        Assert.AreEqual(layer, SculptSession.Active);
+        Assert.IsTrue(SculptSession.Automatic);
+        SculptBump();
+
+        UnityEditor.Selection.activeGameObject = layer.gameObject;
+        ActiveSculptLayer.OnSelectionChanged();
+        Assert.IsNull(SculptSession.Active, "selecting something else keeps");
+        Assert.AreEqual(10f, GroundAt(Origin.x, Origin.z), 0.01f, "the terrain back: never a hand edit");
+        Assert.AreEqual(3f, sculpt.At(Vector2.zero), 0.05f, "the bump kept in the active layer");
+    }
+
+    [Test]
+    public void ASessionStartedByHandIsNotKeptWhenTheSelectionChanges()
+    {
+        selectedBefore = UnityEditor.Selection.objects;
+        layer.gameObject.SetActive(true);
+        ActiveSculptLayer.Layer = layer;
+        Assert.IsTrue(SculptSession.Start(layer));
+        UnityEditor.Selection.activeGameObject = terrain.gameObject;
+        ActiveSculptLayer.OnSelectionChanged();
+        UnityEditor.Selection.activeGameObject = layer.gameObject;
+        ActiveSculptLayer.OnSelectionChanged();
+        Assert.AreEqual(layer, SculptSession.Active, "Sculpt here waits for Keep");
+        Assert.IsFalse(SculptSession.Automatic);
+    }
+
+    [Test]
+    public void PuttingTheGroundBackIsNeverTakenForAHandEdit()
+    {
+        var told = new List<bool>();
+        TerrainCallbacks.HeightmapChangedCallback note = (t, region, synched) => { if (t == terrain) told.Add(SculptSession.Writing); };
+        TerrainCallbacks.heightmapChanged += note;
+        try
+        {
+            SculptSession.Start(layer);
+            SculptBump();
+            told.Clear();
+            SculptSession.Keep();
+        }
+        finally
+        {
+            TerrainCallbacks.heightmapChanged -= note;
+        }
+
+        Assert.IsNotEmpty(told, "Keep put the ground back");
+        Assert.IsTrue(told.TrueForAll(writing => writing), "while saying so (the World Builder skips it)");
+    }
+
+    [Test]
+    public void ResumingTheBuilderDuringASessionIsNotUndoneWhenItEnds()
+    {
+        WorldBuilder.Paused = true; // paused (a drift) before the session
+        SculptSession.Start(layer);
+        WorldBuilder.Paused = false; // Resume in World Tools while it is open
+        SculptSession.Cancel();
+        Assert.IsFalse(WorldBuilder.Paused);
+    }
+
+    [Test]
+    public void ALayerDeletedMidSessionPutsTheGroundBackAndBuildsGoOn()
+    {
+        bool before = WorldBuilder.Paused;
+        SculptSession.Start(layer);
+        SculptBump();
+        made.Remove(layer.gameObject);
+        UnityEditor.Undo.ClearUndo(layer.gameObject);
+        Object.DestroyImmediate(layer.gameObject);
+        Assert.IsTrue(SculptSession.KeepIfActive(), "a destroyed layer's session still ends");
+        Assert.IsTrue((object)SculptSession.Active == null);
+        Assert.AreEqual(before, WorldBuilder.Paused, "builds go on");
+        Assert.AreEqual(10f, GroundAt(Origin.x, Origin.z), 0.01f, "the ground back");
     }
 }

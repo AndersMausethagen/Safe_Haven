@@ -118,6 +118,18 @@ public static class SculptSession
     /// <summary>The layer being sculpted into (null: none).</summary>
     public static SculptLayerFeature Active { get; private set; }
 
+    /// <summary>The open session was started by <see cref="ActiveSculptLayer"/> (the terrain selected), not by Sculpt
+    /// here: it is kept when the terrain is no longer selected.</summary>
+    public static bool Automatic { get; private set; }
+
+    /// <summary>A session ended (kept or cancelled).</summary>
+    public static event System.Action Ended;
+
+    /// <summary>The session is putting the terrain back (no hand edit: the World Builder must not take it for one).</summary>
+    public static bool Writing { get; private set; }
+
+    private static bool keptAnything; // the last Keep took something into its layer
+
     static SculptSession()
     {
         // Whatever ends the session unasked keeps the sculpting (a compile, Play to try the ground, another scene, a
@@ -125,7 +137,9 @@ public static class SculptSession
         AssemblyReloadEvents.beforeAssemblyReload += () => KeepIfActive();
         EditorApplication.playModeStateChanged += state =>
         {
-            if (state == PlayModeStateChange.ExitingEditMode) KeepIfActive();
+            // Kept strokes reach the ground only through a build, and none is scheduled on the way into Play: built now,
+            // so Play shows them (unless the builder is paused by hand).
+            if (state == PlayModeStateChange.ExitingEditMode && KeepIfActive() && keptAnything && !WorldBuilder.Paused) WorldBuilder.BuildNow();
         };
         EditorSceneManager.sceneClosing += (scene, removing) =>
         {
@@ -143,9 +157,9 @@ public static class SculptSession
     /// is open.</summary>
     public static bool KeepIfActive(bool saveData = true)
     {
-        if (Active == null)
+        if ((object)Active == null)
         {
-            return false;
+            return false; // (a destroyed layer still counts: Keep puts its ground back and ends the session)
         }
 
         Keep(saveData);
@@ -162,7 +176,7 @@ public static class SculptSession
     }
 
     /// <summary>Starts sculpting into the layer; false when no terrain lies under it.</summary>
-    public static bool Start(SculptLayerFeature layer)
+    public static bool Start(SculptLayerFeature layer, bool automatic = false)
     {
         KeepIfActive();
         if (layer.Strength < WeakestToSculpt)
@@ -194,6 +208,7 @@ public static class SculptSession
 
         if (saved.Count == 0)
         {
+            savedPaint.Clear();
             return false;
         }
 
@@ -201,20 +216,28 @@ public static class SculptSession
         wasPaused = WorldBuilder.Paused;
         WorldBuilder.Paused = true; // the sculpting is not a hand edit to fold into the ground
         Active = layer;
+        Automatic = automatic;
         return true;
     }
 
     /// <summary>Keeps the sculpting made since Start in the layer (added to what it kept before, fading out over the
     /// last tenth of its footprint so a stroke across its edge leaves no step), puts the terrain back and builds. Returns
-    /// how many samples changed.</summary>
+    /// how many samples changed. Nothing sculpted or painted: the layer is left as it was (no data made, no build).</summary>
     public static int Keep(bool saveData = true)
     {
         SculptLayerFeature layer = Active;
+        keptAnything = false;
         if (layer == null)
         {
+            if ((object)layer != null || saved.Count > 0 || savedPaint.Count > 0)
+            {
+                Cancel(); // the layer was deleted mid-session: its ground back, builds on again, nothing left behind
+            }
+
             return 0;
         }
 
+        bool changedAny = false;
         try
         {
             // A grid as fine as the finest terrain under it, over the footprint, in the layer's own space.
@@ -229,11 +252,25 @@ public static class SculptSession
             Vector2 corner = -layer.Size * 0.5f;
             int columns = Mathf.Max(2, Mathf.CeilToInt(layer.Size.x / step) + 1), rows = Mathf.Max(2, Mathf.CeilToInt(layer.Size.y / step) + 1);
             float[] now = Sample(layer, corner, step, columns, rows);
-            KeepPaint(layer); // before the paint is put back
+            changedAny = KeepPaint(layer); // before the paint is put back
             Restore();
             float[] before = Sample(layer, corner, step, columns, rows);
 
             SculptData data = layer.Data;
+            int moved = 0;
+            for (int k = 0; k < now.Length; k++)
+            {
+                if (!float.IsNaN(now[k]) && !float.IsNaN(before[k]) && Mathf.Abs(now[k] - before[k]) > 1e-4f) moved++;
+            }
+
+            if (moved == 0)
+            {
+                // Nothing sculpted: what the layer kept stays as it was (resampling it would only blur it); repainted, saved.
+                if (changedAny && saveData && layer.Data != null && EditorUtility.IsPersistent(layer.Data)) AssetDatabase.SaveAssetIfDirty(layer.Data);
+                return 0;
+            }
+
+            changedAny = true;
             float show = Mathf.Max(WeakestToSculpt, layer.Strength * Mathf.Abs(scale.y));
             var total = new float[columns * rows];
             int changed = 0;
@@ -261,8 +298,9 @@ public static class SculptSession
         }
         finally
         {
-            End();
-            WorldBuilder.Schedule(0.05);
+            keptAnything = changedAny;
+            End(clearUndo: changedAny);
+            if (changedAny) WorldBuilder.Schedule(0.05);
         }
     }
 
@@ -425,7 +463,7 @@ public static class SculptSession
     /// <summary>Puts the terrain back as it was at Start and keeps nothing.</summary>
     public static void Cancel()
     {
-        if (Active == null && saved.Count == 0)
+        if ((object)Active == null && saved.Count == 0 && savedPaint.Count == 0)
         {
             return;
         }
@@ -441,6 +479,19 @@ public static class SculptSession
     }
 
     private static void Restore()
+    {
+        Writing = true;
+        try
+        {
+            RestoreAll();
+        }
+        finally
+        {
+            Writing = false;
+        }
+    }
+
+    private static void RestoreAll()
     {
         foreach ((Terrain terrain, RectInt rect, float[,] heights) in saved)
         {
@@ -476,12 +527,12 @@ public static class SculptSession
     // The paint changed since Start, sample by sample over the footprint (as fine as the finest terrain paint): for each
     // sample the layers whose weight the user changed, at their new weight (-2: a layer left as it was, which gives way in
     // proportion when the layer is laid, so a road's paint under the strokes still follows the road). Samples not
-    // repainted keep what the layer held before. Cropped to the painted rectangle.
-    private static void KeepPaint(SculptLayerFeature layer)
+    // repainted keep what the layer held before. Cropped to the painted rectangle. False when nothing was repainted.
+    private static bool KeepPaint(SculptLayerFeature layer)
     {
         if (savedPaint.Count == 0)
         {
-            return;
+            return false;
         }
 
         float spacing = float.MaxValue;
@@ -534,9 +585,9 @@ public static class SculptSession
             }
         }
 
-        if (painted == 0 && (old == null || !old.HasPaint))
+        if (painted == 0)
         {
-            return;
+            return false; // what the layer kept stays as it was
         }
 
         SculptData data = OwnData(layer, old);
@@ -556,6 +607,7 @@ public static class SculptSession
         }
 
         EditorUtility.SetDirty(data);
+        return true;
     }
 
     // The layers whose weight changed at a world point since Start, written at `at` (true); false where none did.
@@ -588,11 +640,12 @@ public static class SculptSession
         return false;
     }
 
-    private static void End()
+    // clearUndo: the session's strokes must not come back by undo onto the rebuilt ground. Only when something was kept
+    // (or the strokes thrown away): an empty session leaves the terrain's undo (hand strokes outside any layer) alone.
+    private static void End(bool clearUndo = true)
     {
         savedPaint.Clear();
-        // The session's strokes must not come back by undo onto the rebuilt ground.
-        foreach ((Terrain terrain, RectInt _, float[,] _) in saved)
+        foreach ((Terrain terrain, RectInt _, float[,] _) in clearUndo ? saved : new List<(Terrain, RectInt, float[,])>())
         {
             if (terrain == null || terrain.terrainData == null) continue;
             Undo.ClearUndo(terrain.terrainData);
@@ -601,7 +654,10 @@ public static class SculptSession
 
         saved.Clear();
         Active = null;
-        WorldBuilder.Paused = wasPaused;
+        Automatic = false;
+        // Back to how it was, unless the builder was resumed meanwhile (Build them / Resume in World Tools): never paused again.
+        if (WorldBuilder.Paused) WorldBuilder.Paused = wasPaused;
+        Ended?.Invoke();
     }
 
     // The ground's height at each grid point (NaN off every terrain).

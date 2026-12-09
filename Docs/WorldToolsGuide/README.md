@@ -170,7 +170,7 @@ Draw a line or a loop on the ground and the World Builder shapes, paints and fil
 | Lake · Island | Draw a shore: a dug basin, a sealed bank and still water at the lowest shore's level; an island rises out of a lake. |
 | Wall | A fence, wall or hedge of a kit along a line, posts and gates at its points. Its sections bend along a curving line (the kit's Bend), and can follow the ground's bumps (Follow Ground). |
 | Set Piece | A prefab of props placed as one, on levelled ground. |
-| Sculpt Layer | Hand sculpting kept apart from the ground: switch it off, weaken it, move it, or bake it in. Every Paint Terrain brush works in it, Terrain Tools' too: Erosion (hydraulic, thermal, wind), Terrace, Noise, Bridge, Smudge. |
+| Sculpt Layer | Hand sculpting kept apart from the ground: switch it off, weaken it, move it, or bake it in. Every Paint Terrain brush works in it, Terrain Tools' too: Erosion (hydraulic, thermal, wind), Terrace, Noise, Bridge, Smudge. Tick Active layer and just sculpt with the terrain selected: selecting anything else keeps the strokes in the layer (or use Sculpt here, then Keep). |
 
 After drawing, Edit Knots in the Inspector moves points with Unity's spline tools; the white dots beside a river's or path's points set its width, the dots above a cliff's set its height. Seed gives another version of the same shape. Freeze Objects keeps the rocks and plants it made as they are, so you can move single pieces by hand. Stable Spots (per feature) keeps your hand edits to its objects through rebuilds; Clear all (under its hand edits) forgets them and builds it again.
 

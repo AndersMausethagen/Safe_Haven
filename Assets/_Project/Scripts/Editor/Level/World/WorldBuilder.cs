@@ -39,6 +39,9 @@ public static class WorldBuilder
 
     public static bool Building { get; private set; }
 
+    /// <summary>A build waits to run (scheduled, not yet started).</summary>
+    public static bool BuildDue => dueAt >= 0;
+
     private const string PausedKey = "SafeHaven.WorldBuilder.Paused";
 
     /// <summary>Automatic builds wait while this is on (kept through script reloads, not between Editor sessions): for a
@@ -244,7 +247,8 @@ public static class WorldBuilder
 
     private static void CheckGroundAfterUndo()
     {
-        if (Building || EditorApplication.isPlayingOrWillChangePlaymode || StampDragPreview.Active)
+        // An undo inside a sculpt session is the user's own stroke taken back, not the builder's output: Keep handles it.
+        if (Building || EditorApplication.isPlayingOrWillChangePlaymode || StampDragPreview.Active || SculptSession.Active != null)
         {
             return;
         }
@@ -424,7 +428,7 @@ public static class WorldBuilder
 
     private static void OnHeightmapChanged(Terrain terrain, RectInt region, bool synched)
     {
-        if (Building || StampDragPreview.Writing || EditorApplication.timeSinceStartup < ignoreTerrainUntil || EditorApplication.isPlaying ||
+        if (Building || StampDragPreview.Writing || SculptSession.Writing || EditorApplication.timeSinceStartup < ignoreTerrainUntil || EditorApplication.isPlaying ||
             terrain.GetComponent<WorldTerrain>() == null)
         {
             return;
