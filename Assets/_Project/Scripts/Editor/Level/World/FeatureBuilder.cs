@@ -33,6 +33,7 @@ public abstract class FeatureBuilder
         IslandFeature island => new IslandBuilder(island),
         SetPieceFeature piece => new SetPieceBuilder(piece),
         SculptLayerFeature sculpt => new SculptLayerBuilder(sculpt),
+        ErosionFeature erosion => new ErosionBuilder(erosion),
         _ => null,
     };
 

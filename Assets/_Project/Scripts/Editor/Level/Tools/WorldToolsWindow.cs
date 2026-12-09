@@ -598,6 +598,7 @@ public sealed class WorldToolsWindow : EditorWindow
             }
 
             DrawButton("Sculpt Layer", "Hand sculpting kept apart from the ground: switch it off, weaken it, move it, or bake it in", () => WorldMenus.MakeSculptLayer());
+            DrawButton("Erosion", "Rain wears the ground under it: gullies down the slopes, fans at their feet; built again with the rest", () => WorldMenus.MakeErosion());
         }
 
         DrawPresets(current);
@@ -981,6 +982,7 @@ public sealed class WorldToolsWindow : EditorWindow
         StampFeature _ => "Stamp",
         SetPieceFeature _ => "Set piece",
         SculptLayerFeature _ => "Sculpt layer",
+        ErosionFeature _ => "Erosion",
         RiverFeature _ => "River",
         PathFeature _ => "Path",
         CliffFeature _ => "Cliff",

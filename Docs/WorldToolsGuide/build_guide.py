@@ -132,7 +132,7 @@ SECTIONS = [
      "lead": "Draw a line or a loop on the ground and the World Builder shapes, paints and fills the terrain. Move a point later and it builds again.",
      "blocks": [
          ("plate", "tab_Build", "The Build tab", [
-             "Draw a feature in the chosen look: River, Path, Cliff, Ravine, Grove, Stamp, Ground Paint, Lake, Island, Wall, Set Piece, Sculpt Layer.",
+             "Draw a feature in the chosen look: River, Path, Cliff, Ravine, Grove, Stamp, Ground Paint, Lake, Island, Wall, Set Piece, Sculpt Layer, Erosion.",
              "Presets: ready-made features (creeks, fords, trails, crags, fences and walls) as one-click tiles.",
              "Biomes: Draw Area paints a loop with a biome and keeps it painted; Brush paints by hand; Edit changes the biome.",
              "Build Now, Rebuild Everything, and Build Terrain as I edit.",
@@ -156,6 +156,9 @@ SECTIONS = [
                               "Every Paint Terrain brush works in it, Terrain Tools' too: Erosion (hydraulic, thermal, wind), "
                               "Terrace, Noise, Bridge, Smudge. Tick Active layer and just sculpt with the terrain selected: "
                               "selecting anything else keeps the strokes in the layer (or use Sculpt here, then Keep)."],
+             ["Erosion", "Rain wears the ground under it: gullies down the slopes, fans of soil at their feet, steep slopes "
+                         "slump. Built again with the rest (move a stamp under it and the new hill wears). Strength, Rain "
+                         "and Slump set how much; Detail how fine; paint layers for laid soil and worn ground."],
          ]),
          ("text", "After drawing, Edit Knots in the Inspector moves points with Unity's spline tools; the white dots beside a "
                   "river's or path's points set its width, the dots above a cliff's set its height. Seed gives another version of "

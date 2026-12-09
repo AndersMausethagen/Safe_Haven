@@ -234,6 +234,22 @@ public sealed class WorldSampler
 
         return WorldGround.TryGround(xz, out Vector3 point, out _) ? point.y : 0f;
     }
+
+    /// <summary>As <see cref="Height"/>, but false where there is no ground at all (off every terrain).</summary>
+    public bool TryHeight(Vector2 xz, out float height)
+    {
+        foreach (HeightLayer layer in layers)
+        {
+            if (layer.TrySample(xz, out height))
+            {
+                return true;
+            }
+        }
+
+        bool found = WorldGround.TryGround(xz, out Vector3 point, out _);
+        height = found ? point.y : 0f;
+        return found;
+    }
 }
 
 /// <summary>The actual terrain under a point after a build (height and normal).</summary>

@@ -45,7 +45,7 @@ toolbar icon name (an error in the Console on every reload).
 | 5 | GPU stamp preview and a lower fixed build cost | UE Landmass | L | Open |
 | 6 | Walls bend along their line | UE spline meshes | M | **Done** |
 | 7 | Tool keys, favourites and search-to-place | UE Place Actors search | S | **Done**: Alt+Shift+P/S/B/E for Place/Scatter/Biome/Select (Alt+1-4 are the Scene view's render modes), ★ Favourites and Recent shelves in Place (search was there) |
-| 8 | An erosion feature | World Creator, Gaea | M | **Erosion by hand works now**: Terrain Tools (installed) has hydraulic, thermal and wind erosion brushes, and they work inside a Sculpt Layer (checked: a hydraulic erosion stroke through the brush's own GPU chain moved 6249 samples up to 0.36 m, Keep took it into the layer and put the ground back exactly). An erosion feature that rebuilds with the rest is still open |
+| 8 | An erosion feature | World Creator, Gaea | M | **Erosion by hand works now**: Terrain Tools (installed) has hydraulic, thermal and wind erosion brushes, and they work inside a Sculpt Layer (checked: a hydraulic erosion stroke through the brush's own GPU chain moved 6249 samples up to 0.36 m, Keep took it into the layer and put the ground back exactly). **Done** too: the Erosion feature (G) |
 | 9 | A surface overlay and "select by surface" | | S | **Half done**: World: Select › Same surface picks every prop in the selected ones' surface; no overlay |
 | 10 | The guide brought up to date (surfaces, Mixed, wall bending) | | S | **Done** |
 
@@ -107,10 +107,27 @@ undone, and the tests put the user's own active layer back.
 Not checked by hand in the Editor: real brush strokes on the Haven's terrain through the active layer, and the Scene view
 label (tests drive the session directly; the Haven was not changed).
 
+## G. The Erosion feature
+
+World Tools › Erosion (or GameObject › Safe Haven › World › Erosion): a rectangle that rain wears, built at order -3
+(after stamps and sculpt layers, before cliffs, paths, lakes and rivers, which stay crisp on the worn ground). Drops carry
+soil downhill (Beyer's droplet model), cutting gullies and laying fans; slopes steeper than Slump settle. Built again with
+the rest: moving a stamp under it wears the new ground. Paint layers for laid-down soil and worn ground. It works out once
+per build on its first Heights, across terrain seams, and reuses the last result when the ground, grid and settings under
+it are the same.
+
+The maths (TerrainErosion, ErosionSettings) is plain game code, not editor code, so the raid generator can use it later
+(raid terrain is shaped per run on a worker thread; the World Builder itself is editor-only).
+
+Tuned on a rough 160 m test landform (shaded relief before/after): the first version left speckled pits (too few drops,
+each carrying too much), and with more drops dug pits without end (its wear brush lowered the cut it fell into); now no
+cell is worn below where the drop landed and speed is capped. Rain counts per grid cell (the same look at any Detail). At
+the Haven's 1 m cells a 160 m square takes about 220 ms. Not tried on the Haven's own ground.
+
 ## Tests
 
 New: WorldToolsReviewTests (a terrain with an unsaved scene is held back from another save; one left unsaved is read again
 from disk when its scene closes; Rebuild marks only that feature) and PropSurfacesTests (Mixed draws only from the ticked surfaces; the Inspector's list has every variant).
 WorldToolsTests 35, WorldToolsReviewTests 8, WallBuilderTests 15, StableSpotsTests 9, PropSurfacesTests 4 and
-ConventionTests 10 pass. SculptLayerTests 18 pass (7 new: the active layer, Keep with nothing, the review fixes). Not checked by hand in the Editor: the new popups and the tick list (the Inspector capture came out
+ConventionTests 10 pass. SculptLayerTests 18 pass (7 new: the active layer, Keep with nothing, the review fixes). ErosionTests 5 pass. Not checked by hand in the Editor: the new popups and the tick list (the Inspector capture came out
 blank).

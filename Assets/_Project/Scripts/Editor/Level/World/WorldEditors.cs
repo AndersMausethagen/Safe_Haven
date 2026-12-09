@@ -225,6 +225,12 @@ public sealed class WorldFeatureEditor : Editor
             DrawSculptLayer(sculpt);
         }
 
+        if (feature is ErosionFeature && ErosionBuilder.LastMilliseconds > 0)
+        {
+            EditorGUILayout.HelpBox($"The last erosion worked out took {ErosionBuilder.LastMilliseconds} ms (a build that feeds it the same ground " +
+                                    "reuses it). Lower Detail or Rain if builds here feel slow.", MessageType.None);
+        }
+
         DrawHandEdits(feature);
         if (feature is StampFeature textured && textured.Kind == StampFeature.Shape.Texture)
         {

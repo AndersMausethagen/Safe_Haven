@@ -80,6 +80,7 @@ public static class FeaturePresets
         : type == typeof(IslandFeature) ? "Island"
         : type == typeof(SetPieceFeature) ? "Set Piece"
         : type == typeof(SculptLayerFeature) ? "Sculpt Layer"
+        : type == typeof(ErosionFeature) ? "Erosion"
         : type.Name;
 
     private static (string Look, string Description) ReadInfo(string path)

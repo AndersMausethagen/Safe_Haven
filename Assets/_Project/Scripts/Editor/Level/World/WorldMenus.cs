@@ -205,6 +205,25 @@ public static class WorldMenus
         return layer;
     }
 
+    [MenuItem("GameObject/Safe Haven/World/Erosion", false, 18)]
+    private static void ErosionMenu() => MakeErosion();
+
+    /// <summary>An erosion feature at the middle of the Scene view, on the ground, selected so the Move and Scale tools
+    /// place it; the ground under it is worn on the next build.</summary>
+    public static ErosionFeature MakeErosion()
+    {
+        var erosion = (ErosionFeature)Create(typeof(ErosionFeature), "Erosion", false);
+        if (GroundPlacement.TryGround(erosion.transform.position, out Vector3 ground, out _))
+        {
+            erosion.transform.position = ground;
+        }
+
+        erosion.Configure(new Vector2(120f, 120f));
+        Selection.activeGameObject = erosion.gameObject;
+        Tools.current = Tool.Move;
+        return erosion;
+    }
+
     [MenuItem("GameObject/Safe Haven/World/Set Piece (selected prefab)", false, 17)]
     private static void SetPieceMenu() => MakeSetPiece(Selection.activeObject as GameObject);
 
@@ -304,7 +323,7 @@ public static class WorldMenus
         var container = go.GetComponent<SplineContainer>();
         container.Spline.Clear();
         var feature = (WorldFeature)Undo.AddComponent(go, type);
-        if (draw && !(feature is StampFeature) && !(feature is SetPieceFeature) && !(feature is SculptLayerFeature))
+        if (draw && !(feature is StampFeature) && !(feature is SetPieceFeature) && !(feature is SculptLayerFeature) && !(feature is ErosionFeature))
         {
             WorldFeatureEditor.StartDrawing(feature);
         }

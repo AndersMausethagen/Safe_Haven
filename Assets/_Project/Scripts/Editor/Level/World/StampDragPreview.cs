@@ -204,6 +204,7 @@ public static class StampDragPreview
             foreach (FeatureBuilder builder in shaping.Select(FeatureBuilder.For).Where(b => b != null))
             {
                 builder.Prepare(sampler);
+                if (builder is ErosionBuilder erosion) erosion.ReuseOnly = true; // its last wear: no rain every drag frame
                 foreach (HeightLayer layer in layers)
                 {
                     builder.Heights(layer);
