@@ -57,7 +57,23 @@ public sealed class ScatterBrush : EditorWindow
     private readonly List<Transform> previewDoomed = new List<Transform>();
 
     [MenuItem("Safe Haven/World/Place/Scatter Brush")]
-    public static void Open() => GetWindow<ScatterBrush>("Scatter Brush");
+    public static void Open()
+    {
+        Instance();
+        WorldToolsWindow.ShowFoliage(WorldToolsWindow.FoliageKind.Props);
+    }
+
+    /// <summary>The brush (one): drawn in World Tools › Foliage, as Unreal's Foliage mode holds its brush, not a window of
+    /// its own (the user, 12-09: too many windows and buttons).</summary>
+    internal static ScatterBrush Instance()
+    {
+        if (current != null) return current;
+        ScatterBrush[] made = Resources.FindObjectsOfTypeAll<ScatterBrush>();
+        if (made.Length > 0) return current = made[0];
+        var brush = CreateInstance<ScatterBrush>();
+        brush.hideFlags = HideFlags.DontSave;
+        return current = brush;
+    }
 
     /// <summary>Opens the brush painting only <paramref name="prefab"/> (a palette kept in memory, not saved).</summary>
     public static void OpenWith(GameObject prefab) => OpenWith(new[] { prefab });
@@ -77,7 +93,7 @@ public sealed class ScatterBrush : EditorWindow
 
         float size = Mathf.Max(1f, prefabs.Where(p => p != null).Max(PrefabFootprint));
         temporary.spacing = size * 1.2f;
-        ScatterBrush window = GetWindow<ScatterBrush>("Scatter Brush");
+        ScatterBrush window = Instance();
         if (window.palette != null && (window.palette.hideFlags & HideFlags.DontSave) != 0)
         {
             DestroyImmediate(window.palette); // the last "just this" palette, kept only in memory
@@ -85,6 +101,7 @@ public sealed class ScatterBrush : EditorWindow
 
         window.palette = temporary;
         window.SetPainting(true);
+        WorldToolsWindow.ShowFoliage(WorldToolsWindow.FoliageKind.Props);
     }
 
     // The open brush window (one at a time, like Unity's own windows opened with GetWindow).
@@ -139,6 +156,7 @@ public sealed class ScatterBrush : EditorWindow
     {
         Undo.undoRedoPerformed += StalePreview;
         EditorApplication.hierarchyChanged += StalePreview;
+        EditorApplication.projectChanged += OnProjectChange; // drawn in World Tools: no window to be told
         current = this;
         palettes = null;
         EnsureDefaultPalettes();
@@ -148,6 +166,7 @@ public sealed class ScatterBrush : EditorWindow
     {
         Undo.undoRedoPerformed -= StalePreview;
         EditorApplication.hierarchyChanged -= StalePreview;
+        EditorApplication.projectChanged -= OnProjectChange;
         SetPainting(false, false); // the tool hands its slot back itself (also after a script reload)
         if (current == this)
         {
@@ -196,6 +215,7 @@ public sealed class ScatterBrush : EditorWindow
 
         SceneView.RepaintAll();
         Repaint();
+        WorldToolsWindow.RepaintOpen();
     }
 
     // Esc stops; [ and ] resize (through SceneKeys, which gets them before UI Toolkit's navigation).
@@ -322,9 +342,13 @@ public sealed class ScatterBrush : EditorWindow
     private static List<ScatterPalette> FindPalettes() => AssetDatabase.FindAssets("t:" + nameof(ScatterPalette))
         .Select(g => AssetDatabase.LoadAssetAtPath<ScatterPalette>(AssetDatabase.GUIDToAssetPath(g))).Where(p => p != null).ToList();
 
-    private void OnGUI()
+    private void OnGUI() => DrawPanel();
+
+    /// <summary>The brush's panel (World Tools › Foliage › Props).</summary>
+    internal void DrawPanel()
     {
         palettes ??= FindPalettes();
+        if (palette == null && Event.current.type == EventType.Layout) palette = Remembered(); // never an empty brush: the last palette, or the first
         EditorGUILayout.LabelField("Palette", EditorStyles.boldLabel);
         using (new EditorGUILayout.HorizontalScope())
         {

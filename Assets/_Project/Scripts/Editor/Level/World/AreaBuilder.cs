@@ -289,15 +289,8 @@ public sealed class AreaBuilder : FeatureBuilder
         }
     }
 
-    private static bool NearWater(Vector3 world, float reach)
-    {
-        foreach (WaterSurface surface in WaterSurface.Surfaces)
-        {
-            if (surface != null && surface.Contains(world, reach, out _)) return true;
-        }
-
-        return false;
-    }
+    // Across the ground from the water's edge (it was the height above the water: Riverbank grew nothing by streams).
+    private static bool NearWater(Vector3 world, float reach) => WaterSurface.IsNear(world, reach);
 
     private static bool Allowed(BiomeArea.Layer layer, Vector2 xz, Vector3 ground, Vector3 normal, BuildContext context)
     {

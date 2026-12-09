@@ -272,3 +272,48 @@ from disk when its scene closes; Rebuild marks only that feature) and PropSurfac
 WorldToolsTests 35, WorldToolsReviewTests 8, WallBuilderTests 15, StableSpotsTests 9, PropSurfacesTests 4 and
 ConventionTests 10 pass. SculptLayerTests 18 pass (7 new: the active layer, Keep with nothing, the review fixes). ErosionTests 5 pass. LineFieldTests 2 and WorldTerrainStashTests 1 (new), WorldBuilderTests 23, SculptLayerTests 18 and StampDragPreviewTests 3 pass after the build speed-up (I). SurfaceOverlayTests 2 (new), PropSurfacesTests 5 (one new: As made names its surface), WorldToolsReviewTests 13 (one new: the waiting list), ScatterPreviewTests 5, WorldToolsTests 35, FeaturePresetsTests 3, SculptLayerTests 18, WorldBuilderTests 23 and ConventionTests 10 pass after L and M. BuildUndoTests 4 (new: undo and redo exact, two builds in a row, a build that adds a layer, one past the cap; the first, the layer and the cap tests were each seen to fail without their fix), ScatterPreviewTests 5 (new), WorldBuilderTests 23 and ConventionTests 10 pass after J and K. After N: ScatterPreviewTests 7 (two new: an erase makes nothing and a hidden folder is still the one; the Biome brush keeps palette rules), PrefabPlacerTests 6 (one new: a Shift hold that resized places), WorldModeTests 8 (one new: Scatter this), WorldToolsReviewTests 14 (one new: snapping), WorldToolsTests 35, BiomeBrushTests 3, WorldSelectTests 7 and ConventionTests 10 pass. Then ScatterPreviewTests 9 (two new: Ground only on a box; Off paths and the terrain's surface), BiomeBrushTests 5 (two new: a stroke undone and redone exactly by its rectangle; an erase adds no plant), BuildUndoTests 4, PrefabPlacerTests 6, WorldModeTests 8, WorldBuilderTests 23 and ConventionTests 10 pass. Not checked by hand in the Editor: the new popups and the tick list (the Inspector capture came out
 blank).
+
+## The user's hand test and the rework (12-09 evening)
+
+The user tried five everyday jobs and none worked as expected: "a wall of buttons, and nothing really does what I expect".
+The reasons, found in the code and Logs/Editor.log, and what changed. Batch 3 (gameplay-camera preview, Biome dots) is parked
+on `origin/parked/world-tools-batch3` until the core verbs are right.
+
+| The user's job | Why it failed | Now |
+|---|---|---|
+| Paint river plants along a river | "Near water" was measured inside the water's box: 3 m from the Haven's streams it was false, so the Riverbank biome painted nothing on the banks | Measured to the water's edge across the ground (`WaterSurface.EdgeDistance`, `IsNear`); the Biome brush, Biome Areas and the brush filter all use it |
+| Smooth the terrain | Each stroke started a World Builder build (2-6 s, its log lines and reloads): the builder read a hand stroke as a change to rebuild | A stroke is final, as in Unreal: no build. What stands there (props, the features' rocks and trees) moves with the ground, and the stroke, the moves and the builder's fingerprint are one Ctrl+Z (`HandEdits`) |
+| Paint the terrain | The ground tiles added a layer and selected the terrain, and then the user had to find Unity's paint tool in the Inspector and the layer again | Clicking a ground turns Unity's paint brush on with that ground picked (`TerrainBrushes.Paint`) |
+| Draw a cliff | A new cliff on flat ground raised a plateau with a sheer back as tall as its face: a thin wall | A cliff's ground slopes away behind its top (Back Slope, 30° for new cliffs and the four cliff presets; 0 keeps old cliffs as they were) |
+| Ctrl+Z | A waiting build was folded into the next undo step, so undoing the next thing took the river back too | Starting another feature, preset or line builds what waits first, in a step of its own (`WorldBuilder.FinishPending`) |
+
+The window was reorganised as Unreal's editor modes: Place, Landscape (Sculpt, Paint, Manage; the brushes as buttons
+that turn Unity's terrain tools on), Foliage (Biome, Props and Grass brushes drawn inside the window), Splines (river, path,
+cliff, ravine, wall), Areas (lake, island, grove, stamp, ground paint, set piece, biome areas, water objects), Sky, Scene.
+The Scene view panel's Sculpt turns the Sculpt brush on. The guide has the new tabs' plates.
+
+Tests: WorldToolsReworkTests (new, 5): a stroke builds nothing and what stands there follows, one Ctrl+Z; drawing a second
+feature builds the first in its own step; near water from the bank; a new cliff has a slope behind it; picking a brush or a
+ground turns Unity's brush on.
+
+A review of the rework found 9 issues, all fixed. (1) Whole-terrain writes (Gentle Relief, Flatten All, an import) and
+strokes in the second after an undo were left out of the built fingerprint, so the next undo of anything rebuilt the ground
+from its base: every write that is not the builder's, an undo's or a session's now joins a stroke. (2) Sculpt with a
+non-terrain selected found no terrain (a "missing" component compares equal to null, so `??` never fell through). (3) New
+cliff settings in `Reset()` changed the fingerprint defaults, so every existing cliff counted as changed: they moved to
+`UseNewCliffShape()` on cliffs drawn from World Tools. Before that was found, the Haven's 76 cliffs were rebuilt twice
+on a script reload. The ground was unchanged (0 height blocks, 2 paint blocks the first time); the cliffs' rocks were laid
+again from the same seeds, and the Haven was saved. The storm guard let both rebuilds through because events during a
+reload counted as the user editing; the first 5 s after a reload or a scene opening now count as no one's. (4) Unity's GPU
+brushes tell of a change before its heights reach the CPU: a stroke now waits for the sync (up to 2 s). (5) Connected
+terrain tiles are snapshotted too. (6) A build finishes a waiting stroke first, in a step of its own. (7) A ground the paint
+brush would not take falls back to the Inspector's layer list, else says so. (8) Following looks at position first; buildings
+and other big props, and props not resting on the ground (on a roof or a rock), stay. (9) Near water ignores points far
+above the water; the cliff preview draws to where the back slope ends.
+
+Tests: WorldToolsReworkTests 7 (a GPU stroke through Unity's own paint path, and a whole-terrain write kept through an
+unrelated undo, added). WorldToolsTests 35, WorldModeTests 8, WorldBuilderTests 23, BuildUndoTests 4, SculptLayerTests 18,
+BiomeBrushTests 5, ScatterPreviewTests 9, WorldToolsReviewTests 14, PrefabPlacerTests 6, ConventionTests 10,
+FeaturePresetsTests 3, StableSpotsTests 9, ErosionTests 7 pass. Measured on the Haven: a 20 m raise started no build,
+finished in 32 ms, moved 10 objects with the ground, and one Ctrl+Z put every cell back (1.0 s). Not tried by hand: real
+brush strokes in the Scene view and the new window.

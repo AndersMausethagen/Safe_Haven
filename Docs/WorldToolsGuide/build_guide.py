@@ -20,13 +20,14 @@ INTRO = ("World Tools builds Safe Haven's worlds in the Scene view: put down roc
 # ("table", [headers], [[cells]]), ("text", paragraph), ("pair", [(image, label)], caption).
 SECTIONS = [
     {"id": "start", "title": "Find your way around",
-     "lead": "Six tabs, one for each kind of job, and a small panel in the Scene view for the things you do all the time.",
+     "lead": "Seven tabs, laid out like Unreal's editor modes, one for each kind of job, and a small panel in the Scene view for the things you do all the time.",
      "blocks": [
          ("tabs", [
              ("place", "Place", "tab_Place", "Put down any level prefab: rocks, trees, ruins, resources, creatures."),
-             ("build", "Build", "tab_Build", "Draw rivers, paths, cliffs, groves, lakes and walls; presets and biomes."),
-             ("ground", "Ground", "tab_Ground", "Sculpt, give the terrain a look, auto-paint, paint grounds by hand."),
-             ("water", "Water & Plants", "tab_WaterAndPlants", "Ponds, waterfalls, grass and plants on the terrain."),
+             ("landscape", "Landscape", "tab_Landscape", "Sculpt and paint the terrain with brushes; manage the terrain and its look."),
+             ("foliage", "Foliage", "tab_Foliage", "Paint a biome, props or grass with a brush."),
+             ("splines", "Splines", "tab_Splines", "Draw rivers, paths, cliffs, ravines and walls."),
+             ("areas", "Areas", "tab_Areas", "Draw lakes, islands, groves, stamps, ground paint, set pieces and biome areas; water by hand."),
              ("sky", "Sky", "tab_SkyAndWeather", "Time of day, weather and fog."),
              ("scene", "Scene", "tab_Scene", "Make the scene playable, check it, play it with a test save."),
          ]),
@@ -48,16 +49,16 @@ SECTIONS = [
          ]),
          ("steps", [
              ("Give the ground its look",
-              "Ground › pick the look (Haven · Forest Lake or Dark Forest · Mossy Forest) › Use the Look, then Auto-Paint. The "
+              "Landscape › pick the look (Haven · Forest Lake or Dark Forest · Mossy Forest) › Manage › Use the Look, then Paint › Auto-Paint. The "
               "terrain gets the look's tessellated material, its grounds and paint rules, and paints itself by shape: grass on the "
-              "flats, rock on the steep.", "tab_Ground"),
+              "flats, rock on the steep.", None),
              ("Draw a river",
-              "Build › River, then click points along the ground. A line follows your clicks; near another line's point or line "
+              "Splines › River, then click points along the ground. A line follows your clicks; near another line's point or line "
               "a ring shows where it snaps to (Ctrl places it freely), so forks and fords meet. Backspace takes the last point "
               "away, Enter (or Finish in the World tool panel) builds it. The river digs its bed, lays stones and ferns, and fills "
               "with water.", "build_drawing"),
              ("Add a path, a cliff and a grove",
-              "The same way: Build › Path, Cliff, Grove. A grove is a loop: it closes when you finish. Features build lowest first "
+              "The same way: Splines › Path and Cliff, Areas › Grove. A grove is a loop: it closes when you finish. Features build lowest first "
               "(cliffs, then paths, then rivers, then areas), so a river cuts a ford through a path and a grove grows round both.",
               None),
              ("Put down rocks",
@@ -134,65 +135,97 @@ SECTIONS = [
              "Replace them with another prefab, the last picked Place picture by default.",
          ], "Click: one · Drag: select · Shift: deselect · Ctrl: add · Esc: done."),
      ]},
-    {"id": "build", "title": "Build: drawing the world",
-     "lead": "Draw a line or a loop on the ground and the World Builder shapes, paints and fills the terrain. Move a point later and it builds again.",
+    {"id": "landscape", "title": "Landscape: sculpt and paint the terrain",
+     "lead": "Unreal's Landscape mode: pick a brush and drag on the ground. Each stroke is final and one Ctrl+Z; nothing is rebuilt after it.",
      "blocks": [
-         ("plate", "tab_Build", "The Build tab", [
-             "Draw a feature in the chosen look: River, Path, Cliff, Ravine, Grove, Stamp, Ground Paint, Lake, Island, Wall, Set Piece, Sculpt Layer, Erosion.",
-             "Presets: ready-made features (creeks, fords, trails, crags, fences and walls) as one-click tiles.",
-             "Biomes: Draw Area paints a loop with a biome and keeps it painted; Brush paints by hand; Edit changes the biome.",
+         ("plate", "tab_Landscape", "The Landscape tab in Sculpt", [
+             "The look (Haven · Forest Lake or Dark Forest · Mossy Forest) and the terrain in view, which the brushes work on.",
+             "Sculpt, Paint or Manage, as in Unreal's Landscape mode.",
+             "The brushes. Click one and drag in the Scene view; the lit one is on. Size and strength are in the brush overlay in the Scene view.",
+             "More brushes: slope flatten, smudge, pinch, twist, contrast, sharpen peaks, thermal and wind erosion.",
+             "Layers: a Sculpt Layer or an Erosion Area.",
+         ], "While a brush is on, Stop sculpting (or Esc in the Scene view) goes back to the Move tool. The Scene view panel's Sculpt does the same as the Sculpt brush here."),
+         ("plate", "tab_LandscapePaint", "The Landscape tab in Paint", [
+             "The look's grounds, or every other ground.",
+             "Click a ground: it joins the terrain if it is missing, and Unity's paint brush turns on with it picked. A dot marks the grounds the terrain has.",
+             "Paint the whole terrain at once: Auto-Paint, Rock on Steep Ground, Add Moss.",
+         ], None),
+         ("table", ["Mode", "What is in it"], [
+             ["Sculpt", "Sculpt, Smooth, Flatten, Ramp, Erosion, Noise, Terrace, Stamp, Copy, Holes, and more under More brushes. A stroke changes the ground and nothing else: rocks, trees and the World Builder's objects standing there move with the ground, and the drawn rivers and paths stay as they are."],
+             ["Paint", "Click a ground to paint with it: Unity's paint brush turns on with that ground picked. Paint the whole terrain: Auto-Paint (by its shape and the look's rules), Rock on Steep Ground, Add Moss."],
+             ["Manage", "Use the look, Gentle Relief, the Terrain Toolbox; the Haven World Planner and Generate Haven World; ground relief, Refresh Relief and Layer Palettes; Rebake NavMesh; the Scene view overlays."],
+         ]),
+         ("text", "Sculpt Layer keeps hand sculpting apart from the ground: switch it off, weaken it, move it, or bake it in. "
+                  "Every brush works in it, Terrain Tools' too. Erosion Area: rain wears the ground under it, gullies down the "
+                  "slopes and fans of soil at their feet, and it wears again when the ground under it is built again."),
+         ("text", "A terrain paints at most 14 grounds in one pass; more and it falls back to a slower path. Paint with the grounds "
+                  "it already uses where you can."),
+     ]},
+    {"id": "foliage", "title": "Foliage: paint a biome, props or grass",
+     "lead": "Unreal's Foliage mode: pick what to paint, then drag in the Scene view. Shift + drag erases, [ and ] size the brush, Esc stops.",
+     "blocks": [
+         ("plate", "tab_Foliage", "The Foliage tab painting a biome", [
+             "Biome, Props or Grass: what the brush paints.",
+             "The biome: Haven Meadow, Misty Woods Floor, Riverbank (the last one used is picked). New makes another.",
+             "Brush radius and strength ([ and ] in the Scene view).",
+             "What a stroke lays: ground, plants, props; Filters keep it off steep ground or water.",
+             "Paint: drag in the Scene view (Shift erases, Esc stops).",
+             "The biome's plants and props: untick one to leave it out. Its settings fold open below.",
+         ], None),
+         ("table", ["Kind", "What it paints"], [
+             ["Biome", "A biome's ground, plants and props in one stroke (a riverbank's reeds and ferns by the water, a meadow, a forest floor). Its rules keep each plant where it belongs, near water or away from it."],
+             ["Props", "A palette of rocks, logs and plants, filled to a density per 100 m²; Paint on keeps it on the ground and off paths. Hovering shows what a dab would do."],
+             ["Grass", "The terrain's own grass and small plants, with Unity's detail brush; add a look's plants, fill with grass, clear grass under water."],
+         ]),
+         ("text", "Painting river plants: Foliage › Biome › Riverbank, then drag along the river. Near water is measured from the "
+                  "river's edge across the ground, so the reeds stand on the bank, not only in the stream."),
+         ("text", "World: Select picks what the brushes painted, to thin it out, drop it or replace it."),
+     ]},
+    {"id": "splines", "title": "Splines: rivers, paths, cliffs and walls",
+     "lead": "Unreal's landscape splines: draw a line on the ground and the World Builder shapes, paints and fills the terrain along it. Move a point later and it builds again.",
+     "blocks": [
+         ("plate", "tab_Splines", "The Splines tab", [
+             "Draw one: River, Path, Cliff, Ravine, or a Wall ▾ (fence, wall or hedge).",
+             "Presets: ready-made lines (creeks, fords, trails, crags, fences) as one-click tiles.",
              "Build Now, Rebuild Everything, and Build Terrain as I edit.",
-             "Every feature in the scene: switch one off, or Select it to frame it.",
+             "Every line in the scene: switch one off, or Select it to frame it.",
          ], None),
          ("plate", "draw_panel", "The World tool panel while drawing", None,
-          "Click adds a point, Backspace takes the last away, Finish (or Enter) builds, Cancel drops it."),
-         ("table", ["Feature", "What it makes"], [
+          "Click adds a point, Backspace takes the last away, Finish (or Enter) builds, Cancel drops it. A new point within "
+          "12 px of another line's knot or line snaps onto it (Ctrl places it freely)."),
+         ("table", ["Spline", "What it makes"], [
              ["River", "A bed dug into the ground with stones, banks and ferns; water a little below the ground that never runs uphill, falling where the land drops."],
              ["Path", "A trodden track painted on the ground."],
-             ["Cliff", "A face shaped into the terrain in Cliff Rock with rubble at its foot. Close the loop for an outcrop or a pit; a Kit stands rock pieces along it."],
+             ["Cliff", "A ledge shaped into the terrain in Cliff Rock with rubble at its foot, the ground sloping away behind it (Back Slope, 30° for a new cliff). Close the loop for an outcrop or a pit; a Kit stands rock pieces along it."],
              ["Ravine", "A cut with steep walls on both sides, ledges, moss on the shaded wall, rubble on the floor."],
-             ["Grove / Forest", "The Haven's open groves, or the Mossy Forest's dense cedars, grown inside a loop."],
-             ["Stamp", "A hill, mound, crater, mesa, ridge or flat pad you move, turn and size with the normal tools; the ground follows."],
-             ["Ground Paint", "A loop painted by a set of paint rules (steepness, height, hollows)."],
-             ["Lake · Island", "Draw a shore: a dug basin, a sealed bank and still water at the lowest shore's level; an island rises out of a lake."],
              ["Wall", "A fence, wall or hedge of a kit along a line, posts and gates at its points. Its sections bend along "
                       "a curving line (the kit's Bend), and can follow the ground's bumps (Follow Ground)."],
-             ["Set Piece", "A prefab of props placed as one, on levelled ground."],
-             ["Sculpt Layer", "Hand sculpting kept apart from the ground: switch it off, weaken it, move it, or bake it in. "
-                              "Every Paint Terrain brush works in it, Terrain Tools' too: Erosion (hydraulic, thermal, wind), "
-                              "Terrace, Noise, Bridge, Smudge. Tick Active layer and just sculpt with the terrain selected: "
-                              "selecting anything else keeps the strokes in the layer (or use Sculpt here, then Keep)."],
-             ["Erosion", "Rain wears the ground under it: gullies down the slopes, fans of soil at their feet, steep slopes "
-                         "slump. Built again with the rest (move a stamp under it and the new hill wears). Strength, Rain "
-                         "and Slump set how much; Detail how fine; paint layers for laid soil and worn ground."],
          ]),
+         ("text", "Ctrl+Z takes back one thing at a time: drawing a second line builds the first in a step of its own, so "
+                  "undoing the second never takes the first with it."),
          ("text", "After drawing, Edit Knots in the Inspector moves points with Unity's spline tools; the white dots beside a "
                   "river's or path's points set its width, the dots above a cliff's set its height. Seed gives another version of "
                   "the same shape. Freeze Objects keeps the rocks and plants it made as they are, so you can move single pieces by "
                   "hand. Stable Spots (per feature) keeps your hand edits to its objects through rebuilds; Clear all (under "
                   "its hand edits) forgets them and builds it again."),
      ]},
-    {"id": "ground", "title": "Ground: shape and paint",
-     "lead": "Shape the terrain, give it a look and paint it, by rules or by hand.",
+    {"id": "areas", "title": "Areas: lakes, groves, stamps and biomes",
+     "lead": "Draw a loop, or set down a shape, and the World Builder fills it. Water placed by hand is here too.",
      "blocks": [
-         ("plate", "tab_Ground", "The Ground tab", [
-             "The look: Haven · Forest Lake or Dark Forest · Mossy Forest, and the terrain in view.",
-             "Shape: Sculpt & Paint (Unity's brushes), Terrain Toolbox, Gentle Relief.",
-             "Look: Use the Look, Auto-Paint, Rock on Steep Ground, Add Moss.",
-             "Paint ground: click a ground and paint it; your paint wins over the World Builder's.",
-             "Ground relief (the tessellated depth of each ground), and Rebake NavMesh after big changes.",
+         ("plate", "tab_Areas", "The Areas tab", [
+             "Draw one: Lake, Island, Grove / Forest, Stamp ▾, Ground Paint ▾, Set Piece ▾.",
+             "Presets: ready-made areas as one-click tiles.",
+             "Biomes: Draw Area paints a loop with a biome and keeps it painted; Brush paints by hand (Foliage › Biome); Edit changes the biome.",
+             "Water objects: a Pond, a Straight River, a Waterfall placed by hand; make a mesh still or flowing water.",
+             "Build Now, Rebuild Everything, and every area in the scene.",
          ], None),
-         ("text", "A terrain paints at most 14 grounds in one pass; more and it falls back to a slower path. Paint with the grounds "
-                  "it already uses where you can."),
-     ]},
-    {"id": "water", "title": "Water & Plants",
-     "lead": "Water you place by hand, and the grass and plants that cover the terrain.",
-     "blocks": [
-         ("plate", "tab_WaterAndPlants", "The Water & Plants tab", [
-             "Water: a Pond, a Straight River, a Waterfall.",
-             "Selected object: make a mesh still or flowing water, or a moving object that ripples water and bends grass.",
-             "Plants on Terrain: add a look's plants, fill with grass, clear grass under water.",
-         ], "Rivers and lakes drawn in Build make their own water; this tab is for water placed by hand."),
+         ("table", ["Area", "What it makes"], [
+             ["Lake · Island", "Draw a shore: a dug basin, a sealed bank and still water at the lowest shore's level; an island rises out of a lake."],
+             ["Grove / Forest", "The Haven's open groves, or the Mossy Forest's dense cedars, grown inside a loop."],
+             ["Stamp", "A hill, mound, crater, mesa, ridge or flat pad you move, turn and size with the normal tools; the ground follows."],
+             ["Ground Paint", "A loop painted by a set of paint rules (steepness, height, hollows)."],
+             ["Set Piece", "A prefab of props placed as one, on levelled ground."],
+         ]),
      ]},
     {"id": "sky", "title": "Sky",
      "lead": "Time of day, weather and fog, previewed in the Scene view.",
@@ -219,7 +252,7 @@ SECTIONS = [
          ("table", ["You see", "Do this"], [
              ["Props floating or buried after a terrain edit", "World: Select › Invalid, then Drop (or Delete)."],
              ["A \"Scene(s) Have Been Modified\" dialog that won't go", "Save the scene before running tests or switching scenes; the dialog blocks the Editor until answered."],
-             ["Monsters or residents can't walk the new ground", "Ground › Rebake NavMesh."],
+             ["Monsters or residents can't walk the new ground", "Landscape › Manage › Rebake NavMesh."],
              ["The terrain suddenly draws slower after painting", "It has more than 14 painted grounds: paint with the ones it already uses."],
              ["A rebuild changed things you moved by hand", "Turn on Stable Spots (or Freeze Objects) on that feature before editing its objects."],
              ["A prop looks wrong in one place only", "World: Select it and check its Surface; As made puts it back to its prefab."],

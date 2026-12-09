@@ -42,6 +42,7 @@ public static class WorldMenus
         // fix by hand than they saved. The face is the shaped terrain in Cliff Rock (tessellated) with rubble at its foot;
         // a Kit can still be set on the cliff for pieces.
         var cliff = Create<CliffFeature>("Cliff");
+        cliff.UseNewCliffShape(); // a ledge with a slope behind, not a thin wall
         cliff.Configure(null, look.Palette("Rubble"), TerrainRock.CliffRock != null ? TerrainRock.CliffRock : look.RiverBed);
         return cliff;
     }
@@ -314,6 +315,7 @@ public static class WorldMenus
     /// <paramref name="draw"/> is false.</summary>
     public static WorldFeature Create(System.Type type, string name, bool draw = true)
     {
+        WorldBuilder.FinishPending(); // the last feature built in its own step first: one Ctrl+Z, one feature
         WorldAssets.EnsureAll();
         Transform root = Root();
         var go = new GameObject(GameObjectUtility.GetUniqueNameForSibling(root, name), typeof(SplineContainer));

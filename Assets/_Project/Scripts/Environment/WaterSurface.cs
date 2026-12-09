@@ -297,6 +297,73 @@ public sealed class WaterSurface : MonoBehaviour
         return Mathf.Sqrt(nearest) * Mathf.Abs(transform.lossyScale.x) * (inside ? -1f : 1f);
     }
 
+    /// <summary>Metres from a point to this water's edge on the ground plane (below zero: in the water): a river's bank by its
+    /// centreline and width, a lake's shore, a pool's box. Infinity when farther than <paramref name="reach"/>.</summary>
+    public float EdgeDistance(Vector3 point, float reach)
+    {
+        if (filter == null)
+        {
+            filter = GetComponent<MeshFilter>();
+        }
+
+        Mesh mesh = filter != null ? filter.sharedMesh : null;
+        if (mesh == null)
+        {
+            return float.PositiveInfinity;
+        }
+
+        float scale = Mathf.Max(1e-4f, Mathf.Abs(transform.lossyScale.x));
+        float pad = Mathf.Max(0f, reach) / scale;
+        Bounds bounds = mesh.bounds;
+        Vector3 local = transform.InverseTransformPoint(point);
+        if (local.x < bounds.min.x - pad || local.x > bounds.max.x + pad || local.z < bounds.min.z - pad || local.z > bounds.max.z + pad)
+        {
+            return float.PositiveInfinity;
+        }
+
+        float distance;
+        float surface = transform.TransformPoint(new Vector3(0f, bounds.max.y, 0f)).y;
+        if (centreline.Length >= 2)
+        {
+            if (!NearestInReach(new Vector2(local.x, local.z), out Vector4 at, out float away, pad))
+            {
+                return float.PositiveInfinity;
+            }
+
+            distance = (away - at.w) * scale;
+            surface = transform.TransformPoint(new Vector3(at.x, at.y, at.z)).y;
+        }
+        else if (shoreline.Length >= 3)
+        {
+            distance = ShorelineDistance(point.x, point.z);
+        }
+        else
+        {
+            float outX = Mathf.Max(bounds.min.x - local.x, local.x - bounds.max.x);
+            float outZ = Mathf.Max(bounds.min.z - local.z, local.z - bounds.max.z);
+            distance = (outX > 0f || outZ > 0f ? new Vector2(Mathf.Max(outX, 0f), Mathf.Max(outZ, 0f)).magnitude : Mathf.Max(outX, outZ)) * scale;
+        }
+
+        // High above the water is not beside it: a cliff top over a river in a ravine grows no reeds.
+        bool above = point.y - surface > Mathf.Max(reach, 2f);
+        return distance <= reach && !above ? distance : float.PositiveInfinity;
+    }
+
+    /// <summary>Whether a point of ground lies within <paramref name="reach"/> metres of any water's edge, on the ground plane
+    /// (in the water counts too: callers that grow plants still keep them out of it). For banks: reeds, riverbank plants.</summary>
+    public static bool IsNear(Vector3 point, float reach)
+    {
+        foreach (WaterSurface surface in All)
+        {
+            if (surface != null && surface.isActiveAndEnabled && surface.EdgeDistance(point, reach) <= reach)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>A river's centreline in world space: each point (x, surface height, z) with its half width in w; empty for still water.</summary>
     public Vector4[] WorldCentreline()
     {
@@ -375,7 +442,7 @@ public sealed class WaterSurface : MonoBehaviour
     private Rect[] stretches;
     private Vector4[] stretchedFor;
 
-    private bool NearestInReach(Vector2 xz, out Vector4 nearest, out float distance)
+    private bool NearestInReach(Vector2 xz, out Vector4 nearest, out float distance, float pad = 0f)
     {
         if (stretches == null || stretchedFor != centreline)
         {
@@ -402,7 +469,8 @@ public sealed class WaterSurface : MonoBehaviour
         distance = float.MaxValue;
         for (int s = 0; s < stretches.Length; s++)
         {
-            if (!stretches[s].Contains(xz))
+            Rect stretch = stretches[s];
+            if (xz.x < stretch.xMin - pad || xz.x > stretch.xMax + pad || xz.y < stretch.yMin - pad || xz.y > stretch.yMax + pad)
             {
                 continue;
             }

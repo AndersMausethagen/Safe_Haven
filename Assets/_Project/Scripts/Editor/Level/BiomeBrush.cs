@@ -39,14 +39,31 @@ public sealed class BiomeBrush : EditorWindow
     private readonly HashSet<Object> switchedOff = new HashSet<Object>();
 
     [MenuItem("Safe Haven/World/Paint/Biome Brush")]
-    public static void Open() => GetWindow<BiomeBrush>("Biome Brush");
+    public static void Open()
+    {
+        Instance();
+        WorldToolsWindow.ShowFoliage(WorldToolsWindow.FoliageKind.Biome);
+    }
 
     /// <summary>Opens the brush on a preset, ready to paint.</summary>
     public static void Open(BiomePreset biome)
     {
-        BiomeBrush brush = GetWindow<BiomeBrush>("Biome Brush");
+        BiomeBrush brush = Instance();
         brush.preset = biome;
         brush.SetPainting(biome != null);
+        WorldToolsWindow.ShowFoliage(WorldToolsWindow.FoliageKind.Biome);
+    }
+
+    /// <summary>The brush (one): drawn in World Tools › Foliage, as Unreal's Foliage mode holds its brush, not a window of
+    /// its own (the user, 12-09: too many windows and buttons).</summary>
+    internal static BiomeBrush Instance()
+    {
+        if (current != null) return current;
+        BiomeBrush[] made = Resources.FindObjectsOfTypeAll<BiomeBrush>();
+        if (made.Length > 0) return current = made[0];
+        var brush = CreateInstance<BiomeBrush>();
+        brush.hideFlags = HideFlags.DontSave;
+        return current = brush;
     }
 
     // The open brush window (one at a time, like Unity's own windows opened with GetWindow).
@@ -94,10 +111,15 @@ public sealed class BiomeBrush : EditorWindow
 
     public static void StopPainting() => current?.SetPainting(false);
 
-    private void OnEnable() => current = this;
+    private void OnEnable()
+    {
+        current = this;
+        EditorApplication.projectChanged += OnProjectChange;
+    }
 
     private void OnDisable()
     {
+        EditorApplication.projectChanged -= OnProjectChange;
         SetPainting(false, false); // the tool hands its slot back itself (also after a script reload)
         if (current == this) current = null;
     }
@@ -136,6 +158,7 @@ public sealed class BiomeBrush : EditorWindow
 
         SceneView.RepaintAll();
         Repaint();
+        WorldToolsWindow.RepaintOpen();
     }
 
     // Esc stops; [ and ] resize (through SceneKeys, which gets them before UI Toolkit's navigation).
@@ -192,9 +215,13 @@ public sealed class BiomeBrush : EditorWindow
     private static List<BiomePreset> FindPresets() => AssetDatabase.FindAssets("t:" + nameof(BiomePreset))
         .Select(g => AssetDatabase.LoadAssetAtPath<BiomePreset>(AssetDatabase.GUIDToAssetPath(g))).Where(p => p != null).OrderBy(p => p.name).ToList();
 
-    private void OnGUI()
+    private void OnGUI() => DrawPanel();
+
+    /// <summary>The brush's panel (World Tools › Foliage › Biome).</summary>
+    internal void DrawPanel()
     {
         presets ??= FindPresets();
+        if (preset == null && Event.current.type == EventType.Layout) preset = Remembered(); // never an empty brush: the last biome, or the first
         EditorGUILayout.LabelField("Biome", EditorStyles.boldLabel);
         using (new EditorGUILayout.HorizontalScope())
         {
@@ -250,6 +277,15 @@ public sealed class BiomeBrush : EditorWindow
         }
 
         EditorGUILayout.Space();
+        // The biome's own settings fold away (as Unreal's foliage type details): the brush is what is used most.
+        bool open = SessionState.GetBool("SafeHaven.BiomeBrush.Settings", false);
+        bool now = EditorGUILayout.Foldout(open, $"{preset.name}'s settings", true, EditorStyles.foldoutHeader);
+        if (now != open) SessionState.SetBool("SafeHaven.BiomeBrush.Settings", now);
+        if (!now)
+        {
+            return;
+        }
+
         scroll = EditorGUILayout.BeginScrollView(scroll);
         var serialized = new SerializedObject(preset);
         SerializedProperty property = serialized.GetIterator();
@@ -612,15 +648,8 @@ public sealed class BiomeBrush : EditorWindow
         return nearWater <= 0f || NearWater(world, nearWater);
     }
 
-    private static bool NearWater(Vector3 world, float reach)
-    {
-        foreach (WaterSurface surface in WaterSurface.Surfaces)
-        {
-            if (surface != null && surface.Contains(world, reach, out _)) return true;
-        }
-
-        return false;
-    }
+    // Across the ground from the water's edge (it was the height above the water: Riverbank grew nothing by streams).
+    private static bool NearWater(Vector3 world, float reach) => WaterSurface.IsNear(world, reach);
 
     private static float Falloff(Vector3 world, Vector3 centre, float radius)
     {

@@ -88,10 +88,15 @@ MonoBehaviour:
   order: 0
   seed: 89990
   freezeObjects: 0
+  stableSpots: 0
+  propSurface: 
+  knotIds:
+    values: []
   height: 3.5
   highSide: 0
   shaping: 0
   plateau: 10
+  backSlope: 30
   faceDepth: 1.5
   raggedness: 0.5
   ledges: 0

@@ -203,7 +203,7 @@ public static class BrushFilter
     {
         foreach (WaterSurface surface in WaterSurface.Surfaces)
         {
-            if (surface != null && surface.Contains(world, reach, out _))
+            if (surface != null && (reach <= 0f ? surface.Contains(world, 0f, out _) : surface.EdgeDistance(world, reach) <= reach))
             {
                 return true;
             }

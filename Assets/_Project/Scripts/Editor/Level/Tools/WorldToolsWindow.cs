@@ -22,19 +22,22 @@ using Object = UnityEngine.Object;
 /// </list>
 /// The buttons run the same menu items as the Safe Haven › World and Safe Haven › Scene menus.
 /// </summary>
-public sealed class WorldToolsWindow : EditorWindow
+public sealed partial class WorldToolsWindow : EditorWindow
 {
+    // Unreal's modes (the user, 12-09: "take Unreal's workflow"): Place (Place Actors), Landscape (Sculpt, Paint, Manage),
+    // Foliage, Splines (rivers, paths, cliffs, walls: lines), Areas (lakes, biome areas, stamps: loops, as PCG volumes).
     public enum Tab
     {
         Place = 0,
-        Build = 1,
-        Ground = 2,
-        WaterAndPlants = 3,
-        SkyAndWeather = 4,
-        Scene = 5,
+        Landscape = 1,
+        Foliage = 2,
+        Splines = 3,
+        Areas = 4,
+        Sky = 5,
+        Scene = 6,
     }
 
-    private static readonly string[] TabNames = { "Place", "Build", "Ground", "Water & Plants", "Sky", "Scene" };
+    private static readonly string[] TabNames = { "Place", "Landscape", "Foliage", "Splines", "Areas", "Sky", "Scene" };
 
     /// <summary>Every menu item a button here runs (checked by WorldToolsTests, so a renamed menu is caught).</summary>
     public static readonly string[] MenuPaths =
@@ -113,6 +116,14 @@ public sealed class WorldToolsWindow : EditorWindow
 
     private void OnSelectionChange() => Repaint(); // the selection decides what several tabs offer
 
+    // Closing World Tools leaves Foliage, as closing Unreal's mode panel does: the brushes drawn in it stop (OnDestroy
+    // comes on closing only, never on a script reload).
+    private void OnDestroy()
+    {
+        BiomeBrush.StopPainting();
+        ScatterBrush.StopPainting();
+    }
+
     private void OnDisable()
     {
         EditorApplication.projectChanged -= PrefabCatalog.Refresh;
@@ -124,7 +135,7 @@ public sealed class WorldToolsWindow : EditorWindow
 
     // The illustrated guide in the repo (Docs/WorldToolsGuide), one section per tab: the "?" beside the tabs opens it there.
     internal const string GuidePath = "Docs/WorldToolsGuide/index.html";
-    internal static readonly string[] GuideSections = { "place", "build", "ground", "water", "sky", "scene" };
+    internal static readonly string[] GuideSections = { "place", "landscape", "foliage", "splines", "areas", "sky", "scene" };
 
     /// <summary>A section's page beside the guide (go/&lt;section&gt;.html), which sends the browser to that section: Windows
     /// drops a "#section" from a file URL it opens.</summary>
@@ -142,7 +153,7 @@ public sealed class WorldToolsWindow : EditorWindow
     {
         using (new EditorGUILayout.HorizontalScope())
         {
-            tab = (Tab)GUILayout.SelectionGrid((int)tab, TabNames, position.width < 420f ? 3 : TabNames.Length, EditorStyles.miniButton);
+            tab = (Tab)GUILayout.SelectionGrid(Mathf.Clamp((int)tab, 0, TabNames.Length - 1), TabNames, position.width < 460f ? 4 : TabNames.Length, EditorStyles.miniButton);
             string guide = GuideUrl(tab);
             using (new EditorGUI.DisabledScope(guide == null))
             {
@@ -159,22 +170,27 @@ public sealed class WorldToolsWindow : EditorWindow
             case Tab.Place:
                 DrawPlace();
                 break;
-            case Tab.Build:
+            case Tab.Landscape:
                 scroll = EditorGUILayout.BeginScrollView(scroll);
-                DrawBuild();
+                DrawLandscape();
                 EditorGUILayout.EndScrollView();
                 break;
-            case Tab.Ground:
+            case Tab.Foliage:
                 scroll = EditorGUILayout.BeginScrollView(scroll);
-                DrawGround();
+                DrawFoliage();
                 EditorGUILayout.EndScrollView();
                 break;
-            case Tab.WaterAndPlants:
+            case Tab.Splines:
                 scroll = EditorGUILayout.BeginScrollView(scroll);
-                DrawWaterAndPlants();
+                DrawSplines();
                 EditorGUILayout.EndScrollView();
                 break;
-            case Tab.SkyAndWeather:
+            case Tab.Areas:
+                scroll = EditorGUILayout.BeginScrollView(scroll);
+                DrawAreas();
+                EditorGUILayout.EndScrollView();
+                break;
+            case Tab.Sky:
                 scroll = EditorGUILayout.BeginScrollView(scroll);
                 DrawSky();
                 EditorGUILayout.EndScrollView();
@@ -522,26 +538,67 @@ public sealed class WorldToolsWindow : EditorWindow
 
     // ------------------------------------------------------------------ Build
 
-    private void DrawBuild()
+    private void DrawSplines()
     {
         Terrain terrain = FocusTerrain();
         WorldLook current = DrawLookTabs(terrain);
         bool haven = current == WorldLook.ForestLake;
 
-        Section("Draw", "Click points on the ground, Enter to finish; it builds as you edit (drag knots, widths, heights)");
+        Section("Draw", "Lines on the ground, as Unreal's landscape splines");
+        EditorGUILayout.LabelField("Click points on the ground; Enter finishes, Esc cancels, Backspace takes a point back. A point snaps to " +
+                                   "another line (Ctrl: no snap). It builds when you finish, and again as you drag knots, widths and heights.",
+                                   EditorStyles.wordWrappedMiniLabel);
         using (new EditorGUILayout.HorizontalScope())
         {
             DrawButton("River", haven ? "Rocky bed, banks, lake stones and ferns" : "Rocky bed, earthy banks, mossy stones and ferns", () => WorldMenus.MakeRiver(current));
             DrawButton("Path", haven ? "A trodden Forest Lake track" : "A Mossy Forest path of bare soil", () => WorldMenus.MakePath(current));
-            DrawButton("Cliff", haven ? "A face of lake crags (tessellated)" : "A face of cliff boulders, slabs and outcrops (tessellated)", () => WorldMenus.MakeCliff(current));
+            DrawButton("Cliff", "A rock face along the line: the ground on its left rises to a ledge (draw it along a slope for a crag)", () => WorldMenus.MakeCliff(current));
         }
 
         using (new EditorGUILayout.HorizontalScope())
         {
             DrawButton("Ravine", "A cut with steep walls on both sides, ledges, moss on the shaded wall, rubble on the floor", () => WorldMenus.MakeRavine(current));
+            if (GUILayout.Button(new GUIContent("Wall ▾", "A fence, wall or hedge of a kit, drawn as a line: posts and gates at its knots"), GUILayout.Height(24f)))
+            {
+                var walls = new GenericMenu();
+                foreach (WallKits.Default kit in WallKits.Defaults)
+                {
+                    string name = kit.Name;
+                    walls.AddItem(new GUIContent(name), false, () => WorldMenus.MakeWall(WallKits.Named(name)));
+                }
+
+                walls.ShowAsContext();
+            }
+
+        }
+
+        DrawPresets(current, false);
+        DrawBuildControls(terrain);
+        DrawFeatureList(false);
+    }
+
+    private static bool showWater;
+
+    private void DrawAreas()
+    {
+        Terrain terrain = FocusTerrain();
+        WorldLook current = DrawLookTabs(terrain);
+        bool haven = current == WorldLook.ForestLake;
+
+        Section("Draw", "Loops on the ground that fill what is inside, as Unreal's PCG volumes and water bodies");
+        EditorGUILayout.LabelField("Click round the area; click the first point or press Enter to close it. It builds when you close it, and " +
+                                   "again as you move its points.", EditorStyles.wordWrappedMiniLabel);
+        using (new EditorGUILayout.HorizontalScope())
+        {
+            DrawButton("Lake", "Draw its shore round: a dug basin, a sealed bank and still water at the lowest shore's level", () => WorldMenus.MakeLake(current));
+            DrawButton("Island", "Draw its shore round inside a lake: ground rising out of the water", () => WorldMenus.MakeIsland(current));
             DrawButton(haven ? "Grove" : "Forest", haven
                 ? "A Biome Area: open groves of sugar maples, saplings, logs, lake boulders, ferns by the water"
                 : "A Biome Area: dense cedars, young cedars, mossy logs and stumps, ferns, boulders, on the Misty Woods floor", () => WorldMenus.MakeForest(current));
+        }
+
+        using (new EditorGUILayout.HorizontalScope())
+        {
             if (GUILayout.Button(new GUIContent("Stamp ▾", "A hill, mound, crater, mesa, ridge or flat pad you move, turn and size with the normal tools; the ground follows"), GUILayout.Height(24f)))
             {
                 var stamps = new GenericMenu();
@@ -564,24 +621,6 @@ public sealed class WorldToolsWindow : EditorWindow
 
                 menu.ShowAsContext();
             }
-        }
-
-        using (new EditorGUILayout.HorizontalScope())
-        {
-            DrawButton("Lake", "Draw its shore round: a dug basin, a sealed bank and still water at the lowest shore's level", () => WorldMenus.MakeLake(current));
-            DrawButton("Island", "Draw its shore round inside a lake: ground rising out of the water", () => WorldMenus.MakeIsland(current));
-            if (GUILayout.Button(new GUIContent("Wall ▾", "A fence, wall or hedge of a kit, drawn as a line: posts and gates at its knots"), GUILayout.Height(24f)))
-            {
-                var walls = new GenericMenu();
-                foreach (WallKits.Default kit in WallKits.Defaults)
-                {
-                    string name = kit.Name;
-                    walls.AddItem(new GUIContent(name), false, () => WorldMenus.MakeWall(WallKits.Named(name)));
-                }
-
-                walls.ShowAsContext();
-            }
-
             if (GUILayout.Button(new GUIContent("Set Piece ▾", "A prefab of props placed as one, on levelled ground: the Haven's dressed places, or the prefab selected in the Project window"), GUILayout.Height(24f)))
             {
                 var pieces = new GenericMenu();
@@ -603,28 +642,62 @@ public sealed class WorldToolsWindow : EditorWindow
                 pieces.ShowAsContext();
             }
 
-            DrawButton("Sculpt Layer", "Hand sculpting kept apart from the ground: switch it off, weaken it, move it, or bake it in", () => WorldMenus.MakeSculptLayer());
-            DrawButton("Erosion", "Rain wears the ground under it: gullies down the slopes, fans at their feet; built again with the rest", () => WorldMenus.MakeErosion());
         }
 
-        DrawPresets(current);
+        DrawPresets(current, true);
         DrawBiomes(current);
+        DrawWater();
         DrawBuildControls(terrain);
-        DrawFeatureList();
-        EditorGUILayout.Space(6f);
-        showOverlays = EditorGUILayout.Foldout(showOverlays, "Overlays (Scene view)", true, EditorStyles.foldoutHeader);
-        if (showOverlays)
+        DrawFeatureList(true);
+    }
+
+    // Water that is placed rather than drawn: a pond, a waterfall, a straight piece of river; and the selected mesh made water.
+    private static void DrawWater()
+    {
+        EditorGUILayout.Space(4f);
+        showWater = EditorGUILayout.Foldout(showWater, "Water objects", true, EditorStyles.foldoutHeader);
+        if (!showWater)
         {
-            WorldOverlays.DrawControls();
+            return;
+        }
+
+        using (new EditorGUILayout.HorizontalScope())
+        {
+            MenuButton("Pond", "Safe Haven/World/Water/Create Pond", "A still pond at the middle of the Scene view");
+            MenuButton("Straight River", "Safe Haven/World/Water/Create River Section", "A straight piece of flowing water");
+            MenuButton("Waterfall…", "Safe Haven/World/Water/Create Waterfall...", "A falling sheet with plunge pool, mist and spray");
+        }
+
+        GameObject selected = Selection.activeGameObject != null && !EditorUtility.IsPersistent(Selection.activeGameObject) ? Selection.activeGameObject : null;
+        if (selected == null)
+        {
+            EditorGUILayout.LabelField("Select a mesh to make it water, or a moving object to make it ripple water and bend grass.", EditorStyles.wordWrappedMiniLabel);
+            return;
+        }
+
+        EditorGUILayout.LabelField("Selected: " + selected.name, EditorStyles.miniBoldLabel);
+        bool mesh = selected.GetComponentInChildren<MeshFilter>() != null;
+        using (new EditorGUI.DisabledScope(!mesh))
+        using (new EditorGUILayout.HorizontalScope())
+        {
+            MenuButton("Still Water", "Safe Haven/World/Water/Make Selected Still Water", "Turn the selected mesh into still water");
+            MenuButton("Flowing Water", "Safe Haven/World/Water/Make Selected Flowing Water", "Turn the selected mesh into flowing water");
+            MenuButton("Carve Bed…", "Safe Haven/World/Water/Carve Terrain Under Selected Water...", "Dig a bed with banks under the selected water");
+        }
+
+        using (new EditorGUILayout.HorizontalScope())
+        {
+            MenuButton("Ripples Water", "Safe Haven/World/Water/Make Selected Disturb Water", "The selected object makes ripples and splashes as it moves through water");
+            MenuButton("Bends Grass", "Safe Haven/World/Grass and Plants/Make Selected Push Grass", "The selected object bends grass as it moves");
         }
     }
 
     /// <summary>Feature presets as one-click tiles (a creek, a wide ford, a low crag...): click, draw, Enter. The feature
     /// selected in the scene can be saved as a new one. Right-click a tile to find or delete it.</summary>
-    private void DrawPresets(WorldLook current)
+    private void DrawPresets(WorldLook current, bool areas)
     {
         Section("Presets", "Features with their settings ready: click one, then draw it in the Scene view (Enter finishes)");
-        List<FeaturePresets.Preset> presets = FeaturePresets.For(current);
+        List<FeaturePresets.Preset> presets = FeaturePresets.For(current).Where(p => p.Feature != null && p.Feature.IsArea == areas).ToList();
         if (presets.Count == 0)
         {
             if (GUILayout.Button(new GUIContent("Make the ready-made presets", "Creeks, fords, trails, crags and cliffs for both looks, in Data/World/Feature Presets")))
@@ -741,7 +814,6 @@ public sealed class WorldToolsWindow : EditorWindow
     }
 
     private static bool showWhy;
-    private static bool showOverlays;
 
     private static void DrawBuildControls(Terrain terrain)
     {
@@ -884,13 +956,13 @@ public sealed class WorldToolsWindow : EditorWindow
     /// <summary>Every World Builder feature in the active scene, in build order: its kind (in its outline colour), on or off,
     /// waiting for a build or not, shown or hidden in the Scene view (no rebuild), moved earlier or later, selected. Like
     /// Unreal's Landmass brush manager.</summary>
-    private static void DrawFeatureList()
+    private static void DrawFeatureList(bool areas)
     {
         Scene scene = SceneManager.GetActiveScene();
-        List<WorldFeature> all = ListedFeatures(scene).OrderBy(f => f.Order).ThenBy(f => f.name).ToList();
+        List<WorldFeature> all = ListedFeatures(scene).Where(f => f.IsArea == areas).OrderBy(f => f.Order).ThenBy(f => f.name).ToList();
         EditorGUILayout.Space(6f);
         int waiting = all.Count(pending.Contains);
-        showFeatures = EditorGUILayout.Foldout(showFeatures, $"Features in {scene.name} ({all.Count}{(waiting > 0 ? $", {waiting} to build" : "")})",
+        showFeatures = EditorGUILayout.Foldout(showFeatures, $"{(areas ? "Areas" : "Lines")} in {scene.name} ({all.Count}{(waiting > 0 ? $", {waiting} to build" : "")})",
                                                true, EditorStyles.foldoutHeader);
         if (!showFeatures)
         {
@@ -1019,86 +1091,6 @@ public sealed class WorldToolsWindow : EditorWindow
 
     // ------------------------------------------------------------------ Ground
 
-    private static void DrawGround()
-    {
-        Terrain terrain = FocusTerrain();
-        WorldLook current = DrawLookTabs(terrain);
-        EditorGUILayout.LabelField(terrain != null ? $"Terrain in view: {terrain.name} ({WorldLook.Of(terrain).Name} grounds)" : "No terrain in view",
-                                   EditorStyles.miniLabel);
-
-        Section("Shape");
-        using (new EditorGUILayout.HorizontalScope())
-        {
-            if (GUILayout.Button(new GUIContent("Sculpt & Paint", "Select the terrain under the Scene view: its Inspector has Unity's sculpt and paint brushes")))
-            {
-                SelectTerrain();
-            }
-
-            if (GUILayout.Button(new GUIContent("Terrain Toolbox", "Unity's Terrain Tools: noise, erosion, stamps, more brushes")))
-            {
-                if (!EditorApplication.ExecuteMenuItem("Window/Terrain/Terrain Toolbox"))
-                {
-                    // It said nothing when the Terrain Tools package is missing (World Tools review 2026-12-09).
-                    EditorUtility.DisplayDialog("Terrain Toolbox", "Unity's Terrain Tools package isn't installed, so there is no " +
-                                                "Terrain Toolbox. Add com.unity.terrain-tools in the Package Manager to use it.", "OK");
-                }
-            }
-
-            MenuButton("Gentle Relief…", "Safe Haven/World/Terrain/Add Gentle Relief...", "Soft rises and dips on flat ground");
-        }
-
-        Section("Whole World");
-        using (new EditorGUILayout.HorizontalScope())
-        {
-            MenuButton("Haven World Planner", "Safe Haven/World/Haven World Planner", "The Haven world's recipe drawn as a map and counted, before anything is generated");
-            MenuButton("Generate Haven World…", "Safe Haven/World/Generate Haven World", "Turns the recipe into the Haven's world (asks first)");
-        }
-
-        Section("Look");
-        using (new EditorGUI.DisabledScope(terrain == null))
-        {
-            using (new EditorGUILayout.HorizontalScope())
-            {
-                if (GUILayout.Button(new GUIContent($"Use the {current.Name} Look", "Tessellated terrain material with the look's rock on steep ground, its grounds and paint rules")))
-                {
-                    WorldTerrainEditor.UseLook(WorldTerrainOf(terrain), terrain, current);
-                }
-
-                if (GUILayout.Button(new GUIContent("Auto-Paint", "Paint the terrain by its shape with its paint rules, then let the features paint over")))
-                {
-                    WorldTerrain world = WorldTerrainOf(terrain);
-                    if (world.PaintRules == null)
-                    {
-                        WorldTerrainEditor.UseLook(world, terrain, current);
-                    }
-
-                    WorldPaint.Apply(terrain, world.PaintRules);
-                    WorldBuilder.RebuildTerrain(terrain);
-                }
-            }
-
-            using (new EditorGUILayout.HorizontalScope())
-            {
-                if (GUILayout.Button(new GUIContent("Rock on Steep Ground", "Paint the look's rocky ground on steep slopes and Cliff Rock on the steepest drops " +
-                                                                          "(over what is there; paint any ground over them to change them)")))
-                {
-                    Debug.Log($"{terrain.name}: {TerrainRock.PaintSteepGround(terrain, WorldLook.Of(terrain))}.", terrain);
-                }
-
-                MenuButton("Add Moss", "Safe Haven/World/Terrain/Add Moss to Selected Terrain", "Live moss on the terrain's moss layer");
-            }
-        }
-
-        DrawGroundPainting(terrain, current);
-        DrawRelief(terrain);
-
-        Section("Walking");
-        if (GUILayout.Button(new GUIContent("Rebake NavMesh", "Monsters and residents walk the ground as it is now")))
-        {
-            Debug.Log("World Tools: " + WorldBuilder.RebakeNavMesh());
-        }
-    }
-
     /// <summary>Every ground layer of a set as a picture: click one to add it to the terrain (tessellated) and paint with it.</summary>
     private static void DrawGroundPainting(Terrain terrain, WorldLook current)
     {
@@ -1110,6 +1102,9 @@ public sealed class WorldToolsWindow : EditorWindow
         EditorGUILayout.LabelField("Click a ground: it joins the terrain if missing (with its relief) and the Paint Texture brush opens on it.",
                                    EditorStyles.wordWrappedMiniLabel);
         List<TerrainLayer> layers = GroundLayerPainter.Layers(groundSet).ToList();
+        // The set's shared first word ("Haven Bank", "Haven Humus") is left off under the pictures, so the names fit.
+        string first = layers.Count > 1 ? layers[0].name.Split(' ')[0] + " " : "";
+        bool shared = first.Length > 1 && layers.All(l => l.name.StartsWith(first) && l.name.Length > first.Length);
         const float tile = 64f;
         int columns = Mathf.Max(1, Mathf.FloorToInt((EditorGUIUtility.currentViewWidth - 30f) / (tile + 6f)));
         groundScroll = EditorGUILayout.BeginScrollView(groundScroll, GUILayout.Height(Mathf.Min(2, Mathf.CeilToInt(layers.Count / (float)columns)) * (tile + 22f) + 6f));
@@ -1132,7 +1127,8 @@ public sealed class WorldToolsWindow : EditorWindow
                                 GroundLayerPainter.PaintWith(terrain, layer);
                             }
 
-                            GUILayout.Label(new GUIContent((onTerrain ? "• " : "") + layer.name, tip), EditorStyles.centeredGreyMiniLabel, GUILayout.Width(tile));
+                            string label = shared ? layer.name.Substring(first.Length) : layer.name;
+                            GUILayout.Label(new GUIContent((onTerrain ? "• " : "") + label, tip), EditorStyles.centeredGreyMiniLabel, GUILayout.Width(tile));
                         }
                     }
                 }
@@ -1195,69 +1191,6 @@ public sealed class WorldToolsWindow : EditorWindow
     }
 
     // ------------------------------------------------------------------ Water and plants, sky and weather
-
-    private static void DrawWaterAndPlants()
-    {
-        Section("Water", "Winding rivers are World Builder features: Build › River");
-        using (new EditorGUILayout.HorizontalScope())
-        {
-            MenuButton("Pond", "Safe Haven/World/Water/Create Pond", "A still pond at the middle of the Scene view");
-            MenuButton("Straight River", "Safe Haven/World/Water/Create River Section", "A straight piece of flowing water");
-            MenuButton("Waterfall…", "Safe Haven/World/Water/Create Waterfall...", "A falling sheet with plunge pool, mist and spray");
-        }
-
-        // What works on the selection, only when something is selected.
-        GameObject selected = Selection.activeGameObject != null && !EditorUtility.IsPersistent(Selection.activeGameObject) ? Selection.activeGameObject : null;
-        Section(selected != null ? $"Selected: {selected.name}" : "Selected object", "Tools that change the selected object");
-        if (selected == null)
-        {
-            EditorGUILayout.LabelField("Select a mesh to make it water, or a moving object to make it ripple water and bend grass.", EditorStyles.wordWrappedMiniLabel);
-        }
-        else
-        {
-            bool mesh = selected.GetComponentInChildren<MeshFilter>() != null;
-            using (new EditorGUI.DisabledScope(!mesh))
-            using (new EditorGUILayout.HorizontalScope())
-            {
-                MenuButton("Still Water", "Safe Haven/World/Water/Make Selected Still Water", "Turn the selected mesh into still water");
-                MenuButton("Flowing Water", "Safe Haven/World/Water/Make Selected Flowing Water", "Turn the selected mesh into flowing water");
-                MenuButton("Carve Bed…", "Safe Haven/World/Water/Carve Terrain Under Selected Water...", "Dig a bed with banks under the selected water");
-            }
-
-            using (new EditorGUILayout.HorizontalScope())
-            {
-                MenuButton("Ripples Water", "Safe Haven/World/Water/Make Selected Disturb Water", "The selected object makes ripples and splashes as it moves through water");
-                MenuButton("Bends Grass", "Safe Haven/World/Grass and Plants/Make Selected Push Grass", "The selected object bends grass as it moves");
-            }
-        }
-
-        Terrain terrain = FocusTerrain();
-        Section(terrain != null ? $"Plants on {terrain.name}" : "Plants", "Grass and small plants are terrain details");
-        using (new EditorGUI.DisabledScope(terrain == null))
-        using (new EditorGUILayout.HorizontalScope())
-        {
-            if (GUILayout.Button(new GUIContent("Add Plants ▾", "Give the terrain a look's grass, moss, ferns and flowers to paint with (Paint Details, the Biome Brush)")))
-            {
-                var menu = new GenericMenu();
-                foreach (WorldLook look in WorldLook.All)
-                {
-                    WorldLook chosen = look;
-                    menu.AddItem(new GUIContent($"{look.Name} plants"), false,
-                                 () => Debug.Log($"{terrain.name}: {GroundLayerPainter.AddDetails(terrain, chosen)} {chosen.Name} plant kind(s) added."));
-                }
-
-                menu.AddItem(new GUIContent("Grass and bushes (the original set)"), false,
-                             () => EditorApplication.ExecuteMenuItem("Safe Haven/World/Grass and Plants/Add Grass and Bushes to Selected Terrain"));
-                menu.ShowAsContext();
-            }
-
-            MenuButton("Fill With Grass…", "Safe Haven/World/Grass and Plants/Fill Selected Terrain With Grass...", "Grow grass and plants over the whole terrain, by ground layer");
-            MenuButton("Clear Under Water", "Safe Haven/World/Grass and Plants/Clear Grass Under Water", "No grass growing in water");
-        }
-
-        EditorGUILayout.LabelField("Paint plants with a biome (Build › Biomes › Brush) or the terrain's Paint Details brush. Grass takes the ground's colour by itself.",
-                                   EditorStyles.wordWrappedMiniLabel);
-    }
 
     private void DrawSky()
     {
@@ -1541,7 +1474,7 @@ public sealed class WorldToolsWindow : EditorWindow
         Terrain terrain = FocusTerrain();
         if (terrain == null)
         {
-            Debug.LogWarning("World Tools: no terrain in the scene.");
+            SceneView.lastActiveSceneView?.ShowNotification(new GUIContent("No terrain in this scene"), 2.0);
             return;
         }
 

@@ -105,6 +105,7 @@ public static class FeaturePresets
     /// <summary>A new feature with the preset's settings, ready to draw (Enter finishes). Returns it.</summary>
     public static WorldFeature Use(Preset preset)
     {
+        WorldBuilder.FinishPending(); // before this step starts: the last feature and its build stay a step of their own
         int group = Undo.GetCurrentGroup();
         WorldFeature feature = WorldMenus.Create(preset.Feature.GetType(), preset.Name);
         CopySettings(preset.Feature, feature);

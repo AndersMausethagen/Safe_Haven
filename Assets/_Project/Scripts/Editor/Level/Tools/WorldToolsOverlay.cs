@@ -60,14 +60,24 @@ public sealed class WorldToolsOverlay : Overlay
 
         using (new EditorGUILayout.HorizontalScope())
         {
-            if (GUILayout.Button(new GUIContent("Tools…", "All the world tools: build (rivers, paths, cliffs, forests, biomes), ground, water, plants, sky, scene")))
+            if (GUILayout.Button(new GUIContent("Tools…", "All the world tools: place, landscape, foliage, splines, areas, sky, scene")))
             {
-                WorldToolsWindow.Open(WorldToolsWindow.Tab.Build);
+                WorldToolsWindow.Open(WorldToolsWindow.Tab.Splines);
             }
 
-            if (GUILayout.Button(new GUIContent("Sculpt", "Select the terrain in view: its Inspector has the sculpt and paint brushes")))
+            // As Unreal's Landscape mode button: the Sculpt brush on the terrain in view, the Landscape tab beside it.
+            bool sculpting = System.Array.Exists(TerrainBrushes.Sculpt, b => b.IsOn) || System.Array.Exists(TerrainBrushes.More, b => b.IsOn);
+            if (GUILayout.Toggle(sculpting, new GUIContent("Sculpt", "Sculpt the terrain in view: drag in the Scene view (Landscape tab for the other brushes)"), "Button") != sculpting)
             {
-                WorldToolsWindow.SelectTerrain();
+                if (sculpting)
+                {
+                    UnityEditor.Tools.current = Tool.Move;
+                }
+                else
+                {
+                    WorldToolsWindow.ShowLandscape(WorldToolsWindow.LandscapeMode.Sculpt);
+                    TerrainBrushes.Use(TerrainBrushes.Sculpt[0]);
+                }
             }
         }
 

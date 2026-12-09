@@ -34,6 +34,10 @@ public sealed class CliffFeature : WorldFeature
     [SerializeField] private Shaping shaping = Shaping.Raise;
     [Tooltip("How far the raised or cut ground reaches from the face before blending back (metres).")]
     [SerializeField, Min(1f)] private float plateau = 10f;
+    [Tooltip("Steepest the raised ground falls away behind the top (degrees), so a cliff drawn on flat ground stands as a " +
+             "ledge with a slope behind it, not a thin wall. 0: it falls back within half the plateau, however tall (cliffs " +
+             "made before 12-09 keep that).")]
+    [SerializeField, Range(0f, 60f)] private float backSlope;
     [Tooltip("Horizontal depth of the face: smaller is steeper (metres).")]
     [SerializeField, Min(0.3f)] private float faceDepth = 1.5f;
     [Tooltip("How ragged the edge is along its length (0 = straight, 1 = broken).")]
@@ -79,6 +83,7 @@ public sealed class CliffFeature : WorldFeature
     public int Ledges => ledges;
     public float LedgeStrength => ledgeStrength;
     public float FaceNoise => faceNoise;
+    public float BackSlope => backSlope;
     public float Overhangs => overhangs;
     public KnotValues HeightAtKnots => heightAtKnots;
     public CliffKit Kit => kit;
@@ -91,7 +96,36 @@ public sealed class CliffFeature : WorldFeature
     public bool ClearGrass => clearGrass;
     public bool RemoveTrees => removeTrees;
 
-    public override float Reach => plateau + faceDepth + 4f;
+    public override float Reach => BackReach(height * TallestKnot()) + faceDepth + 4f;
+
+    /// <summary>How far behind the face the raised ground reaches for a face this tall (metres): the flat top, half the
+    /// plateau, then the fall back to the ground, no steeper than the back slope.</summary>
+    public float BackReach(float faceHeight) => plateau * 0.5f + BackFall(plateau, faceHeight, shaping == Shaping.Raise ? backSlope : 0f);
+
+    /// <summary>The fall behind a raised top: half the plateau, or longer for a tall face with a back slope (smoothstep's
+    /// steepest part is 1.5 times its mean, hence the 1.5).</summary>
+    public static float BackFall(float plateau, float faceHeight, float backSlope) =>
+        backSlope > 0f ? Mathf.Max(plateau * 0.5f, 1.5f * faceHeight / Mathf.Tan(backSlope * Mathf.Deg2Rad)) : plateau * 0.5f;
+
+    private float TallestKnot()
+    {
+        float most = 1f;
+        for (int i = 0; i < heightAtKnots.Count; i++) most = Mathf.Max(most, heightAtKnots[i]);
+        return most;
+    }
+
+    // New cliffs stand on flat ground as a ledge with a slope behind (the user, 12-09: "it generates a thin, really high
+    // wall"); their faces less sheer, with ledges and bumps, so the bare rock face reads as rock. Not in Reset: the World
+    // Builder's fingerprint leaves out values equal to a fresh component's, so new defaults there would make every cliff
+    // already built count as changed and build again.
+    public void UseNewCliffShape()
+    {
+        backSlope = 30f;
+        plateau = 16f;
+        faceDepth = 2.5f;
+        ledges = 2;
+        faceNoise = 0.3f;
+    }
 
     public override IEnumerable<KnotValues> PerKnot
     {

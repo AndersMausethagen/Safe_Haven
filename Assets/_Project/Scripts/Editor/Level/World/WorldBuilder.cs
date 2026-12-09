@@ -64,7 +64,20 @@ public static class WorldBuilder
     /// <summary>Why the last build check paused: the features that looked changed with nobody editing, and what differed.</summary>
     public static string StormReport { get; private set; } = "";
 
-    private static void NoteGesture() => lastGestureAt = EditorApplication.timeSinceStartup;
+    // The first seconds after a script reload or a scene opening are no one's edits, whatever fires: the Splines package
+    // works its auto-smooth knots out again then and tells of every spline as changed. Taken for gestures, they let a drift
+    // of every cliff's fingerprint (12-09, a cliff setting's new default) rebuild 76 cliffs twice past the storm guard.
+    private const double LoadSettle = 5.0;
+    private static double settlingUntil = EditorApplication.timeSinceStartup + LoadSettle;
+
+    private static void NoteGesture(bool asked = false)
+    {
+        double now = EditorApplication.timeSinceStartup;
+        if (asked || now >= settlingUntil)
+        {
+            lastGestureAt = now;
+        }
+    }
 
     static WorldBuilder()
     {
@@ -90,6 +103,7 @@ public static class WorldBuilder
         UnityEditor.SceneManagement.EditorSceneManager.sceneClosing += NoteUnsavedTerrains;
         UnityEditor.SceneManagement.EditorSceneManager.sceneClosed += ForgetUnsavedTerrains;
         Undo.undoRedoPerformed += OnUndoRedo;
+        UnityEditor.SceneManagement.EditorSceneManager.sceneOpened += (_, _) => settlingUntil = EditorApplication.timeSinceStartup + LoadSettle;
     }
 
     // A world's heights, paint and ground stash are assets beside its scene: written as the scene is saved, so the two are
@@ -274,6 +288,23 @@ public static class WorldBuilder
 
     private static readonly HashSet<Terrain> staleOutput = new HashSet<Terrain>();
 
+    /// <summary>Ends what is still open before a new action starts (a feature being drawn, a build waiting for it), so each
+    /// action is an undo step of its own. A cliff drawn right after a river left the river's build waiting, the two came out
+    /// as one step, and one Ctrl+Z took the river back with the cliff (the user's report, 12-09).</summary>
+    public static void FinishPending()
+    {
+        HandEdits.FinishAll(); // a stroke just made is its own step too
+        WorldFeatureEditor.FinishDrawing();
+        if (dueAt >= 0 && !Paused && !Building && !EditorApplication.isPlayingOrWillChangePlaymode && !EditorApplication.isCompiling)
+        {
+            dueAt = -1;
+            StampDragPreview.Restore();
+            BuildChanged(false);
+        }
+
+        Undo.IncrementCurrentGroup();
+    }
+
     public static void Schedule(double delay)
     {
         if (Building || EditorApplication.isPlayingOrWillChangePlaymode)
@@ -431,32 +462,33 @@ public static class WorldBuilder
         }
     }
 
+    // A stroke by hand is final and needs no build (HandEdits: what stands there follows the ground, Unreal's way). It built
+    // the whole terrain before (2-6 s a stroke in the Haven, a progress bar of a dozen phases): the user's 12-09 verdict.
     private static void OnHeightmapChanged(Terrain terrain, RectInt region, bool synched)
     {
-        if (Building || StampDragPreview.Writing || SculptSession.Writing || EditorApplication.timeSinceStartup < ignoreTerrainUntil || EditorApplication.isPlaying ||
-            terrain.GetComponent<WorldTerrain>() == null)
+        if (EditorApplication.isPlaying || terrain.GetComponent<WorldTerrain>() == null)
         {
             return;
         }
 
-        TerrainGrid grid = TerrainGrid.Heights(terrain);
-        Vector2 a = grid.World(region.xMin, region.yMin), b = grid.World(region.xMax, region.yMax);
-        bool stroke = GUIUtility.hotControl != 0;
-        if (stroke)
+        if (Building || StampDragPreview.Writing || SculptSession.Writing || Undo.isProcessing)
         {
-            NoteGesture(); // a stroke under the mouse; a terrain loading tells of a change too, and that is no edit
+            HandEdits.Rewritten(terrain); // not a stroke: the heights seen before the next one are taken again
+            return;
         }
 
-        handEdited.Add(terrain);
-        // A whole terrain told of as it loads is no place a hand edited: the build finds what really changed (its own diff), so
-        // it isn't taken as a change everywhere (that laid all 171 Haven features and its forests again, 26 s).
-        int resolution = terrain.terrainData.heightmapResolution;
-        bool whole = region.width >= resolution - 1 && region.height >= resolution - 1;
-        if (!whole || stroke)
+        // An undo's heights can be told of a moment after it (the quiet time); a stroke holds the mouse.
+        if (EditorApplication.timeSinceStartup < ignoreTerrainUntil && GUIUtility.hotControl == 0 && !HandEdits.Stroking(terrain))
         {
-            handEditedAreas.Add((terrain.gameObject.scene, Rect.MinMaxRect(a.x, a.y, b.x, b.y)));
+            HandEdits.Rewritten(terrain);
+            return;
         }
-        Schedule(HandEditDelay);
+
+        // Everything else is the user's: a brush (its GPU strokes tell of the change, then the whole terrain once synced on
+        // mouse-up), a wizard writing the whole terrain (Gentle Relief, Flatten All, an import), a script. It joins the stroke,
+        // whose end moves what stands there and takes the new ground as built, so a later undo never rebuilds it away. A
+        // terrain loading tells of itself whole too: its fingerprint is as built, so its stroke changes nothing.
+        HandEdits.Note(terrain, region, synched);
     }
 
     // ------------------------------------------------------------------ deciding what to build
@@ -516,7 +548,7 @@ public static class WorldBuilder
     /// <summary>Build Now: what changed, asked for by the user (so never taken for a drift), paused or not.</summary>
     public static int BuildNow()
     {
-        NoteGesture();
+        NoteGesture(asked: true);
         return BuildChanged(false);
     }
 
@@ -535,7 +567,7 @@ public static class WorldBuilder
         StampDragPreview.Restore();
         SculptSession.KeepIfActive();
         ForgetPass();
-        NoteGesture();
+        NoteGesture(asked: true);
         int built = BuildChangedIn(scene, true);
         handEdited.Clear();
         staleOutput.Clear();
@@ -551,7 +583,7 @@ public static class WorldBuilder
         ForgetPass();
         if (everything)
         {
-            NoteGesture(); // Build Now / Rebuild: asked for
+            NoteGesture(asked: true); // Build Now / Rebuild: asked for
         }
 
         // Scene by scene: scenes can lie on the same coordinates (the Haven and the prologue do), and one scene's
@@ -1339,6 +1371,11 @@ public static class WorldBuilder
     private static void Build(List<Terrain> terrains, List<BiomeArea> areas, List<WorldFeature> all,
                               HashSet<WorldFeature> changedFeatures = null, List<Rect> changedAreas = null, List<Rect> treeFocus = null)
     {
+        if (HandEdits.FinishAll())
+        {
+            triggerGroup = -1; // the stroke is a step of its own: this build is not folded into the gesture before it
+        }
+
         recorded.Clear();
         changesByDiff.Clear();
         changedGround.Clear();

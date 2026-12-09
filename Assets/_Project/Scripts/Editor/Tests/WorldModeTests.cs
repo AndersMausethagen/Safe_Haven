@@ -12,11 +12,13 @@ public sealed class WorldModeTests
 {
     private const string Rock = "Assets/_Project/Art/World/Props/Shard Rock/Shard Rock A.prefab";
     private Tool toolBefore;
+    private WorldToolsWindow.FoliageKind foliageBefore;
 
     [SetUp]
     public void Remember()
     {
         toolBefore = Tools.current;
+        foliageBefore = WorldToolsWindow.Foliage;
         Tools.current = Tool.Rotate; // a tool to come back to that is not the default Move
     }
 
@@ -25,11 +27,7 @@ public sealed class WorldModeTests
     {
         PrefabPlacer.Stop();
         ScatterBrush.StopPainting();
-        foreach (ScatterBrush window in Resources.FindObjectsOfTypeAll<ScatterBrush>())
-        {
-            window.Close();
-        }
-
+        WorldToolsWindow.Foliage = foliageBefore; // the brushes are drawn inside World Tools › Foliage, never closed
         Tools.current = toolBefore == Tool.None ? Tool.Move : toolBefore;
     }
 
@@ -96,20 +94,19 @@ public sealed class WorldModeTests
     }
 
     [Test]
-    public void TheBrushStopsOnEscAndOnClosingItsWindow()
+    public void TheBrushStopsOnEsc_AndWhenFoliageShowsAnotherBrush()
     {
         ScatterBrush.OpenWith(LoadRock());
+        Assert.IsTrue(ScatterBrush.IsPainting, "Scatter this paints at once");
+        Assert.AreEqual(WorldToolsWindow.FoliageKind.Props, WorldToolsWindow.Foliage, "with its panel showing");
         Assert.IsTrue(SceneKeys.Dispatch(KeyCode.Escape, false, false, false));
         Assert.IsFalse(ScatterBrush.IsPainting);
         Assert.AreEqual(Tool.Rotate, Tools.current, "back to the tool used before");
 
         ScatterBrush.OpenWith(LoadRock());
-        foreach (ScatterBrush window in Resources.FindObjectsOfTypeAll<ScatterBrush>())
-        {
-            window.Close();
-        }
-
-        Assert.IsFalse(ScatterBrush.IsPainting, "a closed brush paints nothing");
+        Assert.IsTrue(ScatterBrush.IsPainting);
+        WorldToolsWindow.Foliage = WorldToolsWindow.FoliageKind.Grass;
+        Assert.IsFalse(ScatterBrush.IsPainting, "a brush whose panel is gone paints nothing");
         Assert.IsFalse(SceneKeys.Dispatch(KeyCode.Escape, false, false, false), "and listens to no keys");
     }
 

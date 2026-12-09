@@ -135,6 +135,11 @@ public sealed class WorldFeatureEditor : Editor
 
     public static void StartDrawing(WorldFeature feature)
     {
+        if (drawingFeature != null && drawingFeature != feature)
+        {
+            WorldBuilder.FinishPending(); // the one being drawn is finished and built first, in its own step
+        }
+
         drawing = feature;
         Selection.activeGameObject = feature.gameObject;
         SceneView.lastActiveSceneView?.Focus();
@@ -923,7 +928,8 @@ public sealed class WorldFeatureEditor : Editor
             {
                 foot[i] = p - high * cliff.FaceDepth * 0.5f;
                 top[i] = p + high * cliff.FaceDepth * 0.5f + Vector3.up * h;
-                far[i] = top[i] + high * cliff.Plateau;
+                // Its top runs back to the plateau's edge; with a back slope the ground falls away to its level by BackReach.
+                far[i] = cliff.BackSlope > 0f ? top[i] + high * cliff.BackReach(h) - Vector3.up * h : top[i] + high * cliff.Plateau;
             }
             else
             {

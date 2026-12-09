@@ -51,19 +51,20 @@ public sealed class CliffBuilder : FeatureBuilder
     /// the ground there now (<paramref name="h"/>), the rim reference and the face height; NaN where it does not change.</summary>
     /// <param name="bump">Face noise at the cell (-0.5 to 0.5, already scaled); 0 for a smooth face.</param>
     public static float Shape(float u, float h, float reference, float height, float faceDepth, float plateau, CliffFeature.Shaping shaping,
-                              int ledges = 0, float ledgeStrength = 0f, float bump = 0f)
+                              int ledges = 0, float ledgeStrength = 0f, float bump = 0f, float backSlope = 0f)
     {
         bool raise = shaping == CliffFeature.Shaping.Raise;
         float top = raise ? reference + height : reference;
         float bottom = raise ? reference : reference - height;
         if (u >= 0f)
         {
-            if (!raise || u > plateau)
+            float flat = plateau * 0.5f, fall = CliffFeature.BackFall(plateau, height, backSlope);
+            if (!raise || u > flat + fall)
             {
                 return float.NaN;
             }
 
-            float w = 1f - WorldNoise2D.Smooth((u - plateau * 0.5f) / (plateau * 0.5f));
+            float w = 1f - WorldNoise2D.Smooth((u - flat) / fall);
             return Mathf.Lerp(h, Mathf.Max(h, top), w);
         }
 
@@ -92,18 +93,27 @@ public sealed class CliffBuilder : FeatureBuilder
             return;
         }
 
-        ForField(layer.Grid, layer.Rect, cliff.Plateau + cliff.FaceDepth + 2f, (x, y, d, s, f, side) =>
+        float back = Mathf.Max(cliff.Plateau, cliff.BackReach(Tallest()));
+        ForField(layer.Grid, layer.Rect, back + cliff.FaceDepth + 2f, (x, y, d, s, f, side) =>
         {
             float u = SignedU(d, side, s, f);
             Vector2 p = layer.Grid.World(x, y);
             float bump = cliff.FaceNoise > 0f ? (WorldNoise2D.Fbm(p.x / 3f, p.y / 3f, Feature.Seed + 7) - 0.5f) * cliff.FaceNoise * 0.6f : 0f;
             float h = Shape(u, layer.Get(x, y), Line.Lerp(reference, s, f), Line.Lerp(height, s, f),
-                            cliff.FaceDepth, cliff.Plateau, cliff.Shape, cliff.Ledges, cliff.LedgeStrength, bump);
+                            cliff.FaceDepth, cliff.Plateau, cliff.Shape, cliff.Ledges, cliff.LedgeStrength, bump,
+                            cliff.Shape == CliffFeature.Shaping.Raise ? cliff.BackSlope : 0f);
             if (!float.IsNaN(h))
             {
                 layer.Set(x, y, h);
             }
         });
+    }
+
+    private float Tallest()
+    {
+        float most = 0f;
+        foreach (float h in height) most = Mathf.Max(most, h);
+        return most;
     }
 
     public override void Paint(PaintLayer layer)

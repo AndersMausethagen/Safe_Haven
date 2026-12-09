@@ -57,18 +57,32 @@ public static class GroundLayerPainter
             RefreshDisplacement(terrain);
         }
 
-        Selection.activeGameObject = terrain.gameObject;
-        // The terrain's Inspector exists only once the selection has drawn: try for a few seconds.
-        double until = EditorApplication.timeSinceStartup + 3.0;
-        void Try()
+        // The Paint brush on with this layer (Unity's Terrain Tools overlay, as Unreal's Paint tool with a layer picked). The
+        // Inspector route (ChooseInBrush) stays for a Unity without the brush as an editor tool.
+        void ChooseInInspector()
         {
-            if (ChooseInBrush(layer) || EditorApplication.timeSinceStartup > until)
+            Selection.activeGameObject = terrain.gameObject;
+            double until = EditorApplication.timeSinceStartup + 3.0;
+            void Try()
             {
-                EditorApplication.update -= Try;
+                if (ChooseInBrush(layer))
+                {
+                    EditorApplication.update -= Try;
+                }
+                else if (EditorApplication.timeSinceStartup > until)
+                {
+                    EditorApplication.update -= Try;
+                    SceneView.lastActiveSceneView?.ShowNotification(new GUIContent($"Pick {layer.name} in the brush's layer list"), 3.0);
+                }
             }
+
+            EditorApplication.update += Try;
         }
 
-        EditorApplication.update += Try;
+        if (!TerrainBrushes.Paint(terrain, layer, ChooseInInspector))
+        {
+            ChooseInInspector();
+        }
     }
 
     /// <summary>Rebuilds the terrain's displacement data when it uses the tessellated world terrain.</summary>
