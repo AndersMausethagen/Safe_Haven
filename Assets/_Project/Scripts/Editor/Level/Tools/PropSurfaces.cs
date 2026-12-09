@@ -317,23 +317,34 @@ public static class PropSurfaces
 
     public const string RealisticSurface = "Realistic";
 
+    // The browner realistic stone (2026-12-09, the user: "prøv en litt brunere variant også"): the same stone's colour moved
+    // towards brown in Lab (realistic_stone.py brown), on the same normal and mask.
+    public const string RealisticBrownSurface = "Realistic Brown";
+
     // The realistic stone (2026-12-08, the user: the generated rocks' texture "looks a bit too cartoonish ... only generate a more
     // realistic texture that we can use as an alternative"): a seamless photo-like stone made by LocalSpawn (Z-Image, blended tileable; its
     // normal, roughness and height from CHORD: Tools/LocalSpawn/Surfaces/realistic_stone.py), packed as the terrain layers are
     // (Color; Normal; Mask: R metallic, G occlusion, B height, A smoothness), laid on as the grey stone is.
     internal const string RealisticFolder = "Assets/_Project/Art/World/Surfaces/Realistic Stone/";
 
-    /// <summary>Gives every generated rock and cliff piece a "(Realistic)" surface: the grey stone's layer (its projection, tiling
-    /// and blend) with the realistic stone's maps. <paramref name="remake"/> makes them again over those there (while the stone
-    /// is tuned). Returns the materials made.</summary>
+    /// <summary>Gives every generated rock and cliff piece a "(Realistic)" and a "(Realistic Brown)" surface: the grey stone's
+    /// layer (its projection, tiling and blend) with the realistic stone's maps. <paramref name="remake"/> makes them again over
+    /// those there (while the stone is tuned). Returns the materials made.</summary>
     [MenuItem("Tools/Safe Haven/Props/Make Realistic Stone Surfaces")]
     public static void MakeRealisticSurfacesMenu() => MakeRealisticSurfaces(true);
 
     public static List<string> MakeRealisticSurfaces(bool remake)
     {
+        var made = MakeRealisticSurfaces(RealisticSurface, "Realistic Stone_Color.png", remake);
+        made.AddRange(MakeRealisticSurfaces(RealisticBrownSurface, "Realistic Stone Brown_Color.png", remake));
+        return made;
+    }
+
+    private static List<string> MakeRealisticSurfaces(string surface, string colorFile, bool remake)
+    {
         var made = new List<string>();
         var reference = AssetDatabase.LoadAssetAtPath<Material>(StoneReference);
-        var color = AssetDatabase.LoadAssetAtPath<Texture2D>(RealisticFolder + "Realistic Stone_Color.png");
+        var color = AssetDatabase.LoadAssetAtPath<Texture2D>(RealisticFolder + colorFile);
         var normal = AssetDatabase.LoadAssetAtPath<Texture2D>(RealisticFolder + "Realistic Stone_Normal.png");
         var mask = AssetDatabase.LoadAssetAtPath<Texture2D>(RealisticFolder + "Realistic Stone_Mask.png");
         if (reference == null || !WearsStone(reference, reference) || color == null || normal == null || mask == null)
@@ -360,7 +371,7 @@ public static class PropSurfaces
                 continue;
             }
 
-            string path = $"{folder}/{asset} ({RealisticSurface}).mat";
+            string path = $"{folder}/{asset} ({surface}).mat";
             if ((File.Exists(path) && !remake) || (!stone && own.GetFloat("_L2Amount") > 0f)
                 || (!stone && !Mathf.Approximately(own.GetFloat("_LayerTriplanar"), reference.GetFloat("_LayerTriplanar"))))
             {
@@ -397,7 +408,7 @@ public static class PropSurfaces
 
         folders.Clear();
         AssetDatabase.SaveAssets();
-        Debug.Log($"Prop surfaces: realistic stone on {made.Count} props.");
+        Debug.Log($"Prop surfaces: {surface} stone on {made.Count} props.");
         return made;
     }
 

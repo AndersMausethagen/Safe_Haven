@@ -6,6 +6,8 @@ only generate a more realistic texture that we can use as an alternative"), laid
               three seeds each, and a 3x3 tiled preview of each                         -> Surfaces/RealisticStone/candidates/
   maps NAME   the chosen candidate's normal, roughness and height (CHORD), packed as the terrain layers are (Color; Normal;
               Mask: R metallic, G occlusion, B height, A smoothness)       -> Assets/_Project/Art/World/Surfaces/Realistic Stone/
+  brown       the stone's colour moved towards brown in Lab (the user, 2026-12-09: "prøv en litt brunere variant også"), for the
+              "(Realistic Brown)" surface on the same normal and mask                 -> Realistic Stone Brown_Color.png
 
 Licences: Z-Image is Apache-2.0 (can ship); Juggernaut XI is CC BY-NC-ND 4.0 and CHORD research-only: prototype only, remake
 before a release. Run with LocalSpawn's Python: D:\ComfyUI\.venv\Scripts\python.exe Tools/LocalSpawn/Surfaces/realistic_stone.py candidates
@@ -90,10 +92,30 @@ def maps(name):
     print("maps written to", UNITY)
 
 
+# a* (towards red) and b* (towards yellow) added, and lightness scaled: a+4.5 b+14 picked from 3/9, 4.5/14 and 6/19.
+BROWN = (4.5, 14.0, 0.97)
+
+
+def brown():
+    from skimage import color
+    rgb = np.asarray(Image.open(os.path.join(UNITY, "Realistic Stone_Color.png")).convert("RGB"), np.float32) / 255.0
+    lab = color.rgb2lab(rgb)
+    # Less in the darkest cracks, so they stay dark rather than turning to mud.
+    weight = np.clip(lab[..., 0] / 50.0, 0.4, 1.2)
+    lab[..., 1] += BROWN[0] * weight
+    lab[..., 2] += BROWN[1] * weight
+    lab[..., 0] *= BROWN[2]
+    out = (np.clip(color.lab2rgb(lab), 0.0, 1.0) * 255.0 + 0.5).astype(np.uint8)
+    Image.fromarray(out, "RGB").save(os.path.join(UNITY, "Realistic Stone Brown_Color.png"))
+    print("brown written to", UNITY)
+
+
 if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "candidates":
         candidates()
     elif len(sys.argv) > 2 and sys.argv[1] == "maps":
         maps(sys.argv[2])
+    elif len(sys.argv) > 1 and sys.argv[1] == "brown":
+        brown()
     else:
         print(__doc__)
