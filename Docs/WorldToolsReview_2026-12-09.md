@@ -45,7 +45,7 @@ toolbar icon name (an error in the Console on every reload).
 | 5 | GPU stamp preview and a lower fixed build cost | UE Landmass | L | Open |
 | 6 | Walls bend along their line | UE spline meshes | M | **Done** |
 | 7 | Tool keys, favourites and search-to-place | UE Place Actors search | S | **Done**: Alt+Shift+P/S/B/E for Place/Scatter/Biome/Select (Alt+1-4 are the Scene view's render modes), ★ Favourites and Recent shelves in Place (search was there) |
-| 8 | An erosion feature | World Creator, Gaea | M | Open |
+| 8 | An erosion feature | World Creator, Gaea | M | **Erosion by hand works now**: Terrain Tools (installed) has hydraulic, thermal and wind erosion brushes, and they work inside a Sculpt Layer (checked: a hydraulic erosion stroke through the brush's own GPU chain moved 6249 samples up to 0.36 m, Keep took it into the layer and put the ground back exactly). An erosion feature that rebuilds with the rest is still open |
 | 9 | A surface overlay and "select by surface" | | S | **Half done**: World: Select › Same surface picks every prop in the selected ones' surface; no overlay |
 | 10 | The guide brought up to date (surfaces, Mixed, wall bending) | | S | **Done** |
 

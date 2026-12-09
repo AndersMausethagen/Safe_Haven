@@ -152,7 +152,9 @@ SECTIONS = [
              ["Wall", "A fence, wall or hedge of a kit along a line, posts and gates at its points. Its sections bend along "
                       "a curving line (the kit's Bend), and can follow the ground's bumps (Follow Ground)."],
              ["Set Piece", "A prefab of props placed as one, on levelled ground."],
-             ["Sculpt Layer", "Hand sculpting kept apart from the ground: switch it off, weaken it, move it, or bake it in."],
+             ["Sculpt Layer", "Hand sculpting kept apart from the ground: switch it off, weaken it, move it, or bake it in. "
+                              "Every Paint Terrain brush works in it, Terrain Tools' too: Erosion (hydraulic, thermal, wind), "
+                              "Terrace, Noise, Bridge, Smudge."],
          ]),
          ("text", "After drawing, Edit Knots in the Inspector moves points with Unity's spline tools; the white dots beside a "
                   "river's or path's points set its width, the dots above a cliff's set its height. Seed gives another version of "
