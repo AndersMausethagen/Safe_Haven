@@ -318,7 +318,7 @@ public static class PropSurfaces
     public const string RealisticSurface = "Realistic";
 
     // The realistic stone (2026-12-08, the user: the generated rocks' texture "looks a bit too cartoonish ... only generate a more
-    // realistic texture that we can use as an alternative"): a seamless photo-like stone made by LocalSpawn (SDXL tileable, its
+    // realistic texture that we can use as an alternative"): a seamless photo-like stone made by LocalSpawn (Z-Image, blended tileable; its
     // normal, roughness and height from CHORD: Tools/LocalSpawn/Surfaces/realistic_stone.py), packed as the terrain layers are
     // (Color; Normal; Mask: R metallic, G occlusion, B height, A smoothness), laid on as the grey stone is.
     internal const string RealisticFolder = "Assets/_Project/Art/World/Surfaces/Realistic Stone/";

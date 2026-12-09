@@ -38,6 +38,16 @@ public sealed class PropSurfacesTests
             Assert.AreEqual(own.GetTexture("_BaseMap"), other.GetTexture("_BaseMap"), $"{name} ({wanted}): the prop's own colour map");
             Assert.AreEqual(own.GetTexture("_BumpMap"), other.GetTexture("_BumpMap"), $"{name} ({wanted}): the prop's own normal map");
             Assert.AreEqual(wanted == PropSurfaces.StoneSurface, PropSurfaces.WearsStone(other, reference), $"{name} ({wanted}): the stone layer");
+            // The realistic stone (2026-12-09): the same rock under the realistic stone's maps, its own colour and normal kept.
+            Material realistic = materials.FirstOrDefault(m => m.name == $"{name} ({PropSurfaces.RealisticSurface})");
+            Assert.IsNotNull(realistic, $"{name}: its {PropSurfaces.RealisticSurface} surface");
+            Assert.AreEqual(own.GetTexture("_BaseMap"), realistic.GetTexture("_BaseMap"), $"{realistic.name}: the prop's own colour map");
+            Assert.AreEqual(own.GetTexture("_BumpMap"), realistic.GetTexture("_BumpMap"), $"{realistic.name}: the prop's own normal map");
+            Assert.AreEqual(PropSurfaces.RealisticFolder + "Realistic Stone_Color.png", AssetDatabase.GetAssetPath(realistic.GetTexture("_L1Color")),
+                $"{realistic.name}: the realistic stone's colour");
+            Assert.AreEqual(PropSurfaces.RealisticFolder + "Realistic Stone_Mask.png", AssetDatabase.GetAssetPath(realistic.GetTexture("_L1MetallicGloss")),
+                $"{realistic.name}: the realistic stone's mask");
+            Assert.Greater(realistic.GetFloat("_L1Amount"), 0f, $"{realistic.name}: the stone layer on");
             // The creases darkened on the rock and every surface of it (Darken Rock Creases, run with the surfaces after an ingest).
             foreach (Material surface in materials.Where(m => m == own || m.name.StartsWith(name + " (") && m.GetTexture("_BaseMap") == own.GetTexture("_BaseMap")))
             {
