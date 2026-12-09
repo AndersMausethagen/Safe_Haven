@@ -84,8 +84,9 @@ rebuild, before this). Turn Stable Spots on to keep hand surfaces.
 The scatter brush fills to a density per 100 m² (rounded at random so a small brush still fills, capped at what the
 palette's spacing can hold), paints only the ticked entries, and Shift can erase every palette's objects (bare palette
 folders only). Place has ★ Favourites (right-click a picture) and Recent (every way a placement starts). Alt+Shift+P/S/B/E
-start Place/Scatter/Biome/Select. The Terrain Toolbox button now says when Unity's Terrain Tools package is missing (it
-is not installed in this project, so the button never did anything). The review's 5 findings on this batch are fixed.
+start Place/Scatter/Biome/Select. The Terrain Toolbox button now says if Unity's Terrain Tools package is missing. (Correction:
+the package is installed, 5.3.3 through the World Building feature set, so the button always worked; only the manifest
+was checked at first.) The review's 5 findings on this batch are fixed.
 
 ## Tests
 
