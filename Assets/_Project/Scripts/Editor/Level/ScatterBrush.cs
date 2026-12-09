@@ -41,6 +41,18 @@ public sealed class ScatterBrush : EditorWindow
     }
     private Vector2 scroll;
 
+    // The brush's preview (Unreal's Foliage mode marks what an erase takes): what a dab here would do, worked out when the
+    // brush moves, drawn on each repaint. Erasing: a ring on each object it would take. Painting with filters or the
+    // palette's ground rules: a dot on the ground, green where something may go, red where the filters say no.
+    private const int MostPreviewMarks = 300;
+    private Vector3 previewAt = new Vector3(float.NaN, 0f, 0f);
+    private int previewKey;
+    private float previewRadius;
+    private bool previewErase;
+    private int previewHere;
+    private readonly List<Vector3> previewYes = new List<Vector3>(), previewNo = new List<Vector3>();
+    private readonly List<Transform> previewDoomed = new List<Transform>();
+
     [MenuItem("Safe Haven/World/Place/Scatter Brush")]
     public static void Open() => GetWindow<ScatterBrush>("Scatter Brush");
 
@@ -97,6 +109,8 @@ public sealed class ScatterBrush : EditorWindow
 
     private void OnEnable()
     {
+        Undo.undoRedoPerformed += StalePreview;
+        EditorApplication.hierarchyChanged += StalePreview;
         current = this;
         palettes = null;
         EnsureDefaultPalettes();
@@ -104,6 +118,8 @@ public sealed class ScatterBrush : EditorWindow
 
     private void OnDisable()
     {
+        Undo.undoRedoPerformed -= StalePreview;
+        EditorApplication.hierarchyChanged -= StalePreview;
         SetPainting(false, false); // the tool hands its slot back itself (also after a script reload)
         if (current == this)
         {
@@ -365,7 +381,11 @@ public sealed class ScatterBrush : EditorWindow
         Handles.DrawWireDisc(point, normal, radius);
         Handles.color = new Color(Handles.color.r, Handles.color.g, Handles.color.b, 0.08f);
         Handles.DrawSolidDisc(point, normal, radius);
-        Handles.Label(point + Vector3.up * 0.5f, erase ? "Erase" : palette.name, EditorStyles.whiteMiniLabel);
+        if (e.type == EventType.Repaint)
+        {
+            UpdatePreview(point, erase && !stroking || stroking && strokeErases);
+            DrawPreview(point);
+        }
 
         // The stroke holds the mouse (hotControl) from press to release, so letting go outside the Scene view still
         // ends it: the undo step is named and painted nodes get their save ids.
@@ -420,36 +440,46 @@ public sealed class ScatterBrush : EditorWindow
         }
     }
 
-    private void Dab(Vector3 point, bool erase)
+    // Where a dab may place: the brush's filters and the palette's own ground rules both (null: anywhere).
+    private System.Func<Vector3, bool> PaintAccept()
     {
-        Transform folder = Folder(palette, true);
-        // The brush's filters and the palette's own ground rules both.
         ScatterPalette painting = palette;
         bool rules = painting != null && painting.rules != null && painting.rules.on;
-        System.Func<Vector3, bool> accept = BrushFilter.On || rules
+        return BrushFilter.On || rules
             ? p => (!BrushFilter.On || BrushFilter.Accepts(p)) && BrushFilter.Accepts(painting, p)
             : (System.Func<Vector3, bool>)null;
+    }
+
+    // What an erase may take: only the brush's own filters (the palette's rules must not keep objects it no longer allows
+    // from being erased).
+    private static System.Func<Vector3, bool> EraseAccept() => BrushFilter.On ? BrushFilter.Accepts : (System.Func<Vector3, bool>)null;
+
+    // The folders an erase reaches: this palette's, or every palette's (only their folders, bare objects: something else
+    // left under the root is not erased into, and a prefab instance's parts can't be destroyed one by one).
+    private static List<Transform> EraseFolders(Transform folder, Transform root)
+    {
+        if (EraseEverything && root != null)
+        {
+            return root.Cast<Transform>()
+                .Where(each => !PrefabUtility.IsPartOfPrefabInstance(each) && each.GetComponents<Component>().Length == 1).ToList();
+        }
+
+        return folder != null ? new List<Transform> { folder } : new List<Transform>();
+    }
+
+    internal void Dab(Vector3 point, bool erase)
+    {
+        Transform folder = Folder(palette, true);
+        System.Func<Vector3, bool> accept = PaintAccept();
         if (erase)
         {
-            // Only the brush's own filters: the palette's rules must not keep objects it no longer allows from being erased.
-            System.Func<Vector3, bool> erasing = BrushFilter.On ? BrushFilter.Accepts : (System.Func<Vector3, bool>)null;
-            if (EraseEverything && folder.parent != null)
+            System.Func<Vector3, bool> erasing = EraseAccept();
+            foreach (Transform each in EraseFolders(folder, folder.parent))
             {
-                // Only the palettes' folders (bare objects): something else left under the root is not erased into, and
-                // a prefab instance's parts can't be destroyed one by one.
-                foreach (Transform each in folder.parent.Cast<Transform>().ToList())
-                {
-                    if (!PrefabUtility.IsPartOfPrefabInstance(each) && each.GetComponents<Component>().Length == 1)
-                    {
-                        Erase(each, palette, point, radius, erasing);
-                    }
-                }
-            }
-            else
-            {
-                Erase(folder, palette, point, radius, erasing);
+                Erase(each, palette, point, radius, erasing);
             }
 
+            previewAt.x = float.NaN; // what it took is gone: work the marks out again
             return;
         }
 
@@ -460,8 +490,7 @@ public sealed class ScatterBrush : EditorWindow
         {
             // Rounded at random (a small brush at a low density still fills, over a few dabs, as Unreal's does), and never
             // more than the spacing can hold (random packing stops near 0.7 / spacing²): asking for more ran 400 tries a dab.
-            float area = Mathf.PI * radius * radius;
-            float exact = Mathf.Min(perHundred * area / 100f, 0.7f * area / (palette.spacing * palette.spacing));
+            float exact = FillExact(perHundred, radius, palette.spacing);
             int target = Mathf.FloorToInt(exact) + (random.NextDouble() < exact - Mathf.Floor(exact) ? 1 : 0);
             most = Mathf.Max(0, target - CountWithin(folder, point, radius));
             tries = Mathf.Min(most * 4, 200);
@@ -471,6 +500,133 @@ public sealed class ScatterBrush : EditorWindow
         {
             placedSaveable |= placed.GetComponentInChildren<SaveableEntity>() != null;
         }
+
+        previewAt.x = float.NaN; // the count under the brush changed
+    }
+
+    /// <summary>For tests: the palette and size the brush works with.</summary>
+    internal void Use(ScatterPalette with, float size)
+    {
+        palette = with;
+        radius = size;
+        previewAt.x = float.NaN;
+    }
+
+    private void StalePreview() => previewAt.x = float.NaN;
+
+    // What the preview was worked out with besides the brush's place and size.
+    private int PreviewKey()
+    {
+        unchecked
+        {
+            int key = palette != null ? palette.GetHashCode() * 31 + EditorUtility.GetDirtyCount(palette) : 0;
+            key = key * 31 + (EraseEverything ? 1 : 0);
+            key = key * 31 + (BrushFilter.On ? BrushFilter.Signature : 0);
+            key = key * 31 + (byArea ? 1 : 0) + perHundred.GetHashCode() * 7;
+            return key;
+        }
+    }
+
+    internal int PreviewErases => previewDoomed.Count;
+    internal int PreviewAllowed => previewYes.Count;
+    internal int PreviewRefused => previewNo.Count;
+
+    internal void UpdatePreview(Vector3 point, bool erase)
+    {
+        // Worked out again when anything it shows may have changed: the palette or its rules, the filters, which folders an
+        // erase reaches, the scene (an undo, objects moved or deleted: previewAt is reset then), or the brush moved on (an
+        // erase's rings by a twentieth of the radius; the dots, on a grid fixed in the world, by half a step).
+        float step = Mathf.Max(0.25f, radius / 5.5f);
+        float moved = erase ? radius * 0.05f : step * 0.5f;
+        int key = PreviewKey();
+        if (!float.IsNaN(previewAt.x) && erase == previewErase && Mathf.Approximately(radius, previewRadius) && key == previewKey
+            && (point - previewAt).sqrMagnitude < moved * moved)
+        {
+            return;
+        }
+
+        previewKey = key;
+        previewAt = point;
+        previewRadius = radius;
+        previewErase = erase;
+        previewYes.Clear();
+        previewNo.Clear();
+        previewDoomed.Clear();
+        Transform folder = Folder(palette, false);
+        GameObject rootObject = GameObject.Find(RootName); // there before this palette's folder is (a first dab makes it)
+        Transform root = rootObject != null ? rootObject.transform : null;
+        previewHere = CountWithin(folder, point, radius);
+        if (erase)
+        {
+            System.Func<Vector3, bool> erasing = EraseAccept();
+            foreach (Transform each in EraseFolders(folder, root))
+            {
+                foreach (Transform child in each)
+                {
+                    Vector3 at = child.position;
+                    if (previewDoomed.Count < MostPreviewMarks && new Vector2(at.x - point.x, at.z - point.z).sqrMagnitude < radius * radius
+                        && (erasing == null || erasing(at)))
+                    {
+                        previewDoomed.Add(child);
+                    }
+                }
+            }
+
+            return;
+        }
+
+        System.Func<Vector3, bool> accept = PaintAccept();
+        if (accept == null)
+        {
+            return; // no filters: everywhere in the circle may take one, no dots needed
+        }
+
+        // About 100 samples across the circle, whatever its size, on a grid fixed in the world (the dots don't swim as it moves).
+        float x0 = Mathf.Ceil((point.x - radius) / step) * step, z0 = Mathf.Ceil((point.z - radius) / step) * step;
+        for (float z = z0; z <= point.z + radius; z += step)
+        {
+            for (float x = x0; x <= point.x + radius; x += step)
+            {
+                float dx = x - point.x, dz = z - point.z;
+                if (dx * dx + dz * dz > radius * radius) continue;
+                if (!GroundPlacement.TryGround(new Vector3(x, point.y, z), out Vector3 ground, out _, root)) continue;
+                (accept(ground) ? previewYes : previewNo).Add(ground);
+            }
+        }
+    }
+
+    private void DrawPreview(Vector3 point)
+    {
+        Color was = Handles.color;
+        foreach (Transform doomed in previewDoomed)
+        {
+            if (doomed == null) continue;
+            Handles.color = new Color(1f, 0.35f, 0.25f, 0.95f);
+            Handles.DrawWireDisc(doomed.position, Vector3.up, Mathf.Max(0.3f, HandleUtility.GetHandleSize(doomed.position) * 0.08f), 2f);
+        }
+
+        void Dots(List<Vector3> points, Color colour)
+        {
+            Handles.color = colour;
+            foreach (Vector3 p in points)
+            {
+                Handles.DrawSolidDisc(p + Vector3.up * 0.05f, Vector3.up, HandleUtility.GetHandleSize(p) * 0.025f);
+            }
+        }
+
+        Dots(previewYes, new Color(0.45f, 1f, 0.5f, 0.85f));
+        Dots(previewNo, new Color(1f, 0.3f, 0.25f, 0.85f));
+        Handles.color = was;
+
+        string text = previewErase
+            ? $"Erase: {previewDoomed.Count}{(previewDoomed.Count >= MostPreviewMarks ? "+" : "")}"
+            : byArea ? $"{palette.name}: {previewHere} of {Mathf.RoundToInt(FillExact(perHundred, radius, palette.spacing))}" : $"{palette.name}: {previewHere} here";
+        if (!previewErase && previewYes.Count + previewNo.Count > 0 && previewYes.Count == 0)
+        {
+            text += " (the filters allow none here)";
+        }
+
+        Handles.Label(point + Vector3.up * 0.5f, text, EditorStyles.whiteMiniLabel);
     }
 
     private static bool MouseGround(Vector2 mouse, out Vector3 point, out Vector3 normal)
@@ -575,6 +731,14 @@ public sealed class ScatterBrush : EditorWindow
 
     /// <summary>How many a brush of this radius holds once filled to <paramref name="perHundred"/> per 100 m².</summary>
     public static int FillTarget(float perHundred, float radius) => Mathf.RoundToInt(perHundred * Mathf.PI * radius * radius / 100f);
+
+    /// <summary>How many a dab fills the circle to: the density asked for, never more than the spacing can hold (random
+    /// packing stops near 0.7 / spacing²).</summary>
+    internal static float FillExact(float perHundred, float radius, float spacing)
+    {
+        float area = Mathf.PI * radius * radius;
+        return Mathf.Min(perHundred * area / 100f, 0.7f * area / Mathf.Max(0.01f, spacing * spacing));
+    }
 
     /// <summary>The folder's objects inside the circle (on the ground plane).</summary>
     public static int CountWithin(Transform folder, Vector3 centre, float radius) =>

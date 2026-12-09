@@ -85,6 +85,23 @@ public static class BrushFilter
     /// <summary>Only where this ground layer is painted (at least half), when set. Not kept between sessions.</summary>
     public static TerrainLayer Layer;
 
+    /// <summary>Changes whenever a setting does (the scatter brush's preview is worked out again then).</summary>
+    public static int Signature
+    {
+        get
+        {
+            unchecked
+            {
+                int key = On ? 1 : 0;
+                key = key * 31 + Slope.GetHashCode();
+                key = key * 31 + (UseHeight ? Height.GetHashCode() : 0);
+                key = key * 31 + (int)WaterRule;
+                key = key * 31 + NearWaterReach.GetHashCode();
+                return key * 31 + (Layer != null ? Layer.GetHashCode() : 0);
+            }
+        }
+    }
+
     /// <summary>True when the brush may act at this point (always while the filters are off).</summary>
     public static bool Accepts(Vector3 world) => !On || Passes(world, Slope, UseHeight ? Height : (Vector2?)null, WaterRule, NearWaterReach, Layer);
 
