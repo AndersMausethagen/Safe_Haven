@@ -254,6 +254,7 @@ public sealed class ScatterBrush : EditorWindow
         current.DrawAmount();
         current.DrawEntries();
         EraseEverything = EditorGUILayout.ToggleLeft(new GUIContent("Shift erases every palette's", "Off: Shift-drag erases only this palette's objects"), EraseEverything);
+        DrawPaintsOn();
         BrushFilter.Draw();
         EditorGUILayout.LabelField("Drag: paint · Shift + drag: erase · Esc: stop", EditorStyles.miniLabel);
     }
@@ -343,6 +344,7 @@ public sealed class ScatterBrush : EditorWindow
         DrawAmount();
         DrawEntries();
         EraseEverything = EditorGUILayout.ToggleLeft(new GUIContent("Shift erases every palette's objects", "Off: Shift-drag erases only this palette's objects"), EraseEverything);
+        DrawPaintsOn();
         BrushFilter.Draw();
         using (new EditorGUI.DisabledScope(palette == null))
         {
@@ -484,14 +486,178 @@ public sealed class ScatterBrush : EditorWindow
         }
     }
 
-    // Where a dab may place: the brush's filters and the palette's own ground rules both (null: anywhere).
+    // Where a dab may place: the brush's filters, the palette's own ground rules and what it paints on (null: anywhere).
     private System.Func<Vector3, bool> PaintAccept()
     {
         ScatterPalette painting = palette;
         bool rules = painting != null && painting.rules != null && painting.rules.on;
-        return BrushFilter.On || rules
-            ? p => (!BrushFilter.On || BrushFilter.Accepts(p)) && BrushFilter.Accepts(painting, p)
-            : (System.Func<Vector3, bool>)null;
+        System.Func<Vector3, bool> on = PaintsOn();
+        if (!BrushFilter.On && !rules) return on;
+        return p => (!BrushFilter.On || BrushFilter.Accepts(p)) && BrushFilter.Accepts(painting, p) && (on == null || on(p));
+    }
+
+    // What the brushes paint on (Unreal's foliage "paint on" surfaces; World Tools review round 3, 1): the terrain only, not
+    // a roof, a boulder or a cliff piece the ray met first, and off the World Builder's paths, as Biome Areas keep off them.
+    private const string GroundOnlyKey = "SafeHaven.ScatterBrush.GroundOnly", OffPathsKey = "SafeHaven.ScatterBrush.OffPaths";
+
+    internal static bool GroundOnly
+    {
+        get => EditorPrefs.GetBool(GroundOnlyKey, true);
+        set => EditorPrefs.SetBool(GroundOnlyKey, value);
+    }
+
+    internal static bool OffPaths
+    {
+        get => EditorPrefs.GetBool(OffPathsKey, true);
+        set => EditorPrefs.SetBool(OffPathsKey, value);
+    }
+
+    /// <summary>Ground only and Off paths as one test of a ground point (null when both are off); the Biome brush's props
+    /// keep it too.</summary>
+    internal static System.Func<Vector3, bool> PaintsOn()
+    {
+        bool ground = GroundOnly, paths = OffPaths;
+        if (!ground && !paths) return null;
+        List<PathLine> lines = paths ? PathLines() : null;
+        return p => (!ground || OnTerrain(p)) && (!paths || !OnAPath(p, lines));
+    }
+
+    // On a terrain's own surface, not on something standing on it. Any terrain there counts (another open scene's can lie
+    // on the same ground). The collider's two triangles a cell and SampleHeight can part on a crease, more the steeper the
+    // cell: the tolerance grows with the slope (a roof or a rock top stands well above that).
+    internal static bool OnTerrain(Vector3 p)
+    {
+        foreach (Terrain terrain in Terrain.activeTerrains)
+        {
+            TerrainData data = terrain.terrainData;
+            if (data == null) continue;
+            Vector3 corner = terrain.transform.position, size = data.size;
+            if (p.x < corner.x || p.z < corner.z || p.x > corner.x + size.x || p.z > corner.z + size.z) continue;
+            float cell = size.x / Mathf.Max(1, data.heightmapResolution - 1);
+            float steep = data.GetSteepness((p.x - corner.x) / size.x, (p.z - corner.z) / size.z);
+            float tolerance = Mathf.Min(0.1f + 0.5f * cell * Mathf.Tan(Mathf.Min(steep, 75f) * Mathf.Deg2Rad), 1f);
+            if (Mathf.Abs(terrain.SampleHeight(p) + corner.y - p.y) < tolerance) return true;
+        }
+
+        return false;
+    }
+
+    [InitializeOnLoadMethod]
+    private static void ForgetPathsOnChange()
+    {
+        // The paths are read again after an undo (a path moved back without a build) and when scenes open or close.
+        Undo.undoRedoPerformed -= ForgetPaths;
+        Undo.undoRedoPerformed += ForgetPaths;
+        UnityEditor.SceneManagement.EditorSceneManager.sceneOpened -= ForgetPaths;
+        UnityEditor.SceneManagement.EditorSceneManager.sceneOpened += ForgetPaths;
+        UnityEditor.SceneManagement.EditorSceneManager.sceneClosed -= ForgetPaths;
+        UnityEditor.SceneManagement.EditorSceneManager.sceneClosed += ForgetPaths;
+    }
+
+    private static void ForgetPaths() => pathLines = null;
+    private static void ForgetPaths(Scene scene, UnityEditor.SceneManagement.OpenSceneMode mode) => pathLines = null;
+    private static void ForgetPaths(Scene scene) => pathLines = null;
+
+    private static List<PathLine> pathLines;
+    private static int pathLinesVersion = -1;
+
+    // A path of the scene painted into: a box round its knots and tangent handles (a Bézier curve stays inside them),
+    // sampled only when a point falls in that box. Sampling all the Haven's paths up front took 0.45 s, after every build.
+    private sealed class PathLine
+    {
+        public PathFeature Path;
+        public Bounds Box;
+        public (Vector3[] Points, float[] Half, Bounds Box)? Sampled;
+    }
+
+    // The scene's paths, kept until the World Builder's records change (and after an undo or a scene opened or closed).
+    private static List<PathLine> PathLines()
+    {
+        if (pathLines != null && pathLinesVersion == WorldBuilder.RecordsVersion) return pathLines;
+        pathLines = new List<PathLine>();
+        pathLinesVersion = WorldBuilder.RecordsVersion;
+        Transform root = Root(false);
+        Scene scene = root != null ? root.gameObject.scene : SceneManager.GetActiveScene(); // the scene painted into
+        foreach (PathFeature path in Object.FindObjectsByType<PathFeature>())
+        {
+            UnityEngine.Splines.Spline spline = path.Spline;
+            if (!path.isActiveAndEnabled || path.gameObject.scene != scene || spline == null || spline.Count < 2) continue;
+            Transform t = path.transform;
+            var box = new Bounds(t.TransformPoint((Vector3)spline[0].Position), Vector3.zero);
+            float widest = 1f;
+            for (int i = 0; i < spline.Count; i++)
+            {
+                UnityEngine.Splines.BezierKnot knot = spline[i];
+                Vector3 at = knot.Position;
+                Quaternion turn = knot.Rotation;
+                box.Encapsulate(t.TransformPoint(at));
+                box.Encapsulate(t.TransformPoint(at + turn * (Vector3)knot.TangentIn));
+                box.Encapsulate(t.TransformPoint(at + turn * (Vector3)knot.TangentOut));
+                widest = Mathf.Max(widest, path.WidthAtKnots[i]);
+            }
+
+            box.Expand(new Vector3(path.Width * widest + 2f, 2000f, path.Width * widest + 2f));
+            pathLines.Add(new PathLine { Path = path, Box = box });
+        }
+
+        return pathLines;
+    }
+
+    private static bool OnAPath(Vector3 p, List<PathLine> lines)
+    {
+        foreach (PathLine line in lines)
+        {
+            if (line.Path == null || !line.Box.Contains(p)) continue;
+            line.Sampled ??= Sample(line.Path);
+            if (OnAPath(p, new List<(Vector3[] Points, float[] Half, Bounds Box)> { line.Sampled.Value })) return true;
+        }
+
+        return false;
+    }
+
+    // A path's sampled line and painted half-width at each sample (plus half a metre).
+    private static (Vector3[] Points, float[] Half, Bounds Box) Sample(PathFeature path)
+    {
+        SplineLine line = SplineLine.Sample(path.Container, 1.5f);
+        var half = new float[line.Count];
+        var box = new Bounds(line.Points[0], Vector3.zero);
+        for (int i = 0; i < line.Count; i++)
+        {
+            half[i] = path.Width * 0.5f * path.WidthAtKnots.Evaluate(line.KnotT[i], line.KnotCount, line.Closed) + 0.5f;
+            box.Encapsulate(line.Points[i]);
+        }
+
+        box.Expand(new Vector3(2f, 1000f, 2f) * half.Max());
+        return (line.Points, half, box);
+    }
+
+    internal static bool OnAPath(Vector3 p, List<(Vector3[] Points, float[] Half, Bounds Box)> lines)
+    {
+        var flat = new Vector2(p.x, p.z);
+        foreach ((Vector3[] points, float[] half, Bounds box) in lines)
+        {
+            if (!box.Contains(p)) continue;
+            for (int i = 1; i < points.Length; i++)
+            {
+                Vector2 a = new Vector2(points[i - 1].x, points[i - 1].z), b = new Vector2(points[i].x, points[i].z), ab = b - a;
+                float t = ab.sqrMagnitude > 1e-6f ? Mathf.Clamp01(Vector2.Dot(flat - a, ab) / ab.sqrMagnitude) : 0f;
+                float reach = Mathf.Lerp(half[i - 1], half[i], t);
+                if ((a + ab * t - flat).sqrMagnitude < reach * reach) return true;
+            }
+        }
+
+        return false;
+    }
+
+    // The two "paint on" switches as one row of the brush panels.
+    internal static void DrawPaintsOn()
+    {
+        using (new EditorGUILayout.HorizontalScope())
+        {
+            EditorGUILayout.PrefixLabel(new GUIContent("Paint on", "What the brush puts things on (Scatter, and the Biome brush's props)"));
+            GroundOnly = GUILayout.Toggle(GroundOnly, new GUIContent("Ground only", "Only on the terrain, never on a roof, a rock or a cliff piece in the way"), EditorStyles.miniButtonLeft);
+            OffPaths = GUILayout.Toggle(OffPaths, new GUIContent("Off paths", "Keep off the World Builder's paths (their painted width and half a metre)"), EditorStyles.miniButtonRight);
+        }
     }
 
     // What an erase may take: only the brush's own filters (the palette's rules must not keep objects it no longer allows
@@ -568,6 +734,7 @@ public sealed class ScatterBrush : EditorWindow
             int key = palette != null ? palette.GetHashCode() * 31 + EditorUtility.GetDirtyCount(palette) : 0;
             key = key * 31 + (EraseEverything ? 1 : 0);
             key = key * 31 + (BrushFilter.On ? BrushFilter.Signature : 0);
+            key = key * 31 + (GroundOnly ? 1 : 0) + (OffPaths ? 2 : 0) + WorldBuilder.RecordsVersion * 5;
             key = key * 31 + (byArea ? 1 : 0) + perHundred.GetHashCode() * 7;
             return key;
         }
@@ -637,6 +804,11 @@ public sealed class ScatterBrush : EditorWindow
                 if (!GroundPlacement.TryGround(new Vector3(x, point.y, z), out Vector3 ground, out _, root)) continue;
                 (accept(ground) ? previewYes : previewNo).Add(ground);
             }
+        }
+
+        if (previewNo.Count == 0 && !BrushFilter.On && (palette == null || palette.rules == null || !palette.rules.on))
+        {
+            previewYes.Clear(); // only Paint on, and it refuses nothing here: no dots needed
         }
     }
 
@@ -773,7 +945,10 @@ public sealed class ScatterBrush : EditorWindow
             crowded = 0;
 
             ScatterPalette.Entry entry = palette.Pick(random, allowed);
-            if (entry == null || !GroundPlacement.TryGround(point, out Vector3 ground, out Vector3 normal, folder.root)
+            // Rays pass through what was scattered (Level Scatter), not through everything beside it in a scene folder (the
+            // Haven's "04 World" holds its buildings: a tree went under a roof).
+            Transform scattered = folder.parent != null ? folder.parent : folder;
+            if (entry == null || !GroundPlacement.TryGround(point, out Vector3 ground, out Vector3 normal, scattered)
                 || (accept != null && !accept(ground)))
             {
                 continue; // no ground there, or the brush's filters (slope, height, water, layer) say no

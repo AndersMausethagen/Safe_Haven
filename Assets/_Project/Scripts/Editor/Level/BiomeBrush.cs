@@ -29,6 +29,8 @@ public sealed class BiomeBrush : EditorWindow
     private bool strokeErases; // decided when the stroke starts (Shift then), not by Shift on each move
     private int strokeControl; // the control holding the mouse during a stroke
     private readonly HashSet<Terrain> strokeTerrains = new HashSet<Terrain>(); // each tile the stroke reached, in its undo
+    private readonly Dictionary<Terrain, BiomeStrokeUndo> strokeKept = new Dictionary<Terrain, BiomeStrokeUndo>(); // kept by rectangle
+    private int strokeGroup;
     private Vector3 lastDab;
     private readonly System.Random random = new System.Random();
     private List<BiomePreset> presets;
@@ -183,6 +185,7 @@ public sealed class BiomeBrush : EditorWindow
         }
 
         BrushFilter.Draw();
+        ScatterBrush.DrawPaintsOn();
         EditorGUILayout.LabelField("Drag: paint · Shift + drag: erase plants and props · Esc: stop", EditorStyles.miniLabel);
     }
 
@@ -350,12 +353,15 @@ public sealed class BiomeBrush : EditorWindow
 
         if (type == EventType.MouseDown)
         {
+            if (stroking) EndStroke(); // a stroke whose mouse-up never came (focus lost mid-drag) is recorded, not dropped
             GUIUtility.hotControl = strokeControl = control;
             Undo.IncrementCurrentGroup();
+            strokeGroup = Undo.GetCurrentGroup();
             stroking = true;
             strokeErases = erase;
             Remember(); // the one painted with last, also when picked from the panel while painting
             strokeTerrains.Clear();
+            strokeKept.Clear();
             Reach(terrain);
             Dab(terrain, point, strokeErases);
             lastDab = point;
@@ -381,21 +387,61 @@ public sealed class BiomeBrush : EditorWindow
         stroking = false;
         if (strokeControl != 0 && GUIUtility.hotControl == strokeControl) GUIUtility.hotControl = 0;
         strokeControl = 0;
-        Undo.SetCurrentGroupName(strokeErases ? "Biome Erase" : "Biome Paint: " + (preset != null ? preset.name : "biome"));
+        string name = strokeErases ? "Biome Erase" : "Biome Paint: " + (preset != null ? preset.name : "biome");
+        foreach (KeyValuePair<Terrain, BiomeStrokeUndo> kept in strokeKept)
+        {
+            if (kept.Key != null) kept.Value.Record(name);
+        }
+
+        Undo.FlushUndoRecordObjects(); // the paint step's record made now, before the group is closed round it
+        Undo.SetCurrentGroupName(name);
+        Undo.CollapseUndoOperations(strokeGroup); // the props, the paint and the plants: one Ctrl+Z
         foreach (Terrain reached in strokeTerrains)
         {
             if (reached != null) EditorUtility.SetDirty(reached.terrainData);
         }
 
         strokeTerrains.Clear();
+        strokeKept.Clear();
     }
 
-    /// <summary>The stroke's first dab on this tile: its ground and plants go into the stroke's undo step.</summary>
+    /// <summary>The stroke's first dab on this tile: its ground and plants go into the stroke's undo step, as the rectangle
+    /// the stroke changes (BiomeStrokeUndo). Only when the terrain still lacks the biome's ground layer or one of its plants
+    /// (the stroke adds them) is the whole terrain recorded, as every stroke was before (some 20 MB each in the Haven).</summary>
     private void Reach(Terrain terrain)
     {
-        if (strokeTerrains.Add(terrain))
+        if (!strokeTerrains.Add(terrain)) return;
+        TerrainData data = terrain.terrainData;
+        BiomePreset active = ActivePreset();
+        try
         {
-            Undo.RegisterCompleteObjectUndo(new Object[] { terrain.terrainData }.Concat(terrain.terrainData.alphamapTextures).ToArray(), "Biome Paint");
+            bool groundThere = strokeErases || !paintGround || active.ground == null || active.groundStrength <= 0f
+                               || System.Array.IndexOf(data.terrainLayers, active.ground) >= 0;
+            var plants = new List<int>();
+            bool plantsThere = true;
+            if (paintPlants)
+            {
+                foreach (BiomePreset.Detail detail in active.details)
+                {
+                    if (detail.prefab == null) continue;
+                    int index = System.Array.FindIndex(data.detailPrototypes, p => p.prototype == detail.prefab);
+                    if (index >= 0) plants.Add(index);
+                    else plantsThere &= strokeErases; // erasing never adds a plant
+                }
+            }
+
+            if (groundThere && plantsThere)
+            {
+                strokeKept[terrain] = new BiomeStrokeUndo(data, plants.ToArray());
+            }
+            else
+            {
+                Undo.RegisterCompleteObjectUndo(new Object[] { data }.Concat(data.alphamapTextures).ToArray(), "Biome Paint");
+            }
+        }
+        finally
+        {
+            if (active != preset) DestroyImmediate(active);
         }
     }
 
@@ -414,6 +460,14 @@ public sealed class BiomeBrush : EditorWindow
 
     private void Dab(Terrain terrain, Vector3 point, bool erase)
     {
+        if (strokeKept.TryGetValue(terrain, out BiomeStrokeUndo kept))
+        {
+            TerrainData data = terrain.terrainData;
+            CellRect(terrain, point, radius, data.alphamapResolution, out RectInt paintCells);
+            CellRect(terrain, point, radius, data.detailResolution, out RectInt plantCells);
+            kept.Touch(erase || !paintGround ? default : paintCells, paintPlants ? plantCells : default);
+        }
+
         BiomePreset active = ActivePreset();
         // The brush filters (slope, height, water, ground layer) hold for all three, painting and erasing, as in Scatter.
         System.Func<Vector3, bool> filter = BrushFilter.On ? BrushFilter.Accepts : (System.Func<Vector3, bool>)null;
@@ -495,7 +549,8 @@ public sealed class BiomeBrush : EditorWindow
         foreach (BiomePreset.Detail detail in biome.details)
         {
             if (detail.prefab == null) continue;
-            int index = EnsureDetail(data, detail.prefab);
+            // Erasing takes away only what is there: a plant the terrain lacks is not added to be cleared.
+            int index = erase ? System.Array.FindIndex(data.detailPrototypes, p => p.prototype == detail.prefab) : EnsureDetail(data, detail.prefab);
             if (index < 0) continue;
             int[,] cells = data.GetDetailLayer(rect.x, rect.y, rect.width, rect.height, index);
             int most = GrassSetup.MaxPerCell(detail.prefab.name);
@@ -537,8 +592,9 @@ public sealed class BiomeBrush : EditorWindow
             int tries = Mathf.Max(1, Mathf.RoundToInt(props.tries * strength));
             ScatterPalette palette = props.palette;
             Vector2 slope = props.slope;
+            System.Func<Vector3, bool> paintsOn = ScatterBrush.PaintsOn(); // Ground only, Off paths: as the Scatter brush
             System.Func<Vector3, bool> accept = p => Allowed(terrain, p, slope, biome.nearWater) && BrushFilter.Accepts(palette, p)
-                                                     && (filter == null || filter(p));
+                                                     && (filter == null || filter(p)) && (paintsOn == null || paintsOn(p));
             kept.AddRange(ScatterBrush.Paint(palette, centre, radius, tries, ScatterBrush.Folder(palette, true), random, accept));
         }
 
@@ -572,7 +628,7 @@ public sealed class BiomeBrush : EditorWindow
         return d >= 1f ? 0f : Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(0.5f, 1f, d));
     }
 
-    private static bool CellRect(Terrain terrain, Vector3 centre, float radius, int res, out RectInt rect)
+    internal static bool CellRect(Terrain terrain, Vector3 centre, float radius, int res, out RectInt rect)
     {
         TerrainData data = terrain.terrainData;
         Vector3 local = centre - terrain.transform.position;

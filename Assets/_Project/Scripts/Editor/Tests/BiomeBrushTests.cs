@@ -88,4 +88,64 @@ public sealed class BiomeBrushTests
         BiomeBrush.PaintPlants(Terrain, floor, Middle, 10f, 0f, true, new System.Random(3));
         Assert.AreEqual(0, Plants(floor));
     }
+
+    // Review round 3: a stroke recorded the whole terrain for undo (some 20 MB a stroke in the Haven); now the rectangle
+    // it changed, its untouched blocks inside that rectangle left as they are.
+    [Test]
+    public void AStroke_IsUndoneAndRedoneExactly_ByTheRectangleItChanged()
+    {
+        data.alphamapResolution = 256;
+        data.SetDetailResolution(256, 16);
+        BiomePreset meadow = Preset("Haven Meadow");
+        BiomeBrush.EnsureLayer(data, meadow.ground);
+        int[] plants = meadow.details.Where(d => d.prefab != null).Select(d => BiomeBrush.EnsureDetail(data, d.prefab)).ToArray();
+        Assume.That(plants.All(i => i >= 0), "the meadow's plants go on the terrain");
+        float[,,] mapsBefore = data.GetAlphamaps(0, 0, 256, 256);
+        int[][,] plantsBefore = plants.Select(i => data.GetDetailLayer(0, 0, 256, 256, i)).ToArray();
+
+        var random = new System.Random(5);
+        Undo.IncrementCurrentGroup();
+        var kept = new BiomeStrokeUndo(data, plants);
+        try
+        {
+            foreach (Vector3 at in new[] { Middle + new Vector3(-23f, 0f, 0f), Middle + new Vector3(23f, 0f, 0f) }) // two blocks untouched between
+            {
+                BiomeBrush.CellRect(Terrain, at, 6f, data.alphamapResolution, out RectInt paint);
+                BiomeBrush.CellRect(Terrain, at, 6f, data.detailResolution, out RectInt grown);
+                kept.Touch(paint, grown);
+                BiomeBrush.PaintGround(Terrain, meadow, at, 6f, 1f);
+                BiomeBrush.PaintPlants(Terrain, meadow, at, 6f, 1f, false, random);
+            }
+
+            long whole = (long)mapsBefore.Length * sizeof(float) + plantsBefore.Sum(p => (long)p.Length * sizeof(int));
+            Assert.AreEqual(whole / 4, kept.Kept, "4 of the 16 blocks were kept, not the whole terrain");
+            kept.Record("Biome Paint (test)");
+            float[,,] mapsAfter = data.GetAlphamaps(0, 0, 256, 256);
+            int[][,] plantsAfter = plants.Select(i => data.GetDetailLayer(0, 0, 256, 256, i)).ToArray();
+            CollectionAssert.AreNotEqual(mapsBefore, mapsAfter, "the stroke painted");
+
+            Undo.PerformUndo();
+            CollectionAssert.AreEqual(mapsBefore, data.GetAlphamaps(0, 0, 256, 256), "the ground as it was");
+            for (int i = 0; i < plants.Length; i++) CollectionAssert.AreEqual(plantsBefore[i], data.GetDetailLayer(0, 0, 256, 256, plants[i]), "the plants as they were");
+
+            Undo.PerformRedo();
+            CollectionAssert.AreEqual(mapsAfter, data.GetAlphamaps(0, 0, 256, 256), "painted again");
+            for (int i = 0; i < plants.Length; i++) CollectionAssert.AreEqual(plantsAfter[i], data.GetDetailLayer(0, 0, 256, 256, plants[i]));
+        }
+        finally
+        {
+            PaintUndoStep.Forget(data);
+            Undo.ClearUndo(data); // the test's layer and plants added: nothing left on the undo list
+        }
+    }
+
+    // The review: an erase added the biome's missing plants to clear them (and recorded the whole terrain to do it).
+    [Test]
+    public void Erasing_AddsNoPlantTheTerrainLacks()
+    {
+        BiomePreset floor = Preset("Misty Woods Floor");
+        int before = data.detailPrototypes.Length;
+        BiomeBrush.PaintPlants(Terrain, floor, Middle, 8f, 0f, true, new System.Random(3));
+        Assert.AreEqual(before, data.detailPrototypes.Length);
+    }
 }

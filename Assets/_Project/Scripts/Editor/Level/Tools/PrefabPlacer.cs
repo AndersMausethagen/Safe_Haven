@@ -688,22 +688,61 @@ public static class PrefabPlacer
     private static void Erase(Vector2 mouse)
     {
         Transform props = ParentFor(SceneManager.GetActiveScene(), false);
-        Ray ray = HandleUtility.GUIPointToWorldRay(mouse);
-        if (props == null || !Physics.Raycast(ray, out RaycastHit hit, 5000f, ~0, QueryTriggerInteraction.Ignore))
+        Transform placed = props != null ? PlacedUnder(mouse, props) : null;
+        if (placed == null)
         {
+            // Said, not silent (review round 3): the click was on ground, or on something Place didn't put down.
+            if (SceneView.lastActiveSceneView != null)
+            {
+                SceneView.lastActiveSceneView.ShowNotification(new GUIContent("Nothing placed with Place here to erase"), 1.5);
+            }
+
             return;
         }
 
-        Transform t = hit.collider.transform;
-        while (t != null && t.parent != props)
+        Undo.DestroyObjectImmediate(placed.gameObject);
+    }
+
+    /// <summary>The placed prop Shift + click takes: the one drawn under the mouse (one without a collider too), else the
+    /// nearest placed prop along the ray in front of anything else (one behind a scattered tree's collider, never one
+    /// behind a hill or inside a house). The first hit alone missed both.</summary>
+    private static Transform PlacedUnder(Vector2 mouse, Transform props)
+    {
+        GameObject drawn = HandleUtility.PickGameObject(mouse, false);
+        Transform found = drawn != null ? PropOf(drawn.transform, props) : null;
+        if (found != null)
         {
-            t = t.parent;
+            return found;
         }
 
-        if (t != null)
+        Ray ray = HandleUtility.GUIPointToWorldRay(mouse);
+        Transform scattered = ScatterBrush.Root(false);
+        foreach (RaycastHit hit in Physics.RaycastAll(ray, 5000f, ~0, QueryTriggerInteraction.Ignore).OrderBy(h => h.distance))
         {
-            Undo.DestroyObjectImmediate(t.gameObject);
+            found = PropOf(hit.collider.transform, props);
+            if (found != null)
+            {
+                return found;
+            }
+
+            if (scattered == null || !hit.collider.transform.IsChildOf(scattered))
+            {
+                return null; // the ground, a wall: what is behind it is out of sight
+            }
         }
+
+        return null;
+    }
+
+    // The placed prop (a child of the props folder) this object is part of, or null.
+    private static Transform PropOf(Transform part, Transform props)
+    {
+        while (part != null && part.parent != props)
+        {
+            part = part.parent;
+        }
+
+        return part;
     }
 
     /// <summary>Where the placer puts props in this scene (null when nothing was placed yet).</summary>

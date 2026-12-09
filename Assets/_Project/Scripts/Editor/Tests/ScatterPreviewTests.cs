@@ -19,7 +19,7 @@ public sealed class ScatterPreviewTests
     private Object openBrush;
     private GameObject terrainObject;
     private TerrainData data;
-    private bool eraseEverything, filterOn, ownsScatter;
+    private bool eraseEverything, filterOn, ownsScatter, groundOnly, offPaths;
 
     [SetUp]
     public void SetUp()
@@ -31,6 +31,9 @@ public sealed class ScatterPreviewTests
         filterOn = BrushFilter.On;
         EditorPrefs.SetBool(EraseEverythingKey, false);
         BrushFilter.On = false;
+        groundOnly = ScatterBrush.GroundOnly;
+        offPaths = ScatterBrush.OffPaths;
+        ScatterBrush.GroundOnly = ScatterBrush.OffPaths = true; // as they start
 
         data = new TerrainData { heightmapResolution = 33 };
         data.size = new Vector3(64f, 40f, 64f);
@@ -72,6 +75,8 @@ public sealed class ScatterPreviewTests
         TestCleanup.Destroy(created);
         EditorPrefs.SetBool(EraseEverythingKey, eraseEverything);
         BrushFilter.On = filterOn;
+        ScatterBrush.GroundOnly = groundOnly;
+        ScatterBrush.OffPaths = offPaths;
     }
 
     private static Transform Stones(Transform folder)
@@ -111,6 +116,64 @@ public sealed class ScatterPreviewTests
         {
             root.gameObject.SetActive(true); // the TearDown finds it by name
         }
+    }
+
+    // Review round 3, 1: the brush put trees on whatever its ray met first (roofs, boulders); Ground only keeps them on the
+    // terrain, and the dots show it only where something is refused.
+    [Test]
+    public void GroundOnly_PaintsNothingOnABoxStandingThere_AndTheDotsSayWhere()
+    {
+        GameObject prefab = AssetDatabase.FindAssets("t:" + nameof(ScatterPalette))
+            .Select(g => AssetDatabase.LoadAssetAtPath<ScatterPalette>(AssetDatabase.GUIDToAssetPath(g)))
+            .SelectMany(p => p.entries).Select(e => e.prefab).FirstOrDefault(g => g != null);
+        Assume.That(prefab, Is.Not.Null, "a palette prop to paint");
+        palette.entries.Add(new ScatterPalette.Entry { prefab = prefab });
+        palette.spacing = 0.3f;
+
+        brush.UpdatePreview(Centre + new Vector3(20f, 0f, 0f), false); // open ground, away from where the box goes
+        Assert.AreEqual(0, brush.PreviewAllowed + brush.PreviewRefused, "open ground: nothing refused, no dots");
+
+        GameObject box = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        try
+        {
+            box.transform.position = Centre + new Vector3(0f, 12f, 0f); // on the 10 m ground, 4 m tall
+            box.transform.localScale = new Vector3(8f, 4f, 8f);
+            Physics.SyncTransforms();
+            brush.UpdatePreview(Centre, false);
+            Assert.Greater(brush.PreviewRefused, 0, "red dots on the box");
+            Assert.Greater(brush.PreviewAllowed, 0, "green round it");
+
+            brush.Use(palette, 3f); // all of it on the box
+            brush.Dab(Centre, false);
+            Transform folder = ScatterBrush.Folder(palette, false);
+            Assert.AreEqual(0, folder != null ? folder.childCount : 0, "nothing on the box");
+
+            ScatterBrush.GroundOnly = false;
+            brush.Dab(Centre, false);
+            folder = ScatterBrush.Folder(palette, false);
+            Assert.Greater(folder.childCount, 0, "with Ground only off it paints on the box's top");
+            Assert.Greater(folder.GetChild(0).position.y, 13f);
+        }
+        finally
+        {
+            Object.DestroyImmediate(box);
+        }
+    }
+
+    // Off paths: within a path's painted half-width (and half a metre) refused, past it allowed; and Ground only tells the
+    // terrain's surface from a point half a metre over it.
+    [Test]
+    public void OffPaths_KeepsOffThePathsWidth_AndGroundOnly_FindsTheSurface()
+    {
+        var points = new[] { Centre + new Vector3(-10f, 10f, 0f), Centre + new Vector3(10f, 10f, 0f) };
+        var box = new Bounds(Centre, new Vector3(40f, 2000f, 40f));
+        var lines = new List<(Vector3[] Points, float[] Half, Bounds Box)> { (points, new[] { 1.6f, 1.6f }, box) };
+        Assert.IsTrue(ScatterBrush.OnAPath(Centre + new Vector3(3f, 10f, 1.5f), lines), "1.5 m from the middle line");
+        Assert.IsFalse(ScatterBrush.OnAPath(Centre + new Vector3(3f, 10f, 1.7f), lines), "1.7 m off it");
+        Assert.IsFalse(ScatterBrush.OnAPath(Centre + new Vector3(12f, 10f, 0f), lines), "past its end");
+
+        Assert.IsTrue(ScatterBrush.OnTerrain(Centre + new Vector3(0f, 10f, 0f)), "the flat ground, 10 m up");
+        Assert.IsFalse(ScatterBrush.OnTerrain(Centre + new Vector3(0f, 10.5f, 0f)), "half a metre over it");
     }
 
     // The Biome brush painted a palette's props without its ground rules, which hold "wherever it is used".

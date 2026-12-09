@@ -85,7 +85,7 @@ Every level prefab as a picture. Click one, click in the Scene view; it lands on
 3. Groups: Rocks & Cliffs, Trees, Forest Floor, Plants & Grass, Resources, Buildings, Raid, Creatures, Other.
 4. Sets: the Forest Lake and Mossy Forest looks, or the Original assets.
 5. The pictures. A rock with several looks is one picture (Shard Rock A to K): each placement can take another look.
-6. Scatter Brush (picking a palette starts painting, and the World panel's Scatter and Biome buttons start with the last one used; fill to a density per 100 m², paint only the ticked entries, Shift erases this palette's or every palette's; hovering shows what a dab would do: a red ring on each object an erase takes, green and red dots where the filters let something stand or not, and the count), and Drop / Drop + Align / Physics Drop for what is selected.
+6. Scatter Brush (picking a palette starts painting, and the World panel's Scatter and Biome buttons start with the last one used; Paint on keeps it on the ground, off roofs, rocks and paths; fill to a density per 100 m², paint only the ticked entries, Shift erases this palette's or every palette's; hovering shows what a dab would do: a red ring on each object an erase takes, green and red dots where the filters let something stand or not, and the count), and Drop / Drop + Align / Physics Drop for what is selected.
 
 ![Placing crag chunks below a cliff](images/place.webp)
 
