@@ -25,6 +25,9 @@ public sealed class BendAlongLine : MonoBehaviour
     private readonly List<Mesh> bent = new List<Mesh>();
     private static readonly HashSet<BendAlongLine> live = new HashSet<BendAlongLine>();
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics() => live.Clear(); // with domain reload off, left from the last session
+
     /// <summary>Every enabled bend (the Editor's save hook takes them off while a scene is saved).</summary>
     public static IReadOnlyCollection<BendAlongLine> Live => live;
 

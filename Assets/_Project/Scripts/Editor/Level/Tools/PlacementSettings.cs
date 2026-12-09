@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 
@@ -142,6 +144,29 @@ public static class PlacementSettings
                 surface = value;
                 EditorPrefs.SetString(Prefix + "Surface", value);
             }
+        }
+    }
+
+    private static HashSet<string> mixedSurfaces;
+
+    /// <summary>The surfaces Mixed draws from (ticked in Place): the plain stones until the user ticks others.</summary>
+    public static HashSet<string> MixedSurfaces
+    {
+        get
+        {
+            if (mixedSurfaces == null)
+            {
+                // Never set: the plain stones. Set to none (all unticked) stays none.
+                mixedSurfaces = !EditorPrefs.HasKey(Prefix + "MixedSurfaces") ? new HashSet<string>(PropSurfaces.DefaultMix)
+                    : new HashSet<string>(EditorPrefs.GetString(Prefix + "MixedSurfaces").Split('|').Where(name => name.Length > 0));
+            }
+
+            return mixedSurfaces;
+        }
+        set
+        {
+            mixedSurfaces = new HashSet<string>(value);
+            EditorPrefs.SetString(Prefix + "MixedSurfaces", string.Join("|", mixedSurfaces));
         }
     }
 }

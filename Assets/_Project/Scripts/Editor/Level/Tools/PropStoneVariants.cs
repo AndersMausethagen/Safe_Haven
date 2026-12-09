@@ -169,7 +169,18 @@ public static class PropStoneVariants
     /// again over those there (while a stone is tuned). A variant whose maps are not there yet is skipped with a warning.
     /// Returns the materials made.</summary>
     [MenuItem("Tools/Safe Haven/Props/Make Stone Variant Surfaces (Realistic, biomes, story)")]
-    public static void MakeAllMenu() => MakeAll(true);
+    public static void MakeAllMenu() => MakeAll(false); // only the missing ones: a variant tuned by hand is kept
+
+    [MenuItem("Tools/Safe Haven/Props/Remake Stone Variant Surfaces (overwrites tuning)")]
+    public static void RemakeAllMenu()
+    {
+        if (EditorUtility.DisplayDialog("Remake stone variant surfaces",
+                                        "Makes every stone variant material again from the table, over those there. " +
+                                        "Anything tuned by hand on them is lost.", "Remake", "Cancel"))
+        {
+            MakeAll(true);
+        }
+    }
 
     public static List<string> MakeAll(bool remake)
     {

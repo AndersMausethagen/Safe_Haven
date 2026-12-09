@@ -65,7 +65,17 @@ public static class WorldBuilder
 
     static WorldBuilder()
     {
-        WorldFeature.Edited += _ => { NoteGesture(); Schedule(Delay); };
+        // A feature's OnValidate runs on edits but also as a scene opens, after a reload and when the hashing pass makes its
+        // hidden defaults holder: none of those is the user editing, so it only schedules a build (a real edit is noted by
+        // its Inspector change, spline change or stroke). Otherwise a reload that changed every fingerprint looked like work
+        // just done, and the storm guard let the whole Haven rebuild (World Tools review 2026-12-09, 1).
+        WorldFeature.Edited += feature =>
+        {
+            if (feature != null && (feature.hideFlags & HideFlags.DontSave) == 0)
+            {
+                Schedule(Delay);
+            }
+        };
         Spline.Changed += OnSplineChanged;
         TerrainCallbacks.heightmapChanged += OnHeightmapChanged;
         // Only changes to the world's features schedule a build: any hierarchy change anywhere used to, so a scene
@@ -74,7 +84,9 @@ public static class WorldBuilder
         ObjectChangeEvents.changesPublished += OnChangesPublished;
         EditorApplication.update += Tick;
         UnityEditor.SceneManagement.EditorSceneManager.sceneSaving += SaveTerrainsWithScene;
-        Undo.undoRedoPerformed += () => ignoreTerrainUntil = EditorApplication.timeSinceStartup + 1.0;
+        UnityEditor.SceneManagement.EditorSceneManager.sceneClosing += NoteUnsavedTerrains;
+        UnityEditor.SceneManagement.EditorSceneManager.sceneClosed += ForgetUnsavedTerrains;
+        Undo.undoRedoPerformed += OnUndoRedo;
     }
 
     // A world's heights, paint and ground stash are assets beside its scene: written as the scene is saved, so the two are
@@ -82,24 +94,176 @@ public static class WorldBuilder
     // were written on every build, tens of MB, and a scene left unsaved then disagreed with its terrain).
     private static void SaveTerrainsWithScene(UnityEngine.SceneManagement.Scene scene, string path)
     {
+        savingWithScene = true;
+        try
+        {
+            foreach (WorldTerrain world in Object.FindObjectsByType<WorldTerrain>(FindObjectsInactive.Include))
+            {
+                if (world == null || world.gameObject.scene != scene)
+                {
+                    continue;
+                }
+
+                if (world.TryGetComponent(out Terrain terrain) && terrain.terrainData != null)
+                {
+                    AssetDatabase.SaveAssetIfDirty(terrain.terrainData);
+                }
+
+                if (world.Stash != null)
+                {
+                    AssetDatabase.SaveAssetIfDirty(world.Stash);
+                }
+            }
+        }
+        finally
+        {
+            savingWithScene = false;
+        }
+    }
+
+    private static bool savingWithScene;
+    private static readonly List<Object> closingUnsaved = new List<Object>();
+
+    // A scene closed without saving (Don't Save, or another opened over it) leaves its terrain and stash changed in memory
+    // with no scene left to hold them back: the next save wrote them, ahead of the scene again. They are read again from
+    // disk once it is closed (the review of 12-09's fixes, 5).
+    internal static void NoteUnsavedTerrains(UnityEngine.SceneManagement.Scene scene, bool removing)
+    {
+        if (!scene.isDirty || EditorApplication.isPlayingOrWillChangePlaymode)
+        {
+            return;
+        }
+
         foreach (WorldTerrain world in Object.FindObjectsByType<WorldTerrain>(FindObjectsInactive.Include))
         {
-            if (world == null || world.gameObject.scene != scene)
+            if (world.gameObject.scene != scene)
             {
                 continue;
             }
 
             if (world.TryGetComponent(out Terrain terrain) && terrain.terrainData != null)
             {
-                AssetDatabase.SaveAssetIfDirty(terrain.terrainData);
+                closingUnsaved.Add(terrain.terrainData);
             }
 
             if (world.Stash != null)
             {
-                AssetDatabase.SaveAssetIfDirty(world.Stash);
+                closingUnsaved.Add(world.Stash);
             }
         }
     }
+
+    internal static void ForgetUnsavedTerrains(UnityEngine.SceneManagement.Scene scene)
+    {
+        foreach (Object asset in closingUnsaved)
+        {
+            if (asset != null && AssetDatabase.Contains(asset) && EditorUtility.IsDirty(asset))
+            {
+                Resources.UnloadAsset(asset); // its next use loads it from disk, as saved with the scene
+            }
+        }
+
+        closingUnsaved.Clear();
+    }
+
+    /// <summary>The paths of a save that may be written now: a world's terrain and stash wait for their scene while that
+    /// scene has unsaved changes (any other tool's SaveAssets, or File > Save Project, wrote them ahead of it, and reverting
+    /// or not saving the scene then left the terrain disagreeing with it: the 12-09 review's 6). A scene without unsaved
+    /// changes lets them through, so nothing is left unsaved at quit.</summary>
+    internal static string[] HoldBackTerrains(string[] paths)
+    {
+        if (savingWithScene || paths == null || paths.Length == 0)
+        {
+            return paths;
+        }
+
+        HashSet<string> held = null;
+        foreach (WorldTerrain world in Object.FindObjectsByType<WorldTerrain>(FindObjectsInactive.Include))
+        {
+            UnityEngine.SceneManagement.Scene scene = world.gameObject.scene;
+            if (!scene.IsValid() || !scene.isDirty || System.Array.IndexOf(paths, scene.path) >= 0)
+            {
+                continue;
+            }
+
+            held ??= new HashSet<string>();
+            if (world.TryGetComponent(out Terrain terrain) && terrain.terrainData != null)
+            {
+                held.Add(AssetDatabase.GetAssetPath(terrain.terrainData));
+            }
+
+            if (world.Stash != null)
+            {
+                held.Add(AssetDatabase.GetAssetPath(world.Stash));
+            }
+        }
+
+        return held == null ? paths : paths.Where(p => !held.Contains(p)).ToArray();
+    }
+
+    /// <summary>Builds <paramref name="feature"/> again at the next build, though its fingerprint is as built (its hand
+    /// edits were cleared: they are not part of it).</summary>
+    public static void Rebuild(WorldFeature feature, bool schedule = true)
+    {
+        foreach (WorldTerrain world in Object.FindObjectsByType<WorldTerrain>(FindObjectsInactive.Exclude))
+        {
+            List<WorldTerrain.Built> records = world.BuiltFeatures;
+            for (int r = 0; r < records.Count; r++)
+            {
+                if (records[r].feature != feature)
+                {
+                    continue;
+                }
+
+                Undo.RecordObject(world, "Rebuild " + feature.name);
+                WorldTerrain.Built built = records[r];
+                built.hash = "";
+                records[r] = built;
+                EditorUtility.SetDirty(world);
+            }
+        }
+
+        if (schedule)
+        {
+            Schedule(0.05);
+        }
+    }
+
+    // An undo or redo is the user's: noted as an edit. The ground's own undo can be gone while the features' is not (ending
+    // a sculpt session clears the terrain's undo): undoing a knot move then put the feature and its build record back but not
+    // the heights, and nothing rebuilt. So after one, a terrain whose heights are not those it was last built with is
+    // rebuilt (World Tools review 2026-12-09, 2).
+    private static void OnUndoRedo()
+    {
+        // No NoteGesture here: an undo of a feature is noted by its published change; any other undo (a renamed lamp) let
+        // the storm guard through for 8 s.
+        ignoreTerrainUntil = EditorApplication.timeSinceStartup + 1.0;
+        EditorApplication.delayCall -= CheckGroundAfterUndo;
+        EditorApplication.delayCall += CheckGroundAfterUndo;
+    }
+
+    private static void CheckGroundAfterUndo()
+    {
+        if (Building || EditorApplication.isPlayingOrWillChangePlaymode || StampDragPreview.Active)
+        {
+            return;
+        }
+
+        foreach (WorldTerrain world in Object.FindObjectsByType<WorldTerrain>(FindObjectsInactive.Exclude))
+        {
+            if (world.TryGetComponent(out Terrain terrain) && terrain.terrainData != null && !string.IsNullOrEmpty(world.BuiltHeights)
+                && world.BuiltHeights != HeightsFingerprint(terrain))
+            {
+                // Not a hand edit: the builder's own output the undo couldn't take back. Built again from its kept base,
+                // never absorbed (the difference to the restored record would be baked into the ground for good).
+                handEdited.Add(terrain);
+                staleOutput.Add(terrain);
+                Schedule(Delay);
+            }
+        }
+    }
+
+    private static readonly HashSet<Terrain> staleOutput = new HashSet<Terrain>();
 
     public static void Schedule(double delay)
     {
@@ -113,6 +277,8 @@ public static class WorldBuilder
         {
             triggerGroup = Undo.GetCurrentGroup();
         }
+        // Another edit made while the build waits joins the first edit's step: one Ctrl+Z takes both back with the build.
+        // A step of its own for the build (tried 12-09) let a Ctrl+Z undo only the build, leaving both edits unbuilt.
 
         dueAt = dueAt < 0 ? at : Math.Max(dueAt, at);
     }
@@ -363,6 +529,7 @@ public static class WorldBuilder
         NoteGesture();
         int built = BuildChangedIn(scene, true);
         handEdited.Clear();
+        staleOutput.Clear();
         handEditedAreas.Clear();
         passHashes.Clear();
         return built;
@@ -394,6 +561,7 @@ public static class WorldBuilder
         }
 
         handEdited.Clear();
+        staleOutput.Clear();
         handEditedAreas.Clear();
         passHashes.Clear();
         return built;
@@ -1084,12 +1252,21 @@ public static class WorldBuilder
         heightBlocks = paintBlocksNoted = 0;
         bool showProgress = LastBuildMilliseconds > 1500 || changedFeatures == null;
         var watch = System.Diagnostics.Stopwatch.StartNew();
-        Building = true;
         LastObjects.Clear();
         WorldGround.Scope = terrains.Count > 0 ? terrains[0].gameObject.scene : areas.Count > 0 ? areas[0].gameObject.scene : default;
         UnityEngine.SceneManagement.Scene builtScene = WorldGround.Scope;
         // What quests know by name in the scene: a rebuild that loses one says so (QuestTargetGuard).
-        Dictionary<Object, string> questTargets = QuestTargetGuard.Snapshot(builtScene);
+        Dictionary<Object, string> questTargets;
+        try
+        {
+            questTargets = QuestTargetGuard.Snapshot(builtScene);
+        }
+        catch (Exception exception)
+        {
+            Debug.LogException(exception);
+            questTargets = new Dictionary<Object, string>();
+        }
+
         int group = triggerGroup;
         triggerGroup = -1;
         if (group < 0)
@@ -1113,6 +1290,7 @@ public static class WorldBuilder
             }
         }
 
+        Building = true; // set here, next to its try: nothing before it may leave the builder locked
         try
         {
             terrains = WithSeamNeighbours(terrains, all);
@@ -1136,7 +1314,7 @@ public static class WorldBuilder
                 AddMissingDetails(terrain, builders);
                 world.Stash.Prepare(terrain.terrainData.heightmapResolution, terrain.terrainData.alphamapResolution,
                                     terrain.terrainData.alphamapLayers, terrain.terrainData.detailResolution);
-                layers.Add(ReadHeights(terrain, world.Stash, shaping));
+                layers.Add(ReadHeights(terrain, world.Stash, shaping, staleOutput.Remove(terrain)));
             }
             Lap("record undo + read heights");
 
@@ -1392,10 +1570,14 @@ public static class WorldBuilder
             {
                 builder.Objects(root, context);
             }
-            finally
+            catch
             {
-                FeatureEdits.EndBuild();
+                FeatureEdits.AbortBuild(); // its partial spots are not what stands
+                Undo.DestroyObjectImmediate(root.gameObject); // nothing half made left behind
+                throw;
             }
+
+            FeatureEdits.EndBuild();
 
             FeatureEdits.ApplyFeatureSurface(builder.Feature, root); // the feature's surface on its rocks (B5)
             return;
@@ -1416,10 +1598,18 @@ public static class WorldBuilder
         {
             builder.Objects(fresh, context);
         }
-        finally
+        catch
         {
-            FeatureEdits.EndBuild();
+            // The half-made objects gone and the old ones back as they were: left "(previous)" and switched off beside a
+            // half-made "Generated", they were never found again (looked up by name) and their save ids came twice.
+            FeatureEdits.AbortBuild();
+            Undo.DestroyObjectImmediate(fresh.gameObject);
+            old.name = name;
+            old.gameObject.SetActive(wasActive);
+            throw;
         }
+
+        FeatureEdits.EndBuild();
 
         FeatureEdits.ApplyFeatureSurface(builder.Feature, fresh); // the feature's surface on its rocks (B5)
         if (!GeneratedObjects.CanReconcile(old, fresh))
@@ -1439,7 +1629,7 @@ public static class WorldBuilder
 
     // ------------------------------------------------------------------ heights
 
-    private static HeightLayer ReadHeights(Terrain terrain, WorldTerrainStash stash, List<WorldFeature> shaping)
+    private static HeightLayer ReadHeights(Terrain terrain, WorldTerrainStash stash, List<WorldFeature> shaping, bool stale = false)
     {
         TerrainData data = terrain.terrainData;
         TerrainGrid grid = TerrainGrid.Heights(terrain);
@@ -1462,7 +1652,7 @@ public static class WorldBuilder
                 float ground = current;
                 if (stash.TryGetHeight((rect.y + y) * resolution + rect.x + x, out float baseHeight, out float last))
                 {
-                    ground = AbsorbHeight(baseHeight, last, current);
+                    ground = stale ? baseHeight : AbsorbHeight(baseHeight, last, current);
                 }
 
                 layer.Original[i] = current * scale + offset;
@@ -2284,4 +2474,10 @@ public static class WorldBuilder
             }
         }
     }
+}
+
+/// <summary>Holds a world's terrain and stash back from a save that is not its scene's (WorldBuilder.HoldBackTerrains).</summary>
+public sealed class WorldTerrainSaveGuard : AssetModificationProcessor
+{
+    private static string[] OnWillSaveAssets(string[] paths) => WorldBuilder.HoldBackTerrains(paths);
 }

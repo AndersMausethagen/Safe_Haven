@@ -97,10 +97,17 @@ SECTIONS = [
              ("Esc", "stop placing"),
          ]),
          ("subhead", "surfaces", "Surfaces: the same rock in another material"),
-         ("text", "Many generated rocks have two surfaces: the grey Cliff Rock stone the cliff kit wears, and their Original "
-                  "texture. Pick one in the World tool panel's Surface before you place (Mixed takes a random one each time), or "
-                  "switch placed ones in World: Select. It is the same prefab either way: only the material changes, so there is "
-                  "no second copy of the model to keep up to date. As made puts a prop back to what its prefab wears."),
+         ("text", "Every generated rock and cliff piece comes in several surfaces: the grey Cliff Rock stone the cliff kit "
+                  "wears, its Original texture, and ten more stones: Realistic and Realistic Brown; Marsh, Dry Lichen, Frost, "
+                  "Heavy Moss and Shore for the biomes; Haven Granite; and Scorched and Mist-touched for the story. Pick one in "
+                  "the World tool panel's Surface before you place, or switch placed ones in World: Select (pick a surface, then "
+                  "Apply). Mixed takes a random one each time from the surfaces ticked under Mixed from: the plain stones until "
+                  "you tick others. It is the same prefab either way: only the material changes, so there is no second copy of "
+                  "the model to keep up to date. As made puts a prop back to what its prefab wears."),
+         ("text", "A feature's rocks and cliff pieces take the surface chosen in its Prop Surface (in the Inspector); one "
+                  "switched by hand in World: Select keeps its own. The stones hide their repetition by themselves: Hide "
+                  "repetition on the material's layers blends the texture with a turned copy of itself, so a big cliff shows no "
+                  "tiling pattern."),
          ("pair", "surface_compare", "Left: Crag Chunk in the grey stone (as made). Right: the same model in its Original surface."),
      ]},
     {"id": "select", "title": "World: Select: tidy what is placed",
@@ -111,7 +118,7 @@ SECTIONS = [
              "Radius of the brush ([ ] or Shift + wheel); World Builder objects too picks trees and rubble of features with Stable Spots.",
              "All like these, Invalid (floating or buried props), None.",
              "Reapply what is ticked (Size, Turn, Lean, Ground) from the Place settings; Drop; Delete; Thin out a share at random.",
-             "Surface: switch the selected props' material.",
+             "Surface: pick one and Apply to switch the selected props' material.",
              "Replace them with another prefab, the last picked Place picture by default.",
          ], "Click: one · Drag: select · Shift: deselect · Ctrl: add · Esc: done."),
      ]},
@@ -136,14 +143,16 @@ SECTIONS = [
              ["Stamp", "A hill, mound, crater, mesa, ridge or flat pad you move, turn and size with the normal tools; the ground follows."],
              ["Ground Paint", "A loop painted by a set of paint rules (steepness, height, hollows)."],
              ["Lake · Island", "Draw a shore: a dug basin, a sealed bank and still water at the lowest shore's level; an island rises out of a lake."],
-             ["Wall", "A fence, wall or hedge of a kit along a line, posts and gates at its points."],
+             ["Wall", "A fence, wall or hedge of a kit along a line, posts and gates at its points. Its sections bend along "
+                      "a curving line (the kit's Bend), and can follow the ground's bumps (Follow Ground)."],
              ["Set Piece", "A prefab of props placed as one, on levelled ground."],
              ["Sculpt Layer", "Hand sculpting kept apart from the ground: switch it off, weaken it, move it, or bake it in."],
          ]),
          ("text", "After drawing, Edit Knots in the Inspector moves points with Unity's spline tools; the white dots beside a "
                   "river's or path's points set its width, the dots above a cliff's set its height. Seed gives another version of "
                   "the same shape. Freeze Objects keeps the rocks and plants it made as they are, so you can move single pieces by "
-                  "hand. Stable Spots (per feature) keeps your hand edits to its objects through rebuilds."),
+                  "hand. Stable Spots (per feature) keeps your hand edits to its objects through rebuilds; Clear all (under "
+                  "its hand edits) forgets them and builds it again."),
      ]},
     {"id": "ground", "title": "Ground: shape and paint",
      "lead": "Shape the terrain, give it a look and paint it, by rules or by hand.",

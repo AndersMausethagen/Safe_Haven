@@ -705,13 +705,13 @@ public static class WorldSelect
             {
                 using (new EditorGUILayout.HorizontalScope())
                 {
+                    // A popup and Apply: one button per surface (twelve and more now) was squeezed off the panel.
                     GUILayout.Label(new GUIContent("Surface", "The material the selected props wear; As made follows their prefab"), GUILayout.Width(52f));
-                    foreach (string surface in surfaces)
+                    int current = Mathf.Max(0, System.Array.IndexOf(surfaces, surfacePicked));
+                    surfacePicked = surfaces[EditorGUILayout.Popup(current, surfaces)];
+                    if (GUILayout.Button(new GUIContent("Apply", "Put the selected props in this surface"), GUILayout.Width(52f)))
                     {
-                        if (GUILayout.Button(surface, EditorStyles.miniButton))
-                        {
-                            SetSurface(selected, surface);
-                        }
+                        SetSurface(selected, surfacePicked);
                     }
                 }
             }
@@ -741,6 +741,7 @@ public static class WorldSelect
     }
 
     private static string[] surfaceChoices = { PropSurfaces.AsMade };
+    private static string surfacePicked = PropSurfaces.AsMade;
     private static int surfaceKey;
 
     /// <summary>The surfaces the selection can wear, worked out again only when the selection changes (the panel redraws on

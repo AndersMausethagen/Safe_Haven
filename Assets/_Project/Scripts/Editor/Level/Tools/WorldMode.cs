@@ -180,7 +180,7 @@ public sealed class PlaceTool : EditorTool
 [EditorTool("World: Scatter Brush")]
 public sealed class ScatterTool : EditorTool
 {
-    public override GUIContent toolbarIcon => EditorGUIUtility.TrIconContent("TerrainInspector.TerrainToolPlantTrees", "World: Scatter Brush");
+    public override GUIContent toolbarIcon => EditorGUIUtility.TrIconContent("TerrainInspector.TerrainToolTrees", "World: Scatter Brush");
 
     public override void OnActivated() => WorldMode.LeaveIfIdle<ScatterTool>(ScatterBrush.IsPainting || ScatterBrush.StartPainting(!WorldMode.JustReloaded));
 

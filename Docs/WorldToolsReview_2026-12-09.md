@@ -1,0 +1,75 @@
+# World Tools review (2026-12-09)
+
+The user: "did we finish the World Tools improvements? Review the tool again if needed", then "start on what's missing in
+the meantime". Two read-only reviews ran: a stability review of the code (WorldBuilder, FeatureEdits, Sculpt, Stamp, Select,
+PropSurfaces) and a UX review against Unreal 5 (Landscape, Foliage, PCG, spline meshes), Unity Terrain Tools and Gaia/GeNa.
+This follows [WorldToolsReview_2026-12-08.md](WorldToolsReview_2026-12-08.md).
+
+## Left from 12-08
+
+| What | Status |
+|---|---|
+| Walls bend along their line (spline meshes) and can follow the ground | **Done** (d06e8c8e1): WallKit Bend / Follow Ground, BendAlongLine |
+| GPU stamp preview | Open (L) |
+| A sculpt session that isn't modal | Open (L) |
+| The build's fixed cost of ~3.5 s | Open (L): measure first |
+
+## A. Stability review
+
+| # | What | Status |
+|---|---|---|
+| 1 | The storm guard was defeated: a feature's OnValidate (scene open, reload, the hidden defaults holder) counted as a user edit | **Fixed**: Edited only schedules a build and skips DontSave holders |
+| 2 | After a sculpt session cleared the terrain's undo, undoing a knot move put the feature back but not the ground | **Fixed**: after an undo, a terrain whose heights aren't those it was built with is rebuilt |
+| 3 | A second edit made while a build waited was merged into the first edit's undo step | **Kept as it was**: a step of its own for the build let Ctrl+Z undo only the build and leave both edits unbuilt (found by the code review) |
+| 4 | A throw in QuestTargetGuard or the object builder left `Building` stuck on, or left half-made objects beside "(previous)" ones | **Fixed**: `Building` is set next to its try; RegenerateObjects puts the old objects back |
+| 5 | Each build records the whole ground stash for undo (tens of MB) | Open (M): measure, then use RecordObject or split the stash into chunks |
+| 6 | Any other tool's SaveAssets (or File > Save Project) wrote the terrain ahead of its unsaved scene | **Fixed**: WorldTerrainSaveGuard holds a world's terrain and stash back while their scene has unsaved changes |
+| 7 | Select's surface row held 12+ buttons in one line | **Fixed**: a popup and Apply |
+| 8 | Mixed scattered every surface (Frost, Scorched, Shore and Marsh in one run) | **Fixed**: Mixed draws from a ticked subset (the plain stones by default) |
+| 9 | "Clear all" hand edits didn't rebuild the feature (edits aren't in its fingerprint) | **Fixed**: WorldBuilder.Rebuild clears its build record |
+| 10 | A feature's Prop Surface was a text field: a typo silently meant "as made" | **Fixed**: a popup of the surfaces there are |
+| 11 | Slow spots: KeepHashTexts each build, HeightsFingerprint reads the whole heightmap, Pending every 3 s, SurfaceChoices each OnGUI | Open (S each): measure first |
+| 12 | The stone-variant menu overwrote hand-tuned materials | **Fixed**: it only makes missing ones; "Remake..." asks first |
+
+Also fixed on the way: BendAlongLine's live set wasn't cleared when Play starts (ConventionTests), and the Scatter Brush's
+toolbar icon name (an error in the Console on every reload).
+
+## B. UX review: top 10
+
+| # | What | Like | Size | Status |
+|---|---|---|---|---|
+| 1 | Biome-aware surfaces: a biome preset or scatter palette picks the stone surfaces its rocks wear ("From biome" in Place) | Gaia biome spawners, UE PCG attribute sets | M | Open |
+| 2 | Raid biome kits: presets, palettes and wall/cliff kits per raid biome (Woods, Troll Valley, Marsh) | Gaia biomes | M | Open |
+| 3 | Scatter brush up to Foliage parity: density, erase only what the brush placed or everything, per-entry weights, a preview | UE Foliage mode | M | Open |
+| 4 | Sculpting that isn't modal | UE Landscape, Terrain Tools | L | Open |
+| 5 | GPU stamp preview and a lower fixed build cost | UE Landmass | L | Open |
+| 6 | Walls bend along their line | UE spline meshes | M | **Done** |
+| 7 | Tool keys, favourites and search-to-place | UE Place Actors search | S | Open (keys are rebindable since 12-08) |
+| 8 | An erosion feature | World Creator, Gaea | M | Open |
+| 9 | A surface overlay and "select by surface" | | S | Open |
+| 10 | The guide brought up to date (surfaces, Mixed, wall bending) | | S | **Done** |
+
+Smaller UI points from the UX review: naming that confuses (As made / Original / Grey Stone; Grove / Forest / Area), Scatter
+and Biome taking two steps to start, the brushes using different controls, scatter erase removing only the current
+palette's objects, and the Terrain Toolbox button giving no warning when it fails.
+
+## C. Code review of these fixes
+
+A reviewer read the batch before it was committed. Its 8 findings, all fixed:
+
+1. A build split into its own undo step left edits unbuilt after Ctrl+Z: put back to one step (A3 above).
+2. The rebuild after an undo absorbed the undone shape as a hand edit: such terrains are built from their kept base.
+3. Every undo, even an unrelated one, let the storm guard through for 8 s: an undo is no longer a gesture.
+4. The Rebuild test scheduled a real build on the open scene: Rebuild(feature, schedule: false).
+5. A scene closed with Don't Save left its terrain changed in memory for the next save to write: it is read again from disk.
+6. A failed build counted its half-made spots as lost hand edits: FeatureEdits.AbortBuild.
+7. The Prop Surface popup did nothing for several selected features: a change check.
+8. Unticking every Mixed surface came back as the defaults: an empty list stays empty.
+
+## Tests
+
+New: WorldToolsReviewTests (a terrain with an unsaved scene is held back from another save; one left unsaved is read again
+from disk when its scene closes; Rebuild marks only that feature) and PropSurfacesTests (Mixed draws only from the ticked surfaces; the Inspector's list has every variant).
+WorldToolsTests 35, WorldToolsReviewTests 8, WallBuilderTests 15, StableSpotsTests 9, PropSurfacesTests 4 and
+ConventionTests 10 pass. Not checked by hand in the Editor: the new popups and the tick list (the Inspector capture came out
+blank).

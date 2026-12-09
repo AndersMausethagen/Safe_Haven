@@ -58,6 +58,15 @@ public static class FeatureEdits
         }
     }
 
+    /// <summary>The feature's objects failed to be made: nothing of this build is kept (its partial spots would have
+    /// counted as lost edits, and replaced what stands).</summary>
+    public static void AbortBuild()
+    {
+        building = null;
+        buildingEdits = null;
+        seen = null;
+    }
+
     /// <summary>The feature's objects are made: which spots were, for the Inspector's count of edits that no longer apply.</summary>
     public static void EndBuild()
     {

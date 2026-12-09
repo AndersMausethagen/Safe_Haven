@@ -402,6 +402,33 @@ public sealed class WorldToolsWindow : EditorWindow
                 PlacementSettings.Surface = options[picked];
                 PrefabPlacer.SurfaceChanged();
             }
+
+            if (PlacementSettings.Surface == PropSurfaces.Mixed)
+            {
+                // Mixed draws from the ticked ones only (all of them mixed Frost, Scorched and Shore in one run).
+                HashSet<string> mix = PlacementSettings.MixedSurfaces;
+                int mask = 0;
+                for (int i = 0; i < surfaces.Length && i < 32; i++)
+                {
+                    mask |= mix.Contains(surfaces[i]) ? 1 << i : 0;
+                }
+
+                int ticked = EditorGUILayout.MaskField(new GUIContent("Mixed from", "The surfaces Mixed picks among: the plain stones until others are ticked"), mask, surfaces);
+                if (ticked != mask)
+                {
+                    var now = new HashSet<string>(mix.Where(name => Array.IndexOf(surfaces, name) < 0)); // ones these props lack stay ticked
+                    for (int i = 0; i < surfaces.Length && i < 32; i++)
+                    {
+                        if ((ticked & (1 << i)) != 0)
+                        {
+                            now.Add(surfaces[i]);
+                        }
+                    }
+
+                    PlacementSettings.MixedSurfaces = now;
+                    PrefabPlacer.SurfaceChanged();
+                }
+            }
         }
 
         PlacementSettings.PaintSpacing = EditorGUILayout.Slider(

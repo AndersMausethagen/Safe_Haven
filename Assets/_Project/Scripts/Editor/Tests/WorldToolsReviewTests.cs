@@ -2,7 +2,9 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.Splines;
 
 /// <summary>
@@ -126,5 +128,93 @@ public sealed class WorldToolsReviewTests
         Assert.IsNotEmpty(WorldKeys.Clashes(), "two on one key");
         WorldKeys.Set(WorldKeys.Action.Reroll, KeyCode.W);
         StringAssert.Contains("Scene view", string.Join("|", WorldKeys.Clashes()), "W is the Move tool's");
+    }
+
+    // The 12-09 review: a world's terrain is written with its scene only (another tool's SaveAssets wrote it ahead of an
+    // unsaved scene), and clearing a feature's hand edits builds it again.
+    [Test]
+    public void ATerrainWithUnsavedScene_IsHeldBackFromAnotherSave_AndOtherAssetsAreNot()
+    {
+        const string folder = "Assets/__WorldSaveGuardTest";
+        Scene scene = SceneManager.GetActiveScene();
+        Assume.That(scene.path, Is.Empty, "runs in the test runner's untitled scene: a real scene is never marked unsaved here");
+        GameObject go = null;
+        try
+        {
+            AssetDatabase.CreateFolder("Assets", "__WorldSaveGuardTest");
+            var data = new TerrainData();
+            AssetDatabase.CreateAsset(data, folder + "/Ground.asset");
+            go = new GameObject("Guarded Terrain");
+            go.AddComponent<Terrain>().terrainData = data;
+            go.AddComponent<WorldTerrain>();
+            EditorSceneManager.MarkSceneDirty(scene);
+
+            string[] kept = WorldBuilder.HoldBackTerrains(new[] { folder + "/Ground.asset", "Assets/Other.mat" });
+            CollectionAssert.AreEqual(new[] { "Assets/Other.mat" }, kept, "the terrain waits for its scene; the rest is saved");
+        }
+        finally
+        {
+            if (go != null)
+            {
+                Object.DestroyImmediate(go);
+            }
+
+            AssetDatabase.DeleteAsset(folder);
+        }
+    }
+
+    [Test]
+    public void Rebuild_MakesOnlyThatFeatureCountAsChanged()
+    {
+        PathFeature cleared = MakePath(), other = MakePath();
+        var go = new GameObject("Rebuild Terrain", typeof(Terrain));
+        go.SetActive(true);
+        made.Add(go);
+        var world = go.AddComponent<WorldTerrain>();
+        world.BuiltFeatures.Add(new WorldTerrain.Built { feature = cleared, hash = WorldBuilder.Hash(cleared) });
+        world.BuiltFeatures.Add(new WorldTerrain.Built { feature = other, hash = WorldBuilder.Hash(other) });
+
+        WorldBuilder.Rebuild(cleared, false); // no build scheduled: it would run on the open scene after the test
+        Assert.AreNotEqual(WorldBuilder.Hash(cleared), world.BuiltFeatures[0].hash, "its record no longer matches: the next build makes it again");
+        Assert.AreEqual(WorldBuilder.Hash(other), world.BuiltFeatures[1].hash, "the others are left as built");
+    }
+
+    [Test]
+    public void ATerrainLeftUnsavedWithItsScene_IsReadAgainFromDisk_WhenTheSceneCloses()
+    {
+        const string folder = "Assets/__WorldCloseGuardTest";
+        Scene scene = SceneManager.GetActiveScene();
+        Assume.That(scene.path, Is.Empty, "runs in the test runner's untitled scene: a real scene is never marked unsaved here");
+        GameObject go = null;
+        try
+        {
+            AssetDatabase.CreateFolder("Assets", "__WorldCloseGuardTest");
+            var data = new TerrainData { size = new Vector3(10f, 10f, 10f) };
+            AssetDatabase.CreateAsset(data, folder + "/Ground.asset");
+            AssetDatabase.SaveAssets();
+            go = new GameObject("Closing Terrain");
+            go.AddComponent<Terrain>().terrainData = data;
+            go.AddComponent<WorldTerrain>();
+            data.size = new Vector3(20f, 10f, 20f); // built while the scene stayed unsaved
+            EditorUtility.SetDirty(data);
+            EditorSceneManager.MarkSceneDirty(scene);
+
+            WorldBuilder.NoteUnsavedTerrains(scene, true); // closed with Don't Save
+            Object.DestroyImmediate(go);
+            go = null;
+            WorldBuilder.ForgetUnsavedTerrains(scene);
+
+            var again = AssetDatabase.LoadAssetAtPath<TerrainData>(folder + "/Ground.asset");
+            Assert.AreEqual(10f, again.size.x, 0.001f, "the terrain is as saved, not as built for the scene that was let go");
+        }
+        finally
+        {
+            if (go != null)
+            {
+                Object.DestroyImmediate(go);
+            }
+
+            AssetDatabase.DeleteAsset(folder);
+        }
     }
 }

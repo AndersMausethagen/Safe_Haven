@@ -113,4 +113,28 @@ public sealed class PropSurfacesTests
             EditorSceneManager.ClosePreviewScene(scene);
         }
     }
+
+    [Test]
+    public void Mixed_DrawsOnlyFromTheTickedSurfaces_AndAsMadeWhenNoneOfThemFit()
+    {
+        string[] choices = { PropSurfaces.AsMade, "Realistic", "Frost", "Scorched", "Shore" };
+        var mix = new System.Collections.Generic.HashSet<string> { "Realistic", "Frost" };
+        var drawn = new System.Collections.Generic.HashSet<string>();
+        Random.InitState(9);
+        for (int i = 0; i < 200; i++)
+        {
+            drawn.Add(PropSurfaces.Pick(PropSurfaces.Mixed, choices, mix));
+        }
+
+        CollectionAssert.AreEquivalent(mix, drawn, "both ticked ones come up, and nothing else");
+        Assert.AreEqual(PropSurfaces.AsMade, PropSurfaces.Pick(PropSurfaces.Mixed, choices, new[] { "Marsh" }), "none of the ticked fit this prop");
+        CollectionAssert.DoesNotContain(PropSurfaces.DefaultMix, "Scorched", "the story looks are not mixed in until ticked");
+    }
+
+    [Test]
+    public void TheInspectorsSurfaceList_HasEveryStoneVariant()
+    {
+        CollectionAssert.IsSubsetOf(PropStoneVariants.Variants.Select(v => v.Surface).ToArray(), PropSurfaces.Known);
+        Assert.AreEqual(PropSurfaces.AsMade, PropSurfaces.Known[0], "As made (empty) first");
+    }
 }

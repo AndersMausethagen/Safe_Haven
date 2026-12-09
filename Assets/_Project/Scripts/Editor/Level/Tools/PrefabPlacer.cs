@@ -165,7 +165,7 @@ public static class PrefabPlacer
     /// New look each time is on).</summary>
     private static void Reroll(bool newLook = true)
     {
-        surface = PropSurfaces.Pick(PlacementSettings.Surface, PropSurfaces.Choices(looks));
+        surface = PropSurfaces.Pick(PlacementSettings.Surface, PropSurfaces.Choices(looks), PlacementSettings.MixedSurfaces);
         if (looks.Count > 0 && (newLook || prefab == null))
         {
             ShowLook(Random.Range(0, looks.Count));
@@ -188,7 +188,7 @@ public static class PrefabPlacer
     /// <summary>The Place tab's Surface changed: the preview wears it now.</summary>
     internal static void SurfaceChanged()
     {
-        surface = PropSurfaces.Pick(PlacementSettings.Surface, PropSurfaces.Choices(looks));
+        surface = PropSurfaces.Pick(PlacementSettings.Surface, PropSurfaces.Choices(looks), PlacementSettings.MixedSurfaces);
         if (prefab != null)
         {
             CollectParts();

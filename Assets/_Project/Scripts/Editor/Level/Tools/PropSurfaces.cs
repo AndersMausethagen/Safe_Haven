@@ -125,15 +125,29 @@ public static class PropSurfaces
     }
 
     /// <summary>A surface for one placement: the chosen one, or for Mixed one of the choices at random.</summary>
-    public static string Pick(string setting, IReadOnlyList<string> choices)
+    public static string Pick(string setting, IReadOnlyList<string> choices) => Pick(setting, choices, null);
+
+    /// <summary>A surface for one placement: the chosen one, or for Mixed one of the choices in <paramref name="mix"/> at
+    /// random (null: any of them). Mixed drew from every surface, so one run scattered Frost, Scorched, Shore and Marsh
+    /// together (World Tools review 2026-12-09, 8).</summary>
+    public static string Pick(string setting, IReadOnlyList<string> choices, ICollection<string> mix)
     {
         if (setting == Mixed)
         {
-            return choices.Count > 0 ? choices[Random.Range(0, choices.Count)] : AsMade;
+            List<string> pool = choices.Where(c => mix == null || mix.Contains(c)).ToList();
+            return pool.Count > 0 ? pool[Random.Range(0, pool.Count)] : AsMade;
         }
 
         return choices.Contains(setting) ? setting : AsMade;
     }
+
+    /// <summary>Every surface a generated rock or cliff piece can have, As made first (what the Inspector offers a feature).</summary>
+    public static string[] Known => new[] { AsMade, OriginalSurface, StoneSurface }
+        .Concat(PropStoneVariants.Variants.Select(v => v.Surface)).Distinct().ToArray();
+
+    /// <summary>What Mixed draws from until the user ticks others: the plain stones, not the biome or story looks.</summary>
+    public static readonly string[] DefaultMix =
+        { AsMade, OriginalSurface, StoneSurface, PropStoneVariants.RealisticSurface, PropStoneVariants.RealisticBrownSurface };
 
     /// <summary>Puts a placed prop in the named surface (one Undo step with the caller's); returns how many renderers changed.
     /// As made takes the override away again, so the instance follows its prefab.</summary>
