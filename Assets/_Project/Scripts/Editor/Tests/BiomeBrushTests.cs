@@ -139,6 +139,33 @@ public sealed class BiomeBrushTests
         }
     }
 
+    // Review round 3, 4: the Biome brush shows where it would lay its ground, as the Scatter brush does: a bank biome on
+    // dry ground is refused all over; the meadow on open ground refuses nothing, so no dots.
+    [Test]
+    public void TheDots_SayWhereTheBiomeGoes()
+    {
+        Assume.That(BrushFilter.On, Is.False, "the brush filters off");
+        var currentField = typeof(BiomeBrush).GetField("current", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+        object open = currentField.GetValue(null); // an open Biome Brush window stays the World panel's brush
+        var brush = ScriptableObject.CreateInstance<BiomeBrush>();
+        try
+        {
+            brush.Use(Preset("Riverbank"), 6f);
+            brush.UpdateDots(Terrain, Middle);
+            Assert.Greater(brush.DotsRefused, 50, "no water near: red all over");
+            Assert.AreEqual(0, brush.DotsAllowed);
+
+            brush.Use(Preset("Haven Meadow"), 6f);
+            brush.UpdateDots(Terrain, Middle);
+            Assert.AreEqual(0, brush.DotsRefused + brush.DotsAllowed, "nothing refused: no dots");
+        }
+        finally
+        {
+            Object.DestroyImmediate(brush);
+            currentField.SetValue(null, open);
+        }
+    }
+
     // The review: an erase added the biome's missing plants to clear them (and recorded the whole terrain to do it).
     [Test]
     public void Erasing_AddsNoPlantTheTerrainLacks()

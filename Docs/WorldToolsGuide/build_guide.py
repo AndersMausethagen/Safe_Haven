@@ -166,6 +166,9 @@ SECTIONS = [
                          "slump. Built again with the rest (move a stamp under it and the new hill wears). Strength, Rain "
                          "and Slump set how much; Detail how fine; paint layers for laid soil and worn ground."],
          ]),
+         ("text", "To judge the ground as players see it without pressing Play: World Tools › Overlays › Game camera shows, in "
+                  "a corner of the Scene view, the ground under the view's middle as the game's top-down camera frames it (its "
+                  "pitch and distance; a Zoom slider under it). It looks the way the Scene view faces and never moves the Scene view."),
          ("text", "After drawing, Edit Knots in the Inspector moves points with Unity's spline tools; the white dots beside a "
                   "river's or path's points set its width, the dots above a cliff's set its height. Seed gives another version of "
                   "the same shape. Freeze Objects keeps the rocks and plants it made as they are, so you can move single pieces by "

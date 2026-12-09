@@ -79,6 +79,7 @@ public static class WorldOverlays
         }
 
         SurfaceOverlay.DrawControl();
+        GameCameraOverlay.DrawControl();
     }
 
     private static float AgentSlope()

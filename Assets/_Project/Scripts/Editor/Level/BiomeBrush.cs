@@ -343,6 +343,11 @@ public sealed class BiomeBrush : EditorWindow
         Handles.color = new Color(Handles.color.r, Handles.color.g, Handles.color.b, 0.08f);
         Handles.DrawSolidDisc(point, normal, radius);
         Handles.Label(point + Vector3.up * 0.5f, erase ? "Erase " + preset.name : Preview(), EditorStyles.whiteMiniLabel);
+        if (e.type == EventType.Repaint && !erase && !stroking)
+        {
+            UpdateDots(terrain, point);
+            DrawDots();
+        }
         // The stroke holds the mouse (hotControl) from press to release, so letting go outside the Scene view still
         // ends it (the undo step named, the terrain marked changed).
         EventType type = e.GetTypeForControl(control);
@@ -443,6 +448,70 @@ public sealed class BiomeBrush : EditorWindow
         {
             if (active != preset) DestroyImmediate(active);
         }
+    }
+
+    // Where a dab would lay the biome's ground (World Tools review round 3, 4: the Scatter brush showed it, this brush only
+    // a label): about 100 points on a grid fixed in the world, red where its slopes, water or the brush filters say no,
+    // green beside them; no dots when nothing under the brush is refused. Worked out again when the brush moves or a
+    // setting changes, not on every repaint.
+    private readonly List<Vector3> dotsYes = new List<Vector3>(), dotsNo = new List<Vector3>();
+    private Vector3 dotsAt = new Vector3(float.NaN, 0f, 0f);
+    private int dotsKey;
+
+    /// <summary>For tests: the biome and size the brush works with.</summary>
+    internal void Use(BiomePreset with, float size)
+    {
+        preset = with;
+        radius = size;
+        dotsAt.x = float.NaN;
+    }
+
+    internal int DotsAllowed => dotsYes.Count;
+    internal int DotsRefused => dotsNo.Count;
+
+    internal void UpdateDots(Terrain terrain, Vector3 point)
+    {
+        float step = Mathf.Max(radius / 5f, 0.25f);
+        int key;
+        unchecked
+        {
+            key = preset.GetHashCode() * 31 + EditorUtility.GetDirtyCount(preset);
+            key = key * 31 + radius.GetHashCode() + (BrushFilter.On ? BrushFilter.Signature : 0) * 7 + terrain.GetHashCode() * 13;
+        }
+
+        if (key == dotsKey && (point - dotsAt).sqrMagnitude < step * step * 0.25f) return;
+        dotsKey = key;
+        dotsAt = point;
+        dotsYes.Clear();
+        dotsNo.Clear();
+        var water = Object.FindObjectsByType<WaterSurface>(FindObjectsInactive.Exclude);
+        Vector3 corner = terrain.transform.position, size = terrain.terrainData.size;
+        float x0 = Mathf.Ceil((point.x - radius) / step) * step, z0 = Mathf.Ceil((point.z - radius) / step) * step;
+        for (float z = z0; z <= point.z + radius; z += step)
+        {
+            for (float x = x0; x <= point.x + radius; x += step)
+            {
+                float dx = x - point.x, dz = z - point.z;
+                if (dx * dx + dz * dz > radius * radius || x < corner.x || z < corner.z || x > corner.x + size.x || z > corner.z + size.z) continue;
+                var at = new Vector3(x, 0f, z);
+                at.y = terrain.SampleHeight(at) + corner.y;
+                bool ok = Allowed(terrain, at, preset.groundSlope, preset.nearWater) && !GrassSetup.UnderWater(terrain, at, water)
+                          && BrushFilter.Accepts(at);
+                (ok ? dotsYes : dotsNo).Add(at);
+            }
+        }
+
+        if (dotsNo.Count == 0) dotsYes.Clear(); // nothing refused here: no dots needed
+    }
+
+    private void DrawDots()
+    {
+        Color was = Handles.color;
+        Handles.color = new Color(0.35f, 0.95f, 0.45f, 0.9f);
+        foreach (Vector3 p in dotsYes) Handles.DrawSolidDisc(p + Vector3.up * 0.05f, Vector3.up, HandleUtility.GetHandleSize(p) * 0.025f);
+        Handles.color = new Color(1f, 0.3f, 0.25f, 0.9f);
+        foreach (Vector3 p in dotsNo) Handles.DrawSolidDisc(p + Vector3.up * 0.05f, Vector3.up, HandleUtility.GetHandleSize(p) * 0.025f);
+        Handles.color = was;
     }
 
     // What a dab lays here, for the label under the brush: each plant switched on, with its share at this strength.

@@ -376,4 +376,22 @@ public sealed class WorldToolsReviewTests
 
         Assert.IsFalse(WorldFeatureEditor.Snap(new Vector2(150f, 130f), knots, lines, px, out _, out _), "25 px off: no snap");
     }
+
+    // Review round 3, 5: the Game camera overlay stands where the game's top-down camera would, looking at the ground.
+    [Test]
+    public void TheGameCameraOverlay_LooksAtTheGroundFromTheGamesPitchAndDistance()
+    {
+        var settings = AssetDatabase.LoadAssetAtPath<PlayerCameraSettings>("Assets/_Project/Data/Camera/PlayerCameraSettings.asset");
+        Assume.That(settings, Is.Not.Null);
+        PlayerCameraSettings.Profile profile = settings.GetProfile(GameState.Exploration);
+        var ground = new Vector3(100f, 20f, 50f);
+        (Vector3 position, Quaternion rotation, float fov) = GameCameraOverlay.Pose(settings, ground, 90f, 0f);
+        Assert.AreEqual(profile.minDistance, Vector3.Distance(position, ground), 1e-3f, "nearest zoom: the nearest distance");
+        Assert.Greater(position.y, ground.y, "above the ground");
+        Assert.Less(position.x, ground.x, "facing east (yaw 90), so it stands to the west");
+        Assert.AreEqual(0f, Vector3.Angle(rotation * Vector3.forward, ground - position), 0.01f, "looking at the ground");
+        Assert.AreEqual(profile.pitch, Vector3.Angle(Vector3.ProjectOnPlane(ground - position, Vector3.up), ground - position), 0.01f, "at the game's pitch");
+        Assert.AreEqual(profile.fieldOfView, fov);
+        Assert.AreEqual(profile.maxDistance, Vector3.Distance(GameCameraOverlay.Pose(settings, ground, 0f, 1f).Position, ground), 1e-3f);
+    }
 }
