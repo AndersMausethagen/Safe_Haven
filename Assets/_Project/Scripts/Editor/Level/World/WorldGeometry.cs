@@ -237,20 +237,58 @@ public sealed class LineField
             return field;
         }
 
-        for (int s = 0; s + 1 < line.Count; s++)
+        // Each segment's cells, clipped to the field. Rows are then worked out on their own (in parallel on a big field), every
+        // row taking the segments in order, so each cell meets them in the same order as one pass over the segments would and
+        // its values (ties included) are the same: a build gives exactly the ground it gave before.
+        int segments = Mathf.Max(0, line.Count - 1);
+        var from = new Vector2[segments];
+        var to = new Vector2[segments];
+        var cellRects = new RectInt[segments];
+        long visits = line.Closed ? (long)rect.width * rect.height : 0; // a closed line also asks each cell inside or out
+        for (int s = 0; s < segments; s++)
         {
             Vector2 a = SplineLine.Flat(line.Points[s]);
             Vector2 b = SplineLine.Flat(line.Points[s + 1]);
             var segmentBounds = UnityEngine.Rect.MinMaxRect(Mathf.Min(a.x, b.x) - reach, Mathf.Min(a.y, b.y) - reach,
                                                 Mathf.Max(a.x, b.x) + reach, Mathf.Max(a.y, b.y) + reach);
             RectInt cells = grid.Cells(segmentBounds);
-            int xMax = Mathf.Min(cells.xMax, rect.xMax), yMax = Mathf.Min(cells.yMax, rect.yMax);
-            for (int y = Mathf.Max(cells.y, rect.y); y < yMax; y++)
+            int x0 = Mathf.Max(cells.x, rect.x), y0 = Mathf.Max(cells.y, rect.y);
+            int x1 = Mathf.Min(cells.xMax, rect.xMax), y1 = Mathf.Min(cells.yMax, rect.yMax);
+            from[s] = a;
+            to[s] = b;
+            cellRects[s] = new RectInt(x0, y0, Mathf.Max(0, x1 - x0), Mathf.Max(0, y1 - y0));
+            visits += (long)cellRects[s].width * cellRects[s].height;
+        }
+
+        void Row(int y)
+        {
+            for (int s = 0; s < segments; s++)
             {
-                for (int x = Mathf.Max(cells.x, rect.x); x < xMax; x++)
+                RectInt cells = cellRects[s];
+                if (y < cells.yMin || y >= cells.yMax)
                 {
-                    Vector2 p = grid.World(x, y);
-                    float d = SplineLine.SegmentDistance(p, a, b, out float f);
+                    continue;
+                }
+
+                // SplineLine.SegmentDistance written out, step for step as Vector2 does it: the Editor runs scripts unoptimised,
+                // where each Vector2 operator is a call, and a cell meets some thirty segments. Each (float) rounds where a
+                // Vector2 stores its result (the runtime may carry more precision inside an expression), so the floats are the
+                // same as before (checked on a million random points and on every feature of the Haven): a build gives exactly
+                // the ground it gave.
+                Vector2 a = from[s], b = to[s];
+                float abx = (float)(b.x - a.x), aby = (float)(b.y - a.y);
+                float lengthSq = (float)(abx * abx + aby * aby);
+                float py = grid.World(cells.xMin, y).y;
+                float dy = (float)(py - a.y);
+                for (int x = cells.xMin; x < cells.xMax; x++)
+                {
+                    float px = grid.World(x, y).x;
+                    float dx = (float)(px - a.x);
+                    float dot = (float)(dx * abx + dy * aby);
+                    float f = lengthSq > 1e-10f ? Mathf.Clamp01((float)(dot / lengthSq)) : 0f;
+                    float qx = (float)(a.x + (float)(abx * f)), qy = (float)(a.y + (float)(aby * f));
+                    float ox = (float)(px - qx), oy = (float)(py - qy);
+                    float d = Vector2.Distance(new Vector2(px, py), new Vector2(qx, qy)); // its own square root: written out it differs
                     int i = field.IndexOf(x, y);
                     if (d > reach || d >= field.Distance[i])
                     {
@@ -260,31 +298,63 @@ public sealed class LineField
                     field.Distance[i] = d;
                     field.Segment[i] = s;
                     field.Fraction[i] = f;
-                    Vector2 direction = b - a;
-                    Vector2 offset = p - (a + direction * f);
-                    float cross = direction.x * offset.y - direction.y * offset.x;
+                    float cross = abx * oy - aby * ox;
                     field.Side[i] = (sbyte)(cross >= 0f ? 1 : -1);
                 }
             }
-        }
 
-        if (line.Closed)
-        {
-            for (int y = rect.y; y < rect.yMax; y++)
+            if (line.Closed)
             {
+                // SplineLine.Inside, its every edge measured once per row instead of once per cell: a row's cells share one
+                // height on the grid, so where each edge crosses it is the same for all of them (the same arithmetic, so
+                // the same answer). A closed outline of a few hundred points asked this for each of thousands of cells.
+                float rowY = grid.World(rect.x, y).y;
+                var crossings = new System.Collections.Generic.List<float>();
+                Vector3[] points = line.Points;
+                for (int e = 0, j = points.Length - 1; e < points.Length; j = e++)
+                {
+                    Vector2 a = SplineLine.Flat(points[e]);
+                    Vector2 b = SplineLine.Flat(points[j]);
+                    if ((a.y > rowY) != (b.y > rowY))
+                    {
+                        crossings.Add((b.x - a.x) * (rowY - a.y) / (b.y - a.y) + a.x);
+                    }
+                }
+
                 for (int x = rect.x; x < rect.xMax; x++)
                 {
                     int i = field.IndexOf(x, y);
                     if (!float.IsPositiveInfinity(field.Distance[i]))
                     {
-                        field.Side[i] = (sbyte)(line.Inside(grid.World(x, y)) ? 1 : -1);
+                        float px = grid.World(x, y).x;
+                        bool inside = false;
+                        foreach (float crossing in crossings)
+                        {
+                            if (px < crossing) inside = !inside;
+                        }
+
+                        field.Side[i] = (sbyte)(inside ? 1 : -1);
                     }
                 }
             }
         }
 
+        // Plain arithmetic on the line's points and the grid: safe off the main thread. Small fields stay on one thread,
+        // where handing out rows would cost more than it saves.
+        if (visits >= ParallelWork)
+        {
+            System.Threading.Tasks.Parallel.For(rect.yMin, rect.yMax, Row);
+        }
+        else
+        {
+            for (int y = rect.yMin; y < rect.yMax; y++) Row(y);
+        }
+
         return field;
     }
+
+    // Cell visits above which a field is worked out on several threads.
+    private const long ParallelWork = 20_000;
 }
 
 /// <summary>Cheap deterministic value noise for frayed edges and patches (0..1).</summary>

@@ -10,7 +10,7 @@ using UnityEngine;
 /// last build show up as a difference from "last" and are taken into the base, so sculpting and painting by hand keep
 /// working under rivers and paths. Removed grass and trees are kept the same way and come back when a feature leaves.
 /// </summary>
-public sealed class WorldTerrainStash : ScriptableObject
+public sealed class WorldTerrainStash : ScriptableObject, ISerializationCallbackReceiver
 {
     [Serializable]
     public struct StashedTree
@@ -66,6 +66,19 @@ public sealed class WorldTerrainStash : ScriptableObject
     [NonSerialized] private Dictionary<int, int> alphaIndex;
     [NonSerialized] private Dictionary<int, int> detailIndex;
     [NonSerialized] private HashSet<int> handPainted;
+
+    // The lookups are made from the lists; whatever puts the lists back (undo, redo, a reload) must not leave them pointing
+    // at entries that are gone. A build that lets nothing go no longer remakes them (that cost tens of ms every build), so
+    // they are dropped here instead.
+    void ISerializationCallbackReceiver.OnBeforeSerialize() { }
+
+    void ISerializationCallbackReceiver.OnAfterDeserialize()
+    {
+        heightIndex = null;
+        alphaIndex = null;
+        detailIndex = null;
+        handPainted = null;
+    }
 
     public int HeightCount => heightCells.Count;
     public int AlphaCount => alphaCells.Count;
@@ -157,6 +170,11 @@ public sealed class WorldTerrainStash : ScriptableObject
 
     public void RemoveHeights(ICollection<int> cells)
     {
+        if (cells.Count == 0)
+        {
+            return; // nothing let go: the lists and their index stay (rebuilding them cost every build tens of ms)
+        }
+
         RemoveWhere(heightCells, cell => cells.Contains(cell), heightBase, heightLast);
         heightIndex = null;
     }
@@ -175,6 +193,7 @@ public sealed class WorldTerrainStash : ScriptableObject
 
     public IEnumerable<int> AlphaCells => alphaCells;
     public int HandPaintedCount => handPaintedCells.Count;
+    public IEnumerable<int> HandPaintedCells => handPaintedCells;
 
     /// <summary>Whether this splat cell was painted by hand over a feature's paint (builds then leave it alone).</summary>
     public bool IsHandPainted(int cell)
@@ -253,6 +272,11 @@ public sealed class WorldTerrainStash : ScriptableObject
 
     public void RemoveAlphas(ICollection<int> cells)
     {
+        if (cells.Count == 0)
+        {
+            return;
+        }
+
         var keepCells = new List<int>();
         var keepBase = new List<byte>();
         var keepLast = new List<byte>();
@@ -318,6 +342,11 @@ public sealed class WorldTerrainStash : ScriptableObject
 
     public void RemoveDetails(ICollection<int> keys)
     {
+        if (keys.Count == 0)
+        {
+            return;
+        }
+
         RemoveWhere(detailCells, key => keys.Contains(key), detailBase, detailLast);
         detailIndex = null;
     }

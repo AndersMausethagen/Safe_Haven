@@ -10,9 +10,9 @@ This follows [WorldToolsReview_2026-12-08.md](WorldToolsReview_2026-12-08.md).
 | What | Status |
 |---|---|
 | Walls bend along their line (spline meshes) and can follow the ground | **Done** (d06e8c8e1): WallKit Bend / Follow Ground, BendAlongLine |
-| GPU stamp preview | Open (L) |
+| GPU stamp preview | **Not needed now** (I): the CPU preview follows a drag at its 30-a-second cap (31-36 ms a step in the Haven) |
 | A sculpt session that isn't modal | **Done**: the active sculpt layer (F) |
-| The build's fixed cost of ~3.5 s | Open (L): measure first |
+| The build's fixed cost of ~3.5 s | **Halved** (I): one knot of Trail 72 moved, 4.1 s → 2.0 s, the same ground to the bit |
 
 ## A. Stability review
 
@@ -42,7 +42,7 @@ toolbar icon name (an error in the Console on every reload).
 | 2 | Raid biome kits: presets, palettes and wall/cliff kits per raid biome (Woods, Troll Valley, Marsh) | Gaia biomes | M | **Not now**: the raid scenes (Misty Woods, Moss Marsh, Troll Valley) hold no World Builder features (their maps come from the raid tools), so kits would serve nothing built today |
 | 3 | Scatter brush up to Foliage parity: density, erase only what the brush placed or everything, per-entry weights, a preview | UE Foliage mode | M | **Done** but the preview: fill to a density per 100 m², paint only ticked entries, Shift erases every palette's if wanted |
 | 4 | Sculpting that isn't modal | UE Landscape, Terrain Tools | L | **Done**: a Sculpt Layer can be the active layer; sculpting with the terrain selected goes into it, no Sculpt here or Keep (F) |
-| 5 | GPU stamp preview and a lower fixed build cost | UE Landmass | L | Open |
+| 5 | GPU stamp preview and a lower fixed build cost | UE Landmass | L | **Done** the build half (I); the GPU preview isn't needed at today's speed |
 | 6 | Walls bend along their line | UE spline meshes | M | **Done** |
 | 7 | Tool keys, favourites and search-to-place | UE Place Actors search | S | **Done**: Alt+Shift+P/S/B/E for Place/Scatter/Biome/Select (Alt+1-4 are the Scene view's render modes), ★ Favourites and Recent shelves in Place (search was there) |
 | 8 | An erosion feature | World Creator, Gaea | M | **Erosion by hand works now**: Terrain Tools (installed) has hydraulic, thermal and wind erosion brushes, and they work inside a Sculpt Layer (checked: a hydraulic erosion stroke through the brush's own GPU chain moved 6249 samples up to 0.36 m, Keep took it into the layer and put the ground back exactly). **Done** too: the Erosion feature (G) |
@@ -137,10 +137,41 @@ above. Tall grass, mist and the light hide the relief at that height; what chang
 costs about 0.4 s a load. So every raid keeps it at 0 (a test holds that); it is there for a raid with open, gentle ground.
 Misty Woods' wild ground is a thin band under forest, so it would change even less there.
 
+## I. The build's fixed cost (measured first)
+
+The Haven's every feature (171: 83 paths, 75 cliffs, 9 rivers, 4 ravines) is worked out on each build, as a path's
+profile reads the ground along its whole line. Limiting a build to the changed place can't be exact: a feature's Prepare
+reads the ground earlier features left, and growing the place to hold every feature it touches reached 88% of the terrain
+from any edit (the rivers' and long roads' boxes chain everything together). So the same work, done faster, giving the
+same bits:
+
+- **LineField.Build** (the distance field behind paths, cliffs, rivers, ravines and walls) was 2-3 s of it. Rows are
+  worked out on their own, in parallel on a big field, each taking the segments in the old order (ties break the same);
+  the segment distance is written out with a rounding wherever Vector2 stores one (Vector2.Distance kept: written out it
+  differed in 318 of a million points); a closed outline's inside is found once per row, not by walking its few hundred
+  points for each cell. LineFieldTests hold every cell to the plain definition.
+- **Paint and grass** asked the stash's dictionary about each cell (and for grass, each of 21 plants: 21 million
+  questions); a mask from the stash's own lists now says which cells to ask. An empty "released" set no longer rebuilds
+  the stash's lists and index on every build.
+- The build's report lists the slow steps of paint and grass ("paint into the stash 300 ms").
+
+Measured on the Haven (the 12-08 probe: Trail 72's knot moved 2 m): **4.1 s → 2.0 s** warm (heights 1.4 s → 0.4 s, paint
+1.3 s → 0.85 s, grass 0.8 s → 0.3 s); the first build after a script reload is about 3 s. A checksum of every feature's
+heights, paint and grass came out the same before and after each step, and moving the knot back gave the Haven's ground,
+paint and plants back to the bit. Left: paint's write into the stash (300 ms, its byte lists), the features' own paint
+(250 ms), Prepare (200 ms). The stamp preview got the same speed-up: 60-80 ms → 31-36 ms a drag step, which is its 30 a
+second cap, so the GPU preview isn't needed now.
+
+A reviewer read it before the commit: one regression, fixed. A build that lets no cell go no longer remakes the stash's
+lookups, but an undo puts the stash's lists back without them, so the next build (one starts right after an undo) read past
+the lists' end. The stash now drops its lookups whenever it is deserialized (WorldTerrainStashTests; it fails without
+that). Also: the test's messages only for a cell that differs, a clipped field tested, the step lines labelled as parts of
+paint and grass.
+
 ## Tests
 
 New: WorldToolsReviewTests (a terrain with an unsaved scene is held back from another save; one left unsaved is read again
 from disk when its scene closes; Rebuild marks only that feature) and PropSurfacesTests (Mixed draws only from the ticked surfaces; the Inspector's list has every variant).
 WorldToolsTests 35, WorldToolsReviewTests 8, WallBuilderTests 15, StableSpotsTests 9, PropSurfacesTests 4 and
-ConventionTests 10 pass. SculptLayerTests 18 pass (7 new: the active layer, Keep with nothing, the review fixes). ErosionTests 5 pass. Not checked by hand in the Editor: the new popups and the tick list (the Inspector capture came out
+ConventionTests 10 pass. SculptLayerTests 18 pass (7 new: the active layer, Keep with nothing, the review fixes). ErosionTests 5 pass. LineFieldTests 2 and WorldTerrainStashTests 1 (new), WorldBuilderTests 23, SculptLayerTests 18 and StampDragPreviewTests 3 pass after the build speed-up (I). Not checked by hand in the Editor: the new popups and the tick list (the Inspector capture came out
 blank).

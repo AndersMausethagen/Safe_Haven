@@ -1368,8 +1368,10 @@ public static class WorldBuilder
                 Paint(terrain, stash, shaping, builders);
                 Lap("paint");
                 phases.AddRange(PaintTimings);
+                PaintTimings.Clear();
                 ClearDetails(terrain, stash, shaping, builders);
                 Lap("grass");
+                phases.AddRange(PaintTimings);
                 ClearTrees(terrain, stash, builders, treeFocus);
                 Lap("trees");
                 terrain.Flush();
@@ -1908,19 +1910,24 @@ public static class WorldBuilder
             return;
         }
 
+        var step = System.Diagnostics.Stopwatch.StartNew();
         var layer = new PaintLayer(terrain, rect);
         int layers = layer.Layers;
         float[,,] maps = data.GetAlphamaps(rect.x, rect.y, rect.width, rect.height);
+        Step(step, "paint: read");
         int resolution = data.alphamapResolution;
         var baseWeights = new float[layers];
         var lastWeights = new float[layers];
         var bases = new float[layer.Values.Length];
+        // Which cells the stash holds, marked from its own list: most of the rectangle holds nothing, and asking the stash
+        // about each cell (a million of them in the Haven) was most of the paint's time. Those marked are asked as before.
+        bool[] inStash = CellsIn(stash.AlphaCells, rect, resolution);
         for (int y = 0; y < rect.height; y++)
         {
             for (int x = 0; x < rect.width; x++)
             {
                 int offset = (y * rect.width + x) * layers;
-                bool kept = stash.TryGetAlpha((rect.y + y) * resolution + rect.x + x, baseWeights, lastWeights);
+                bool kept = inStash[y * rect.width + x] && stash.TryGetAlpha((rect.y + y) * resolution + rect.x + x, baseWeights, lastWeights);
                 bool handPainted = false;
                 for (int l = 0; l < layers && kept; l++)
                 {
@@ -1943,6 +1950,7 @@ public static class WorldBuilder
             }
         }
 
+        Step(step, "paint: from the stash");
         foreach (FeatureBuilder builder in builders)
         {
             var one = System.Diagnostics.Stopwatch.StartNew();
@@ -1950,7 +1958,10 @@ public static class WorldBuilder
             if (one.ElapsedMilliseconds >= 50) PaintTimings.Add($"{builder.Feature.name} paint {one.ElapsedMilliseconds} ms");
         }
 
+        step.Restart();
+
         var released = new HashSet<int>();
+        bool[] handMarked = stash.HandPaintedCount > 0 ? CellsIn(stash.HandPaintedCells, rect, resolution) : null; // after this build's own marks
         int px0 = int.MaxValue, py0 = int.MaxValue, px1 = -1, py1 = -1;
         var paintedLayers = new bool[layers];
         var paintBlocks = new HashSet<int>();
@@ -1961,7 +1972,7 @@ public static class WorldBuilder
                 int index = y * rect.width + x;
                 int offset = index * layers;
                 int cell = (rect.y + y) * resolution + rect.x + x;
-                bool hand = stash.IsHandPainted(cell);
+                bool hand = handMarked != null && handMarked[index] && stash.IsHandPainted(cell);
                 bool touched = layer.Touched[index] && !hand;
                 for (int l = 0; l < layers; l++)
                 {
@@ -1992,14 +2003,16 @@ public static class WorldBuilder
                 {
                     stash.SetAlpha(cell, baseWeights, lastWeights);
                 }
-                else if (stash.TryGetAlpha(cell, baseWeights, lastWeights))
+                else if (inStash[index] && stash.TryGetAlpha(cell, baseWeights, lastWeights))
                 {
                     released.Add(cell);
                 }
             }
         }
 
+        Step(step, "paint: into the stash");
         stash.RemoveAlphas(released);
+        Step(step, "paint: stash released");
         if (px1 < 0)
         {
             return; // the paint came out as it was
@@ -2030,6 +2043,31 @@ public static class WorldBuilder
         RecordBeforeChange(data);
         data.SetAlphamaps(rect.x + px0, rect.y + py0, changed);
         NoteBlocks(grid, rect, paintBlocks, true);
+        Step(step, "paint: write");
+    }
+
+    // The cells of a rectangle (grid cells x + y × resolution) that a stash list holds, as flags by the rectangle's own index.
+    private static bool[] CellsIn(IEnumerable<int> cells, RectInt rect, int resolution)
+    {
+        var marked = new bool[rect.width * rect.height];
+        foreach (int cell in cells)
+        {
+            int x = cell % resolution, y = cell / resolution;
+            if (x >= rect.xMin && x < rect.xMax && y >= rect.yMin && y < rect.yMax)
+            {
+                marked[(y - rect.y) * rect.width + x - rect.x] = true;
+            }
+        }
+
+        return marked;
+    }
+
+    // A step of a build's paint or grass that took long enough to mention: listed after that stage's total in the build's
+    // report, as a part of it (with the features' own).
+    private static void Step(System.Diagnostics.Stopwatch step, string what)
+    {
+        if (step.ElapsedMilliseconds >= 50) PaintTimings.Add($"{what} {step.ElapsedMilliseconds} ms");
+        step.Restart();
     }
 
     // ------------------------------------------------------------------ grass and trees
@@ -2052,13 +2090,30 @@ public static class WorldBuilder
             return;
         }
 
+        var step = System.Diagnostics.Stopwatch.StartNew();
         var clear = new ClearLayer(terrain, rect);
         foreach (FeatureBuilder builder in builders)
         {
             builder.ClearDetails(clear);
         }
 
+        Step(step, "grass: the features");
         var released = new HashSet<int>();
+        // Which plants the stash holds in each cell, marked from its own list (a bit per plant), as for the paint: asking it
+        // about every cell for every plant was 21 million questions in the Haven. Those marked are asked as before.
+        int[] keptPlants = prototypes <= 32 ? new int[rect.width * rect.height] : null;
+        if (keptPlants != null)
+        {
+            foreach (int key in stash.DetailCells)
+            {
+                int plant = key / square, at = key % square, cx = at % resolution, cy = at / resolution;
+                if (plant < 32 && cx >= rect.xMin && cx < rect.xMax && cy >= rect.yMin && cy < rect.yMax)
+                {
+                    keptPlants[(cy - rect.y) * rect.width + cx - rect.x] |= 1 << plant;
+                }
+            }
+        }
+
         for (int prototype = 0; prototype < prototypes; prototype++)
         {
             int[,] cells = data.GetDetailLayer(rect.x, rect.y, rect.width, rect.height, prototype);
@@ -2069,7 +2124,8 @@ public static class WorldBuilder
                 {
                     int key = prototype * square + (rect.y + y) * resolution + rect.x + x;
                     int cell = y * rect.width + x;
-                    bool kept = stash.TryGetDetail(key, out int baseValue, out int last);
+                    int baseValue = 0, last = 0;
+                    bool kept = (keptPlants == null || ((keptPlants[cell] >> prototype) & 1) != 0) && stash.TryGetDetail(key, out baseValue, out last);
                     bool clearHere = clear.Clear[cell];
                     int wanted = clear.Wanted(cell, prototype);
                     if (!kept && !clearHere && wanted < 0)
@@ -2104,7 +2160,9 @@ public static class WorldBuilder
             }
         }
 
+        Step(step, $"grass: {prototypes} plant(s) read, kept and written");
         stash.RemoveDetails(released);
+        Step(step, "grass: stash released");
     }
 
     private const float TreeClearMargin = 6f;
