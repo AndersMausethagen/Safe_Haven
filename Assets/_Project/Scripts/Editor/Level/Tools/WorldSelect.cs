@@ -399,6 +399,14 @@ public static class WorldSelect
         return props.Where(p => p != null && kinds.Contains(KindOf(p))).ToList();
     }
 
+    /// <summary>Every world prop with surfaces wearing one the selected ones wear: what a biome's stone, Mixed or a hand
+    /// switch put where (World Tools review 2026-12-09, 9). Props with no other surfaces are left out.</summary>
+    public static List<GameObject> AllInSurface(IEnumerable<GameObject> these, IEnumerable<GameObject> props)
+    {
+        var surfaces = new HashSet<string>(these.Where(p => p != null).Select(PropSurfaces.Current));
+        return props.Where(p => p != null && surfaces.Contains(PropSurfaces.Current(p)) && PropSurfaces.Choices(new[] { p }).Length > 1).ToList();
+    }
+
     /// <summary>Unreal's "Select Invalid": props floating more than <paramref name="tolerance"/> metres above the ground
     /// (a terrain edit or a World Builder rebuild left them in the air), buried under it (the ground raised over them),
     /// or with no ground under them at all.</summary>
@@ -647,6 +655,14 @@ public static class WorldSelect
             if (GUILayout.Button(new GUIContent("All like these", "Every prop of the same kinds as the selected ones")))
             {
                 Pick(AllLike(selected, Candidates()));
+            }
+
+            using (new EditorGUI.DisabledScope(selected.Count == 0))
+            {
+                if (GUILayout.Button(new GUIContent("Same surface", "Every prop wearing a surface the selected ones wear (Marsh, Frost, As made...): to see where a stone went, or switch them all")))
+                {
+                    Pick(AllInSurface(selected, Candidates()));
+                }
             }
 
             if (GUILayout.Button(new GUIContent("Invalid", "Props left floating (after a terrain edit or a rebuild) or with no ground under them: Unreal's Select Invalid. Then Drop or Delete")))

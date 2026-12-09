@@ -115,6 +115,8 @@ Every level prefab as a picture. Click one, click in the Scene view; it lands on
 
 Every generated rock and cliff piece comes in several surfaces: the grey Cliff Rock stone the cliff kit wears, its Original texture, and ten more stones: Realistic and Realistic Brown; Marsh, Dry Lichen, Frost, Heavy Moss and Shore for the biomes; Haven Granite; and Scorched and Mist-touched for the story. Pick one in the World tool panel's Surface before you place, or switch placed ones in World: Select (pick a surface, then Apply). Mixed takes a random one each time from the surfaces ticked under Mixed from: the plain stones until you tick others. It is the same prefab either way: only the material changes, so there is no second copy of the model to keep up to date. As made puts a prop back to what its prefab wears.
 
+From biome (in Place's Surface, or a feature's Prop Surface) gives each rock the stone of the Biome Area it stands in: a biome preset's Stone Surface (Marsh for a bog, Frost for the heights, Shore for a riverbank). Where areas overlap, the one painted last wins; outside them a rock is as made. A cliff crossing from a marsh to a meadow changes its stone where the marsh ends, and is built again when the area moves.
+
 A feature's rocks and cliff pieces take the surface chosen in its Prop Surface (in the Inspector); one switched by hand in World: Select keeps its own. The stones hide their repetition by themselves: Hide repetition on the material's layers blends the texture with a turned copy of itself, so a big cliff shows no tiling pattern.
 
 ![Left: Crag Chunk in the grey stone (as made). Right: the same model in its Original surface.](images/surface_compare.webp)
@@ -130,7 +132,7 @@ Brush over placed props to pick them, then change them all at once.
 
 1. How many are selected; Done (or Esc) leaves Select.
 2. Radius of the brush ([ ] or Shift + wheel); World Builder objects too picks trees and rubble of features with Stable Spots.
-3. All like these, Invalid (floating or buried props), None.
+3. All like these, Same surface (every prop in the selected ones' surface), Invalid (floating or buried props), None.
 4. Reapply what is ticked (Size, Turn, Lean, Ground) from the Place settings; Drop; Delete; Thin out a share at random.
 5. Surface: pick one and Apply to switch the selected props' material.
 6. Replace them with another prefab, the last picked Place picture by default.

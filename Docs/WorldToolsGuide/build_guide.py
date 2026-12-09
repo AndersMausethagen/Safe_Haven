@@ -104,6 +104,10 @@ SECTIONS = [
                   "Apply). Mixed takes a random one each time from the surfaces ticked under Mixed from: the plain stones until "
                   "you tick others. It is the same prefab either way: only the material changes, so there is no second copy of "
                   "the model to keep up to date. As made puts a prop back to what its prefab wears."),
+         ("text", "From biome (in Place's Surface, or a feature's Prop Surface) gives each rock the stone of the Biome Area it "
+                  "stands in: a biome preset's Stone Surface (Marsh for a bog, Frost for the heights, Shore for a riverbank). "
+                  "Where areas overlap, the one painted last wins; outside them a rock is as made. A cliff crossing from a "
+                  "marsh to a meadow changes its stone where the marsh ends, and is built again when the area moves."),
          ("text", "A feature's rocks and cliff pieces take the surface chosen in its Prop Surface (in the Inspector); one "
                   "switched by hand in World: Select keeps its own. The stones hide their repetition by themselves: Hide "
                   "repetition on the material's layers blends the texture with a turned copy of itself, so a big cliff shows no "
@@ -116,7 +120,7 @@ SECTIONS = [
          ("plate", "select_panel", "The World tool panel in World: Select", [
              "How many are selected; Done (or Esc) leaves Select.",
              "Radius of the brush ([ ] or Shift + wheel); World Builder objects too picks trees and rubble of features with Stable Spots.",
-             "All like these, Invalid (floating or buried props), None.",
+             "All like these, Same surface (every prop in the selected ones' surface), Invalid (floating or buried props), None.",
              "Reapply what is ticked (Size, Turn, Lean, Ground) from the Place settings; Drop; Delete; Thin out a share at random.",
              "Surface: pick one and Apply to switch the selected props' material.",
              "Replace them with another prefab, the last picked Place picture by default.",

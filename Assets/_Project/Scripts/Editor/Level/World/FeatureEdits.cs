@@ -313,6 +313,7 @@ public static class FeatureEdits
         }
 
         GeneratedEdits edits = feature.GetComponent<GeneratedEdits>();
+        List<BiomeSurfaces.Area> biomes = feature.Surface == PropSurfaces.FromBiome ? BiomeSurfaces.Areas(feature.gameObject.scene) : null;
         int changed = 0;
         foreach (Transform child in root.GetComponentsInChildren<Transform>(true))
         {
@@ -332,7 +333,8 @@ public static class FeatureEdits
                 continue;
             }
 
-            changed += PropSurfaces.Apply(child.gameObject, feature.Surface) > 0 ? 1 : 0;
+            string surface = biomes != null ? BiomeSurfaces.At(biomes, child.position) : feature.Surface;
+            changed += PropSurfaces.Apply(child.gameObject, surface) > 0 ? 1 : 0;
         }
 
         return changed;

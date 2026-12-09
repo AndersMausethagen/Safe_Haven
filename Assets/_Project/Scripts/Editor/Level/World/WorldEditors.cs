@@ -191,7 +191,7 @@ public sealed class WorldFeatureEditor : Editor
 
         EditorGUILayout.Space();
         serializedObject.Update();
-        DrawFeatureProperties(serializedObject);
+        DrawPropertiesExcluding(serializedObject, "m_Script", "knotKinds"); // Prop Surface: SurfaceNameDrawer
         serializedObject.ApplyModifiedProperties();
 
         if (feature is WallFeature wall)
@@ -464,48 +464,6 @@ public sealed class WorldFeatureEditor : Editor
             {
                 FeatureEdits.Clear(feature, false);
                 WorldBuilder.Rebuild(feature); // its hand edits are not in its fingerprint: nothing else would build it again
-            }
-        }
-    }
-
-    /// <summary>The feature's settings as DrawPropertiesExcluding drew them, but its Prop Surface a popup of the surfaces
-    /// there are: typed by hand, a typo or a wrong capital ("Realistic brown") silently meant as made (World Tools review
-    /// 2026-12-09, 10).</summary>
-    private static void DrawFeatureProperties(SerializedObject serialized)
-    {
-        SerializedProperty property = serialized.GetIterator();
-        for (bool enter = true; property.NextVisible(enter); enter = false)
-        {
-            if (property.name == "m_Script" || property.name == "knotKinds")
-            {
-                continue;
-            }
-
-            if (property.name == "propSurface" && property.propertyType == SerializedPropertyType.String)
-            {
-                DrawPropSurface(property);
-                continue;
-            }
-
-            EditorGUILayout.PropertyField(property, true);
-        }
-    }
-
-    private static void DrawPropSurface(SerializedProperty property)
-    {
-        string[] known = PropSurfaces.Known;
-        string value = string.IsNullOrEmpty(property.stringValue) ? PropSurfaces.AsMade : property.stringValue;
-        string[] options = System.Array.IndexOf(known, value) >= 0 ? known : known.Append(value).ToArray(); // an unknown one is kept, not lost
-        Rect rect = EditorGUILayout.GetControlRect();
-        using (var scope = new EditorGUI.PropertyScope(rect, new GUIContent(property.displayName, property.tooltip), property))
-        {
-            // A change check, not picked != current: several features selected show the first one's surface, and picking
-            // that one for them all must still set it.
-            EditorGUI.BeginChangeCheck();
-            int picked = EditorGUI.Popup(rect, scope.content, System.Array.IndexOf(options, value), options.Select(o => new GUIContent(o)).ToArray());
-            if (EditorGUI.EndChangeCheck())
-            {
-                property.stringValue = options[picked] == PropSurfaces.AsMade ? "" : options[picked];
             }
         }
     }

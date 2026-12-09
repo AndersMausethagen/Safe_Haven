@@ -182,6 +182,27 @@ public static class PrefabPlacer
         }
     }
 
+    private static string biomeHere = PropSurfaces.AsMade; // From biome: the stone where the preview stands
+
+    /// <summary>The surface the preview wears: the chosen one, or From biome's stone under the mouse.</summary>
+    private static string Shown => surface == PropSurfaces.FromBiome ? biomeHere : surface;
+
+    /// <summary>From biome: the preview takes the stone of the Biome Area under it as it moves.</summary>
+    private static void FollowBiome(Vector3 point)
+    {
+        if (surface != PropSurfaces.FromBiome || prefab == null)
+        {
+            return;
+        }
+
+        string here = BiomeSurfaces.At(SceneManager.GetActiveScene(), point);
+        if (here != biomeHere)
+        {
+            biomeHere = here;
+            CollectParts();
+        }
+    }
+
     /// <summary>The surfaces what is being placed can wear (As made only for most things).</summary>
     internal static string[] SurfaceChoices => PropSurfaces.Choices(looks);
 
@@ -319,7 +340,7 @@ public static class PrefabPlacer
                 continue;
             }
 
-            Material[] materials = renderer.sharedMaterials.Select(m => PropSurfaces.Swap(m, surface)).ToArray();
+            Material[] materials = renderer.sharedMaterials.Select(m => PropSurfaces.Swap(m, Shown)).ToArray();
             parts.Add(new Part(filter.sharedMesh, materials, toRoot * renderer.transform.localToWorldMatrix));
         }
     }
@@ -574,6 +595,7 @@ public static class PrefabPlacer
     /// and lifted so the bottom of its meshes sits on the point (minus the sink, plus the hand-set height).</summary>
     private static Matrix4x4 Pose(Vector3 point, Vector3 normal)
     {
+        FollowBiome(point);
         Quaternion tilt = PlacementSettings.AlignToSlope ? Quaternion.FromToRotation(Vector3.up, normal) : Quaternion.identity;
         float turn = yaw + ExtraYaw;
         var downhill = new Vector3(normal.x, 0f, normal.z);
@@ -618,7 +640,7 @@ public static class PrefabPlacer
             placed.transform.SetParent(parent, true);
         }
 
-        PropSurfaces.Apply(placed, surface);
+        PropSurfaces.Apply(placed, surface == PropSurfaces.FromBiome ? BiomeSurfaces.At(scene, pose.GetColumn(3)) : surface);
         placed.transform.SetPositionAndRotation(pose.GetColumn(3), pose.rotation);
         placed.transform.localScale = pose.lossyScale;
         if (placed.transform.parent != null)

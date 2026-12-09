@@ -217,4 +217,78 @@ public sealed class WorldToolsReviewTests
             AssetDatabase.DeleteAsset(folder);
         }
     }
+
+    // From biome (2026-12-09): a rock takes the stone of the Biome Area it stands in, the one painted last where they overlap.
+    private static BiomeSurfaces.Area Square(string surface, float x0, float z0, float x1, float z1)
+    {
+        var points = new[]
+        {
+            new Vector3(x0, 0f, z0), new Vector3(x1, 0f, z0), new Vector3(x1, 0f, z1), new Vector3(x0, 0f, z1), new Vector3(x0, 0f, z0),
+        };
+        var line = new SplineLine(points, new[] { 0f, 1f, 2f, 3f, 4f }, true, 4);
+        return new BiomeSurfaces.Area(null, surface, line, Rect.MinMaxRect(x0, z0, x1, z1));
+    }
+
+    [Test]
+    public void FromBiome_TakesTheStoneOfTheAreaItStandsIn_TheLaterOverTheEarlier()
+    {
+        var areas = new List<BiomeSurfaces.Area> { Square("Marsh", 0f, 0f, 20f, 20f), Square("Shore", 10f, 10f, 30f, 30f) };
+        Assert.AreEqual("Marsh", BiomeSurfaces.At(areas, new Vector3(5f, 3f, 5f)));
+        Assert.AreEqual("Shore", BiomeSurfaces.At(areas, new Vector3(15f, 3f, 15f)), "where they overlap, the one painted last");
+        Assert.AreEqual(PropSurfaces.AsMade, BiomeSurfaces.At(areas, new Vector3(40f, 3f, 40f)), "outside every area: as made");
+    }
+
+    [Test]
+    public void ABiomesStone_NeverRegrowsTheAreasPaintedWithIt()
+    {
+        var biome = ScriptableObject.CreateInstance<BiomePreset>();
+        made.Add(biome);
+        var go = new GameObject("Stone Area", typeof(SplineContainer));
+        go.SetActive(false); // never built here
+        made.Add(go);
+        var area = go.AddComponent<BiomeArea>();
+        var serialized = new SerializedObject(area);
+        serialized.FindProperty("biome").objectReferenceValue = biome;
+        serialized.ApplyModifiedPropertiesWithoutUndo();
+
+        string before = WorldBuilder.HashText(area);
+        StringAssert.DoesNotContain("stoneSurface", before, "unset, the biome reads as it did before the field: no area in the Haven grows again");
+        biome.stoneSurface = "Marsh";
+        Assert.AreEqual(before, WorldBuilder.HashText(area), "nothing an area grows wears it: setting it regrows nothing (From-biome rocks see it)");
+        biome.groundStrength = 0.9f;
+        Assert.AreNotEqual(before, WorldBuilder.HashText(area), "the rest of the preset still regrows its areas");
+    }
+
+    [Test]
+    public void AFromBiomeFeature_IsBuiltAgain_WhenTheStoneOverItChanges()
+    {
+        var biome = ScriptableObject.CreateInstance<BiomePreset>();
+        biome.stoneSurface = "Marsh";
+        made.Add(biome);
+        var go = new GameObject("Marsh Area", typeof(SplineContainer));
+        made.Add(go);
+        var area = go.AddComponent<BiomeArea>();
+        var serialized = new SerializedObject(area);
+        serialized.FindProperty("biome").objectReferenceValue = biome;
+        serialized.ApplyModifiedPropertiesWithoutUndo();
+        Spline loop = go.GetComponent<SplineContainer>().Spline;
+        loop.Clear();
+        foreach (var corner in new[] { new float3(-50f, 0f, -50f), new float3(50f, 0f, -50f), new float3(50f, 0f, 50f), new float3(-50f, 0f, 50f) })
+        {
+            loop.Add(new BezierKnot(corner), TangentMode.Linear);
+        }
+
+        loop.Closed = true;
+        PathFeature path = MakePath();
+        var pathSettings = new SerializedObject(path);
+        pathSettings.FindProperty("propSurface").stringValue = PropSurfaces.FromBiome;
+        pathSettings.ApplyModifiedPropertiesWithoutUndo();
+
+        string marsh = WorldBuilder.HashText(path);
+        StringAssert.Contains("|biome:Marsh", marsh, "the stone over it is in its fingerprint");
+        biome.stoneSurface = "Frost";
+        Assert.AreNotEqual(marsh, WorldBuilder.HashText(path), "another stone there builds its rocks again");
+        Assert.AreEqual(marsh.Length > 0, WorldBuilder.HashText(path, 1).IndexOf("|biome:", System.StringComparison.Ordinal) < 0,
+                        "never in the old fingerprint, which no record built before it can hold");
+    }
 }

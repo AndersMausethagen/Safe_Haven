@@ -15,6 +15,8 @@ public static class PropSurfaces
 {
     public const string AsMade = "As made";
     public const string Mixed = "Mixed";
+    /// <summary>The stone of the Biome Area it stands in (<see cref="BiomeSurfaces"/>): decided where it is put.</summary>
+    public const string FromBiome = "From biome";
 
     // Folder -> (the prop's own material, its other surfaces by name). Rebuilt when the project changes.
     private static readonly Dictionary<string, (Material Own, Dictionary<string, Material> Others)> folders =
@@ -132,6 +134,11 @@ public static class PropSurfaces
     /// together (World Tools review 2026-12-09, 8).</summary>
     public static string Pick(string setting, IReadOnlyList<string> choices, ICollection<string> mix)
     {
+        if (setting == FromBiome)
+        {
+            return FromBiome; // decided where it is put down (BiomeSurfaces.At)
+        }
+
         if (setting == Mixed)
         {
             List<string> pool = choices.Where(c => mix == null || mix.Contains(c)).ToList();

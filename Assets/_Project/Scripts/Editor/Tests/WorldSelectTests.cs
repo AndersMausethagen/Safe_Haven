@@ -208,4 +208,24 @@ public sealed class WorldSelectTests
         Assert.AreEqual(7, left.Count);
         Assert.AreEqual(7, placed.childCount);
     }
+
+    [Test]
+    public void SameSurface_PicksThePropsInTheSelectedOnesSurface_AndLeavesOutPropsWithoutSurfaces()
+    {
+        Assume.That(PropSurfaces.Choices(new[] { rockA }), Does.Contain("Marsh"), "the rock has the Marsh surface");
+        GameObject Rock(string surface)
+        {
+            var rock = (GameObject)PrefabUtility.InstantiatePrefab(rockA, scene);
+            made.Add(rock);
+            PropSurfaces.Apply(rock, surface);
+            return rock;
+        }
+
+        GameObject marsh = Rock("Marsh"), otherMarsh = Rock("Marsh"), plain = Rock(PropSurfaces.AsMade);
+        GameObject cube = GameObject.CreatePrimitive(PrimitiveType.Cube); // no surfaces: "as made" too, never picked by surface
+        made.Add(cube);
+        var all = new[] { marsh, otherMarsh, plain, cube };
+        CollectionAssert.AreEquivalent(new[] { marsh, otherMarsh }, WorldSelect.AllInSurface(new[] { marsh }, all));
+        CollectionAssert.AreEquivalent(new[] { plain }, WorldSelect.AllInSurface(new[] { plain }, all), "as made: only props that could wear another");
+    }
 }

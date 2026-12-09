@@ -991,7 +991,9 @@ public static class WorldBuilder
         }
         if (feature is BiomeArea area && area.Biome != null)
         {
-            text.Append(Rounded(EditorJsonUtility.ToJson(area.Biome))); // editing the preset regrows the areas painted with it
+            // Editing the preset regrows the areas painted with it, but not its stone (2026-12-09): nothing an area grows reads
+            // it (only From-biome rocks, which have it in their own fingerprint), and every area painted with it would grow again.
+            text.Append(Rounded(StoneSurfaceField.Replace(EditorJsonUtility.ToJson(area.Biome), "")));
             foreach (BiomePreset.Props props in area.Biome.props)
             {
                 AppendPaletteRules(text, props?.palette);
@@ -1008,6 +1010,10 @@ public static class WorldBuilder
         if (feature is WallFeature wall && wall.Kit != null)
         {
             text.Append(KitText(wall.Kit)); // editing the kit lays the walls made of it again
+        }
+        if (version >= 2 && feature.Surface == PropSurfaces.FromBiome)
+        {
+            text.Append(BiomeSurfaces.FingerprintText(feature)); // a stone-giving area moved over it, or its stone changed
         }
 
         return text.ToString();
@@ -1064,6 +1070,9 @@ public static class WorldBuilder
 
     // A palette's own ground rules when they are on (off, nothing: no fingerprint changes until someone uses them), so
     // turning them on or changing them builds again what grows from it.
+    private static readonly System.Text.RegularExpressions.Regex StoneSurfaceField =
+        new System.Text.RegularExpressions.Regex(@",""stoneSurface"":""(?:[^""\\]|\\.)*""");
+
     private static void AppendPaletteRules(System.Text.StringBuilder text, ScatterPalette palette)
     {
         if (palette != null && palette.rules != null && palette.rules.on)
@@ -1100,7 +1109,7 @@ public static class WorldBuilder
     }
 
     // The splines by what shapes them: whether each is closed, and each knot's place, tangents, turn and mode, to three places.
-    private static string SplineText(SplineContainer container)
+    internal static string SplineText(SplineContainer container)
     {
         var text = new System.Text.StringBuilder();
         if (container == null)
@@ -2363,7 +2372,7 @@ public static class WorldBuilder
         return sideBySide || endToEnd;
     }
 
-    private static string PathOf(WorldFeature feature)
+    internal static string PathOf(WorldFeature feature)
     {
         string path = feature.name;
         for (Transform t = feature.transform.parent; t != null; t = t.parent)

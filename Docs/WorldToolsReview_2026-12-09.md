@@ -38,7 +38,7 @@ toolbar icon name (an error in the Console on every reload).
 
 | # | What | Like | Size | Status |
 |---|---|---|---|---|
-| 1 | Biome-aware surfaces: a biome preset or scatter palette picks the stone surfaces its rocks wear ("From biome" in Place) | Gaia biome spawners, UE PCG attribute sets | M | Open |
+| 1 | Biome-aware surfaces: a biome preset or scatter palette picks the stone surfaces its rocks wear ("From biome" in Place) | Gaia biome spawners, UE PCG attribute sets | M | **Done**: a biome preset's Stone Surface; From biome in Place and in a feature's Prop Surface (no palette holds a rock with surfaces, so palettes got none) |
 | 2 | Raid biome kits: presets, palettes and wall/cliff kits per raid biome (Woods, Troll Valley, Marsh) | Gaia biomes | M | Open |
 | 3 | Scatter brush up to Foliage parity: density, erase only what the brush placed or everything, per-entry weights, a preview | UE Foliage mode | M | Open |
 | 4 | Sculpting that isn't modal | UE Landscape, Terrain Tools | L | Open |
@@ -46,7 +46,7 @@ toolbar icon name (an error in the Console on every reload).
 | 6 | Walls bend along their line | UE spline meshes | M | **Done** |
 | 7 | Tool keys, favourites and search-to-place | UE Place Actors search | S | Open (keys are rebindable since 12-08) |
 | 8 | An erosion feature | World Creator, Gaea | M | Open |
-| 9 | A surface overlay and "select by surface" | | S | Open |
+| 9 | A surface overlay and "select by surface" | | S | **Half done**: World: Select › Same surface picks every prop in the selected ones' surface; no overlay |
 | 10 | The guide brought up to date (surfaces, Mixed, wall bending) | | S | **Done** |
 
 Smaller UI points from the UX review: naming that confuses (As made / Original / Grey Stone; Grove / Forest / Area), Scatter
@@ -65,6 +65,19 @@ A reviewer read the batch before it was committed. Its 8 findings, all fixed:
 6. A failed build counted its half-made spots as lost hand edits: FeatureEdits.AbortBuild.
 7. The Prop Surface popup did nothing for several selected features: a change check.
 8. Unticking every Mixed surface came back as the defaults: an empty list stays empty.
+
+## D. From biome
+
+A biome preset's Stone Surface (empty: as made) is what From biome gives a rock standing in a Biome Area painted with it
+(the one painted last where areas overlap). Offered in Place's Surface and in a feature's Prop Surface; World: Select ›
+Same surface finds where a stone went. The stone is never part of a Biome Area's own fingerprint (nothing it grows wears
+it), so setting one regrows nothing; a From-biome feature has the stone-giving areas over it (their knots, place and stone)
+in its fingerprint and is built again when one moves or its stone changes. Its review's 4 findings are fixed (stone out of
+the area fingerprint, From-biome areas included, knots instead of sampled points, the old fingerprint left alone).
+
+Known limit: a From-biome feature rebuilds fully when the stone over it changes (a terrain-shaping one, its ground too),
+and on a feature without Stable Spots a surface switched by hand in World: Select is lost at that rebuild (as at any
+rebuild, before this). Turn Stable Spots on to keep hand surfaces.
 
 ## Tests
 

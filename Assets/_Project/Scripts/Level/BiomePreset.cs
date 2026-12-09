@@ -61,4 +61,9 @@ public sealed class BiomePreset : ScriptableObject
     [Header("Where")]
     [Tooltip("Paints only within this many metres of water (rivers, lakes, ponds); 0 paints anywhere. For banks.")]
     [Min(0f)] public float nearWater;
+
+    [Header("Stone")]
+    [Tooltip("The stone surface generated rocks and cliff pieces wear in this biome, wherever a feature's Prop Surface or " +
+             "World Tools › Place says From biome (Marsh, Frost, Shore...). Empty: as made.")]
+    [SurfaceName] public string stoneSurface = "";
 }
