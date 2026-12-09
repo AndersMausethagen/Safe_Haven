@@ -649,6 +649,7 @@ public static class SculptSession
         {
             if (terrain == null || terrain.terrainData == null) continue;
             Undo.ClearUndo(terrain.terrainData);
+            PaintUndoStep.Forget(terrain.terrainData); // and the builds' paint steps (their own undo)
             foreach (Texture2D map in terrain.terrainData.alphamapTextures) Undo.ClearUndo(map); // the paint tool's strokes too
         }
 

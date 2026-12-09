@@ -22,7 +22,7 @@ This follows [WorldToolsReview_2026-12-08.md](WorldToolsReview_2026-12-08.md).
 | 2 | After a sculpt session cleared the terrain's undo, undoing a knot move put the feature back but not the ground | **Fixed**: after an undo, a terrain whose heights aren't those it was built with is rebuilt |
 | 3 | A second edit made while a build waited was merged into the first edit's undo step | **Kept as it was**: a step of its own for the build let Ctrl+Z undo only the build and leave both edits unbuilt (found by the code review) |
 | 4 | A throw in QuestTargetGuard or the object builder left `Building` stuck on, or left half-made objects beside "(previous)" ones | **Fixed**: `Building` is set next to its try; RegenerateObjects puts the old objects back |
-| 5 | Each build records the whole ground stash for undo (tens of MB) | Open (M): measure, then use RecordObject or split the stash into chunks |
+| 5 | Each build records the whole ground stash for undo (tens of MB) | **Done** (J): 76 → about 20 MB a build in the Haven, Ctrl+Z under a second |
 | 6 | Any other tool's SaveAssets (or File > Save Project) wrote the terrain ahead of its unsaved scene | **Fixed**: WorldTerrainSaveGuard holds a world's terrain and stash back while their scene has unsaved changes |
 | 7 | Select's surface row held 12+ buttons in one line | **Fixed**: a popup and Apply |
 | 8 | Mixed scattered every surface (Frost, Scorched, Shore and Marsh in one run) | **Fixed**: Mixed draws from a ticked subset (the plain stones by default) |
@@ -40,7 +40,7 @@ toolbar icon name (an error in the Console on every reload).
 |---|---|---|---|---|
 | 1 | Biome-aware surfaces: a biome preset or scatter palette picks the stone surfaces its rocks wear ("From biome" in Place) | Gaia biome spawners, UE PCG attribute sets | M | **Done**: a biome preset's Stone Surface; From biome in Place and in a feature's Prop Surface (no palette holds a rock with surfaces, so palettes got none) |
 | 2 | Raid biome kits: presets, palettes and wall/cliff kits per raid biome (Woods, Troll Valley, Marsh) | Gaia biomes | M | **Not now**: the raid scenes (Misty Woods, Moss Marsh, Troll Valley) hold no World Builder features (their maps come from the raid tools), so kits would serve nothing built today |
-| 3 | Scatter brush up to Foliage parity: density, erase only what the brush placed or everything, per-entry weights, a preview | UE Foliage mode | M | **Done** but the preview: fill to a density per 100 m², paint only ticked entries, Shift erases every palette's if wanted |
+| 3 | Scatter brush up to Foliage parity: density, erase only what the brush placed or everything, per-entry weights, a preview | UE Foliage mode | M | **Done**: fill to a density per 100 m², paint only ticked entries, Shift erases every palette's if wanted; the preview (K) |
 | 4 | Sculpting that isn't modal | UE Landscape, Terrain Tools | L | **Done**: a Sculpt Layer can be the active layer; sculpting with the terrain selected goes into it, no Sculpt here or Keep (F) |
 | 5 | GPU stamp preview and a lower fixed build cost | UE Landmass | L | **Done** the build half (I); the GPU preview isn't needed at today's speed |
 | 6 | Walls bend along their line | UE spline meshes | M | **Done** |
@@ -168,10 +168,48 @@ the lists' end. The stash now drops its lookups whenever it is deserialized (Wor
 that). Also: the test's messages only for a cell that differs, a clipped field tested, the step lines labelled as parts of
 paint and grass.
 
+## J. A build's undo (measured first)
+
+A build recorded the Haven's whole terrain data, its three paint textures and the stash for Ctrl+Z: some 76 MB of undo
+history a build. Now:
+
+- **Paint**: the rectangle that changed, its weights before and after (PaintUndoStep), when that costs less than the
+  textures; Undo flips the step and a handler writes the weights back. Steps of one terrain are forgotten when a sculpt
+  session rebuilds its ground; all steps when a scene is opened on its own (Unity clears its undo then); at most 512 MB.
+- **The terrain data** by what changes in it, up to 4 000 changed heights and trees a build; past that, whole. Unity puts
+  a record by changes back ever slower as it grows (Ctrl+Z of 2 000 heights 0.2 s, 20 000 3.7 s, 100 000 84 s; 8 000
+  trees moved up one place 2.5 s), and one build in the Haven that cleared a few trees near the front of the 131 000 moved
+  every later one up a place: its Ctrl+Z hung the Editor for over an hour (Unity had to be restarted, nothing was lost).
+  Cleared trees' places now take a tree given back or the last one, so a build changes only the trees it moves (felled
+  trees are kept by index, so fewer move for them as well).
+- **The stash** whole (some 5 MB): its lists close up where cells go, which recorded by changes could cost as the trees did.
+- MakeRoom (the terrain made taller) recorded at all: before, Ctrl+Z took back the stash but not the new size and heights.
+- Found on the way: Undo.ClearUndo on any object ends every pending record by changes, so a build after an undo (which
+  threw the undone paint steps away mid-build) left its trees out of its own undo. The steps are now thrown away after
+  the build.
+
+Measured on the Haven (Spur 30, whose trees sit near the front of the list): about 20 MB a build; Ctrl+Z 0.93 s, Ctrl+Y
+0.95 s; two builds undone and redone give the ground, paint, grass, trees and stash back to the bit, and the Haven was left
+as it is on disk. Two reviews; their findings fixed (a build that adds a ground layer, overlapping steps written in turn,
+steps never destroyed, sculpt sessions, MakeRoom). Not fixed: an Undo History jump over a texture-recorded build and a step
+for the same terrain at once may write the step's rectangle out of turn (not seen; a jump of one step at a time is right).
+
+## K. The scatter brush's preview
+
+As Unreal's Foliage mode marks what an erase takes: hovering, the brush shows what a dab there would do. Erasing (Shift, or
+during an erase stroke), a red ring on each object it would take, by the same filters and folders as the erase ("Shift
+erases every palette's" reaches the others before this palette has painted anything here). Painting with the filters or
+the palette's ground rules on, a dot on the ground: green where something may stand, red where they refuse (none drawn
+when nothing filters). The label says what is there: "Erase: 4", "Ferns: 3 of 14" (fill to a density, never past what the
+spacing can hold), or "(the filters allow none here)". Worked out again when the brush moves (the dots on a grid fixed in
+the world), after an undo or a scene change, or when the palette, its rules or the filters change. A reviewer read it;
+its findings fixed (the first dab's folder, the fill count past the spacing, a stale preview after Ctrl+Z, its cost on
+every mouse move, the tests taking over an open brush window).
+
 ## Tests
 
 New: WorldToolsReviewTests (a terrain with an unsaved scene is held back from another save; one left unsaved is read again
 from disk when its scene closes; Rebuild marks only that feature) and PropSurfacesTests (Mixed draws only from the ticked surfaces; the Inspector's list has every variant).
 WorldToolsTests 35, WorldToolsReviewTests 8, WallBuilderTests 15, StableSpotsTests 9, PropSurfacesTests 4 and
-ConventionTests 10 pass. SculptLayerTests 18 pass (7 new: the active layer, Keep with nothing, the review fixes). ErosionTests 5 pass. LineFieldTests 2 and WorldTerrainStashTests 1 (new), WorldBuilderTests 23, SculptLayerTests 18 and StampDragPreviewTests 3 pass after the build speed-up (I). Not checked by hand in the Editor: the new popups and the tick list (the Inspector capture came out
+ConventionTests 10 pass. SculptLayerTests 18 pass (7 new: the active layer, Keep with nothing, the review fixes). ErosionTests 5 pass. LineFieldTests 2 and WorldTerrainStashTests 1 (new), WorldBuilderTests 23, SculptLayerTests 18 and StampDragPreviewTests 3 pass after the build speed-up (I). BuildUndoTests 4 (new: undo and redo exact, two builds in a row, a build that adds a layer, one past the cap; the first, the layer and the cap tests were each seen to fail without their fix), ScatterPreviewTests 5 (new), WorldBuilderTests 23 and ConventionTests 10 pass after J and K. Not checked by hand in the Editor: the new popups and the tick list (the Inspector capture came out
 blank).

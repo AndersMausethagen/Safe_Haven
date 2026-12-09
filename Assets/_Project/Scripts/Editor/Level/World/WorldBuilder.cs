@@ -1192,12 +1192,62 @@ public static class WorldBuilder
     // terrain's data, tens of MB a step on the Haven, whether anything changed or not).
     private static readonly HashSet<Object> recorded = new HashSet<Object>();
 
-    private static void RecordBeforeChange(Object part)
+    // A terrain's data is recorded by what changes in it (the ground, grass and trees a build touched): recorded whole, every
+    // build kept some 30 MB of undo history in the Haven. But Unity puts such a record back ever slower as it grows (measured
+    // on Ctrl+Z: 2 000 heights 0.2 s, 20 000 3.7 s, 100 000 84 s; 8 000 trees moved up one place 2.5 s, and one build in
+    // the Haven that moved 121 000 hung the Editor for over an hour), so past this many changed heights and trees a build
+    // records the data whole instead: more memory, and Ctrl+Z at once. Grass is kept apart by Unity and costs nothing here.
+    internal static int MostChangesByDiff = 4000; // tests lower it
+
+    // The terrains' data recorded by their changes so far this build, and how many.
+    private static readonly Dictionary<Object, int> changesByDiff = new Dictionary<Object, int>();
+
+    /// <summary>Records <paramref name="part"/> for undo before this build changes it (once a build), with
+    /// <paramref name="changes"/> heights or trees about to change in it (a TerrainData; anything else is recorded whole).</summary>
+    private static void RecordBeforeChange(Object part, int changes = 0)
     {
-        if (part != null && recorded.Add(part) && EditorUtility.IsPersistent(part))
+        if (part == null || !EditorUtility.IsPersistent(part))
         {
-            Undo.RegisterCompleteObjectUndo(part, "Build World");
+            if (part != null) recorded.Add(part);
+            return;
         }
+
+        if (!(part is TerrainData))
+        {
+            if (recorded.Add(part)) Undo.RegisterCompleteObjectUndo(part, "Build World");
+            return;
+        }
+
+        bool byDiff = changesByDiff.TryGetValue(part, out int sofar);
+        if (recorded.Contains(part) && !byDiff)
+        {
+            return; // recorded whole already: that covers every later change
+        }
+
+        long total = (long)sofar + changes;
+        if (total > MostChangesByDiff)
+        {
+            if (byDiff)
+            {
+                // The record by changes ends here and the rest is recorded whole (Ctrl+Z takes back the whole first, then the
+                // changes before it). Ending it ends every pending one: the other terrains' records start again.
+                Undo.FlushUndoRecordObjects();
+                changesByDiff.Remove(part);
+                foreach (Object other in changesByDiff.Keys) Undo.RecordObject(other, "Build World");
+            }
+
+            recorded.Add(part);
+            Undo.RegisterCompleteObjectUndo(part, "Build World");
+            return;
+        }
+
+        if (!byDiff)
+        {
+            recorded.Add(part);
+            Undo.RecordObject(part, "Build World");
+        }
+
+        changesByDiff[part] = (int)total;
     }
 
     // Where this build changed the ground (heights or paint), world x-z, by terrain: the features whose objects stand there
@@ -1261,6 +1311,7 @@ public static class WorldBuilder
                               HashSet<WorldFeature> changedFeatures = null, List<Rect> changedAreas = null, List<Rect> treeFocus = null)
     {
         recorded.Clear();
+        changesByDiff.Clear();
         changedGround.Clear();
         heightBlocks = paintBlocksNoted = 0;
         bool showProgress = LastBuildMilliseconds > 1500 || changedFeatures == null;
@@ -1485,6 +1536,7 @@ public static class WorldBuilder
             Undo.CollapseUndoOperations(group);
             ignoreTerrainUntil = EditorApplication.timeSinceStartup + 0.5;
             recorded.Clear();
+            changesByDiff.Clear();
             if (showProgress)
             {
                 EditorUtility.ClearProgressBar();
@@ -1509,6 +1561,8 @@ public static class WorldBuilder
 
     private static void Record(Terrain terrain, WorldTerrain world, string name)
     {
+        // The stash whole (some 5 MB a build): its lists close up where cells go, which by changes could cost Ctrl+Z as
+        // much as the trees did (MostChangesByDiff). The record and transform are small.
         var objects = new List<Object> { world, world.Stash, terrain.transform };
         // Only saved assets and objects of the terrain's own scene: Unity puts the undo record of a loose in-memory object
         // (a new terrain's paint textures before they are saved) on the first open scene, which then asks to be saved.
@@ -1706,6 +1760,8 @@ public static class WorldBuilder
             return;
         }
 
+        // Whole: every height changes, and the size with them.
+        RecordBeforeChange(data, int.MaxValue);
         float newBottom = Mathf.Min(bottom, Mathf.Floor(low - 2f));
         float newTop = Mathf.Max(top, Mathf.Ceil(high + 2f));
         float newHeight = newTop - newBottom;
@@ -1817,7 +1873,7 @@ public static class WorldBuilder
         stash.RemoveHeights(released);
         // Only the cells that come out different are written (and recorded for undo): a feature moved a little changes a
         // little of the ground, though every feature was worked out over all of it (A1).
-        int x0 = int.MaxValue, y0 = int.MaxValue, x1 = -1, y1 = -1;
+        int x0 = int.MaxValue, y0 = int.MaxValue, x1 = -1, y1 = -1, changedCells = 0;
         var blocks = new HashSet<int>();
         for (int y = 0; y < rect.height; y++)
         {
@@ -1828,6 +1884,7 @@ public static class WorldBuilder
                 float was = Mathf.Clamp01((layer.Original[y * rect.width + x] - offset) / scale);
                 if (Mathf.RoundToInt(heights[y, x] * HeightSteps) != Mathf.RoundToInt(was * HeightSteps))
                 {
+                    changedCells++;
                     x0 = Mathf.Min(x0, x); y0 = Mathf.Min(y0, y); x1 = Mathf.Max(x1, x); y1 = Mathf.Max(y1, y);
                     // Written however little it moved; counted for objects (laid again on it) only past a few centimetres: a
                     // path's whole length moves a step (a millimetre) when one knot moves, as its line is sampled again.
@@ -1853,7 +1910,7 @@ public static class WorldBuilder
             }
         }
 
-        RecordBeforeChange(data);
+        RecordBeforeChange(data, changedCells);
         data.SetHeightsDelayLOD(rect.x + x0, rect.y + y0, changed);
         data.SyncHeightmap();
         NoteBlocks(TerrainGrid.Heights(terrain), rect, blocks);
@@ -2031,13 +2088,25 @@ public static class WorldBuilder
             }
         }
 
+        // For undo: the rectangle that changed, before and after (PaintUndoStep), or the paint textures holding a changed
+        // layer whole where the rectangle would cost more (a change across most of the terrain).
         Texture2D[] textures = data.alphamapTextures;
+        var touchedTextures = new HashSet<int>();
         for (int l = 0; l < layers; l++)
         {
-            if (paintedLayers[l] && l / 4 < textures.Length)
-            {
-                RecordBeforeChange(textures[l / 4]);
-            }
+            if (paintedLayers[l] && l / 4 < textures.Length) touchedTextures.Add(l / 4);
+        }
+
+        var changedRect = new RectInt(rect.x + px0, rect.y + py0, px1 - px0 + 1, py1 - py0 + 1);
+        long texturesCost = touchedTextures.Count * (long)data.alphamapWidth * data.alphamapHeight * 4;
+        if (EditorUtility.IsPersistent(data) && PaintUndoStep.Cost(changedRect, layers) < texturesCost)
+        {
+            PaintUndoStep.Record(data, changedRect, data.GetAlphamaps(changedRect.x, changedRect.y, changedRect.width, changedRect.height),
+                                 changed, "Build World");
+        }
+        else
+        {
+            foreach (int texture in touchedTextures) RecordBeforeChange(textures[texture]);
         }
 
         RecordBeforeChange(data);
@@ -2275,22 +2344,13 @@ public static class WorldBuilder
             }
         }
 
-        var standingKept = new List<TreeInstance>(standing.Length);
+        // Changed in place: a cleared tree's slot takes a tree given back, or else the last tree, instead of every later tree
+        // moving up one. Ctrl+Z puts the list back by what changed in it, and a tree cleared near the front of the Haven's
+        // 131 000 changed them all (see MostChangesByDiff); felled trees are kept by index too, so fewer move for them as well.
+        // The stash's trees likewise: those still kept stay where they were, new ones go on the end.
+        var holes = new List<int>();
         var stashed = new List<WorldTerrainStash.StashedTree>();
-        int moved = 0; // trees newly cleared, or given back
-        for (int i = 0; i < standing.Length; i++)
-        {
-            if (cleared[i])
-            {
-                stashed.Add(new WorldTerrainStash.StashedTree(standing[i]));
-                moved++;
-            }
-            else
-            {
-                standingKept.Add(standing[i]);
-            }
-        }
-
+        var givenBack = new List<TreeInstance>();
         for (int i = 0; i < kept.Count; i++)
         {
             if (cleared[standing.Length + i])
@@ -2299,11 +2359,20 @@ public static class WorldBuilder
             }
             else if (kept[i].prototypeIndex < data.treePrototypes.Length)
             {
-                standingKept.Add(kept[i].ToTree()); // the feature moved away: the tree comes back
-                moved++;
+                givenBack.Add(kept[i].ToTree()); // the feature moved away: the tree comes back
             }
         }
 
+        for (int i = 0; i < standing.Length; i++)
+        {
+            if (cleared[i])
+            {
+                stashed.Add(new WorldTerrainStash.StashedTree(standing[i]));
+                holes.Add(i);
+            }
+        }
+
+        int moved = holes.Count + givenBack.Count; // trees newly cleared, or given back
         stash.Trees.Clear();
         stash.Trees.AddRange(stashed);
         if (moved == 0)
@@ -2311,7 +2380,31 @@ public static class WorldBuilder
             return; // the same trees stand: writing all of them again (150 000 in the Haven) changed nothing
         }
 
-        RecordBeforeChange(data);
+        var standingKept = new List<TreeInstance>(standing);
+        int filled = 0;
+        foreach (TreeInstance tree in givenBack)
+        {
+            if (filled < holes.Count) standingKept[holes[filled++]] = tree;
+            else standingKept.Add(tree);
+        }
+
+        // The holes left (lowest first, highest last): the last tree moves into the lowest, or is dropped where it is a hole.
+        for (int low = filled, high = holes.Count - 1; low <= high;)
+        {
+            int last = standingKept.Count - 1;
+            if (holes[high] == last)
+            {
+                high--;
+            }
+            else
+            {
+                standingKept[holes[low++]] = standingKept[last];
+            }
+
+            standingKept.RemoveAt(last);
+        }
+
+        RecordBeforeChange(data, holes.Count + givenBack.Count);
         data.SetTreeInstances(standingKept.ToArray(), true);
     }
 
