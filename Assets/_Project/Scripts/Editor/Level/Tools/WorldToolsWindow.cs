@@ -417,7 +417,10 @@ public sealed class WorldToolsWindow : EditorWindow
             // wears, or its Original texture. The same prefab either way; only the material is overridden.
             string[] options = surfaces.Append(PropSurfaces.Mixed).Append(PropSurfaces.FromBiome).ToArray();
             int current = Mathf.Max(0, Array.IndexOf(options, PlacementSettings.Surface));
-            int picked = EditorGUILayout.Popup(new GUIContent("Surface", "The material it is put down in: as its prefab has it, another of its surfaces, Mixed (a random one each time), or From biome (the stone of the Biome Area it is put in). World: Select switches placed ones"), current, options);
+            string asMade = PrefabPlacer.AsMadeLabel;
+            string[] labels = surfaces.Select(o => o == PropSurfaces.AsMade ? asMade : o).ToArray();
+            int picked = EditorGUILayout.Popup(new GUIContent("Surface", "The material it is put down in: as its prefab has it, another of its surfaces, Mixed (a random one each time), or From biome (the stone of the Biome Area it is put in). World: Select switches placed ones"), current,
+                                               labels.Append(PropSurfaces.Mixed).Append(PropSurfaces.FromBiome).ToArray());
             if (picked != current)
             {
                 PlacementSettings.Surface = options[picked];
@@ -434,7 +437,7 @@ public sealed class WorldToolsWindow : EditorWindow
                     mask |= mix.Contains(surfaces[i]) ? 1 << i : 0;
                 }
 
-                int ticked = EditorGUILayout.MaskField(new GUIContent("Mixed from", "The surfaces Mixed picks among: the plain stones until others are ticked"), mask, surfaces);
+                int ticked = EditorGUILayout.MaskField(new GUIContent("Mixed from", "The surfaces Mixed picks among: the plain stones until others are ticked"), mask, labels);
                 if (ticked != mask)
                 {
                     var now = new HashSet<string>(mix.Where(name => Array.IndexOf(surfaces, name) < 0)); // ones these props lack stay ticked
@@ -534,8 +537,8 @@ public sealed class WorldToolsWindow : EditorWindow
         {
             DrawButton("Ravine", "A cut with steep walls on both sides, ledges, moss on the shaded wall, rubble on the floor", () => WorldMenus.MakeRavine(current));
             DrawButton(haven ? "Grove" : "Forest", haven
-                ? "Open groves of sugar maples, saplings, logs, lake boulders, ferns by the water"
-                : "Dense cedars, young cedars, mossy logs and stumps, ferns, boulders, on the Misty Woods floor", () => WorldMenus.MakeForest(current));
+                ? "A Biome Area: open groves of sugar maples, saplings, logs, lake boulders, ferns by the water"
+                : "A Biome Area: dense cedars, young cedars, mossy logs and stumps, ferns, boulders, on the Misty Woods floor", () => WorldMenus.MakeForest(current));
             if (GUILayout.Button(new GUIContent("Stamp ▾", "A hill, mound, crater, mesa, ridge or flat pad you move, turn and size with the normal tools; the ground follows"), GUILayout.Height(24f)))
             {
                 var stamps = new GenericMenu();
@@ -824,11 +827,14 @@ public sealed class WorldToolsWindow : EditorWindow
     }
 
     // The feature list, found once and again when the hierarchy changes (not on every repaint: the review's A9), and which of
-    // them wait for a build, asked every few seconds (a fingerprint each).
+    // them wait for a build: a fingerprint each (some 50 ms in the Haven), so asked again only after something changed
+    // (an edit, an undo, an asset, a build), at most every few seconds, and every half minute in any case.
     private static List<WorldFeature> listed;
     private static Scene listedScene;
     private static HashSet<WorldFeature> pending = new HashSet<WorldFeature>();
     private static double pendingAt = -10;
+    private static bool pendingStale = true;
+    private static int pendingRecords = -1;
     private static string featureSearch = "";
     private static int featureKind;
     private static bool listHooked;
@@ -838,18 +844,34 @@ public sealed class WorldToolsWindow : EditorWindow
         if (!listHooked)
         {
             listHooked = true;
-            EditorApplication.hierarchyChanged += () => listed = null;
+            EditorApplication.hierarchyChanged += () =>
+            {
+                listed = null;
+                pendingStale = true;
+            };
+            ObjectChangeEvents.changesPublished += (ref ObjectChangeEventStream _) => pendingStale = true;
+            Undo.undoRedoPerformed += () => pendingStale = true;
+            EditorApplication.projectChanged += () => pendingStale = true;
         }
 
         if (listed == null || listedScene != scene || listed.Any(f => f == null))
         {
+            pendingStale |= listedScene != scene;
             listedScene = scene;
             listed = Object.FindObjectsByType<WorldFeature>(FindObjectsInactive.Include).Where(f => f.gameObject.scene == scene).ToList();
         }
 
-        if (EditorApplication.timeSinceStartup - pendingAt > 3.0 && !WorldBuilder.Building)
+        if (pendingRecords != WorldBuilder.RecordsVersion)
+        {
+            pendingRecords = WorldBuilder.RecordsVersion; // a build, Take as built or Rebuild changed the records
+            pendingStale = true;
+        }
+
+        double since = EditorApplication.timeSinceStartup - pendingAt;
+        if (!WorldBuilder.Building && (pendingStale && since > 3.0 || since > 30.0))
         {
             pendingAt = EditorApplication.timeSinceStartup;
+            pendingStale = false;
             pending = WorldBuilder.Pending(scene);
         }
 
@@ -988,7 +1010,7 @@ public sealed class WorldToolsWindow : EditorWindow
         CliffFeature _ => "Cliff",
         RavineFeature _ => "Ravine",
         GroundPaintArea _ => "Ground paint",
-        BiomeArea area => area.Layers.Count > 0 ? "Forest" : "Biome",
+        BiomeArea _ => "Biome area", // one name for it everywhere (it was Grove, Forest, Biome and Area by turns)
         _ => feature.GetType().Name,
     };
 

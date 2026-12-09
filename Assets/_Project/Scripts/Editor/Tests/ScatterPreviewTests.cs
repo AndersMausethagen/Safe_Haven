@@ -18,13 +18,14 @@ public sealed class ScatterPreviewTests
     private Object openBrush;
     private GameObject terrainObject;
     private TerrainData data;
-    private bool eraseEverything, filterOn;
+    private bool eraseEverything, filterOn, ownsScatter;
 
     [SetUp]
     public void SetUp()
     {
         Assume.That(SceneManager.GetActiveScene().path, Is.Empty, "only in the test runner's own scene");
         Assume.That(GameObject.Find(ScatterBrush.RootName), Is.Null, "no scatter folder in the test scene");
+        ownsScatter = true; // what the tests make under Level Scatter is theirs to remove
         eraseEverything = EditorPrefs.GetBool(EraseEverythingKey, false);
         filterOn = BrushFilter.On;
         EditorPrefs.SetBool(EraseEverythingKey, false);
@@ -49,6 +50,12 @@ public sealed class ScatterPreviewTests
     [TearDown]
     public void TearDown()
     {
+        if (!ownsScatter)
+        {
+            return; // SetUp's Assume stopped it before anything was made or any setting changed
+        }
+
+        ownsScatter = false;
         if (brush != null) Object.DestroyImmediate(brush);
         CurrentField.SetValue(null, openBrush);
         var created = new List<Object>();

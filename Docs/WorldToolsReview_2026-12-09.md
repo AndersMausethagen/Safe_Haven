@@ -28,7 +28,7 @@ This follows [WorldToolsReview_2026-12-08.md](WorldToolsReview_2026-12-08.md).
 | 8 | Mixed scattered every surface (Frost, Scorched, Shore and Marsh in one run) | **Fixed**: Mixed draws from a ticked subset (the plain stones by default) |
 | 9 | "Clear all" hand edits didn't rebuild the feature (edits aren't in its fingerprint) | **Fixed**: WorldBuilder.Rebuild clears its build record |
 | 10 | A feature's Prop Surface was a text field: a typo silently meant "as made" | **Fixed**: a popup of the surfaces there are |
-| 11 | Slow spots: KeepHashTexts each build, HeightsFingerprint reads the whole heightmap, Pending every 3 s, SurfaceChoices each OnGUI | Open (S each): measure first |
+| 11 | Slow spots: KeepHashTexts each build, HeightsFingerprint reads the whole heightmap, Pending every 3 s, SurfaceChoices each OnGUI | **Done** (L): measured; the two that cost something fixed |
 | 12 | The stone-variant menu overwrote hand-tuned materials | **Fixed**: it only makes missing ones; "Remake..." asks first |
 
 Also fixed on the way: BendAlongLine's live set wasn't cleared when Play starts (ConventionTests), and the Scatter Brush's
@@ -46,7 +46,7 @@ toolbar icon name (an error in the Console on every reload).
 | 6 | Walls bend along their line | UE spline meshes | M | **Done** |
 | 7 | Tool keys, favourites and search-to-place | UE Place Actors search | S | **Done**: Alt+Shift+P/S/B/E for Place/Scatter/Biome/Select (Alt+1-4 are the Scene view's render modes), ★ Favourites and Recent shelves in Place (search was there) |
 | 8 | An erosion feature | World Creator, Gaea | M | **Erosion by hand works now**: Terrain Tools (installed) has hydraulic, thermal and wind erosion brushes, and they work inside a Sculpt Layer (checked: a hydraulic erosion stroke through the brush's own GPU chain moved 6249 samples up to 0.36 m, Keep took it into the layer and put the ground back exactly). **Done** too: the Erosion feature (G) |
-| 9 | A surface overlay and "select by surface" | | S | **Half done**: World: Select › Same surface picks every prop in the selected ones' surface; no overlay |
+| 9 | A surface overlay and "select by surface" | | S | **Done**: World: Select › Same surface, and the Prop surfaces overlay (L) |
 | 10 | The guide brought up to date (surfaces, Mixed, wall bending) | | S | **Done** |
 
 Smaller UI points from the UX review: naming that confuses (As made / Original / Grey Stone; Grove / Forest / Area), Scatter
@@ -206,10 +206,43 @@ the world), after an undo or a scene change, or when the palette, its rules or t
 its findings fixed (the first dab's folder, the fill count past the spacing, a stale preview after Ctrl+Z, its cost on
 every mouse move, the tests taking over an open brush window).
 
+## L. Slow spots, measured, and the surface overlay
+
+Measured in the Haven (179 features): HeightsFingerprint 3.3 ms a build and an undo, the Place tab's SurfaceChoices 0.001 ms
+and Select's 0.01 ms: left as they are. Two cost something:
+
+- **Pending** (which features wait for a build: a fingerprint each, 48-54 ms) ran every 3 s while World Tools listed the
+  features, whatever happened. Now only after something changed (an edit, an undo, an asset, another scene, or the build
+  records: a build, Take as built, Rebuild), at most every 3 s, and every half minute in any case.
+- **KeepHashTexts** (the texts behind "why is this feature changed") worked every feature's fingerprint text out again
+  after each build, 42 ms. The build's own check already had them: kept from it, 1.5 ms.
+
+**Prop surfaces** (World Tools › Overlays): every rock round the view's middle (120 m) that can wear other surfaces gets a
+disc on top in its surface's colour, readable from the top-down camera, and a legend in the Scene view's corner counts
+them; clicking a row selects those. Placed, scattered and every World Builder feature's props alike (the Haven has 4 777,
+4 of them rocks with surfaces, all As made). The surfaces there are spread evenly round the colour wheel (named hues
+collided: Realistic Brown and Frost came 6° apart), As made in grey. Gathered again when the view moves 15 m or something
+changes, at most three times a second, by the Scene view last used (two views no longer take turns): 0-1 ms in the Haven
+as the view moves, 20-30 ms when the scene's props are looked up again after a hierarchy change (whether a prefab can wear
+others is asked once a prefab; each gather took 60-125 ms before that). The nearest 3 000 at most. Not looked at in the Scene view by eye yet: the Scene view camera is the user's, and the Haven has
+no switched rocks to show.
+
+A reviewer read L; its findings fixed: the overlay test's teardown could remove a real scene's Level Scatter folder (and
+the scatter preview tests' could, or reset the user's brush settings, when their setup was skipped); two Scene views
+took turns; Take as built left the waiting list stale for up to half a minute; Rebuild terrain could record an earlier
+pass's fingerprints; a prefab variant took its base's answer.
+
+## M. Names
+
+One kind of feature had four names (Grove or Forest on the Build button, Forest or Biome in the feature list, Area in the
+presets): it is a Biome area everywhere now, and the Grove and Forest buttons say they make one. As made, Original and
+Grey Stone read as three looks while As made is one of the other two: the Surface popups in Place and Select now say
+which, "As made (Grey Stone)" (labels only; what is kept is still As made).
+
 ## Tests
 
 New: WorldToolsReviewTests (a terrain with an unsaved scene is held back from another save; one left unsaved is read again
 from disk when its scene closes; Rebuild marks only that feature) and PropSurfacesTests (Mixed draws only from the ticked surfaces; the Inspector's list has every variant).
 WorldToolsTests 35, WorldToolsReviewTests 8, WallBuilderTests 15, StableSpotsTests 9, PropSurfacesTests 4 and
-ConventionTests 10 pass. SculptLayerTests 18 pass (7 new: the active layer, Keep with nothing, the review fixes). ErosionTests 5 pass. LineFieldTests 2 and WorldTerrainStashTests 1 (new), WorldBuilderTests 23, SculptLayerTests 18 and StampDragPreviewTests 3 pass after the build speed-up (I). BuildUndoTests 4 (new: undo and redo exact, two builds in a row, a build that adds a layer, one past the cap; the first, the layer and the cap tests were each seen to fail without their fix), ScatterPreviewTests 5 (new), WorldBuilderTests 23 and ConventionTests 10 pass after J and K. Not checked by hand in the Editor: the new popups and the tick list (the Inspector capture came out
+ConventionTests 10 pass. SculptLayerTests 18 pass (7 new: the active layer, Keep with nothing, the review fixes). ErosionTests 5 pass. LineFieldTests 2 and WorldTerrainStashTests 1 (new), WorldBuilderTests 23, SculptLayerTests 18 and StampDragPreviewTests 3 pass after the build speed-up (I). SurfaceOverlayTests 2 (new), PropSurfacesTests 5 (one new: As made names its surface), WorldToolsReviewTests 13 (one new: the waiting list), ScatterPreviewTests 5, WorldToolsTests 35, FeaturePresetsTests 3, SculptLayerTests 18, WorldBuilderTests 23 and ConventionTests 10 pass after L and M. BuildUndoTests 4 (new: undo and redo exact, two builds in a row, a build that adds a layer, one past the cap; the first, the layer and the cap tests were each seen to fail without their fix), ScatterPreviewTests 5 (new), WorldBuilderTests 23 and ConventionTests 10 pass after J and K. Not checked by hand in the Editor: the new popups and the tick list (the Inspector capture came out
 blank).

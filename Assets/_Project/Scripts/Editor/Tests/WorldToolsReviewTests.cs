@@ -324,4 +324,33 @@ public sealed class WorldToolsReviewTests
             PlaceFavourites.Forget();
         }
     }
+
+    // Slow spot 11: which features wait for a build costs a fingerprint each (some 50 ms in the Haven); the window asked
+    // every 3 s whatever happened. Now only after a change (or every half minute).
+    [Test]
+    public void TheWaitingList_IsWorkedOutAgainOnlyAfterAChange()
+    {
+        const System.Reflection.BindingFlags Static = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static;
+        System.Type window = typeof(WorldToolsWindow);
+        System.Reflection.FieldInfo at = window.GetField("pendingAt", Static), stale = window.GetField("pendingStale", Static);
+        System.Reflection.MethodInfo list = window.GetMethod("ListedFeatures", Static);
+        Scene scene = SceneManager.GetActiveScene();
+        Assume.That(scene.path, Is.Empty, "only in the test runner's own scene (an undo here wakes the World Builder's checks)");
+        list.Invoke(null, new object[] { scene }); // hooks up, settles the scene and the last build
+
+        double fiveSecondsAgo = EditorApplication.timeSinceStartup - 5.0;
+        at.SetValue(null, fiveSecondsAgo);
+        stale.SetValue(null, false);
+        list.Invoke(null, new object[] { scene });
+        Assert.AreEqual(fiveSecondsAgo, (double)at.GetValue(null), "nothing changed: not asked again");
+
+        Undo.IncrementCurrentGroup();
+        var probe = new GameObject("Waiting List Probe");
+        Undo.RegisterCreatedObjectUndo(probe, "Waiting List Probe");
+        Undo.PerformUndo(); // this test's own step: any undo says something may have changed
+        Assert.IsTrue((bool)stale.GetValue(null), "an undo marks it");
+        list.Invoke(null, new object[] { scene });
+        Assert.Greater((double)at.GetValue(null), fiveSecondsAgo, "asked again after the change");
+        Assert.IsFalse((bool)stale.GetValue(null));
+    }
 }

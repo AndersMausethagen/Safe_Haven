@@ -206,8 +206,13 @@ public static class WorldBuilder
 
     /// <summary>Builds <paramref name="feature"/> again at the next build, though its fingerprint is as built (its hand
     /// edits were cleared: they are not part of it).</summary>
+    /// <summary>Goes up whenever the build records change (a build, Take as built, Rebuild): World Tools asks again then
+    /// which features wait for a build.</summary>
+    public static int RecordsVersion { get; private set; }
+
     public static void Rebuild(WorldFeature feature, bool schedule = true)
     {
+        RecordsVersion++;
         foreach (WorldTerrain world in Object.FindObjectsByType<WorldTerrain>(FindObjectsInactive.Exclude))
         {
             List<WorldTerrain.Built> records = world.BuiltFeatures;
@@ -529,13 +534,13 @@ public static class WorldBuilder
 
         StampDragPreview.Restore();
         SculptSession.KeepIfActive();
-        passHashes.Clear();
+        ForgetPass();
         NoteGesture();
         int built = BuildChangedIn(scene, true);
         handEdited.Clear();
         staleOutput.Clear();
         handEditedAreas.Clear();
-        passHashes.Clear();
+        ForgetPass();
         return built;
     }
 
@@ -543,7 +548,7 @@ public static class WorldBuilder
     {
         StampDragPreview.Restore(); // never build on (or record) a stamp drag's preview heights
         SculptSession.KeepIfActive(); // nor on strokes being sculpted into a layer: they go into it first
-        passHashes.Clear();
+        ForgetPass();
         if (everything)
         {
             NoteGesture(); // Build Now / Rebuild: asked for
@@ -567,7 +572,7 @@ public static class WorldBuilder
         handEdited.Clear();
         staleOutput.Clear();
         handEditedAreas.Clear();
-        passHashes.Clear();
+        ForgetPass();
         return built;
     }
 
@@ -760,7 +765,7 @@ public static class WorldBuilder
         {
             if (feature != null)
             {
-                texts[GlobalObjectId.GetGlobalObjectIdSlow(feature).ToString()] = HashText(feature);
+                texts[GlobalObjectId.GetGlobalObjectIdSlow(feature).ToString()] = CachedText(feature);
             }
         }
 
@@ -812,6 +817,7 @@ public static class WorldBuilder
     /// </summary>
     public static int Settle(UnityEngine.SceneManagement.Scene scene)
     {
+        RecordsVersion++;
         StampDragPreview.Restore(); // never build on (or record) a stamp drag's preview heights
         SculptSession.KeepIfActive(); // nor on strokes being sculpted into a layer: they go into it first
         int changed = 0;
@@ -892,7 +898,9 @@ public static class WorldBuilder
             Undo.AddComponent<WorldTerrain>(terrain.gameObject);
         }
 
+        ForgetPass(); // a pass of its own: fingerprints from an earlier one would go into the record
         Build(new List<Terrain> { terrain }, areas, features);
+        ForgetPass();
     }
 
     /// <summary>Enabled features in the open scenes with at least two knots.</summary>
@@ -924,6 +932,27 @@ public static class WorldBuilder
     // asked for each twice (the review's A9).
     private static readonly Dictionary<WorldFeature, string> passHashes = new Dictionary<WorldFeature, string>();
 
+    // The fingerprints' texts too: the record keeps them (KeepHashTexts) to say why a feature reads as changed, and working
+    // them out again cost every build some 40 ms in the Haven (179 features).
+    private static readonly Dictionary<WorldFeature, string> passTexts = new Dictionary<WorldFeature, string>();
+
+    private static void ForgetPass()
+    {
+        passHashes.Clear();
+        passTexts.Clear();
+    }
+
+    private static string CachedText(WorldFeature feature)
+    {
+        if (!passTexts.TryGetValue(feature, out string text))
+        {
+            text = HashText(feature);
+            passTexts[feature] = text;
+        }
+
+        return text;
+    }
+
     private static string CachedHash(WorldFeature feature)
     {
         if (feature == null)
@@ -933,7 +962,7 @@ public static class WorldBuilder
 
         if (!passHashes.TryGetValue(feature, out string hash))
         {
-            hash = Hash(feature);
+            hash = Hash128.Compute(CachedText(feature)).ToString(); // = Hash(feature)
             passHashes[feature] = hash;
         }
 
@@ -1574,6 +1603,7 @@ public static class WorldBuilder
     /// the others (a terrain left for a manual build keeps its record, so its changes are still seen as pending).</summary>
     private static void RecordBuilt(List<WorldFeature> all, List<Terrain> terrains, List<BiomeArea> areas)
     {
+        RecordsVersion++;
         KeepHashTexts(all);
         // Only the scene being built: another scene's terrain on the same coordinates is none of its business.
         UnityEngine.SceneManagement.Scene scene = terrains.Count > 0 ? terrains[0].gameObject.scene

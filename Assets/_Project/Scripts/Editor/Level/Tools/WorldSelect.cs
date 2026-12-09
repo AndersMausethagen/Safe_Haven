@@ -724,7 +724,7 @@ public static class WorldSelect
                     // A popup and Apply: one button per surface (twelve and more now) was squeezed off the panel.
                     GUILayout.Label(new GUIContent("Surface", "The material the selected props wear; As made follows their prefab"), GUILayout.Width(52f));
                     int current = Mathf.Max(0, System.Array.IndexOf(surfaces, surfacePicked));
-                    surfacePicked = surfaces[EditorGUILayout.Popup(current, surfaces)];
+                    surfacePicked = surfaces[EditorGUILayout.Popup(current, surfaceLabels)];
                     if (GUILayout.Button(new GUIContent("Apply", "Put the selected props in this surface"), GUILayout.Width(52f)))
                     {
                         SetSurface(selected, surfacePicked);
@@ -757,6 +757,7 @@ public static class WorldSelect
     }
 
     private static string[] surfaceChoices = { PropSurfaces.AsMade };
+    private static string[] surfaceLabels = { PropSurfaces.AsMade }; // As made named for this selection (AsMadeLabel)
     private static string surfacePicked = PropSurfaces.AsMade;
     private static int surfaceKey;
 
@@ -774,6 +775,8 @@ public static class WorldSelect
         {
             surfaceKey = key;
             surfaceChoices = PropSurfaces.Choices(selected.Take(300));
+            string asMade = PropSurfaces.AsMadeLabel(selected); // all of them: Apply switches all of them
+            surfaceLabels = surfaceChoices.Select(s => s == PropSurfaces.AsMade ? asMade : s).ToArray();
         }
 
         return surfaceChoices;

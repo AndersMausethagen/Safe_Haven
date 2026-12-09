@@ -85,7 +85,7 @@ Every level prefab as a picture. Click one, click in the Scene view; it lands on
 3. Groups: Rocks & Cliffs, Trees, Forest Floor, Plants & Grass, Resources, Buildings, Raid, Creatures, Other.
 4. Sets: the Forest Lake and Mossy Forest looks, or the Original assets.
 5. The pictures. A rock with several looks is one picture (Shard Rock A to K): each placement can take another look.
-6. Scatter Brush (fill to a density per 100 m², paint only the ticked entries, Shift erases this palette's or every palette's), and Drop / Drop + Align / Physics Drop for what is selected.
+6. Scatter Brush (fill to a density per 100 m², paint only the ticked entries, Shift erases this palette's or every palette's; hovering shows what a dab would do: a red ring on each object an erase takes, green and red dots where the filters let something stand or not, and the count), and Drop / Drop + Align / Physics Drop for what is selected.
 
 ![Placing crag chunks below a cliff](images/place.webp)
 
@@ -119,6 +119,8 @@ Every generated rock and cliff piece comes in several surfaces: the grey Cliff R
 From biome (in Place's Surface, or a feature's Prop Surface) gives each rock the stone of the Biome Area it stands in: a biome preset's Stone Surface (Marsh for a bog, Frost for the heights, Shore for a riverbank). Where areas overlap, the one painted last wins; outside them a rock is as made. A cliff crossing from a marsh to a meadow changes its stone where the marsh ends, and is built again when the area moves.
 
 A feature's rocks and cliff pieces take the surface chosen in its Prop Surface (in the Inspector); one switched by hand in World: Select keeps its own. The stones hide their repetition by themselves: Hide repetition on the material's layers blends the texture with a turned copy of itself, so a big cliff shows no tiling pattern.
+
+To see which rock wears what: World Tools › Overlays › Prop surfaces puts a disc on each rock round the view's middle in its surface's colour (grey for As made), with a legend in the Scene view's corner; click a row to select those rocks.
 
 ![Left: Crag Chunk in the grey stone (as made). Right: the same model in its Original surface.](images/surface_compare.webp)
 

@@ -73,7 +73,7 @@ public static class FeaturePresets
 
     public static string KindName(Type type) =>
         type == typeof(RiverFeature) ? "River" : type == typeof(PathFeature) ? "Path" : type == typeof(CliffFeature) ? "Cliff"
-        : type == typeof(RavineFeature) ? "Ravine" : type == typeof(BiomeArea) ? "Area" : type == typeof(GroundPaintArea) ? "Ground Paint"
+        : type == typeof(RavineFeature) ? "Ravine" : type == typeof(BiomeArea) ? "Biome area" : type == typeof(GroundPaintArea) ? "Ground Paint"
         : type == typeof(StampFeature) ? "Stamp"
         : type == typeof(WallFeature) ? "Wall"
         : type == typeof(LakeFeature) ? "Lake"

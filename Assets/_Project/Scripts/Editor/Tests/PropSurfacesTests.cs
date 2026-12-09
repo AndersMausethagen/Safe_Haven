@@ -137,4 +137,52 @@ public sealed class PropSurfacesTests
         CollectionAssert.IsSubsetOf(PropStoneVariants.Variants.Select(v => v.Surface).ToArray(), PropSurfaces.Known);
         Assert.AreEqual(PropSurfaces.AsMade, PropSurfaces.Known[0], "As made (empty) first");
     }
+
+    // The UX review: As made, Original and Grey Stone read as three looks, while As made is one of the other two.
+    [Test]
+    public void AsMade_SaysWhichSurfaceThatIs()
+    {
+        var rock = AssetDatabase.LoadAssetAtPath<GameObject>(Prefab);
+        string label = PropSurfaces.AsMadeLabel(new[] { rock });
+        string[] others = PropSurfaces.Choices(new[] { rock });
+        Assert.That(label, Is.EqualTo($"{PropSurfaces.AsMade} ({PropSurfaces.StoneSurface})").Or.EqualTo($"{PropSurfaces.AsMade} ({PropSurfaces.OriginalSurface})"));
+        string named = label.Substring(PropSurfaces.AsMade.Length + 2).TrimEnd(')');
+        CollectionAssert.DoesNotContain(others, named, "what it wears as made is not offered again as another surface");
+        CollectionAssert.Contains(others, named == PropSurfaces.StoneSurface ? PropSurfaces.OriginalSurface : PropSurfaces.StoneSurface);
+
+        GameObject cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        try
+        {
+            Assert.AreEqual(PropSurfaces.AsMade, PropSurfaces.AsMadeLabel(new[] { cube }), "nothing to say for a prop without surfaces");
+        }
+        finally
+        {
+            Object.DestroyImmediate(cube);
+        }
+    }
+
+    // The names review: a label checking only the first props said "As made (Grey Stone)" over a selection whose 60th prop
+    // wears Original as made, and Apply then switched that one too.
+    [Test]
+    public void AsMade_IsPlainWhenTheProps_Disagree_HoweverFarDownTheOtherIs()
+    {
+        GameObject stone = null, original = null;
+        foreach (string folder in System.IO.Directory.GetDirectories(PropMapImport.PropsRoot).Select(d => d.Replace('\\', '/')))
+        {
+            string name = System.IO.Path.GetFileName(folder);
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{folder}/{name}.prefab")
+                         ?? AssetDatabase.FindAssets("t:Prefab", new[] { folder }).Select(g => AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(g))).FirstOrDefault();
+            if (prefab == null) continue;
+            string label = PropSurfaces.AsMadeLabel(new[] { prefab });
+            if (stone == null && label == $"{PropSurfaces.AsMade} ({PropSurfaces.StoneSurface})") stone = prefab;
+            if (original == null && label == $"{PropSurfaces.AsMade} ({PropSurfaces.OriginalSurface})") original = prefab;
+            if (stone != null && original != null) break;
+        }
+
+        Assume.That(stone != null && original != null, "a prop of each kind as made");
+        Assert.AreEqual(PropSurfaces.AsMade, PropSurfaces.AsMadeLabel(new[] { stone, original }));
+        Assert.AreEqual(PropSurfaces.AsMade, PropSurfaces.AsMadeLabel(Enumerable.Repeat(stone, 60).Append(original)),
+                        "the one that differs is the 61st");
+        Assert.AreEqual($"{PropSurfaces.AsMade} ({PropSurfaces.StoneSurface})", PropSurfaces.AsMadeLabel(Enumerable.Repeat(stone, 61)));
+    }
 }

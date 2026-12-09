@@ -207,6 +207,9 @@ public static class PrefabPlacer
     /// <summary>The surfaces what is being placed can wear (As made only for most things).</summary>
     internal static string[] SurfaceChoices => PropSurfaces.Choices(looks);
 
+    /// <summary>What As made is for what is being placed ("As made (Grey Stone)"), for the Surface popup.</summary>
+    internal static string AsMadeLabel => PropSurfaces.AsMadeLabel(looks);
+
     /// <summary>The Place tab's Surface changed: the preview wears it now.</summary>
     internal static void SurfaceChanged()
     {

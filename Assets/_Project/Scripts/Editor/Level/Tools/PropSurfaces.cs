@@ -23,11 +23,16 @@ public static class PropSurfaces
         new Dictionary<string, (Material, Dictionary<string, Material>)>();
 
     /// <summary>Drops the cached surfaces, after surfaces were made (PropStoneVariants).</summary>
-    internal static void ForgetFolders() => folders.Clear();
+    internal static void ForgetFolders()
+    {
+        folders.Clear();
+        ownSurfaces.Clear();
+    }
 
     static PropSurfaces() => EditorApplication.projectChanged += () =>
     {
         folders.Clear();
+        ownSurfaces.Clear();
         sets = null;
     };
 
@@ -108,6 +113,53 @@ public static class PropSurfaces
         }
 
         return new[] { AsMade }.Concat(names).ToArray();
+    }
+
+    private static readonly Dictionary<GameObject, string> ownSurfaces = new Dictionary<GameObject, string>();
+
+    /// <summary>"As made" with what that is for these props, "As made (Grey Stone)" or "As made (Original)", when they all
+    /// agree (the UX review: As made, Original and Grey Stone read as three different looks, while As made is one of the
+    /// others). For labels only: the setting stays <see cref="AsMade"/>. Every prop is asked (one past the first fifty
+    /// wearing the other surface would be switched by Apply under a label that said otherwise); callers with a big selection
+    /// work it out once per selection.</summary>
+    public static string AsMadeLabel(IEnumerable<GameObject> props)
+    {
+        string agreed = null;
+        foreach (GameObject prop in props)
+        {
+            if (prop == null) continue;
+            // A placed prop is keyed by its prefab (thousands of rocks share a few); only assets are kept, so a scene object
+            // asked about (a destroyed test cube) never stays in the cache.
+            GameObject key = PrefabUtility.GetCorrespondingObjectFromSource(prop) ?? prop;
+            if (!ownSurfaces.TryGetValue(key, out string own))
+            {
+                own = OwnSurface(key);
+                if (EditorUtility.IsPersistent(key)) ownSurfaces[key] = own;
+            }
+
+            if (own == null) continue;
+            if (agreed != null && agreed != own) return AsMade;
+            agreed = own;
+        }
+
+        return agreed != null ? $"{AsMade} ({agreed})" : AsMade;
+    }
+
+    private static string OwnSurface(GameObject prop)
+    {
+        var reference = AssetDatabase.LoadAssetAtPath<Material>(StoneReference);
+        foreach (Renderer renderer in prop.GetComponentsInChildren<Renderer>(true))
+        {
+            foreach (Material material in renderer.sharedMaterials)
+            {
+                if (material != null && reference != null && Family(material, out var surfaces) && surfaces.Others.Count > 0)
+                {
+                    return WearsStone(surfaces.Own, reference) ? StoneSurface : OriginalSurface;
+                }
+            }
+        }
+
+        return null;
     }
 
     /// <summary>The material for a slot now wearing this one in the named surface (itself when the prop has no such surface).</summary>

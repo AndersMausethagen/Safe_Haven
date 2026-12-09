@@ -13,6 +13,7 @@ using UnityEngine.AI;
 /// out, or in), in orange, found when asked (Find).</item>
 /// <item><b>Tall blockers</b>: what stands taller than the gameplay camera sees past (cliffs, crowns, roofs) round the view's
 /// middle, outlined: where the player can walk out of sight.</item>
+/// <item><b>Prop surfaces</b>: <see cref="SurfaceOverlay"/>.</item>
 /// </list>
 /// Drawn only; nothing in the scene changes.
 /// </summary>
@@ -76,6 +77,8 @@ public static class WorldOverlays
             Blockers = EditorGUILayout.ToggleLeft(new GUIContent("Tall blockers", "Outlined: what stands taller than the gameplay camera sees past"), Blockers, GUILayout.Width(140f));
             BlockerHeight = EditorGUILayout.Slider(BlockerHeight, 2f, 12f);
         }
+
+        SurfaceOverlay.DrawControl();
     }
 
     private static float AgentSlope()

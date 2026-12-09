@@ -80,7 +80,9 @@ SECTIONS = [
              "Sets: the Forest Lake and Mossy Forest looks, or the Original assets.",
              "The pictures. A rock with several looks is one picture (Shard Rock A to K): each placement can take another look.",
              "Scatter Brush (fill to a density per 100 m², paint only the ticked entries, Shift erases this palette's or every "
-             "palette's), and Drop / Drop + Align / Physics Drop for what is selected.",
+             "palette's; hovering shows what a dab would do: a red ring on each object an erase takes, green and red dots "
+             "where the filters let something stand or not, and the count), and Drop / Drop + Align / Physics Drop for what "
+             "is selected.",
          ], None),
          ("plate", "place", "Placing crag chunks below a cliff", [
              "The World tool panel while placing: what is being placed, which look, and the settings you change most.",
@@ -114,6 +116,9 @@ SECTIONS = [
                   "switched by hand in World: Select keeps its own. The stones hide their repetition by themselves: Hide "
                   "repetition on the material's layers blends the texture with a turned copy of itself, so a big cliff shows no "
                   "tiling pattern."),
+         ("text", "To see which rock wears what: World Tools › Overlays › Prop surfaces puts a disc on each rock round the "
+                  "view's middle in its surface's colour (grey for As made), with a legend in the Scene view's corner; click a "
+                  "row to select those rocks."),
          ("pair", "surface_compare", "Left: Crag Chunk in the grey stone (as made). Right: the same model in its Original surface."),
      ]},
     {"id": "select", "title": "World: Select: tidy what is placed",
