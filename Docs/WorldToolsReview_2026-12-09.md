@@ -124,6 +124,19 @@ each carrying too much), and with more drops dug pits without end (its wear brus
 cell is worn below where the drop landed and speed is capped. Rain counts per grid cell (the same look at any Detail). At
 the Haven's 1 m cells a 160 m square takes about 220 ms. Not tried on the Haven's own ground.
 
+## H. Erosion in the raids (tried, left off)
+
+Layout Rules › Erosion (0 = off), Erosion Cell, Erosion Settings: the raid generator wears its finished heights with the same
+TerrainErosion, on a coarse grid (1 m) on the loading thread, never on trails, clearings, water, the map's rim, or steep
+ground and the 1.5-4 m beside it. That last rule came from the top-down view: the first try blurred Troll Valley's terrace
+walls (the edges a player reads from above) into branching noise; the mask takes the steepest fine cell under each coarse
+cell, so a roughened cliff stays crisp too (a test checks that no cell steeper than 40° moves).
+
+Tried live in Troll Valley (seed 4242, the game's top-down camera, the same four spots with it off and on): no clearer from
+above. Tall grass, mist and the light hide the relief at that height; what changed was where trees and boulders landed. It
+costs about 0.4 s a load. So every raid keeps it at 0 (a test holds that); it is there for a raid with open, gentle ground.
+Misty Woods' wild ground is a thin band under forest, so it would change even less there.
+
 ## Tests
 
 New: WorldToolsReviewTests (a terrain with an unsaved scene is held back from another save; one left unsaved is read again

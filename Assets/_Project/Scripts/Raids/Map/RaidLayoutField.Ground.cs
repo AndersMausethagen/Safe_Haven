@@ -203,6 +203,11 @@ public sealed partial class RaidLayoutField
             Roughen(heights, rowHighest);
         }
 
+        if (rules.Erosion > 0f)
+        {
+            Erode(heights, rowHighest);
+        }
+
         highest = 0f;
         foreach (float top in rowHighest)
         {
@@ -311,6 +316,168 @@ public sealed partial class RaidLayoutField
 
             rowHighest[row] = top;
         });
+    }
+
+    // Erosion keeps this many metres off trails and clearings, coming in over the ramp after; and this far from water.
+    private const float ErosionClearOfWalked = 2f;
+    private const float ErosionWalkedRamp = 5f;
+    private const float ErosionShore = 5f;
+    // Steep ground keeps its shape: the cliffs, terrace walls and banks are the edges a player reads from the camera above, and rain
+    // blurred them into branching noise (Troll Valley, 2026-12-09). Full wear up to the first slope, none from the second, and none
+    // within ErosionCliffMargin metres of anything steeper (a cliff's lip and foot stay crisp).
+    private const float ErosionCalmSlope = 16f;
+    private const float ErosionSteepSlope = 26f;
+    private const float ErosionCliffMargin = 4f;
+    private const float ErosionCliffHold = 1.5f; // none at all this near a cliff (past a coarse cell, so blending in can't reach the face)
+    private const float ErosionRimMargin = 8f;
+    private const float ErosionFenMargin = 1f;
+
+    /// <summary>
+    /// Erosion (Layout Rules › Erosion; the World Tools' <see cref="TerrainErosion"/>): the finished heights, read onto a coarse grid
+    /// (Erosion Cell metres), are rained on, and the change is laid back on every cell smoothly. Off trails, clearings and water, coming
+    /// in over a ramp: the walked ground and the shores keep their shape and level, so nothing placed by the field's own heights moves.
+    /// The field's HeightAt is left as it is, as for Roughen. Deterministic on the plan's seed; plain arithmetic, so on the worker thread.
+    /// </summary>
+    private void Erode(float[,] heights, float[] rowHighest)
+    {
+        int size = heights.GetLength(0);
+        float step = plan.Size / (size - 1f);
+        int n = Mathf.Min(size, Mathf.Max(8, Mathf.CeilToInt(plan.Size / Mathf.Max(step, rules.ErosionCell)) + 1));
+        float cell = plan.Size / (n - 1f);
+        var coarse = new float[n * n];
+        for (int j = 0; j < n; j++)
+        {
+            for (int i = 0; i < n; i++)
+            {
+                coarse[j * n + i] = Bilinear(heights, i * cell / step, j * cell / step);
+            }
+        }
+
+        var worn = (float[])coarse.Clone();
+        TerrainErosion.Erode(worn, n, n, cell, rules.ErosionSettings, plan.Seed * 7919 + 101);
+        float[] calm = CalmGround(SteepestUnder(heights, step, n, cell), n, cell);
+        for (int k = 0; k < worn.Length; k++) worn[k] = (worn[k] - coarse[k]) * calm[k]; // now the change, on gentle ground only
+
+        float strength = Mathf.Clamp01(rules.Erosion);
+        // A fen's shore is flat and only just above its one water sheet: wear there would sink dry ground (and what stands on it) under it.
+        float fenKeep = rules.Fen.enabled ? FenWater + ErosionFenMargin : float.NegativeInfinity;
+        float fenFloor = rules.Fen.enabled ? FenWater + FenDryAbove : float.NegativeInfinity;
+        System.Threading.Tasks.Parallel.For(0, size, row =>
+        {
+            float top = rowHighest[row];
+            for (int column = 0; column < size; column++)
+            {
+                float change = BilinearFlat(worn, n, column * step / cell, row * step / cell) * strength;
+                if (Mathf.Abs(change) < 1e-4f || heights[row, column] < fenKeep)
+                {
+                    continue;
+                }
+
+                float u = column / (size - 1f), v = row / (size - 1f);
+                float away = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((WalkedDistance(u, v) - ErosionClearOfWalked) / ErosionWalkedRamp));
+                if (away <= 0.001f || NearWater(new Vector2(column * step, row * step), u, v, ErosionShore))
+                {
+                    continue;
+                }
+
+                float height = Mathf.Max(heights[row, column] + change * away, fenFloor);
+                heights[row, column] = height;
+                top = Mathf.Max(top, height);
+            }
+
+            rowHighest[row] = top;
+        });
+    }
+
+    // The steepest rise (tan of the slope) of the fine heights under each coarse cell: a face steep only at the fine grid's scale
+    // (a roughened cliff) still counts, where the coarse grid's own slope would average it away.
+    private static float[] SteepestUnder(float[,] heights, float step, int n, float cell)
+    {
+        int size = heights.GetLength(0);
+        var steepest = new float[n * n];
+        for (int row = 0; row < size; row++)
+        {
+            int down = Mathf.Max(row - 1, 0), up = Mathf.Min(row + 1, size - 1);
+            int j = Mathf.Clamp(Mathf.RoundToInt(row * step / cell), 0, n - 1);
+            for (int column = 0; column < size; column++)
+            {
+                int left = Mathf.Max(column - 1, 0), right = Mathf.Min(column + 1, size - 1);
+                float dx = (heights[row, right] - heights[row, left]) / ((right - left) * step);
+                float dy = (heights[up, column] - heights[down, column]) / ((up - down) * step);
+                float rise = Mathf.Sqrt(dx * dx + dy * dy);
+                int k = j * n + Mathf.Clamp(Mathf.RoundToInt(column * step / cell), 0, n - 1);
+                if (rise > steepest[k]) steepest[k] = rise;
+            }
+        }
+
+        return steepest;
+    }
+
+    // 1 where the ground is gentle and no cliff is near, 0 on and beside steep ground (from the steepest rise under each cell, before
+    // any wear), and none at the map's edge.
+    private static float[] CalmGround(float[] rise, int n, float cell)
+    {
+        var steep = new bool[rise.Length];
+        var calm = new float[rise.Length];
+        for (int j = 0; j < n; j++)
+        {
+            for (int i = 0; i < n; i++)
+            {
+                int k = j * n + i;
+                float slope = Mathf.Atan(rise[k]) * Mathf.Rad2Deg;
+                steep[k] = slope >= ErosionSteepSlope;
+                calm[k] = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(ErosionCalmSlope, ErosionSteepSlope, slope));
+                // None at the map's edge, coming in over ErosionRimMargin: drops run off the grid there, and the rim is the map's wall.
+                float fromEdge = Mathf.Min(Mathf.Min(i, n - 1 - i), Mathf.Min(j, n - 1 - j)) * cell;
+                calm[k] *= Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(fromEdge / ErosionRimMargin));
+            }
+        }
+
+        // The held band is never narrower than a cell and a half (blending between cells), the ramp after it always its full width.
+        float hold = Mathf.Max(ErosionCliffHold, cell * 1.5f), margin = hold + (ErosionCliffMargin - ErosionCliffHold);
+        int reach = Mathf.CeilToInt(margin / cell);
+        var result = (float[])calm.Clone();
+        for (int j = 0; j < n; j++)
+        {
+            for (int i = 0; i < n; i++)
+            {
+                if (!steep[j * n + i]) continue;
+                for (int y = Mathf.Max(0, j - reach); y <= Mathf.Min(n - 1, j + reach); y++)
+                {
+                    for (int x = Mathf.Max(0, i - reach); x <= Mathf.Min(n - 1, i + reach); x++)
+                    {
+                        float d = Mathf.Sqrt((x - i) * (x - i) + (y - j) * (y - j)) * cell;
+                        if (d > margin) continue;
+                        // Nothing at the cliff and just beside it, coming back over the rest of the margin.
+                        int k = y * n + x;
+                        float back = Mathf.Clamp01((d - hold) / (margin - hold));
+                        result[k] = Mathf.Min(result[k], Mathf.SmoothStep(0f, 1f, back) * calm[k]);
+                    }
+                }
+            }
+        }
+
+        return result;
+    }
+
+    private static float Bilinear(float[,] grid, float x, float y)
+    {
+        int last = grid.GetLength(0) - 1;
+        x = Mathf.Clamp(x, 0f, last);
+        y = Mathf.Clamp(y, 0f, last);
+        int x0 = Mathf.Min((int)x, last - 1), y0 = Mathf.Min((int)y, last - 1);
+        float fx = x - x0, fy = y - y0;
+        return Mathf.Lerp(Mathf.Lerp(grid[y0, x0], grid[y0, x0 + 1], fx), Mathf.Lerp(grid[y0 + 1, x0], grid[y0 + 1, x0 + 1], fx), fy);
+    }
+
+    private static float BilinearFlat(float[] grid, int n, float x, float y)
+    {
+        x = Mathf.Clamp(x, 0f, n - 1);
+        y = Mathf.Clamp(y, 0f, n - 1);
+        int x0 = Mathf.Min((int)x, n - 2), y0 = Mathf.Min((int)y, n - 2);
+        float fx = x - x0, fy = y - y0;
+        int i = y0 * n + x0;
+        return Mathf.Lerp(Mathf.Lerp(grid[i], grid[i + 1], fx), Mathf.Lerp(grid[i + n], grid[i + n + 1], fx), fy);
     }
 
     // Gullies: two octaves of channels across the fall line, each from a grid of cells whose own offset and phase break them into
@@ -466,17 +633,19 @@ public sealed partial class RaidLayoutField
         edge < 0f ? Mathf.Clamp01(1f + edge / ShoreInto) : Mathf.Clamp01(1f - edge / ShoreUp);
 
     // Within RoughShore metres of a river's or a pond's edge (the fen's sheet covers whatever dips under it, so it needs no care).
-    private bool NearWater(Vector2 point, float u, float v)
+    private bool NearWater(Vector2 point, float u, float v) => NearWater(point, u, v, RoughShore);
+
+    private bool NearWater(Vector2 point, float u, float v, float reach)
     {
-        if (riverEdge != null && Sample(riverEdge, u, v) < RoughShore)
+        if (riverEdge != null && Sample(riverEdge, u, v) < reach)
         {
             return true;
         }
 
         foreach (RaidLayoutPond pond in plan.Ponds)
         {
-            float far = pond.Reach + RoughShore;
-            if ((point - pond.Position).sqrMagnitude < far * far && pond.Edge(point) < RoughShore)
+            float far = pond.Reach + reach;
+            if ((point - pond.Position).sqrMagnitude < far * far && pond.Edge(point) < reach)
             {
                 return true;
             }

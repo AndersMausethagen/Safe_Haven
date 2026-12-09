@@ -436,6 +436,14 @@ public sealed class RaidLayoutRules : ScriptableObject
              "Talus Reach. Deposit only, so the cliffs above keep their shape; never on trails, clearings or by water. 0: none.")]
     [SerializeField, Min(0f)] private float talus;
     [SerializeField, Min(1f)] private float talusReach = 4.5f;
+    [Tooltip("Erosion (the World Tools' Erosion feature, shared): rain wears the whole map after the cliffs are roughened, cutting " +
+             "drainage down the slopes and laying soil in the hollows, so the land reads as one shape from the camera above. Never " +
+             "on trails, clearings or by water (they keep their shape and level). 0: none; 1: all of it.")]
+    [SerializeField, Range(0f, 1f)] private float erosion;
+    [Tooltip("Metres between the cells the erosion is worked out on (laid on the terrain smoothly): coarser is faster and gives " +
+             "broader forms, which read better from above than fine runnels.")]
+    [SerializeField, Range(0.5f, 4f)] private float erosionCell = 1f;
+    [SerializeField] private ErosionSettings erosionSettings = new ErosionSettings();
     [Tooltip("How high the land rises at the map's edge, in metres, so nobody sees a wall.")]
     [SerializeField, Min(0f)] private float rimHeight = 9f;
     [Tooltip("How far in from the edge it starts rising, in metres.")]
@@ -699,6 +707,9 @@ public sealed class RaidLayoutRules : ScriptableObject
     public float CliffGullies => cliffGullies;
     public float Talus => talus;
     public float TalusReach => talusReach;
+    public float Erosion => erosion;
+    public float ErosionCell => erosionCell;
+    public ErosionSettings ErosionSettings => erosionSettings ??= new ErosionSettings();
     public float RimHeight => rimHeight;
     public float RimWidth => rimWidth;
     public float ForestDensity => forestDensity;
