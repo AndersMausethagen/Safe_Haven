@@ -1,3 +1,4 @@
+using System.Linq;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.EditorTools;
@@ -81,6 +82,17 @@ public sealed class WorldModeTests
         PrefabPlacer.Start(rock);
         Assert.IsFalse(ScatterBrush.IsPainting, "placing again stopped the brush");
         Assert.AreEqual(typeof(PlaceTool), ToolManager.activeToolType);
+    }
+
+    // Review round 3, 8: Place › right-click › Scatter this paints every look of a rock with several.
+    [Test]
+    public void ScatterThis_PaintsEveryLook()
+    {
+        PrefabCatalog.Entry entry = PrefabCatalog.All.FirstOrDefault(e => e.Looks.Count > 1);
+        Assume.That(entry, Is.Not.Null, "a catalogue entry with several looks");
+        ScatterBrush.OpenWith(entry.Looks);
+        Assert.IsTrue(ScatterBrush.IsPainting);
+        CollectionAssert.AreEquivalent(entry.Looks.Distinct(), ScatterBrush.PaintingWith.entries.Select(e => e.prefab));
     }
 
     [Test]

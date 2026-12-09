@@ -353,4 +353,27 @@ public sealed class WorldToolsReviewTests
         Assert.Greater((double)at.GetValue(null), fiveSecondsAgo, "asked again after the change");
         Assert.IsFalse((bool)stale.GetValue(null));
     }
+
+    // Review round 3, 7: a new point near another line's knot goes onto the knot (before any line), near its line onto
+    // the line, and stays where it was clicked past 12 px.
+    [Test]
+    public void DrawingSnaps_ToAKnotFirst_ThenToALine_AndNotFromFarAway()
+    {
+        var knots = new System.Collections.Generic.List<(Vector2, Vector3)> { (new Vector2(100f, 100f), new Vector3(1f, 2f, 3f)) };
+        var lines = new System.Collections.Generic.List<(Vector2, Vector2, Vector3, Vector3)>
+        {
+            (new Vector2(0f, 105f), new Vector2(200f, 105f), new Vector3(0f, 0f, 0f), new Vector3(20f, 0f, 0f)),
+        };
+        float px = WorldFeatureEditor.SnapPixels;
+
+        Assert.IsTrue(WorldFeatureEditor.Snap(new Vector2(104f, 104f), knots, lines, px, out Vector3 at, out bool onKnot));
+        Assert.IsTrue(onKnot, "the knot 5.7 px off wins over the line 1 px off");
+        Assert.AreEqual(new Vector3(1f, 2f, 3f), at);
+
+        Assert.IsTrue(WorldFeatureEditor.Snap(new Vector2(150f, 110f), knots, lines, px, out at, out onKnot));
+        Assert.IsFalse(onKnot);
+        Assert.AreEqual(15f, at.x, 1e-4f, "onto the line under the mouse: three quarters along");
+
+        Assert.IsFalse(WorldFeatureEditor.Snap(new Vector2(150f, 130f), knots, lines, px, out _, out _), "25 px off: no snap");
+    }
 }

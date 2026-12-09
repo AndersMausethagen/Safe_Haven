@@ -239,10 +239,32 @@ presets): it is a Biome area everywhere now, and the Grove and Forest buttons sa
 Grey Stone read as three looks while As made is one of the other two: the Surface popups in Place and Select now say
 which, "As made (Grey Stone)" (labels only; what is kept is still As made).
 
+## N. Review round 3 (against Unreal 5 again)
+
+A third read-only review, after everything above was built. Its ranked gaps:
+
+| # | What | Like | Size | Status |
+|---|---|---|---|---|
+| 1 | The Scatter brush has no "paint on" filter: trees and ferns land on roofs, boulders, cliff pieces and paths (Biome Areas keep off them) | UE Foliage "paint on" surfaces, PCG Difference | M | Open |
+| 2 | Scatter and Biome took 2-3 steps to start (the palette was forgotten on every reload; picking one didn't start) | | S | **Done**: kept through reloads and between sessions; picking a palette or biome starts painting; with none picked the last one (or the first) is used; the panel's Place button places the last picked picture, as Alt+Shift+P |
+| 3 | The brushes disagreed on Shift: in Place, Shift-drag painted a row and Ctrl+Shift+click erased | UE Foliage | S | **Done**: Shift + click erases in Place too; Ctrl + drag paints the row. Shift still resizes and steps back through looks: once a Shift hold has done that, the piece stays shown and a click places it (found by the code review: it erased the rock the new one was set against) |
+| 4 | The Biome brush lags behind Scatter: no preview, no brush filters, no palette rules, a heavy undo | | S-M | **Filters and rules done**: the filter row in its panel, kept by ground, plants and props, painting and erasing; the palette's ground rules kept by its props. Preview and undo open |
+| 5 | No gameplay-camera preview in the Scene view | UE camera preview | M | Open |
+| 6 | No "Keep clear" area that spawning stays out of | PCG exclusion volumes, Gaia masks | M | Open |
+| 7 | No knot snapping while drawing paths, rivers and lakes | UE Landscape splines | S-M | **Done**: a new point within 12 px of another line's knot goes onto it (a filled yellow ring shows it), else onto its line (a blue ring); Ctrl places it freely. Only line kinds (paths, rivers, walls, ravines, cliffs, lake and island shores), and the point keeps the ground's height (the review: area edges and stamp rectangles pulled points onto unseen lines at their own height). Tested on the rule; not tried by hand in the Scene view, its cost per repaint not measured |
+| 8 | No "Scatter this" on a Place picture | UE: drop a mesh into the Foliage palette | S | **Done**: right-click a picture › Scatter this paints it (every look of a rock with several) |
+| 9 | Scattered plants are one GameObject each | UE instanced foliage | L | Measure first |
+
+Bugs it found: the Biome brush skipped palette ground rules (**fixed**, above); each Biome brush stroke records the whole
+terrain for undo (open, with item 4); the Scatter folder was found by name in any loaded scene and only when shown, so
+hiding it made a second one (**fixed**: found in the active scene, hidden or not, as Place finds its folder); an erase
+made the folders and an unsaved scene (**fixed**); Place's erase says nothing when the first thing under the mouse isn't
+a placed prop (open).
+
 ## Tests
 
 New: WorldToolsReviewTests (a terrain with an unsaved scene is held back from another save; one left unsaved is read again
 from disk when its scene closes; Rebuild marks only that feature) and PropSurfacesTests (Mixed draws only from the ticked surfaces; the Inspector's list has every variant).
 WorldToolsTests 35, WorldToolsReviewTests 8, WallBuilderTests 15, StableSpotsTests 9, PropSurfacesTests 4 and
-ConventionTests 10 pass. SculptLayerTests 18 pass (7 new: the active layer, Keep with nothing, the review fixes). ErosionTests 5 pass. LineFieldTests 2 and WorldTerrainStashTests 1 (new), WorldBuilderTests 23, SculptLayerTests 18 and StampDragPreviewTests 3 pass after the build speed-up (I). SurfaceOverlayTests 2 (new), PropSurfacesTests 5 (one new: As made names its surface), WorldToolsReviewTests 13 (one new: the waiting list), ScatterPreviewTests 5, WorldToolsTests 35, FeaturePresetsTests 3, SculptLayerTests 18, WorldBuilderTests 23 and ConventionTests 10 pass after L and M. BuildUndoTests 4 (new: undo and redo exact, two builds in a row, a build that adds a layer, one past the cap; the first, the layer and the cap tests were each seen to fail without their fix), ScatterPreviewTests 5 (new), WorldBuilderTests 23 and ConventionTests 10 pass after J and K. Not checked by hand in the Editor: the new popups and the tick list (the Inspector capture came out
+ConventionTests 10 pass. SculptLayerTests 18 pass (7 new: the active layer, Keep with nothing, the review fixes). ErosionTests 5 pass. LineFieldTests 2 and WorldTerrainStashTests 1 (new), WorldBuilderTests 23, SculptLayerTests 18 and StampDragPreviewTests 3 pass after the build speed-up (I). SurfaceOverlayTests 2 (new), PropSurfacesTests 5 (one new: As made names its surface), WorldToolsReviewTests 13 (one new: the waiting list), ScatterPreviewTests 5, WorldToolsTests 35, FeaturePresetsTests 3, SculptLayerTests 18, WorldBuilderTests 23 and ConventionTests 10 pass after L and M. BuildUndoTests 4 (new: undo and redo exact, two builds in a row, a build that adds a layer, one past the cap; the first, the layer and the cap tests were each seen to fail without their fix), ScatterPreviewTests 5 (new), WorldBuilderTests 23 and ConventionTests 10 pass after J and K. After N: ScatterPreviewTests 7 (two new: an erase makes nothing and a hidden folder is still the one; the Biome brush keeps palette rules), PrefabPlacerTests 6 (one new: a Shift hold that resized places), WorldModeTests 8 (one new: Scatter this), WorldToolsReviewTests 14 (one new: snapping), WorldToolsTests 35, BiomeBrushTests 3, WorldSelectTests 7 and ConventionTests 10 pass. Not checked by hand in the Editor: the new popups and the tick list (the Inspector capture came out
 blank).

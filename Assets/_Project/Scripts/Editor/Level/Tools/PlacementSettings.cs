@@ -116,7 +116,7 @@ public static class PlacementSettings
         set => SetBool(Prefix + "ShowKeys", value);
     }
 
-    /// <summary>Shift-drag paints a row: one piece every this many of its own widths (1 = edge to edge).</summary>
+    /// <summary>Ctrl-drag paints a row: one piece every this many of its own widths (1 = edge to edge).</summary>
     public static float PaintSpacing
     {
         get => GetFloat(Prefix + "PaintSpacing", 1.2f);

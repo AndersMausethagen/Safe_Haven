@@ -666,14 +666,29 @@ public sealed class WorldFeatureEditor : Editor
         HandleUtility.AddDefaultControl(id);
         Handles.BeginGUI();
         GUI.Label(new Rect(10, 10, 640, 22), feature.IsArea
-            ? "Click to add points · click the first point (or Enter) to close the loop and build · Backspace removes the last"
-            : "Click to add points · Backspace removes the last · Enter builds it (settings in the Inspector show as you change them)",
+            ? "Click to add points · click the first point (or Enter) to close the loop and build · Backspace removes the last · near another line it snaps (Ctrl: don't)"
+            : "Click to add points · Backspace removes the last · Enter builds it · near another line's point or line it snaps (Ctrl: don't)",
             EditorStyles.helpBox);
         Handles.EndGUI();
 
         // Where the next point would go: a line from the last point to the ground under the mouse.
         Spline spline = feature.Spline;
-        if (spline.Count > 0 && e.type == EventType.Repaint && MouseGround(e.mousePosition, feature.gameObject.scene, out Vector3 hover))
+        Vector3 hover = default;
+        bool hovering = e.type == EventType.Repaint && MouseGround(e.mousePosition, feature.gameObject.scene, out hover);
+        if (hovering)
+        {
+            if (SnapPoint(feature, e.mousePosition, hover, out Vector3 snapped, out bool onKnot))
+            {
+                // Where the point will go: a ring on the other line's knot (filled) or on its line.
+                hover = snapped;
+                float ring = HandleUtility.GetHandleSize(hover) * 0.12f;
+                Handles.color = onKnot ? new Color(1f, 0.85f, 0.2f, 0.95f) : new Color(0.4f, 0.9f, 1f, 0.95f);
+                Handles.DrawWireDisc(hover + Vector3.up * 0.3f, Vector3.up, ring, 2.5f);
+                if (onKnot) Handles.DrawSolidDisc(hover + Vector3.up * 0.3f, Vector3.up, ring * 0.45f);
+            }
+        }
+
+        if (spline.Count > 0 && hovering)
         {
             Vector3 last = feature.transform.TransformPoint((Vector3)spline[spline.Count - 1].Position);
             Handles.color = new Color(1f, 1f, 1f, 0.8f);
@@ -685,9 +700,10 @@ public sealed class WorldFeatureEditor : Editor
             }
         }
 
-        if (e.type == EventType.MouseMove)
+        if (e.type == EventType.MouseMove || (e.type == EventType.KeyDown || e.type == EventType.KeyUp) && e.keyCode is
+                KeyCode.LeftControl or KeyCode.RightControl or KeyCode.LeftCommand or KeyCode.RightCommand)
         {
-            SceneView.RepaintAll();
+            SceneView.RepaintAll(); // and Ctrl pressed or let go: the snap ring shows or goes at once
         }
 
         if (e.type == EventType.KeyDown && (e.keyCode == KeyCode.Escape || e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter))
@@ -719,11 +735,154 @@ public sealed class WorldFeatureEditor : Editor
                 }
             }
 
+            if (SnapPoint(feature, e.mousePosition, point, out Vector3 snapped, out _))
+            {
+                point = snapped; // a fork or a ford meets the other line exactly
+            }
+
             Undo.RecordObject(feature.Container, "Add Point");
             Vector3 local = feature.transform.InverseTransformPoint(point);
             feature.Spline.Add(new BezierKnot(new float3(local.x, local.y, local.z)), TangentMode.AutoSmooth);
             e.Use();
         }
+    }
+
+    // ------------------------------------------------------------------ snapping while drawing
+
+    /// <summary>How near, on screen, a new point must be to another line's knot or line to go onto it.</summary>
+    internal const float SnapPixels = 12f;
+
+    private static System.Collections.Generic.List<WorldFeature> snapTargets;
+    private static double snapTargetsAt;
+
+    /// <summary>World Tools review round 3: a new point near another feature's knot goes onto that knot, else near its line
+    /// onto the line (as Unreal's landscape splines join an existing control point), so the Haven's forks and fords meet
+    /// exactly instead of by eye. Ctrl places it freely. Only the line kinds (paths, rivers, walls, ravines, cliffs, lake and
+    /// island shores) in the same scene, not biome or paint areas or the rectangles of stamps and set pieces (the code
+    /// review: a path pulled onto an unseen area edge); the one drawn is left out. The point stays on the ground: only
+    /// its place is taken from the other line, not that line's knot height.</summary>
+    private static bool SnapPoint(WorldFeature drawing, Vector2 mouse, Vector3 ground, out Vector3 snapped, out bool onKnot)
+    {
+        snapped = ground;
+        onKnot = false;
+        if (EditorGUI.actionKey)
+        {
+            return false;
+        }
+
+        if (snapTargets == null || EditorApplication.timeSinceStartup - snapTargetsAt > 2.0)
+        {
+            snapTargets = WorldBuilder.LiveFeatures();
+            snapTargetsAt = EditorApplication.timeSinceStartup;
+        }
+
+        Camera camera = Camera.current;
+        // A cheap first cut in metres, well past 12 px here: wider as the view grazes the ground (a point Δ along the view
+        // moves only Δ·sin(angle) on screen), plus a little for knots above or below today's ground.
+        float grazing = camera != null ? Mathf.Abs(Vector3.Dot(camera.transform.forward, Vector3.up)) : 1f;
+        float near = HandleUtility.GetHandleSize(ground) * 1.5f / Mathf.Max(grazing, 0.05f) + 3f;
+        var knots = new System.Collections.Generic.List<(Vector2 Screen, Vector3 World)>();
+        var segments = new System.Collections.Generic.List<(Vector2 A, Vector2 B, Vector3 WorldA, Vector3 WorldB)>();
+        foreach (WorldFeature other in snapTargets)
+        {
+            if (other == null || other == drawing || other.gameObject.scene != drawing.gameObject.scene || !SnapsTo(other))
+            {
+                continue;
+            }
+
+            Spline spline = other.Spline;
+            for (int i = 0; i < spline.Count; i++)
+            {
+                Vector3 world = other.transform.TransformPoint((Vector3)spline[i].Position);
+                if (Flat(world - ground) <= near && InFront(camera, world))
+                {
+                    knots.Add((HandleUtility.WorldToGUIPoint(world), world));
+                }
+            }
+
+            Vector3[] points = SampledOutline(other).Line.Points;
+            for (int i = 1; i < points.Length; i++)
+            {
+                Vector3 a = points[i - 1], b = points[i];
+                if (Mathf.Min(Flat(a - ground), Flat(b - ground)) <= near + Flat(b - a) && InFront(camera, a) && InFront(camera, b))
+                {
+                    segments.Add((HandleUtility.WorldToGUIPoint(a), HandleUtility.WorldToGUIPoint(b), a, b));
+                }
+            }
+        }
+
+        if (!Snap(mouse, knots, segments, SnapPixels, out snapped, out onKnot))
+        {
+            return false;
+        }
+
+        snapped.y = GroundHeight(drawing.gameObject.scene, snapped, snapped.y);
+        return true;
+    }
+
+    /// <summary>The line kinds a new point may snap onto.</summary>
+    internal static bool SnapsTo(WorldFeature feature) =>
+        feature is PathFeature or RiverFeature or WallFeature or RavineFeature or CliffFeature or LakeFeature or IslandFeature;
+
+    // The terrain's height at a point's place in this scene (as it is now), else the height given.
+    private static float GroundHeight(UnityEngine.SceneManagement.Scene scene, Vector3 at, float otherwise)
+    {
+        foreach (Terrain terrain in Terrain.activeTerrains)
+        {
+            Vector3 corner = terrain.transform.position, size = terrain.terrainData.size;
+            if (terrain.gameObject.scene == scene && at.x >= corner.x && at.z >= corner.z && at.x <= corner.x + size.x && at.z <= corner.z + size.z)
+            {
+                return terrain.SampleHeight(at) + corner.y;
+            }
+        }
+
+        return otherwise;
+    }
+
+    private static float Flat(Vector3 v) => new Vector2(v.x, v.z).magnitude;
+
+    private static bool InFront(Camera camera, Vector3 world) => camera == null || camera.WorldToViewportPoint(world).z > 0f;
+
+    /// <summary>The snapping rule itself, on screen points: the nearest knot within <paramref name="pixels"/> wins over any
+    /// line; else the nearest point on a line within it. False when nothing is that near.</summary>
+    internal static bool Snap(Vector2 mouse, System.Collections.Generic.IReadOnlyList<(Vector2 Screen, Vector3 World)> knots,
+                              System.Collections.Generic.IReadOnlyList<(Vector2 A, Vector2 B, Vector3 WorldA, Vector3 WorldB)> segments,
+                              float pixels, out Vector3 snapped, out bool onKnot)
+    {
+        snapped = default;
+        onKnot = false;
+        float best = pixels;
+        foreach ((Vector2 screen, Vector3 world) in knots)
+        {
+            float d = (screen - mouse).magnitude;
+            if (d <= best)
+            {
+                best = d;
+                snapped = world;
+                onKnot = true;
+            }
+        }
+
+        if (onKnot)
+        {
+            return true;
+        }
+
+        bool found = false;
+        foreach ((Vector2 a, Vector2 b, Vector3 worldA, Vector3 worldB) in segments)
+        {
+            Vector2 ab = b - a;
+            float t = ab.sqrMagnitude > 1e-6f ? Mathf.Clamp01(Vector2.Dot(mouse - a, ab) / ab.sqrMagnitude) : 0f;
+            float d = (a + ab * t - mouse).magnitude;
+            if (d <= best)
+            {
+                best = d;
+                snapped = Vector3.Lerp(worldA, worldB, t);
+                found = true;
+            }
+        }
+
+        return found;
     }
 
     private static void Finish(WorldFeature feature)

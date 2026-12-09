@@ -16,12 +16,14 @@ public sealed class BiomeBrush : EditorWindow
 {
     public const string Folder = "Assets/_Project/Data/Level/Biomes";
 
-    private BiomePreset preset;
-    private float radius = 6f;
-    private float strength = 0.7f;
-    private bool paintGround = true;
-    private bool paintPlants = true;
-    private bool paintProps = true;
+    // Kept through a script reload (and the last biome painted with between sessions: LastKey), so the brush starts at once.
+    [SerializeField] private BiomePreset preset;
+    [SerializeField] private float radius = 6f;
+    [SerializeField] private float strength = 0.7f;
+    [SerializeField] private bool paintGround = true;
+    [SerializeField] private bool paintPlants = true;
+    [SerializeField] private bool paintProps = true;
+    private const string LastKey = "SafeHaven.BiomeBrush.Preset";
     private bool painting;
     private bool stroking;
     private bool strokeErases; // decided when the stroke starts (Shift then), not by Shift on each move
@@ -65,6 +67,11 @@ public sealed class BiomeBrush : EditorWindow
             Open();
         }
 
+        if (current != null && current.preset == null)
+        {
+            current.preset = Remembered(); // one step to start (World Tools review round 3): the last biome, or the first
+        }
+
         if (current == null || current.preset == null)
         {
             current?.Focus();
@@ -73,6 +80,14 @@ public sealed class BiomeBrush : EditorWindow
 
         current.SetPainting(true);
         return true;
+    }
+
+    // The biome last painted with (an asset), else the first there is.
+    private static BiomePreset Remembered()
+    {
+        string path = AssetDatabase.GUIDToAssetPath(EditorPrefs.GetString(LastKey, ""));
+        var last = string.IsNullOrEmpty(path) ? null : AssetDatabase.LoadAssetAtPath<BiomePreset>(path);
+        return last != null ? last : FindPresets().FirstOrDefault();
     }
 
     public static void StopPainting() => current?.SetPainting(false);
@@ -87,10 +102,23 @@ public sealed class BiomeBrush : EditorWindow
 
     private void OnProjectChange() => presets = null;
 
+    private void Remember()
+    {
+        if (preset != null && EditorUtility.IsPersistent(preset))
+        {
+            EditorPrefs.SetString(LastKey, AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(preset)));
+        }
+    }
+
     private void SetPainting(bool on, bool switchTool = true)
     {
         if (!on && stroking) EndStroke();
         painting = on && preset != null && !EditorApplication.isPlayingOrWillChangePlaymode;
+        if (painting)
+        {
+            Remember();
+        }
+
         SceneView.duringSceneGui -= OnScene;
         SceneKeys.Release(OnKey);
         if (painting)
@@ -154,6 +182,7 @@ public sealed class BiomeBrush : EditorWindow
             current.paintProps = GUILayout.Toggle(current.paintProps, "Props", EditorStyles.miniButtonRight);
         }
 
+        BrushFilter.Draw();
         EditorGUILayout.LabelField("Drag: paint · Shift + drag: erase plants and props · Esc: stop", EditorStyles.miniLabel);
     }
 
@@ -168,7 +197,12 @@ public sealed class BiomeBrush : EditorWindow
         {
             foreach (BiomePreset option in presets)
             {
-                if (GUILayout.Toggle(option == preset, option.name, EditorStyles.miniButton) && option != preset) preset = option;
+                bool was = option == preset;
+                if (GUILayout.Toggle(was, option.name, EditorStyles.miniButton) != was)
+                {
+                    preset = option; // clicked (the picked one too): painting with it, as Scatter's palettes do
+                    SetPainting(true);
+                }
             }
         }
 
@@ -187,6 +221,7 @@ public sealed class BiomeBrush : EditorWindow
             paintProps = GUILayout.Toggle(paintProps, "Props", EditorStyles.miniButtonRight);
         }
 
+        BrushFilter.Draw();
         using (new EditorGUI.DisabledScope(preset == null))
         {
             bool paint = GUILayout.Toggle(painting, painting ? "Painting: drag in the Scene view (Shift erases, Esc stops)" : "Paint", "Button", GUILayout.Height(28));
@@ -319,6 +354,7 @@ public sealed class BiomeBrush : EditorWindow
             Undo.IncrementCurrentGroup();
             stroking = true;
             strokeErases = erase;
+            Remember(); // the one painted with last, also when picked from the panel while painting
             strokeTerrains.Clear();
             Reach(terrain);
             Dab(terrain, point, strokeErases);
@@ -379,22 +415,24 @@ public sealed class BiomeBrush : EditorWindow
     private void Dab(Terrain terrain, Vector3 point, bool erase)
     {
         BiomePreset active = ActivePreset();
+        // The brush filters (slope, height, water, ground layer) hold for all three, painting and erasing, as in Scatter.
+        System.Func<Vector3, bool> filter = BrushFilter.On ? BrushFilter.Accepts : (System.Func<Vector3, bool>)null;
         try
         {
-            if (paintPlants) PaintPlants(terrain, active, point, radius, erase ? 0f : strength, erase, random);
+            if (paintPlants) PaintPlants(terrain, active, point, radius, erase ? 0f : strength, erase, random, filter);
             if (erase)
             {
-                if (paintProps) foreach (BiomePreset.Props props in active.props) if (props.palette != null) ScatterBrush.Erase(ScatterBrush.Folder(props.palette, false), props.palette, point, radius);
+                if (paintProps) foreach (BiomePreset.Props props in active.props) if (props.palette != null) ScatterBrush.Erase(ScatterBrush.Folder(props.palette, false), props.palette, point, radius, filter);
                 return;
             }
 
             if (paintGround)
             {
-                PaintGround(terrain, active, point, radius, strength);
+                PaintGround(terrain, active, point, radius, strength, filter);
                 GrassSetup.GroundRepainted(terrain);
             }
 
-            if (paintProps) PaintProps(terrain, active, point, radius, strength, random);
+            if (paintProps) PaintProps(terrain, active, point, radius, strength, random, filter);
         }
         finally
         {
@@ -416,7 +454,8 @@ public sealed class BiomeBrush : EditorWindow
     // ------------------------------------------------------------------ painting (also used by tests)
 
     /// <summary>Lays the biome's ground under a dab: blended in towards the middle, with a little noise, off steep slopes.</summary>
-    public static void PaintGround(Terrain terrain, BiomePreset biome, Vector3 centre, float radius, float strength)
+    public static void PaintGround(Terrain terrain, BiomePreset biome, Vector3 centre, float radius, float strength,
+                                   System.Func<Vector3, bool> filter = null)
     {
         if (biome.ground == null || biome.groundStrength <= 0f) return;
         TerrainData data = terrain.terrainData;
@@ -432,7 +471,7 @@ public sealed class BiomeBrush : EditorWindow
             {
                 Vector3 world = CellWorld(terrain, rect.x + x, rect.y + y, res);
                 float fall = Falloff(world, centre, radius);
-                if (fall <= 0f || !Allowed(terrain, world, biome.groundSlope, biome.nearWater)) continue;
+                if (fall <= 0f || !Allowed(terrain, world, biome.groundSlope, biome.nearWater) || filter != null && !filter(world)) continue;
                 float noise = 0.65f + 0.35f * Mathf.PerlinNoise(world.x * 0.35f, world.z * 0.35f);
                 float add = Mathf.Clamp01(strength * biome.groundStrength * fall * noise);
                 for (int l = 0; l < layers; l++)
@@ -446,7 +485,8 @@ public sealed class BiomeBrush : EditorWindow
     }
 
     /// <summary>Grows (or with <paramref name="erase"/> clears) the biome's plants under a dab.</summary>
-    public static void PaintPlants(Terrain terrain, BiomePreset biome, Vector3 centre, float radius, float strength, bool erase, System.Random random)
+    public static void PaintPlants(Terrain terrain, BiomePreset biome, Vector3 centre, float radius, float strength, bool erase, System.Random random,
+                                   System.Func<Vector3, bool> filter = null)
     {
         TerrainData data = terrain.terrainData;
         int res = data.detailResolution;
@@ -466,7 +506,7 @@ public sealed class BiomeBrush : EditorWindow
                 {
                     Vector3 world = CellWorld(terrain, rect.x + x, rect.y + y, res);
                     float fall = Falloff(world, centre, radius);
-                    if (fall <= 0f) continue;
+                    if (fall <= 0f || filter != null && !filter(world)) continue;
                     if (erase)
                     {
                         cells[y, x] = 0;
@@ -484,19 +524,22 @@ public sealed class BiomeBrush : EditorWindow
         }
     }
 
-    /// <summary>Scatters the biome's props under a dab, removing any that land on too steep a slope or away from water.</summary>
-    public static List<GameObject> PaintProps(Terrain terrain, BiomePreset biome, Vector3 centre, float radius, float strength, System.Random random)
+    /// <summary>Scatters the biome's props under a dab: not on too steep a slope or away from water (for a bank biome), and
+    /// only where the palette's own ground rules and the brush filters allow (the rules hold "wherever it is used", as in
+    /// the Scatter brush and in Biome Areas; the brush skipped them before World Tools review round 3).</summary>
+    public static List<GameObject> PaintProps(Terrain terrain, BiomePreset biome, Vector3 centre, float radius, float strength, System.Random random,
+                                              System.Func<Vector3, bool> filter = null)
     {
         var kept = new List<GameObject>();
         foreach (BiomePreset.Props props in biome.props)
         {
             if (props.palette == null || props.tries <= 0) continue;
             int tries = Mathf.Max(1, Mathf.RoundToInt(props.tries * strength));
-            foreach (GameObject placed in ScatterBrush.Paint(props.palette, centre, radius, tries, ScatterBrush.Folder(props.palette, true), random))
-            {
-                if (Allowed(terrain, placed.transform.position, props.slope, biome.nearWater)) kept.Add(placed);
-                else Undo.DestroyObjectImmediate(placed);
-            }
+            ScatterPalette palette = props.palette;
+            Vector2 slope = props.slope;
+            System.Func<Vector3, bool> accept = p => Allowed(terrain, p, slope, biome.nearWater) && BrushFilter.Accepts(palette, p)
+                                                     && (filter == null || filter(p));
+            kept.AddRange(ScatterBrush.Paint(palette, centre, radius, tries, ScatterBrush.Folder(palette, true), random, accept));
         }
 
         return kept;

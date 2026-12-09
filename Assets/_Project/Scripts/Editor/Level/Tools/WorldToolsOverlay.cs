@@ -30,10 +30,10 @@ public sealed class WorldToolsOverlay : Overlay
         using (new EditorGUILayout.HorizontalScope())
         {
             bool placing = WorldMode.IsActive<PlaceTool>();
-            if (GUILayout.Toggle(placing, new GUIContent("Place", "Place one at a time: pick a prefab in World Tools › Place, then click in the Scene view"), EditorStyles.miniButtonLeft) != placing)
+            if (GUILayout.Toggle(placing, new GUIContent("Place", "Place one at a time: the last picked prefab again (pick another in World Tools › Place), then click in the Scene view"), EditorStyles.miniButtonLeft) != placing)
             {
                 if (placing) PrefabPlacer.Stop();
-                else WorldToolsWindow.Open(WorldToolsWindow.Tab.Place);
+                else WorldShortcuts.StartPlacing(); // the last picked picture, as Alt+Shift+P; the Place tab when none
             }
 
             bool scattering = WorldMode.IsActive<ScatterTool>();

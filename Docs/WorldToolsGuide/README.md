@@ -47,7 +47,7 @@ Ground › pick the look (Haven · Forest Lake or Dark Forest · Mossy Forest) �
 
 ### 2. Draw a river
 
-Build › River, then click points along the ground. A line follows your clicks; Backspace takes the last point away, Enter (or Finish in the World tool panel) builds it. The river digs its bed, lays stones and ferns, and fills with water.
+Build › River, then click points along the ground. A line follows your clicks; near another line's point or line a ring shows where it snaps to (Ctrl places it freely), so forks and fords meet. Backspace takes the last point away, Enter (or Finish in the World tool panel) builds it. The river digs its bed, lays stones and ferns, and fills with water.
 
 ![Draw a river](images/build_drawing.webp)
 
@@ -81,11 +81,11 @@ Every level prefab as a picture. Click one, click in the Scene view; it lands on
 ![The Place tab](images/tab_Place.webp)
 
 1. Placement settings: stick to ground, align to slope, random turn and size, tilt, sink, face out of slope.
-2. Search by name. Right-click a picture to star it: ★ Favourites and Recent (the last picked) are shelves of their own.
+2. Search by name. Right-click a picture to star it (★ Favourites and Recent, the last picked, are shelves of their own) or to Scatter this with the brush.
 3. Groups: Rocks & Cliffs, Trees, Forest Floor, Plants & Grass, Resources, Buildings, Raid, Creatures, Other.
 4. Sets: the Forest Lake and Mossy Forest looks, or the Original assets.
 5. The pictures. A rock with several looks is one picture (Shard Rock A to K): each placement can take another look.
-6. Scatter Brush (fill to a density per 100 m², paint only the ticked entries, Shift erases this palette's or every palette's; hovering shows what a dab would do: a red ring on each object an erase takes, green and red dots where the filters let something stand or not, and the count), and Drop / Drop + Align / Physics Drop for what is selected.
+6. Scatter Brush (picking a palette starts painting, and the World panel's Scatter and Biome buttons start with the last one used; fill to a density per 100 m², paint only the ticked entries, Shift erases this palette's or every palette's; hovering shows what a dab would do: a red ring on each object an erase takes, green and red dots where the filters let something stand or not, and the count), and Drop / Drop + Align / Physics Drop for what is selected.
 
 ![Placing crag chunks below a cliff](images/place.webp)
 
@@ -98,8 +98,8 @@ Every level prefab as a picture. Click one, click in the Scene view; it lands on
 |---|---|
 | `Click` | place one |
 | `Click + drag` | place, turned the way you drag |
-| `Shift + drag` | paint a row (spacing in the Place tab) |
-| `Ctrl + Shift + click` | erase a placed prop |
+| `Ctrl + drag` | paint a row (spacing in the Place tab) |
+| `Shift + click` | erase a placed prop |
 | `Right-drag · Alt-drag · wheel` | look around, orbit, zoom (keeps placing) |
 | `Shift + wheel` | smaller / larger |
 | `Ctrl + wheel` | turn 15° |

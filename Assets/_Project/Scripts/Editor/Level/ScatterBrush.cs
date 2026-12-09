@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
 
 /// <summary>
@@ -17,9 +18,11 @@ public sealed class ScatterBrush : EditorWindow
     public const string PaletteFolder = "Assets/_Project/Data/Level/Palettes";
     public const string RootName = "Level Scatter";
 
-    private ScatterPalette palette;
-    private float radius = 5f;
-    [Range(1, 20)] private int density = 4;
+    // Kept through a script reload (and the last palette painted with between sessions: LastKey), so the brush starts at once.
+    [SerializeField] private ScatterPalette palette;
+    [SerializeField] private float radius = 5f;
+    [SerializeField, Range(1, 20)] private int density = 4;
+    private const string LastKey = "SafeHaven.ScatterBrush.Palette";
     private bool painting;
     private Vector3 lastDab;
     private bool stroking;
@@ -30,8 +33,8 @@ public sealed class ScatterBrush : EditorWindow
     private List<ScatterPalette> palettes;
     // Unreal Foliage mode's ways (World Tools review 2026-12-09, UX 3): fill to a density per area rather than a number of
     // tries per dab, paint only the ticked entries, and erase everything painted, not only this palette's.
-    private bool byArea;
-    private float perHundred = 3f;
+    [SerializeField] private bool byArea;
+    [SerializeField] private float perHundred = 3f;
     private readonly Dictionary<ScatterPalette, HashSet<GameObject>> skipped = new Dictionary<ScatterPalette, HashSet<GameObject>>();
 
     private static bool EraseEverything
@@ -57,13 +60,22 @@ public sealed class ScatterBrush : EditorWindow
     public static void Open() => GetWindow<ScatterBrush>("Scatter Brush");
 
     /// <summary>Opens the brush painting only <paramref name="prefab"/> (a palette kept in memory, not saved).</summary>
-    public static void OpenWith(GameObject prefab)
+    public static void OpenWith(GameObject prefab) => OpenWith(new[] { prefab });
+
+    /// <summary>Opens the brush painting these (a rock's looks, Shard Rock A to K, each as likely), in a palette kept in
+    /// memory and named after the first: World Tools › Place › right-click › Scatter this.</summary>
+    public static void OpenWith(IReadOnlyList<GameObject> prefabs)
     {
+        GameObject prefab = prefabs.First(p => p != null);
         var temporary = CreateInstance<ScatterPalette>();
         temporary.name = prefab.name + " (just this)";
         temporary.hideFlags = HideFlags.DontSave;
-        temporary.entries.Add(new ScatterPalette.Entry { prefab = prefab });
-        float size = Mathf.Max(1f, PrefabFootprint(prefab));
+        foreach (GameObject each in prefabs.Where(p => p != null).Distinct())
+        {
+            temporary.entries.Add(new ScatterPalette.Entry { prefab = each });
+        }
+
+        float size = Mathf.Max(1f, prefabs.Where(p => p != null).Max(PrefabFootprint));
         temporary.spacing = size * 1.2f;
         ScatterBrush window = GetWindow<ScatterBrush>("Scatter Brush");
         if (window.palette != null && (window.palette.hideFlags & HideFlags.DontSave) != 0)
@@ -81,6 +93,9 @@ public sealed class ScatterBrush : EditorWindow
     /// <summary>Painting now (the World: Scatter Brush tool holds the tool slot meanwhile).</summary>
     public static bool IsPainting => current != null && current.painting && current.palette != null;
 
+    /// <summary>The palette the open brush paints with (null when none is open).</summary>
+    internal static ScatterPalette PaintingWith => current != null ? current.palette : null;
+
     /// <summary>Starts painting with the palette picked in the brush window; false when none is picked (then, with
     /// openWindow, the window opens to pick one).</summary>
     public static bool StartPainting(bool openWindow)
@@ -95,6 +110,11 @@ public sealed class ScatterBrush : EditorWindow
             Open();
         }
 
+        if (current != null && current.palette == null)
+        {
+            current.palette = Remembered(); // one step to start (World Tools review round 3): the last palette, or the first
+        }
+
         if (current == null || current.palette == null)
         {
             current?.Focus();
@@ -103,6 +123,14 @@ public sealed class ScatterBrush : EditorWindow
 
         current.SetPainting(true);
         return true;
+    }
+
+    // The palette last painted with (an asset), else the first there is.
+    private static ScatterPalette Remembered()
+    {
+        string path = AssetDatabase.GUIDToAssetPath(EditorPrefs.GetString(LastKey, ""));
+        var last = string.IsNullOrEmpty(path) ? null : AssetDatabase.LoadAssetAtPath<ScatterPalette>(path);
+        return last != null ? last : FindPalettes().OrderBy(p => p.name).FirstOrDefault();
     }
 
     public static void StopPainting() => current?.SetPainting(false);
@@ -129,6 +157,14 @@ public sealed class ScatterBrush : EditorWindow
 
     private void OnProjectChange() => palettes = null;
 
+    private void Remember()
+    {
+        if (palette != null && EditorUtility.IsPersistent(palette))
+        {
+            EditorPrefs.SetString(LastKey, AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(palette)));
+        }
+    }
+
     private void SetPainting(bool on, bool switchTool = true)
     {
         if (!on && stroking)
@@ -137,6 +173,11 @@ public sealed class ScatterBrush : EditorWindow
         }
 
         painting = on && palette != null && !EditorApplication.isPlayingOrWillChangePlaymode;
+        if (painting)
+        {
+            Remember();
+        }
+
         SceneView.duringSceneGui -= OnScene;
         SceneKeys.Release(OnKey);
         if (painting)
@@ -288,9 +329,11 @@ public sealed class ScatterBrush : EditorWindow
         {
             foreach (ScatterPalette option in palettes)
             {
-                if (GUILayout.Toggle(option == palette, option.name, EditorStyles.miniButton) && option != palette)
+                bool was = option == palette;
+                if (GUILayout.Toggle(was, option.name, EditorStyles.miniButton) != was)
                 {
-                    palette = option;
+                    palette = option; // clicked (the picked one too): painting with it, as picking a foliage type in Unreal
+                    SetPainting(true);
                 }
             }
         }
@@ -401,6 +444,7 @@ public sealed class ScatterBrush : EditorWindow
             Undo.IncrementCurrentGroup();
             stroking = true;
             strokeErases = erase;
+            Remember(); // the one painted with last, also when picked from the panel while painting
             placedSaveable = false;
             Dab(point, strokeErases);
             lastDab = point;
@@ -469,12 +513,11 @@ public sealed class ScatterBrush : EditorWindow
 
     internal void Dab(Vector3 point, bool erase)
     {
-        Transform folder = Folder(palette, true);
-        System.Func<Vector3, bool> accept = PaintAccept();
         if (erase)
         {
+            // Nothing is made to erase from: an erase where nothing was painted leaves the scene as it was.
             System.Func<Vector3, bool> erasing = EraseAccept();
-            foreach (Transform each in EraseFolders(folder, folder.parent))
+            foreach (Transform each in EraseFolders(Folder(palette, false), Root(false)))
             {
                 Erase(each, palette, point, radius, erasing);
             }
@@ -482,6 +525,9 @@ public sealed class ScatterBrush : EditorWindow
             previewAt.x = float.NaN; // what it took is gone: work the marks out again
             return;
         }
+
+        Transform folder = Folder(palette, true);
+        System.Func<Vector3, bool> accept = PaintAccept();
 
         HashSet<GameObject> off = Skipped(palette);
         System.Func<ScatterPalette.Entry, bool> allowed = off.Count > 0 ? e => !off.Contains(e.prefab) : null;
@@ -553,8 +599,7 @@ public sealed class ScatterBrush : EditorWindow
         previewNo.Clear();
         previewDoomed.Clear();
         Transform folder = Folder(palette, false);
-        GameObject rootObject = GameObject.Find(RootName); // there before this palette's folder is (a first dab makes it)
-        Transform root = rootObject != null ? rootObject.transform : null;
+        Transform root = Root(false); // there before this palette's folder is (a first dab makes it)
         previewHere = CountWithin(folder, point, radius);
         if (erase)
         {
@@ -650,24 +695,45 @@ public sealed class ScatterBrush : EditorWindow
     /// <summary>The scene folder painted objects of <paramref name="palette"/> go under.</summary>
     public static Transform Folder(ScatterPalette palette, bool create)
     {
-        GameObject root = GameObject.Find(RootName);
+        Transform root = Root(create);
         if (root == null)
         {
-            if (!create) return null;
-            root = new GameObject(RootName);
-            Undo.RegisterCreatedObjectUndo(root, "Scatter Paint");
-            SceneFolders.Place(root);
+            return null;
         }
 
-        Transform folder = root.transform.Find(palette.name);
+        Transform folder = root.Find(palette.name);
         if (folder == null && create)
         {
             folder = new GameObject(palette.name).transform;
             Undo.RegisterCreatedObjectUndo(folder.gameObject, "Scatter Paint");
-            Undo.SetTransformParent(folder, root.transform, "Scatter Paint");
+            Undo.SetTransformParent(folder, root, "Scatter Paint");
         }
 
         return folder;
+    }
+
+    /// <summary>"Level Scatter" in the active scene, else in another loaded one, hidden or not, at the root or in a scene
+    /// folder (as Place finds its folder); a new one is made in the active scene. GameObject.Find saw only an active one in any loaded scene: hiding it to look at the ground made a second
+    /// root on the next dab, whose spacing, erase and preview missed everything painted before.</summary>
+    internal static Transform Root(bool create)
+    {
+        Scene scene = SceneManager.GetActiveScene();
+        GameObject root = SceneFolders.Find(scene, RootName);
+        for (int i = 0; root == null && i < SceneManager.sceneCount; i++)
+        {
+            Scene loaded = SceneManager.GetSceneAt(i);
+            if (loaded.isLoaded) root = SceneFolders.Find(loaded, RootName); // the Haven open beside another, active scene
+        }
+
+        if (root == null && create)
+        {
+            root = new GameObject(RootName);
+            SceneManager.MoveGameObjectToScene(root, scene);
+            Undo.RegisterCreatedObjectUndo(root, "Scatter Paint");
+            SceneFolders.Place(root);
+        }
+
+        return root != null ? root.transform : null;
     }
 
     /// <summary>Places up to <paramref name="tries"/> objects at random points in the circle, keeping the palette's

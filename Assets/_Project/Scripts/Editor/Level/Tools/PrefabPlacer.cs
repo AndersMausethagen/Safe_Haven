@@ -11,8 +11,9 @@ using UnityEngine.SceneManagement;
 /// <list type="bullet">
 /// <item>Navigation never stops placing: right-drag looks around, Alt-drag orbits, middle-drag pans, the wheel zooms.
 /// Only Esc (or the Stop button) ends it.</item>
-/// <item>Click places one; click and drag aims it (the drag direction turns it); Shift-drag paints a row spaced by the
-/// piece's size; Ctrl + Shift + click erases a placed prop under the mouse.</item>
+/// <item>Click places one; click and drag aims it (the drag direction turns it); Ctrl-drag paints a row spaced by the
+/// piece's size; Shift + click erases a placed prop under the mouse (Shift erases in every World brush, as in Unreal's
+/// Foliage mode).</item>
 /// <item>Shift-wheel resizes, Ctrl-wheel turns, Alt-wheel raises or sinks; a few keys Unity leaves free change the look, raise,
 /// re-roll and reset (<see cref="Keys"/>, shown in the Scene view and in the Place tab).</item>
 /// <item>A thing with several looks (Shard Rock A to K): Tab picks the look; a new one each time only with New look each
@@ -34,8 +35,8 @@ public static class PrefabPlacer
     {
         ("Click", "place one"),
         ("Click + drag", "place, turned the way you drag"),
-        ("Shift + drag", "paint a row (spacing in the Place tab)"),
-        ("Ctrl + Shift + click", "erase a placed prop"),
+        ("Ctrl + drag", "paint a row (spacing in the Place tab)"),
+        ("Shift + click", "erase a placed prop"),
         ("Right-drag · Alt-drag · wheel", "look around, orbit, zoom (keeps placing)"),
         ("Shift + wheel", "smaller / larger"),
         ("Ctrl + wheel", "turn 15°"),
@@ -79,7 +80,23 @@ public static class PrefabPlacer
     internal static float ExtraScale = 1f;
     internal static float ExtraHeight;
 
-    // Click and drag: pressed at a point, the drag direction turns it; Shift: painting a row.
+    // Shift erases (Shift + click), but Shift also resizes (wheel) and steps back through looks and heights (keys): once a
+    // Shift hold has done one of those, it is that hold's, so the piece stays shown and a click with Shift still down
+    // places it, never erasing what was set against (the review of the Shift change). Let go of Shift to erase again.
+    private static bool shiftUsed;
+
+    /// <summary>Whether a click with Shift held erases now (false once this Shift hold resized or changed the look).</summary>
+    internal static bool ShiftErases(bool shift)
+    {
+        if (!shift)
+        {
+            shiftUsed = false; // a new hold starts clean
+        }
+
+        return shift && !shiftUsed;
+    }
+
+    // Click and drag: pressed at a point, the drag direction turns it; Ctrl: painting a row.
     private static bool pressed;
     private static int heldControl; // the control holding the mouse during a press or drag
     private static bool dragging;
@@ -240,12 +257,14 @@ public static class PrefabPlacer
         if (WorldKeys.Is(key, WorldKeys.Action.NextLook))
         {
             ShowLook(look + (shift ? -1 : 1));
+            shiftUsed |= shift;
             return true;
         }
 
         if (WorldKeys.Is(key, WorldKeys.Action.Raise) || WorldKeys.Is(key, WorldKeys.Action.Lower))
         {
             ExtraHeight += (WorldKeys.Is(key, WorldKeys.Action.Raise) ? 1f : -1f) * (shift ? 0.5f : 0.1f);
+            shiftUsed |= shift;
             return true;
         }
 
@@ -265,7 +284,7 @@ public static class PrefabPlacer
     }
 
     /// <summary>Shift-wheel resizes, Ctrl-wheel turns, Alt-wheel raises or sinks; true when the wheel was ours (a plain
-    /// wheel zooms the view). Each has a modifier of its own: none is shared with erasing (Ctrl + Shift + click).</summary>
+    /// wheel zooms the view). A wheel never erases: erasing takes a click (Shift + click).</summary>
     internal static bool HandleWheel(float delta, bool shift, bool control, bool alt = false)
     {
         if (delta == 0f || !(shift || control || alt))
@@ -273,6 +292,7 @@ public static class PrefabPlacer
             return false;
         }
 
+        shiftUsed |= shift && !alt && !control;
         float steps = Mathf.Sign(delta);
         if (alt)
         {
@@ -413,6 +433,7 @@ public static class PrefabPlacer
         }
 
         DrawKeys(view);
+        bool shiftErases = ShiftErases(e.shift);
 
         // Keys: only ones Unity's own shortcuts leave free in the Scene view (Esc, Tab, Page Up/Down, Home, B; R, T, V, H,
         // Space, [ ] and Backspace are its tools, snapping, visibility, playback, terrain brush and ProBuilder). Not while
@@ -447,7 +468,7 @@ public static class PrefabPlacer
         if (type == EventType.MouseDown && e.button == 0 && !e.alt && aiming)
         {
             GUIUtility.hotControl = heldControl = id;
-            if (e.control && e.shift)
+            if (shiftErases)
             {
                 Erase(e.mousePosition);
                 GUIUtility.hotControl = 0;
@@ -455,7 +476,7 @@ public static class PrefabPlacer
             else
             {
                 pressed = true;
-                painting = e.shift;
+                painting = EditorGUI.actionKey; // Ctrl (Cmd on a Mac)
                 dragging = false;
                 dragYaw = null;
                 pressMouse = e.mousePosition;
@@ -516,7 +537,7 @@ public static class PrefabPlacer
             e.Use();
         }
 
-        bool erasing = e.control && e.shift && !pressed;
+        bool erasing = shiftErases && !shiftUsed && !pressed; // (a wheel this event may have just used the Shift hold)
         if (e.type == EventType.Repaint && aiming && !erasing)
         {
             Vector3 at = dragging ? pressPoint : aimPoint;
@@ -662,7 +683,7 @@ public static class PrefabPlacer
         Reroll(PlacementSettings.NewLookEachTime);
     }
 
-    /// <summary>Ctrl + Shift + click: the placed prop under the mouse removed (one Undo step). Only what lives under the props
+    /// <summary>Shift + click: the placed prop under the mouse removed (one Undo step). Only what lives under the props
     /// folder this tool places into, so the terrain, buildings and the World Builder's objects are safe.</summary>
     private static void Erase(Vector2 mouse)
     {

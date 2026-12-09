@@ -16,6 +16,13 @@ public static class WorldShortcuts
             return;
         }
 
+        StartPlacing();
+    }
+
+    /// <summary>Places the last picked picture again (the key and the World panel's Place button alike); opens World Tools ›
+    /// Place to pick one when nothing was picked yet.</summary>
+    internal static void StartPlacing()
+    {
         UnityEngine.GameObject last = PrefabPlacer.LastPicked;
         PrefabCatalog.Entry entry = last != null ? PrefabCatalog.All.FirstOrDefault(e => e.Prefab == last || e.Looks.Contains(last)) : null;
         if (entry != null)

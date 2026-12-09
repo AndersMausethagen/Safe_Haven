@@ -50,6 +50,22 @@ public sealed class PrefabPlacerTests
         Assert.AreEqual(0.1f, PrefabPlacer.ExtraHeight, 1e-4f, "Alt + wheel up raises");
     }
 
+    // Shift + click erases, but Shift also resizes: a Shift hold that resized places on a click (never erasing the rock it
+    // was set against), and the next hold erases again.
+    [Test]
+    public void AShiftHoldThatResized_PlacesOnAClick_AndTheNextHoldErases()
+    {
+        Assert.IsFalse(PrefabPlacer.ShiftErases(false));
+        Assert.IsTrue(PrefabPlacer.ShiftErases(true), "Shift + click erases");
+        PrefabPlacer.HandleWheel(-1f, true, false);
+        Assert.IsFalse(PrefabPlacer.ShiftErases(true), "this hold resized: a click places");
+        Assert.IsFalse(PrefabPlacer.ShiftErases(false), "let go");
+        Assert.IsTrue(PrefabPlacer.ShiftErases(true), "a new hold erases");
+        PrefabPlacer.HandleKey(WorldKeys.Get(WorldKeys.Action.Raise), true);
+        Assert.IsFalse(PrefabPlacer.ShiftErases(true), "raising by 0.5 m uses the hold too");
+        PrefabPlacer.ShiftErases(false);
+    }
+
     [Test]
     public void APaintedRowIsEvenlySpacedHoweverFastTheDrag()
     {
@@ -89,7 +105,7 @@ public sealed class PrefabPlacerTests
             StringAssert.Contains(named[key], listed, $"{key} is answered but not in the key list");
         }
 
-        foreach (string move in new[] { "Esc", "Shift + wheel", "Ctrl + wheel", "Alt + wheel", "Ctrl + Shift + click", "Shift + drag" })
+        foreach (string move in new[] { "Esc", "Shift + wheel", "Ctrl + wheel", "Alt + wheel", "Shift + click", "Ctrl + drag" })
         {
             StringAssert.Contains(move, listed);
         }

@@ -52,7 +52,8 @@ SECTIONS = [
               "terrain gets the look's tessellated material, its grounds and paint rules, and paints itself by shape: grass on the "
               "flats, rock on the steep.", "tab_Ground"),
              ("Draw a river",
-              "Build › River, then click points along the ground. A line follows your clicks; Backspace takes the last point "
+              "Build › River, then click points along the ground. A line follows your clicks; near another line's point or line "
+              "a ring shows where it snaps to (Ctrl places it freely), so forks and fords meet. Backspace takes the last point "
               "away, Enter (or Finish in the World tool panel) builds it. The river digs its bed, lays stones and ferns, and fills "
               "with water.", "build_drawing"),
              ("Add a path, a cliff and a grove",
@@ -75,11 +76,11 @@ SECTIONS = [
      "blocks": [
          ("plate", "tab_Place", "The Place tab", [
              "Placement settings: stick to ground, align to slope, random turn and size, tilt, sink, face out of slope.",
-             "Search by name. Right-click a picture to star it: ★ Favourites and Recent (the last picked) are shelves of their own.",
+             "Search by name. Right-click a picture to star it (★ Favourites and Recent, the last picked, are shelves of their own) or to Scatter this with the brush.",
              "Groups: Rocks & Cliffs, Trees, Forest Floor, Plants & Grass, Resources, Buildings, Raid, Creatures, Other.",
              "Sets: the Forest Lake and Mossy Forest looks, or the Original assets.",
              "The pictures. A rock with several looks is one picture (Shard Rock A to K): each placement can take another look.",
-             "Scatter Brush (fill to a density per 100 m², paint only the ticked entries, Shift erases this palette's or every "
+             "Scatter Brush (picking a palette starts painting, and the World panel's Scatter and Biome buttons start with the last one used; fill to a density per 100 m², paint only the ticked entries, Shift erases this palette's or every "
              "palette's; hovering shows what a dab would do: a red ring on each object an erase takes, green and red dots "
              "where the filters let something stand or not, and the count), and Drop / Drop + Align / Physics Drop for what "
              "is selected.",
@@ -92,7 +93,7 @@ SECTIONS = [
          ], None),
          ("keys", [
              ("Click", "place one"), ("Click + drag", "place, turned the way you drag"),
-             ("Shift + drag", "paint a row (spacing in the Place tab)"), ("Ctrl + Shift + click", "erase a placed prop"),
+             ("Ctrl + drag", "paint a row (spacing in the Place tab)"), ("Shift + click", "erase a placed prop"),
              ("Right-drag · Alt-drag · wheel", "look around, orbit, zoom (keeps placing)"), ("Shift + wheel", "smaller / larger"),
              ("Ctrl + wheel", "turn 15°"), ("Alt + wheel · Page Up / Down", "raise / sink 0.1 m (Shift + Page: 0.5 m)"),
              ("Tab / Shift + Tab", "next / previous look"), ("B", "new random turn and size"),

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
 using UnityEditor;
@@ -87,6 +88,56 @@ public sealed class ScatterPreviewTests
         }
 
         return folder;
+    }
+
+    // World Tools review round 3: an erase where nothing was painted made the folders (and an unsaved scene); a hidden
+    // "Level Scatter" was missed (GameObject.Find sees only active ones), so the next dab made a second root.
+    [Test]
+    public void AnEraseMakesNothing_AndAHiddenFolder_IsStillTheOnePaintedInto()
+    {
+        brush.Dab(Centre, true);
+        Assert.IsNull(ScatterBrush.Root(false), "an erase over nothing makes no folder");
+
+        Transform folder = Stones(ScatterBrush.Folder(palette, true));
+        Transform root = folder.parent;
+        root.gameObject.SetActive(false); // hidden to look at the ground
+        try
+        {
+            Assert.AreEqual(folder, ScatterBrush.Folder(palette, true), "the hidden folder, not a second one");
+            brush.Dab(Centre, true);
+            Assert.AreEqual(2, folder.childCount, "and an erase reaches what is in it");
+        }
+        finally
+        {
+            root.gameObject.SetActive(true); // the TearDown finds it by name
+        }
+    }
+
+    // The Biome brush painted a palette's props without its ground rules, which hold "wherever it is used".
+    [Test]
+    public void TheBiomeBrush_KeepsThePalettesGroundRules()
+    {
+        GameObject prefab = AssetDatabase.FindAssets("t:" + nameof(ScatterPalette))
+            .Select(g => AssetDatabase.LoadAssetAtPath<ScatterPalette>(AssetDatabase.GUIDToAssetPath(g)))
+            .SelectMany(p => p.entries).Select(e => e.prefab).FirstOrDefault(g => g != null);
+        Assume.That(prefab, Is.Not.Null, "a palette prop to paint");
+        palette.entries.Add(new ScatterPalette.Entry { prefab = prefab });
+        var biome = ScriptableObject.CreateInstance<BiomePreset>();
+        biome.props.Add(new BiomePreset.Props { palette = palette, tries = 20, slope = new Vector2(0f, 90f) });
+        try
+        {
+            palette.rules.on = true;
+            palette.rules.useHeight = true;
+            palette.rules.height = new Vector2(0f, 5f); // the ground is 10 m up: refused
+            Terrain terrain = terrainObject.GetComponent<Terrain>();
+            Assert.AreEqual(0, BiomeBrush.PaintProps(terrain, biome, Centre, 5f, 1f, new System.Random(4)).Count, "the rules say no here");
+            palette.rules.on = false;
+            Assert.Greater(BiomeBrush.PaintProps(terrain, biome, Centre, 5f, 1f, new System.Random(4)).Count, 0, "and without them it paints");
+        }
+        finally
+        {
+            Object.DestroyImmediate(biome);
+        }
     }
 
     [Test]

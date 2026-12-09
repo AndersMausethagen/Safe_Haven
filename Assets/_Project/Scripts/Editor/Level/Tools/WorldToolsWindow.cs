@@ -340,6 +340,9 @@ public sealed class WorldToolsWindow : EditorWindow
                     var menu = new GenericMenu();
                     bool favourite = PlaceFavourites.IsFavourite(prefab);
                     menu.AddItem(new GUIContent(favourite ? "Remove from Favourites" : "Add to Favourites"), false, () => PlaceFavourites.Toggle(prefab));
+                    // Many at once with the Scatter brush (as dropping a mesh into Unreal's Foliage palette): every look of it.
+                    List<GameObject> looks = entry.Looks.Count > 0 ? entry.Looks : new List<GameObject> { prefab };
+                    menu.AddItem(new GUIContent("Scatter this"), false, () => ScatterBrush.OpenWith(looks));
                     menu.AddSeparator("");
                     menu.AddItem(new GUIContent("Edit in Content Editor"), false, () => ContentEditorWindow.OpenOn(typeof(PrefabBrowserSection), prefab));
                     menu.AddItem(new GUIContent("Open Prefab"), false, () => AssetDatabase.OpenAsset(prefab));
@@ -456,7 +459,7 @@ public sealed class WorldToolsWindow : EditorWindow
         }
 
         PlacementSettings.PaintSpacing = EditorGUILayout.Slider(
-            new GUIContent("Paint spacing", "Shift-drag paints a row: one piece every this many of its own widths (1 = edge to edge)"),
+            new GUIContent("Paint spacing", "Ctrl-drag paints a row: one piece every this many of its own widths (1 = edge to edge)"),
             PlacementSettings.PaintSpacing, 0.3f, 5f);
         PlacementSettings.ShowKeys = EditorGUILayout.ToggleLeft(
             new GUIContent("Show the keys in the Scene view", "The keys below in the Scene view's corner while placing"),
