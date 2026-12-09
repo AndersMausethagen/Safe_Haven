@@ -27,6 +27,7 @@ Shader "Safe Haven/Layered Lit"
         [HDR] _EmissionColor ("Emission Color", Color) = (0, 0, 0, 1)
         [NoScaleOffset] _BlendMask ("Blend Mask (R curvature, G edge wear, B cavity, A coverage)", 2D) = "black" {}
         [Toggle] _LayerTriplanar ("Project layers in object space (no UV seams)", Float) = 1
+        [ToggleUI] _LayerShiftPerCopy ("Shift the layers per placed copy (two copies side by side differ)", Float) = 0
         // Creases darkened by the Blend Mask's cavity (the user, 2026-12-08: the rocks' deep creases looked flat): colour and
         // ambient light, after the layers, so every surface of a prop has them. 0 leaves the prop as it was.
         _CavityDarken ("Crease darkening (cavity mask)", Range(0, 1)) = 0
@@ -39,11 +40,14 @@ Shader "Safe Haven/Layered Lit"
         _L1Amount ("Amount", Range(0, 1)) = 0
         [Enum(Curvature, 0, Edge wear, 1, Cavity, 2, Coverage, 3, Everywhere, 4)] _L1Source ("Grows from", Float) = 3
         _L1Upward ("Only on upward faces", Range(0, 1)) = 0
+        _L1Below ("Only below this height (model units)", Float) = 0
+        _L1BelowFade ("Fading out over (model units; 0 anywhere)", Float) = 0
         _L1Patchiness ("Grows in patches", Range(0, 1)) = 0.7
-        _L1PatchScale ("Patch size (fraction of tiling)", Range(0.05, 2)) = 0.5
+        _L1PatchScale ("Patch size (fraction of tiling)", Range(0.05, 4)) = 0.5
         _L1HeightBlend ("Edges follow the texture", Range(0, 1)) = 0.6
         _L1Sharpness ("Edge sharpness", Range(1, 32)) = 6
         _L1Tiling ("Tiling (repeats per unit)", Float) = 2
+        _L1AntiTiling ("Hide repetition (a turned second sample blended in)", Range(0, 1)) = 0
         [NoScaleOffset] _L1Color ("Color", 2D) = "white" {}
         _L1Tint ("Tint", Color) = (1, 1, 1, 1)
         [Normal][NoScaleOffset] _L1Normal ("Normal", 2D) = "bump" {}
@@ -59,11 +63,14 @@ Shader "Safe Haven/Layered Lit"
         _L2Amount ("Amount", Range(0, 1)) = 0
         [Enum(Curvature, 0, Edge wear, 1, Cavity, 2, Coverage, 3, Everywhere, 4)] _L2Source ("Grows from", Float) = 1
         _L2Upward ("Only on upward faces", Range(0, 1)) = 0
+        _L2Below ("Only below this height (model units)", Float) = 0
+        _L2BelowFade ("Fading out over (model units; 0 anywhere)", Float) = 0
         _L2Patchiness ("Grows in patches", Range(0, 1)) = 0.7
-        _L2PatchScale ("Patch size (fraction of tiling)", Range(0.05, 2)) = 0.5
+        _L2PatchScale ("Patch size (fraction of tiling)", Range(0.05, 4)) = 0.5
         _L2HeightBlend ("Edges follow the texture", Range(0, 1)) = 0.6
         _L2Sharpness ("Edge sharpness", Range(1, 32)) = 6
         _L2Tiling ("Tiling (repeats per unit)", Float) = 2
+        _L2AntiTiling ("Hide repetition (a turned second sample blended in)", Range(0, 1)) = 0
         [NoScaleOffset] _L2Color ("Color", 2D) = "white" {}
         _L2Tint ("Tint", Color) = (1, 1, 1, 1)
         [Normal][NoScaleOffset] _L2Normal ("Normal", 2D) = "bump" {}
@@ -104,8 +111,9 @@ Shader "Safe Haven/Layered Lit"
             half _L1Metallic, _L1Smoothness, _L1HeightChannel, _L1NormalOver;
             half _L2Amount, _L2Source, _L2Upward, _L2HeightBlend, _L2Sharpness, _L2NormalScale, _L2Patchiness;
             half _L2Metallic, _L2Smoothness, _L2HeightChannel, _L2NormalOver;
-            float _L1Tiling, _L2Tiling, _L1PatchScale, _L2PatchScale;
+            float _L1Tiling, _L2Tiling, _L1PatchScale, _L2PatchScale, _L1Below, _L2Below, _L1BelowFade, _L2BelowFade;
             half _CavityDarken, _CavityStart, _OcclusionDarken;
+            half _L1AntiTiling, _L2AntiTiling, _LayerShiftPerCopy;
         CBUFFER_END
         float3 _LightDirection;
         float3 _LightPosition;
@@ -209,75 +217,6 @@ Shader "Safe Haven/Layered Lit"
         }
 
         // Layer projection: object-space triplanar (stable across the generator's UV islands) or the model's UVs.
-        struct Projection
-        {
-            float2 uv, uvX, uvY, uvZ;
-            half3 weights, normalOS, axisSign;
-            bool triplanar;
-        };
-        Projection Project(Varyings input, float tiling)
-        {
-            Projection p;
-            p.triplanar = _LayerTriplanar > 0.5;
-            p.uv = input.uv * tiling;
-            float3 position = input.positionOS * tiling;
-            p.normalOS = normalize(input.normalOS);
-            p.axisSign = half3(p.normalOS.x < 0 ? -1 : 1, p.normalOS.y < 0 ? -1 : 1, p.normalOS.z < 0 ? -1 : 1);
-            p.uvX = float2(position.z * p.axisSign.x, position.y);
-            p.uvY = float2(position.x * p.axisSign.y, position.z);
-            p.uvZ = float2(-position.x * p.axisSign.z, position.y);
-            half3 w = pow(abs(p.normalOS), 4);
-            p.weights = w / max(w.x + w.y + w.z, 1e-4);
-            return p;
-        }
-        half4 SampleProjected(TEXTURE2D_PARAM(map, mapSampler), Projection p)
-        {
-            half4 value;
-            if (p.triplanar)
-            {
-                value = SAMPLE_TEXTURE2D(map, mapSampler, p.uvX) * p.weights.x
-                    + SAMPLE_TEXTURE2D(map, mapSampler, p.uvY) * p.weights.y
-                    + SAMPLE_TEXTURE2D(map, mapSampler, p.uvZ) * p.weights.z;
-            }
-            else
-            {
-                value = SAMPLE_TEXTURE2D(map, mapSampler, p.uv);
-            }
-            return value;
-        }
-        half3 SampleProjectedNormal(TEXTURE2D_PARAM(map, mapSampler), Projection p, half scale, Frame frame)
-        {
-            half3 normalWS;
-            if (p.triplanar)
-            {
-                // Whiteout blend (Golus, "Normal Mapping for a Triplanar Shader").
-                half3 nx = UnpackNormalScale(SAMPLE_TEXTURE2D(map, mapSampler, p.uvX), scale);
-                half3 ny = UnpackNormalScale(SAMPLE_TEXTURE2D(map, mapSampler, p.uvY), scale);
-                half3 nz = UnpackNormalScale(SAMPLE_TEXTURE2D(map, mapSampler, p.uvZ), scale);
-                nx.x *= p.axisSign.x;
-                ny.x *= p.axisSign.y;
-                nz.x *= -p.axisSign.z;
-                half3 n = p.normalOS;
-                nx = half3(nx.xy + n.zy, abs(nx.z) * n.x);
-                ny = half3(ny.xy + n.xz, abs(ny.z) * n.y);
-                nz = half3(nz.xy + n.xy, abs(nz.z) * n.z);
-                half3 normalOS = normalize(nx.zyx * p.weights.x + ny.xzy * p.weights.y + nz.xyz * p.weights.z);
-                normalWS = TransformObjectToWorldNormal(normalOS);
-            }
-            else
-            {
-                normalWS = ToWorld(frame, UnpackNormalScale(SAMPLE_TEXTURE2D(map, mapSampler, p.uv), scale));
-            }
-            return normalWS;
-        }
-        half Channel(half4 value, half channel)
-        {
-            return dot(value, half4(channel < 0.5, abs(channel - 1) < 0.5, abs(channel - 2) < 0.5, channel > 2.5));
-        }
-        half SourceMask(half4 blendMask, half source)
-        {
-            return source > 3.5 ? 1.0 : Channel(blendMask, source);
-        }
         float Hash31(float3 p)
         {
             p = frac(p * 0.1031);
@@ -294,6 +233,126 @@ Shader "Safe Haven/Layered Lit"
             float x01 = lerp(Hash31(i + float3(0, 0, 1)), Hash31(i + float3(1, 0, 1)), f.x);
             float x11 = lerp(Hash31(i + float3(0, 1, 1)), Hash31(i + float3(1, 1, 1)), f.x);
             return lerp(lerp(x00, x10, f.y), lerp(x01, x11, f.y), f.z);
+        }
+        // Each placed copy's layers shifted by a hash of where it stands, so two copies of a rock side by side do not wear the
+        // same stone, moss and patches. A copy that is moved therefore changes its pattern (it stays put while it stands still).
+        float3 LayerCopyShift()
+        {
+            float3 shift = 0;
+            [branch] if (_LayerShiftPerCopy > 0.5)
+            {
+                float3 cell = floor(TransformObjectToWorld(float3(0, 0, 0)) * 4.0);
+                shift = float3(Hash31(cell), Hash31(cell + 7.13), Hash31(cell + 13.71)) * 40.0;
+            }
+            return shift;
+        }
+        struct Projection
+        {
+            float2 uv, uvX, uvY, uvZ;
+            float2 dxUV, dyUV, dxX, dyX, dxY, dyY, dxZ, dyZ;
+            half3 weights, normalOS, axisSign;
+            half blend;
+            bool triplanar;
+        };
+        Projection Project(Varyings input, float tiling, half antiTiling)
+        {
+            Projection p;
+            p.triplanar = _LayerTriplanar > 0.5;
+            float3 shift = LayerCopyShift();
+            p.uv = (input.uv + shift.xz) * tiling;
+            float3 position = (input.positionOS + shift) * tiling;
+            p.normalOS = normalize(input.normalOS);
+            p.axisSign = half3(p.normalOS.x < 0 ? -1 : 1, p.normalOS.y < 0 ? -1 : 1, p.normalOS.z < 0 ? -1 : 1);
+            p.uvX = float2(position.z * p.axisSign.x, position.y);
+            p.uvY = float2(position.x * p.axisSign.y, position.z);
+            p.uvZ = float2(-position.x * p.axisSign.z, position.y);
+            half3 w = pow(abs(p.normalOS), 4);
+            p.weights = w / max(w.x + w.y + w.z, 1e-4);
+            p.dxUV = ddx(p.uv); p.dyUV = ddy(p.uv);
+            p.dxX = ddx(p.uvX); p.dyX = ddy(p.uvX);
+            p.dxY = ddx(p.uvY); p.dyY = ddy(p.uvY);
+            p.dxZ = ddx(p.uvZ); p.dyZ = ddy(p.uvZ);
+            // Where a second sample, turned 63 degrees and at 0.57 the size, is blended in: broad smooth patches over the
+            // model (two octaves of noise), so no one tile's marks repeat in a grid (the terrain's Hide Repetition).
+            p.blend = 0;
+            [branch] if (antiTiling > 0)
+            {
+                float n = ValueNoise(position * 0.23 + 3.1) * 0.7 + ValueNoise(position * 0.61 + 9.7) * 0.3;
+                p.blend = smoothstep(0.3, 0.7, n) * antiTiling;
+            }
+            return p;
+        }
+        static const float2x2 LayerTurn = float2x2(0.4536, -0.8912, 0.8912, 0.4536) * 0.57;
+        static const float2x2 LayerTurnBack = float2x2(0.4536, 0.8912, -0.8912, 0.4536);
+        half4 SampleTile(TEXTURE2D_PARAM(map, mapSampler), float2 uv, float2 dx, float2 dy, half blend)
+        {
+            half4 value = SAMPLE_TEXTURE2D_GRAD(map, mapSampler, uv, dx, dy);
+            [branch] if (blend > 0.001)
+            {
+                float2 turned = mul(LayerTurn, uv) + float2(0.37, 0.71);
+                value = lerp(value, SAMPLE_TEXTURE2D_GRAD(map, mapSampler, turned, mul(LayerTurn, dx), mul(LayerTurn, dy)), blend);
+            }
+            return value;
+        }
+        half3 SampleTileNormal(TEXTURE2D_PARAM(map, mapSampler), float2 uv, float2 dx, float2 dy, half blend, half scale)
+        {
+            half3 normal = UnpackNormalScale(SAMPLE_TEXTURE2D_GRAD(map, mapSampler, uv, dx, dy), scale);
+            [branch] if (blend > 0.001)
+            {
+                float2 turnedUV = mul(LayerTurn, uv) + float2(0.37, 0.71);
+                half3 turned = UnpackNormalScale(SAMPLE_TEXTURE2D_GRAD(map, mapSampler, turnedUV, mul(LayerTurn, dx), mul(LayerTurn, dy)), scale);
+                turned.xy = mul(LayerTurnBack, turned.xy); // back into the projection's frame
+                normal = normalize(lerp(normal, turned, blend));
+            }
+            return normal;
+        }
+        half4 SampleProjected(TEXTURE2D_PARAM(map, mapSampler), Projection p)
+        {
+            half4 value;
+            if (p.triplanar)
+            {
+                value = SampleTile(TEXTURE2D_ARGS(map, mapSampler), p.uvX, p.dxX, p.dyX, p.blend) * p.weights.x
+                    + SampleTile(TEXTURE2D_ARGS(map, mapSampler), p.uvY, p.dxY, p.dyY, p.blend) * p.weights.y
+                    + SampleTile(TEXTURE2D_ARGS(map, mapSampler), p.uvZ, p.dxZ, p.dyZ, p.blend) * p.weights.z;
+            }
+            else
+            {
+                value = SampleTile(TEXTURE2D_ARGS(map, mapSampler), p.uv, p.dxUV, p.dyUV, p.blend);
+            }
+            return value;
+        }
+        half3 SampleProjectedNormal(TEXTURE2D_PARAM(map, mapSampler), Projection p, half scale, Frame frame)
+        {
+            half3 normalWS;
+            if (p.triplanar)
+            {
+                // Whiteout blend (Golus, "Normal Mapping for a Triplanar Shader").
+                half3 nx = SampleTileNormal(TEXTURE2D_ARGS(map, mapSampler), p.uvX, p.dxX, p.dyX, p.blend, scale);
+                half3 ny = SampleTileNormal(TEXTURE2D_ARGS(map, mapSampler), p.uvY, p.dxY, p.dyY, p.blend, scale);
+                half3 nz = SampleTileNormal(TEXTURE2D_ARGS(map, mapSampler), p.uvZ, p.dxZ, p.dyZ, p.blend, scale);
+                nx.x *= p.axisSign.x;
+                ny.x *= p.axisSign.y;
+                nz.x *= -p.axisSign.z;
+                half3 n = p.normalOS;
+                nx = half3(nx.xy + n.zy, abs(nx.z) * n.x);
+                ny = half3(ny.xy + n.xz, abs(ny.z) * n.y);
+                nz = half3(nz.xy + n.xy, abs(nz.z) * n.z);
+                half3 normalOS = normalize(nx.zyx * p.weights.x + ny.xzy * p.weights.y + nz.xyz * p.weights.z);
+                normalWS = TransformObjectToWorldNormal(normalOS);
+            }
+            else
+            {
+                normalWS = ToWorld(frame, SampleTileNormal(TEXTURE2D_ARGS(map, mapSampler), p.uv, p.dxUV, p.dyUV, p.blend, scale));
+            }
+            return normalWS;
+        }
+        half Channel(half4 value, half channel)
+        {
+            return dot(value, half4(channel < 0.5, abs(channel - 1) < 0.5, abs(channel - 2) < 0.5, channel > 2.5));
+        }
+        half SourceMask(half4 blendMask, half source)
+        {
+            return source > 3.5 ? 1.0 : Channel(blendMask, source);
         }
         // Smooth object-space clumps that decide where a layer starts growing (no texture, no repeats).
         half PatchNoise(float3 p)
@@ -324,13 +383,15 @@ Shader "Safe Haven/Layered Lit"
         #define APPLY_LAYER(L, surface, input, frame, blendMask, upward) \
             if (L##Amount > 0) \
             { \
-                Projection p = Project(input, L##Tiling); \
+                Projection p = Project(input, L##Tiling, L##AntiTiling); \
                 half mask = SourceMask(blendMask, L##Source) * lerp(1.0, upward, L##Upward); \
+                /* A band from the model's foot up to Below (a waterline's algae), fading out over BelowFade under it. */ \
+                mask *= L##BelowFade > 0 ? 1.0 - smoothstep(L##Below - L##BelowFade, L##Below, input.positionOS.y) : 1.0; \
                 half height = Channel(SampleProjected(TEXTURE2D_ARGS(L##Height, sampler##L##Color), p), L##HeightChannel); \
                 half patch = 1.0; \
                 if (L##Amount < 0.999 && L##Patchiness > 0) \
                 { \
-                    patch = PatchNoise(input.positionOS * L##Tiling * L##PatchScale); \
+                    patch = PatchNoise((input.positionOS + LayerCopyShift()) * L##Tiling * L##PatchScale); \
                 } \
                 half w = LayerWeight(mask, patch, height, L##Amount, L##Patchiness, L##HeightBlend, L##Sharpness); \
                 if (w > 0) \

@@ -20,6 +20,9 @@ public static class PropSurfaces
     private static readonly Dictionary<string, (Material Own, Dictionary<string, Material> Others)> folders =
         new Dictionary<string, (Material, Dictionary<string, Material>)>();
 
+    /// <summary>Drops the cached surfaces, after surfaces were made (PropStoneVariants).</summary>
+    internal static void ForgetFolders() => folders.Clear();
+
     static PropSurfaces() => EditorApplication.projectChanged += () =>
     {
         folders.Clear();
@@ -176,7 +179,7 @@ public static class PropSurfaces
     private static readonly string[] LayerFloats =
     {
         "Amount", "Source", "Upward", "Patchiness", "PatchScale", "HeightBlend", "Sharpness", "Tiling", "NormalScale", "NormalOver",
-        "Metallic", "Smoothness", "HeightChannel",
+        "Metallic", "Smoothness", "HeightChannel", "Below", "BelowFade", "AntiTiling",
     };
     private static readonly string[] LayerTextures = { "Color", "Normal", "MetallicGloss", "Height" };
 
@@ -185,7 +188,7 @@ public static class PropSurfaces
         material.GetFloat("_L1Amount") > 0.5f && material.GetFloat("_L1Source") > 3.5f
         && material.GetTexture("_L1Color") == reference.GetTexture("_L1Color");
 
-    private static void CopyLayer(Material from, string fromLayer, Material to, string toLayer)
+    internal static void CopyLayer(Material from, string fromLayer, Material to, string toLayer)
     {
         foreach (string name in LayerFloats)
         {
@@ -312,103 +315,6 @@ public static class PropSurfaces
         Debug.Log($"Prop surfaces: made {made.Count}: {string.Join(", ", made.Select(Path.GetFileNameWithoutExtension))}");
         // New rocks' creases, and their new surfaces' (copies of an own material made before it was darkened).
         DarkenCreases();
-        return made;
-    }
-
-    public const string RealisticSurface = "Realistic";
-
-    // The browner realistic stone (2026-12-09, the user: "prøv en litt brunere variant også"): the same stone's colour moved
-    // towards brown in Lab (realistic_stone.py brown), on the same normal and mask.
-    public const string RealisticBrownSurface = "Realistic Brown";
-
-    // The realistic stone (2026-12-08, the user: the generated rocks' texture "looks a bit too cartoonish ... only generate a more
-    // realistic texture that we can use as an alternative"): a seamless photo-like stone made by LocalSpawn (Z-Image, blended tileable; its
-    // normal, roughness and height from CHORD: Tools/LocalSpawn/Surfaces/realistic_stone.py), packed as the terrain layers are
-    // (Color; Normal; Mask: R metallic, G occlusion, B height, A smoothness), laid on as the grey stone is.
-    internal const string RealisticFolder = "Assets/_Project/Art/World/Surfaces/Realistic Stone/";
-
-    /// <summary>Gives every generated rock and cliff piece a "(Realistic)" and a "(Realistic Brown)" surface: the grey stone's
-    /// layer (its projection, tiling and blend) with the realistic stone's maps. <paramref name="remake"/> makes them again over
-    /// those there (while the stone is tuned). Returns the materials made.</summary>
-    [MenuItem("Tools/Safe Haven/Props/Make Realistic Stone Surfaces")]
-    public static void MakeRealisticSurfacesMenu() => MakeRealisticSurfaces(true);
-
-    public static List<string> MakeRealisticSurfaces(bool remake)
-    {
-        var made = MakeRealisticSurfaces(RealisticSurface, "Realistic Stone_Color.png", remake);
-        made.AddRange(MakeRealisticSurfaces(RealisticBrownSurface, "Realistic Stone Brown_Color.png", remake));
-        return made;
-    }
-
-    private static List<string> MakeRealisticSurfaces(string surface, string colorFile, bool remake)
-    {
-        var made = new List<string>();
-        var reference = AssetDatabase.LoadAssetAtPath<Material>(StoneReference);
-        var color = AssetDatabase.LoadAssetAtPath<Texture2D>(RealisticFolder + colorFile);
-        var normal = AssetDatabase.LoadAssetAtPath<Texture2D>(RealisticFolder + "Realistic Stone_Normal.png");
-        var mask = AssetDatabase.LoadAssetAtPath<Texture2D>(RealisticFolder + "Realistic Stone_Mask.png");
-        if (reference == null || !WearsStone(reference, reference) || color == null || normal == null || mask == null)
-        {
-            Debug.LogWarning($"Prop surfaces: the grey stone reference or the realistic stone's maps ({RealisticFolder}) are missing; nothing made.");
-            return made;
-        }
-
-        foreach (string directory in Directory.GetDirectories(PropMapImport.PropsRoot))
-        {
-            string folder = directory.Replace('\\', '/');
-            string asset = Path.GetFileName(folder);
-            var own = AssetDatabase.LoadAssetAtPath<Material>($"{folder}/{asset}.mat");
-            if (own == null || !own.HasProperty("_L1Amount")
-                || PrefabCatalog.CategoryOf($"{folder}/{asset}.prefab", asset) != PrefabCatalog.Categories[0]
-                || own.GetTexture("_EmissionMap") != null)
-            {
-                continue;
-            }
-
-            bool stone = WearsStone(own, reference);
-            if (!stone && !StoneSets.Contains(SetOf(asset)))
-            {
-                continue;
-            }
-
-            string path = $"{folder}/{asset} ({surface}).mat";
-            if ((File.Exists(path) && !remake) || (!stone && own.GetFloat("_L2Amount") > 0f)
-                || (!stone && !Mathf.Approximately(own.GetFloat("_LayerTriplanar"), reference.GetFloat("_LayerTriplanar"))))
-            {
-                continue;
-            }
-
-            var other = new Material(own) { name = Path.GetFileNameWithoutExtension(path) };
-            if (!stone)
-            {
-                // The rock's own Layer 1 (its moss) moves to Layer 2, as for the grey stone.
-                CopyLayer(own, "_L1", other, "_L2");
-                CopyLayer(reference, "_L1", other, "_L1");
-            }
-
-            other.SetTexture("_L1Color", color);
-            other.SetTexture("_L1Normal", normal);
-            other.SetTexture("_L1MetallicGloss", mask);
-            other.SetTexture("_L1Height", mask);
-            other.SetColor("_L1Tint", Color.white);
-            var existing = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (existing != null)
-            {
-                existing.CopyPropertiesFromMaterial(other);
-                EditorUtility.SetDirty(existing);
-                Object.DestroyImmediate(other);
-            }
-            else
-            {
-                AssetDatabase.CreateAsset(other, path);
-            }
-
-            made.Add(path);
-        }
-
-        folders.Clear();
-        AssetDatabase.SaveAssets();
-        Debug.Log($"Prop surfaces: {surface} stone on {made.Count} props.");
         return made;
     }
 

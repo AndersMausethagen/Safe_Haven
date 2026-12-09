@@ -38,20 +38,34 @@ public sealed class PropSurfacesTests
             Assert.AreEqual(own.GetTexture("_BaseMap"), other.GetTexture("_BaseMap"), $"{name} ({wanted}): the prop's own colour map");
             Assert.AreEqual(own.GetTexture("_BumpMap"), other.GetTexture("_BumpMap"), $"{name} ({wanted}): the prop's own normal map");
             Assert.AreEqual(wanted == PropSurfaces.StoneSurface, PropSurfaces.WearsStone(other, reference), $"{name} ({wanted}): the stone layer");
-            // The realistic stones (2026-12-09): the same rock under the realistic stone's maps, its own colour and normal kept.
-            foreach (var (surfaceName, colorFile) in new[] { (PropSurfaces.RealisticSurface, "Realistic Stone_Color.png"),
-                (PropSurfaces.RealisticBrownSurface, "Realistic Stone Brown_Color.png") })
+            // The stone variants (2026-12-09): the same rock, its own colour and normal kept, under each variant's stone.
+            foreach (PropStoneVariants.Variant variant in PropStoneVariants.Variants)
             {
-                Material realistic = materials.FirstOrDefault(m => m.name == $"{name} ({surfaceName})");
-                Assert.IsNotNull(realistic, $"{name}: its {surfaceName} surface");
-                Assert.AreEqual(own.GetTexture("_BaseMap"), realistic.GetTexture("_BaseMap"), $"{realistic.name}: the prop's own colour map");
-                Assert.AreEqual(own.GetTexture("_BumpMap"), realistic.GetTexture("_BumpMap"), $"{realistic.name}: the prop's own normal map");
-                Assert.AreEqual(PropSurfaces.RealisticFolder + colorFile, AssetDatabase.GetAssetPath(realistic.GetTexture("_L1Color")),
-                    $"{realistic.name}: its stone's colour");
-                Assert.AreEqual(PropSurfaces.RealisticFolder + "Realistic Stone_Mask.png", AssetDatabase.GetAssetPath(realistic.GetTexture("_L1MetallicGloss")),
-                    $"{realistic.name}: the realistic stone's mask");
-                Assert.Greater(realistic.GetFloat("_L1Amount"), 0f, $"{realistic.name}: the stone layer on");
+                Material surface = materials.FirstOrDefault(m => m.name == $"{name} ({variant.Surface})");
+                Assert.IsNotNull(surface, $"{name}: its {variant.Surface} surface");
+                Assert.AreEqual(own.GetTexture("_BaseMap"), surface.GetTexture("_BaseMap"), $"{surface.name}: the prop's own colour map");
+                Assert.AreEqual(own.GetTexture("_BumpMap"), surface.GetTexture("_BumpMap"), $"{surface.name}: the prop's own normal map");
+                if (!variant.OnOwnLook)
+                {
+                    Assert.AreEqual(variant.Color, AssetDatabase.GetAssetPath(surface.GetTexture("_L1Color")), $"{surface.name}: its stone's colour");
+                    Assert.AreEqual(variant.Mask, AssetDatabase.GetAssetPath(surface.GetTexture("_L1MetallicGloss")), $"{surface.name}: its stone's mask");
+                    Assert.Greater(surface.GetFloat("_L1Amount"), 0f, $"{surface.name}: the stone layer on");
+                    Assert.Greater(surface.GetFloat("_L1AntiTiling"), 0f, $"{surface.name}: the stone's repetition hidden");
+                }
+
+                Assert.AreEqual(1f, surface.GetFloat("_LayerShiftPerCopy"), $"{surface.name}: copies side by side differ");
             }
+
+            // Heavy Moss grows more moss than the rock's own look; Shore's algae keep to a band at the rock's foot.
+            Material heavy = materials.First(m => m.name == $"{name} ({PropStoneVariants.HeavyMossSurface})");
+            Assert.Greater(MossAmount(heavy), MossAmount(own), $"{heavy.name}: more moss than {name}");
+            Material shore = materials.First(m => m.name == $"{name} ({PropStoneVariants.ShoreSurface})");
+            PropStoneVariants.StoneContext model = PropStoneVariants.Context(folder, name);
+            float below = shore.GetFloat("_L2Below");
+            Assert.Greater(shore.GetFloat("_L2BelowFade"), 0f, $"{shore.name}: the algae band on (a fade of 0 grows them everywhere)");
+            Assert.AreEqual(PropStoneVariants.MossColor, AssetDatabase.GetAssetPath(shore.GetTexture("_L2Color")), $"{shore.name}: the algae");
+            Assert.That(below, Is.GreaterThan(model.ModelBottom).And.LessThan(model.ModelBottom + model.ModelHeight * 0.5f),
+                $"{shore.name}: the algae band within the rock's lower half");
             // The creases darkened on the rock and every surface of it (Darken Rock Creases, run with the surfaces after an ingest).
             foreach (Material surface in materials.Where(m => m == own || m.name.StartsWith(name + " (") && m.GetTexture("_BaseMap") == own.GetTexture("_BaseMap")))
             {
@@ -61,6 +75,10 @@ public sealed class PropSurfacesTests
 
         Assert.Greater(rocks, 10, "generated rocks found");
     }
+
+    private static float MossAmount(Material material) =>
+        new[] { "_L1", "_L2" }.Where(l => AssetDatabase.GetAssetPath(material.GetTexture(l + "Color")) == PropStoneVariants.MossColor)
+            .Select(l => material.GetFloat(l + "Amount")).DefaultIfEmpty(0f).Max();
 
     [Test]
     public void APlacedRock_ChangesSurface_AndGoesBackToItsPrefab()

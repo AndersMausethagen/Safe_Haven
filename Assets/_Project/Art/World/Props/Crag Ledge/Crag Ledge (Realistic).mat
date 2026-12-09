@@ -116,6 +116,9 @@ Material:
     - _Glossiness: 0.5
     - _GlossyReflections: 1
     - _L1Amount: 0.75
+    - _L1AntiTiling: 0.6
+    - _L1Below: 0
+    - _L1BelowFade: 0
     - _L1HeightBlend: 0.6
     - _L1HeightChannel: 2
     - _L1Metallic: 0
@@ -129,6 +132,9 @@ Material:
     - _L1Tiling: 0.2
     - _L1Upward: 0
     - _L2Amount: 0.3
+    - _L2AntiTiling: 0
+    - _L2Below: 0
+    - _L2BelowFade: 0
     - _L2HeightBlend: 0.6
     - _L2HeightChannel: 0
     - _L2Metallic: 0
@@ -141,6 +147,7 @@ Material:
     - _L2Source: 3
     - _L2Tiling: 1.2
     - _L2Upward: 0.3
+    - _LayerShiftPerCopy: 1
     - _LayerTriplanar: 1
     - _Metallic: 1
     - _Mode: 0
