@@ -119,6 +119,7 @@ public static class PrefabPlacer
         }
 
         LastPicked = looks[0];
+        PlaceFavourites.NoteUsed(looks[0]); // from a picture, the shortcut, a drag-in or the Content Editor alike
         ResetExtras();
         Reroll();
         SceneKeys.Listen(OnPlacerKey);

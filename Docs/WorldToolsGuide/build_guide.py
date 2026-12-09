@@ -75,11 +75,12 @@ SECTIONS = [
      "blocks": [
          ("plate", "tab_Place", "The Place tab", [
              "Placement settings: stick to ground, align to slope, random turn and size, tilt, sink, face out of slope.",
-             "Search by name.",
+             "Search by name. Right-click a picture to star it: ★ Favourites and Recent (the last picked) are shelves of their own.",
              "Groups: Rocks & Cliffs, Trees, Forest Floor, Plants & Grass, Resources, Buildings, Raid, Creatures, Other.",
              "Sets: the Forest Lake and Mossy Forest looks, or the Original assets.",
              "The pictures. A rock with several looks is one picture (Shard Rock A to K): each placement can take another look.",
-             "Scatter Brush, and Drop / Drop + Align / Physics Drop for what is selected.",
+             "Scatter Brush (fill to a density per 100 m², paint only the ticked entries, Shift erases this palette's or every "
+             "palette's), and Drop / Drop + Align / Physics Drop for what is selected.",
          ], None),
          ("plate", "place", "Placing crag chunks below a cliff", [
              "The World tool panel while placing: what is being placed, which look, and the settings you change most.",
@@ -95,6 +96,7 @@ SECTIONS = [
              ("Tab / Shift + Tab", "next / previous look"), ("B", "new random turn and size"),
              ("Home", "undo your size, turn and height changes"), ("Ctrl + Z", "undo the last placed or erased"),
              ("Esc", "stop placing"),
+             ("Alt + Shift + P · S · B · E", "Place (the last picked) · Scatter · Biome · Select, again to stop (Edit › Shortcuts › Safe Haven)"),
          ]),
          ("subhead", "surfaces", "Surfaces: the same rock in another material"),
          ("text", "Every generated rock and cliff piece comes in several surfaces: the grey Cliff Rock stone the cliff kit "

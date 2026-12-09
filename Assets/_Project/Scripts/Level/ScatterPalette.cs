@@ -50,18 +50,22 @@ public sealed class ScatterPalette : ScriptableObject
     [Min(0.1f)] public float spacing = 2f;
 
     /// <summary>A random entry by weight (null when there is nothing to paint).</summary>
-    public Entry Pick(System.Random random)
+    public Entry Pick(System.Random random) => Pick(random, null);
+
+    /// <summary>A random entry by weight among those <paramref name="allowed"/> lets through (all when null): the Scatter
+    /// Brush painting only the ticked ones. One random number either way.</summary>
+    public Entry Pick(System.Random random, Func<Entry, bool> allowed)
     {
         float total = 0f;
         foreach (Entry entry in entries)
         {
-            total += entry.prefab != null ? entry.weight : 0f;
+            total += entry.prefab != null && (allowed == null || allowed(entry)) ? entry.weight : 0f;
         }
 
         float roll = (float)random.NextDouble() * total;
         foreach (Entry entry in entries)
         {
-            if (entry.prefab == null)
+            if (entry.prefab == null || (allowed != null && !allowed(entry)))
             {
                 continue;
             }

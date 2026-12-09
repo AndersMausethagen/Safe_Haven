@@ -216,7 +216,7 @@ public sealed class WorldToolsWindow : EditorWindow
             }
         }
 
-        string[] categories = new[] { "All" }.Concat(PrefabCatalog.Categories).ToArray();
+        string[] categories = new[] { "All", PlaceFavourites.FavouritesShelf, PlaceFavourites.RecentShelf }.Concat(PrefabCatalog.Categories).ToArray();
         int index = Mathf.Max(0, Array.IndexOf(categories, category));
         index = GUILayout.SelectionGrid(index, categories, position.width < 330f ? 2 : 3, EditorStyles.miniButton);
         category = categories[index];
@@ -226,10 +226,23 @@ public sealed class WorldToolsWindow : EditorWindow
         set = sets[setIndex];
 
         List<PrefabCatalog.Entry> shown = PrefabCatalog.All
-            .Where(e => category == "All" || e.Category == category)
+            .Where(e => category == "All" || PlaceFavourites.IsShelf(category) || e.Category == category)
             .Where(e => set == "All" || e.Set == set)
             .Where(e => string.IsNullOrWhiteSpace(search) || e.Name.IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0)
             .ToList();
+        if (PlaceFavourites.IsShelf(category))
+        {
+            // The shelf's own order (Recent: the latest first); right-click a picture to star it.
+            List<string> shelf = PlaceFavourites.Shelf(category);
+            var order = new Dictionary<string, int>();
+            for (int i = 0; i < shelf.Count; i++)
+            {
+                order[shelf[i]] = i;
+            }
+
+            shown = shown.Select(e => (e, at: order.TryGetValue(AssetDatabase.AssetPathToGUID(e.Path), out int at) ? at : -1))
+                         .Where(x => x.at >= 0).OrderBy(x => x.at).Select(x => x.e).ToList();
+        }
         using (new EditorGUILayout.HorizontalScope())
         {
             EditorGUILayout.LabelField(new GUIContent($"{shown.Count} · click one, then in the Scene view", "Click a picture, then click in the Scene view to place it (the keys are under Placement settings). Or drag it in."), EditorStyles.miniLabel);
@@ -298,6 +311,11 @@ public sealed class WorldToolsWindow : EditorWindow
             }
 
             GUI.DrawTexture(new Rect(rect.x + 2, rect.y + 2, rect.width - 4, rect.height - 4), preview, ScaleMode.ScaleToFit);
+            if (PlaceFavourites.IsFavouritePath(entry.Path))
+            {
+                GUI.Label(new Rect(rect.x + 3, rect.y + 1, 16, 16), "★", EditorStyles.boldLabel);
+            }
+
             Event e = Event.current;
             if (rect.Contains(e.mousePosition))
             {
@@ -320,6 +338,9 @@ public sealed class WorldToolsWindow : EditorWindow
                     // One catalogue, both ways (TODO: two prefab browsers): place it from here, edit it in the Content Editor.
                     GameObject prefab = entry.Prefab;
                     var menu = new GenericMenu();
+                    bool favourite = PlaceFavourites.IsFavourite(prefab);
+                    menu.AddItem(new GUIContent(favourite ? "Remove from Favourites" : "Add to Favourites"), false, () => PlaceFavourites.Toggle(prefab));
+                    menu.AddSeparator("");
                     menu.AddItem(new GUIContent("Edit in Content Editor"), false, () => ContentEditorWindow.OpenOn(typeof(PrefabBrowserSection), prefab));
                     menu.AddItem(new GUIContent("Open Prefab"), false, () => AssetDatabase.OpenAsset(prefab));
                     menu.AddItem(new GUIContent("Show in Project"), false, () => EditorGUIUtility.PingObject(prefab));
@@ -988,7 +1009,12 @@ public sealed class WorldToolsWindow : EditorWindow
 
             if (GUILayout.Button(new GUIContent("Terrain Toolbox", "Unity's Terrain Tools: noise, erosion, stamps, more brushes")))
             {
-                EditorApplication.ExecuteMenuItem("Window/Terrain/Terrain Toolbox");
+                if (!EditorApplication.ExecuteMenuItem("Window/Terrain/Terrain Toolbox"))
+                {
+                    // It said nothing when the Terrain Tools package is missing (World Tools review 2026-12-09).
+                    EditorUtility.DisplayDialog("Terrain Toolbox", "Unity's Terrain Tools package isn't installed, so there is no " +
+                                                "Terrain Toolbox. Add com.unity.terrain-tools in the Package Manager to use it.", "OK");
+                }
             }
 
             MenuButton("Gentle Relief…", "Safe Haven/World/Terrain/Add Gentle Relief...", "Soft rises and dips on flat ground");

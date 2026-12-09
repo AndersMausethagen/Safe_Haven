@@ -291,4 +291,37 @@ public sealed class WorldToolsReviewTests
         Assert.AreEqual(marsh.Length > 0, WorldBuilder.HashText(path, 1).IndexOf("|biome:", System.StringComparison.Ordinal) < 0,
                         "never in the old fingerprint, which no record built before it can hold");
     }
+
+    [Test]
+    public void Favourites_AreStarredAndUnstarred_AndRecentPutsTheLatestFirst()
+    {
+        const string favouritesKey = "SafeHaven.Place.Favourites", recentKey = "SafeHaven.Place.Recent";
+        string favouritesBefore = EditorPrefs.GetString(favouritesKey, ""), recentBefore = EditorPrefs.GetString(recentKey, "");
+        try
+        {
+            EditorPrefs.SetString(favouritesKey, "");
+            EditorPrefs.SetString(recentKey, "");
+            PlaceFavourites.Forget();
+            var a = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Art/World/Props/Shard Rock/Shard Rock A.prefab");
+            var b = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Art/World/Props/Shard Rock/Shard Rock B.prefab");
+            Assert.IsFalse(PlaceFavourites.IsFavourite(a));
+            PlaceFavourites.Toggle(a);
+            Assert.IsTrue(PlaceFavourites.IsFavourite(a));
+            PlaceFavourites.Toggle(a);
+            Assert.IsFalse(PlaceFavourites.IsFavourite(a), "a second star takes it off");
+
+            PlaceFavourites.NoteUsed(a);
+            PlaceFavourites.NoteUsed(b);
+            PlaceFavourites.NoteUsed(a);
+            string guidA = AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(a));
+            string guidB = AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(b));
+            CollectionAssert.AreEqual(new[] { guidA, guidB }, PlaceFavourites.Shelf(PlaceFavourites.RecentShelf), "the latest first, each once");
+        }
+        finally
+        {
+            EditorPrefs.SetString(favouritesKey, favouritesBefore);
+            EditorPrefs.SetString(recentKey, recentBefore);
+            PlaceFavourites.Forget();
+        }
+    }
 }

@@ -89,6 +89,34 @@ public sealed class LevelDesignTests
     }
 
     [Test]
+    public void ScatterBrush_PaintsOnlyTheTickedEntries_AndFillsToADensity()
+    {
+        FlatTerrain();
+        var a = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Art/Forest/Prefabs/Boulder A.prefab");
+        var b = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Art/Forest/Prefabs/Boulder B.prefab");
+        Assume.That(a != null && b != null, "the forest kit's boulders");
+        var palette = ScriptableObject.CreateInstance<ScatterPalette>();
+        palette.spacing = 1.5f;
+        palette.entries.Add(new ScatterPalette.Entry { prefab = a, sink = 0f, weight = 5f });
+        palette.entries.Add(new ScatterPalette.Entry { prefab = b, sink = 0f, weight = 1f });
+        created.Add(palette);
+        var folder = new GameObject("scatter test");
+        created.Add(folder);
+        Vector3 centre = Origin + new Vector3(20f, 0f, 20f);
+
+        List<GameObject> onlyB = ScatterBrush.Paint(palette, centre, 8f, 40, folder.transform, new System.Random(5), null, e => e.prefab == b);
+        Assert.Greater(onlyB.Count, 0);
+        Assert.IsTrue(onlyB.All(p => PrefabUtility.GetCorrespondingObjectFromSource(p) == b), "the unticked entry, five times as likely, never comes");
+
+        int target = ScatterBrush.FillTarget(10f, 6f); // 10 per 100 m² over a 6 m brush: about 11
+        Assert.AreEqual(11, target);
+        ScatterBrush.Erase(folder.transform, palette, centre, 50f);
+        List<GameObject> filled = ScatterBrush.Paint(palette, centre, 6f, 400, folder.transform, new System.Random(6), null, null, target);
+        Assert.AreEqual(target, filled.Count, "fills up to the density and no further");
+        Assert.AreEqual(target, ScatterBrush.CountWithin(folder.transform, centre, 6f));
+    }
+
+    [Test]
     public void LevelCheck_FindsFloatingObjectsAndLeftoverTerrains_AndFixesThem()
     {
         FlatTerrain();

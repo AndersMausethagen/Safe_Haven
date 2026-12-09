@@ -39,12 +39,12 @@ toolbar icon name (an error in the Console on every reload).
 | # | What | Like | Size | Status |
 |---|---|---|---|---|
 | 1 | Biome-aware surfaces: a biome preset or scatter palette picks the stone surfaces its rocks wear ("From biome" in Place) | Gaia biome spawners, UE PCG attribute sets | M | **Done**: a biome preset's Stone Surface; From biome in Place and in a feature's Prop Surface (no palette holds a rock with surfaces, so palettes got none) |
-| 2 | Raid biome kits: presets, palettes and wall/cliff kits per raid biome (Woods, Troll Valley, Marsh) | Gaia biomes | M | Open |
-| 3 | Scatter brush up to Foliage parity: density, erase only what the brush placed or everything, per-entry weights, a preview | UE Foliage mode | M | Open |
+| 2 | Raid biome kits: presets, palettes and wall/cliff kits per raid biome (Woods, Troll Valley, Marsh) | Gaia biomes | M | **Not now**: the raid scenes (Misty Woods, Moss Marsh, Troll Valley) hold no World Builder features (their maps come from the raid tools), so kits would serve nothing built today |
+| 3 | Scatter brush up to Foliage parity: density, erase only what the brush placed or everything, per-entry weights, a preview | UE Foliage mode | M | **Done** but the preview: fill to a density per 100 m², paint only ticked entries, Shift erases every palette's if wanted |
 | 4 | Sculpting that isn't modal | UE Landscape, Terrain Tools | L | Open |
 | 5 | GPU stamp preview and a lower fixed build cost | UE Landmass | L | Open |
 | 6 | Walls bend along their line | UE spline meshes | M | **Done** |
-| 7 | Tool keys, favourites and search-to-place | UE Place Actors search | S | Open (keys are rebindable since 12-08) |
+| 7 | Tool keys, favourites and search-to-place | UE Place Actors search | S | **Done**: Alt+Shift+P/S/B/E for Place/Scatter/Biome/Select (Alt+1-4 are the Scene view's render modes), ★ Favourites and Recent shelves in Place (search was there) |
 | 8 | An erosion feature | World Creator, Gaea | M | Open |
 | 9 | A surface overlay and "select by surface" | | S | **Half done**: World: Select › Same surface picks every prop in the selected ones' surface; no overlay |
 | 10 | The guide brought up to date (surfaces, Mixed, wall bending) | | S | **Done** |
@@ -78,6 +78,14 @@ the area fingerprint, From-biome areas included, knots instead of sampled points
 Known limit: a From-biome feature rebuilds fully when the stone over it changes (a terrain-shaping one, its ground too),
 and on a feature without Stable Spots a surface switched by hand in World: Select is lost at that rebuild (as at any
 rebuild, before this). Turn Stable Spots on to keep hand surfaces.
+
+## E. Scatter brush, favourites, keys
+
+The scatter brush fills to a density per 100 m² (rounded at random so a small brush still fills, capped at what the
+palette's spacing can hold), paints only the ticked entries, and Shift can erase every palette's objects (bare palette
+folders only). Place has ★ Favourites (right-click a picture) and Recent (every way a placement starts). Alt+Shift+P/S/B/E
+start Place/Scatter/Biome/Select. The Terrain Toolbox button now says when Unity's Terrain Tools package is missing (it
+is not installed in this project, so the button never did anything). The review's 5 findings on this batch are fixed.
 
 ## Tests
 

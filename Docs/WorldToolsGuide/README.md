@@ -81,11 +81,11 @@ Every level prefab as a picture. Click one, click in the Scene view; it lands on
 ![The Place tab](images/tab_Place.webp)
 
 1. Placement settings: stick to ground, align to slope, random turn and size, tilt, sink, face out of slope.
-2. Search by name.
+2. Search by name. Right-click a picture to star it: ★ Favourites and Recent (the last picked) are shelves of their own.
 3. Groups: Rocks & Cliffs, Trees, Forest Floor, Plants & Grass, Resources, Buildings, Raid, Creatures, Other.
 4. Sets: the Forest Lake and Mossy Forest looks, or the Original assets.
 5. The pictures. A rock with several looks is one picture (Shard Rock A to K): each placement can take another look.
-6. Scatter Brush, and Drop / Drop + Align / Physics Drop for what is selected.
+6. Scatter Brush (fill to a density per 100 m², paint only the ticked entries, Shift erases this palette's or every palette's), and Drop / Drop + Align / Physics Drop for what is selected.
 
 ![Placing crag chunks below a cliff](images/place.webp)
 
@@ -109,6 +109,7 @@ Every level prefab as a picture. Click one, click in the Scene view; it lands on
 | `Home` | undo your size, turn and height changes |
 | `Ctrl + Z` | undo the last placed or erased |
 | `Esc` | stop placing |
+| `Alt + Shift + P · S · B · E` | Place (the last picked) · Scatter · Biome · Select, again to stop (Edit › Shortcuts › Safe Haven) |
 
 <a id="surfaces"></a>
 ### Surfaces: the same rock in another material

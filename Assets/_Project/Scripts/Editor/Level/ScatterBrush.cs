@@ -28,6 +28,17 @@ public sealed class ScatterBrush : EditorWindow
     private bool placedSaveable;
     private System.Random random = new System.Random();
     private List<ScatterPalette> palettes;
+    // Unreal Foliage mode's ways (World Tools review 2026-12-09, UX 3): fill to a density per area rather than a number of
+    // tries per dab, paint only the ticked entries, and erase everything painted, not only this palette's.
+    private bool byArea;
+    private float perHundred = 3f;
+    private readonly Dictionary<ScatterPalette, HashSet<GameObject>> skipped = new Dictionary<ScatterPalette, HashSet<GameObject>>();
+
+    private static bool EraseEverything
+    {
+        get => EditorPrefs.GetBool("SafeHaven.ScatterBrush.EraseEverything", false);
+        set => EditorPrefs.SetBool("SafeHaven.ScatterBrush.EraseEverything", value);
+    }
     private Vector2 scroll;
 
     [MenuItem("Safe Haven/World/Place/Scatter Brush")]
@@ -183,9 +194,71 @@ public sealed class ScatterBrush : EditorWindow
         }
 
         current.radius = EditorGUILayout.Slider(new GUIContent("Radius", "[ ]  or  Shift + wheel"), current.radius, 0.5f, 40f);
-        current.density = EditorGUILayout.IntSlider(new GUIContent("Tries per dab", "More fills the brush faster (spacing still applies)"), current.density, 1, 20);
+        current.DrawAmount();
+        current.DrawEntries();
+        EraseEverything = EditorGUILayout.ToggleLeft(new GUIContent("Shift erases every palette's", "Off: Shift-drag erases only this palette's objects"), EraseEverything);
         BrushFilter.Draw();
         EditorGUILayout.LabelField("Drag: paint · Shift + drag: erase · Esc: stop", EditorStyles.miniLabel);
+    }
+
+    /// <summary>How much a dab paints: a density per 100 m² it fills up to (as Unreal's foliage density), or a number of
+    /// tries each time.</summary>
+    private void DrawAmount()
+    {
+        byArea = EditorGUILayout.ToggleLeft(new GUIContent("Fill to a density", "Each dab fills the brush up to this many per 100 m² (counting what is there), as Unreal's foliage density. Off: a number of tries per dab"), byArea);
+        if (byArea)
+        {
+            perHundred = EditorGUILayout.Slider(new GUIContent("Per 100 m²", "How many stand in each 100 m² once filled (the palette's spacing still applies)"), perHundred, 0.1f, 30f);
+        }
+        else
+        {
+            density = EditorGUILayout.IntSlider(new GUIContent("Tries per dab", "More fills the brush faster (spacing still applies)"), density, 1, 20);
+        }
+    }
+
+    /// <summary>The palette's entries it paints: all, or only those ticked.</summary>
+    private void DrawEntries()
+    {
+        if (palette == null || palette.entries.Count < 2)
+        {
+            return;
+        }
+
+        List<ScatterPalette.Entry> entries = palette.entries.Where(e => e.prefab != null).Take(32).ToList();
+        HashSet<GameObject> off = Skipped(palette);
+        int mask = 0;
+        for (int i = 0; i < entries.Count; i++)
+        {
+            mask |= off.Contains(entries[i].prefab) ? 0 : 1 << i;
+        }
+
+        int ticked = EditorGUILayout.MaskField(new GUIContent("Paints", "The palette's entries this brush paints (as ticking foliage types in Unreal); the palette is not changed"),
+                                               mask, entries.Select(e => e.prefab.name).ToArray());
+        if (mask == 0)
+        {
+            EditorGUILayout.HelpBox("Nothing ticked: the brush paints nothing.", MessageType.Warning);
+        }
+        if (ticked != mask)
+        {
+            off.Clear();
+            for (int i = 0; i < entries.Count; i++)
+            {
+                if ((ticked & (1 << i)) == 0)
+                {
+                    off.Add(entries[i].prefab);
+                }
+            }
+        }
+    }
+
+    private HashSet<GameObject> Skipped(ScatterPalette of)
+    {
+        if (!skipped.TryGetValue(of, out HashSet<GameObject> off))
+        {
+            skipped[of] = off = new HashSet<GameObject>();
+        }
+
+        return off;
     }
 
     private static List<ScatterPalette> FindPalettes() => AssetDatabase.FindAssets("t:" + nameof(ScatterPalette))
@@ -208,7 +281,9 @@ public sealed class ScatterBrush : EditorWindow
 
         palette = (ScatterPalette)EditorGUILayout.ObjectField("Palette", palette, typeof(ScatterPalette), false);
         radius = EditorGUILayout.Slider(new GUIContent("Brush radius", "[ and ], or Shift + wheel, in the Scene view"), radius, 0.5f, 40f);
-        density = EditorGUILayout.IntSlider(new GUIContent("Tries per dab", "More fills the brush faster (spacing still applies)"), density, 1, 20);
+        DrawAmount();
+        DrawEntries();
+        EraseEverything = EditorGUILayout.ToggleLeft(new GUIContent("Shift erases every palette's objects", "Off: Shift-drag erases only this palette's objects"), EraseEverything);
         BrushFilter.Draw();
         using (new EditorGUI.DisabledScope(palette == null))
         {
@@ -357,11 +432,42 @@ public sealed class ScatterBrush : EditorWindow
         if (erase)
         {
             // Only the brush's own filters: the palette's rules must not keep objects it no longer allows from being erased.
-            Erase(folder, palette, point, radius, BrushFilter.On ? BrushFilter.Accepts : (System.Func<Vector3, bool>)null);
+            System.Func<Vector3, bool> erasing = BrushFilter.On ? BrushFilter.Accepts : (System.Func<Vector3, bool>)null;
+            if (EraseEverything && folder.parent != null)
+            {
+                // Only the palettes' folders (bare objects): something else left under the root is not erased into, and
+                // a prefab instance's parts can't be destroyed one by one.
+                foreach (Transform each in folder.parent.Cast<Transform>().ToList())
+                {
+                    if (!PrefabUtility.IsPartOfPrefabInstance(each) && each.GetComponents<Component>().Length == 1)
+                    {
+                        Erase(each, palette, point, radius, erasing);
+                    }
+                }
+            }
+            else
+            {
+                Erase(folder, palette, point, radius, erasing);
+            }
+
             return;
         }
 
-        foreach (GameObject placed in Paint(palette, point, radius, density, folder, random, accept))
+        HashSet<GameObject> off = Skipped(palette);
+        System.Func<ScatterPalette.Entry, bool> allowed = off.Count > 0 ? e => !off.Contains(e.prefab) : null;
+        int tries = density, most = int.MaxValue;
+        if (byArea)
+        {
+            // Rounded at random (a small brush at a low density still fills, over a few dabs, as Unreal's does), and never
+            // more than the spacing can hold (random packing stops near 0.7 / spacing²): asking for more ran 400 tries a dab.
+            float area = Mathf.PI * radius * radius;
+            float exact = Mathf.Min(perHundred * area / 100f, 0.7f * area / (palette.spacing * palette.spacing));
+            int target = Mathf.FloorToInt(exact) + (random.NextDouble() < exact - Mathf.Floor(exact) ? 1 : 0);
+            most = Mathf.Max(0, target - CountWithin(folder, point, radius));
+            tries = Mathf.Min(most * 4, 200);
+        }
+
+        foreach (GameObject placed in Paint(palette, point, radius, tries, folder, random, accept, allowed, most))
         {
             placedSaveable |= placed.GetComponentInChildren<SaveableEntity>() != null;
         }
@@ -411,26 +517,40 @@ public sealed class ScatterBrush : EditorWindow
     /// <summary>Places up to <paramref name="tries"/> objects at random points in the circle, keeping the palette's
     /// spacing from everything already in <paramref name="folder"/> (undoable). Returns what was placed.</summary>
     public static List<GameObject> Paint(ScatterPalette palette, Vector3 centre, float radius, int tries, Transform folder, System.Random random,
-                                         System.Func<Vector3, bool> accept = null)
+                                         System.Func<Vector3, bool> accept = null, System.Func<ScatterPalette.Entry, bool> allowed = null,
+                                         int most = int.MaxValue)
     {
         var placed = new List<GameObject>();
         var taken = new List<Vector3>();
+        float reach = (radius + palette.spacing) * (radius + palette.spacing);
         foreach (Transform child in folder)
         {
-            taken.Add(child.position);
+            Vector3 at = child.position;
+            if (new Vector2(at.x - centre.x, at.z - centre.z).sqrMagnitude <= reach)
+            {
+                taken.Add(at); // only those near enough to matter: the folder holds the whole scene's
+            }
         }
 
-        for (int i = 0; i < tries; i++)
+        int crowded = 0;
+        for (int i = 0; i < tries && placed.Count < most; i++)
         {
             float angle = (float)random.NextDouble() * Mathf.PI * 2f;
             float distance = Mathf.Sqrt((float)random.NextDouble()) * radius;
             Vector3 point = centre + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * distance;
             if (taken.Any(t => new Vector2(t.x - point.x, t.z - point.z).sqrMagnitude < palette.spacing * palette.spacing))
             {
+                if (most != int.MaxValue && ++crowded >= 30)
+                {
+                    break; // filling and the brush is full
+                }
+
                 continue;
             }
 
-            ScatterPalette.Entry entry = palette.Pick(random);
+            crowded = 0;
+
+            ScatterPalette.Entry entry = palette.Pick(random, allowed);
             if (entry == null || !GroundPlacement.TryGround(point, out Vector3 ground, out Vector3 normal, folder.root)
                 || (accept != null && !accept(ground)))
             {
@@ -452,6 +572,13 @@ public sealed class ScatterBrush : EditorWindow
 
         return placed;
     }
+
+    /// <summary>How many a brush of this radius holds once filled to <paramref name="perHundred"/> per 100 m².</summary>
+    public static int FillTarget(float perHundred, float radius) => Mathf.RoundToInt(perHundred * Mathf.PI * radius * radius / 100f);
+
+    /// <summary>The folder's objects inside the circle (on the ground plane).</summary>
+    public static int CountWithin(Transform folder, Vector3 centre, float radius) =>
+        folder == null ? 0 : folder.Cast<Transform>().Count(t => new Vector2(t.position.x - centre.x, t.position.z - centre.z).sqrMagnitude < radius * radius);
 
     /// <summary>Removes this palette's painted objects inside the circle (undoable); returns how many.</summary>
     public static int Erase(Transform folder, ScatterPalette palette, Vector3 centre, float radius, System.Func<Vector3, bool> accept = null)
