@@ -58,3 +58,4 @@ MonoBehaviour:
     perHundredSquareMetres: 1
     slope: {x: 0, y: 45}
   nearWater: 0
+  stoneSurface: Heavy Moss

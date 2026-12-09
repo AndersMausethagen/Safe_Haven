@@ -48,3 +48,4 @@ MonoBehaviour:
     perHundredSquareMetres: 1
     slope: {x: 0, y: 35}
   nearWater: 8
+  stoneSurface: Shore
