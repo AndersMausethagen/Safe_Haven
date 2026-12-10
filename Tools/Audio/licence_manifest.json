@@ -1,0 +1,875 @@
+{
+  "schema": 1,
+  "about": "AI-made sound effects in the game, for LocalSpawn's licence_report (written by Tools/Audio/ai_sound_manifest.py; do not edit by hand).",
+  "base": "../..",
+  "counts": {
+    "sfx": 56,
+    "sfx-moss": 88
+  },
+  "files": {
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/LocalSpawn/armour_chip_v1_localspawn.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "d5ef74635: the LocalSpawn impact takes are MOSS-SoundEffect v2 (its commit message); added in d5ef74635 A world that answers back, part 2: breakable crates, barrels and fences, saplings that snap, and the sounds for all of it (the user's li"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/LocalSpawn/break_barrel_v1_localspawn.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "d5ef74635: the LocalSpawn impact takes are MOSS-SoundEffect v2 (its commit message); added in d5ef74635 A world that answers back, part 2: breakable crates, barrels and fences, saplings that snap, and the sounds for all of it (the user's li"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/LocalSpawn/break_barrel_v2_localspawn.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "d5ef74635: the LocalSpawn impact takes are MOSS-SoundEffect v2 (its commit message); added in d5ef74635 A world that answers back, part 2: breakable crates, barrels and fences, saplings that snap, and the sounds for all of it (the user's li"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/LocalSpawn/break_crate_v1_localspawn.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "d5ef74635: the LocalSpawn impact takes are MOSS-SoundEffect v2 (its commit message); added in d5ef74635 A world that answers back, part 2: breakable crates, barrels and fences, saplings that snap, and the sounds for all of it (the user's li"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/LocalSpawn/break_crate_v2_localspawn.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "d5ef74635: the LocalSpawn impact takes are MOSS-SoundEffect v2 (its commit message); added in d5ef74635 A world that answers back, part 2: breakable crates, barrels and fences, saplings that snap, and the sounds for all of it (the user's li"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/LocalSpawn/break_fence_v1_localspawn.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "d5ef74635: the LocalSpawn impact takes are MOSS-SoundEffect v2 (its commit message); added in d5ef74635 A world that answers back, part 2: breakable crates, barrels and fences, saplings that snap, and the sounds for all of it (the user's li"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/LocalSpawn/chop_tree_v1_localspawn.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "d5ef74635: the LocalSpawn impact takes are MOSS-SoundEffect v2 (its commit message); added in d5ef74635 A world that answers back, part 2: breakable crates, barrels and fences, saplings that snap, and the sounds for all of it (the user's li"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/LocalSpawn/chop_tree_v2_localspawn.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "d5ef74635: the LocalSpawn impact takes are MOSS-SoundEffect v2 (its commit message); added in bca729de8 The sounds the user picked by ear: each of 18 new sounds now plays the takes ticked on the Sound picks page (MOSS, Stable Audio 3 or Pyt"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/LocalSpawn/daze_v1_localspawn.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "d5ef74635: the LocalSpawn impact takes are MOSS-SoundEffect v2 (its commit message); added in d5ef74635 A world that answers back, part 2: breakable crates, barrels and fences, saplings that snap, and the sounds for all of it (the user's li"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/LocalSpawn/fire_crackle_loop_v1_localspawn.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "d5ef74635: the LocalSpawn impact takes are MOSS-SoundEffect v2 (its commit message); added in d5ef74635 A world that answers back, part 2: breakable crates, barrels and fences, saplings that snap, and the sounds for all of it (the user's li"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/LocalSpawn/fire_douse_v1_localspawn.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "d5ef74635: the LocalSpawn impact takes are MOSS-SoundEffect v2 (its commit message); added in d5ef74635 A world that answers back, part 2: breakable crates, barrels and fences, saplings that snap, and the sounds for all of it (the user's li"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/LocalSpawn/fire_ignite_v1_localspawn.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "d5ef74635: the LocalSpawn impact takes are MOSS-SoundEffect v2 (its commit message); added in d5ef74635 A world that answers back, part 2: breakable crates, barrels and fences, saplings that snap, and the sounds for all of it (the user's li"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/LocalSpawn/fire_ignite_v2_localspawn.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "d5ef74635: the LocalSpawn impact takes are MOSS-SoundEffect v2 (its commit message); added in bca729de8 The sounds the user picked by ear: each of 18 new sounds now plays the takes ticked on the Sound picks page (MOSS, Stable Audio 3 or Pyt"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/LocalSpawn/freeze_crackle_v1_localspawn.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "d5ef74635: the LocalSpawn impact takes are MOSS-SoundEffect v2 (its commit message); added in d5ef74635 A world that answers back, part 2: breakable crates, barrels and fences, saplings that snap, and the sounds for all of it (the user's li"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/LocalSpawn/freeze_crackle_v2_localspawn.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "d5ef74635: the LocalSpawn impact takes are MOSS-SoundEffect v2 (its commit message); added in bca729de8 The sounds the user picked by ear: each of 18 new sounds now plays the takes ticked on the Sound picks page (MOSS, Stable Audio 3 or Pyt"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/LocalSpawn/gas_ignite_v1_localspawn.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "d5ef74635: the LocalSpawn impact takes are MOSS-SoundEffect v2 (its commit message); added in d5ef74635 A world that answers back, part 2: breakable crates, barrels and fences, saplings that snap, and the sounds for all of it (the user's li"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/LocalSpawn/glance_rock_v1_localspawn.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "d5ef74635: the LocalSpawn impact takes are MOSS-SoundEffect v2 (its commit message); added in d5ef74635 A world that answers back, part 2: breakable crates, barrels and fences, saplings that snap, and the sounds for all of it (the user's li"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/LocalSpawn/glance_rock_v2_localspawn.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "d5ef74635: the LocalSpawn impact takes are MOSS-SoundEffect v2 (its commit message); added in d5ef74635 A world that answers back, part 2: breakable crates, barrels and fences, saplings that snap, and the sounds for all of it (the user's li"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/LocalSpawn/grass_swish_v1_localspawn.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "d5ef74635: the LocalSpawn impact takes are MOSS-SoundEffect v2 (its commit message); added in d5ef74635 A world that answers back, part 2: breakable crates, barrels and fences, saplings that snap, and the sounds for all of it (the user's li"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/LocalSpawn/grass_swish_v2_localspawn.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "d5ef74635: the LocalSpawn impact takes are MOSS-SoundEffect v2 (its commit message); added in d5ef74635 A world that answers back, part 2: breakable crates, barrels and fences, saplings that snap, and the sounds for all of it (the user's li"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/LocalSpawn/hit_metal_v1_localspawn.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "d5ef74635: the LocalSpawn impact takes are MOSS-SoundEffect v2 (its commit message); added in d5ef74635 A world that answers back, part 2: breakable crates, barrels and fences, saplings that snap, and the sounds for all of it (the user's li"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/LocalSpawn/hit_metal_v2_localspawn.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "d5ef74635: the LocalSpawn impact takes are MOSS-SoundEffect v2 (its commit message); added in d5ef74635 A world that answers back, part 2: breakable crates, barrels and fences, saplings that snap, and the sounds for all of it (the user's li"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/LocalSpawn/hit_stone_v1_localspawn.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "d5ef74635: the LocalSpawn impact takes are MOSS-SoundEffect v2 (its commit message); added in d5ef74635 A world that answers back, part 2: breakable crates, barrels and fences, saplings that snap, and the sounds for all of it (the user's li"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/LocalSpawn/hit_stone_v2_localspawn.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "d5ef74635: the LocalSpawn impact takes are MOSS-SoundEffect v2 (its commit message); added in d5ef74635 A world that answers back, part 2: breakable crates, barrels and fences, saplings that snap, and the sounds for all of it (the user's li"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/LocalSpawn/hit_wood_v1_localspawn.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "d5ef74635: the LocalSpawn impact takes are MOSS-SoundEffect v2 (its commit message); added in d5ef74635 A world that answers back, part 2: breakable crates, barrels and fences, saplings that snap, and the sounds for all of it (the user's li"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/LocalSpawn/hit_wood_v2_localspawn.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "d5ef74635: the LocalSpawn impact takes are MOSS-SoundEffect v2 (its commit message); added in d5ef74635 A world that answers back, part 2: breakable crates, barrels and fences, saplings that snap, and the sounds for all of it (the user's li"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/LocalSpawn/impact_charge_furrow_v1_localspawn.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "d5ef74635: the LocalSpawn impact takes are MOSS-SoundEffect v2 (its commit message); added in d5ef74635 A world that answers back, part 2: breakable crates, barrels and fences, saplings that snap, and the sounds for all of it (the user's li"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/LocalSpawn/impact_charge_furrow_v2_localspawn.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "d5ef74635: the LocalSpawn impact takes are MOSS-SoundEffect v2 (its commit message); added in bca729de8 The sounds the user picked by ear: each of 18 new sounds now plays the takes ticked on the Sound picks page (MOSS, Stable Audio 3 or Pyt"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/LocalSpawn/impact_landing_v1_localspawn.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "d5ef74635: the LocalSpawn impact takes are MOSS-SoundEffect v2 (its commit message); added in d5ef74635 A world that answers back, part 2: breakable crates, barrels and fences, saplings that snap, and the sounds for all of it (the user's li"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/LocalSpawn/impact_landing_v2_localspawn.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "d5ef74635: the LocalSpawn impact takes are MOSS-SoundEffect v2 (its commit message); added in d5ef74635 A world that answers back, part 2: breakable crates, barrels and fences, saplings that snap, and the sounds for all of it (the user's li"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/LocalSpawn/impact_maul_v1_localspawn.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "d5ef74635: the LocalSpawn impact takes are MOSS-SoundEffect v2 (its commit message); added in d5ef74635 A world that answers back, part 2: breakable crates, barrels and fences, saplings that snap, and the sounds for all of it (the user's li"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/LocalSpawn/impact_maul_v2_localspawn.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "d5ef74635: the LocalSpawn impact takes are MOSS-SoundEffect v2 (its commit message); added in d5ef74635 A world that answers back, part 2: breakable crates, barrels and fences, saplings that snap, and the sounds for all of it (the user's li"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/LocalSpawn/impact_quake_v1_localspawn.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "d5ef74635: the LocalSpawn impact takes are MOSS-SoundEffect v2 (its commit message); added in d5ef74635 A world that answers back, part 2: breakable crates, barrels and fences, saplings that snap, and the sounds for all of it (the user's li"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/LocalSpawn/impact_roots_v1_localspawn.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "d5ef74635: the LocalSpawn impact takes are MOSS-SoundEffect v2 (its commit message); added in d5ef74635 A world that answers back, part 2: breakable crates, barrels and fences, saplings that snap, and the sounds for all of it (the user's li"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/LocalSpawn/impact_roots_v2_localspawn.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "d5ef74635: the LocalSpawn impact takes are MOSS-SoundEffect v2 (its commit message); added in bca729de8 The sounds the user picked by ear: each of 18 new sounds now plays the takes ticked on the Sound picks page (MOSS, Stable Audio 3 or Pyt"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/LocalSpawn/impact_slam_v1_localspawn.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "d5ef74635: the LocalSpawn impact takes are MOSS-SoundEffect v2 (its commit message); added in d5ef74635 A world that answers back, part 2: breakable crates, barrels and fences, saplings that snap, and the sounds for all of it (the user's li"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/LocalSpawn/impact_slam_v2_localspawn.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "d5ef74635: the LocalSpawn impact takes are MOSS-SoundEffect v2 (its commit message); added in d5ef74635 A world that answers back, part 2: breakable crates, barrels and fences, saplings that snap, and the sounds for all of it (the user's li"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/LocalSpawn/impact_stomp_v1_localspawn.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "d5ef74635: the LocalSpawn impact takes are MOSS-SoundEffect v2 (its commit message); added in d5ef74635 A world that answers back, part 2: breakable crates, barrels and fences, saplings that snap, and the sounds for all of it (the user's li"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/LocalSpawn/impact_stomp_v2_localspawn.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "d5ef74635: the LocalSpawn impact takes are MOSS-SoundEffect v2 (its commit message); added in d5ef74635 A world that answers back, part 2: breakable crates, barrels and fences, saplings that snap, and the sounds for all of it (the user's li"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/LocalSpawn/sapling_snap_v1_localspawn.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "d5ef74635: the LocalSpawn impact takes are MOSS-SoundEffect v2 (its commit message); added in d5ef74635 A world that answers back, part 2: breakable crates, barrels and fences, saplings that snap, and the sounds for all of it (the user's li"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/LocalSpawn/tree_shake_v1_localspawn.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "d5ef74635: the LocalSpawn impact takes are MOSS-SoundEffect v2 (its commit message); added in d5ef74635 A world that answers back, part 2: breakable crates, barrels and fences, saplings that snap, and the sounds for all of it (the user's li"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/Remakes/armour_chip_v1_r_stable.wav": {
+      "models": [
+        "sfx"
+      ],
+      "evidence": "c20cb4e49 The remade sounds the user picked: armour chip and slam from Stable Audio, douse, metal hit and quake from MOSS, the stomp from two reworked takes (fuller mids). The daze waits for another remake."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/Remakes/armour_chip_v2_r_stable.wav": {
+      "models": [
+        "sfx"
+      ],
+      "evidence": "c20cb4e49 The remade sounds the user picked: armour chip and slam from Stable Audio, douse, metal hit and quake from MOSS, the stomp from two reworked takes (fuller mids). The daze waits for another remake."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/Remakes/fire_douse_v1_r_moss.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "c20cb4e49 The remade sounds the user picked: armour chip and slam from Stable Audio, douse, metal hit and quake from MOSS, the stomp from two reworked takes (fuller mids). The daze waits for another remake."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/Remakes/fire_douse_v2_r_moss.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "c20cb4e49 The remade sounds the user picked: armour chip and slam from Stable Audio, douse, metal hit and quake from MOSS, the stomp from two reworked takes (fuller mids). The daze waits for another remake."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/Remakes/hit_metal_v1_r_moss.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "c20cb4e49 The remade sounds the user picked: armour chip and slam from Stable Audio, douse, metal hit and quake from MOSS, the stomp from two reworked takes (fuller mids). The daze waits for another remake."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/Remakes/hit_metal_v2_r_moss.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "c20cb4e49 The remade sounds the user picked: armour chip and slam from Stable Audio, douse, metal hit and quake from MOSS, the stomp from two reworked takes (fuller mids). The daze waits for another remake."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/Remakes/impact_quake_v1_r_moss.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "c20cb4e49 The remade sounds the user picked: armour chip and slam from Stable Audio, douse, metal hit and quake from MOSS, the stomp from two reworked takes (fuller mids). The daze waits for another remake."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/Remakes/impact_quake_v2_r_moss.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "c20cb4e49 The remade sounds the user picked: armour chip and slam from Stable Audio, douse, metal hit and quake from MOSS, the stomp from two reworked takes (fuller mids). The daze waits for another remake."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/Remakes/impact_quake_v3_r_moss.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "6a8da8513 Look and feel, batch 10 (Docs/LookAndFeelResearch_2026-11-18.md A6): the combat sound audit; a third take for every repeated combat sound that had fewer. (reworked in Python from the AI takes)"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/Remakes/impact_slam_v1_r_stable.wav": {
+      "models": [
+        "sfx"
+      ],
+      "evidence": "c20cb4e49 The remade sounds the user picked: armour chip and slam from Stable Audio, douse, metal hit and quake from MOSS, the stomp from two reworked takes (fuller mids). The daze waits for another remake."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/Remakes/impact_slam_v2_r_stable.wav": {
+      "models": [
+        "sfx"
+      ],
+      "evidence": "c20cb4e49 The remade sounds the user picked: armour chip and slam from Stable Audio, douse, metal hit and quake from MOSS, the stomp from two reworked takes (fuller mids). The daze waits for another remake."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/Remakes/impact_stomp_moss1_r_reworked.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "c20cb4e49 The remade sounds the user picked: armour chip and slam from Stable Audio, douse, metal hit and quake from MOSS, the stomp from two reworked takes (fuller mids). The daze waits for another remake. (reworked in Python from the AI t"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/Remakes/impact_stomp_stable2_r_reworked.wav": {
+      "models": [
+        "sfx"
+      ],
+      "evidence": "c20cb4e49 The remade sounds the user picked: armour chip and slam from Stable Audio, douse, metal hit and quake from MOSS, the stomp from two reworked takes (fuller mids). The daze waits for another remake. (reworked in Python from the AI t"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/Stable/break_barrel_v1_stable.wav": {
+      "models": [
+        "sfx"
+      ],
+      "evidence": "bca729de8 The sounds the user picked by ear: each of 18 new sounds now plays the takes ticked on the Sound picks page (MOSS, Stable Audio 3 or Python, mixed where chosen; 24 takes added). The 7 sent back for a remake keep theirs until the r"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/Stable/break_barrel_v2_stable.wav": {
+      "models": [
+        "sfx"
+      ],
+      "evidence": "bca729de8 The sounds the user picked by ear: each of 18 new sounds now plays the takes ticked on the Sound picks page (MOSS, Stable Audio 3 or Python, mixed where chosen; 24 takes added). The 7 sent back for a remake keep theirs until the r"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/Stable/break_crate_v1_stable.wav": {
+      "models": [
+        "sfx"
+      ],
+      "evidence": "bca729de8 The sounds the user picked by ear: each of 18 new sounds now plays the takes ticked on the Sound picks page (MOSS, Stable Audio 3 or Python, mixed where chosen; 24 takes added). The 7 sent back for a remake keep theirs until the r"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/Stable/break_crate_v2_stable.wav": {
+      "models": [
+        "sfx"
+      ],
+      "evidence": "bca729de8 The sounds the user picked by ear: each of 18 new sounds now plays the takes ticked on the Sound picks page (MOSS, Stable Audio 3 or Python, mixed where chosen; 24 takes added). The 7 sent back for a remake keep theirs until the r"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/Stable/break_fence_v1_stable.wav": {
+      "models": [
+        "sfx"
+      ],
+      "evidence": "bca729de8 The sounds the user picked by ear: each of 18 new sounds now plays the takes ticked on the Sound picks page (MOSS, Stable Audio 3 or Python, mixed where chosen; 24 takes added). The 7 sent back for a remake keep theirs until the r"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/Stable/break_fence_v2_stable.wav": {
+      "models": [
+        "sfx"
+      ],
+      "evidence": "bca729de8 The sounds the user picked by ear: each of 18 new sounds now plays the takes ticked on the Sound picks page (MOSS, Stable Audio 3 or Python, mixed where chosen; 24 takes added). The 7 sent back for a remake keep theirs until the r"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/Stable/gas_ignite_v1_stable.wav": {
+      "models": [
+        "sfx"
+      ],
+      "evidence": "bca729de8 The sounds the user picked by ear: each of 18 new sounds now plays the takes ticked on the Sound picks page (MOSS, Stable Audio 3 or Python, mixed where chosen; 24 takes added). The 7 sent back for a remake keep theirs until the r"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/Stable/gas_ignite_v2_stable.wav": {
+      "models": [
+        "sfx"
+      ],
+      "evidence": "bca729de8 The sounds the user picked by ear: each of 18 new sounds now plays the takes ticked on the Sound picks page (MOSS, Stable Audio 3 or Python, mixed where chosen; 24 takes added). The 7 sent back for a remake keep theirs until the r"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/Stable/glance_rock_v1_stable.wav": {
+      "models": [
+        "sfx"
+      ],
+      "evidence": "bca729de8 The sounds the user picked by ear: each of 18 new sounds now plays the takes ticked on the Sound picks page (MOSS, Stable Audio 3 or Python, mixed where chosen; 24 takes added). The 7 sent back for a remake keep theirs until the r"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/Stable/glance_rock_v2_stable.wav": {
+      "models": [
+        "sfx"
+      ],
+      "evidence": "bca729de8 The sounds the user picked by ear: each of 18 new sounds now plays the takes ticked on the Sound picks page (MOSS, Stable Audio 3 or Python, mixed where chosen; 24 takes added). The 7 sent back for a remake keep theirs until the r"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/Stable/hit_wood_v2_stable.wav": {
+      "models": [
+        "sfx"
+      ],
+      "evidence": "bca729de8 The sounds the user picked by ear: each of 18 new sounds now plays the takes ticked on the Sound picks page (MOSS, Stable Audio 3 or Python, mixed where chosen; 24 takes added). The 7 sent back for a remake keep theirs until the r"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/Stable/impact_landing_v1_stable.wav": {
+      "models": [
+        "sfx"
+      ],
+      "evidence": "bca729de8 The sounds the user picked by ear: each of 18 new sounds now plays the takes ticked on the Sound picks page (MOSS, Stable Audio 3 or Python, mixed where chosen; 24 takes added). The 7 sent back for a remake keep theirs until the r"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/Stable/impact_landing_v2_stable.wav": {
+      "models": [
+        "sfx"
+      ],
+      "evidence": "bca729de8 The sounds the user picked by ear: each of 18 new sounds now plays the takes ticked on the Sound picks page (MOSS, Stable Audio 3 or Python, mixed where chosen; 24 takes added). The 7 sent back for a remake keep theirs until the r"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/Stable/impact_maul_v1_stable.wav": {
+      "models": [
+        "sfx"
+      ],
+      "evidence": "bca729de8 The sounds the user picked by ear: each of 18 new sounds now plays the takes ticked on the Sound picks page (MOSS, Stable Audio 3 or Python, mixed where chosen; 24 takes added). The 7 sent back for a remake keep theirs until the r"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/Stable/impact_roots_v1_stable.wav": {
+      "models": [
+        "sfx"
+      ],
+      "evidence": "bca729de8 The sounds the user picked by ear: each of 18 new sounds now plays the takes ticked on the Sound picks page (MOSS, Stable Audio 3 or Python, mixed where chosen; 24 takes added). The 7 sent back for a remake keep theirs until the r"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/Stable/sapling_snap_v1_stable.wav": {
+      "models": [
+        "sfx"
+      ],
+      "evidence": "bca729de8 The sounds the user picked by ear: each of 18 new sounds now plays the takes ticked on the Sound picks page (MOSS, Stable Audio 3 or Python, mixed where chosen; 24 takes added). The 7 sent back for a remake keep theirs until the r"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/Stable/sapling_snap_v2_stable.wav": {
+      "models": [
+        "sfx"
+      ],
+      "evidence": "bca729de8 The sounds the user picked by ear: each of 18 new sounds now plays the takes ticked on the Sound picks page (MOSS, Stable Audio 3 or Python, mixed where chosen; 24 takes added). The 7 sent back for a remake keep theirs until the r"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/Stable/tree_shake_v1_stable.wav": {
+      "models": [
+        "sfx"
+      ],
+      "evidence": "bca729de8 The sounds the user picked by ear: each of 18 new sounds now plays the takes ticked on the Sound picks page (MOSS, Stable Audio 3 or Python, mixed where chosen; 24 takes added). The 7 sent back for a remake keep theirs until the r"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Impacts/Stable/tree_shake_v2_stable.wav": {
+      "models": [
+        "sfx"
+      ],
+      "evidence": "bca729de8 The sounds the user picked by ear: each of 18 new sounds now plays the takes ticked on the Sound picks page (MOSS, Stable Audio 3 or Python, mixed where chosen; 24 takes added). The 7 sent back for a remake keep theirs until the r"
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Interface/Altar Ambience MOSS 1.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "6ba0d8dc7 Sound picks round 3 (the user's): a crafted sound per kind of station (metal, wood, leather, brew, food, by hand, magic), a new rare loot sound, a second epic take, the altar's ambience; volumes measured to what they join."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Interface/Altar Cancel MOSS 1.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "f10639655 Menu sounds from the user's picks, and tier numerals in one neutral colour."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Interface/Altar Charge MOSS 1.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "f10639655 Menu sounds from the user's picks, and tier numerals in one neutral colour."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Interface/Altar Charge MOSS 2.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "f10639655 Menu sounds from the user's picks, and tier numerals in one neutral colour."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Interface/Altar Commit Large MOSS 1.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "f10639655 Menu sounds from the user's picks, and tier numerals in one neutral colour."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Interface/Altar Commit Milestone MOSS 1.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "f10639655 Menu sounds from the user's picks, and tier numerals in one neutral colour."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Interface/Altar Commit Milestone MOSS 2.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "f10639655 Menu sounds from the user's picks, and tier numerals in one neutral colour."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Interface/Altar Commit Small Stable 1.wav": {
+      "models": [
+        "sfx"
+      ],
+      "evidence": "f10639655 Menu sounds from the user's picks, and tier numerals in one neutral colour."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Interface/Altar Commit Small Stable 2.wav": {
+      "models": [
+        "sfx"
+      ],
+      "evidence": "f10639655 Menu sounds from the user's picks, and tier numerals in one neutral colour."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Interface/Altar Purify MOSS 1.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "f10639655 Menu sounds from the user's picks, and tier numerals in one neutral colour."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Interface/Altar Select Stable 1.wav": {
+      "models": [
+        "sfx"
+      ],
+      "evidence": "f10639655 Menu sounds from the user's picks, and tier numerals in one neutral colour."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Interface/Altar Select Stable 2.wav": {
+      "models": [
+        "sfx"
+      ],
+      "evidence": "f10639655 Menu sounds from the user's picks, and tier numerals in one neutral colour."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Interface/Altar Tick Stable 1.wav": {
+      "models": [
+        "sfx"
+      ],
+      "evidence": "f10639655 Menu sounds from the user's picks, and tier numerals in one neutral colour."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Interface/Click MOSS 1.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "f10639655 Menu sounds from the user's picks, and tier numerals in one neutral colour."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Interface/Click MOSS 2.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "f10639655 Menu sounds from the user's picks, and tier numerals in one neutral colour."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Interface/Counter Ready MOSS 1.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "f10639655 Menu sounds from the user's picks, and tier numerals in one neutral colour."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Interface/Counter Ready MOSS 2.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "f10639655 Menu sounds from the user's picks, and tier numerals in one neutral colour."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Interface/Craft Fine MOSS 1.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "f10639655 Menu sounds from the user's picks, and tier numerals in one neutral colour."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Interface/Craft Fine MOSS 2.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "f10639655 Menu sounds from the user's picks, and tier numerals in one neutral colour."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Interface/Craft Masterwork MOSS 1.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "019ca4014 Menu sounds, round two of the user's picks, and the hover sound for the controller only."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Interface/Craft Queued Stable 1.wav": {
+      "models": [
+        "sfx"
+      ],
+      "evidence": "019ca4014 Menu sounds, round two of the user's picks, and the hover sound for the controller only."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Interface/Craft Queued Stable 2.wav": {
+      "models": [
+        "sfx"
+      ],
+      "evidence": "019ca4014 Menu sounds, round two of the user's picks, and the hover sound for the controller only."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Interface/Craft Queued Stable 3.wav": {
+      "models": [
+        "sfx"
+      ],
+      "evidence": "019ca4014 Menu sounds, round two of the user's picks, and the hover sound for the controller only."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Interface/Craft Queued Stable 4.wav": {
+      "models": [
+        "sfx"
+      ],
+      "evidence": "019ca4014 Menu sounds, round two of the user's picks, and the hover sound for the controller only."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Interface/Crafted Brew Stable 1.wav": {
+      "models": [
+        "sfx"
+      ],
+      "evidence": "6ba0d8dc7 Sound picks round 3 (the user's): a crafted sound per kind of station (metal, wood, leather, brew, food, by hand, magic), a new rare loot sound, a second epic take, the altar's ambience; volumes measured to what they join."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Interface/Crafted By Hand MOSS 1.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "6ba0d8dc7 Sound picks round 3 (the user's): a crafted sound per kind of station (metal, wood, leather, brew, food, by hand, magic), a new rare loot sound, a second epic take, the altar's ambience; volumes measured to what they join."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Interface/Crafted Food Stable 1.wav": {
+      "models": [
+        "sfx"
+      ],
+      "evidence": "6ba0d8dc7 Sound picks round 3 (the user's): a crafted sound per kind of station (metal, wood, leather, brew, food, by hand, magic), a new rare loot sound, a second epic take, the altar's ambience; volumes measured to what they join."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Interface/Crafted Food Stable 2.wav": {
+      "models": [
+        "sfx"
+      ],
+      "evidence": "6ba0d8dc7 Sound picks round 3 (the user's): a crafted sound per kind of station (metal, wood, leather, brew, food, by hand, magic), a new rare loot sound, a second epic take, the altar's ambience; volumes measured to what they join."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Interface/Crafted Leather MOSS 2.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "6ba0d8dc7 Sound picks round 3 (the user's): a crafted sound per kind of station (metal, wood, leather, brew, food, by hand, magic), a new rare loot sound, a second epic take, the altar's ambience; volumes measured to what they join."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Interface/Crafted Magic Stable 1.wav": {
+      "models": [
+        "sfx"
+      ],
+      "evidence": "6ba0d8dc7 Sound picks round 3 (the user's): a crafted sound per kind of station (metal, wood, leather, brew, food, by hand, magic), a new rare loot sound, a second epic take, the altar's ambience; volumes measured to what they join."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Interface/Crafted Metal Stable 2.wav": {
+      "models": [
+        "sfx"
+      ],
+      "evidence": "6ba0d8dc7 Sound picks round 3 (the user's): a crafted sound per kind of station (metal, wood, leather, brew, food, by hand, magic), a new rare loot sound, a second epic take, the altar's ambience; volumes measured to what they join."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Interface/Crafted Wood Stable 1.wav": {
+      "models": [
+        "sfx"
+      ],
+      "evidence": "6ba0d8dc7 Sound picks round 3 (the user's): a crafted sound per kind of station (metal, wood, leather, brew, food, by hand, magic), a new rare loot sound, a second epic take, the altar's ambience; volumes measured to what they join."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Interface/Insight MOSS 1.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "f10639655 Menu sounds from the user's picks, and tier numerals in one neutral colour."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Interface/Level Up Stable 1.wav": {
+      "models": [
+        "sfx"
+      ],
+      "evidence": "019ca4014 Menu sounds, round two of the user's picks, and the hover sound for the controller only."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Interface/Loot Epic MOSS 2.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "6ba0d8dc7 Sound picks round 3 (the user's): a crafted sound per kind of station (metal, wood, leather, brew, food, by hand, magic), a new rare loot sound, a second epic take, the altar's ambience; volumes measured to what they join."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Interface/Loot Rare Stable 1.wav": {
+      "models": [
+        "sfx"
+      ],
+      "evidence": "6ba0d8dc7 Sound picks round 3 (the user's): a crafted sound per kind of station (metal, wood, leather, brew, food, by hand, magic), a new rare loot sound, a second epic take, the altar's ambience; volumes measured to what they join."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Interface/Milestone Stable 1.wav": {
+      "models": [
+        "sfx"
+      ],
+      "evidence": "019ca4014 Menu sounds, round two of the user's picks, and the hover sound for the controller only."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Interface/Out of Stamina MOSS 1.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "f10639655 Menu sounds from the user's picks, and tier numerals in one neutral colour."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Interface/Perk Chosen MOSS 1.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "f10639655 Menu sounds from the user's picks, and tier numerals in one neutral colour."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Interface/Perk Chosen MOSS 2.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "f10639655 Menu sounds from the user's picks, and tier numerals in one neutral colour."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Interface/Window Close Stable 1.wav": {
+      "models": [
+        "sfx"
+      ],
+      "evidence": "f10639655 Menu sounds from the user's picks, and tier numerals in one neutral colour."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Interface/Window Close Stable 2.wav": {
+      "models": [
+        "sfx"
+      ],
+      "evidence": "f10639655 Menu sounds from the user's picks, and tier numerals in one neutral colour."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Interface/Window Open MOSS 2.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "f10639655 Menu sounds from the user's picks, and tier numerals in one neutral colour."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Interface/Window Open Stable 2.wav": {
+      "models": [
+        "sfx"
+      ],
+      "evidence": "f10639655 Menu sounds from the user's picks, and tier numerals in one neutral colour."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Skills/skill_blessing_stable_v1.wav": {
+      "models": [
+        "sfx"
+      ],
+      "evidence": "acc052cea The skills' sounds: the user's picks from the Skill sound picks page (2026-11-24)."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Skills/skill_blessing_stable_v2.wav": {
+      "models": [
+        "sfx"
+      ],
+      "evidence": "acc052cea The skills' sounds: the user's picks from the Skill sound picks page (2026-11-24)."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Skills/skill_ember_cast_stable_v3.wav": {
+      "models": [
+        "sfx"
+      ],
+      "evidence": "acc052cea The skills' sounds: the user's picks from the Skill sound picks page (2026-11-24)."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Skills/skill_ember_cast_stable_v4.wav": {
+      "models": [
+        "sfx"
+      ],
+      "evidence": "acc052cea The skills' sounds: the user's picks from the Skill sound picks page (2026-11-24)."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Skills/skill_ember_release_stable_v1.wav": {
+      "models": [
+        "sfx"
+      ],
+      "evidence": "acc052cea The skills' sounds: the user's picks from the Skill sound picks page (2026-11-24)."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Skills/skill_ember_release_stable_v2.wav": {
+      "models": [
+        "sfx"
+      ],
+      "evidence": "acc052cea The skills' sounds: the user's picks from the Skill sound picks page (2026-11-24)."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Skills/skill_frost_cast_stable_v2.wav": {
+      "models": [
+        "sfx"
+      ],
+      "evidence": "acc052cea The skills' sounds: the user's picks from the Skill sound picks page (2026-11-24)."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Skills/skill_frost_release_moss_v1.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "acc052cea The skills' sounds: the user's picks from the Skill sound picks page (2026-11-24)."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Skills/skill_frost_release_moss_v2.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "acc052cea The skills' sounds: the user's picks from the Skill sound picks page (2026-11-24)."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Skills/skill_leap_jump_moss_v1.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "acc052cea The skills' sounds: the user's picks from the Skill sound picks page (2026-11-24)."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Skills/skill_leap_jump_moss_v2.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "acc052cea The skills' sounds: the user's picks from the Skill sound picks page (2026-11-24)."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Skills/skill_leap_land_moss_v1.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "acc052cea The skills' sounds: the user's picks from the Skill sound picks page (2026-11-24)."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Skills/skill_leap_land_moss_v2.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "acc052cea The skills' sounds: the user's picks from the Skill sound picks page (2026-11-24)."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Skills/skill_lunge_moss_v2.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "acc052cea The skills' sounds: the user's picks from the Skill sound picks page (2026-11-24)."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Skills/skill_roots_stable_v1.wav": {
+      "models": [
+        "sfx"
+      ],
+      "evidence": "acc052cea The skills' sounds: the user's picks from the Skill sound picks page (2026-11-24)."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Skills/skill_roots_stable_v2.wav": {
+      "models": [
+        "sfx"
+      ],
+      "evidence": "acc052cea The skills' sounds: the user's picks from the Skill sound picks page (2026-11-24)."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Skills/skill_war_cry_moss_v3.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "acc052cea The skills' sounds: the user's picks from the Skill sound picks page (2026-11-24)."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Skills/skill_whirl_stable_v1.wav": {
+      "models": [
+        "sfx"
+      ],
+      "evidence": "acc052cea The skills' sounds: the user's picks from the Skill sound picks page (2026-11-24)."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Skills/skill_whirl_stable_v2.wav": {
+      "models": [
+        "sfx"
+      ],
+      "evidence": "acc052cea The skills' sounds: the user's picks from the Skill sound picks page (2026-11-24)."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Skills/skill_wrath_slam_moss_v1.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "acc052cea The skills' sounds: the user's picks from the Skill sound picks page (2026-11-24)."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Skills/skill_wrath_slam_moss_v2.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "acc052cea The skills' sounds: the user's picks from the Skill sound picks page (2026-11-24)."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Skills/status_shatter_moss_v1.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "acc052cea The skills' sounds: the user's picks from the Skill sound picks page (2026-11-24)."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Skills/status_shatter_moss_v2.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "acc052cea The skills' sounds: the user's picks from the Skill sound picks page (2026-11-24)."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Stealth/Mistborn Off MOSS 1 Full.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "094bdf013 Sneaking review fixes, and the user's last sound pick."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Stealth/Mistborn On MOSS 1.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "7c3a43c1d Sneaking redesign (the user, 2026-12-01): Mistborn at 10 for everyone, then a skill-changing choice at every rank."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Stealth/Stealth Enter MOSS 2.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "7c3a43c1d Sneaking redesign (the user, 2026-12-01): Mistborn at 10 for everyone, then a skill-changing choice at every rank."
+    },
+    "Assets/_Project/Audio/SFX/Safe Haven Stealth/Stealth Exit MOSS 2.wav": {
+      "models": [
+        "sfx-moss"
+      ],
+      "evidence": "7c3a43c1d Sneaking redesign (the user, 2026-12-01): Mistborn at 10 for everyone, then a skill-changing choice at every rank."
+    }
+  }
+}
