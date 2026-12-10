@@ -8,6 +8,9 @@ using System.Collections.Generic;
 /// the working day's length (ResidentRoutine.HoursOf), everyone's spirits (ResidentSpirits), what breakfast eats (ResidentMeals),
 /// comfort (HavenReadiness), work speed (HomeLife.WorkBonus). Settled through the haven.custom decision, so in co-op only the keeping game
 /// does it; saved with the settlement (SettlementSaveData.customs).
+/// <para>Since the user's answer 6 (2026-12-10: the oath is the rank's one pick) no new custom is owed while HavenSettings › Offer Customs
+/// At Rank Up is off, its default: nothing is offered, the alert and the card stay away and the decision refuses. Customs a Haven settled
+/// before keep doing all of the above, from its save, exactly as before.</para>
 /// </summary>
 public static class HavenCustoms
 {
@@ -35,9 +38,10 @@ public static class HavenCustoms
     /// <summary>How many customs <paramref name="rank"/> (0 the camp) has earned, at most as many as there are. Pure, for tests.</summary>
     public static int Earned(int rank, int fromRank, int customs) => Math.Min(customs, Math.Max(0, rank - fromRank + 1));
 
-    /// <summary>How many customs wait to be chosen now.</summary>
+    /// <summary>How many customs wait to be chosen now: none while Offer Customs At Rank Up is off (the oath is the rank's one pick).</summary>
     public static int Owed(IHavenView here, HavenSettings settings) =>
-        here == null || settings == null ? 0 : Math.Max(0, Earned(here.HavenRank, settings.CustomsFromRank, settings.Customs.Count) - here.Customs.Count);
+        here == null || settings == null || !settings.OfferCustomsAtRankUp ? 0
+            : Math.Max(0, Earned(here.HavenRank, settings.CustomsFromRank, settings.Customs.Count) - here.Customs.Count);
 
     /// <summary>
     /// The customs offered now: Customs Offered of those not chosen, starting further down the list with each pick made, so the same few

@@ -121,9 +121,24 @@ public sealed class HavenGauges
         // Spirits: the bright against the low.
         string mood = today.Low > 0 ? $"{today.Low} low" : today.Bright > 0 ? $"{today.Bright} bright" : "steady";
         string moodTone = today.Low > 0 ? style.WarningHex : today.Bright > 0 ? style.GoodHex : style.TextHex;
+        // The customs are named only when one this Haven keeps lifts spirits (Feast Nights): ranks offer no new ones by default (answer 6).
+        string lifts = CustomLifts(home) ? "their wishes and the customs lift them" : "their wishes lift them";
         Show(spirits, mood, moodTone, HavenHistory.Series(days, today, day => 7f + day.Bright - day.Low), 0.5f,
-            today.Low > 0 ? $"{today.Low} at home in low spirits: their wishes and the customs lift them." : today.Bright > 0 ? $"{today.Bright} in bright spirits." : "Spirits are steady.",
+            today.Low > 0 ? $"{today.Low} at home in low spirits: {lifts}." : today.Bright > 0 ? $"{today.Bright} in bright spirits." : "Spirits are steady.",
             style);
+    }
+
+    private static bool CustomLifts(IHavenView home)
+    {
+        foreach (HavenCustomDefinition custom in HavenCustoms.MovingSpirits(home))
+        {
+            if (custom.SpiritSteps > 0)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static void Show(Gauge gauge, string value, string tone, List<float> series, float level, string words, UIStyle style)

@@ -2041,6 +2041,15 @@ raid tiers the ward holds open. `HavenProgress` calls `Settle` once the player i
 claimed by the next milestone. Only in one's own Haven, in Play. `PortalTierLook` (added by `HomePortal`) scales the portal's lights and
 motes by `SettlementSettings` › Portal Looks. Numbers and lines: `HavenSettings` › Milestones.
 
+One ceremony for a rank and a portal tier in the same homecoming (the user's answer 6, 2026-12-10; whole-8: Hamlet and tier II came 90 s
+apart). Ranks go through `HavenMilestones.MarkRank`, the portal's wake and raises through `MarkTier`. A rank reached while the portal's
+next tier is within reach (`PortalTiers.WithinReach`: nothing missing, the materials at hand) waits (`HavenMilestones.RankHold`, plain,
+tested) for the raise, whose Great banner then says both (`HavenSettings` › Rank With Tier Line) over one card and one gathering; it has
+its own ceremony once Rank Waits For Tier Seconds (150) pass, the tier slips out of reach, a new homecoming begins (`Homecoming.Homecomings`)
+or another Major/Great milestone comes first (`Tick`, `Mark`). A rank reached while a tier's banner is up or waiting joins it
+(`HavenHud.JoinTier`). Its chronicle entry, feed line and insight come at once; its oath card waits for it (`HavenProgress.FreeForOath`
+reads `RankWaiting`). One Ceremony For Rank And Tier off: each its own, as before. Dropped on another game (`ForgetGame`) or a co-op visit.
+
 ## Haven oaths (2026-12-08, Docs/HavenOaths_2026-12-08.md)
 
 Each Haven rank from Homestead offers two oaths (`HavenSettings` › Ranks › Oaths, `HavenOathDefinition` in Data/Settlement/Oaths); one is
@@ -2767,7 +2776,10 @@ the Haven gives the next raid. Steps 1-4 of the research, built as recommended (
     already have their chips; paths were left out.
   - *The night* (Step 6): the foretold corruption night's alert says how many posts face its side (within 45°) and whether the torches
     have charcoal. The morning after is the broken-buildings alert (mend at the portal).
-  - *Customs* (`HavenCustomDefinition`, `HavenCustoms`, `KeeperCustomsCard`; Data/Settlement/Customs, HavenSettings › Customs):
+  - *Customs* (`HavenCustomDefinition`, `HavenCustoms`, `KeeperCustomsCard`; Data/Settlement/Customs, HavenSettings › Customs).
+    Since the user's answer 6 (2026-12-10) ranks offer no new custom: HavenSettings › Offer Customs At Rank Up is off by default, so
+    `HavenCustoms.Owed` is 0 (no alert, no card, the decision refuses, the Ready card and the spirits gauge promise none) and the oath is
+    the rank's one pick; customs a Haven settled before keep working from its save. Switched on, all of the below as built:
     six trades (Long Days, Feast Nights, Early Hearths, Hard Hands, Quiet Evenings, Lean Larders); one owed at each rank from Customs
     From Rank (2, Hamlet), Customs Offered (3) at a time in turn through the list; settled for good by the `haven.custom` decision,
     saved (`SettlementSaveData.customs`). They move the working day's end (`ResidentRoutine.HoursOf` customHours), spirits

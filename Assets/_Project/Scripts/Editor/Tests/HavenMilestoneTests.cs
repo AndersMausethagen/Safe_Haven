@@ -1,7 +1,8 @@
 using NUnit.Framework;
 using UnityEngine;
 
-/// <summary>The Haven's milestones (Docs/BaseProgressionReview_2026-12-08.md): the chronicle, what people say, the portal's looks by tier.</summary>
+/// <summary>The Haven's milestones (Docs/BaseProgressionReview_2026-12-08.md): the chronicle, what people say, the portal's looks by tier, and
+/// one ceremony for a rank and a portal tier in the same homecoming (the user's answer 6, 2026-12-10).</summary>
 public sealed class HavenMilestoneTests
 {
     [Test]
@@ -60,6 +61,62 @@ public sealed class HavenMilestoneTests
             Object.DestroyImmediate(ingrid);
             Object.DestroyImmediate(bjarne);
         }
+    }
+
+    [Test]
+    public void ARank_WaitsForThePortalsRaise_OnlyWhileTheTierIsWithinReach_AndNotPastItsWait()
+    {
+        // One ceremony for a rank and a portal tier in the same homecoming (the user's answer 6, 2026-12-10).
+        var hold = new HavenMilestones.RankHold();
+        HavenMilestones.RankHold.Entry Hamlet() => new HavenMilestones.RankHold.Entry("Hamlet", "Smoke.", "Safe Haven is a Hamlet now", null, 3, 10f);
+
+        Assert.IsFalse(hold.TryHold(Hamlet(), true, 150f, false), "the tier out of reach: the rank has its own ceremony at once");
+        Assert.IsFalse(hold.TryHold(Hamlet(), false, 150f, true), "switched off: each its own, as before");
+        Assert.IsFalse(hold.TryHold(Hamlet(), true, 0f, true), "no wait set: a rank never waits");
+        Assert.IsFalse(hold.Holding);
+
+        Assert.IsTrue(hold.TryHold(Hamlet(), true, 150f, true));
+        Assert.IsFalse(hold.TryHold(Hamlet(), true, 150f, true), "one rank waits at a time");
+        Assert.IsNull(hold.Due(100f, 150f, 3, true), "within its wait, in the same homecoming, the tier still in reach: it waits on");
+        Assert.AreEqual("Hamlet", hold.Take().Name, "the raise takes it, to share its ceremony");
+        Assert.IsFalse(hold.Holding);
+        Assert.IsNull(hold.Take(), "taken once");
+
+        // Each way its own ceremony falls due: the wait over, a new homecoming, the tier gone out of reach.
+        int due = 0;
+        foreach ((float now, int homecoming, bool inReach) in new[] { (160f, 3, true), (20f, 4, true), (20f, 3, false) })
+        {
+            Assert.IsTrue(hold.TryHold(Hamlet(), true, 150f, true));
+            Assert.IsNotNull(hold.Due(now, 150f, homecoming, inReach), $"due at {now} s, homecoming {homecoming}, tier in reach {inReach}");
+            Assert.IsFalse(hold.Holding, "shown once");
+            due++;
+        }
+
+        Assert.AreEqual(3, due);
+        Assert.IsTrue(hold.TryHold(Hamlet(), true, 150f, true));
+        hold.Forget();
+        Assert.IsFalse(hold.Holding, "another game begins: dropped");
+    }
+
+    [Test]
+    public void ARankAndATierSharingOneCeremony_SayBoth_ForEveryRankAndTier()
+    {
+        HavenSettings haven = HavenSettings.Current;
+        int pairs = 0;
+        for (int rank = 1; rank < haven.Ranks.Count; rank++)
+        {
+            for (int tier = 1; tier <= PortalTiers.Most; tier++)
+            {
+                string tierLine = PortalTiers.Line(tier);
+                string shared = HavenMilestones.RankWithTier(haven.RankWithTierLine, haven.Ranks[rank].name, tierLine);
+                StringAssert.Contains(haven.Ranks[rank].name, shared, "the shared banner names the rank");
+                StringAssert.Contains(tierLine, shared, "and keeps the tier's own line");
+                pairs++;
+            }
+        }
+
+        Assert.Greater(pairs, 0, "ranks and tiers were checked");
+        Assert.AreEqual("The ward holds.", HavenMilestones.RankWithTier("", "Hamlet", "The ward holds."), "no format set: the tier's line alone");
     }
 
     [Test]

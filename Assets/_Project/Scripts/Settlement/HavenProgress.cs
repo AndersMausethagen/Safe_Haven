@@ -62,6 +62,12 @@ public sealed class HavenProgress : MonoBehaviour
             Count(true);
         }
 
+        // A rank that waited for the portal's raise in vain has its own ceremony now: its oath follows it, as after any rank.
+        if (HavenMilestones.Tick())
+        {
+            offerOath |= HavenOaths.Waiting(GameSession.Here, HavenSettings.Current) >= 0;
+        }
+
         if (offerOath && FreeForOath())
         {
             offerOath = false;
@@ -69,9 +75,10 @@ public sealed class HavenProgress : MonoBehaviour
         }
     }
 
-    // A rank's oath card opens by itself once, when nothing else holds the screen: not over the banner, a window, a breach or a fall.
+    // A rank's oath card opens by itself once, when nothing else holds the screen: not over the banner, a window, a breach or a fall,
+    // nor before the rank's own ceremony while it waits for the portal's raise (one ceremony, then the rank's one pick).
     private static bool FreeForOath() =>
-        Place.AtHome && !HavenVisit.IsVisiting && (HavenHud.Current == null || !HavenHud.Current.ShowingMilestone)
+        Place.AtHome && !HavenVisit.IsVisiting && !HavenMilestones.RankWaiting && (HavenHud.Current == null || !HavenHud.Current.ShowingMilestone)
         && (UIStateManager.Current == null || !UIStateManager.Current.IsAnyWindowOpen)
         && (WardBreachDirector.Current == null || !WardBreachDirector.Current.IsUnderWay)
         && Player.Current != null && (!Player.Current.TryGetComponent(out Damageable health) || health.IsAlive);
@@ -119,9 +126,9 @@ public sealed class HavenProgress : MonoBehaviour
         if (GameSession.Home.ReachHavenRank(rank))
         {
             HavenSettings.Rank reached = settings.Ranks[rank];
-            // The banner, the sound, the people gathering and what the rank opened (HavenMilestones).
-            HavenMilestones.Mark(MilestoneSize.Major, null, reached.name, reached.line, $"Safe Haven is a {reached.name} now", "rank",
-                new[] { WardReach() }, "rank:" + rank);
+            // The banner, the sound, the people gathering and what the rank opened (HavenMilestones); one ceremony with the portal's
+            // raise when its next tier is within reach (MarkRank: answer 6).
+            HavenMilestones.MarkRank(reached.name, reached.line, $"Safe Haven is a {reached.name} now", new[] { WardReach() }, "rank:" + rank);
             ExperienceTracker.GrantInsight(settings.RankExperience);
             // Its oaths, once the banner and the card have had their moment (Update).
             offerOath = HavenOaths.Waiting(GameSession.Here, settings) >= 0;
