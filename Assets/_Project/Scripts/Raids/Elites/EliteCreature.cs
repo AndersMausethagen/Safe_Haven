@@ -123,6 +123,9 @@ public sealed class EliteCreature : MonoBehaviour
     private float damageShare;
     private float armorBonus;
 
+    /// <summary>Its own health over its kind's, before the raid's scaling: its affixes' together, then whatever Strengthen added.</summary>
+    public float OwnHealth => 1f + healthShare;
+
     /// <summary>
     /// Sets the elite's own bonuses for the raid's scaling now (RaidCreatures.Strengthen, at promotion and at every stage
     /// change): worked out once at promotion, a stage's bonus came on top of them instead of under them (×2.40 where ×2.52 was due).
@@ -145,7 +148,8 @@ public sealed class EliteCreature : MonoBehaviour
     /// </summary>
     public void Strengthen(float health, float damage, float healthScale, float powerScale)
     {
-        healthShare = (1f + healthShare) * Mathf.Max(0.1f, health) - 1f;
+        // Below 1 too: a Lost One held to its cap (LostOneRules.OwnHealth) under what its traits alone would give it.
+        healthShare = (1f + healthShare) * Mathf.Max(0.01f, health) - 1f;
         damageShare = (1f + damageShare) * Mathf.Max(0f, damage) - 1f;
         Rescale(healthScale, powerScale);
         Health.Heal(Health.MaxHealth);

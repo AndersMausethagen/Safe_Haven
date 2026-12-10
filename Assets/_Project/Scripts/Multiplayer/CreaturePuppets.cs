@@ -354,9 +354,11 @@ public sealed class CreaturePuppets : IRaidCreatureSource
         EliteCreature elite = EliteCreature.Make(puppet, chosen, run.Difficulty, director.HealthMultiplier, director.PowerMultiplier);
         if (lostName != null)
         {
-            // Its strikes play out here on this player, so they are as hard as its rank makes them; its health is the host's word.
+            // Its strikes play out here on this player, so they are as hard as its rank makes them; its health is the host's word (a
+            // share), its size here held to the same cap as the host's (its scars aren't sent). Its moves are the host's to choose.
             LostOneSettings.Rank row = lostOnes.RankAt(lostRank);
-            elite.Strengthen(row.health, row.damage, director.HealthMultiplier, director.PowerMultiplier);
+            float health = LostOneRules.StrengthenHealthBy(elite.OwnHealth, new LostOneRecord { Rank = lostRank }, lostOnes);
+            elite.Strengthen(health, row.damage, director.HealthMultiplier, director.PowerMultiplier);
             elite.Rename(lostName, LostOne.LabelFor(lostName, chosen, null, lostOnes.LabelColour));
         }
     }

@@ -425,6 +425,27 @@ public sealed partial class MonsterAI : MonoBehaviour, IEventSubject, IStaggerab
             }
         }
     }
+
+    /// <summary>
+    /// Tiers above the raid's it fights at (a Lost One's rank: LostOneRules.MoveTierBonus): the moves, combos, guard and whiff punishes
+    /// its definition learns at those tiers, never past tier V (<see cref="MonsterAttacks.KnownTier"/>). The pressure the raid allows on
+    /// the player stays the raid's own. 0 for every other creature.
+    /// </summary>
+    public int MoveTierBonus
+    {
+        get => moveTierBonus;
+        set
+        {
+            moveTierBonus = Mathf.Clamp(value, 0, Tiers.Max);
+            if (attacks != null)
+            {
+                attacks.TierBonus = moveTierBonus;
+            }
+        }
+    }
+
+    private int moveTierBonus;
+
     UnityEngine.Object IEventSubject.EventSubject => definition;
     public IDamageable Target => target;
     public Vector3 Home => home;

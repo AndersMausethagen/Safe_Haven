@@ -475,7 +475,7 @@ public sealed partial class MonsterAI
         // they can be read (anti-overwhelm 3, 2026-11-14).
         // A committed whiff (a heavy that struck nothing), from tier II: the one standing ready takes the opening without waiting for the
         // spacing or its rank; the limit of how many at once still holds.
-        bool punish = RaidTierNow >= WhiffPunishFromTier && targetComponent.TryGetComponent(out PlayerCombat foeCombat) && foeCombat.IsSpent;
+        bool punish = MoveTierNow >= WhiffPunishFromTier && targetComponent.TryGetComponent(out PlayerCombat foeCombat) && foeCombat.IsSpent;
         AttackTurn turn = AttackTurns.Decide(closingIn, rules.AttackersAtOnce, Time.time, punish ? 0f : nextTurnAt);
         bool flanking = IsFlankerInPlace;
         if (turn == AttackTurn.Strike && OffScreen(rules) && !flanking)
@@ -933,7 +933,7 @@ public sealed partial class MonsterAI
 
     private bool IsFlankerInPlace => flankInPlace && target != null && flankers.TryGetValue(target, out var role) && role.who == this;
 
-    private bool CanFlank => definition.FlanksFromTier > 0 && Mathf.Max(1, RaidTierNow) >= definition.FlanksFromTier && OpenWhileStriking;
+    private bool CanFlank => definition.FlanksFromTier > 0 && Mathf.Max(1, MoveTierNow) >= definition.FlanksFromTier && OpenWhileStriking;
 
     /// <summary>Whether a target is passive: its guard up at least <paramref name="guardedFor"/>... or it has stood within half a metre for 2 s.</summary>
     public static bool IsPassive(float guardedFor, float stillFor) => guardedFor >= 1.2f || stillFor >= 2f;

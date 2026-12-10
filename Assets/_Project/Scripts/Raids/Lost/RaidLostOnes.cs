@@ -91,7 +91,9 @@ public sealed class RaidLostOnes
         List<EliteAffixDefinition> traits = settings.TraitsOf(walker);
         EliteCreature elite = EliteCreature.Make(ai, traits, session.Difficulty, raid.HealthMultiplier, raid.PowerMultiplier);
         LostOneSettings.Rank rank = settings.RankAt(walker.Rank);
-        elite.Strengthen(rank.health * (1f + LostOneRules.ScarShare(walker, settings)), rank.damage, raid.HealthMultiplier, raid.PowerMultiplier);
+        // Its traits, rank and scars, held to Most Own Health before the raid's scaling (no damage sponge); its rank adds moves instead.
+        elite.Strengthen(LostOneRules.StrengthenHealthBy(elite.OwnHealth, walker, settings), rank.damage, raid.HealthMultiplier, raid.PowerMultiplier);
+        ai.MoveTierBonus = LostOneRules.MoveTierBonus(walker, settings);
         elite.Rename(walker.FullName, LostOne.LabelFor(walker.FullName, traits, walker.Knows, settings.LabelColour));
         Walker = walker;
         Body = LostOne.Attach(ai, walker, this, settings, random, raid.PlayerHealth);
@@ -143,6 +145,12 @@ public sealed class RaidLostOnes
         if (trait != null && !string.IsNullOrWhiteSpace(settings.LearnedLine))
         {
             GameMessages.Post(LostOneRules.Say(settings.LearnedLine, Walker, RaidName, trait.DisplayName));
+        }
+
+        // Its last escape (Most Escapes): the player is told that the next meeting is to the end.
+        if (LostOneRules.FightsToTheEnd(Walker, settings) && !string.IsNullOrWhiteSpace(settings.LastEscapeLine))
+        {
+            GameMessages.Post(LostOneRules.Say(settings.LastEscapeLine, Walker, RaidName), MessageKind.Warning);
         }
 
         Event(trait != null ? $"{Walker.FullName} fled into the mist. You saw through it: it is {trait.DisplayName}." : $"{Walker.FullName} fled into the mist.");

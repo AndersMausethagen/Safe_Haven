@@ -19,7 +19,8 @@ public sealed class LostOneSettings : GameSettings<LostOneSettings>
     {
         [Tooltip("What the journal calls this rank.")]
         public string title = "";
-        [Tooltip("Multiplies its health, on top of its traits' and the raid's own scaling.")]
+        [Tooltip("Multiplies its health, on top of its traits' and the raid's own scaling: only while Ranks Add Health is on (the old " +
+                 "way), and never past Most Own Health.")]
         [Min(0.1f)] public float health = 1f;
         [Tooltip("Multiplies its damage, on top of its traits' and the raid's own scaling.")]
         [Min(0.1f)] public float damage = 1f;
@@ -108,8 +109,11 @@ public sealed class LostOneSettings : GameSettings<LostOneSettings>
     [SerializeField, Min(0f)] private float scentError = 14f;
     [Tooltip("Its pace while it follows the scent, as a share of its own (patrols walk, hunts run).")]
     [SerializeField, Range(0.2f, 1.5f)] private float huntPace = 0.85f;
-    [Tooltip("Share of its health under which it flees into the mist, once a raid, while below the highest rank. 0: never.")]
+    [Tooltip("Share of its health under which it flees into the mist, once a raid, while below the highest rank and Most Escapes. 0: never.")]
     [SerializeField, Range(0f, 0.9f)] private float fleeBelow = 0.3f;
+    [Tooltip("How many times in its whole life it may flee (the user, 2026-12-10: two). After that it fights to the end, so a good " +
+             "player can lay it to rest. 0: no limit (the old way: it flees every raid below the highest rank).")]
+    [SerializeField, Min(0)] private int mostEscapes = 2;
     [Tooltip("Seconds it runs before the mist takes it. It can't be hurt meanwhile.")]
     [SerializeField, Min(0.5f)] private float fleeSeconds = 3f;
     [Tooltip("How far away from the player it runs, in metres.")]
@@ -135,6 +139,16 @@ public sealed class LostOneSettings : GameSettings<LostOneSettings>
     };
     [Tooltip("What it can have: elite affixes (Data/Raids/Elites), picked by weight from those usable at its rank as a tier.")]
     [SerializeField] private List<EliteAffixDefinition> traits = new List<EliteAffixDefinition>();
+    [Tooltip("The most its own health may be, as a multiple of its body's: its traits, rank and scars together, before the raid's tier " +
+             "scales it as it scales every creature (the user, 2026-12-10: about 2.5, so it never grows into a damage sponge bigger " +
+             "than the bosses). 0: no cap (the old way).")]
+    [SerializeField, Min(0f)] private float mostOwnHealth = 2.5f;
+    [Tooltip("On: each rank's Health multiplies its health too (the old way). Off: a rank adds moves, not health (Move Tiers Per Rank).")]
+    [SerializeField] private bool ranksAddHealth;
+    [Tooltip("Each rank above the first fights as its body would in a raid this many tiers higher: the moves, combos, guard and " +
+             "whiff punishes its body learns at those tiers (Monster Attack › From Tier). Only what the body can already do; never " +
+             "above tier V. 0: only the raid's own tier.")]
+    [SerializeField, Range(0, Tiers.Max)] private int moveTiersPerRank = 1;
     [Tooltip("Health share each escape adds when it comes back (its scars).")]
     [SerializeField, Range(0f, 1f)] private float scarPerEscape = 0.1f;
     [Tooltip("The most health its scars add, all told.")]
@@ -207,6 +221,8 @@ public sealed class LostOneSettings : GameSettings<LostOneSettings>
         "{name} is laid to rest. It was {past}, and now it is quiet.",
         "{name} falls and stays down. The mist has let it go.",
     };
+    [Tooltip("When it flees for the last time (Most Escapes): next time it fights to the end. Empty: nothing said.")]
+    [SerializeField] private string lastEscapeLine = "{name} will not flee again. Next time it fights to the end.";
     [Tooltip("When the player learns one of its traits as it flees.")]
     [SerializeField] private string learnedLine = "You have seen through {name}: it is {trait}.";
     [Tooltip("In the briefing, when one the player has met walks the raid.")]
@@ -240,6 +256,8 @@ public sealed class LostOneSettings : GameSettings<LostOneSettings>
     public float ScentError => scentError;
     public float HuntPace => huntPace;
     public float FleeBelow => fleeBelow;
+    /// <summary>Escapes in its whole life; 0 for no limit.</summary>
+    public int MostEscapes => Mathf.Max(0, mostEscapes);
     public float FleeSeconds => fleeSeconds;
     public float FleeDistance => fleeDistance;
     public GameObject VanishEffect => vanishEffect;
@@ -248,6 +266,10 @@ public sealed class LostOneSettings : GameSettings<LostOneSettings>
     public Color LabelColour => labelColour;
     public IReadOnlyList<Rank> Ranks => ranks;
     public IReadOnlyList<EliteAffixDefinition> Traits => traits;
+    /// <summary>The most its own health may be over its body's, before the raid's tier; 0 for no cap.</summary>
+    public float MostOwnHealth => Mathf.Max(0f, mostOwnHealth);
+    public bool RanksAddHealth => ranksAddHealth;
+    public int MoveTiersPerRank => Mathf.Clamp(moveTiersPerRank, 0, Tiers.Max);
     public float ScarPerEscape => scarPerEscape;
     public float MostScar => mostScar;
     public int CarriedCap => carriedCap;
@@ -263,6 +285,7 @@ public sealed class LostOneSettings : GameSettings<LostOneSettings>
     public IReadOnlyList<string> KillLines => killLines;
     public IReadOnlyList<string> FleeLines => fleeLines;
     public IReadOnlyList<string> RestLines => restLines;
+    public string LastEscapeLine => lastEscapeLine;
     public string LearnedLine => learnedLine;
     public string BriefingLine => briefingLine;
     public string BriefingCarriesLine => briefingCarriesLine;

@@ -150,8 +150,11 @@ public sealed partial class MonsterAI
     // Its shield's width now: none once it has splintered.
     private float ShieldArcNow => definition == null || shieldBroken ? 0f : definition.ShieldArc;
 
-    // The raid's tier, for what creatures only learn higher up.
+    // The raid's tier, for what the raid allows (the pressure budget).
     private static int RaidTierNow => GameSession.ActiveRaid != null ? GameSession.ActiveRaid.Tier : 0;
+
+    // The tier it fights at, for what creatures only learn higher up: the raid's, and more for a Lost One's rank (MoveTierBonus).
+    private int MoveTierNow => MonsterAttacks.KnownTier(RaidTierNow, moveTierBonus);
 
     /// <summary>The poise wear a friend's blow brings from their fire on their copy (CreatureHitMessage.PoiseWear), set by CreatureHost
     /// for that one blow; 1 otherwise.</summary>
@@ -584,7 +587,7 @@ public sealed partial class MonsterAI
             lightBlows.Dequeue();
         }
 
-        if (now >= nextWeaponGuardAt && GuardRules.RaisesGuard(lightBlows.Count, definition.GuardAfterBlows, RaidTierNow, definition.GuardFromTier))
+        if (now >= nextWeaponGuardAt && GuardRules.RaisesGuard(lightBlows.Count, definition.GuardAfterBlows, MoveTierNow, definition.GuardFromTier))
         {
             weaponGuardUntil = now + definition.GuardSeconds;
             nextWeaponGuardAt = weaponGuardUntil + WeaponGuardCooldown;

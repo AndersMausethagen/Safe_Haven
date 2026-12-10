@@ -74,6 +74,15 @@ public sealed class MonsterAttacks
     /// <summary>Multiplies how long it waits between strikes (a frenzied elite). Wind-ups stay as they are, so they can still be read.</summary>
     public float CooldownScale { get; set; } = 1f;
 
+    /// <summary>Tiers above the raid's whose actions and combos it knows (MonsterAI.MoveTierBonus: a Lost One's rank). 0: the raid's.</summary>
+    public int TierBonus { get; set; }
+
+    /// <summary>
+    /// The tier a creature fights at: the raid's (0 out of one) and <paramref name="bonus"/> more, the bonus never taking it past the
+    /// highest tier. Pure, for tests.
+    /// </summary>
+    public static int KnownTier(int raidTier, int bonus) => raidTier + Mathf.Clamp(bonus, 0, Mathf.Max(0, Tiers.Max - raidTier));
+
     /// <summary>
     /// Few are on the target: this strike presses (combat review 2026-12-03, B3): Pressing Combo Bonus more combo chance, at least
     /// Pressing Hold Chance to hold a close wind-up, and Pressing Cooldown of its cooldown. Set by MonsterAI before each Begin.
@@ -241,8 +250,8 @@ public sealed class MonsterAttacks
         return chosen;
     }
 
-    // Read each time, as a creature can outlive a raid's start but never changes raids.
-    private static int RaidTier => GameSession.ActiveRaid != null ? GameSession.ActiveRaid.Tier : 0;
+    // Read each time, as a creature can outlive a raid's start but never changes raids; a Lost One's rank adds to it (TierBonus).
+    private int RaidTier => KnownTier(GameSession.ActiveRaid != null ? GameSession.ActiveRaid.Tier : 0, TierBonus);
 
     /// <summary>
     /// The action to use, or -1. The highest-priority ready one, as always, unless it has a Weight: then every ready action with a weight

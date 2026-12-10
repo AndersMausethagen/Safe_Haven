@@ -234,8 +234,178 @@ public sealed class LostOneTests
 
         record.Escapes = 100;
         Assert.AreEqual(settings.MostScar, LostOneRules.ScarShare(record, settings), 1e-5f, "to a limit");
+        record.Escapes = 0;
         record.Rank = settings.MaxRank;
-        Assert.IsFalse(LostOneRules.CanFlee(record, settings, false), "the highest rank fights to the end");
+        Assert.IsFalse(LostOneRules.CanFlee(record, settings, false), "the highest rank fights to the end, with every escape still left");
+    }
+
+    // Answer 15 (2026-12-10): two escapes in its life, then it fights to the end, so a good player can lay it to rest.
+    [Test]
+    public void ItFlees_AtMostItsLifesEscapes_ThenFightsToTheEnd_EvenFromAnOldSave()
+    {
+        LostOneSettings settings = Settings();
+        Assert.Greater(settings.MostEscapes, 0, "a limit by default");
+        Assert.Greater(LostOneSettings.Current.MostEscapes, 0, "and in the shipped settings");
+        var record = new LostOneRecord { Id = "lost-1", GivenName = "Ketil", Rank = 1 };
+        var random = new System.Random(5);
+        int fled = 0, raids = settings.MostEscapes + 4;
+        for (int raid = 0; raid < raids; raid++)
+        {
+            if (LostOneRules.CanFlee(record, settings, false))
+            {
+                LostOneRules.Escape(record, random);
+                fled++;
+            }
+        }
+
+        Assert.AreEqual(settings.MostEscapes, fled, $"below the highest rank it fled {fled} times in {raids} raids");
+        Assert.IsTrue(LostOneRules.FightsToTheEnd(record, settings));
+
+        var old = new LostOneRecord { Id = "lost-2", GivenName = "Orm", Rank = 2, Escapes = settings.MostEscapes + 3 };
+        Assert.IsFalse(LostOneRules.CanFlee(old, settings, false), "one from an older save that fled more than that fights to the end too");
+
+        SetInt(settings, "mostEscapes", 0);
+        Assert.IsTrue(LostOneRules.CanFlee(old, settings, false), "0: no limit, the old way");
+        Assert.IsFalse(LostOneRules.FightsToTheEnd(old, settings));
+    }
+
+    [Test]
+    public void TheJournal_SaysItWillNotFlee_ExactlyWhenItCannot()
+    {
+        LostOneSettings settings = Settings();
+        var progress = new CharacterProgress();
+        var record = new LostOneRecord { Id = "lost-1", GivenName = "Ketil", Epithet = "the Cold", PastLife = "once the cooper", Met = true };
+        progress.LostOnes.Add(record);
+        string Between() => LostOneJournal.Shelves(settings, progress, out _)[0].Entries[0].Details.First(detail => detail.Heading == "Between you").Body;
+
+        int said = 0, unsaid = 0;
+        for (int escapes = 0; escapes <= settings.MostEscapes + 1; escapes++)
+        {
+            for (int rank = 1; rank <= settings.MaxRank; rank++)
+            {
+                record.Escapes = escapes;
+                record.Rank = rank;
+                bool says = Between().Contains("fights to the end");
+                Assert.AreEqual(!LostOneRules.CanFlee(record, settings, false), says, $"rank {rank}, {escapes} escape(s)");
+                said += says ? 1 : 0;
+                unsaid += says ? 0 : 1;
+            }
+        }
+
+        Assert.Greater(said, 0, "some fight to the end");
+        Assert.Greater(unsaid, 0, "and some may still flee");
+    }
+
+    // Answer 15 (2026-12-10): about 2.5x its body's health before the raid's tier, and its ranks add moves, not health.
+    [Test]
+    public void ItsOwnHealth_IsCappedBeforeTheRaid_AndARankAddsNone()
+    {
+        LostOneSettings settings = Settings();
+        float cap = settings.MostOwnHealth;
+        Assert.Greater(cap, 1f, "a cap by default");
+        int checkedCount = 0, held = 0;
+        foreach (float traits in new[] { 1f, 1.2f, 1.8f, 3.8f, 7.5f, 20f })
+        {
+            for (int rank = 1; rank <= settings.MaxRank; rank++)
+            {
+                for (int escapes = 0; escapes <= 8; escapes++)
+                {
+                    var record = new LostOneRecord { Rank = rank, Escapes = escapes };
+                    float own = LostOneRules.OwnHealth(traits, record, settings);
+                    float grown = traits * (1f + LostOneRules.ScarShare(record, settings));
+                    Assert.AreEqual(Mathf.Min(grown, cap), own, 1e-4f, $"traits ×{traits}, rank {rank}, {escapes} escape(s): its traits and scars up to the cap, nothing for its rank");
+                    Assert.AreEqual(own, traits * LostOneRules.StrengthenHealthBy(traits, record, settings), 1e-4f, "what Strengthen is given makes it that");
+                    held += grown > cap ? 1 : 0;
+                    checkedCount++;
+                }
+            }
+        }
+
+        Assert.Greater(checkedCount, 0);
+        Assert.Greater(held, 0, "some were held to the cap");
+
+        // The old ways stay reachable: ranks adding health, and no cap.
+        var top = new LostOneRecord { Rank = settings.MaxRank, Escapes = 1 };
+        SetBool(settings, "ranksAddHealth", true);
+        SetFloat(settings, "mostOwnHealth", 0f);
+        Assert.Greater(settings.RankAt(settings.MaxRank).health, 1f, "the test's top rank adds health when asked");
+        Assert.AreEqual(7.5f * settings.RankAt(settings.MaxRank).health * (1f + LostOneRules.ScarShare(top, settings)), LostOneRules.OwnHealth(7.5f, top, settings), 1e-3f);
+    }
+
+    [Test]
+    public void ACappedLostOne_IsItsBodysHealth_TimesTheCap_TimesTheRaid()
+    {
+        Assert.That(LostOneSettings.Current.MostOwnHealth, Is.InRange(1.5f, 3f), "the shipped cap: about 2.5x its body's (the user, 2026-12-10)");
+        LostOneSettings settings = Settings();
+        var heavy = new List<EliteAffixDefinition>();
+        for (int i = 0; i < 5; i++)
+        {
+            heavy.Add(Affix("Heavy" + i, 1));
+        }
+
+        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Enemies/ForestBittenWolf.prefab");
+        GameObject body = Object.Instantiate(prefab);
+        // The label's text asks for its own material, which Unity warns about outside play (as RaidTierTests' elite).
+        UnityEngine.TestTools.LogAssert.ignoreFailingMessages = true;
+        try
+        {
+            var ai = body.GetComponent<MonsterAI>();
+            StatSheet stats = body.GetComponent<Combatant>().Stats;
+            float baseHealth = stats.Get(StatType.MaxHealth);
+            const float raidScale = 2f;
+            // The raid's own scaling, as RaidCreatures adds it.
+            stats.AddModifier(new StatModifier(StatType.MaxHealth, StatModifierOp.Percent, raidScale - 1f, this));
+            EliteCreature elite = EliteCreature.Make(ai, heavy, null, raidScale, 1f);
+            Assert.Greater(elite.OwnHealth, settings.MostOwnHealth, "its traits alone would make it more");
+
+            var record = new LostOneRecord { Id = "lost-1", Rank = settings.MaxRank, Escapes = 10 };
+            elite.Strengthen(LostOneRules.StrengthenHealthBy(elite.OwnHealth, record, settings), settings.RankAt(record.Rank).damage, raidScale, 1f);
+            Assert.AreEqual(settings.MostOwnHealth, elite.OwnHealth, 1e-3f);
+            Assert.AreEqual(baseHealth * settings.MostOwnHealth * raidScale, stats.Get(StatType.MaxHealth), 0.5f, "held to the cap, then the raid's scaling on top");
+        }
+        finally
+        {
+            Object.DestroyImmediate(body);
+        }
+    }
+
+    [Test]
+    public void ARank_AddsTheMovesItsBodyLearnsHigherUp_NeverPastTheTopTier()
+    {
+        LostOneSettings settings = Settings();
+        Assert.AreEqual(0, LostOneRules.MoveTierBonus(new LostOneRecord { Rank = 1 }, settings), "a newly Lost fights as the raid's creatures do");
+        int before = 0, checkedCount = 0;
+        for (int rank = 2; rank <= settings.MaxRank; rank++)
+        {
+            int bonus = LostOneRules.MoveTierBonus(new LostOneRecord { Rank = rank }, settings);
+            Assert.Greater(bonus, before, $"rank {rank} fights higher up than the rank below");
+            for (int tier = 1; tier <= Tiers.Max; tier++)
+            {
+                int known = MonsterAttacks.KnownTier(tier, bonus);
+                Assert.GreaterOrEqual(known, tier);
+                Assert.LessOrEqual(known, Tiers.Max, "never past the top tier");
+                checkedCount++;
+            }
+
+            before = bonus;
+        }
+
+        Assert.Greater(checkedCount, 0);
+        Assert.AreEqual(3, MonsterAttacks.KnownTier(3, 0), "every other creature: the raid's own tier");
+        SetInt(settings, "moveTiersPerRank", 0);
+        Assert.AreEqual(0, LostOneRules.MoveTierBonus(new LostOneRecord { Rank = settings.MaxRank }, settings), "0: the raid's own moves");
+
+        // With the shipped settings and bodies, a top-rank Lost One in a tier I raid knows more of its own body's moves than a new one.
+        LostOneSettings shipped = LostOneSettings.Current;
+        int Known(MonsterDefinition body, int rank) =>
+            body.Attacks.Count(action => action != null && action.KnownAt(MonsterAttacks.KnownTier(1, LostOneRules.MoveTierBonus(new LostOneRecord { Rank = rank }, shipped))));
+        var bodies = shipped.BodyGrades.Where(grade => grade != null).SelectMany(grade => grade.bodies).Where(body => body != null).Distinct().ToList();
+        foreach (MonsterDefinition body in bodies)
+        {
+            Assert.Greater(Known(body, shipped.MaxRank), Known(body, 1), $"{body.name}: its rank adds moves");
+        }
+
+        Assert.Greater(bodies.Count, 0, "the shipped bodies");
     }
 
     // ----- Laid to rest -----
@@ -444,6 +614,21 @@ public sealed class LostOneTests
         {
             list.GetArrayElementAtIndex(i).objectReferenceValue = bodies[i];
         }
+    }
+
+    private static void SetInt(LostOneSettings settings, string field, int value) => Set(settings, field, property => property.intValue = value);
+
+    private static void SetFloat(LostOneSettings settings, string field, float value) => Set(settings, field, property => property.floatValue = value);
+
+    private static void SetBool(LostOneSettings settings, string field, bool value) => Set(settings, field, property => property.boolValue = value);
+
+    private static void Set(LostOneSettings settings, string field, Action<SerializedProperty> set)
+    {
+        var data = new SerializedObject(settings);
+        SerializedProperty property = data.FindProperty(field);
+        Assert.IsNotNull(property, field);
+        set(property);
+        data.ApplyModifiedPropertiesWithoutUndo();
     }
 
     private EliteAffixDefinition Affix(string name, int fromTier)
