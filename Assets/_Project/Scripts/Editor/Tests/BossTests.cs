@@ -92,16 +92,7 @@ public sealed class BossTests
     [Test]
     public void EveryEncounterBoss_HasOneOrTwoNewMovesForRematches_AndOnlyBossesHaveThem()
     {
-        var encounterBosses = new System.Collections.Generic.HashSet<BossDefinition>();
-        foreach (string guid in AssetDatabase.FindAssets("t:RaidDefinition"))
-        {
-            var raid = AssetDatabase.LoadAssetAtPath<RaidDefinition>(AssetDatabase.GUIDToAssetPath(guid));
-            if (raid != null && raid.IsEncounter && raid.Encounter.Boss != null)
-            {
-                encounterBosses.Add(raid.Encounter.Boss);
-            }
-        }
-
+        System.Collections.Generic.HashSet<BossDefinition> encounterBosses = EncounterBosses();
         var problems = new System.Collections.Generic.List<string>();
         var bossBodies = new System.Collections.Generic.HashSet<MonsterDefinition>();
         int checkedBosses = 0;
@@ -180,6 +171,87 @@ public sealed class BossTests
 
         Assert.Greater(checkedBosses, 0, "the encounters' bosses were found");
         Assert.IsEmpty(problems, string.Join("\n", problems));
+    }
+
+    // A rematch move plays on its body as the everyday ones do. A humanoid boss lands a strike on its clip's contact only when that clip is
+    // measured on its driver (Safe Haven › Tools › Fit Monster Strikes); unmeasured, the blow lands at the Hit Delay, and a charge
+    // (MonsterAnimationDriver.PlanRunUp) skates the whole run with its feet still (combat animation analysis 2026-12-03, B6). A new move
+    // can bring a clip the boss never played before: the Brukam's Troll Charge plays Strike Lunge.
+    [Test]
+    public void EveryEncounterBoss_HasItsRematchMovesStrikeClipsMeasured()
+    {
+        System.Collections.Generic.HashSet<BossDefinition> encounterBosses = EncounterBosses();
+        System.Collections.Generic.Dictionary<string, MonsterStrikeClip[]> measurable = MonsterStrikeFit.Measure();
+        var problems = new System.Collections.Generic.List<string>();
+        int measuredBodies = 0;
+        foreach (string guid in AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/_Project/Prefabs/Enemies" }))
+        {
+            string path = AssetDatabase.GUIDToAssetPath(guid);
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            BossEncounter boss = prefab != null ? prefab.GetComponent<BossEncounter>() : null;
+            MonsterAI ai = prefab != null ? prefab.GetComponent<MonsterAI>() : null;
+            if (boss == null || ai == null || ai.Definition == null || !encounterBosses.Contains(boss.Definition)
+                || !measurable.TryGetValue(path, out MonsterStrikeClip[] wanted))
+            {
+                continue;
+            }
+
+            measuredBodies++;
+            var driver = prefab.GetComponentInChildren<MonsterAnimationDriver>(true);
+            foreach (MonsterAttack move in ai.Definition.Attacks)
+            {
+                if (move == null || !move.rematchOnly)
+                {
+                    continue;
+                }
+
+                var strikes = new System.Collections.Generic.List<AttackDefinition> { move.attack };
+                if (move.followUps != null)
+                {
+                    strikes.AddRange(move.followUps);
+                }
+
+                foreach (AttackDefinition strike in strikes)
+                {
+                    if (strike != null && HasClip(wanted, strike.AnimationState) && !HasClip(driver.StrikeClips, strike.AnimationState))
+                    {
+                        problems.Add($"{prefab.name}'s {strike.name}: its {strike.AnimationState} isn't measured on the body");
+                    }
+                }
+            }
+        }
+
+        Assert.Greater(measuredBodies, 0, "the encounters' bosses' bodies whose strike clips were measured");
+        Assert.IsEmpty(problems, "run Safe Haven › Tools › Fit Monster Strikes\n" + string.Join("\n", problems));
+    }
+
+    // The bosses fought in a boss encounter (RaidDefinition › Encounter): the only fights that have rematches.
+    private static System.Collections.Generic.HashSet<BossDefinition> EncounterBosses()
+    {
+        var encounterBosses = new System.Collections.Generic.HashSet<BossDefinition>();
+        foreach (string guid in AssetDatabase.FindAssets("t:RaidDefinition"))
+        {
+            var raid = AssetDatabase.LoadAssetAtPath<RaidDefinition>(AssetDatabase.GUIDToAssetPath(guid));
+            if (raid != null && raid.IsEncounter && raid.Encounter.Boss != null)
+            {
+                encounterBosses.Add(raid.Encounter.Boss);
+            }
+        }
+
+        return encounterBosses;
+    }
+
+    private static bool HasClip(System.Collections.Generic.IReadOnlyList<MonsterStrikeClip> clips, string state)
+    {
+        for (int i = 0; i < clips.Count; i++)
+        {
+            if (clips[i].state == state)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static RaidDefinition Valley => AssetDatabase.LoadAssetAtPath<RaidDefinition>("Assets/_Project/Data/Raids/TrollValley.asset");
