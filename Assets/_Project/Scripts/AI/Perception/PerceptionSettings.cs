@@ -190,6 +190,14 @@ public sealed class PerceptionSettings : GameSettings<PerceptionSettings>
     [Tooltip("The focus ring on an unaware creature a Silent Takedown would finish.")]
     [SerializeField] private Color takedownColor = new Color(1f, 0.97f, 0.92f, 1f);
 
+    [Header("Presentation: enemy outlines through cover (EnemyVisibility; Options › Gameplay › Enemy Outlines)")]
+    [Tooltip("Metres from the player within which creatures show as an outline through trees, rocks and mist. Enemy Outlines' " +
+             "All and Hunting only reach this far.")]
+    [SerializeField, Min(0f)] private float outlineRange = 35f;
+    [Tooltip("Metres for Enemy Outlines' Near choice (Docs/GameplaySystemsAnalysis_2026-12-10.md combat-3). The choice's name in the " +
+             "Options says the distance (\"Near 18 m\" in GameOptions.EnemyOutlines): change both together; EnemyOutlinesTests checks they agree.")]
+    [SerializeField, Min(0f)] private float outlineNearRange = 18f;
+
     public float SuspiciousAt => suspiciousAt;
     public float NearNoticeSeconds => nearNoticeSeconds;
     public float FarNoticeSeconds => Mathf.Max(nearNoticeSeconds, farNoticeSeconds);
@@ -276,4 +284,7 @@ public sealed class PerceptionSettings : GameSettings<PerceptionSettings>
     public Color UnseenColor => unseenColor;
     public Color AmbushColor => ambushColor;
     public Color TakedownColor => takedownColor;
+    public float OutlineRange => outlineRange;
+    /// <summary>Enemy Outlines' Near distance, never past <see cref="OutlineRange"/>.</summary>
+    public float OutlineNearRange => Mathf.Min(outlineNearRange, outlineRange);
 }

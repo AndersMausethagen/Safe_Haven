@@ -22,6 +22,13 @@ public static class GameOptions
     // The user (2026-12-07): the target card under the clock is an option, off by default; the enemy's own bar over its head stays.
     public static readonly GameOption EnemyCard = GameOption.Toggle("EnemyCard", "Enemy Card",
         "A card under the clock for the enemy you fight: its health, its traits, what is on it and, once your journal knows it, how to live through it.", false);
+    // The user (2026-12-10, Docs/GameplaySystemsAnalysis_2026-12-10.md combat-3, answer 10): which creatures EnemyVisibility outlines
+    // through cover. All, the default, is the game as it was (the 11-01 playtest fix); Near reaches PerceptionSettings' Outline Near
+    // Range, whose metres the choice's name says. Indexes are saved: new choices go last.
+    public const int EnemyOutlinesAll = 0, EnemyOutlinesNear = 1, EnemyOutlinesHunting = 2;
+    public static readonly GameOption EnemyOutlines = GameOption.Choice("EnemyOutlines", "Enemy Outlines",
+        "Creatures show through trees, rocks and mist as an outline, red while they hunt you or your side. " +
+        "Near outlines only those close by, Hunting only just the red ones.", EnemyOutlinesAll, "All", "Near 18 m", "Hunting only");
     // The user (2026-12-08): Diablo IV's quick loot as a choice, off by default (LootableRemains.Open).
     public static readonly GameOption QuickLoot = GameOption.Toggle("QuickLoot", "Quick Loot",
         "Use on a body that holds only common things takes them all at once, without the loot window. Anything finer, or what doesn't fit, still opens it.", false);
@@ -49,7 +56,7 @@ public static class GameOptions
     public static readonly GameOption AimSkillsFirst = GameOption.Toggle("AimSkillsFirst", "Aim Skills First",
         "Hold a skill's key to see where it will land, and let go to cast it. Skills around you still cast at once. Off: every skill casts as the key is pressed.", true);
 
-    public static readonly IReadOnlyList<GameOption> Gameplay = new[] { DamageNumbers, AutoGather, AutoDrink, ToggleSneak, ToggleRun, FocusTarget, PoiseBars, EnemyCard, QuickLoot, Blood, MinimapDistance, Hud, HudWidth, AimSkillsFirst };
+    public static readonly IReadOnlyList<GameOption> Gameplay = new[] { DamageNumbers, AutoGather, AutoDrink, ToggleSneak, ToggleRun, FocusTarget, PoiseBars, EnemyCard, EnemyOutlines, QuickLoot, Blood, MinimapDistance, Hud, HudWidth, AimSkillsFirst };
 
     /// <summary>The minimap's reach in metres for each Minimap Distance (0 for Hidden).</summary>
     public static readonly float[] MinimapReaches = { 0f, 30f, 50f, 75f, 110f };
