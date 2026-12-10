@@ -234,24 +234,152 @@ public sealed class RaidReasonsTests
         }
     }
 
+    // Every raid with rumours and a generated map: a place of its own for each of a run's rumours and a Tracker's one more, and, where the
+    // rumours of the lost come on top (answer 21), one more that all the lost share (RaidRumours.WhereTheyStand), so they need not stand
+    // beside another rumour's place.
     [Test]
-    public void AMap_HasPlaceForEveryRumour_EvenWithATracker()
+    public void AMap_HasPlaceForEveryRumour_EvenWithATracker_AndOneTheLostShare()
     {
-        var rules = AssetDatabase.LoadAssetAtPath<RaidLayoutRules>(Layout);
-        RaidRumoursSystem system = Woods.GetSystem<RaidRumoursSystem>();
-        Assert.GreaterOrEqual(rules.Sites.First(site => site.kind == RaidSiteKind.Rumour).count, system.Count + 1);
+        var wanting = new List<string>();
+        int checkedMaps = 0;
+        foreach (string guid in AssetDatabase.FindAssets("t:RaidDefinition"))
+        {
+            var raid = AssetDatabase.LoadAssetAtPath<RaidDefinition>(AssetDatabase.GUIDToAssetPath(guid));
+            RaidRumoursSystem system = raid != null ? raid.GetSystem<RaidRumoursSystem>() : null;
+            if (system == null || !system.Enabled || system.Pool.Count == 0 || raid.LayoutRules == null)
+            {
+                continue;
+            }
+
+            bool lostOnTop = !system.RecoveryTakesSlots && system.Pool.Any(rumour => rumour != null && rumour.Recovers);
+            int wanted = system.Count + 1 + (lostOnTop ? 1 : 0);
+            RaidSiteQuota quota = raid.LayoutRules.Sites.FirstOrDefault(site => site != null && site.kind == RaidSiteKind.Rumour);
+            int places = quota != null ? quota.count : 0;
+            if (places < wanted)
+            {
+                wanting.Add($"{raid.name} ({raid.LayoutRules.name}): {places} places for rumours, wants {wanted}");
+            }
+
+            checkedMaps++;
+        }
+
+        Assert.Greater(checkedMaps, 0, "no raid with rumours and a generated map was found");
+        Assert.IsEmpty(wanting, string.Join("\n", wanting));
+    }
+
+    [Test]
+    public void TheLost_StandTogether_AtAPlaceTheRunsOwnLeave_ElseBesideTheFarthestOfTheirs_AndNoneIsLeftOut()
+    {
+        var site = ScriptableObject.CreateInstance<RaidEventDefinition>();
+        var piece = ScriptableObject.CreateInstance<RaidSetPieceDefinition>();
+        var made = new List<UnityEngine.Object> { site, piece };
+        try
+        {
+            RaidRumourDefinition plain = TestRumour("Plain", site);
+            RaidRumourDefinition withPlace = TestRumour("With A Place", site, setPiece: piece);
+            RaidRumourDefinition horse = TestRumour("Lost Horse", site, urgent: true, lostBeast: true);
+            RaidRumourDefinition hound = TestRumour("Lost Hound", site, urgent: true, lostBeast: true, kind: BeastKind.Hound);
+            RaidRumourDefinition person = TestRumour("Lost Person", site, urgent: true, lostPerson: true);
+            made.AddRange(new[] { plain, withPlace, horse, hound, person });
+            var own = new List<RaidRumourDefinition> { plain, withPlace };
+            var lost = new List<RaidRumourDefinition> { horse, hound, person };
+            Vector3 arrival = Vector3.zero;
+            var near = new Vector3(70f, 0f, 0f);
+            var middle = new Vector3(0f, 6f, 95f);
+            var far = new Vector3(-120f, 0f, 30f);
+            int checkedRuns = 0;
+
+            // The lost first in the list and last: where they stand mustn't hang on the order they come in.
+            foreach (bool lostFirst in new[] { true, false })
+            {
+                List<RaidRumourDefinition> rumours = lostFirst ? lost.Concat(own).ToList() : own.Concat(lost).ToList();
+
+                // A place left over (the far one): the first of the lost takes it, the others stand beside it.
+                var three = new List<Vector3> { near, middle, far };
+                var threePieces = new List<RaidSetPieceDefinition> { null, piece, null };
+                List<RumourPlace> places = RaidRumours.WhereTheyStand(rumours, three, threePieces, arrival, true);
+                AssertTheRunsOwnStandAsWithNobodyLost(rumours, places, own, three, threePieces, arrival);
+                Assert.AreEqual(new RumourPlace(RumourPlaceKind.AtSpot, 1), places[rumours.IndexOf(withPlace)], "the one asking for a place has it");
+                AssertTheLostShare(rumours, places, lost, 2, RumourPlaceKind.AtSpot);
+
+                // None left over: all stand beside the run's own place farthest from where the player arrives (here the second).
+                var two = new List<Vector3> { near, far };
+                places = RaidRumours.WhereTheyStand(rumours, two, null, arrival, true);
+                AssertTheRunsOwnStandAsWithNobodyLost(rumours, places, own, two, null, arrival);
+                AssertTheLostShare(rumours, places, lost, 1, RumourPlaceKind.BesideSpot);
+
+                // A painted map, with no places for rumours: the first far off, the others beside it.
+                places = RaidRumours.WhereTheyStand(rumours, new List<Vector3>(), null, arrival, true);
+                Assert.AreEqual(rumours.Count, places.Count);
+                foreach (RaidRumourDefinition rumour in own)
+                {
+                    Assert.AreEqual(RumourPlaceKind.Anywhere, places[rumours.IndexOf(rumour)].Kind, rumour.name);
+                }
+
+                Assert.AreEqual(1, lost.Count(rumour => places[rumours.IndexOf(rumour)].Kind == RumourPlaceKind.Anywhere), "one of the lost far off");
+                Assert.AreEqual(2, lost.Count(rumour => places[rumours.IndexOf(rumour)].Kind == RumourPlaceKind.BesideTheLost), "the others beside it");
+
+                // Recovery Takes Slots, the old way: the lost take the places in turn as any rumour does, and none stands beside another.
+                places = RaidRumours.WhereTheyStand(rumours, two, null, arrival, false);
+                for (int i = 0; i < rumours.Count; i++)
+                {
+                    RumourPlace expected = i < two.Count ? new RumourPlace(RumourPlaceKind.AtSpot, i) : new RumourPlace(RumourPlaceKind.Anywhere, -1);
+                    Assert.AreEqual(expected, places[i], $"the old way, {rumours[i].name}");
+                }
+
+                checkedRuns++;
+            }
+
+            Assert.Greater(checkedRuns, 0);
+        }
+        finally
+        {
+            foreach (UnityEngine.Object one in made)
+            {
+                UnityEngine.Object.DestroyImmediate(one);
+            }
+        }
+    }
+
+    // The run's own rumours stand where they stand with nobody lost: a lost horse moves none of them (and a friend's game, whose lost are
+    // its own, puts them in the same places).
+    private static void AssertTheRunsOwnStandAsWithNobodyLost(List<RaidRumourDefinition> rumours, List<RumourPlace> places,
+        List<RaidRumourDefinition> own, List<Vector3> spots, List<RaidSetPieceDefinition> pieces, Vector3 arrival)
+    {
+        Assert.AreEqual(rumours.Count, places.Count, "one place for each rumour");
+        List<RaidRumourDefinition> alone = rumours.Where(rumour => !rumour.Recovers).ToList();
+        List<RumourPlace> without = RaidRumours.WhereTheyStand(alone, spots, pieces, arrival, true);
+        foreach (RaidRumourDefinition rumour in own)
+        {
+            Assert.AreEqual(without[alone.IndexOf(rumour)], places[rumours.IndexOf(rumour)], rumour.name);
+            Assert.AreEqual(RumourPlaceKind.AtSpot, places[rumours.IndexOf(rumour)].Kind, $"{rumour.name}: the run's own keep the map's places");
+        }
+    }
+
+    // All the lost at one place: the first (in the list's order) as given, the others beside that same place.
+    private static void AssertTheLostShare(List<RaidRumourDefinition> rumours, List<RumourPlace> places, List<RaidRumourDefinition> lost,
+        int spot, RumourPlaceKind firstKind)
+    {
+        List<RaidRumourDefinition> inOrder = rumours.Where(rumour => rumour.Recovers).ToList();
+        CollectionAssert.AreEquivalent(lost, inOrder);
+        for (int i = 0; i < inOrder.Count; i++)
+        {
+            RumourPlaceKind kind = i == 0 ? firstKind : RumourPlaceKind.BesideSpot;
+            Assert.AreEqual(new RumourPlace(kind, spot), places[rumours.IndexOf(inOrder[i])], inOrder[i].name);
+        }
     }
 
     // ----- Rumours of the lost come on top of a run's count (the user, 2026-12-10, answer 21) -----
 
     private static RaidRumourDefinition TestRumour(string name, RaidEventDefinition site, bool urgent = false, bool lostBeast = false,
-        BeastKind kind = BeastKind.Horse, RaidSetPieceDefinition setPiece = null)
+        BeastKind kind = BeastKind.Horse, RaidSetPieceDefinition setPiece = null, bool lostPerson = false)
     {
         var rumour = ScriptableObject.CreateInstance<RaidRumourDefinition>();
         rumour.name = name;
         var data = new SerializedObject(rumour);
         data.FindProperty("site").objectReferenceValue = site;
         data.FindProperty("urgent").boolValue = urgent;
+        data.FindProperty("seeksLost").boolValue = lostPerson;
         data.FindProperty("seeksLostBeast").boolValue = lostBeast;
         data.FindProperty("lostBeastKind").intValue = (int)kind;
         data.FindProperty("setPiece").objectReferenceValue = setPiece;

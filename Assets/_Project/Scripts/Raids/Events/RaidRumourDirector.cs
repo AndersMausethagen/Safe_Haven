@@ -4,7 +4,8 @@ using UnityEngine.AI;
 
 /// <summary>
 /// Makes the briefing's rumours true: when the raid begins it stands each one's event at a place the map set aside for it
-/// (RaidMap.RumourSpots), or on a painted map somewhere far from the player. They wait on the HUD for the whole raid and don't
+/// (RaidMap.RumourSpots), or on a painted map somewhere far from the player; the rumours of the lost stand together, at a place the
+/// run's own rumours leave or beside one of theirs (RaidRumours.WhereTheyStand). They wait on the HUD for the whole raid and don't
 /// count against the raid's random events. Installed by RaidRumoursSystem. A late rumour (RaidRumourDefinition › Appears At Stage)
 /// keeps its spot from the start but appears only as its stage begins, called out with where it is.
 /// </summary>
@@ -75,26 +76,59 @@ public sealed class RaidRumourDirector : MonoBehaviour
         IReadOnlyList<Vector3> spots = map != null ? map.RumourSpots : null;
         var random = new System.Random(RaidLayout.SeedFor(director.Session.Seed, "Rumour Spots"));
         var path = new NavMeshPath();
-        var free = new List<Vector3>();
+        Vector3 arrival = director.Player.transform.position;
+        var pieces = new List<RaidSetPieceDefinition>();
         if (spots != null)
         {
-            free.AddRange(spots);
+            foreach (Vector3 at in spots)
+            {
+                pieces.Add(PieceAt(at));
+            }
         }
 
-        // Those who ask for a place choose first, and those on top of the run's count (one lost, found again) last: they take the spots
-        // the run's own rumours leave, so a lost horse never pushes a rescue off the map's spots (RaidRumours.PlacingOrder).
+        // Those who ask for a place choose first. The rumours of the lost (on top of the run's count) take none of the run's own spots:
+        // they stand together at a spot the run's own leave, else beside the run's own farthest from the player, so a lost horse never
+        // pushes a rescue off the map's spots and is never found near where the player arrives (RaidRumours.WhereTheyStand).
         RaidRumoursSystem system = director.Session.Definition.GetSystem<RaidRumoursSystem>();
-        rumours = RaidRumours.PlacingOrder(rumours, system != null && !system.RecoveryTakesSlots);
+        bool onTop = system != null && !system.RecoveryTakesSlots;
+        rumours = RaidRumours.PlacingOrder(rumours, onTop);
+        List<RumourPlace> places = RaidRumours.WhereTheyStand(rumours, spots, pieces, arrival, onTop);
+        // Every site's spot so far, so those standing beside a place keep clear of the rest.
+        var standing = new List<Vector3>();
+        foreach (RumourPlace place in places)
+        {
+            if (place.Kind == RumourPlaceKind.AtSpot)
+            {
+                standing.Add(spots[place.Spot]);
+            }
+        }
+
+        Vector3? lostAt = null;
         for (int i = 0; i < rumours.Count; i++)
         {
+            RumourPlace place = places[i];
             Vector3 spot;
-            if (free.Count > 0)
+            if (place.Kind == RumourPlaceKind.AtSpot)
             {
-                spot = TakeSpot(free, rumours[i].SetPiece);
+                spot = spots[place.Spot];
             }
-            else if (!RaidSpots.TryFindSpot(director.Player.transform.position, FarFrom, FarTo, random, path, out spot))
+            else if (place.Kind == RumourPlaceKind.BesideSpot || (place.Kind == RumourPlaceKind.BesideTheLost && lostAt.HasValue))
+            {
+                spot = Beside(place.Kind == RumourPlaceKind.BesideSpot ? spots[place.Spot] : lostAt.Value, standing, arrival, random, path);
+                standing.Add(spot);
+            }
+            else if (RaidSpots.TryFindSpot(arrival, FarFrom, FarTo, random, path, out spot))
+            {
+                standing.Add(spot);
+            }
+            else
             {
                 continue;
+            }
+
+            if (onTop && rumours[i].Recovers && !lostAt.HasValue)
+            {
+                lostAt = spot;
             }
 
             if (rumours[i].AppearsAtStage > 0 && director.Session.Definition.Stages.Count > 0)
@@ -162,23 +196,17 @@ public sealed class RaidRumourDirector : MonoBehaviour
         }
     }
 
-    // The spot with the place it asked for, else the first left. A hollow kept for a rumour that didn't come up is left till last.
-    private Vector3 TakeSpot(List<Vector3> free, RaidSetPieceDefinition wanted)
+    // A spot beside the place the lost share (RaidSpots.TryFindBeside). With none there (water all round it), anywhere far off as any
+    // rumour; with none at all, the place itself: a rumour of the lost always stands, as the briefing promised.
+    private static Vector3 Beside(Vector3 place, List<Vector3> standing, Vector3 arrival, System.Random random, NavMeshPath path)
     {
-        int chosen = 0;
-        for (int i = 0; i < free.Count; i++)
+        if (RaidSpots.TryFindBeside(place, standing, random, path, out Vector3 spot)
+            || RaidSpots.TryFindSpot(arrival, FarFrom, FarTo, random, path, out spot))
         {
-            RaidSetPieceDefinition here = PieceAt(free[i]);
-            if (wanted != null && here == wanted)
-            {
-                chosen = i;
-                break;
-            }
+            return spot;
         }
 
-        Vector3 spot = free[chosen];
-        free.RemoveAt(chosen);
-        return spot;
+        return place;
     }
 
     private static RaidSetPieceDefinition PieceAt(Vector3 spot)

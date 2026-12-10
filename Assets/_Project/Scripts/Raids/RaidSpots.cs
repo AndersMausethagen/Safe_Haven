@@ -176,6 +176,74 @@ public static class RaidSpots
         return false;
     }
 
+    // How far from a place a spot beside it is looked for (nearest first), and in how many directions.
+    private static readonly float[] BesideReach = { 7f, 10f, 14f };
+    private const int BesideDirections = 8;
+
+    /// <summary>
+    /// The least flat distance between two sites standing beside each other: a found horse stands 3 m off its site and a found hound 2 m
+    /// (FoundBeasts), so closer sites would stand their animals in one another.
+    /// </summary>
+    public const float BesideApart = 6f;
+
+    /// <summary>
+    /// A walkable spot a few steps from <paramref name="anchor"/> (one of the map's places for rumours), out of the water
+    /// (<see cref="IsDryEnough"/>), with a way to it, and at least <see cref="BesideApart"/> from every point of
+    /// <paramref name="keepFrom"/>: where the rumours of the lost stand together (RaidRumourDirector). Nearest first, from a direction
+    /// <paramref name="random"/> picks. Not looked for out of sight: it stands far from the player, as the place does. False when none will do.
+    /// </summary>
+    public static bool TryFindBeside(Vector3 anchor, System.Collections.Generic.IReadOnlyList<Vector3> keepFrom, System.Random random, NavMeshPath path,
+        out Vector3 spot)
+    {
+        spot = anchor;
+        if (!NavMesh.SamplePosition(Grounded(anchor), out NavMeshHit at, NavMeshSnap, NavMesh.AllAreas))
+        {
+            return false;
+        }
+
+        float turn = (float)random.NextDouble() * Mathf.PI * 2f;
+        foreach (float reach in BesideReach)
+        {
+            for (int i = 0; i < BesideDirections; i++)
+            {
+                float angle = turn + i * Mathf.PI * 2f / BesideDirections;
+                Vector3 candidate = anchor + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * reach;
+                if (!NavMesh.SamplePosition(Grounded(candidate), out NavMeshHit hit, NavMeshSnap, NavMesh.AllAreas)
+                    || !KeepsApart(hit.position, keepFrom, BesideApart) || !IsDryEnough(hit.position)
+                    || !NavMesh.CalculatePath(hit.position, at.position, NavMesh.AllAreas, path) || path.status != NavMeshPathStatus.PathComplete)
+                {
+                    continue;
+                }
+
+                spot = hit.position;
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>True when <paramref name="point"/> lies at least <paramref name="apart"/> metres, flat, from every one of <paramref name="points"/>.</summary>
+    public static bool KeepsApart(Vector3 point, System.Collections.Generic.IReadOnlyList<Vector3> points, float apart)
+    {
+        if (points == null)
+        {
+            return true;
+        }
+
+        for (int i = 0; i < points.Count; i++)
+        {
+            Vector3 flat = points[i] - point;
+            flat.y = 0f;
+            if (flat.sqrMagnitude < apart * apart)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     // How far from a shore spot the water is looked for, and in how many directions.
     private static readonly float[] ShoreReach = { 3f, 6.5f };
     private const int ShoreDirections = 8;

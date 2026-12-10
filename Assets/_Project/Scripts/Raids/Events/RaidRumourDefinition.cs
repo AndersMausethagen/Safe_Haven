@@ -10,6 +10,35 @@ public enum RumourHour
     Dark = 1,
 }
 
+/// <summary>How a rumour finds its place on the map (RaidRumours.WhereTheyStand).</summary>
+public enum RumourPlaceKind
+{
+    /// <summary>At one of the map's places for rumours.</summary>
+    AtSpot = 0,
+    /// <summary>A few steps beside one of them: the rumours of the lost, standing together.</summary>
+    BesideSpot = 1,
+    /// <summary>Somewhere out of sight, far enough from where the player arrives: a painted map, or no place left.</summary>
+    Anywhere = 2,
+    /// <summary>A few steps beside wherever the first of the lost stood (a map with no places for rumours).</summary>
+    BesideTheLost = 3,
+}
+
+/// <summary>Where one rumour stands: how, and the map's place it stands at or beside (-1 for none).</summary>
+public readonly struct RumourPlace
+{
+    public RumourPlace(RumourPlaceKind kind, int spot)
+    {
+        Kind = kind;
+        Spot = spot;
+    }
+
+    public RumourPlaceKind Kind { get; }
+    /// <summary>An index into the map's places for rumours (RaidMap.RumourSpots); -1 for Anywhere and Beside The Lost.</summary>
+    public int Spot { get; }
+
+    public override string ToString() => $"{Kind} {Spot}";
+}
+
 /// <summary>
 /// Something the portal's briefing says is out there on this run (GDD §7.5), and it is true: the raid's event of the same
 /// name stands at a place chosen for it on the map, shown on the HUD from the first moment. It gives a run its reason. A
@@ -301,6 +330,122 @@ public static class RaidRumours
         }
 
         return order;
+    }
+
+    /// <summary>
+    /// Where each of <paramref name="rumours"/> stands, one entry for each, in the same order (RaidRumourDirector works the spots out on
+    /// the ground). <paramref name="spots"/> are the map's places for rumours (RaidMap.RumourSpots; none on a painted map) and
+    /// <paramref name="piecesAt"/> the kind of place at each (null where none). The run's own rumours take the spots first, in the list's
+    /// order (give <see cref="PlacingOrder"/>'s), each the spot with the kind of place it asks for, else the first left; with no spot left,
+    /// anywhere far off. With <paramref name="onTop"/>, every rumour of the lost (<see cref="RaidRumourDefinition.Recovers"/>) stands at
+    /// one place they share (the user, 2026-12-10, answer 21; finding companions-2: their own place, or all the lost at one site): the
+    /// first takes a spot the run's own rumours left, the others stand beside it; with none left, all stand beside the run's own spot
+    /// farthest from <paramref name="arrival"/>. So the lost never take a spot from the run's own, never stand near where the player
+    /// arrives while the map has places for rumours, and none is left out. Without, the old way: they take the spots as any rumour does.
+    /// Pure, for tests.
+    /// </summary>
+    public static List<RumourPlace> WhereTheyStand(IReadOnlyList<RaidRumourDefinition> rumours, IReadOnlyList<Vector3> spots,
+        IReadOnlyList<RaidSetPieceDefinition> piecesAt, Vector3 arrival, bool onTop)
+    {
+        var places = new RumourPlace[rumours.Count];
+        int spotCount = spots != null ? spots.Count : 0;
+        var free = new List<int>(spotCount);
+        for (int i = 0; i < spotCount; i++)
+        {
+            free.Add(i);
+        }
+
+        // The run's own first, whatever the list's order, so the lost never take a spot one of them would have had.
+        var own = new List<int>();
+        for (int i = 0; i < rumours.Count; i++)
+        {
+            if (onTop && rumours[i] != null && rumours[i].Recovers)
+            {
+                continue;
+            }
+
+            if (free.Count == 0)
+            {
+                places[i] = new RumourPlace(RumourPlaceKind.Anywhere, -1);
+                continue;
+            }
+
+            int spot = TakeSpot(free, rumours[i] != null ? rumours[i].SetPiece : null, piecesAt);
+            own.Add(spot);
+            places[i] = new RumourPlace(RumourPlaceKind.AtSpot, spot);
+        }
+
+        // Then the lost, all at one place.
+        int shared = -1;
+        bool first = true;
+        for (int i = 0; i < rumours.Count; i++)
+        {
+            if (!onTop || rumours[i] == null || !rumours[i].Recovers)
+            {
+                continue;
+            }
+
+            if (!first)
+            {
+                places[i] = shared >= 0 ? new RumourPlace(RumourPlaceKind.BesideSpot, shared) : new RumourPlace(RumourPlaceKind.BesideTheLost, -1);
+                continue;
+            }
+
+            first = false;
+            if (free.Count > 0)
+            {
+                shared = TakeSpot(free, rumours[i].SetPiece, piecesAt);
+                places[i] = new RumourPlace(RumourPlaceKind.AtSpot, shared);
+            }
+            else if (own.Count > 0)
+            {
+                shared = FarthestFrom(spots, own, arrival);
+                places[i] = new RumourPlace(RumourPlaceKind.BesideSpot, shared);
+            }
+            else
+            {
+                places[i] = new RumourPlace(RumourPlaceKind.Anywhere, -1);
+            }
+        }
+
+        return new List<RumourPlace>(places);
+    }
+
+    // The free spot with the kind of place asked for, else the first left, taken off the free list (as the director always took them).
+    private static int TakeSpot(List<int> free, RaidSetPieceDefinition wanted, IReadOnlyList<RaidSetPieceDefinition> piecesAt)
+    {
+        int chosen = 0;
+        for (int i = 0; wanted != null && piecesAt != null && i < free.Count; i++)
+        {
+            if (free[i] < piecesAt.Count && piecesAt[free[i]] == wanted)
+            {
+                chosen = i;
+                break;
+            }
+        }
+
+        int spot = free[chosen];
+        free.RemoveAt(chosen);
+        return spot;
+    }
+
+    // Measured flat, as the other distances to a rumour's place are.
+    private static int FarthestFrom(IReadOnlyList<Vector3> spots, List<int> among, Vector3 from)
+    {
+        int farthest = among[0];
+        float most = -1f;
+        foreach (int index in among)
+        {
+            Vector3 flat = spots[index] - from;
+            flat.y = 0f;
+            if (flat.sqrMagnitude > most)
+            {
+                most = flat.sqrMagnitude;
+                farthest = index;
+            }
+        }
+
+        return farthest;
     }
 
     /// <summary>
