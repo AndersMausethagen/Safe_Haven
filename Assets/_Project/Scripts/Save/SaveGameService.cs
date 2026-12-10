@@ -131,6 +131,32 @@ public static class SaveGameService
     /// </summary>
     public static bool CanSaveOnTheWayOut => CheckPlayerSave() == null;
 
+    /// <summary>
+    /// Saves the game being played as it is left (the pause menu's Save and Quit, to the main menu or the desktop, and the game's window
+    /// closed: HomeAutosave), with no picture for the Saved Games list when <paramref name="picture"/> is false. In one's own Haven its
+    /// people first put what they carry into the stores (LeavingHome, as on setting out for a raid): the logs walked to the chests and
+    /// those a felled tree still owes are in no save, and the Haven closes after this one, so a quit lost them (review 2026-12-10). Every
+    /// save made as the game is left comes here (SharedStateTests.ASaveOnTheWayOut_SettlesTheHavenFirst).
+    /// <para>Settled only when the save is going to be made: refused (loading, a raid, nothing to save), the game goes on and the
+    /// Haven's people with what they hold. Never in a friend's Haven, whose people are the host's; never for a save in the middle of play
+    /// (HomeAutosave's own), which would have everyone drop their loads into the chests from wherever they stand.</para>
+    /// </summary>
+    public static bool SaveOnTheWayOut(bool picture, out string problem)
+    {
+        problem = CheckSave();
+        if (problem != null)
+        {
+            return false;
+        }
+
+        if (Place.InOwnHaven)
+        {
+            LeavingHome?.Invoke();
+        }
+
+        return TrySave(picture, out problem);
+    }
+
     /// <summary>How many times the game being played has been written to disk this run (any save: F5, the menu, a raid's, an autosave
     /// at home). Only goes up: HomeAutosave compares it with what it last saw, and counts its time from the newest.</summary>
     public static int Writes { get; private set; }
@@ -169,8 +195,9 @@ public static class SaveGameService
     /// in the bag and the player is at the portal. Nothing is saved during the raid, so a raid that never comes home simply didn't
     /// happen: its haul is gone and nothing can be doubled. That is the policy, and the player is told when they next load.
     /// </summary>
-    /// <summary>Raised just before the save made on setting out for a raid: what the Haven's people still hold of the home's goods goes into
-    /// the stores first (ResidentLife: logs carried to a chest), so the save and the home left behind agree.</summary>
+    /// <summary>Raised just before the save made on setting out for a raid, and before one made as the game is left at home
+    /// (SaveOnTheWayOut): what the Haven's people still hold of the home's goods goes into the stores first (ResidentLife: logs carried to
+    /// a chest), so the save and the home left behind agree.</summary>
     public static event Action LeavingHome;
 
     public static void SaveBeforeRaid(RaidDefinition raid)

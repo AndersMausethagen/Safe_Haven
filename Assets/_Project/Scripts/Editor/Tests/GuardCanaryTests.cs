@@ -38,6 +38,8 @@ public sealed class GuardCanaryTests
             "public static class Planted { private static readonly object Key = new object(); }");
         yield return ("a text field with no guard", state.EveryTextField_HoldsTheGameplayKeysWhileTyped,
             "public class Planted { void F(UnityEngine.GameObject go) { go.AddComponent<TMP_InputField>(); } }");
+        yield return ("a save on the way out made by hand", state.ASaveOnTheWayOut_SettlesTheHavenFirst,
+            "public class Planted { private void SaveAndQuit() { if (SaveGameService.TrySave(out string problem)) { QuitToMainMenu(); } } }");
 
         yield return ("a singleton reached as Instance", convention.EverySingleton_IsReachedThroughCurrent,
             "public class Planted { public static Planted Instance; }");

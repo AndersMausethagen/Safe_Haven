@@ -14,8 +14,9 @@ using UnityEngine.SceneManagement;
 /// save as F5 does, with no picture (its frame hides the HUD) and one quiet "Saved." line in the feed.</item>
 /// <item>The window closed (its X, Alt+F4, Steam's quit) where the pause menu would offer Save and Quit (SaveGameService.CanSaveOnTheWayOut,
 /// a friend's Haven included: the guest's own character goes into their own journey, as SaveGameService.TrySave does there): saved first,
-/// in a build only (stopping Play in the Editor must never write a save). A quit is never held up: a save that fails or throws is logged and
-/// the game goes. A raid's own quit is RaidDirector.LeaveRaidOnQuit (the raid ends as a fall): both are registered for every scene, and
+/// in a build only (stopping Play in the Editor must never write a save), through SaveGameService.SaveOnTheWayOut as the menu's Save and
+/// Quit is, so in one's own Haven what its people carry goes into the stores first and is in the save. A quit is never held up: a save
+/// that fails or throws is logged and the game goes. A raid's own quit is RaidDirector.LeaveRaidOnQuit (the raid ends as a fall): both are registered for every scene, and
 /// never both act, as this one acts only where the player's save is allowed, which is never on a raid (Place.OnRaid holds until the raid's
 /// scene is gone). A way out chosen in the pause menu, saved or not, is <see cref="QuitDecided"/>: "without saving" stays without.</item>
 /// </list>
@@ -171,6 +172,9 @@ public sealed class HomeAutosave : MonoBehaviour, IGameSystem
         }
     }
 
+    // Mid-play: TrySave, never SaveOnTheWayOut, whose settle would have the Haven's people drop their loads into the chests from wherever
+    // they stand. What they carry at this save is not in it (the save model holds no resident's load): a crash before the next save loses
+    // those loads (before this autosave, a crash lost everything since the last raid).
     private void SaveNow()
     {
         try
@@ -194,13 +198,14 @@ public sealed class HomeAutosave : MonoBehaviour, IGameSystem
         rule.Failed();
     }
 
-    // The window closed: saved first where the pause menu would offer Save and Quit, then the game goes, whatever the save did.
+    // The window closed: saved first where the pause menu would offer Save and Quit, then the game goes, whatever the save did. As the
+    // menu's does, through SaveOnTheWayOut: at home the Haven's people put their loads in the stores first, as the Haven closes after it.
     private static bool SaveOnQuit()
     {
         try
         {
             if (!Application.isEditor && !quitDecided && !MeasuredRun && SaveGameService.CanSaveOnTheWayOut
-                && !SaveGameService.TrySave(false, out string problem))
+                && !SaveGameService.SaveOnTheWayOut(false, out string problem))
             {
                 Debug.LogWarning("Couldn't save on quitting: " + problem);
             }

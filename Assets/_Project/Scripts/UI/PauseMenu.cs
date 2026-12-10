@@ -740,9 +740,11 @@ public sealed class PauseMenu : MonoBehaviour
     private TMP_Text confirmTwinLabel;
     private Action confirmTwin;
 
+    // Both Save and Quits save through SaveOnTheWayOut: at home the Haven's people put what they carry into the stores first, as the Haven
+    // closes after this save (review 2026-12-10: logs on their way to the chests were in no save).
     private void SaveAndQuit()
     {
-        if (SaveGameService.TrySave(out string problem))
+        if (SaveGameService.SaveOnTheWayOut(true, out string problem))
         {
             QuitToMainMenu();
         }
@@ -757,7 +759,7 @@ public sealed class PauseMenu : MonoBehaviour
     // Saved Games list: the game is gone before it would be written.
     private void SaveAndQuitToDesktop()
     {
-        if (SaveGameService.TrySave(false, out string problem))
+        if (SaveGameService.SaveOnTheWayOut(false, out string problem))
         {
             QuitToDesktop();
         }
