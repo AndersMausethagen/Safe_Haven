@@ -1,0 +1,1039 @@
+diff --git a/Assets/_Project/Scripts/Audio/AdaptiveMusic.cs b/Assets/_Project/Scripts/Audio/AdaptiveMusic.cs
+new file mode 100644
+index 0000000..544a51c
+--- /dev/null
++++ b/Assets/_Project/Scripts/Audio/AdaptiveMusic.cs
+@@ -0,0 +1,86 @@
++using System;
++using System.Collections.Generic;
++using UnityEngine;
++
++/// <summary>
++/// A piece of music as stems that play together, each as loud as the fight calls for: the bed of strings and drone
++/// while exploring, the drums and low brass rising as a fight starts and falling away after it. Definition data only
++/// (shared, never changed in play); <see cref="MusicLayers"/> plays it, and a <see cref="MusicTrack"/> names it.
++/// <para>Made from LocalSpawn's layer export (an ACE-Step piece and its variants at one key, tempo and length, split
++/// into stems: layers.json) by Tools › Safe Haven › Audio › Import Adaptive Music. Every layer must be the same length,
++/// cut from the same piece, or they drift apart as they loop.</para>
++/// </summary>
++[CreateAssetMenu(menuName = "Safe Haven/Audio/Adaptive Music", fileName = "Adaptive Music")]
++public sealed class AdaptiveMusic : ScriptableObject
++{
++    [Serializable]
++    public sealed class Layer
++    {
++        [Tooltip("Shown in the editor: what this stem is (drums, bass, strings...).")]
++        public string name;
++        [Tooltip("The stem. Every layer must be exactly as long as the others.")]
++        public AudioClip clip;
++        [Tooltip("How loud the layer plays at each fight intensity: 0 across is exploring, 1 a full fight; 0-1 up.")]
++        public AnimationCurve byIntensity = AnimationCurve.Linear(0f, 1f, 1f, 1f);
++
++        /// <summary>The layer's volume (0-1) at an intensity (0-1): its curve, or full when it has none.</summary>
++        public float VolumeAt(float intensity) =>
++            byIntensity == null || byIntensity.length == 0 ? 1f : Mathf.Clamp01(byIntensity.Evaluate(Mathf.Clamp01(intensity)));
++    }
++
++    [SerializeField] private List<Layer> layers = new List<Layer>();
++    [Tooltip("Seconds the fight's layers take to come in when a fight starts.")]
++    [SerializeField, Min(0f)] private float riseSeconds = 1.5f;
++    [Tooltip("Seconds they take to leave once it is over: slower, so the music settles rather than drops.")]
++    [SerializeField, Min(0f)] private float fallSeconds = 6f;
++
++    public IReadOnlyList<Layer> Layers => layers;
++    public float RiseSeconds => riseSeconds;
++    public float FallSeconds => fallSeconds;
++
++    /// <summary>At least one layer with a clip.</summary>
++    public bool HasLayers
++    {
++        get
++        {
++            foreach (Layer layer in layers)
++            {
++                if (layer != null && layer.clip != null) return true;
++            }
++
++            return false;
++        }
++    }
++
++    /// <summary>The layers whose length differs from the first one's (in samples): they would drift as they loop.</summary>
++    public List<string> MismatchedLayers()
++    {
++        var odd = new List<string>();
++        AudioClip first = null;
++        foreach (Layer layer in layers)
++        {
++            if (layer == null || layer.clip == null) continue;
++            if (first == null) first = layer.clip;
++            else if (layer.clip.samples != first.samples || layer.clip.frequency != first.frequency) odd.Add(layer.name);
++        }
++
++        return odd;
++    }
++
++    /// <summary>For tools and tests: the layers and timings, replaced.</summary>
++    public void Configure(IEnumerable<Layer> with, float rise, float fall)
++    {
++        layers = new List<Layer>(with);
++        riseSeconds = Mathf.Max(0f, rise);
++        fallSeconds = Mathf.Max(0f, fall);
++    }
++
++    private void OnValidate()
++    {
++        List<string> odd = MismatchedLayers();
++        if (odd.Count > 0)
++        {
++            Debug.LogWarning($"{name}: layers {string.Join(", ", odd)} are not as long as the first; they will drift apart as they loop.", this);
++        }
++    }
++}
+diff --git a/Assets/_Project/Scripts/Audio/AudioManager.cs b/Assets/_Project/Scripts/Audio/AudioManager.cs
+index 997c9ae..e72aa66 100644
+--- a/Assets/_Project/Scripts/Audio/AudioManager.cs
++++ b/Assets/_Project/Scripts/Audio/AudioManager.cs
+@@ -32,14 +32,20 @@ public sealed class AudioManager : MonoBehaviour, IGameSystem
+     private const string VolumeKey = "SafeHaven.Volume.";
+     private const float EarHeight = 1.6f;
+ 
+-    // Two sources per layer, so one fades out while the next fades in. Plays a playlist: one track loops, several take turns.
++    // Two slots per layer, so one fades out while the next fades in. Plays a playlist: one track loops, several take turns.
++    // A slot is a source for the clip, a second for a track's loop body (started on the sample the clip ends on) and the
++    // stems of an adaptive track (MusicLayers); all of a slot fade together.
+     private sealed class LoopLayer
+     {
+         private const float MinSecondsBeforeAdvance = 1f;
+         private const float ResumeWithinSeconds = 120f;
++        // A loop body is scheduled this far ahead, so the intro and the body start on exact samples.
++        private const double ScheduleLead = 0.05;
+ 
+         private readonly MusicMemory memory = new MusicMemory();
+         private readonly AudioSource[] sources = new AudioSource[2];
++        private readonly AudioSource[] bodies = new AudioSource[2];
++        private readonly MusicLayers[] stems = new MusicLayers[2];
+         private readonly MusicTrack[] tracks = new MusicTrack[2];
+         private readonly float[] fades = new float[2];
+         private readonly float[] targets = new float[2];
+@@ -47,24 +53,30 @@ public sealed class AudioManager : MonoBehaviour, IGameSystem
+         private int current;
+         private int index = -1;
+         private float startedAt;
++        private float intensity;
+ 
+         public LoopLayer(GameObject owner, AudioChannel channel)
+         {
+             this.channel = channel;
+             for (int i = 0; i < 2; i++)
+             {
+-                sources[i] = owner.AddComponent<AudioSource>();
+-                sources[i].playOnAwake = false;
+-                sources[i].spatialBlend = 0f;
+-                sources[i].ignoreListenerPause = true;
+-                // Flat: kept out of the place's reverb (AudioSpace), which is for the world's sounds.
+-                sources[i].bypassReverbZones = true;
++                sources[i] = NewMusicSource(owner);
++                bodies[i] = NewMusicSource(owner);
++                stems[i] = new MusicLayers(owner);
+             }
+         }
+ 
+         public MusicPlaylist Playlist { get; private set; }
+         public MusicTrack Track => targets[current] > 0f ? tracks[current] : null;
+-        public AudioSource Source => sources[current];
++
++        /// <summary>The source heard now in the current slot: a stem, the loop body once the intro is over, else the clip's.</summary>
++        public AudioSource Source => stems[current].IsPlaying ? stems[current].Main : InBody(current) ? bodies[current] : sources[current];
++
++        /// <summary>An adaptive track's layers at their current intensity (0 exploring, 1 a full fight); -1 with no layers playing.</summary>
++        public float LayerIntensity => stems[current].IsPlaying ? stems[current].Intensity : -1f;
++
++        /// <summary>How hard the fight is for adaptive music (0-1): its layers rise and fall toward this.</summary>
++        public void SetIntensity(float value) => intensity = Mathf.Clamp01(value);
+ 
+         /// <summary>A new scene: its music has nothing to do with where the last scene's was.</summary>
+         public void Forget() => memory.Clear();
+@@ -76,9 +88,9 @@ public sealed class AudioManager : MonoBehaviour, IGameSystem
+                 return;
+             }
+ 
+-            if (Playlist != null && index >= 0 && sources[current].isPlaying)
++            if (Playlist != null && index >= 0 && SlotPlaying(current))
+             {
+-                memory.Leave(Playlist, index, sources[current].time, Time.unscaledTime);
++                memory.Leave(Playlist, index, SlotTime(current), Time.unscaledTime);
+             }
+ 
+             Playlist = playlist;
+@@ -120,29 +132,70 @@ public sealed class AudioManager : MonoBehaviour, IGameSystem
+         {
+             MusicTrack track = Playlist.tracks[index];
+             current = 1 - current;
+-            AudioSource next = sources[current];
++            StopSlot(current);
+             tracks[current] = track;
+             fades[current] = 0f;
+             targets[current] = 1f;
+-            next.clip = track.clip;
+-            next.loop = Playlist.PlayableCount == 1;
++            startedAt = Time.unscaledTime;
++            from = Mathf.Max(from, track.startAt);
++            if (track.IsAdaptive)
++            {
++                stems[current].Play(track.layers, from, intensity);
++                return;
++            }
++
++            AudioSource next = sources[current];
+             next.pitch = 1f;
+             next.volume = 0f;
++            if (track.loopBody != null)
++            {
++                StartWithLoopBody(track, from);
++                return;
++            }
++
++            next.clip = track.clip;
++            next.loop = Playlist.PlayableCount == 1;
+             next.Play();
+-            from = Mathf.Max(from, track.startAt);
+             if (from > 0f && from < track.clip.length)
+             {
+                 next.time = from;
+             }
++        }
+ 
+-            startedAt = Time.unscaledTime;
++        // The intro (the clip) from `from`, and the body scheduled on the sample the intro ends on; a start past the intro
++        // (startAt, or a place returned to) begins that far into the body.
++        private void StartWithLoopBody(MusicTrack track, float from)
++        {
++            AudioSource intro = sources[current];
++            AudioSource body = bodies[current];
++            double introSeconds = MusicLoopTiming.Seconds(track.clip);
++            double start = AudioSettings.dspTime + ScheduleLead;
++            body.clip = track.loopBody;
++            body.loop = true;
++            body.pitch = 1f;
++            body.volume = 0f;
++            if (track.clip != null && MusicLoopTiming.InIntro(from, introSeconds))
++            {
++                intro.clip = track.clip;
++                intro.loop = false;
++                intro.timeSamples = MusicLoopTiming.SampleAt(track.clip, from);
++                intro.PlayScheduled(start);
++                body.timeSamples = 0;
++                body.PlayScheduled(start + (track.clip.samples - intro.timeSamples) / (double)track.clip.frequency);
++                return;
++            }
++
++            double offset = MusicLoopTiming.BodyOffset(from, introSeconds, MusicLoopTiming.Seconds(track.loopBody));
++            body.timeSamples = MusicLoopTiming.SampleAt(track.loopBody, offset);
++            body.PlayScheduled(start);
+         }
+ 
+         /// <param name="fadeStep">How far a fade moves this frame, as a share of the whole fade.</param>
+         public void Update(float fadeStep)
+         {
+             AudioSource active = sources[current];
+-            if (Playlist != null && targets[current] > 0f && !active.loop && !active.isPlaying
++            if (Playlist != null && targets[current] > 0f && tracks[current] != null && tracks[current].loopBody == null
++                && !tracks[current].IsAdaptive && !active.loop && !active.isPlaying
+                 && Time.unscaledTime - startedAt > MinSecondsBeforeAdvance)
+             {
+                 PlayNext();
+@@ -150,21 +203,66 @@ public sealed class AudioManager : MonoBehaviour, IGameSystem
+ 
+             for (int i = 0; i < 2; i++)
+             {
+-                AudioSource source = sources[i];
+-                if (!source.isPlaying || tracks[i] == null)
++                if (!SlotPlaying(i) || tracks[i] == null)
+                 {
+                     continue;
+                 }
+ 
+                 fades[i] = Mathf.MoveTowards(fades[i], targets[i], fadeStep);
+-                source.volume = EqualPower(fades[i]) * tracks[i].volume * ChannelVolume(channel);
++                float volume = EqualPower(fades[i]) * tracks[i].volume * ChannelVolume(channel);
++                sources[i].volume = volume;
++                bodies[i].volume = volume;
++                stems[i].Update(volume, intensity, Time.unscaledDeltaTime);
+                 if (targets[i] <= 0f && fades[i] <= 0f)
+                 {
+-                    source.Stop();
++                    StopSlot(i);
+                     tracks[i] = null;
+                 }
+             }
+         }
++
++        private bool SlotPlaying(int slot) => sources[slot].isPlaying || bodies[slot].isPlaying || stems[slot].IsPlaying;
++
++        // The body has taken over once the intro has stopped (a body only scheduled still counts as playing).
++        private bool InBody(int slot) => bodies[slot].isPlaying && !sources[slot].isPlaying;
++
++        // Where the slot is on its track's timeline, for MusicMemory: the intro's time, or past the intro into the body.
++        private float SlotTime(int slot)
++        {
++            if (stems[slot].IsPlaying)
++            {
++                return stems[slot].Position;
++            }
++
++            if (!InBody(slot))
++            {
++                return sources[slot].time;
++            }
++
++            MusicTrack track = tracks[slot];
++            double introSeconds = track != null ? MusicLoopTiming.Seconds(track.clip) : 0d;
++            return (float)MusicLoopTiming.Timeline(true, sources[slot].time, bodies[slot].time, introSeconds);
++        }
++
++        private void StopSlot(int slot)
++        {
++            sources[slot].Stop();
++            bodies[slot].Stop();
++            bodies[slot].clip = null;
++            stems[slot].Stop();
++        }
++    }
++
++    /// <summary>A flat music or ambience source on <paramref name="owner"/>: no 3D, out of the place's reverb (AudioSpace, which
++    /// is for the world's sounds), playing through a pause.</summary>
++    public static AudioSource NewMusicSource(GameObject owner)
++    {
++        AudioSource source = owner.AddComponent<AudioSource>();
++        source.playOnAwake = false;
++        source.spatialBlend = 0f;
++        source.ignoreListenerPause = true;
++        source.bypassReverbZones = true;
++        return source;
+     }
+     private static readonly Dictionary<AudioChannel, float> volumes = new Dictionary<AudioChannel, float>();
+ 
+@@ -246,6 +344,9 @@ public sealed class AudioManager : MonoBehaviour, IGameSystem
+     public string MusicReason { get; private set; } = "";
+     public MusicTrack CurrentMusic => music?.Track;
+     public AudioSource CurrentMusicSource => music?.Source;
++
++    /// <summary>The adaptive music's layer intensity now (0-1), or -1 with no adaptive music playing (the Sound Editor).</summary>
++    public float MusicLayerIntensity => music != null ? music.LayerIntensity : -1f;
+     public MusicTrack CurrentAmbience => ambience?.Track;
+ 
+     /// <summary>Skips to the next track of the current music playlist, for testing playlists.</summary>
+@@ -477,7 +578,8 @@ public sealed class AudioManager : MonoBehaviour, IGameSystem
+                     WardBreachDirector.Current != null && WardBreachDirector.Current.IsUnderWay);
+             MusicReason = choice.Reason;
+             music.Switch(choice.Playlist);
+-            if (restartCombatMusic && choice.IsCombat)
++            // An adaptive track carries the fight in its layers: a new fight raises them, it does not start it again.
++            if (restartCombatMusic && choice.IsCombat && (choice.Playlist == null || !choice.Playlist.IsAdaptive))
+             {
+                 music.Restart();
+             }
+@@ -489,6 +591,7 @@ public sealed class AudioManager : MonoBehaviour, IGameSystem
+         AudioListener.pause = GamePause.IsPaused;
+         dipLevel = AudioDucking.Step(dipLevel, DialogueBox.IsSpeaking || Time.unscaledTime < roomHeldUntil, settings.DipSeconds, settings.ReturnSeconds, Time.unscaledDeltaTime);
+         float fadeStep = FadeStep(settings.CrossfadeSeconds);
++        music.SetIntensity(Mood == AudioMood.Combat ? 1f : 0f);
+         music.Update(Mood == AudioMood.Combat ? FadeStep(settings.CombatFadeSeconds) : fadeStep);
+         ambience.Update(fadeStep);
+         world.Update(settings);
+diff --git a/Assets/_Project/Scripts/Audio/MusicLayers.cs b/Assets/_Project/Scripts/Audio/MusicLayers.cs
+new file mode 100644
+index 0000000..8a66612
+--- /dev/null
++++ b/Assets/_Project/Scripts/Audio/MusicLayers.cs
+@@ -0,0 +1,103 @@
++using System.Collections.Generic;
++using UnityEngine;
++
++/// <summary>
++/// Plays an <see cref="AdaptiveMusic"/> piece: one AudioSource per stem, all started on the same DSP sample
++/// (PlayScheduled) and looping together, each faded to the volume its curve gives for the fight's intensity. The
++/// intensity follows the fight with the piece's own rise and fall times, so a fight's drums come in quickly and leave
++/// slowly.
++/// <para>Owned by AudioManager's music layer (one per crossfade slot), on the AudioManager's GameObject, like its other
++/// music sources: flat, out of the reverb zones, playing through a pause. Runtime state only; the piece is shared data.</para>
++/// </summary>
++public sealed class MusicLayers
++{
++    // Scheduled this far ahead so every stem starts on exactly the same sample.
++    private const double ScheduleLead = 0.05;
++
++    private readonly GameObject owner;
++    private readonly List<AudioSource> sources = new List<AudioSource>();
++    private AdaptiveMusic music;
++    private float intensity;
++
++    public MusicLayers(GameObject owner)
++    {
++        this.owner = owner;
++    }
++
++    /// <summary>The piece playing, or null.</summary>
++    public AdaptiveMusic Music => music;
++
++    public bool IsPlaying => music != null && sources.Count > 0 && sources[0].isPlaying;
++
++    /// <summary>The first stem's source (the Sound Editor's "Playing now").</summary>
++    public AudioSource Main => music != null && sources.Count > 0 ? sources[0] : null;
++
++    /// <summary>The intensity the layers play at now (0 exploring, 1 a full fight), after the rise or fall.</summary>
++    public float Intensity => intensity;
++
++    /// <summary>Seconds into the piece.</summary>
++    public float Position => Main != null && Main.clip != null && Main.clip.frequency > 0 ? Main.timeSamples / (float)Main.clip.frequency : 0f;
++
++    /// <summary>Starts every stem from <paramref name="from"/> seconds on one scheduled sample, silent until Update sets their volumes.</summary>
++    public void Play(AdaptiveMusic piece, float from, float startIntensity)
++    {
++        Stop();
++        if (piece == null || !piece.HasLayers) return;
++        music = piece;
++        intensity = Mathf.Clamp01(startIntensity);
++        double start = AudioSettings.dspTime + ScheduleLead;
++        for (int i = 0; i < piece.Layers.Count; i++)
++        {
++            AudioClip clip = piece.Layers[i]?.clip;
++            AudioSource source = SourceAt(i);
++            source.clip = clip;
++            source.volume = 0f;
++            if (clip == null) continue;
++            source.loop = true;
++            source.timeSamples = MusicLoopTiming.SampleAt(clip, MusicLoopTiming.BodyOffset(from, 0d, MusicLoopTiming.Seconds(clip)));
++            source.PlayScheduled(start);
++        }
++    }
++
++    /// <summary>Moves the intensity toward <paramref name="target"/> and sets each stem's volume: <paramref name="trackVolume"/>
++    /// (the track's volume, its crossfade and the player's music volume) times the stem's curve.</summary>
++    public void Update(float trackVolume, float target, float deltaTime)
++    {
++        if (music == null) return;
++        intensity = Step(intensity, target, music.RiseSeconds, music.FallSeconds, deltaTime);
++        for (int i = 0; i < music.Layers.Count && i < sources.Count; i++)
++        {
++            AdaptiveMusic.Layer layer = music.Layers[i];
++            sources[i].volume = layer == null ? 0f : trackVolume * layer.VolumeAt(intensity);
++        }
++    }
++
++    public void Stop()
++    {
++        foreach (AudioSource source in sources)
++        {
++            source.Stop();
++            source.clip = null;
++        }
++
++        music = null;
++    }
++
++    /// <summary>The intensity a frame later: toward the target over riseSeconds going up and fallSeconds coming down.</summary>
++    public static float Step(float current, float target, float riseSeconds, float fallSeconds, float deltaTime)
++    {
++        target = Mathf.Clamp01(target);
++        float seconds = target > current ? riseSeconds : fallSeconds;
++        return Mathf.MoveTowards(current, target, seconds > 0f ? deltaTime / seconds : 1f);
++    }
++
++    private AudioSource SourceAt(int index)
++    {
++        while (sources.Count <= index)
++        {
++            sources.Add(AudioManager.NewMusicSource(owner));
++        }
++
++        return sources[index];
++    }
++}
+diff --git a/Assets/_Project/Scripts/Audio/MusicPlaylist.cs b/Assets/_Project/Scripts/Audio/MusicPlaylist.cs
+index 7d9dc76..a97a37a 100644
+--- a/Assets/_Project/Scripts/Audio/MusicPlaylist.cs
++++ b/Assets/_Project/Scripts/Audio/MusicPlaylist.cs
+@@ -50,15 +50,25 @@ public sealed class MusicMemory
+     public void Clear() => places.Clear();
+ }
+ 
+-/// <summary>One music or ambience file and how loud it plays. Long files should use the Streaming load type.</summary>
++/// <summary>
++/// One music or ambience file and how loud it plays. Long files should use the Streaming load type; a Loop Body and the
++/// intro before it, and an adaptive track's stems, Compressed In Memory (they start on scheduled samples).
++/// </summary>
+ [Serializable]
+ public sealed class MusicTrack
+ {
+-    [Tooltip("The audio file.")]
++    [Tooltip("The audio file. With a Loop Body, this is the intro: played once, then the loop body takes over on the next sample.")]
+     public AudioClip clip;
++    [Tooltip("Optional: a seamless loop of the same music that starts where the clip ends (Tools/Audio/music_loops.py makes "
++             + "both). It repeats until the music changes, so a playlist does not move on from this track. Empty: the clip itself loops.")]
++    public AudioClip loopBody;
++    [Tooltip("Optional: stems that play together and follow the fight (an Adaptive Music asset). Set, it plays instead of Clip and Loop Body, "
++             + "and a fight raises its layers instead of switching to combat music.")]
++    public AdaptiveMusic layers;
+     [Tooltip("Loudness of this track before the player's volume settings.")]
+     [Range(0f, 1f)] public float volume = 0.8f;
+-    [Tooltip("Seconds into the file where the track starts, to skip a slow intro (combat music has to be there at once).")]
++    [Tooltip("Seconds into the track where it starts, to skip a slow intro (combat music has to be there at once). With a Loop Body, "
++             + "a start past the intro begins that far into the loop.")]
+     [Min(0f)] public float startAt;
+ 
+     public MusicTrack()
+@@ -70,6 +80,41 @@ public sealed class MusicTrack
+         this.clip = clip;
+         this.volume = volume;
+     }
++
++    /// <summary>Something to play: a clip, a loop body or stems.</summary>
++    public bool Playable => clip != null || loopBody != null || IsAdaptive;
++
++    /// <summary>Played as layered stems (<see cref="AdaptiveMusic"/>).</summary>
++    public bool IsAdaptive => layers != null && layers.HasLayers;
++}
++
++/// <summary>
++/// The timeline of a track with an intro and a loop body: the intro once, then the body over and over. Plain arithmetic
++/// on seconds, so a place left in a playlist (MusicMemory) can be found again in the intro or the body.
++/// </summary>
++public static class MusicLoopTiming
++{
++    /// <summary>A clip's exact length in seconds, from its samples.</summary>
++    public static double Seconds(AudioClip clip) => clip != null && clip.frequency > 0 ? clip.samples / (double)clip.frequency : 0d;
++
++    /// <summary>Whether a place <paramref name="seconds"/> into the track is still in the intro.</summary>
++    public static bool InIntro(double seconds, double introSeconds) => seconds < introSeconds;
++
++    /// <summary>Where in the body a place on the track's timeline falls (the body repeating after the intro).</summary>
++    public static double BodyOffset(double seconds, double introSeconds, double bodySeconds)
++    {
++        if (bodySeconds <= 0d) return 0d;
++        double into = Math.Max(0d, seconds - introSeconds);
++        return into - Math.Floor(into / bodySeconds) * bodySeconds;
++    }
++
++    /// <summary>The place on the track's timeline from what is playing: the intro's time, or the intro's length plus the body's time.</summary>
++    public static double Timeline(bool inBody, double introTime, double bodyTime, double introSeconds) =>
++        inBody ? introSeconds + bodyTime : introTime;
++
++    /// <summary>A sample index for a time in a clip, kept inside it.</summary>
++    public static int SampleAt(AudioClip clip, double seconds) =>
++        clip == null ? 0 : (int)Math.Min(Math.Max(0d, Math.Round(seconds * clip.frequency)), Math.Max(0, clip.samples - 1));
+ }
+ 
+ /// <summary>
+@@ -85,13 +130,34 @@ public sealed class MusicPlaylist
+ 
+     public bool HasTracks => PlayableCount > 0;
+ 
++    /// <summary>
++    /// Every track it can play is layered stems: a fight raises their layers instead of switching to combat music
++    /// (<see cref="MusicRules.Choose"/>).
++    /// </summary>
++    public bool IsAdaptive
++    {
++        get
++        {
++            bool any = false;
++            foreach (MusicTrack track in tracks)
++            {
++                if (track == null || !track.Playable) continue;
++                if (!track.IsAdaptive) return false;
++                any = true;
++            }
++
++            return any;
++        }
++    }
++
+     /// <summary>True when both play the same clips in the same order: the same music, though not the same playlist.</summary>
+     public bool SameMusicAs(MusicPlaylist other)
+     {
+         if (other == null || other.tracks.Count != tracks.Count) return false;
+         for (int i = 0; i < tracks.Count; i++)
+         {
+-            if (tracks[i]?.clip != other.tracks[i]?.clip) return false;
++            if (tracks[i]?.clip != other.tracks[i]?.clip || tracks[i]?.loopBody != other.tracks[i]?.loopBody
++                || tracks[i]?.layers != other.tracks[i]?.layers) return false;
+         }
+ 
+         return true;
+@@ -104,7 +170,7 @@ public sealed class MusicPlaylist
+             int count = 0;
+             foreach (MusicTrack track in tracks)
+             {
+-                if (track != null && track.clip != null)
++                if (track != null && track.Playable)
+                 {
+                     count++;
+                 }
+@@ -130,7 +196,7 @@ public sealed class MusicPlaylist
+             {
+                 pick = UnityEngine.Random.Range(0, tracks.Count);
+             }
+-            while (pick == current || tracks[pick] == null || tracks[pick].clip == null);
++            while (pick == current || tracks[pick] == null || !tracks[pick].Playable);
+ 
+             return pick;
+         }
+@@ -138,7 +204,7 @@ public sealed class MusicPlaylist
+         for (int step = 1; step <= tracks.Count; step++)
+         {
+             int index = ((current < 0 ? -1 : current) + step) % tracks.Count;
+-            if (tracks[index] != null && tracks[index].clip != null)
++            if (tracks[index] != null && tracks[index].Playable)
+             {
+                 return index;
+             }
+@@ -198,6 +264,14 @@ public static class MusicRules
+                 return new MusicChoice(scene.Combat, "Scene: combat", true);
+             }
+ 
++            // Adaptive exploring music carries its own fight: its layers rise (AudioManager's intensity) instead of the
++            // default combat music cutting in. A scene's own combat music, above, still wins.
++            MusicPlaylist exploring = scene != null && scene.Exploring.HasTracks ? scene.Exploring : defaults?.DefaultExploring;
++            if (!overridden && exploring != null && exploring.IsAdaptive)
++            {
++                return new MusicChoice(exploring, "Adaptive: the fight's layers", true);
++            }
++
+             if (defaults != null && defaults.DefaultCombat.HasTracks)
+             {
+                 return new MusicChoice(defaults.DefaultCombat, "Default: combat", true);
+diff --git a/Assets/_Project/Scripts/Editor/Audio/MusicLoopImport.cs b/Assets/_Project/Scripts/Editor/Audio/MusicLoopImport.cs
+new file mode 100644
+index 0000000..a29bced
+--- /dev/null
++++ b/Assets/_Project/Scripts/Editor/Audio/MusicLoopImport.cs
+@@ -0,0 +1,177 @@
++using System;
++using System.Collections.Generic;
++using System.IO;
++using UnityEditor;
++using UnityEngine;
++
++/// <summary>
++/// Brings looped and adaptive music from the tools into the game:
++/// <list type="bullet">
++/// <item>Use Music Loops: puts the intro and loop body made by Tools/Audio/music_loops.py (its loops.json) on the default
++/// exploring, combat and breach tracks in Audio Settings, loaded in memory for their scheduled start.</item>
++/// <item>Import Adaptive Music: makes an <see cref="AdaptiveMusic"/> asset from a LocalSpawn layer export (layers.json:
++/// stems of one piece at one key, tempo and length, each with its volume while exploring and in a full fight).</item>
++/// </list>
++/// The WAVs keep the LocalSpawn recipe they carry, so the licence report still sees what made them.
++/// </summary>
++public static class MusicLoopImport
++{
++    private const string LoopsJson = "Tools/Audio/Staging/Music Loops/loops.json";
++    private const string AdaptiveFolder = "Assets/_Project/Audio/Music/Adaptive";
++
++    [Serializable]
++    private sealed class LoopsFile
++    {
++        public LoopEntry[] tracks;
++    }
++
++    [Serializable]
++    private sealed class LoopEntry
++    {
++        public string key;
++        public string title;
++        public string asset_intro;
++        public string asset_loop;
++    }
++
++    [Serializable]
++    private sealed class LayersFile
++    {
++        public string name;
++        public float rise_seconds = 1.5f;
++        public float fall_seconds = 6f;
++        public LayerEntry[] layers;
++    }
++
++    [Serializable]
++    private sealed class LayerEntry
++    {
++        public string name;
++        public string file;
++        public float exploring = 1f;
++        public float combat = 1f;
++    }
++
++    [MenuItem("Safe Haven/Setup/Audio/Use Music Loops", false, 201)]
++    private static void UseMusicLoops()
++    {
++        var settings = Resources.Load<AudioSettingsDefinition>(AudioSettingsDefinition.ResourceName);
++        if (settings == null || !File.Exists(LoopsJson))
++        {
++            Debug.LogError($"Use Music Loops needs Audio Settings in Resources and {LoopsJson} (python Tools/Audio/music_loops.py).");
++            return;
++        }
++
++        LoopsFile file = JsonUtility.FromJson<LoopsFile>(File.ReadAllText(LoopsJson));
++        var playlists = new Dictionary<string, MusicPlaylist>
++        {
++            { "haven", settings.DefaultExploring }, { "combat", settings.DefaultCombat }, { "breach", settings.Breach },
++        };
++        Undo.RecordObject(settings, "Use Music Loops");
++        int used = 0;
++        foreach (LoopEntry entry in file.tracks ?? Array.Empty<LoopEntry>())
++        {
++            if (!playlists.TryGetValue(entry.key, out MusicPlaylist playlist) || !playlist.HasTracks) continue;
++            AudioClip body = InMemory(entry.asset_loop);
++            AudioClip intro = string.IsNullOrEmpty(entry.asset_intro) ? null : InMemory(entry.asset_intro);
++            if (body == null)
++            {
++                Debug.LogWarning($"{entry.title}: copy {entry.asset_loop} into the project first (from Tools/Audio/Staging).");
++                continue;
++            }
++
++            MusicTrack track = playlist.tracks[playlist.NextIndex(-1)];
++            track.clip = intro;
++            track.loopBody = body;
++            used++;
++        }
++
++        EditorUtility.SetDirty(settings);
++        AssetDatabase.SaveAssets();
++        Debug.Log($"Use Music Loops: {used} default track(s) now play an intro and a seamless loop.");
++    }
++
++    [MenuItem("Safe Haven/Setup/Audio/Import Adaptive Music...", false, 202)]
++    private static void ImportFromMenu()
++    {
++        string path = EditorUtility.OpenFilePanel("A LocalSpawn layer export (layers.json)", "", "json");
++        if (string.IsNullOrEmpty(path)) return;
++        AdaptiveMusic piece = Import(path, AdaptiveFolder);
++        if (piece != null)
++        {
++            Selection.activeObject = piece;
++            EditorGUIUtility.PingObject(piece);
++        }
++    }
++
++    /// <summary>Copies a layer export's stems into <paramref name="folder"/>/&lt;name&gt; and makes its Adaptive Music asset there.</summary>
++    public static AdaptiveMusic Import(string layersJson, string folder)
++    {
++        LayersFile file = JsonUtility.FromJson<LayersFile>(File.ReadAllText(layersJson));
++        if (file == null || file.layers == null || file.layers.Length == 0)
++        {
++            Debug.LogError($"{layersJson} names no layers.");
++            return null;
++        }
++
++        string name = string.IsNullOrWhiteSpace(file.name) ? Path.GetFileNameWithoutExtension(Path.GetDirectoryName(layersJson)) : file.name.Trim();
++        foreach (char bad in Path.GetInvalidFileNameChars()) name = name.Replace(bad, '_');
++        string target = $"{folder}/{name}";
++        Directory.CreateDirectory(target);
++        var layers = new List<AdaptiveMusic.Layer>();
++        string source = Path.GetDirectoryName(layersJson);
++        foreach (LayerEntry entry in file.layers)
++        {
++            string from = Path.Combine(source, entry.file);
++            if (!File.Exists(from))
++            {
++                Debug.LogError($"{name}: the layer {entry.name} ({from}) is missing; nothing was imported.");
++                return null;
++            }
++
++            string asset = $"{target}/{Path.GetFileName(entry.file)}";
++            File.Copy(from, asset, true);
++            AssetDatabase.ImportAsset(asset);
++            layers.Add(new AdaptiveMusic.Layer
++            {
++                name = entry.name,
++                clip = InMemory(asset),
++                byIntensity = AnimationCurve.Linear(0f, Mathf.Clamp01(entry.exploring), 1f, Mathf.Clamp01(entry.combat)),
++            });
++        }
++
++        string path = $"{target}/{name}.asset";
++        var piece = AssetDatabase.LoadAssetAtPath<AdaptiveMusic>(path);
++        if (piece == null)
++        {
++            piece = ScriptableObject.CreateInstance<AdaptiveMusic>();
++            AssetDatabase.CreateAsset(piece, path);
++        }
++
++        piece.Configure(layers, file.rise_seconds, file.fall_seconds);
++        EditorUtility.SetDirty(piece);
++        AssetDatabase.SaveAssets();
++        List<string> odd = piece.MismatchedLayers();
++        if (odd.Count > 0) Debug.LogWarning($"{name}: {string.Join(", ", odd)} differ in length from the first layer and will drift.", piece);
++        return piece;
++    }
++
++    // A looped part or a stem starts on a scheduled sample: compressed in memory, loaded with the scene.
++    private static AudioClip InMemory(string path)
++    {
++        if (AssetImporter.GetAtPath(path) is AudioImporter importer)
++        {
++            AudioImporterSampleSettings sample = importer.defaultSampleSettings;
++            if (sample.loadType != AudioClipLoadType.CompressedInMemory)
++            {
++                sample.loadType = AudioClipLoadType.CompressedInMemory;
++                sample.compressionFormat = AudioCompressionFormat.Vorbis;
++                sample.quality = 0.7f;
++                importer.defaultSampleSettings = sample;
++                importer.SaveAndReimport();
++            }
++        }
++
++        return AssetDatabase.LoadAssetAtPath<AudioClip>(path);
++    }
++}
+diff --git a/Assets/_Project/Scripts/Editor/Audio/MusicPlaylistGUI.cs b/Assets/_Project/Scripts/Editor/Audio/MusicPlaylistGUI.cs
+index 6bbb803..c54bc4a 100644
+--- a/Assets/_Project/Scripts/Editor/Audio/MusicPlaylistGUI.cs
++++ b/Assets/_Project/Scripts/Editor/Audio/MusicPlaylistGUI.cs
+@@ -9,6 +9,9 @@ using UnityEngine;
+ public static class MusicPlaylistGUI
+ {
+     private const float LongClipSeconds = 30f;
++    private const string LoopTip = "Loop body: a seamless loop of this music that starts where the clip ends. The clip plays once as its intro, "
++                                   + "then this repeats until the music changes (Tools/Audio/music_loops.py makes both).";
++    private const string LayersTip = "Adaptive music: stems that play together, their layers rising in a fight. Set, it plays instead of the clip.";
+     private static GUIStyle titleStyle;
+     private static GUIStyle noteStyle;
+ 
+@@ -79,7 +82,38 @@ public static class MusicPlaylistGUI
+                 if (GUILayout.Button(new GUIContent("✕", "Remove"), EditorStyles.miniButtonRight, GUILayout.Width(20f))) remove = i;
+             }
+ 
+-            if (audio != null && audio.length > LongClipSeconds && audio.loadType != AudioClipLoadType.Streaming)
++            // A loop body and the intro before it, and an adaptive track's stems, start on scheduled samples.
++            SerializedProperty loopBody = track.FindPropertyRelative("loopBody");
++            SerializedProperty layers = track.FindPropertyRelative("layers");
++            using (new EditorGUILayout.HorizontalScope())
++            {
++                GUILayout.Space(28f);
++                EditorGUI.BeginChangeCheck();
++                EditorGUILayout.LabelField(new GUIContent("Loop", LoopTip), EditorStyles.miniLabel, GUILayout.Width(30f));
++                EditorGUILayout.PropertyField(loopBody, GUIContent.none, GUILayout.MinWidth(80f));
++                EditorGUILayout.LabelField(new GUIContent("Layers", LayersTip), EditorStyles.miniLabel, GUILayout.Width(40f));
++                EditorGUILayout.PropertyField(layers, GUIContent.none, GUILayout.MinWidth(80f));
++                changed |= EditorGUI.EndChangeCheck();
++            }
++
++            var body = loopBody.objectReferenceValue as AudioClip;
++            bool scheduled = body != null;
++            foreach (AudioClip part in new[] { scheduled ? audio : null, body })
++            {
++                if (part != null && part.loadType == AudioClipLoadType.Streaming)
++                {
++                    using (new EditorGUILayout.HorizontalScope())
++                    {
++                        EditorGUILayout.LabelField($"{part.name} streams: a looped part starts most exactly from memory.", NoteStyle);
++                        if (GUILayout.Button("Load in memory", EditorStyles.miniButton, GUILayout.Width(100f)))
++                        {
++                            SetLoadType(part, AudioClipLoadType.CompressedInMemory);
++                        }
++                    }
++                }
++            }
++
++            if (!scheduled && audio != null && audio.length > LongClipSeconds && audio.loadType != AudioClipLoadType.Streaming)
+             {
+                 using (new EditorGUILayout.HorizontalScope())
+                 {
+@@ -116,7 +150,8 @@ public static class MusicPlaylistGUI
+         var names = new List<string>();
+         foreach (MusicTrack track in playlist.tracks)
+         {
+-            if (track?.clip != null) names.Add(track.clip.name);
++            string name = track?.clip != null ? track.clip.name : track?.layers != null ? track.layers.name : null;
++            if (name != null) names.Add(track.loopBody != null ? name + " (looped)" : name);
+         }
+ 
+         return string.Join(", ", names) + (names.Count > 1 ? $"  ({playlist.order})" : "");
+@@ -124,12 +159,14 @@ public static class MusicPlaylistGUI
+ 
+     public static string FormatLength(float seconds) => $"{(int)seconds / 60}:{(int)seconds % 60:00}";
+ 
+-    public static void MakeStreaming(AudioClip clip)
++    public static void MakeStreaming(AudioClip clip) => SetLoadType(clip, AudioClipLoadType.Streaming);
++
++    public static void SetLoadType(AudioClip clip, AudioClipLoadType loadType)
+     {
+         if (AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(clip)) is AudioImporter importer)
+         {
+             AudioImporterSampleSettings settings = importer.defaultSampleSettings;
+-            settings.loadType = AudioClipLoadType.Streaming;
++            settings.loadType = loadType;
+             importer.defaultSampleSettings = settings;
+             importer.SaveAndReimport();
+         }
+diff --git a/Assets/_Project/Scripts/Editor/Tests/MusicLoopTests.cs b/Assets/_Project/Scripts/Editor/Tests/MusicLoopTests.cs
+new file mode 100644
+index 0000000..3a4425e
+--- /dev/null
++++ b/Assets/_Project/Scripts/Editor/Tests/MusicLoopTests.cs
+@@ -0,0 +1,112 @@
++using NUnit.Framework;
++using UnityEngine;
++
++/// <summary>
++/// Looped music (an intro, then a loop body that repeats) and adaptive music (stems whose layers follow the fight): where a
++/// place on a track's timeline falls, that a looped or layered track counts as music, and how the layers rise and fall.
++/// The scheduled playback itself (PlayScheduled on the DSP clock) needs Play mode and a listener.
++/// </summary>
++public sealed class MusicLoopTests
++{
++    // The default combat music's loop (Tools/Audio/Staging/Music Loops/loops.json): a 3.165 s intro, a 166.001 s body.
++    private const double Intro = 3.165, Body = 166.001;
++
++    [Test]
++    public void LoopTiming_PlacesATimeInTheIntroOrTheRepeatingBody()
++    {
++        Assert.IsTrue(MusicLoopTiming.InIntro(2.0, Intro));
++        Assert.IsFalse(MusicLoopTiming.InIntro(15.0, Intro), "combat's startAt 15 s is past its intro: it starts in the body");
++        Assert.AreEqual(15.0 - Intro, MusicLoopTiming.BodyOffset(15.0, Intro, Body), 1e-9);
++        Assert.AreEqual(1.0, MusicLoopTiming.BodyOffset(Intro + Body + 1.0, Intro, Body), 1e-9, "the body repeats");
++        Assert.AreEqual(0.0, MusicLoopTiming.BodyOffset(1.0, Intro, Body), "still in the intro: the body has not begun");
++        double left = MusicLoopTiming.Timeline(true, 0.0, 42.5, Intro);
++        Assert.AreEqual(42.5, MusicLoopTiming.BodyOffset(left, Intro, Body), 1e-9, "a place left in the body is found again");
++        Assert.AreEqual(2.5, MusicLoopTiming.Timeline(false, 2.5, 0.0, Intro), "a place in the intro is the intro's time");
++    }
++
++    [Test]
++    public void SampleAt_StaysInsideTheClip()
++    {
++        AudioClip clip = AudioClip.Create("Body", 44100, 1, 44100, false);
++        try
++        {
++            Assert.AreEqual(1.0, MusicLoopTiming.Seconds(clip), 1e-9);
++            Assert.AreEqual(22050, MusicLoopTiming.SampleAt(clip, 0.5));
++            Assert.AreEqual(44099, MusicLoopTiming.SampleAt(clip, 5.0));
++            Assert.AreEqual(0, MusicLoopTiming.SampleAt(clip, -1.0));
++        }
++        finally
++        {
++            Object.DestroyImmediate(clip);
++        }
++    }
++
++    [Test]
++    public void ALoopBodyOrStems_AreMusicToPlay()
++    {
++        AudioClip body = AudioClip.Create("Body", 100, 1, 22050, false);
++        AudioClip stem = AudioClip.Create("Stem", 100, 1, 22050, false);
++        var piece = ScriptableObject.CreateInstance<AdaptiveMusic>();
++        try
++        {
++            var looped = new MusicPlaylist();
++            looped.tracks.Add(new MusicTrack { loopBody = body, volume = 1f });
++            Assert.AreEqual(1, looped.PlayableCount, "a loop body alone plays");
++            Assert.AreEqual(0, looped.NextIndex(-1));
++            Assert.IsFalse(looped.IsAdaptive);
++
++            var layered = new MusicPlaylist();
++            layered.tracks.Add(new MusicTrack { layers = piece });
++            Assert.IsFalse(layered.HasTracks, "an Adaptive Music asset without stems is nothing to play");
++            piece.Configure(new[] { new AdaptiveMusic.Layer { name = "drums", clip = stem } }, 1.5f, 6f);
++            Assert.IsTrue(layered.HasTracks);
++            Assert.IsTrue(layered.IsAdaptive);
++            layered.tracks.Add(new MusicTrack(body, 1f));
++            Assert.IsFalse(layered.IsAdaptive, "a playlist is adaptive only when every track is");
++        }
++        finally
++        {
++            Object.DestroyImmediate(piece);
++            Object.DestroyImmediate(stem);
++            Object.DestroyImmediate(body);
++        }
++    }
++
++    [Test]
++    public void FightLayers_ComeInQuicklyAndLeaveSlowly()
++    {
++        Assert.AreEqual(0.5f, MusicLayers.Step(0f, 1f, 1.5f, 6f, 0.75f), 1e-5f, "rising: 1.5 s for the whole way");
++        Assert.AreEqual(0.875f, MusicLayers.Step(1f, 0f, 1.5f, 6f, 0.75f), 1e-5f, "falling: 6 s for the whole way");
++        Assert.AreEqual(1f, MusicLayers.Step(0.2f, 3f, 0f, 6f, 0.01f), "no rise time: at once, and never past 1");
++    }
++
++    [Test]
++    public void EachLayer_FollowsItsOwnCurve()
++    {
++        var drums = new AdaptiveMusic.Layer { name = "drums", byIntensity = AnimationCurve.Linear(0f, 0f, 1f, 1f) };
++        var bed = new AdaptiveMusic.Layer { name = "bed", byIntensity = null };
++        Assert.AreEqual(0f, drums.VolumeAt(0f), 1e-4f, "the drums wait for a fight");
++        Assert.AreEqual(0.25f, drums.VolumeAt(0.25f), 1e-4f);
++        Assert.AreEqual(1f, drums.VolumeAt(2f), 1e-4f, "intensity is kept to 0-1");
++        Assert.AreEqual(1f, bed.VolumeAt(0.3f), "a layer without a curve always plays");
++    }
++
++    [Test]
++    public void LayersOfDifferentLengths_AreNamed()
++    {
++        AudioClip a = AudioClip.Create("A", 1000, 1, 22050, false);
++        AudioClip b = AudioClip.Create("B", 999, 1, 22050, false);
++        var piece = ScriptableObject.CreateInstance<AdaptiveMusic>();
++        try
++        {
++            piece.Configure(new[] { new AdaptiveMusic.Layer { name = "bass", clip = a }, new AdaptiveMusic.Layer { name = "drums", clip = b } }, 1f, 1f);
++            CollectionAssert.AreEqual(new[] { "drums" }, piece.MismatchedLayers(), "they would drift apart as they loop");
++        }
++        finally
++        {
++            Object.DestroyImmediate(piece);
++            Object.DestroyImmediate(a);
++            Object.DestroyImmediate(b);
++        }
++    }
++}
+diff --git a/Assets/_Project/Scripts/Editor/Tests/SoundtrackMusicTests.cs b/Assets/_Project/Scripts/Editor/Tests/SoundtrackMusicTests.cs
+index 8f2ecc9..9d96545 100644
+--- a/Assets/_Project/Scripts/Editor/Tests/SoundtrackMusicTests.cs
++++ b/Assets/_Project/Scripts/Editor/Tests/SoundtrackMusicTests.cs
+@@ -123,8 +123,43 @@ public sealed class SoundtrackMusicTests
+         Assert.IsNotNull(settings, "AudioSettings is missing from Resources.");
+         MusicPlaylist list = playlist == "defaultExploring" ? settings.DefaultExploring : settings.DefaultCombat;
+         Assert.IsTrue(list.HasTracks, $"{playlist} has no music.");
+-        AudioClip clip = list.tracks[list.NextIndex(-1)].clip;
+-        Assert.AreEqual(AudioClipLoadType.Streaming, clip.loadType, "Long music should stream from disk.");
+-        Assert.Greater(clip.length, 60f);
++        MusicTrack track = list.tracks[list.NextIndex(-1)];
++        Assert.Greater(MusicLoopTiming.Seconds(track.clip) + MusicLoopTiming.Seconds(track.loopBody), 60.0);
++        if (track.loopBody == null)
++        {
++            Assert.AreEqual(AudioClipLoadType.Streaming, track.clip.loadType, "Long music should stream from disk.");
++        }
++        else
++        {
++            // An intro and its loop body start on scheduled samples (AudioManager's music layer): from memory, not a stream.
++            Assert.AreNotEqual(AudioClipLoadType.Streaming, track.loopBody.loadType, "The loop body should be loaded in memory.");
++            if (track.clip != null) Assert.AreNotEqual(AudioClipLoadType.Streaming, track.clip.loadType, "The intro should be loaded in memory.");
++        }
++    }
++
++    [Test]
++    public void AdaptiveExploringMusic_RaisesItsLayersInAFightInsteadOfSwitching()
++    {
++        AudioClip stem = AudioClip.Create("Stem", 100, 1, 22050, false);
++        var piece = ScriptableObject.CreateInstance<AdaptiveMusic>();
++        try
++        {
++            piece.Configure(new[] { new AdaptiveMusic.Layer { name = "drums", clip = stem } }, 1.5f, 6f);
++            SceneAudio scene = Scene(false, false, false);
++            scene.Exploring.tracks.Add(new MusicTrack { layers = piece, volume = 1f });
++            MusicChoice fight = MusicRules.Choose(scene, defaults, AudioMood.Combat, float.PositiveInfinity);
++            Assert.AreSame(scene.Exploring, fight.Playlist, "the default combat music does not cut in");
++            Assert.IsTrue(fight.IsCombat, "it is still a fight: the combat fade and the layers' intensity follow it");
++            Assert.AreSame(scene.Exploring, MusicRules.Choose(scene, defaults, AudioMood.Exploring, float.PositiveInfinity).Playlist);
++
++            scene.Combat.tracks.Add(new MusicTrack(combatClip, 1f));
++            Assert.AreSame(combatClip, FirstClip(MusicRules.Choose(scene, defaults, AudioMood.Combat, float.PositiveInfinity)),
++                "a scene's own combat music still wins");
++        }
++        finally
++        {
++            Object.DestroyImmediate(piece);
++            Object.DestroyImmediate(stem);
++        }
+     }
+ }

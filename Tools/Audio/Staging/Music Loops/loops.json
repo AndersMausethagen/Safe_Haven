@@ -1,0 +1,110 @@
+{
+  "about": "Loop versions of the default music tracks (Tools/Audio/music_loops.py).",
+  "tracks": [
+    {
+      "key": "haven",
+      "title": "Heartwood Sanctuary",
+      "source": "Assets/_Project/Audio/Safe Haven - Heartwood Sanctuary.mp3",
+      "plays": "AudioSettings \u203a Default Exploring (the Haven)",
+      "start_at": 0.0,
+      "intro": "Tools/Audio/Staging/Assets/_Project/Audio/Music/Loops/Heartwood Sanctuary_intro.wav",
+      "loop": "Tools/Audio/Staging/Assets/_Project/Audio/Music/Loops/Heartwood Sanctuary_loop.wav",
+      "asset_intro": "Assets/_Project/Audio/Music/Loops/Heartwood Sanctuary_intro.wav",
+      "asset_loop": "Assets/_Project/Audio/Music/Loops/Heartwood Sanctuary_loop.wav",
+      "rate": 44100,
+      "start": 234952,
+      "end": 7517136,
+      "score": 0.9735,
+      "loudness_difference_db": 1.551,
+      "loop_seconds": 165.129,
+      "intro_seconds": 5.328,
+      "gain_db": 0.0,
+      "jump_db": -1.4,
+      "jump_before_db": -5.7,
+      "candidates": 8,
+      "clips": {
+        "seam": "clips/Heartwood Sanctuary_loop_seam.wav",
+        "seam_before": "clips/Heartwood Sanctuary_whole_file_seam.wav",
+        "join": "clips/Heartwood Sanctuary_intro_into_loop.wav"
+      },
+      "wrap_before": {
+        "quiet_s": 3.6,
+        "step_db": 28.7
+      },
+      "wrap_after": {
+        "quiet_s": 0.0,
+        "step_db": 2.8
+      }
+    },
+    {
+      "key": "combat",
+      "title": "Roots Against the Dark",
+      "source": "Assets/_Project/Audio/Safe Haven - Roots Against the Dark.mp3",
+      "plays": "AudioSettings \u203a Default Combat (starts at 15 s)",
+      "start_at": 15.0,
+      "intro": "Tools/Audio/Staging/Assets/_Project/Audio/Music/Loops/Roots Against the Dark_intro.wav",
+      "loop": "Tools/Audio/Staging/Assets/_Project/Audio/Music/Loops/Roots Against the Dark_loop.wav",
+      "asset_intro": "Assets/_Project/Audio/Music/Loops/Roots Against the Dark_intro.wav",
+      "asset_loop": "Assets/_Project/Audio/Music/Loops/Roots Against the Dark_loop.wav",
+      "rate": 44100,
+      "start": 139560,
+      "end": 7460218,
+      "score": 0.9866,
+      "loudness_difference_db": 1.649,
+      "loop_seconds": 166.001,
+      "intro_seconds": 3.165,
+      "gain_db": 0.0,
+      "jump_db": -5.0,
+      "jump_before_db": 1.2,
+      "candidates": 8,
+      "clips": {
+        "seam": "clips/Roots Against the Dark_loop_seam.wav",
+        "seam_before": "clips/Roots Against the Dark_whole_file_seam.wav",
+        "join": "clips/Roots Against the Dark_intro_into_loop.wav"
+      },
+      "wrap_before": {
+        "quiet_s": 3.14,
+        "step_db": 72.6
+      },
+      "wrap_after": {
+        "quiet_s": 0.0,
+        "step_db": 0.6
+      }
+    },
+    {
+      "key": "breach",
+      "title": "Raid Last Minute",
+      "source": "Assets/_Project/Audio/Placeholder/Safe Haven - Raid last minute.mp3",
+      "plays": "AudioSettings \u203a Breach (the Haven under attack)",
+      "start_at": 0.0,
+      "intro": "Tools/Audio/Staging/Assets/_Project/Audio/Music/Loops/Raid Last Minute_intro.wav",
+      "loop": "Tools/Audio/Staging/Assets/_Project/Audio/Music/Loops/Raid Last Minute_loop.wav",
+      "asset_intro": "Assets/_Project/Audio/Music/Loops/Raid Last Minute_intro.wav",
+      "asset_loop": "Assets/_Project/Audio/Music/Loops/Raid Last Minute_loop.wav",
+      "rate": 44100,
+      "start": 113617,
+      "end": 2532525,
+      "score": 0.9561,
+      "loudness_difference_db": 1.402,
+      "loop_seconds": 54.851,
+      "intro_seconds": 2.576,
+      "gain_db": -0.09,
+      "jump_db": -11.5,
+      "jump_before_db": 2.3,
+      "candidates": 4,
+      "clips": {
+        "seam": "clips/Raid Last Minute_loop_seam.wav",
+        "seam_before": "clips/Raid Last Minute_whole_file_seam.wav",
+        "join": "clips/Raid Last Minute_intro_into_loop.wav"
+      },
+      "wrap_before": {
+        "quiet_s": 1.62,
+        "step_db": 11.9
+      },
+      "wrap_after": {
+        "quiet_s": 0.0,
+        "step_db": -6.7
+      }
+    }
+  ]
+}
