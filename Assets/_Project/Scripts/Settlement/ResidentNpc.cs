@@ -780,8 +780,9 @@ public sealed class ResidentNpc : MonoBehaviour, IConversationTopics, IQuestPers
         return made;
     }
 
-    // What a job given teaches the player, and the quests counting it: only in their own Haven.
-    private static void LearnFromJob(ResidentDefinition resident, JobDefinition job, GameObject user)
+    // What a job given teaches the player, and the quests counting it: only in their own Haven. Also for a trade taken up on coming home
+    // (ArrivalTrade), so it counts as work given by hand.
+    internal static void LearnFromJob(ResidentDefinition resident, JobDefinition job, GameObject user)
     {
         if (HavenVisit.IsVisiting || job == null)
         {

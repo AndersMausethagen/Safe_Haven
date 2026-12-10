@@ -104,6 +104,23 @@ public sealed class SettlementSettings : GameSettings<SettlementSettings>
         return index;
     }
 
+    [Header("Coming home")]
+    [Tooltip("From which person to come home on a rescued person takes up their own trade by themselves (the first of their Jobs), once, as " +
+             "their quest line starts at home, if nobody holds it (ArrivalTrade; Docs/DeepDive2_FirstTwoHours_2026-12-10.md §7.2). 2: the " +
+             "first to come home (Ingrid) waits to be given hers, so the player learns where work is given (her The Alchemist asks it). " +
+             "1: everyone. 0: nobody; the player gives all work, as before.")]
+    [SerializeField, Min(0)] private int ownTradeOnArrivalFrom = 2;
+    [Tooltip("Said in the message feed when someone takes up their own trade on coming home. {0} is their name, {1} the work's. Empty: nothing is said.")]
+    [SerializeField] private string ownTradeLine = "{0} takes up the {1}'s work.";
+
+    /// <summary>From which person to come home on (1 the first) a rescued person takes up their own trade by themselves; 0: nobody.</summary>
+    public int OwnTradeOnArrivalFrom => ownTradeOnArrivalFrom;
+
+    /// <summary>The feed's line for <paramref name="who"/> taking up <paramref name="job"/> on coming home ("Tor takes up the Carpenter's work.").</summary>
+    public string OwnTradeLineFor(ResidentDefinition who, JobDefinition job) => string.IsNullOrWhiteSpace(ownTradeLine) || who == null || job == null
+        ? ""
+        : ownTradeLine.Replace("{0}", who.DisplayName).Replace("{1}", job.DisplayName);
+
     [Header("Daily Life")]
     [Tooltip("The hour residents get up.")]
     [SerializeField, Range(0f, 24f)] private float residentWakeHour = 6.5f;
