@@ -46,7 +46,7 @@ public sealed class OptionsTests
     private static IEnumerable<GameOption> Everything()
     {
         return GameOptions.Gameplay.Concat(GameOptions.Graphics).Concat(GameOptions.Look).Concat(GameOptions.Controls).Concat(GameOptions.Accessibility)
-            .Concat(new[] { GameOptions.Upscaling, GameOptions.VSync, GameOptions.FrameLimit, GameOptions.MuteUnfocused });
+            .Concat(GameOptions.Audio).Concat(new[] { GameOptions.Upscaling, GameOptions.VSync, GameOptions.FrameLimit });
     }
 
     [SetUp]

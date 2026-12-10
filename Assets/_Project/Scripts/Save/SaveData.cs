@@ -432,6 +432,9 @@ public sealed class ProgressSaveData
     public LostRosterSaveData lostOnes = new LostRosterSaveData();
     /// <summary>The character's own animals (CharacterProgress.Beasts: the raven). Missing in older saves: none yet.</summary>
     public BeastRoster beasts = new BeastRoster();
+    /// <summary>The portal's raid lines heard (CharacterProgress.PortalHeard): the line's id, and in amount the raid it was heard on.
+    /// Missing in older saves: none heard yet.</summary>
+    public List<AmountSaveData> portalHeard = new List<AmountSaveData>();
 }
 
 /// <summary>A character's Lost as saved (LostOneRoster).</summary>

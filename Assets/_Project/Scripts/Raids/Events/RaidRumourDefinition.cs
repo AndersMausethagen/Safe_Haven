@@ -278,6 +278,62 @@ public static class RaidRumours
         return ids;
     }
 
+    /// <summary>
+    /// True when someone waits to be rescued out there (the portal's home line, PortalHomeVoice): a rumour that seeks a person can come
+    /// up now on a run of one of <paramref name="raids"/>, at an hour that raid is played at. Open raids only, never a boss encounter.
+    /// </summary>
+    public static bool RescueWaits(IEnumerable<RaidDefinition> raids, IHavenView settlement, PlayerCrafting crafting, IReadOnlyList<string> questsUnderWay)
+    {
+        if (raids == null || settlement == null)
+        {
+            return false;
+        }
+
+        foreach (RaidDefinition raid in raids)
+        {
+            if (raid == null || raid.IsEncounter || raid.IsLocked)
+            {
+                continue;
+            }
+
+            RaidRumoursSystem system = raid.GetSystem<RaidRumoursSystem>();
+            if (system == null || !system.Enabled)
+            {
+                continue;
+            }
+
+            foreach (RaidRumourDefinition rumour in system.Pool)
+            {
+                if (rumour != null && rumour.Seeks != null && AtSomeHour(rumour, raid, settlement, crafting, questsUnderWay))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    // A rumour of the dark (Runa's) waits for a night run as much as any other waits for the next.
+    private static bool AtSomeHour(RaidRumourDefinition rumour, RaidDefinition raid, IHavenView settlement, PlayerCrafting crafting, IReadOnlyList<string> questsUnderWay)
+    {
+        IReadOnlyList<RaidTimeOfDay> hours = raid.TimesOfDay;
+        if (hours == null || hours.Count == 0)
+        {
+            return rumour.CanComeUp(null, settlement, crafting, questsUnderWay);
+        }
+
+        foreach (RaidTimeOfDay hour in hours)
+        {
+            if (hour != null && hour.chance > 0f && rumour.CanComeUp(hour, settlement, crafting, questsUnderWay))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>True when <paramref name="ids"/> holds <paramref name="id"/>; false for none.</summary>
     public static bool Contains(IReadOnlyList<string> ids, string id)
     {

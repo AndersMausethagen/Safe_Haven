@@ -953,7 +953,7 @@ public sealed class OptionsScreen : MonoBehaviour
         Channel(AudioChannel.Effects, "Sound Effects", "Fights, footsteps, work and the interface.");
         Channel(AudioChannel.Voice, "Voice", "The storyteller and the people of the Haven.");
         OptionsWidgets.Section(content, "Other");
-        Rows(new[] { GameOptions.MuteUnfocused });
+        Rows(GameOptions.Audio);
     }
 
     private void Channel(AudioChannel channel, string name, string help)
@@ -1090,7 +1090,7 @@ public sealed class OptionsScreen : MonoBehaviour
                 DraftDefaults(new[] { GameOptions.VSync, GameOptions.FrameLimit });
                 break;
             case 2:
-                DraftDefaults(new[] { GameOptions.MuteUnfocused });
+                DraftDefaults(GameOptions.Audio);
                 AudioSettingsDefinition sounds = AudioManager.Sounds;
                 if (sounds != null)
                 {

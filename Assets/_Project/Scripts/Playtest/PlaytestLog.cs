@@ -198,6 +198,10 @@ public static class PlaytestLog
     /// <summary>An exit was lit, or a portal stepped through in overtime: subject the exit, amount the seconds left (overtime: minus the
     /// seconds past the clock), detail the stage then ("portal" in overtime).</summary>
     public const string ExitLit = "ExitLit";
+    /// <summary>One of the portal's own lines (PortalVoiceSettings: on raids, or the home line) was due: subject its id, amount 1 said or
+    /// 0 not, detail the raid's id (said on a raid), the minutes at home (the home line), or why not: resting, talking (it waited too long),
+    /// player down, raid over, switched off.</summary>
+    public const string PortalLine = "PortalLine";
     /// <summary>A stage's revealed cache opened: subject the cache, amount the seconds left.</summary>
     public const string RevealOpened = "RevealOpened";
     /// <summary>A raid event's choice: subject the event, amount which choice (1 the first), detail its label.</summary>

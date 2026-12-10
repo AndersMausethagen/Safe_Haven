@@ -1329,6 +1329,11 @@ public static class SaveMapper
             into.creatures.Add(new AmountSaveData { id = creature.Key, amount = creature.Value });
         }
 
+        foreach (KeyValuePair<string, int> heard in progress.PortalHeard.All)
+        {
+            into.portalHeard.Add(new AmountSaveData { id = heard.Key, amount = heard.Value });
+        }
+
         JournalRecord journal = progress.Journal;
         into.journal = new JournalSaveData { pinned = journal.PinnedQuest ?? "" };
         into.journal.read.AddRange(journal.Read);
@@ -1573,6 +1578,13 @@ public static class SaveMapper
         }
 
         progress.RestoreCreatures(creatures);
+        var heard = new List<KeyValuePair<string, int>>();
+        foreach (AmountSaveData line in saved.portalHeard ?? new List<AmountSaveData>())
+        {
+            heard.Add(new KeyValuePair<string, int>(line.id, line.amount));
+        }
+
+        progress.PortalHeard.Restore(heard);
         JournalSaveData journal = saved.journal ?? new JournalSaveData();
         var raids = new List<RaidRecord>();
         foreach (RaidRecordSaveData raid in journal.raids ?? new List<RaidRecordSaveData>())

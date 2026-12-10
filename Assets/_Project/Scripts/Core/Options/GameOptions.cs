@@ -264,4 +264,13 @@ public static class GameOptions
     // ----- Audio -----
 
     public static readonly GameOption MuteUnfocused = GameOption.Toggle("MuteUnfocused", "Mute in Background", "Silence the game while its window isn't active.", false);
+
+    // The user (2026-12-10, Docs/PortalRaidLines_2026-12-10.md and DeepDive2 question 3): one switch for all the portal's own lines, raid
+    // and home, on by default. Off: no voice and no subtitle; the feed's messages stay (RaidPortalVoice, PortalHomeVoice).
+    public static readonly GameOption PortalVoice = GameOption.Toggle("PortalVoice", "The Portal's Voice",
+        "The portal speaks a few lines on raids: as you arrive, as the danger grows, when you light the way home and when the clock runs out. " +
+        "At home, it speaks up when someone still waits for you in the mist.", true);
+
+    /// <summary>The Audio tab's other settings, below the volumes.</summary>
+    public static readonly IReadOnlyList<GameOption> Audio = new[] { MuteUnfocused, PortalVoice };
 }

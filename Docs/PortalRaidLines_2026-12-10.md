@@ -1,6 +1,6 @@
 # The portal on raids: draft lines (2026-12-10)
 
-**Status:** a draft for your approval. Nothing here is built or voiced.
+**Status:** approved 2026-12-10 (your answers at the end) and built in code, unplayed: `RaidPortalVoice`, `PortalHomeVoice` and `PortalVoiceSettings` (see ARCHITECTURE.md, "The portal's voice"). The lines go into `Resources/PortalVoiceSettings` with `AgentScripts/AddPortalVoiceLines.cs`; they are not voiced yet.
 
 **From your answer 9** ([GameplaySystemsAnalysis_2026-12-10.md](GameplaySystemsAnalysis_2026-12-10.md) §5, finding [quests-9](GameplaySystemsAnalysis_2026-12-10.md#quests-9)): the portal may speak 10-15 lines on raids. It speaks at four moments:
 
