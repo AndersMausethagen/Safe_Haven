@@ -12,7 +12,7 @@ public sealed class StoryWaitTests
     // Steps that do their thing and go on (or only wait a fixed moment of their own, like a camera move).
     private static readonly string[] DontWait =
     {
-        nameof(HasHappenedNode), nameof(CheckQuestNode), nameof(RaiseQuestEventNode), nameof(StartQuestNode), nameof(QuestProgressNode),
+        nameof(HasHappenedNode), nameof(CheckQuestNode), nameof(CheckQuestStepNode), nameof(RaiseQuestEventNode), nameof(StartQuestNode), nameof(QuestProgressNode),
         nameof(GiveItemsNode), nameof(CountAsDoneNode), "ShakeCameraNode", "FocusCameraNode", "LightningNode", "PlaySoundNode", "MusicNode",
         "DespawnEnemiesNode", "SetActiveNode", "CreatureHuntsNode", "MoveObjectNode", "SetUsableNode", "GlowNode", "WitherGroundNode",
         "ChangeWeatherNode", "ChangeLookNode", "RevealGroundNode", "InvokeEventNode", "CueCinematicNode", "StopCinematicNode", "HoldPartyNode",

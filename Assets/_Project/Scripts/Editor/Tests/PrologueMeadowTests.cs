@@ -442,6 +442,123 @@ public sealed class PrologueMeadowTests
         Assert.IsEmpty(lesson.FindProblems());
     }
 
+    // Deep dive 2, question 4 (the user, 2026-12-10): a short A Lesson from Eirik inside A Morning by the Fire, once the others are
+    // heard out: the dummy, one dodge, one parry. The full lesson and the three errands stay optional; the first raid is not touched.
+    [Test]
+    public void MorningCamp_TeachesEiriksShortLesson_AndTheErrandsStayOptional()
+    {
+        QuestDefinition morning = Quest("MorningCamp"), lesson = Quest("EirikLesson");
+        var met = AssetDatabase.LoadAssetAtPath<GameEventDefinition>(Root + "Events/MetTheExpedition.asset");
+        Assert.IsTrue(morning.ObjectivesInOrder, "one step at a time: nobody is sent to the dummy before Sigrid has spoken");
+        Assert.AreEqual(4, morning.Objectives.Count, "hear the others out, the dummy, a dodge, a parry");
+        Assert.IsTrue(morning.Objectives.All(o => o.Type == ObjectiveType.QuestEvent && o.QuestEvent != null), "each step is a moment the story raises");
+        Assert.AreSame(met, morning.Objectives[0].QuestEvent);
+        Assert.AreSame(lesson.Objectives[0].QuestEvent, morning.Objectives[1].QuestEvent, "the dummy's hits, counted as the full lesson counts them");
+        // The dodge and the parry are the morning's own: raising the full lesson's dodge starts its duel, and its parry step takes a dodge too.
+        GameEventDefinition[] fullLesson = lesson.Objectives.Select(o => o.QuestEvent).ToArray();
+        CollectionAssert.DoesNotContain(fullLesson, morning.Objectives[2].QuestEvent);
+        CollectionAssert.DoesNotContain(fullLesson, morning.Objectives[3].QuestEvent);
+        Assert.AreNotSame(morning.Objectives[2].QuestEvent, morning.Objectives[3].QuestEvent);
+        Assert.AreEqual(1, morning.Objectives[2].Amount, "one dodge");
+        Assert.AreEqual(1, morning.Objectives[3].Amount, "one parry");
+        Assert.IsTrue(morning.TurnInToGiver, "handed in to Sigrid after the lesson, so The Road East still begins with her");
+        Assert.IsEmpty(morning.FindProblems());
+
+        int errands = 0;
+        foreach (string name in new[] { "EirikLesson", "WoodForTheRoad", "FishForBreakfast", "HuntForThePot" })
+        {
+            Assert.AreEqual(QuestRank.Optional, Quest(name).Rank, name);
+            Assert.AreSame(Quest("RoadToForest"), Quest(name).ClosedBy, name);
+            errands++;
+        }
+
+        Assert.AreEqual(4, errands);
+        Assert.AreEqual(4, lesson.Objectives.Count, "the full lesson stays whole: the dummy, a dodge, a parry, the duel");
+    }
+
+    // The morning's lesson in the scene: the dodge counts only while it is the step (a dodge on the way to the fire or in the drill starts
+    // nothing), the parry only when Eirik's drill ends at one, a fall means going again, a game loaded in the parry step starts the drill
+    // again, and the practice sword is handed over once.
+    [Test]
+    public void SavedScene_EiriksShortLesson_FollowsTheMorningsSteps()
+    {
+        QuestDefinition morning = Quest("MorningCamp");
+        GameEventDefinition dodged = morning.Objectives[2].QuestEvent, parried = morning.Objectives[3].QuestEvent;
+        var met = AssetDatabase.LoadAssetAtPath<GameEventDefinition>(Root + "Events/MetTheExpedition.asset");
+        var practice = AssetDatabase.LoadAssetAtPath<ItemDefinition>("Assets/_Project/Data/Items/Weapons/PracticeSword.asset");
+        var scene = EditorSceneManager.OpenPreviewScene(ScenePath);
+        try
+        {
+            StoryScript story = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<StoryScript>(true))
+                .Single(s => s.name == "Story - A Lesson from Eirik");
+            Assert.IsEmpty(story.FindProblems());
+
+            int raises = 0;
+            foreach (RaiseQuestEventNode raise in story.Nodes.OfType<RaiseQuestEventNode>().Where(n => n.questEvent == dodged || n.questEvent == parried))
+            {
+                StoryLink[] into = story.Links.Where(l => l.to == raise.id).ToArray();
+                Assert.Greater(into.Length, 0, "raised from somewhere");
+                foreach (StoryLink link in into)
+                {
+                    StoryNode from = story.Find(link.from);
+                    bool fromItsStep = raise.questEvent == dodged
+                        ? from is CheckQuestStepNode check && check.quest == morning && check.step == 3 && link.output == (int)QuestStepState.Open
+                        : from is SparNode drill && drill.endsAt == CompanionSpar.Ending.Parry && drill.OutputName(link.output) == "Player Parried";
+                    Assert.IsTrue(fromItsStep, $"{raise.questEvent.name} is raised from {from?.Title} output {link.output}");
+                }
+
+                raises++;
+            }
+
+            Assert.GreaterOrEqual(raises, 2, "the dodge and the parry are both raised");
+
+            SparNode duel = story.Nodes.OfType<SparNode>().Single(n => n.endsAt == CompanionSpar.Ending.Yield);
+            SparNode lessonDrill = story.Nodes.OfType<SparNode>().Single(n => n.endsAt == CompanionSpar.Ending.Parry);
+            Assert.AreSame(duel.companion, lessonDrill.companion, "Eirik, as in his full lesson");
+            Assert.IsTrue(Reaches(story, lessonDrill, 1, lessonDrill), "worn down, the player goes again");
+            Assert.IsTrue(story.Nodes.OfType<CheckQuestStepNode>().Any(c => c.quest == morning && c.step == 4
+                && Reaches(story, c, (int)QuestStepState.Open, lessonDrill)
+                && story.Links.Any(l => l.to == c.id && story.Find(l.from) is WhenSceneStarts start && !start.once)), "loaded in the parry step, the drill starts again");
+
+            GiveItemsNode[] swords = story.Nodes.OfType<GiveItemsNode>().Where(g => g.items.Any(i => i.Item == practice)).ToArray();
+            Assert.AreEqual(2, swords.Length, "the morning's and the full lesson's");
+            Assert.IsTrue(swords.All(g => g.equip && g.onlyWhatIsMissing), "put in hand, and one sword, not two");
+            Assert.IsTrue(story.Nodes.OfType<WhenQuestEvent>().Any(t => t.questEvent == met && swords.Any(g => Reaches(story, t, 0, g))),
+                "handed over as the others are heard out");
+        }
+        finally
+        {
+            EditorSceneManager.ClosePreviewScene(scene);
+        }
+    }
+
+    // Whether the story goes from a node's output to the target, along any links after the first.
+    private static bool Reaches(StoryScript story, StoryNode from, int output, StoryNode target)
+    {
+        var seen = new HashSet<string>();
+        var next = new Queue<string>(story.Links.Where(l => l.from == from.id && l.output == output).Select(l => l.to));
+        while (next.Count > 0)
+        {
+            string id = next.Dequeue();
+            if (id == target.id)
+            {
+                return true;
+            }
+
+            if (!seen.Add(id))
+            {
+                continue;
+            }
+
+            foreach (StoryLink link in story.Links.Where(l => l.from == id))
+            {
+                next.Enqueue(link.to);
+            }
+        }
+
+        return false;
+    }
+
     [Test]
     public void Errands_MakeLaterQuestsShorter()
     {
