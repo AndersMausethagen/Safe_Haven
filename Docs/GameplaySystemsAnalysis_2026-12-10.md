@@ -1834,6 +1834,37 @@ The critic's reason: this already is the "folk laws" layer that [enemies-9](#ene
 
 These are the decisions the findings wait on. Each group's own questions were merged. Where a group's question disagreed with its reviewer or the critic, the reviewed view is used. Questions about dropped findings are left out (see section 6). The most decision-relevant come first.
 
+### Your answers (2026-12-10, from the answer page)
+
+| # | Answer | What it means for the work |
+|---|---|---|
+| Bugs | Fix them after the measurements | The loss and save bugs (items-4, people-v1, coop-1, coop-v2, coop-v1) are prepared off the live project and merged after the Unity 6.7 measurements. quests-v1 is dropped (see 4). |
+| 1 | Partly: fix the bugs, keep the queue going | No play-and-tune pause. The queue and the answers below go ahead. |
+| 2 | This order | The playtest order stands as recommended. |
+| 3 | Keep the bag as it is: a full bag is a reason to go home | No Quick Loot build, no earlier Traveller's Pack, no swap offer. The overflow bug (items-4) is still fixed. |
+| 4 | No change | Your note: a death must not stop the story, and it doesn't: dying on the first raid just means trying again. Checked: `QuestObjective` only skips a death (it counts extractions), so the quest waits, it never fails. mustExtract stays; QuestRedesign line 182 is superseded. No gentler first-visit mix, no grace. |
+| 5 | Start deep dive 2 now | Written from the clean sessions, fresh starts and the friends' 11-22 CSVs. |
+| 6 | As recommended | Customs no longer offered at rank-up (behind a setting); the oath is the rank's one pick; one ceremony card when rank and portal tier come together. |
+| 7 | As recommended | The picks page comes back; you write each skill's rank 10 card first. |
+| 8 | No toll: fight only | "Pay the toll" is not built. |
+| 9 | Both | A one-page Act III outline and ending for your approval; the portal speaks 10-15 lines on raids, with a switch in Options › Audio. |
+| 10 | The option, All by default | Gameplay › Enemy Outlines (All / Near 18 m / Hunting only). |
+| 11 | Keep the exploring distance, A/B it | Fights keep 14-28 m; the old pull-in stays as a switch for the A/B. |
+| 12 | Count first | Fix the card timer, count one real homecoming, build a queue only if there are more than about five notices. |
+| 13 | Wall mending now, the rest after the test | A Keeper rule mends walls at dawn, on by default; deep dive 4 after the war-band playtest. |
+| 14 | 24 game hours and new moves | The rematch wait runs on game hours; each boss gets one or two new moves for rematches. |
+| 15 | As recommended | Cap at about 2.5x, ranks add moves, two escapes in a life; weaknesses after one hand-played encounter. |
+| 16 | Yes, at 50% | Empowering moves to a higher-tier piece at half the levels' cost there. |
+| 17 | One main two-hander per tier | Settles TODO 416; a dagger at tier III first; other new tier III-V items wait. |
+| 18 | Short form, after the logs | Folk laws once log rows show players meeting the spirit bonds. |
+| 19 | As recommended | Rank-up lines first, drafted for you before any voicing; then Trusted and Sworn scenes. |
+| 20 | Picked: one announcement per creature, Readiness + one home log, the perk tag, the Runt's theft to the Tusse, recipe chips | Not picked: the homecoming greeting, Omens from the first extraction, stags out of home hunting, the grid change, renaming the raid runes. |
+| 21 | As recommended | Recovery rumours never take a base slot; the hound follows the companion's rule; solo help-up later. |
+| 22 | As recommended | Meals saved with their time left; the sauna buff lasts until the next raid ends; crops in season +1 waits until the fields are played once. |
+| 23 | Not yet | No own Steam App ID for now. |
+| 24 | As recommended | No Waystone Shard in encounter raids; the camp's "night keeps away" only for creatures not yet hunting, inside its circle; co-op friends see, heal in and may extract at your camp. |
+| 25 | As recommended | Worked-place yields come home with the worker; a first lookout at the Raven Stair; the skill page names the place first; the Nøkk's air only after meeting it; Nøkken's Respect gives the air and bite speed; the offering's favour once per Haven day per player, saved. |
+
 1. **A play-and-tune stretch?** Should new player-facing systems pause until a fresh Campaign run reaches the Heartroot ([whole-3](#whole-3))? This pauses the keep-going queue, so it is your call.
    *Recommended:* yes. Allowed during the stretch: the one logging batch first ([whole-v2](#whole-v2), [combat-v1](#combat-v1)), fixes for bugs that lose items or progress, the first-raid change and data-only tuning from the logs.
 
