@@ -64,12 +64,15 @@ public static class GameOptions
         "How many pixels are drawn, as a share of the screen. Lowering it is the biggest gain on a slow graphics card.", 1f, 0.5f, 1f, 0.05f);
     // DLSS and FSR 2 (2026-11-12, the user asked for NVIDIA's and AMD's): URP's own, with the NVIDIA and AMD modules and the
     // ENABLE_UPSCALER_FRAMEWORK define. New choices go last, so a saved index keeps its meaning.
+    // FSR 3, FSR 4 and Auto (Unity 6.7, Docs/Unity67UpgradePlan_2026-12-10.md): FSR 4 runs on Radeon RX 9000 cards, Auto takes
+    // the best one this card runs.
     public static readonly GameOption Upscaling = GameOption.Choice("Upscaling", "Upscaling",
         "How the picture is brought up to the screen. Bilinear, FSR and STP work below 100% Render Scale. DLSS (NVIDIA RTX cards) " +
-        "and FSR 2 (AMD, most cards, DirectX 12 or Vulkan only) rebuild a sharp picture from several frames, often a big gain in " +
-        "frame rate; with them Render Scale picks the quality: 100% DLAA (DLSS) or Quality, 75% Quality, 60% Balanced, 50% " +
-        "Performance. Where they can't run, STP is used.", 1, "Bilinear", "FSR", "STP", "DLSS", "FSR 2");
-    public static readonly GameOption AntiAliasing = GameOption.Choice("AntiAliasing", "Anti-Aliasing", "Smooths jagged edges. Higher MSAA costs more; TAA also smooths shimmering grass, leaves and fine detail, a little softer in motion. With DLSS or FSR 2 Upscaling they smooth the edges themselves and this is not used.", 2, "Off", "2x MSAA", "4x MSAA", "8x MSAA", "TAA");
+        "and FSR 2, 3 and 4 (AMD; DirectX 12 or Vulkan; FSR 4 on Radeon RX 9000) rebuild a sharp picture from several frames, often " +
+        "a big gain in frame rate; with them Render Scale picks the quality: 100% native anti-aliasing (DLAA), 75% Quality, 60% " +
+        "Balanced, 50% Performance. Where they can't run, STP is used. Auto takes the best one this card runs.",
+        1, "Bilinear", "FSR", "STP", "DLSS", "FSR 2", "FSR 3", "FSR 4", "Auto");
+    public static readonly GameOption AntiAliasing = GameOption.Choice("AntiAliasing", "Anti-Aliasing", "Smooths jagged edges. Higher MSAA costs more; TAA also smooths shimmering grass, leaves and fine detail, a little softer in motion. With STP (below 100% Render Scale), DLSS or FSR 2, 3 and 4 Upscaling they smooth the edges themselves and this is not used.", 2, "Off", "2x MSAA", "4x MSAA", "8x MSAA", "TAA");
     // Ultra (2026-11-09): an 8K sun shadow map. At the usual top-down zoom a 4K map was too coarse for the ground's own
     // relief (stones, roots, clumps a few centimetres high): its shadows only showed when zoomed in.
     public static readonly GameOption Shadows = GameOption.Choice("Shadows", "Shadows", "Sharpness and reach of shadows. Ultra is the game as it was made: the ground's own small shadows show at every zoom. High uses less video memory.", 3, "Low", "Medium", "High", "Ultra");

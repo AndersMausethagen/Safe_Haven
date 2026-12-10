@@ -17,7 +17,7 @@ public static class VfxGraphAuthoring
     public static Vector3? DirectionInput(string path, string slotName)
     {
         VisualEffectResource resource = VisualEffectResource.GetResourceAtPath(path);
-        VFXGraph graph = resource?.GetGraph();
+        VFXGraph graph = resource != null ? resource.GetGraph() : null;
         if (graph == null)
         {
             return null;
@@ -47,10 +47,16 @@ public static class VfxGraphAuthoring
             return "no VFX resource at " + path;
         }
 
-        VFXGraph graph = resource.GetGraph() ?? resource.CreateGraph();
+        VFXGraph graph = resource.GetGraph();
+        if (graph == null)
+        {
+            graph = resource.CreateGraph();
+        }
+
         foreach (VFXModel child in graph.children)
         {
-            sb.AppendLine($"{child.GetType().Name} \"{(child as VFXContext)?.label}\"");
+            string label = child is VFXContext labelled ? labelled.label : "";
+            sb.AppendLine($"{child.GetType().Name} \"{label}\"");
             if (child is VFXContext context)
             {
                 foreach (VFXSlot slot in context.inputSlots)

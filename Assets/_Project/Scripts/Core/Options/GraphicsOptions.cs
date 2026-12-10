@@ -36,28 +36,61 @@ public static class GraphicsOptions
     private static readonly float[] FogShare = { 0.5f, 0.75f, 1f };
     private static readonly float[] LodShare = { 0.6f, 0.8f, 1f };
     private static readonly int[] MipLimit = { 2, 1, 0 };
+    public const int StpChoice = 2;
     public const int DlssChoice = 3;
     public const int Fsr2Choice = 4;
+    public const int Fsr3Choice = 5;
+    public const int Fsr4Choice = 6;
+    /// <summary>The best one this card runs: DLSS, else FSR 4, else FSR 3, else STP.</summary>
+    public const int AutoChoice = 7;
 #if ENABLE_UPSCALER_FRAMEWORK
-    // URP's upscalers by ID (the Upscaling choices in order); DLSS 4 and FSR 2 come with the NVIDIA and AMD modules. URP keeps
-    // Bilinear's and FSR 1's IDs internal, so they are written out here.
+    // URP's upscalers by ID (the Upscaling choices in order, Auto has none); DLSS 4 and FSR 2-4 come with the NVIDIA and AMD
+    // modules. URP keeps Bilinear's and FSR 1's IDs internal, so they are written out here.
     private static readonly string[] UpscalerIds =
-        { "unity.bilinear", "amd.fsr1", STPIUpscaler.registeredId, DLSSIUpscaler.registeredId, FSR2IUpscaler.registeredId };
+    {
+        "unity.bilinear", "amd.fsr1", STPIUpscaler.registeredId, DLSSIUpscaler.registeredId, FSR2IUpscaler.registeredId,
+        FSR3IUpscaler.registeredId, FSR4IUpscaler.registeredId,
+    };
     private static DLSSOptions dlssOptions;
     private static FSR2Options fsr2Options;
+    private static FSR3Options fsr3Options;
+    private static FSR4Options fsr4Options;
     private static bool? dlssAvailable;
     private static bool? fsr2Available;
+    private static bool? fsr3Available;
+    private static bool? fsr4Available;
     // Since Unity 6.7 URP picks its upscaler once, as the pipeline is made, from the asset's priority list (internal); a choice is
     // then made on the running pipeline. Null: the authored asset's own first choice. Set on each new pipeline as it first renders.
     private static string wantedUpscalerId;
     private static RenderPipeline upscalerSetOn;
 #endif
 
-    /// <summary>The upscaler in use after the last Apply (Options shows when DLSS or FSR 2 can't run here).</summary>
+    /// <summary>The upscaler the running pipeline uses, set as it first draws after an Apply (for probes: a choice this card
+    /// can't run falls back to STP).</summary>
     public static string ActiveUpscaler { get; private set; } = "";
 
-    /// <summary>True after the last Apply when DLSS or FSR 2 runs: they do the anti-aliasing, and MSAA is off under them.</summary>
-    public static bool OwnAntiAliasing { get; private set; }
+    /// <summary>True after the last Apply when a temporal upscaler runs (STP below 100%, DLSS, FSR 2, 3 or 4): it does the
+    /// anti-aliasing, and MSAA is off under it.</summary>
+    public static bool OwnAntiAliasing { get; internal set; }
+
+    /// <summary>The URP upscaler ID an Upscaling choice asks for ("" for Auto, which picks one of the others).</summary>
+    public static string UpscalerIdOf(int choice) =>
+#if ENABLE_UPSCALER_FRAMEWORK
+        choice >= 0 && choice < UpscalerIds.Length ? UpscalerIds[choice] : "";
+#else
+        "";
+#endif
+
+    /// <summary>True for an upscaler that resolves the picture over several frames (STP, DLSS, FSR 2, 3 and 4): it smooths
+    /// edges itself, and since Unity 6.7 URP skips it under MSAA ("MSAA is not compatible with temporal upscaler"), so the
+    /// frame is only stretched. Under DLSS and FSR 2 MSAA drew the world black (11-19).</summary>
+    public static bool AntiAliasesItself(string upscalerId) =>
+#if ENABLE_UPSCALER_FRAMEWORK
+        upscalerId == UpscalerIds[StpChoice] || upscalerId == UpscalerIds[DlssChoice] || upscalerId == UpscalerIds[Fsr2Choice]
+        || upscalerId == UpscalerIds[Fsr3Choice] || upscalerId == UpscalerIds[Fsr4Choice];
+#else
+        false;
+#endif
 
     /// <summary>The MSAA samples for an Anti-Aliasing choice: none under an upscaler that does its own anti-aliasing.</summary>
     public static int MsaaSamplesFor(int antiAliasingChoice, bool upscalerAntiAliases) =>
@@ -101,6 +134,7 @@ public static class GraphicsOptions
 #if ENABLE_UPSCALER_FRAMEWORK
         // The pipeline takes its upscalers' options from the asset as it is made, so the working copy gets its own first.
         UseOwnUpscalerOptions();
+        RenderPipelineManager.beginContextRendering -= SetUpscalerOnNewPipeline;
         RenderPipelineManager.beginContextRendering += SetUpscalerOnNewPipeline;
 #endif
         QualitySettings.renderPipeline = runtime;
@@ -145,8 +179,8 @@ public static class GraphicsOptions
 
         runtime.renderScale = Mathf.Min(GameOptions.RenderScale.Value, authored.renderScale);
         ApplyUpscaler();
-        // DLSS and FSR 2 smooth edges themselves, and under MSAA they draw nothing at all: the world went black, only the UI
-        // left, with any MSAA (2x, 4x or 8x; the user's build, 2026-11-19). STP copes, so only these two turn MSAA off.
+        // The temporal upscalers smooth edges themselves and can't run under MSAA: DLSS and FSR 2 drew nothing at all (the
+        // world went black, only the UI left; the user's build, 2026-11-19), and since 6.7 URP skips STP and FSR 3/4.
         runtime.msaaSampleCount = MsaaSamplesFor(GameOptions.AntiAliasing.Index, OwnAntiAliasing);
         // Without MSAA the renderer primes depth (PC_Renderer: Auto), so Tree Wind's depth passes cut leaves as its colour
         // pass draws them (Docs/PerformanceResearch_2026-11-30.md: -2 to -2.7 ms GPU in the woods, the same picture).
@@ -224,13 +258,18 @@ public static class GraphicsOptions
     // Below 100% Render Scale the chosen upscaler brings the picture up. DLSS and FSR 2 rebuild it from several frames, and
     // the Render Scale picks their quality mode (they set the resolution themselves): 100% is DLAA for DLSS (native, only
     // its anti-aliasing) and Quality for FSR 2, 75% Quality, 60% Balanced, 50% Performance, below that Ultra Performance.
-    // On a card or graphics API that can't run them they fall back to STP.
+    // On a card or graphics API that can't run them they fall back to STP. FSR 3 and 4 have a native mode at 100%, as DLAA.
     private static void ApplyUpscaler()
     {
-        int choice = Mathf.Clamp(GameOptions.Upscaling.Index, 0, Fsr2Choice);
+        int choice = Mathf.Clamp(GameOptions.Upscaling.Index, 0, AutoChoice);
         bool scaled = GameOptions.RenderScale.Value < 0.999f;
 #if ENABLE_UPSCALER_FRAMEWORK
         float scale = GameOptions.RenderScale.Value;
+        if (choice == AutoChoice)
+        {
+            choice = DlssAvailable() ? DlssChoice : Fsr4Available() ? Fsr4Choice : Fsr3Available() ? Fsr3Choice : StpChoice;
+        }
+
         if (choice == DlssChoice && DlssAvailable())
         {
             dlssOptions.dlssQualityMode = scale >= 0.999f ? UnityEngine.NVIDIA.DLSSQuality.DLAA
@@ -250,6 +289,26 @@ public static class GraphicsOptions
             runtime.renderScale = 1f;
             wantedUpscalerId = UpscalerIds[Fsr2Choice];
         }
+        else if (choice == Fsr3Choice && Fsr3Available())
+        {
+            fsr3Options.fsr3QualityMode = scale >= 0.999f ? UnityEngine.AMD.FSR3Quality.NativeAA
+                : scale >= 0.7f ? UnityEngine.AMD.FSR3Quality.Quality
+                : scale >= 0.55f ? UnityEngine.AMD.FSR3Quality.Balanced
+                : scale >= 0.45f ? UnityEngine.AMD.FSR3Quality.Performance
+                : UnityEngine.AMD.FSR3Quality.UltraPerformance;
+            runtime.renderScale = 1f;
+            wantedUpscalerId = UpscalerIds[Fsr3Choice];
+        }
+        else if (choice == Fsr4Choice && Fsr4Available())
+        {
+            fsr4Options.fsr4QualityMode = scale >= 0.999f ? UnityEngine.AMD.FSR4Quality.NativeAA
+                : scale >= 0.7f ? UnityEngine.AMD.FSR4Quality.Quality
+                : scale >= 0.55f ? UnityEngine.AMD.FSR4Quality.Balanced
+                : scale >= 0.45f ? UnityEngine.AMD.FSR4Quality.Performance
+                : UnityEngine.AMD.FSR4Quality.UltraPerformance;
+            runtime.renderScale = 1f;
+            wantedUpscalerId = UpscalerIds[Fsr4Choice];
+        }
         else
         {
             string wanted = choice >= DlssChoice ? STPIUpscaler.registeredId : UpscalerIds[choice];
@@ -258,11 +317,15 @@ public static class GraphicsOptions
 
         upscalerSetOn = null;
         SetUpscalerOnNewPipeline(default, null);
-        OwnAntiAliasing = wantedUpscalerId == UpscalerIds[DlssChoice] || wantedUpscalerId == UpscalerIds[Fsr2Choice];
+        // From the upscaler actually set, the authored one included. STP works only on a scaled frame (at 100% URP runs no
+        // upscaler pass), so there MSAA stays; DLSS and FSR 3/4 also run at 100%, as DLAA and Native AA.
+        string id = wantedUpscalerId ?? AuthoredUpscalerId();
+        OwnAntiAliasing = AntiAliasesItself(id) && (scaled || id != UpscalerIds[StpChoice]);
 #else
 #pragma warning disable 618 // Only without the upscaler framework, which every supported Unity has.
         UpscalingFilterSelection[] upscalers =
-            { UpscalingFilterSelection.Linear, UpscalingFilterSelection.FSR, UpscalingFilterSelection.STP, UpscalingFilterSelection.STP, UpscalingFilterSelection.STP };
+            { UpscalingFilterSelection.Linear, UpscalingFilterSelection.FSR, UpscalingFilterSelection.STP, UpscalingFilterSelection.STP,
+              UpscalingFilterSelection.STP, UpscalingFilterSelection.STP, UpscalingFilterSelection.STP, UpscalingFilterSelection.STP };
         runtime.upscalingFilter = scaled ? upscalers[choice] : authored.upscalingFilter;
 #pragma warning restore 618
         ActiveUpscaler = runtime.upscalingFilter.ToString();
@@ -283,6 +346,16 @@ public static class GraphicsOptions
         if (Fsr2Available())
         {
             fsr2Options = Use(fsr2Options);
+        }
+
+        if (Fsr3Available())
+        {
+            fsr3Options = Use(fsr3Options);
+        }
+
+        if (Fsr4Available())
+        {
+            fsr4Options = Use(fsr4Options);
         }
     }
 
@@ -309,8 +382,15 @@ public static class GraphicsOptions
             return;
         }
 
-        // An ID this build doesn't have (SetUpscaler false) leaves the pipeline on its own choice; it isn't tried again each frame.
-        pipeline.SetUpscaler(wantedUpscalerId ?? AuthoredUpscalerId());
+        // An ID this build doesn't have (a later URP renaming one) would leave the pipeline with no upscaler at all: say so once,
+        // and use the authored asset's own. It isn't tried again each frame.
+        string id = wantedUpscalerId ?? AuthoredUpscalerId();
+        if (!pipeline.SetUpscaler(id))
+        {
+            Debug.LogWarning($"Graphics options: URP has no upscaler \"{id}\"; using the pipeline asset's own.");
+            pipeline.SetUpscaler(AuthoredUpscalerId());
+        }
+
         upscalerSetOn = pipeline;
         ActiveUpscaler = pipeline.activeUpscalerName;
     }
@@ -342,6 +422,20 @@ public static class GraphicsOptions
         (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Direct3D12 || SystemInfo.graphicsDeviceType == GraphicsDeviceType.Vulkan)
         && Check(typeof(FSR2IUpscaler), "CheckFSR2FeatureAvailable");
 
+    /// <summary>True when this card runs FSR 3: Unity 6.7's own check, which (unlike FSR 2's) says no on DirectX 11.</summary>
+    public static bool Fsr3Available() =>
+        fsr3Available ??= AmdFeature(UnityEngine.AMD.GraphicsDeviceFeature.FSRUpscale3) && Check(typeof(FSR3IUpscaler), "CheckFeatureAvailable");
+
+    /// <summary>True when this card runs FSR 4 (AMD Radeon RX 9000, DirectX 12).</summary>
+    public static bool Fsr4Available() =>
+        fsr4Available ??= AmdFeature(UnityEngine.AMD.GraphicsDeviceFeature.FSRUpscale4) && Check(typeof(FSR4IUpscaler), "CheckFeatureAvailable");
+
+    // Asked first, quietly: URP's own check warns "FSR3 is not available on this device" on every card without it, into the
+    // player's log.
+    private static bool AmdFeature(UnityEngine.AMD.GraphicsDeviceFeature feature) =>
+        FSRUtils.CheckPluginAvailable() && UnityEngine.AMD.GraphicsDevice.device != null
+        && UnityEngine.AMD.GraphicsDevice.device.IsFeatureAvailable(feature);
+
     // URP's own check for each, which is private to it.
     private static bool Check(System.Type upscaler, string method)
     {
@@ -358,6 +452,8 @@ public static class GraphicsOptions
 #else
     public static bool DlssAvailable() => false;
     public static bool Fsr2Available() => false;
+    public static bool Fsr3Available() => false;
+    public static bool Fsr4Available() => false;
 #endif
 
     /// <summary>The terrains of the loaded scene: their surface detail, grass and small plants.</summary>
@@ -463,6 +559,7 @@ public static class GraphicsOptions
         QualitySettings.lodBias = authoredLodBias;
         QualitySettings.globalTextureMipmapLimit = authoredMipLimit;
         AtmosphereFeature.QualityScale = 1f;
+        OwnAntiAliasing = false; // the runtime pipeline that ran the upscaler is gone
     }
 
     // Entering play mode doesn't reload scripts in this project (Enter Play Mode Options), so statics are reset here.

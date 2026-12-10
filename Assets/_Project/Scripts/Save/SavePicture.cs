@@ -14,6 +14,9 @@ public sealed class SavePicture : MonoBehaviour
     private const int Width = 320;
     private const int Height = 180;
     private static SavePicture runner;
+    // Two saves of one slot in the same second (a save, then the raid launch's autosave) wrote the same file at once and one failed
+    // with a sharing violation; the writes take turns instead. Holds no state, so nothing to reset between Play sessions.
+    private static readonly object WriteLock = new object();
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetForNewPlaySession() => runner = null;
@@ -97,19 +100,23 @@ public sealed class SavePicture : MonoBehaviour
             {
                 // Written aside and moved into place, so the Saved Games screen never reads half a picture.
                 string writing = path + ".writing";
-                try
+                byte[] jpg = ImageConversion.EncodeArrayToJPG(pixels, GraphicsFormat.R8G8B8_UNorm, Width, Height, 0, 85);
+                lock (WriteLock)
                 {
-                    File.WriteAllBytes(writing, ImageConversion.EncodeArrayToJPG(pixels, GraphicsFormat.R8G8B8_UNorm, Width, Height, 0, 85));
-                    if (File.Exists(path))
+                    try
                     {
-                        File.Delete(path);
-                    }
+                        File.WriteAllBytes(writing, jpg);
+                        if (File.Exists(path))
+                        {
+                            File.Delete(path);
+                        }
 
-                    File.Move(writing, path);
-                }
-                catch (System.Exception exception)
-                {
-                    Debug.LogWarning($"The save's picture couldn't be written: {exception.Message}");
+                        File.Move(writing, path);
+                    }
+                    catch (System.Exception exception)
+                    {
+                        Debug.LogWarning($"The save's picture couldn't be written: {exception.Message}");
+                    }
                 }
             });
         });

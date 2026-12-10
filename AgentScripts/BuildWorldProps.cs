@@ -137,7 +137,7 @@ public static class BuildWorldProps
         material.SetTexture("_EmissionMap", glows ? glow : null);
         material.SetColor("_EmissionColor", glows ? prop.Glow : Color.black);
         SetKeyword(material, "_EMISSION", glows);
-        material.globalIlluminationFlags = glows ? MaterialGlobalIlluminationFlags.RealtimeEmissive : MaterialGlobalIlluminationFlags.EmissiveIsBlack;
+        material.globalIlluminationFlags = glows ? (MaterialGlobalIlluminationFlags.RealtimeIndirectEmission | MaterialGlobalIlluminationFlags.RealtimeDirectEmission) : MaterialGlobalIlluminationFlags.EmissiveIsBlack;
         material.enableInstancing = true;
         EditorUtility.SetDirty(material);
         return material;

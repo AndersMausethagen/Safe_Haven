@@ -82,7 +82,7 @@ public static class BuildHaven
         {
             material.EnableKeyword("_EMISSION");
             material.SetColor("_EmissionColor", emission);
-            material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+            material.globalIlluminationFlags = (MaterialGlobalIlluminationFlags.RealtimeIndirectEmission | MaterialGlobalIlluminationFlags.RealtimeDirectEmission);
         }
 
         EditorUtility.SetDirty(material);

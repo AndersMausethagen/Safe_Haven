@@ -534,7 +534,6 @@ public sealed class ResourceNodeFeedback : MonoBehaviour
         look.lightProbeUsage = part.lightProbeUsage;
         look.reflectionProbeUsage = part.reflectionProbeUsage;
         look.probeAnchor = part.probeAnchor;
-        look.allowOcclusionWhenDynamic = part.allowOcclusionWhenDynamic;
         if (part.HasPropertyBlock())
         {
             var block = new MaterialPropertyBlock();

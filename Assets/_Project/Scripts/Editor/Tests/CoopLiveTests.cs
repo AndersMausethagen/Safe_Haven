@@ -112,7 +112,14 @@ public sealed class CoopLiveTests
         }
         finally
         {
-            if (guest != null) guest.Shutdown();
+            // The guest's manager goes first, while its transport still has its driver: destroyed together, Unity Transport
+            // (NGO 3) disposed the driver before the manager's own shutdown disconnected through it, an ObjectDisposedException.
+            if (guest != null)
+            {
+                guest.Shutdown();
+                Object.DestroyImmediate(guest);
+            }
+
             if (holder != null) Object.Destroy(holder);
             if (coop != null) coop.Leave();
         }

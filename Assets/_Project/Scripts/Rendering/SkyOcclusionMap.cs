@@ -73,7 +73,6 @@ public sealed class SkyOcclusionMap : MonoBehaviour
         above.cullingMask = settings.SkyOcclusionLayers;
         above.allowHDR = true;
         above.allowMSAA = false;
-        above.useOcclusionCulling = false;
         FollowView();
         var data = go.AddComponent<UniversalAdditionalCameraData>();
         // -1 is URP's "the default renderer": the camera stays off then anyway (Bind).

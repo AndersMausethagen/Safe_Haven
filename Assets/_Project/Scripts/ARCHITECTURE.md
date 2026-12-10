@@ -2848,7 +2848,9 @@ The user: "subtle tilt-shift depth of field tied to zoom ... a strategic map ste
   shares were "barely noticeable" on a steep view. The radius is 1.2, 20% under URP's most, as the user asked.
 - **The lines stay sharp.** KeeperRings draws on layer 30 (`KeeperLook.LineLayer`). While the blur is up, an overlay camera stacked
   on the main one draws that layer with no post-processing, and the main camera leaves it out. URP applies post per camera, so the
-  overlay's lines come after the blur. The chips are screen UI.
+  overlay's lines come after the blur. The chips are screen UI. Not under TAA or an upscaler that resolves over frames (STP below
+  100%, DLSS, FSR 2-4, `GraphicsOptions.OwnAntiAliasing`): URP gives a stacked camera no jitter, so there is no stack and the lines
+  soften with the far band.
 - **Option.** GameOptions › Keeper's View Depth of Field, on by default.
 - **Measured** in a dev build at 1080p over the user's 161-building Haven: about 1 ms CPU, mostly the overlay camera, and about 0.1 ms
   GPU. Use the `-sh-benchmark keeper` mode.

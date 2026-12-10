@@ -37,7 +37,12 @@ internal sealed class VfxBuilder
         }
 
         VisualEffectResource resource = VisualEffectResource.GetResourceAtPath(path);
-        VFXGraph graph = resource.GetGraph() ?? resource.CreateGraph();
+        VFXGraph graph = resource.GetGraph();
+        if (graph == null)
+        {
+            graph = resource.CreateGraph();
+        }
+
         foreach (VFXModel child in graph.children.ToList())
         {
             graph.RemoveChild(child);

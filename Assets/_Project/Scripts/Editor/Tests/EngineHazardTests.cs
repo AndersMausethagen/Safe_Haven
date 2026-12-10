@@ -230,6 +230,8 @@ public sealed class EngineHazardTests
         ["DeathBurstEffect.bursting"] = "a guard against a burst's own kills bursting again, set and cleared in one call (try/finally)",
         ["GraphicsOptions.dlssAvailable"] = "what this machine's graphics card can do, asked once",
         ["GraphicsOptions.fsr2Available"] = "what this machine's graphics card can do, asked once",
+        ["GraphicsOptions.fsr3Available"] = "what this machine's graphics card can do, asked once",
+        ["GraphicsOptions.fsr4Available"] = "what this machine's graphics card can do, asked once",
         ["FishInTheWater.baseShape"] = "the vertices of the one shared fish mesh, read once",
         ["HavenDecisions.decisions"] = "the decisions found once by reflection over the code, which doesn't change in a session",
         // An [ExecuteAlways] registry may be reset too: entering Play here calls OnEnable again on the open scene's objects (measured

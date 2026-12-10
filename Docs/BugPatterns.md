@@ -777,3 +777,15 @@ one knot moves.
 - **An open sculpt session holds strokes in the terrain that belong to a layer**: every way into a build, a scene save or
   close, an asset save, a reload, Play mode and quitting first call `SculptSession.KeepIfActive()` (never Cancel:
   throwing strokes away unasked lost work). A new way into a build or a save must too.
+
+## Unity 6.7 upgrade (2026-12-10): materials changed by validation
+
+- **A material's keywords must agree with what decides them, or an import changes its look.** Unity 6.7 validates a
+  material as it is imported: property drawers set each `[Toggle]` keyword from its float, and URP 17.7's inspector keeps
+  `_EMISSION` only with the `RealtimeDirectEmission` GI flag (URP's own upgrade adds it, but only to URP's shaders). Twelve
+  glowing see-through materials and the Kitchen's snow were lost in memory this way, unseen until a save wrote them.
+  Guard: `MaterialValidationTests` runs every project material's drawers and inspector validation on a copy and fails on
+  any keyword or render queue they would change; generators set GI flags through `MaterialEmission.Flags`.
+- **A scene save from a probe writes every dirty asset, not only the scene.** `EditorSceneManager.SaveScene` in an eval
+  also saved the 19 materials the import had changed in memory. Guard: before saving a scene from a probe, check
+  `git status` for assets with the same time afterwards, and restore what the probe did not mean to change.

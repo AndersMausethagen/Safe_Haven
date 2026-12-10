@@ -9,7 +9,9 @@ using UnityEngine.Rendering.Universal;
 /// <item><b>Tilt-shift.</b> A subtle depth of field tied to the zoom: URP's Gaussian far blur starting past the middle of the view, so
 /// the middle is always sharp and only the far top edge softens (GameOptions › Keeper's View Depth of Field, on by default). The
 /// view's own lines (rings, posts, orders, overlays: KeeperRings on <see cref="LineLayer"/>) are drawn by an overlay camera after the
-/// blur, so they never soften; the chips are screen-space UI and never touched.</item>
+/// blur, so they stay sharp; the chips are screen-space UI and never touched. Not under TAA or an upscaler that resolves over frames
+/// (STP below 100%, DLSS, FSR 2-4): a stacked camera takes the main camera's jitter away, so there the main camera draws the lines
+/// itself and they soften with the far band.</item>
 /// <item><b>The strategic step.</b> Past KeeperViewSettings › Strategic From the view becomes a map: buildings show as icons and the
 /// chips grow (KeeperHud), and the detail is lowered on purpose at that height: no sun shadows on the view's camera, no grass, trees at
 /// a lower LOD. All put back as the view comes down or closes.</item>
@@ -26,7 +28,9 @@ public sealed class KeeperLook
     private DepthOfField depth;
     private Camera linesCamera;
     private Camera stackedOn;
-    private int maskBefore = -1;
+    // The view's camera drew the lines' layer before the overlay took it. Not a saved mask: -1 is "Everything", the game camera's
+    // own, and as a "none saved" mark it kept the layer from ever coming back (found 12-10).
+    private bool tookLinesLayer;
 
     private bool strategic;
     private Camera shadowsOffOn;
@@ -57,8 +61,10 @@ public sealed class KeeperLook
     {
         bool blur = camera != null && weight > 0.001f && GameOptions.KeeperDepthOfField.On && !BlurOff;
         Blur(owner, camera, blur ? weight : 0f, distance, settings);
-        // The overlay camera only while the blur is up: without it the lines are drawn with the rest, as before.
-        Lines(owner, blur ? camera : null);
+        // The overlay camera only while the blur is up: without it the lines are drawn with the rest, as before. Not under a
+        // temporal resolver either (TAA, or STP/DLSS/FSR, which run without MSAA): URP gives a camera with a stack no jitter, so
+        // the whole view lost its smoothing (the 12-10 review). The lines then soften in the far band like everything else.
+        Lines(owner, blur && !SmoothedOverTime(camera) ? camera : null);
 
         // The step with some room either side, so a zoom resting on the line doesn't flicker between the two.
         bool want = camera != null && weight > 0.5f && distance >= settings.StrategicFrom + (strategic ? -2f : 2f);
@@ -75,6 +81,11 @@ public sealed class KeeperLook
             }
         }
     }
+
+    // TAA chosen for the camera, or an upscaler that resolves over frames (GraphicsOptions turns MSAA off under it).
+    private static bool SmoothedOverTime(Camera camera) =>
+        GraphicsOptions.OwnAntiAliasing
+        || (camera.TryGetComponent(out UniversalAdditionalCameraData data) && data.antialiasing == AntialiasingMode.TemporalAntiAliasing);
 
     /// <summary>Everything put back: the blur's weight, the overlay camera, the detail (the view closing, the scene going).</summary>
     public void Release()
@@ -212,7 +223,7 @@ public sealed class KeeperLook
                     main.cameraStack.Add(linesCamera);
                 }
 
-                maskBefore = camera.cullingMask;
+                tookLinesLayer = (camera.cullingMask & (1 << LineLayer)) != 0;
                 camera.cullingMask &= ~(1 << LineLayer);
                 stackedOn = camera;
             }
@@ -230,14 +241,14 @@ public sealed class KeeperLook
             }
 
             // Only the lines' layer given back: anything else changed meanwhile is left as it is.
-            if (maskBefore != -1 && (maskBefore & (1 << LineLayer)) != 0)
+            if (tookLinesLayer)
             {
                 stackedOn.cullingMask |= 1 << LineLayer;
             }
         }
 
         stackedOn = null;
-        maskBefore = -1;
+        tookLinesLayer = false;
     }
 
     // ----- The strategic step's lower detail -----

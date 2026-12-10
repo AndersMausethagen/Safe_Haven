@@ -270,7 +270,7 @@ public static class BuildGatheringModels
         bool glows = glow != null && asset.Glow.maxColorComponent > 0;
         material.SetTexture("_EmissionMap", glows ? glow : null);
         material.SetColor("_EmissionColor", glows ? asset.Glow : Color.black);
-        material.globalIlluminationFlags = glows ? MaterialGlobalIlluminationFlags.RealtimeEmissive : MaterialGlobalIlluminationFlags.EmissiveIsBlack;
+        material.globalIlluminationFlags = glows ? (MaterialGlobalIlluminationFlags.RealtimeIndirectEmission | MaterialGlobalIlluminationFlags.RealtimeDirectEmission) : MaterialGlobalIlluminationFlags.EmissiveIsBlack;
         return Finish(material);
     }
 

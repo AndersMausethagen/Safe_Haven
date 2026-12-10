@@ -724,7 +724,7 @@ public static class BuildUndeadKnights
         bool glows = emission.maxColorComponent > 0.001f;
         material.SetTexture("_EmissionMap", emissionMap);
         material.SetColor("_EmissionColor", glows ? emission : Color.black);
-        material.globalIlluminationFlags = glows ? MaterialGlobalIlluminationFlags.RealtimeEmissive : MaterialGlobalIlluminationFlags.EmissiveIsBlack;
+        material.globalIlluminationFlags = glows ? (MaterialGlobalIlluminationFlags.RealtimeIndirectEmission | MaterialGlobalIlluminationFlags.RealtimeDirectEmission) : MaterialGlobalIlluminationFlags.EmissiveIsBlack;
         if (glows)
         {
             material.EnableKeyword("_EMISSION");

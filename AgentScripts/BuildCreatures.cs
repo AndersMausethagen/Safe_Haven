@@ -780,7 +780,7 @@ public static class BuildCreatures
         Material material = Solid(name, color);
         material.EnableKeyword("_EMISSION");
         material.SetColor("_EmissionColor", emission);
-        material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+        material.globalIlluminationFlags = (MaterialGlobalIlluminationFlags.RealtimeIndirectEmission | MaterialGlobalIlluminationFlags.RealtimeDirectEmission);
         EditorUtility.SetDirty(material);
         return material;
     }

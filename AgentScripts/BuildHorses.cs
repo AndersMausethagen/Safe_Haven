@@ -800,7 +800,7 @@ public static class BuildHorses
         bool glows = colour.maxColorComponent > 0.001f;
         material.SetTexture("_EmissionMap", map);
         material.SetColor("_EmissionColor", glows ? colour : Color.black);
-        material.globalIlluminationFlags = glows ? MaterialGlobalIlluminationFlags.RealtimeEmissive : MaterialGlobalIlluminationFlags.EmissiveIsBlack;
+        material.globalIlluminationFlags = glows ? (MaterialGlobalIlluminationFlags.RealtimeIndirectEmission | MaterialGlobalIlluminationFlags.RealtimeDirectEmission) : MaterialGlobalIlluminationFlags.EmissiveIsBlack;
         if (glows)
         {
             material.EnableKeyword("_EMISSION");

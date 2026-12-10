@@ -2,6 +2,8 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 /// <summary>
 /// The Keeper's view (Docs/ColonyModeResearch_2026-11-21.md): when it opens and gives the player back their feet (KeeperViewRules),
@@ -156,6 +158,64 @@ public sealed class KeeperViewTests : InputTestFixture
         Assert.Greater(top, from, "the blur grows toward the top edge");
         Assert.Less(KeeperLook.DepthAtRow(40f, 74f, 40f, 1f) / 40f, top / 40f, "steeper (the map), the top edge is less deep");
         Assert.Greater(KeeperLook.DepthAtRow(40f, 15f, 40f, 1f), 1000f, "a row at or over the horizon reads far");
+    }
+
+    // URP gives a camera with a stack no jitter (UniversalCameraData.IsTemporalAAEnabled), so stacking the lines camera under TAA
+    // or a temporal upscaler took the whole Keeper's view's smoothing away (the 12-10 review of the 6.7 upgrade).
+    [Test]
+    public void TheLinesCamera_IsStackedOnlyWhenNothingSmoothsOverTime()
+    {
+        TestScenes.StartClean();
+        var owner = new GameObject("Keeper view (test)");
+        var camera = new GameObject("Keeper camera (test)").AddComponent<Camera>();
+        UniversalAdditionalCameraData data = camera.GetUniversalAdditionalCameraData();
+        var settings = ScriptableObject.CreateInstance<KeeperViewSettings>();
+        var look = new KeeperLook();
+        GameOptions.KeeperDepthOfField.Preview(1f);
+        try
+        {
+            GraphicsOptions.OwnAntiAliasing = false;
+            data.antialiasing = AntialiasingMode.None;
+            look.Update(owner.transform, camera, 0.4f, 30f, settings);
+            Assert.AreEqual(1, data.cameraStack.Count, "with MSAA or none, the lines go over the blur on their own camera");
+            Assert.AreEqual(0, camera.cullingMask & (1 << KeeperLook.LineLayer), "which alone draws their layer");
+
+            data.antialiasing = AntialiasingMode.TemporalAntiAliasing;
+            look.Update(owner.transform, camera, 0.4f, 30f, settings);
+            Assert.AreEqual(0, data.cameraStack.Count, "under TAA the view's camera keeps no stack, and so its jitter");
+            // A new camera sees Everything (-1), as the game's does: that mask once read as "none saved" and the layer never came back.
+            Assert.AreNotEqual(0, camera.cullingMask & (1 << KeeperLook.LineLayer), "and draws the lines itself again");
+
+            data.antialiasing = AntialiasingMode.None;
+            GraphicsOptions.OwnAntiAliasing = true;
+            look.Update(owner.transform, camera, 0.4f, 30f, settings);
+            Assert.AreEqual(0, data.cameraStack.Count, "nor under an upscaler that anti-aliases over frames (STP, DLSS, FSR)");
+        }
+        finally
+        {
+            GraphicsOptions.OwnAntiAliasing = false;
+            GameOptions.KeeperDepthOfField.EndPreview();
+            look.Release();
+            foreach (Volume volume in owner.GetComponentsInChildren<Volume>(true))
+            {
+                if (volume.sharedProfile == null)
+                {
+                    continue;
+                }
+
+                foreach (VolumeComponent component in volume.sharedProfile.components)
+                {
+                    Object.DestroyImmediate(component);
+                }
+
+                Object.DestroyImmediate(volume.sharedProfile);
+            }
+
+            Object.DestroyImmediate(owner);
+            Object.DestroyImmediate(camera.gameObject);
+            Object.DestroyImmediate(settings);
+            TestScenes.StartClean();
+        }
     }
 
     // ----- Keys -----

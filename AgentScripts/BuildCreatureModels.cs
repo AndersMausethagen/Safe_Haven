@@ -655,9 +655,10 @@ public static class BuildCreatureModels
         material.SetColor("_EmissionColor", Color.black);
         if (skin.EmissionMap != null)
         {
-            // On at black, so the variant is in the build and CreatureLook only has to change the colour.
+            // On at black, so the variant is in the build and CreatureLook only has to change the colour. URP 17.7 keeps _EMISSION
+            // through validation only with RealtimeDirectEmission.
             material.EnableKeyword("_EMISSION");
-            material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.EmissiveIsBlack;
+            material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.EmissiveIsBlack | MaterialGlobalIlluminationFlags.RealtimeDirectEmission;
         }
         else
         {

@@ -84,6 +84,22 @@ public sealed class OptionsTests
         Assert.AreEqual(0.75f, option.Value, 0.001f);
     }
 
+    // A saved Upscaling choice is its index: Unity 6.7's FSR 3, FSR 4 and Auto went after the five there were, and GraphicsOptions
+    // finds each by the same index.
+    [Test]
+    public void UpscalingChoices_KeepTheirSavedIndices()
+    {
+        string[] choices = GameOptions.Upscaling.Choices;
+        Assert.AreEqual(new[] { "Bilinear", "FSR", "STP", "DLSS", "FSR 2" }, choices.Take(5).ToArray(), "the choices saved before Unity 6.7");
+        Assert.AreEqual("STP", choices[GraphicsOptions.StpChoice]);
+        Assert.AreEqual("DLSS", choices[GraphicsOptions.DlssChoice]);
+        Assert.AreEqual("FSR 2", choices[GraphicsOptions.Fsr2Choice]);
+        Assert.AreEqual("FSR 3", choices[GraphicsOptions.Fsr3Choice]);
+        Assert.AreEqual("FSR 4", choices[GraphicsOptions.Fsr4Choice]);
+        Assert.AreEqual("Auto", choices[GraphicsOptions.AutoChoice]);
+        Assert.AreEqual(GraphicsOptions.AutoChoice + 1, choices.Length, "every choice is one GraphicsOptions knows");
+    }
+
     // DLSS under any MSAA drew a black world with only the UI on top (the user's build, 2026-11-19): DLSS and FSR 2 take MSAA off.
     [Test]
     public void DlssAndFsr2RunWithoutMsaa()
@@ -96,6 +112,25 @@ public sealed class OptionsTests
         Assert.AreEqual(new[] { 1, 2, 4, 8, 1 }, Enumerable.Range(0, 5).Select(c => GraphicsOptions.MsaaSamplesFor(c, false)).ToArray(),
             "without them every choice keeps its own samples");
     }
+
+#if ENABLE_UPSCALER_FRAMEWORK
+    // Since Unity 6.7 URP skips a temporal upscaler under MSAA, so STP with MSAA on only stretched the picture (12-10). The
+    // choices that take MSAA off are the ones URP itself calls temporal, asked of each upscaler rather than copied here.
+    [Test]
+    public void TheUpscalersThatTakeMsaaOff_AreTheOnesUrpCallsTemporal()
+    {
+        for (int choice = 0; choice < GraphicsOptions.AutoChoice; choice++)
+        {
+            string id = GraphicsOptions.UpscalerIdOf(choice);
+            Assert.IsTrue(UnityEngine.Rendering.UpscalerRegistry.s_RegisteredUpscalers.TryGetValue(id, out var registered),
+                $"URP has the upscaler \"{id}\" (choice {choice})");
+            var upscaler = (UnityEngine.Rendering.IUpscaler)System.Activator.CreateInstance(registered.UpscalerType);
+            Assert.AreEqual(upscaler.isTemporal, GraphicsOptions.AntiAliasesItself(id), $"{id}: MSAA off exactly when URP calls it temporal");
+        }
+
+        Assert.AreEqual("", GraphicsOptions.UpscalerIdOf(GraphicsOptions.AutoChoice), "Auto asks for none of its own");
+    }
+#endif
 
     [Test]
     public void AChangeIsReportedOnce()

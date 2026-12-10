@@ -90,6 +90,10 @@ Material:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _ParallaxMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
     - _AddPrecomputedVelocity: 0
@@ -98,6 +102,8 @@ Material:
     - _Blend: 0
     - _BlendModePreserveSpecular: 1
     - _BumpScale: 1
+    - _CavityDarken: 0
+    - _CavityStart: 0.15
     - _ClearCoatMask: 0
     - _ClearCoatSmoothness: 0
     - _Cull: 2
@@ -111,9 +117,13 @@ Material:
     - _Glossiness: 0.5
     - _GlossyReflections: 1
     - _L1Amount: 0.1
+    - _L1AntiTiling: 0
+    - _L1Below: 0
+    - _L1BelowFade: 0
     - _L1HeightBlend: 0.6
     - _L1HeightChannel: 0
     - _L1Metallic: 0
+    - _L1NormalOver: 0
     - _L1NormalScale: 1
     - _L1PatchScale: 3
     - _L1Patchiness: 0.5
@@ -123,9 +133,13 @@ Material:
     - _L1Tiling: 1.2
     - _L1Upward: 0.3
     - _L2Amount: 0
+    - _L2AntiTiling: 0
+    - _L2Below: 0
+    - _L2BelowFade: 0
     - _L2HeightBlend: 0.6
     - _L2HeightChannel: 0
     - _L2Metallic: 0
+    - _L2NormalOver: 0
     - _L2NormalScale: 1
     - _L2PatchScale: 0.5
     - _L2Patchiness: 0.7
@@ -134,9 +148,11 @@ Material:
     - _L2Source: 1
     - _L2Tiling: 2
     - _L2Upward: 0
+    - _LayerShiftPerCopy: 0
     - _LayerTriplanar: 1
     - _Metallic: 1
     - _Mode: 0
+    - _OcclusionDarken: 0
     - _OcclusionStrength: 1
     - _Parallax: 0.01
     - _QueueOffset: 0
@@ -144,6 +160,7 @@ Material:
     - _Roughness: 1
     - _ScreenSpaceReflections: 1
     - _ScreenSpaceReflectionsContributeTransparent: 1
+    - _SeasonSnow: 1
     - _Smoothness: 0.5
     - _SmoothnessTextureChannel: 0
     - _SpecularHighlights: 1

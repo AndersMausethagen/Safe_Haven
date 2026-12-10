@@ -821,7 +821,7 @@ public static class GeneratedGear
             material.SetTexture("_EmissionMap", inscriptions);
             material.SetColor("_EmissionColor", Color.black);
             if (inscriptions != null) material.EnableKeyword("_EMISSION"); else material.DisableKeyword("_EMISSION");
-            material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.EmissiveIsBlack;
+            material.globalIlluminationFlags = MaterialEmission.Flags(inscriptions != null);
         }
 
         material.enableInstancing = true;

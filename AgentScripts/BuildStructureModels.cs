@@ -249,7 +249,7 @@ public static class BuildStructureModels
                 material.SetTexture("_EmissionMap", glow);
                 material.SetColor("_EmissionColor", asset.Glow);
                 material.EnableKeyword("_EMISSION");
-                material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+                material.globalIlluminationFlags = (MaterialGlobalIlluminationFlags.RealtimeIndirectEmission | MaterialGlobalIlluminationFlags.RealtimeDirectEmission);
             }
         }
 
