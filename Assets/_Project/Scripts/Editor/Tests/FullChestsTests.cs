@@ -8,6 +8,7 @@ using UnityEngine;
 /// Goods that come home while the chests are full are never lost (Docs/GameplaySystemsAnalysis_2026-12-10.md, people-v1): the rings'
 /// work while away, a tiding's goods, a homecoming's gift or visit and the seekers' finds go into the chests as far as they have room, and
 /// the rest waits for the portal (ItemDelivery.ToStores, SettlementState.AtThePortal, saved), told once. Before, each dropped it unsaid.
+/// The seekers' finds wait whole (ItemDelivery.BringBack, SettlementState.PiecesAtThePortal), and a co-op guest's at their own portal.
 /// Chests with every slot shut stand for full ones: neither takes a piece.
 /// </summary>
 public sealed class FullChestsTests
@@ -15,6 +16,8 @@ public sealed class FullChestsTests
     private const string CarpenterPath = "Assets/_Project/Data/Settlement/Carpenter.asset";
     private const string TorPath = "Assets/_Project/Data/Prologue/Residents/Tor.asset";
     private const string PlankPath = "Assets/_Project/Data/Items/Materials/OakPlank.asset";
+    private const string SwordPath = "Assets/_Project/Data/Items/Weapons/CopperSword.asset";
+    private const string PerchPath = "Assets/_Project/Data/Items/Fish/Perch.asset";
 
     private readonly List<Object> made = new List<Object>();
 
@@ -219,6 +222,11 @@ public sealed class FullChestsTests
         StringAssert.Contains(ItemDelivery.SetDownWords(2), line);
     }
 
+    private static int PiecesAtThePortal(SettlementState home) => home.PiecesAtThePortal.Sum(piece => piece.Count);
+
+    private static int PiecesAtThePortal(SettlementState home, ItemDefinition item) =>
+        home.PiecesAtThePortal.Where(piece => piece.Item == item).Sum(piece => piece.Count);
+
     [Test]
     public void TheSeekersFinds_WithTheChestsFull_WaitForThePortal()
     {
@@ -227,18 +235,89 @@ public sealed class FullChestsTests
 
         var home = new SettlementState();
         ItemContainer shut = FullStash().Items;
-        string line = SeekersLodge.BringHome(found, shut, home);
+        string line = SeekersLodge.BringHome(found, shut, home, guest: false);
         Assert.IsNotNull(line, "what they found is told, room or not");
         StringAssert.Contains("x4", line);
         StringAssert.Contains(ItemDelivery.SetDownWords(4), line);
         Assert.AreEqual(0, shut.CountItems());
-        Assert.AreEqual(4, HeldAtThePortal(home, plank), "all of it waits for the portal");
+        Assert.AreEqual(4, PiecesAtThePortal(home, plank), "all of it waits for the portal");
 
         var roomy = new SettlementState();
         ItemContainer open = new StashStorage().Items;
-        string roomyLine = SeekersLodge.BringHome(found, open, roomy);
+        string roomyLine = SeekersLodge.BringHome(found, open, roomy, guest: false);
         Assert.AreEqual(4, open.Count(plank), "with room, whole stacks into the chests");
-        Assert.AreEqual(0, HeldAtThePortal(roomy));
+        Assert.AreEqual(0, PiecesAtThePortal(roomy));
         Assert.IsFalse(roomyLine.Contains(ItemDelivery.SetDownWords(4)));
+
+        // With nowhere to hold them, nothing came home: the line doesn't say four wait at the portal.
+        Assert.IsNull(SeekersLodge.BringHome(found, FullStash().Items, null, guest: false), "only what was kept or held is told");
+    }
+
+    // A worn, inscribed, empowered Masterwork sword with its maker's name, and a perch of a length: what an item and a count would lose.
+    private static List<ItemStack> WornAndWorkedFinds()
+    {
+        EnchantmentDefinition inscription = EssenceSettings.Current.Enchantments.FirstOrDefault(e => e != null);
+        Assert.IsNotNull(inscription, "EssenceSettings lists an enchantment");
+        var sword = new ItemStack(Load<ItemDefinition>(SwordPath), 1, 0.4f, 1, inscription, ItemQuality.Masterwork, "Astrid");
+        var perch = new ItemStack(Load<ItemDefinition>(PerchPath), 3).WithSize(41.5f);
+        Assert.IsTrue(sword.IsUnique && sword.Durability < 1f && sword.Enchantment != null && sword.Quality == ItemQuality.Masterwork,
+            "the sword keeps its wear, inscription and quality as made");
+        Assert.Greater(perch.Size, 0f, "the perch keeps its length as made");
+        return new List<ItemStack> { sword, perch };
+    }
+
+    private static bool AsItWas(ItemStack piece, ItemStack was) =>
+        piece.SameKind(was) && piece.Count == was.Count && Mathf.Approximately(piece.Durability, was.Durability) && Mathf.Approximately(piece.Size, was.Size);
+
+    // Review of people-v1 (2026-12-10): held as an item and a count, a worn, inscribed Masterwork sword came back new and plain.
+    [Test]
+    public void TheSeekersFinds_WithTheChestsFull_WaitWhole_AndASaveKeepsThemAsTheyWere()
+    {
+        List<ItemStack> found = WornAndWorkedFinds();
+        int pieces = found.Sum(stack => stack.Count);
+        var home = new SettlementState();
+        ItemContainer shut = FullStash().Items;
+        string line = SeekersLodge.BringHome(found, shut, home, guest: false);
+        StringAssert.Contains(ItemDelivery.SetDownWords(pieces), line);
+        Assert.AreEqual(0, shut.CountItems());
+        Assert.AreEqual(0, HeldAtThePortal(home), "nothing held as a bare item and count, which comes back new and plain");
+
+        var content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
+        SettlementState back = SaveMapper.SettlementFrom(JsonUtility.FromJson<SettlementSaveData>(JsonUtility.ToJson(SaveMapper.ToData(home))), content);
+        int checkedPieces = 0;
+        foreach (ItemStack was in found)
+        {
+            Assert.IsTrue(home.PiecesAtThePortal.Any(piece => AsItWas(piece, was)), $"{was.DisplayName} waits for the portal as it was");
+            Assert.IsTrue(back.PiecesAtThePortal.Any(piece => AsItWas(piece, was)), $"{was.DisplayName} comes back from a save as it was");
+            checkedPieces++;
+        }
+
+        Assert.Greater(checkedPieces, 0);
+        Assert.AreEqual(found.Count, back.TakePiecesAtThePortal().Count, "taken to be set down");
+        Assert.AreEqual(0, back.PiecesAtThePortal.Count, "and gone from the home");
+    }
+
+    // Review of people-v1 (2026-12-10): a guest's stash on a visit is the copy of the host's, so the finds never reached the guest.
+    [Test]
+    public void AGuestsSeekersFinds_NeverGoIntoTheHostsStash_AndAllWaitAtTheirOwnPortal()
+    {
+        List<ItemStack> found = WornAndWorkedFinds();
+        int pieces = found.Sum(stack => stack.Count);
+        ItemContainer hosts = new StashStorage().Items;
+        var own = new SettlementState();
+        string line = SeekersLodge.BringHome(found, hosts, own, guest: true);
+
+        Assert.AreEqual(0, hosts.CountItems(), "the host's stash, room and all, took none of it");
+        Assert.AreEqual(pieces, PiecesAtThePortal(own), "all of it waits at their own Haven's portal");
+        int checkedPieces = 0;
+        foreach (ItemStack was in found)
+        {
+            Assert.IsTrue(own.PiecesAtThePortal.Any(piece => AsItWas(piece, was)), $"{was.DisplayName} waits as it was");
+            checkedPieces++;
+        }
+
+        Assert.Greater(checkedPieces, 0);
+        StringAssert.Contains("your own Haven", line, "the report says where");
+        Assert.IsFalse(line.Contains(ItemDelivery.SetDownWords(pieces)), "no chests were tried, so none were full");
     }
 }

@@ -64,7 +64,7 @@ public static class ItemDelivery
 
     /// <summary>
     /// What the Haven's own people bring home (a foray, a land party, an outpost, a land's or a resident's gift, a sale's coin; since
-    /// 2026-12-10 the rings' work away, a tiding's goods, a homecoming's gift or visit, the seekers' finds): into the stash, and what the
+    /// 2026-12-10 the rings' work away, a tiding's goods, a homecoming's gift or visit; the seekers' finds go whole, BringBack): into the stash, and what the
     /// full chests can't take set down at the portal, never lost (2026-12-03: each dropped it unsaid). Away from home
     /// (a raid's end, a dawn on a raid) it waits in the home's state until the player is back (SetDownWaiting). Set down as an unclaimed
     /// arrival, so it lies until picked up rather than going after an hour. Returns how many pieces didn't go into the stash.
@@ -111,10 +111,50 @@ public static class ItemDelivery
         return rest;
     }
 
+    /// <summary>
+    /// The player's own goods brought back whole (the seekers' finds after a fall: a worn, inscribed or Masterwork piece, a fish of a
+    /// length): into <paramref name="chests"/> as they are, and what the chests can't take set down at the portal, or held for it in
+    /// <paramref name="home"/> while away (SettlementState.PiecesAtThePortal, saved), as they are too. Never re-made from the item:
+    /// held as an item and a count (ToStores), such a piece came back new and plain, and ToStores' second try by item could top up a
+    /// plain stack with it (review of people-v1, 2026-12-10). Theirs before, so no new find. <paramref name="home"/> is the caller's to
+    /// choose: the player's own Haven (a guest's own while visiting: SeekersLodge). Stash: how many went into the chests; Ground: how
+    /// many were set down at the portal or held for it (none without a home to hold them).
+    /// </summary>
+    public static Delivery BringBack(ItemStack stack, ItemContainer chests, SettlementState home)
+    {
+        if (stack.IsEmpty)
+        {
+            return default;
+        }
+
+        int inChests = chests != null ? chests.AddStack(stack) : 0;
+        int rest = stack.Count - inChests;
+        // Water as a measure is poured into containers, never set down or held (as ToStores).
+        if (rest <= 0 || stack.Item.IsWaterMeasure)
+        {
+            return new Delivery(0, inChests, 0);
+        }
+
+        ItemStack left = stack.WithCount(rest);
+        if (Place.InOwnHaven)
+        {
+            Give((ItemContainer)null, left, null, HomePortal.Current.transform);
+            return new Delivery(0, inChests, rest);
+        }
+
+        if (home == null)
+        {
+            return new Delivery(0, inChests, 0);
+        }
+
+        home.HoldPieceAtThePortal(left);
+        return new Delivery(0, inChests, rest);
+    }
+
     /// <summary>Back home: what waited is set down at the portal (SettlementSystem), and what no line told of yet is told, once.</summary>
     public static void SetDownWaiting(SettlementState home)
     {
-        if (home == null || (home.AtThePortal.Count == 0 && home.UnsaidAtThePortal <= 0) || !Place.InOwnHaven)
+        if (home == null || (home.AtThePortal.Count == 0 && home.PiecesAtThePortal.Count == 0 && home.UnsaidAtThePortal <= 0) || !Place.InOwnHaven)
         {
             return;
         }
@@ -125,6 +165,12 @@ public static class ItemDelivery
             {
                 Give((ItemContainer)null, new ItemStack(held.Item, held.Amount), null, HomePortal.Current.transform, ArrivalCause.Rewarded);
             }
+        }
+
+        // Whole, as they were held (BringBack): the player's own goods coming back, so no new find, and they lie until picked up.
+        foreach (ItemStack piece in home.TakePiecesAtThePortal())
+        {
+            Give((ItemContainer)null, piece, null, HomePortal.Current.transform);
         }
 
         int unsaid = home.UnsaidAtThePortal > 0 ? home.TakeUnsaidAtThePortal() : 0;

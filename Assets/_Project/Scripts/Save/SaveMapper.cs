@@ -451,6 +451,14 @@ public static class SaveMapper
             }
         }
 
+        foreach (ItemStack piece in settlement.PiecesAtThePortal)
+        {
+            if (!piece.IsEmpty)
+            {
+                into.piecesAtThePortal.Add(SlotOf(piece));
+            }
+        }
+
         foreach (PlantingOrders.Order planting in settlement.Plantings)
         {
             if (planting != null && planting.Sapling != null)
@@ -792,6 +800,15 @@ public static class SaveMapper
             if (held != null && content.FindItem(held.id) is ItemDefinition item)
             {
                 settlement.HoldAtThePortal(item, held.amount);
+            }
+        }
+
+        // Whole, as they were held: a piece whose item is gone from the game is listed missing, as a stash's is.
+        foreach (SlotSaveData piece in saved.piecesAtThePortal ?? new List<SlotSaveData>())
+        {
+            if (piece != null && TryReadStack(piece, content, missing, out ItemStack stack))
+            {
+                settlement.HoldPieceAtThePortal(stack);
             }
         }
 

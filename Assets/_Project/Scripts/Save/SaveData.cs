@@ -192,6 +192,9 @@ public sealed class SettlementSaveData
     public List<PlantingSaveData> plantings = new List<PlantingSaveData>();
     /// <summary>Goods waiting to be set down at the portal (SettlementState.AtThePortal). Missing in older saves: none.</summary>
     public List<AmountSaveData> atThePortal = new List<AmountSaveData>();
+    /// <summary>Whole pieces waiting to be set down at the portal as they are (SettlementState.PiecesAtThePortal: wear, inscription,
+    /// quality, maker, size kept). Missing in older saves: none.</summary>
+    public List<SlotSaveData> piecesAtThePortal = new List<SlotSaveData>();
     /// <summary>The wishes already met are marked (HomeWishes). Missing in older saves: not yet, so they are marked quietly.</summary>
     public bool wishesSeeded;
     /// <summary>The held lands the parties go out to (LandParties). Missing in older saves: none.</summary>
