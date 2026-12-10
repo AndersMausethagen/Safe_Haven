@@ -363,6 +363,7 @@ public static class StatNames
             case StatType.MeleeFireDamage: return "Fire on Swings";
             case StatType.MeleeIgniteChance: return "Chance to Ignite";
             case StatType.HealthRegen: return "Health every 5 s out of combat";
+            case StatType.BiteSpeed: return "Bite Speed";
             default: return stat.ToString();
         }
     }

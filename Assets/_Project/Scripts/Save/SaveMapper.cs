@@ -363,6 +363,7 @@ public static class SaveMapper
         into.spiritGifts = new List<string>(settlement.SpiritGifts);
         into.huldraRespect = settlement.HuldraRespect;
         into.huldraAwayUntil = settlement.HuldraAwayUntil;
+        into.offeringDay = settlement.OfferingDay;
         into.requests = new List<string>(settlement.Requests);
         into.requestAskers = settlement.RequestAskerPairs();
         into.requestsAnswered = settlement.RequestsAnswered;
@@ -591,6 +592,7 @@ public static class SaveMapper
         settlement.RestoreBlight(saved.blight);
         ReadTerritory(saved.territory, settlement.Territory);
         settlement.RestoreSpirits(saved.spiritGifts, saved.huldraRespect, saved.huldraAwayUntil);
+        settlement.RestoreOffering(saved.offeringDay);
         settlement.RestoreRequests(saved.requests, saved.requestsAnswered, saved.orderRenown, saved.requestsAskedAt);
         settlement.RestoreRequestAskers(saved.requestAskers);
         if (saved.tradeBought != null)

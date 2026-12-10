@@ -103,6 +103,7 @@ public sealed class PlayerProficiencies : MonoBehaviour
             return;
         }
 
+        heldPerks.Clear();
         foreach (string id in watched.Perks)
         {
             PerkDefinition perk = settings.FindPerk(id, out _);
@@ -110,8 +111,29 @@ public sealed class PlayerProficiencies : MonoBehaviour
             {
                 skills.Learn(perk.GrantsSkill, true, $"{perk.DisplayName}: a new skill for the bar.");
             }
+
+            if (perk != null)
+            {
+                heldPerks.Add(perk);
+            }
+        }
+
+        // A spirit's gift a perk teaches (Nøkken's Respect: the Nøkk's air), the player's own Haven's to keep, wherever they stand (as one
+        // learnt at the water is). An old save holding the perk gets it on loading.
+        gifted.Clear();
+        SpiritBonds.GiveFromPerks(heldPerks, GameSession.Home, gifted);
+        foreach (PerkDefinition perk in gifted)
+        {
+            if (perk.GrantsSpiritGift == SpiritBonds.NokkGift)
+            {
+                GameMessages.Post($"{perk.DisplayName}: the Nøkk teaches you its air. Fish come to your line sooner, and the Nøkken leaves you be.",
+                    MessageKind.Gain);
+            }
         }
     }
+
+    private readonly List<PerkDefinition> heldPerks = new List<PerkDefinition>();
+    private readonly List<PerkDefinition> gifted = new List<PerkDefinition>();
 
     /// <summary>
     /// Every modifier the player's skills give right now, from <paramref name="source"/>. Static so the skills window

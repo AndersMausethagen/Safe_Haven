@@ -379,7 +379,9 @@ public sealed class PlayerFishing : MonoBehaviour, IPlayerActivity
             Techniques.Used(PerkTechnique.QuickBite);
         }
 
-        biteAt = cast.LandsAt + Random.Range(settings.BiteWait.x, settings.BiteWait.y) / Mathf.Max(0.1f, lure * favour * quick);
+        // Bite Speed (Nøkken's Respect): a fisher's own knack, on top of the air and the bait.
+        float knack = TryGetComponent(out Combatant fisher) ? fisher.Stats.Get(StatType.BiteSpeed) : 0f;
+        biteAt = cast.LandsAt + Random.Range(settings.BiteWait.x, settings.BiteWait.y) / BiteSooner(lure, favour, quick, knack);
         State = Phase.Waiting;
         // A fish in sight near the float comes to it (and what is right under it scatters).
         if (FishInTheWater.Current != null)
@@ -396,6 +398,11 @@ public sealed class PlayerFishing : MonoBehaviour, IPlayerActivity
             PlayerCameraController.Current.KeepInView(closeUp);
         }
     }
+
+    /// <summary>How many times sooner a fish bites than the plain wait: the bait's lure, the Nøkk's favour, Quick Bite and the fisher's Bite
+    /// Speed (a share: 0.25 is a quarter sooner), each multiplying.</summary>
+    public static float BiteSooner(float lure, float favour, float quick, float biteSpeed) =>
+        Mathf.Max(0.1f, lure * favour * quick * Mathf.Max(0.1f, 1f + biteSpeed));
 
     private void Bite()
     {

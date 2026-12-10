@@ -581,6 +581,22 @@ public sealed class SettlementState : IHavenView
         HuldraAwayUntil = Math.Max(0, awayUntil);
     }
 
+    /// <summary>The Haven day the forest's favour was last given at an offering stone, -1 for never: once a Haven day, across every stone
+    /// (OfferingStone; the user's answer 25). Kept in the player's own Haven, as the Huldra's memory is, so in co-op each has their own;
+    /// the day is that of the Haven they stood in (a friend's, on a visit).</summary>
+    public int OfferingDay { get; private set; } = -1;
+
+    public void NoteOffering(int day)
+    {
+        Borrowed();
+        OfferingDay = Math.Max(-1, day);
+    }
+
+    /// <summary>True when the forest had its offering on Haven day <paramref name="day"/> already.</summary>
+    public bool HasOfferedOn(int day) => OfferingDay >= 0 && OfferingDay == day;
+
+    public void RestoreOffering(int day) => OfferingDay = Math.Max(-1, day);
+
     public void RestoreSpirits(IEnumerable<string> gifts, int huldraRespect, int huldraAwayUntil)
     {
         spiritGifts.Clear();

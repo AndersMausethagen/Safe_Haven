@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -81,14 +82,107 @@ public sealed class PlaceFind : MonoBehaviour, IInteractionName, IInteractionVer
 
     /// <summary>True when there is nothing to take there now.</summary>
     public static bool IsTaken(WorldAtlas.Place place, HavenPlaceVerbs.Find find) =>
-        GameSession.Progress != null && Waiting(place, find, DaysAtHome, GameSession.Progress.HasUsedStone) == 0;
+        GameSession.Progress != null && Waiting(place, find, DaysAtHome, Used) == 0;
+
+    // Yield spans a worker has taken and is carrying home (TakeYieldsFor): gone from the place, and marked taken only as they go in the
+    // chests (Brought), so a save made on the way home, which holds neither the load in hand nor the mark, leaves the yield waiting at
+    // the place rather than lost.
+    private static readonly HashSet<string> Carried = new HashSet<string>();
+
+    private static bool Used(string key) => Carried.Contains(key) || (GameSession.Progress != null && GameSession.Progress.HasUsedStone(key));
+
+    /// <summary>A work site's yield at <paramref name="place"/>: comes back every few days, is an item, and takes nothing to gather.</summary>
+    public static bool IsWorkedYield(HavenPlaceVerbs.Find find, WorldAtlas.Place place) =>
+        find != null && place != null && find.placeId == place.id && find.everyDays > 0 && find.item != null && find.costItem == null;
+
+    /// <summary>
+    /// A worked place's yields, taken by the one who works it as their hours end (Docs/GameplaySystemsAnalysis_2026-12-10.md gap1-6, the
+    /// user's answer 25): every yield there whose gate is open now, with every span that built up. They carry it home in hand
+    /// (ResidentLife); the player can still take it first. From now it is gone from the place; the keys of the spans taken are added to
+    /// <paramref name="keys"/>, to be marked taken once it is in the chests (<see cref="Brought"/>). Empty when nothing waits. The keys
+    /// are the Haven owner's (GameSession.Progress): the worker is only ever the owner's, at home.
+    /// </summary>
+    public static List<ItemAmount> TakeYieldsFor(WorldAtlas.Place place, string region, List<string> keys) =>
+        TakeYieldsFor(HavenPlaceVerbs.Current, place, region, keys);
+
+    /// <summary>As above, from <paramref name="verbs"/>' finds (tests).</summary>
+    public static List<ItemAmount> TakeYieldsFor(HavenPlaceVerbs verbs, WorldAtlas.Place place, string region, List<string> keys)
+    {
+        var taken = new List<ItemAmount>();
+        if (place == null || verbs == null || keys == null || GameSession.Progress == null)
+        {
+            return taken;
+        }
+
+        int days = DaysAtHome;
+        foreach (HavenPlaceVerbs.Find find in verbs.Finds)
+        {
+            if (!IsWorkedYield(find, place) || !HavenPlaceVerbs.Passes(find.gate, find.quest, region)
+                || !PlaceBeacon.PlaysAt(find.when, AtmosphereConditions.Hour))
+            {
+                continue;
+            }
+
+            // Every span that built up and is still there (Waiting's spans), each held as carried.
+            int span = days / find.everyDays, waiting = 0;
+            for (int s = Mathf.Max(0, span - Mathf.Max(1, find.keepsSpans) + 1); s <= span; s++)
+            {
+                string key = SpanKey(place, find, s);
+                if (!Used(key))
+                {
+                    Carried.Add(key);
+                    keys.Add(key);
+                    waiting++;
+                }
+            }
+
+            if (waiting == 0)
+            {
+                continue;
+            }
+
+            taken.Add(new ItemAmount(find.item, find.amount * waiting));
+            PlaytestLogger.Note(PlaytestLog.YieldBroughtHome, place.id, find.amount * waiting, find.item.Id);
+        }
+
+        if (taken.Count > 0)
+        {
+            Taken?.Invoke();
+        }
+
+        return taken;
+    }
+
+    /// <summary>What a worker carried home is in the chests: its spans are marked taken for good (saved with the character's used stones).</summary>
+    public static void Brought(List<string> keys)
+    {
+        if (keys == null)
+        {
+            return;
+        }
+
+        foreach (string key in keys)
+        {
+            Carried.Remove(key);
+            if (GameSession.Progress != null)
+            {
+                GameSession.Progress.MarkStoneUsed(key);
+            }
+        }
+
+        keys.Clear();
+    }
 
     /// <summary>A find taken or used: tells the places to look again (a yield it emptied, a stage it opened).</summary>
     public static event System.Action Taken;
 
     // Entering Play doesn't reload scripts in this project.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetForNewPlaySession() => Taken = null;
+    private static void ResetForNewPlaySession()
+    {
+        Taken = null;
+        Carried.Clear();
+    }
 
     public static PlaceFind Stand(Transform parent, WorldAtlas.Place place, HavenPlaceVerbs.Find find, Vector3 at)
     {
@@ -188,7 +282,7 @@ public sealed class PlaceFind : MonoBehaviour, IInteractionName, IInteractionVer
 
         int days = DaysAtHome;
         // As many spans' worth as built up (a yield), else one.
-        int waiting = Waiting(place, find, days, GameSession.Progress.HasUsedStone);
+        int waiting = Waiting(place, find, days, Used);
         int amount = find.amount * Mathf.Max(1, waiting);
         if (waiting == 0 || (find.costItem != null && player.Bag.Container.Count(find.costItem) < find.costAmount))
         {

@@ -109,6 +109,8 @@ public static class PlaytestLog
     public const string LookoutUsed = "LookoutUsed";
     /// <summary>A thing left at a place taken (subject the place, amount how many, detail the item).</summary>
     public const string PlaceFindTaken = "PlaceFindTaken";
+    /// <summary>A worked place's yield taken by its worker to carry home (subject the place, amount how many, detail the item).</summary>
+    public const string YieldBroughtHome = "YieldBroughtHome";
     /// <summary>A stage revealed a cache (subject Glint or Hoard, amount metres from the player, detail the stage).</summary>
     public const string StageReveal = "StageReveal";
     /// <summary>A creature's group behaviour (subject what: BreakAway, Rout, Flank, Alarm, SearchPoint, Intensity.Peak, Intensity.Relax;

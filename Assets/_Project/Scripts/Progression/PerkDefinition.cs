@@ -22,6 +22,9 @@ public sealed class PerkDefinition : ScriptableObject
     [SerializeField] private List<StatBonus> bonuses = new List<StatBonus>();
     [Tooltip("A skill for the bar the perk teaches: learned when the perk is held (PlayerProficiencies), and kept. None for most perks.")]
     [SerializeField] private SkillDefinition grantsSkill;
+    [Tooltip("A spirit's lasting gift the perk teaches (SpiritBonds: \"nokk\", the Nøkk's air): given when the perk is held if the " +
+             "player hasn't learnt it, and kept. Empty for most perks.")]
+    [SerializeField] private string grantsSpiritGift = "";
 
     public string Id => string.IsNullOrEmpty(id) ? name : id;
     public string DisplayName => string.IsNullOrWhiteSpace(displayName) ? name : displayName;
@@ -31,6 +34,7 @@ public sealed class PerkDefinition : ScriptableObject
     public PerkTechnique Technique => technique;
     public bool IsTechnique => technique != PerkTechnique.None;
     public SkillDefinition GrantsSkill => grantsSkill;
+    public string GrantsSpiritGift => grantsSpiritGift;
 
     /// <summary>Sets the perk up (editor tools and tests).</summary>
     public void Configure(string perkId, string label, string text, params StatBonus[] perkBonuses) =>
@@ -45,6 +49,9 @@ public sealed class PerkDefinition : ScriptableObject
         description = text;
         bonuses = new List<StatBonus>(perkBonuses);
     }
+
+    /// <summary>Sets the spirit's gift it teaches (editor tools and tests).</summary>
+    public void SetSpiritGift(string gift) => grantsSpiritGift = gift ?? "";
 
     /// <summary>"+5% Movement Speed, +10 Health".</summary>
     public string DescribeBonuses()

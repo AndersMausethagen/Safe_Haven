@@ -128,4 +128,7 @@ public enum StatType
     /// <summary>Share of most health regained every PlayerRestingHeal.IntervalSeconds (5 s) while out of combat: 0.01 is 1%
     /// (Stewed Berries; the user, 2026-11-25). Hearty.</summary>
     HealthRegen = 61,
+    /// <summary>Share sooner fish bite: 0.25 brings a bite in 1/1.25 of the wait (Fishing 40's Nøkken's Respect; the user's answer 25).
+    /// A work stat, in no boon family.</summary>
+    BiteSpeed = 62,
 }
