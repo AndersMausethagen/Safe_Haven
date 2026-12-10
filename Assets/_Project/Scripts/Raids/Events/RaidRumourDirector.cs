@@ -81,8 +81,10 @@ public sealed class RaidRumourDirector : MonoBehaviour
             free.AddRange(spots);
         }
 
-        // Those who ask for a place choose first.
-        rumours.Sort((a, b) => (b.SetPiece != null).CompareTo(a.SetPiece != null));
+        // Those who ask for a place choose first, and those on top of the run's count (one lost, found again) last: they take the spots
+        // the run's own rumours leave, so a lost horse never pushes a rescue off the map's spots (RaidRumours.PlacingOrder).
+        RaidRumoursSystem system = director.Session.Definition.GetSystem<RaidRumoursSystem>();
+        rumours = RaidRumours.PlacingOrder(rumours, system != null && !system.RecoveryTakesSlots);
         for (int i = 0; i < rumours.Count; i++)
         {
             Vector3 spot;

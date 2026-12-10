@@ -242,6 +242,160 @@ public sealed class RaidReasonsTests
         Assert.GreaterOrEqual(rules.Sites.First(site => site.kind == RaidSiteKind.Rumour).count, system.Count + 1);
     }
 
+    // ----- Rumours of the lost come on top of a run's count (the user, 2026-12-10, answer 21) -----
+
+    private static RaidRumourDefinition TestRumour(string name, RaidEventDefinition site, bool urgent = false, bool lostBeast = false,
+        BeastKind kind = BeastKind.Horse, RaidSetPieceDefinition setPiece = null)
+    {
+        var rumour = ScriptableObject.CreateInstance<RaidRumourDefinition>();
+        rumour.name = name;
+        var data = new SerializedObject(rumour);
+        data.FindProperty("site").objectReferenceValue = site;
+        data.FindProperty("urgent").boolValue = urgent;
+        data.FindProperty("seeksLostBeast").boolValue = lostBeast;
+        data.FindProperty("lostBeastKind").intValue = (int)kind;
+        data.FindProperty("setPiece").objectReferenceValue = setPiece;
+        data.ApplyModifiedPropertiesWithoutUndo();
+        return rumour;
+    }
+
+    private static SettlementState WithAHorseAndAHoundLost(SettlementState settlement)
+    {
+        settlement.AddLostBeast(new LostBeast { kind = BeastKind.Horse, prefabId = "x", name = "Sleet" });
+        settlement.AddLostBeast(new LostBeast { kind = BeastKind.Hound, prefabId = "hound", name = "Geri" });
+        return settlement;
+    }
+
+    [Test]
+    public void ARumourOfOneLost_ComesOnTopOfTheRunsCount_NeverInOneOfItsPlaces_AndTheOldWayIsStillThere()
+    {
+        var site = ScriptableObject.CreateInstance<RaidEventDefinition>();
+        var raid = ScriptableObject.CreateInstance<RaidDefinition>();
+        var oldRaid = ScriptableObject.CreateInstance<RaidDefinition>();
+        var made = new List<UnityEngine.Object> { site, raid, oldRaid };
+        try
+        {
+            // As in the raids' own pools: an urgent rescue, plain ones drawn by weight, and the lost animals' urgent rumours last (the
+            // urgent pass starts from the end, so under the old rule they took both places).
+            var pool = new List<RaidRumourDefinition> { TestRumour("Test Rescue", site, urgent: true) };
+            for (int i = 0; i < 4; i++)
+            {
+                pool.Add(TestRumour("Test Plain " + i, site));
+            }
+
+            RaidRumourDefinition horse = TestRumour("Test Lost Horse", site, urgent: true, lostBeast: true);
+            RaidRumourDefinition hound = TestRumour("Test Lost Hound", site, urgent: true, lostBeast: true, kind: BeastKind.Hound);
+            pool.Add(horse);
+            pool.Add(hound);
+            made.AddRange(pool);
+
+            var system = new RaidRumoursSystem();
+            system.Configure(pool, 2);
+            raid.EditorSystems.Add(system);
+            var oldWay = new RaidRumoursSystem();
+            oldWay.Configure(pool, 2, recoveryTakesSlots: true);
+            oldRaid.EditorSystems.Add(oldWay);
+
+            SettlementState lost = WithAHorseAndAHoundLost(new SettlementState());
+            var none = new List<string>();
+            int seeds = 0;
+            for (int seed = 1; seed <= 40; seed++)
+            {
+                List<RaidRumourDefinition> without = RaidRumours.For(raid, seed, new SettlementState(), null, 1f, 0, none);
+                List<RaidRumourDefinition> with = RaidRumours.For(raid, seed, lost, null, 1f, 0, none);
+                Assert.AreEqual(2, without.Count, $"seed {seed}: the run's count");
+                CollectionAssert.AreEqual(without, with.Where(rumour => !rumour.Recovers).ToList(),
+                    $"seed {seed}: the run's own rumours are those it has with nobody lost");
+                CollectionAssert.Contains(with, horse, $"seed {seed}");
+                CollectionAssert.Contains(with, hound, $"seed {seed}");
+                Assert.AreEqual(without.Count + 2, with.Count, $"seed {seed}: both on top");
+
+                // Recovery Takes Slots: the old way, they take the run's places, ahead of the rest.
+                CollectionAssert.AreEquivalent(new[] { hound, horse }, RaidRumours.For(oldRaid, seed, lost, null, 1f, 0, none), $"seed {seed}: the old way");
+                seeds++;
+            }
+
+            Assert.Greater(seeds, 0);
+        }
+        finally
+        {
+            foreach (UnityEngine.Object one in made)
+            {
+                UnityEngine.Object.DestroyImmediate(one);
+            }
+        }
+    }
+
+    [Test]
+    public void InTheWoods_SomeoneAndTwoAnimalsLost_NeverPushTheRunsOwnRumoursOut()
+    {
+        RaidRumourDefinition person = AllRumours.First(rumour => rumour.SeeksLost);
+        RaidRumourDefinition horse = Rumour("LostHorse");
+        RaidRumourDefinition hound = Rumour("LostHound");
+        Assert.IsTrue(person.Recovers && horse.Recovers && hound.Recovers, "the lost person's, horse's and hound's rumours come on top");
+        Assert.IsFalse(Rumour("Tor").Recovers, "a rescue is one of the run's own");
+
+        var who = ScriptableObject.CreateInstance<ResidentDefinition>();
+        var how = ScriptableObject.CreateInstance<CompanionDefinition>();
+        try
+        {
+            var data = new SerializedObject(who);
+            data.FindProperty("id").stringValue = "test-lost-companion";
+            data.FindProperty("raidCompanion").objectReferenceValue = how;
+            data.ApplyModifiedPropertiesWithoutUndo();
+            var none = new List<string>();
+            int compared = 0;
+            for (int seed = 1; seed <= 40; seed++)
+            {
+                // The same Haven but for who is lost: its hound at home in one (so no wolf den in either), out there in the other.
+                SettlementState home = Survived(5);
+                home.SetHound(HoundRules.NewPup(BeastSettings.Current));
+                SettlementState lost = WithAHorseAndAHoundLost(Survived(5));
+                lost.RestoreFallen(who, "The Misty Woods", 0);
+                List<RaidRumourDefinition> without = RaidRumours.For(Woods, seed, home, null, 1f, 0, none);
+                List<RaidRumourDefinition> with = RaidRumours.For(Woods, seed, lost, null, 1f, 0, none);
+                CollectionAssert.AreEqual(without, with.Where(rumour => !rumour.Recovers).ToList(), $"seed {seed}: the run's own rumours stand");
+                CollectionAssert.IsSubsetOf(new[] { person, horse, hound }, with, $"seed {seed}: all three on top");
+                Assert.AreEqual(without.Count + 3, with.Count, $"seed {seed}");
+                compared += without.Count;
+            }
+
+            Assert.Greater(compared, 0, "the run's own rumours were there to be pushed out");
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(who);
+            UnityEngine.Object.DestroyImmediate(how);
+        }
+    }
+
+    [Test]
+    public void ARumourOnTop_TakesItsSpotAfterTheRunsOwn_ThoseAskingForAPlaceFirst()
+    {
+        var site = ScriptableObject.CreateInstance<RaidEventDefinition>();
+        var piece = ScriptableObject.CreateInstance<RaidSetPieceDefinition>();
+        var made = new List<UnityEngine.Object> { site, piece };
+        try
+        {
+            RaidRumourDefinition lostWithPlace = TestRumour("Lost With A Place", site, lostBeast: true, setPiece: piece);
+            RaidRumourDefinition plain = TestRumour("Plain", site);
+            RaidRumourDefinition withPlace = TestRumour("With A Place", site, setPiece: piece);
+            RaidRumourDefinition lost = TestRumour("Lost", site, lostBeast: true, kind: BeastKind.Hound);
+            var picked = new List<RaidRumourDefinition> { lostWithPlace, plain, withPlace, lost };
+            made.AddRange(picked);
+            CollectionAssert.AreEqual(new[] { withPlace, plain, lostWithPlace, lost }, RaidRumours.PlacingOrder(picked, true));
+            CollectionAssert.AreEqual(new[] { lostWithPlace, withPlace, plain, lost }, RaidRumours.PlacingOrder(picked, false),
+                "the old way: only those asking for a place go first");
+        }
+        finally
+        {
+            foreach (UnityEngine.Object one in made)
+            {
+                UnityEngine.Object.DestroyImmediate(one);
+            }
+        }
+    }
+
     [Test]
     public void EveryRumour_LeadsToAChoice()
     {

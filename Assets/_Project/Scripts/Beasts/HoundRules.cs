@@ -2,7 +2,8 @@ using UnityEngine;
 
 /// <summary>
 /// The hound's rules as plain C#, tested (Docs/TamingResearch_2026-12-05.md §5.2): a pup grows a step each raid the player comes home from
-/// until grown; a grown hound goes along; its bond opens Fetch, Track and Hold, and at Faithful Bond it is never lost.
+/// until grown; a grown hound goes along and, up when the raid ends, finds its way home as a companion does; its bond opens Fetch, Track
+/// and Hold, and at Faithful Bond it is never lost.
 /// </summary>
 public static class HoundRules
 {
@@ -70,7 +71,18 @@ public static class HoundRules
     /// <summary>Brought out by the player: up and near them at an extraction.</summary>
     public static bool Brought(bool extracted, bool up, bool near) => extracted && up && near;
 
-    /// <summary>How the raid's end leaves it: home with the player (brought out; faithful, always), or lost.</summary>
+    /// <summary>
+    /// How the raid's end leaves the hound along: home, or lost. It follows the companion's rule (the user, 2026-12-10, answer 21;
+    /// RaidCompanions.Settle): up as the raid ends, it finds its way home however the raid ended and wherever it is; down, it stays out
+    /// there. Faithful: always home. BeastSettings › Hound Finds Its Way Home off: the old rule, home only when brought out.
+    /// </summary>
     public static bool ComesHome(bool extracted, bool up, bool near, float bond, BeastSettings settings) =>
-        IsFaithful(bond, settings) || Brought(extracted, up, near);
+        IsFaithful(bond, settings) || (settings.HoundFindsItsWayHome ? up : Brought(extracted, up, near));
+
+    /// <summary>
+    /// A lost hound found on this raid (FoundBeasts): home when the player gets out with it following and up, however far behind, as a
+    /// found companion is (RaidCompanions.SettleTheLost). The old rule (Hound Finds Its Way Home off): brought out, up and near.
+    /// </summary>
+    public static bool FoundComesHome(bool extracted, bool following, bool up, bool near, BeastSettings settings) =>
+        following && (settings.HoundFindsItsWayHome ? extracted && up : Brought(extracted, up, near));
 }

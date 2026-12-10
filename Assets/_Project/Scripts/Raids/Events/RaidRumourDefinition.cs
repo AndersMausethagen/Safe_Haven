@@ -55,9 +55,11 @@ public sealed class RaidRumourDefinition : ScriptableObject
     [SerializeField] private BossDefinition untilBeaten;
     [Tooltip("Comes up ahead of any chosen at random, as soon as it can.")]
     [SerializeField] private bool urgent;
-    [Tooltip("Only while someone lost on a raid is still out there. {0} in the briefing is their name.")]
+    [Tooltip("Only while someone lost on a raid is still out there. {0} in the briefing is their name. Comes on top of the run's " +
+             "count (Raid Rumours › Recovery Takes Slots).")]
     [SerializeField] private bool seeksLost;
-    [Tooltip("Only while an animal of the player's lost on a raid is still out there (LostBeast). {0} in the briefing is its name.")]
+    [Tooltip("Only while an animal of the player's lost on a raid is still out there (LostBeast). {0} in the briefing is its name. " +
+             "Comes on top of the run's count (Raid Rumours › Recovery Takes Slots).")]
     [SerializeField] private bool seeksLostBeast;
     [Tooltip("Seeks Lost Beast: which kind of animal (its words and its site are for that kind).")]
     [SerializeField] private BeastKind lostBeastKind = BeastKind.Horse;
@@ -91,6 +93,12 @@ public sealed class RaidRumourDefinition : ScriptableObject
     public string Briefing => briefing;
     public bool SeeksLost => seeksLost;
     public bool SeeksLostBeast => seeksLostBeast;
+
+    /// <summary>
+    /// It leads to someone or an animal of the player's lost on a raid (Seeks Lost, Seeks Lost Beast). Such a rumour comes on top of a
+    /// run's count and never takes one of its places (the user, 2026-12-10, answer 21; RaidRumoursSystem › Recovery Takes Slots).
+    /// </summary>
+    public bool Recovers => seeksLost || seeksLostBeast;
     public BeastKind LostBeastKind => lostBeastKind;
     public bool WantsHound => wantsHound;
     public bool ForestPushing => forestPushing;
@@ -194,7 +202,8 @@ public sealed class RaidRumourDefinition : ScriptableObject
 public static class RaidRumours
 {
     /// <summary>
-    /// The rumours of a run: as many as the raid's Raid Rumours system asks for, plus what home adds. Empty for a raid without one.
+    /// The rumours of a run: as many as the raid's Raid Rumours system asks for, plus what home adds, then on top of those every rumour
+    /// that leads to someone or an animal lost on a raid (<see cref="RaidRumourDefinition.Recovers"/>). Empty for a raid without one.
     /// <paramref name="fromBuildings"/> is everything home adds (RaidSession.ExtraRumours: buildings, residents' jobs and tidings,
     /// counted at launch, the host's in co-op); left out, the buildings and jobs of <paramref name="settlement"/> now.
     /// <paramref name="questsUnderWay"/> are the ids of the quests under way that a rumour may wait on (RaidSession.QuestsUnderWay: the
@@ -214,13 +223,27 @@ public static class RaidRumours
         questsUnderWay ??= QuestsUnderWay(GameSession.Quests);
         var candidates = new List<RaidRumourDefinition>();
         var weights = new List<float>();
+        // Those that lead to someone or an animal lost on a raid come on top of the run's count, never in one of its places (the user,
+        // 2026-12-10, answer 21: urgent, they took the places first, so one failed raid that lost a horse and a hound pushed the next
+        // rescue out of the briefing). Kept out of the draw, they leave the run's own picks as they would be with nobody lost, in a
+        // friend's game too, whose lost ones are its own. Recovery Takes Slots: the old way.
+        bool onTop = !system.RecoveryTakesSlots;
+        var recovering = new List<RaidRumourDefinition>();
         foreach (RaidRumourDefinition rumour in system.Pool)
         {
-            if (rumour != null && rumour.CanComeUp(hour, settlement, crafting, questsUnderWay))
+            if (rumour == null || !rumour.CanComeUp(hour, settlement, crafting, questsUnderWay))
             {
-                candidates.Add(rumour);
-                weights.Add(rumour.Weight);
+                continue;
             }
+
+            if (onTop && rumour.Recovers)
+            {
+                recovering.Add(rumour);
+                continue;
+            }
+
+            candidates.Add(rumour);
+            weights.Add(rumour.Weight);
         }
 
         var random = new System.Random(RaidLayout.SeedFor(seed, "Rumours"));
@@ -251,7 +274,33 @@ public static class RaidRumours
             weights.RemoveAt(index);
         }
 
+        picked.AddRange(recovering);
         return picked;
+    }
+
+    /// <summary>
+    /// The order a run's rumours take the map's spots (RaidRumourDirector): those that ask for a kind of place first; with
+    /// <paramref name="onTopLast"/>, those on top of the run's count (<see cref="RaidRumourDefinition.Recovers"/>) after all the rest, so
+    /// they take what is left and the run's own rumours stand where they would without them. Otherwise in the list's order.
+    /// </summary>
+    public static List<RaidRumourDefinition> PlacingOrder(IReadOnlyList<RaidRumourDefinition> rumours, bool onTopLast)
+    {
+        var order = new List<RaidRumourDefinition>(rumours.Count);
+        // Four passes, each in the list's order: own with a place asked for, own, then on top with a place, on top.
+        for (int pass = 0; pass < 4; pass++)
+        {
+            bool late = pass >= 2;
+            bool asksForPlace = pass % 2 == 0;
+            foreach (RaidRumourDefinition rumour in rumours)
+            {
+                if (rumour != null && (onTopLast && rumour.Recovers) == late && (rumour.SetPiece != null) == asksForPlace)
+                {
+                    order.Add(rumour);
+                }
+            }
+        }
+
+        return order;
     }
 
     /// <summary>
@@ -305,9 +354,14 @@ public sealed class RaidRumoursSystem : RaidSystem
     [SerializeField] private List<RaidRumourDefinition> pool = new List<RaidRumourDefinition>();
     [Tooltip("How many rumours a run has, before a Tracker's help.")]
     [SerializeField, Min(0)] private int count = 2;
+    [Tooltip("Off (the user's rule, 2026-12-10): a rumour that leads to someone or an animal lost on a raid (Seeks Lost, Seeks Lost Beast) " +
+             "comes on top of Count, never in one of its places. On: the old way, it takes one of Count's places, ahead of the rest when urgent.")]
+    [SerializeField] private bool recoveryTakesSlots;
 
     public IReadOnlyList<RaidRumourDefinition> Pool => pool;
     public int Count => count;
+    /// <summary>The old way: a rumour that recovers one lost takes one of the run's places (see the field's tooltip).</summary>
+    public bool RecoveryTakesSlots => recoveryTakesSlots;
     public override string DisplayName => "Raid Rumours";
     public override string Description => "What the briefing says is out there this run, each standing at its own place on the map.";
 
@@ -326,10 +380,11 @@ public sealed class RaidRumoursSystem : RaidSystem
 
 #if UNITY_EDITOR
     /// <summary>Fills in the pool (builders and tests).</summary>
-    public void Configure(IEnumerable<RaidRumourDefinition> rumours, int perRun)
+    public void Configure(IEnumerable<RaidRumourDefinition> rumours, int perRun, bool recoveryTakesSlots = false)
     {
         pool = new List<RaidRumourDefinition>(rumours);
         count = perRun;
+        this.recoveryTakesSlots = recoveryTakesSlots;
     }
 #endif
 }
