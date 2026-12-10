@@ -361,7 +361,8 @@ public sealed partial class RecipeBrowser : MonoBehaviour
                 bool materials = false;
                 string problem = away ? recipe.Station.DisplayName() : count > 0 ? null : RecipeMaking.Problem(maker, recipe, out materials);
                 rows[i].name = group.Name;
-                rows[i].Show(recipe, count, problem, recipe == selected, away || materials, away ? 0 : maker.Waiting(recipe), group.Name);
+                // The row reads the make it shows: right-click, double-click and pad X make that one, Hardwood and all.
+                rows[i].Show(recipe, count, problem, recipe == selected, away || materials, away ? 0 : maker.Waiting(recipe), RecipeChoices.RowName(group, recipe));
                 rows[i].ShowChoices(group, recipe, away ? null : CanMakeTest);
                 rows[i].ShowFavourite(group.Any(IsFavourite));
                 rows[i].ShowNew(progress != null && !group.Contains(selected) && group.Any(variant => progress.IsNewRecipe(variant.Id)));

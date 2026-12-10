@@ -4134,7 +4134,9 @@ From the user's list after their 72-minute run.
     finer make with the plain recipe of its item at the same station (`RecipeChoices`: same item, station and count, and one of them
     finer). The row carries a chip per make with the swapped material's picture (`RecipeRowView.ShowChoices`). The pick drives the
     name, costs and Make, and is kept per row in PlayerPrefs (`SafeHaven.RecipePicks`, by `BookId`; `RecipeBrowser.Choices`).
-    Recipes, saves and worker orders are untouched. Gameplay › Recipe Material Chips off brings back a row per make.
+    A pick that can't be made gives way to a make that can, plain first, with the Can Make filter on or off (`RecipeChoices.Shown`;
+    the pick stays kept), and the row reads the name of the make it shows (`RecipeChoices.RowName`, "Bronze Sword (Hardwood)"), so a
+    quick-make never spends a finer material under the plain name. Recipes, saves and worker orders are untouched. Gameplay › Recipe Material Chips off brings back a row per make.
     `RecipeChoicesTests` covers it.
   - **Hardwood bracing** (`WallBracing`) is one Haven-wide purchase at the portal (`SettlementState.WallsBraced`, saved).
     `Construction.ApplyHealthShare` adds `WardBreachSettings.BracedHealthShare` for every piece of `BracedWalls`, standing or built

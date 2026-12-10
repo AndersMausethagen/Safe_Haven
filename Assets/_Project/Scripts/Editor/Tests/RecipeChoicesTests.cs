@@ -5,8 +5,9 @@ using UnityEngine;
 
 /// <summary>
 /// Finer makes in one row (RecipeChoices; the user's answer 20 of 2026-12-10, items-8): which recipes share a row, the order of its
-/// chips and their pictures, the pick kept by book id, and on the shipped recipes that every finer make sits with its plain recipe and
-/// no recipe is lost from the list.
+/// chips and their pictures, the pick kept by book id, the make a row shows when its pick can't be made, the name it then reads, and
+/// on the shipped recipes that every finer make sits with its plain recipe, no recipe is lost from the list and no two makes in a row
+/// read the same.
 /// </summary>
 public sealed class RecipeChoicesTests
 {
@@ -103,6 +104,48 @@ public sealed class RecipeChoicesTests
     }
 
     [Test]
+    public void ARowShowsItsPick_WhileItCanBeMade_ElseAMakeThatCan_PlainFirst()
+    {
+        ItemDefinition helm = Gear("Helm");
+        ItemDefinition plank = Item("Plank"), hardwood = Item("Hardwood Plank"), elderwood = Item("Elderwood Plank");
+        RecipeDefinition plain = Recipe("helm", helm, CraftingStationType.Anvil, 0f, 1, (plank, 2));
+        RecipeDefinition hard = Recipe("helm_hardwood", helm, CraftingStationType.Anvil, 0.25f, 1, (hardwood, 2));
+        RecipeDefinition elder = Recipe("helm_elderwood", helm, CraftingStationType.Anvil, 0.4f, 1, (elderwood, 2));
+        RecipeChoices.Group row = RecipeChoices.Build(new[] { plain, hard, elder }, true)[0];
+
+        // Hardwood was picked once (picks outlive a game), its planks are gone, and the plain helm can be made: the row must not
+        // read "Missing Hardwood Plank" in grey while the player holds all the plain one needs.
+        Assert.AreSame(plain, RecipeChoices.Shown(row, hard.BookId, Only(plain)), "a pick that can't be made gives way to a make that can");
+        Assert.AreSame(hard, RecipeChoices.Shown(row, hard.BookId, Only(plain, hard)), "the pick shows while it can be made");
+        Assert.AreSame(plain, RecipeChoices.Shown(row, elder.BookId, Only(plain, hard)), "the plain make first among those that can");
+        Assert.AreSame(hard, RecipeChoices.Shown(row, elder.BookId, Only(hard)), "then the least finer make that can");
+        Assert.AreSame(elder, RecipeChoices.Shown(row, null, Only(elder)), "the plain make unpicked gives way too");
+        Assert.AreSame(hard, RecipeChoices.Shown(row, hard.BookId, Only()), "nothing can be made: the pick, to show what it lacks");
+        Assert.AreSame(hard, RecipeChoices.Shown(row, hard.BookId, null), "nothing tested (planning elsewhere): the pick");
+    }
+
+    [Test]
+    public void ARowReadsTheMakeItShows_SoAQuickMakeNeverSpendsAFinerMaterialUnderThePlainName()
+    {
+        ItemDefinition helm = Gear("Helm");
+        ItemDefinition plank = Item("Plank"), hardwood = Item("Hardwood Plank");
+        RecipeDefinition plain = Recipe("helm", helm, CraftingStationType.Anvil, 0f, 1, (plank, 2));
+        RecipeDefinition hard = Recipe("helm_hardwood", helm, CraftingStationType.Anvil, 0.25f, 1, (hardwood, 2));
+        RecipeChoices.Group row = RecipeChoices.Build(new[] { plain, hard }, true)[0];
+
+        Assert.AreEqual(row.Name, RecipeChoices.RowName(row, plain), "the plain make reads the row's name");
+        string unnamed = RecipeChoices.RowName(row, hard);
+        Assert.AreNotEqual(RecipeChoices.RowName(row, plain), unnamed, "a finer make without a name of its own still reads apart from the plain one");
+        StringAssert.Contains(hardwood.DisplayName, unnamed, "by its chip's material");
+
+        var data = new SerializedObject(hard);
+        data.FindProperty("displayName").stringValue = "Helm (Hardwood)";
+        data.ApplyModifiedPropertiesWithoutUndo();
+        Assert.AreEqual(hard.DisplayName, RecipeChoices.RowName(row, hard), "a finer make reads its own name");
+        Assert.AreEqual(plain.DisplayName, RecipeChoices.RowName(RecipeChoices.Build(new[] { plain }, true)[0], plain), "a lone recipe reads its own name");
+    }
+
+    [Test]
     public void ThePicks_ReadBackAsWritten_AndWhatCantBeReadIsLeftOut()
     {
         var picks = new Dictionary<string, string> { { "helm@Anvilx1", "helm_hardwood" }, { "bow@Lodgex1", "bow_nykksmane" } };
@@ -170,8 +213,10 @@ public sealed class RecipeChoicesTests
         Assert.Greater(finer, 0, "the shipped finer makes were checked");
         Assert.Less(rows.Count, recipes.Count, "the list is shorter by the finer makes");
 
-        // The chips tell the makes apart: each shows a material its make uses, and no two in a row show the same one.
+        // The chips tell the makes apart: each shows a material its make uses, and no two in a row show the same one. The row's name
+        // does too: no two makes in a row read the same, so a quick-make from the row says which material it spends.
         int chipRows = 0;
+        int named = 0;
         foreach (RecipeChoices.Group row in rows)
         {
             if (!row.HasChoice)
@@ -181,15 +226,27 @@ public sealed class RecipeChoicesTests
 
             chipRows++;
             var pictures = new HashSet<Object>();
+            var names = new HashSet<string>();
             for (int i = 0; i < row.Variants.Count; i++)
             {
                 Object mark = row.Marks[i];
                 Assert.IsTrue(pictures.Add(mark), $"{row.Name}: two chips show {mark}");
                 Assert.IsTrue(Uses(row.Variants[i], mark), $"{row.Variants[i].name}'s chip shows {mark}, which it doesn't use");
+                string name = RecipeChoices.RowName(row, row.Variants[i]);
+                Assert.IsTrue(names.Add(name), $"{row.Name}: two makes read \"{name}\"");
+                named++;
             }
         }
 
         Assert.Greater(chipRows, 0);
+        Assert.Greater(named, chipRows, "every make of every chip row was named");
+    }
+
+    // What the player could make now: only these.
+    private static System.Predicate<RecipeDefinition> Only(params RecipeDefinition[] makeable)
+    {
+        var can = new List<RecipeDefinition>(makeable);
+        return can.Contains;
     }
 
     private static bool Uses(RecipeDefinition recipe, Object material)

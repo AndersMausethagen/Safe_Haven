@@ -159,7 +159,7 @@ public sealed class RecipeRowView : MonoBehaviour, IPointerClickHandler, IPointe
         tierLabel.rectTransform.anchoredPosition = new Vector2(-6f, -4f);
     }
 
-    /// <param name="title">The row's name when it stands for more than one make (RecipeChoices.Group.Name); null for the recipe's own.</param>
+    /// <param name="title">The row's name for the make it shows (RecipeChoices.RowName); null for the recipe's own.</param>
     public void Show(RecipeDefinition recipe, int count, string problem, bool selected, bool muted, int waiting, string title = null)
     {
         Compact();

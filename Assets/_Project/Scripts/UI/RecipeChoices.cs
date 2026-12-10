@@ -187,6 +187,59 @@ public static class RecipeChoices
     }
 
     /// <summary>
+    /// The make a row shows while another row is looked at: the remembered pick (else the plain make) while it can be made or no
+    /// make in the row can; else the first make that can be, plain first. What can be made stands out whatever the Can Make filter,
+    /// and the pick stays remembered for when it can be made again. With <paramref name="canMake"/> null, the pick.
+    /// </summary>
+    public static RecipeDefinition Shown(Group group, string remembered, Predicate<RecipeDefinition> canMake)
+    {
+        RecipeDefinition pick = Pick(group, remembered);
+        if (pick == null || canMake == null || canMake(pick))
+        {
+            return pick;
+        }
+
+        foreach (RecipeDefinition variant in group.Variants)
+        {
+            if (canMake(variant))
+            {
+                return variant;
+            }
+        }
+
+        return pick;
+    }
+
+    /// <summary>
+    /// The name a row reads with <paramref name="shown"/> on it: the make's own ("Bronze Sword (Hardwood)"), so a quick-make from the
+    /// row never spends a finer material under the plain name. A finer make without a name of its own gets its chip's material after
+    /// the item's ("Bronze Sword (Hardwood Plank)"), so no two makes in a row read the same.
+    /// </summary>
+    public static string RowName(Group group, RecipeDefinition shown)
+    {
+        if (shown == null)
+        {
+            return group != null ? group.Name : "";
+        }
+
+        string name = shown.DisplayName;
+        if (group == null || shown.FineChance <= 0f || name != shown.OutputName)
+        {
+            return name;
+        }
+
+        for (int i = 0; i < group.Variants.Count; i++)
+        {
+            if (group.Variants[i] == shown && group.Marks[i] is IStackDefinition material && group.Marks[i] != shown.OutputDefinition)
+            {
+                return $"{name} ({material.DisplayName})";
+            }
+        }
+
+        return name;
+    }
+
+    /// <summary>
     /// The material that tells <paramref name="variant"/> apart from the other makes in <paramref name="variants"/>: for a finer make
     /// the first material the plain make doesn't use (Hardwood Plank), for the plain make the first of its own that another make
     /// swaps out (Fine Plank). The item made when nothing differs.

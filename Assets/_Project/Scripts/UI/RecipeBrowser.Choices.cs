@@ -59,7 +59,8 @@ public sealed partial class RecipeBrowser
 
     /// <summary>
     /// The make a row shows: the one in the detail pane when it is this row's, else the row's last pick (the plain make until one is
-    /// picked). With Can Make on, a pick that can't be made now gives way to one that can, without forgetting the pick.
+    /// picked). A pick that can't be made now gives way to a make that can, plain first, with the Can Make filter on or off, so a
+    /// remembered pick never dims a row the player can make; the pick itself is kept (RecipeChoices.Shown).
     /// </summary>
     private RecipeDefinition Displayed(RecipeChoices.Group row)
     {
@@ -68,19 +69,7 @@ public sealed partial class RecipeBrowser
             return selected;
         }
 
-        RecipeDefinition pick = RecipeChoices.Pick(row, row.HasChoice && Picks.TryGetValue(row.Key, out string id) ? id : null);
-        if (onlyMakeable && !CanMake(pick))
-        {
-            foreach (RecipeDefinition variant in row.Variants)
-            {
-                if (CanMake(variant))
-                {
-                    return variant;
-                }
-            }
-        }
-
-        return pick;
+        return RecipeChoices.Shown(row, row.HasChoice && Picks.TryGetValue(row.Key, out string id) ? id : null, CanMakeTest);
     }
 
     private bool SameRow(RecipeDefinition one, RecipeDefinition other) =>
