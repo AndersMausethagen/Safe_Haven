@@ -816,8 +816,9 @@ public static class RingWork
     /// <summary>
     /// The player away (SettlementSystem): <paramref name="seconds"/> more of each kind's ring workers' work: those at home (not the one
     /// along) whose bench has nothing to work on and who have no scaffold to raise, each for their kind's share of the time (working
-    /// hours). Each tree or rock done gives what an average one does to the chests and is laid down at home later (PendingFells), up to
-    /// what was last seen standing. The first ring of each kind with something left takes that kind's work.
+    /// hours). Each tree or rock done gives what an average one does to the chests (what they can't take waits for the portal:
+    /// ItemDelivery.ToStores) and is laid down at home later (PendingFells), up to what was last seen standing. The first ring of each kind
+    /// with something left takes that kind's work.
     /// </summary>
     public static void WorkAway(SettlementState home, StashStorage stash, float seconds, ResidentDefinition along, WorkerSettings settings)
     {
@@ -939,8 +940,10 @@ public static class RingWork
                 {
                     if (given.Item != null && given.Amount > 0)
                     {
-                        int added = stash.Items.Add(given.Item, given.Amount);
-                        PlaytestLogger.Note(PlaytestLog.CameHome, kind == RingKind.Quarry ? "QuarryAway" : "FellAway", added, given.Item.Id);
+                        // What the full chests can't take waits for the portal, told once as it is set down there (people-v1: it was
+                        // dropped unsaid). All of it came home, so the log counts it all, as a foray's does.
+                        ItemDelivery.ToStores(given.Item, given.Amount, stash.Items, home, unsaid: true);
+                        PlaytestLogger.Note(PlaytestLog.CameHome, kind == RingKind.Quarry ? "QuarryAway" : "FellAway", given.Amount, given.Item.Id);
                     }
                 }
             }

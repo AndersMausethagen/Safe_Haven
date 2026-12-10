@@ -147,7 +147,7 @@ public static class Homecoming
         }
 
         // Someone met out there came by the gate (a raid choice's mark), heading the card above all.
-        string visit = AwayGifts.Visit(gifts, GameSession.Stash, journal.HasNoticed, mark => journal.NoteNoticed(mark));
+        string visit = AwayGifts.Visit(gifts, GameSession.Stash, GameSession.Home, journal.HasNoticed, mark => journal.NoteNoticed(mark));
         if (visit != null)
         {
             lines.Insert(0, visit);

@@ -36,7 +36,6 @@ public static class SeekersLodge
         return found;
     }
 
-    /// <summary>The fall settled: the seekers' finds into the stores, said in the report. Nothing without the Lodge.</summary>
     /// <summary>What the Lost walking now carry, by item and count (taken before a death is settled, and again after).</summary>
     public static Dictionary<ItemDefinition, int> CarriedByTheLost()
     {
@@ -75,6 +74,7 @@ public static class SeekersLodge
         return taken;
     }
 
+    /// <summary>The fall settled: the seekers' finds into the stores, said in the report. Nothing without the Lodge.</summary>
     public static void AfterFall(PlayerSnapshot final, PlayerSnapshot keeps, RaidReport report, Dictionary<ItemDefinition, int> carriedBefore)
     {
         float share = OathSettings.Current.SeekersShareAt(HavenOaths.OwnTier(OathSettings.SeekersLodge));
@@ -91,24 +91,39 @@ public static class SeekersLodge
             return;
         }
 
-        var names = new List<string>();
-        foreach (ItemStack stack in found)
+        string brought = BringHome(found, GameSession.Stash != null ? GameSession.Stash.Items : null, GameSession.Home);
+        if (brought != null)
         {
-            // Whole stacks, with their condition, as far as the stash has room: what it can't take, the seekers couldn't carry.
-            int kept = GameSession.Stash != null ? GameSession.Stash.Items.AddStack(stack) : 0;
-            if (kept <= 0)
+            report?.AddTransportLine($"The seekers went out after you and found {brought}.");
+        }
+    }
+
+    /// <summary>
+    /// The seekers' finds into <paramref name="chests"/>: whole stacks, with their condition, as far as there is room; the rest waits at
+    /// <paramref name="home"/>'s portal (as its item, as the doves' bundles do), never lost (people-v1, 2026-12-10: it was left behind
+    /// unsaid, against this oath's own word). Returns what they found, for the report ("Iron Ore x4, Hunting Bow (1 set down at the
+    /// portal: ...)"), or null for nothing.
+    /// </summary>
+    public static string BringHome(IReadOnlyList<ItemStack> found, ItemContainer chests, SettlementState home)
+    {
+        var names = new List<string>();
+        int setDown = 0;
+        foreach (ItemStack stack in found ?? new List<ItemStack>())
+        {
+            if (stack.IsEmpty)
             {
                 continue;
             }
 
-            names.Add(kept > 1 ? $"{stack.DisplayName} x{kept}" : stack.DisplayName);
+            int kept = chests != null ? chests.AddStack(stack) : 0;
+            if (kept < stack.Count)
+            {
+                setDown += ItemDelivery.ToStores(stack.Item, stack.Count - kept, chests, home);
+            }
+
+            names.Add(stack.Count > 1 ? $"{stack.DisplayName} x{stack.Count}" : stack.DisplayName);
         }
 
-        if (names.Count == 0)
-        {
-            return;
-        }
-
-        report?.AddTransportLine($"The seekers went out after you and found {string.Join(", ", names)}.");
+        return names.Count == 0 ? null : string.Join(", ", names) + ItemDelivery.SetDownNote(setDown);
     }
 }

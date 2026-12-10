@@ -81,7 +81,8 @@ public sealed class HomecomingSettings : GameSettings<HomecomingSettings>
 public static class AwayGifts
 {
     /// <summary>
-    /// The gift's line (with what it gave) and its item put in the chests, or null when none comes: by chance, from the gifts whose job
+    /// The gift's line (with what it gave) and its item put in the chests (what they can't take waits for <paramref name="home"/>'s
+    /// portal: ItemDelivery.ToStores), or null when none comes: by chance, from the gifts whose job
     /// someone at home has (not one away with the player), weighted. <paramref name="roll"/> and <paramref name="pick"/> are 0-1.
     /// <paramref name="share"/> scales the chance: a quick raid gave them less time (RaidPacingSettings.TimeAwayShare).
     /// </summary>
@@ -114,25 +115,30 @@ public static class AwayGifts
                 continue;
             }
 
-            int given = stash.Items.Add(gift.item, gift.amount);
-            PlaytestLogger.Note(PlaytestLog.CameHome, "Gift", given, gift.item.Id);
-            if (given <= 0)
-            {
-                return null;
-            }
-
+            // All of it comes: what the full chests can't take is set down at the portal, and the line says so (people-v1: that share was
+            // dropped unsaid, and chests with no room at all lost the gift).
+            int setDown = ItemDelivery.ToStores(gift.item, gift.amount, stash.Items, home);
+            PlaytestLogger.Note(PlaytestLog.CameHome, "Gift", gift.amount, gift.item.Id);
             string name = who.Resident != null ? who.Resident.DisplayName : "Someone";
-            return $"{gift.line.Replace("{name}", name)} (+{given} {gift.item.DisplayName})";
+            return $"{gift.line.Replace("{name}", name)} (+{gift.amount} {gift.item.DisplayName}{AlsoSetDown(setDown)})";
         }
 
         return null;
     }
 
+    // ", 2 set down at the portal: the chests were full" after what came, or "".
+    private static string AlsoSetDown(int pieces) => pieces > 0 ? ", " + ItemDelivery.SetDownWords(pieces) : "";
+
+    /// <summary>The first visit due, into one's own Haven (GameSession.Home): see the overload.</summary>
+    public static string Visit(HomecomingSettings settings, StashStorage stash, Func<string, bool> hasMark, Action<string> noteMark) =>
+        Visit(settings, stash, GameSession.Home, hasMark, noteMark);
+
     /// <summary>
     /// The first visit due (its mark held, not yet come): its item put in the chests and its line, with what it left; the done mark
-    /// noted. Null when none is due. Plain apart from the stash and the marks it is handed; HomecomingTests.
+    /// noted. Null when none is due. What the chests can't take of it waits for <paramref name="home"/>'s portal. Plain apart from the
+    /// stash, the home and the marks it is handed; HomecomingTests.
     /// </summary>
-    public static string Visit(HomecomingSettings settings, StashStorage stash, Func<string, bool> hasMark, Action<string> noteMark)
+    public static string Visit(HomecomingSettings settings, StashStorage stash, SettlementState home, Func<string, bool> hasMark, Action<string> noteMark)
     {
         if (settings == null || stash == null || hasMark == null || noteMark == null)
         {
@@ -147,20 +153,23 @@ public static class AwayGifts
                 continue;
             }
 
-            // What they leave goes in first: chests too full to take it, and they come again another time (the visit isn't spent on nothing).
+            // What they leave goes in first: chests too full to take any of it, and they come again another time (the visit isn't spent on
+            // nothing). Room for some, and the rest is set down at the portal, said in the line (people-v1: it was dropped unsaid).
             int given = visit.item != null ? stash.Items.Add(visit.item, visit.amount) : 0;
             if (visit.item != null && given <= 0)
             {
                 continue;
             }
 
+            int setDown = visit.item != null && given < visit.amount ? ItemDelivery.ToStores(visit.item, visit.amount - given, null, home) : 0;
+            given += setDown;
             if (!string.IsNullOrEmpty(visit.doneMark))
             {
                 noteMark(visit.doneMark);
             }
 
             PlaytestLogger.Note(PlaytestLog.CameHome, "Visit", given, visit.needsMark);
-            return given > 0 ? $"{visit.line} (+{given} {visit.item.DisplayName})" : visit.line;
+            return given > 0 ? $"{visit.line} (+{given} {visit.item.DisplayName}{AlsoSetDown(setDown)})" : visit.line;
         }
 
         return null;

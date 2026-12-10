@@ -1243,6 +1243,31 @@ public sealed class SettlementState : IHavenView
         return taken;
     }
 
+    /// <summary>Pieces set down at the portal, or waiting for it, that no line has told of: the rings' logs and stone worked while the
+    /// player was away (RingWork.WorkAway). Told once, in one line, as they are set down (ItemDelivery.SetDownWaiting).</summary>
+    [field: NotSaved("only the next line about it; the goods themselves wait in AtThePortal, saved (nothing is saved on a raid)")]
+    public int UnsaidAtThePortal { get; private set; }
+
+    public void NoteUnsaidAtThePortal(int pieces)
+    {
+        if (pieces <= 0)
+        {
+            return;
+        }
+
+        Borrowed();
+        UnsaidAtThePortal += pieces;
+    }
+
+    /// <summary>Takes the count of pieces not yet told of, to tell it.</summary>
+    public int TakeUnsaidAtThePortal()
+    {
+        Borrowed();
+        int unsaid = UnsaidAtThePortal;
+        UnsaidAtThePortal = 0;
+        return unsaid;
+    }
+
     private readonly List<PlantingOrders.Order> plantings = new List<PlantingOrders.Order>();
 
     /// <summary>Saplings the Keeper asked to have planted and not yet planted (PlantingOrders, saved; who has taken one is not).</summary>
