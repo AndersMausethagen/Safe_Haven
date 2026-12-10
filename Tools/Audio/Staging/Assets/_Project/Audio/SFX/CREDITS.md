@@ -5,9 +5,10 @@ The sounds in this folder come from four kinds of source, each with its own term
 - **Made for the game in Python** (`Tools/Audio`): our own work, CC0.
 - **CC0 packs** (Kenney, OpenGameArt): public domain, free for any use, credit not required. Credited here anyway.
 - **Licensed recordings** (Mixkit, Horse AnimSet Pro): may ship inside the game, never as sound files on their own.
-- **Made with AI models in LocalSpawn** (MOSS-SoundEffect v2, Stable Audio 3): 144 files. They are listed one by one,
-  with their model and the commit that added them, in `Tools/Audio/licence_manifest.json`
-  (`python Tools/Audio/ai_sound_manifest.py` rewrites it). LocalSpawn's `licence_report.py` reads it.
+- **Made with AI models in LocalSpawn** (MOSS-SoundEffect v2, Stable Audio 3): 144 files in this folder. They are
+  listed one by one, with their model and the commit that added them, in `Tools/Audio/licence_manifest.json`
+  (`python Tools/Audio/ai_sound_manifest.py` rewrites it), together with the 50 MOSS ambience clips in
+  `Audio/Ambience` (made by `Tools/Audio/biome_moss.py`). LocalSpawn's `licence_report.py` reads it.
 
 ## CC0 packs
 

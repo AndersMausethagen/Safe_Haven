@@ -63,19 +63,34 @@ def wrap_facts(path, loops):
     return {"quiet_s": round(quiet, 2), "step_db": round(step, 1)}
 
 
-def pick(candidates):
-    """The loop to use: the longest of the candidates scoring within SCORE_SLACK of the best."""
-    best = max(c["score"] for c in candidates)
-    near = [c for c in candidates if c["score"] >= best - SCORE_SLACK]
+def pick(candidates, rate=44100, start_at=0.0):
+    """The loop to use: the longest of the candidates scoring within SCORE_SLACK of the best, among those that start
+    at or after the track's startAt (a loop starting earlier would bring back, on every wrap, the intro the game
+    skips). None when no candidate starts late enough."""
+    late = [c for c in candidates if c["start"] >= start_at * rate]
+    if not late:
+        return None
+    best = max(c["score"] for c in late)
+    near = [c for c in late if c["score"] >= best - SCORE_SLACK]
     return max(near, key=lambda c: (c["end"] - c["start"], c["score"]))
 
 
 def make(key, loops):
     title, source, where, start_at = TRACKS[key]
     path = os.path.join(ROOT, *source.split("/"))
-    found = loops.find_loops(path, min_share=MIN_SHARE, count=8)
+    found = loops.find_loops(path, min_share=MIN_SHARE, count=30)
+    chosen = pick(found["candidates"], found["rate"], start_at)
+    if chosen is None:
+        # Every good pair starts inside the part the game skips: look again near startAt, ending where the best did.
+        ending = pick(found["candidates"])["end"] / found["rate"]
+        if found.get("decoded"):
+            shutil.rmtree(os.path.dirname(found["decoded"]), ignore_errors=True)
+        print(f"  no loop point after {start_at:g} s; looking near {start_at + 1:g} s to {ending:.1f} s", flush=True)
+        found = loops.find_loops(path, min_share=MIN_SHARE, count=30, approx=(start_at + 1.0, ending))
+        chosen = pick(found["candidates"], found["rate"], start_at)
     try:
-        chosen = pick(found["candidates"])
+        if chosen is None:
+            raise RuntimeError(f"{title}: no loop point at or after its startAt ({start_at:g} s)")
         out = loops.export_loop(path, chosen, out_dir=LOOPS_DIR, name=title, analysed=found["decoded"])
     finally:
         if found.get("decoded"):

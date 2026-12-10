@@ -37,6 +37,14 @@
       }
     },
     {
+      "wrap_before": {
+        "quiet_s": 3.14,
+        "step_db": 72.6
+      },
+      "wrap_after": {
+        "quiet_s": 0.0,
+        "step_db": 0.0
+      },
       "key": "combat",
       "title": "Roots Against the Dark",
       "source": "Assets/_Project/Audio/Safe Haven - Roots Against the Dark.mp3",
@@ -47,28 +55,20 @@
       "asset_intro": "Assets/_Project/Audio/Music/Loops/Roots Against the Dark_intro.wav",
       "asset_loop": "Assets/_Project/Audio/Music/Loops/Roots Against the Dark_loop.wav",
       "rate": 44100,
-      "start": 139560,
-      "end": 7460218,
-      "score": 0.9866,
-      "loudness_difference_db": 1.649,
-      "loop_seconds": 166.001,
-      "intro_seconds": 3.165,
+      "start": 665657,
+      "end": 7733166,
+      "score": 0.9835,
+      "loudness_difference_db": 1.935,
+      "loop_seconds": 160.261,
+      "intro_seconds": 15.094,
       "gain_db": 0.0,
-      "jump_db": -5.0,
+      "jump_db": 3.9,
       "jump_before_db": 1.2,
-      "candidates": 8,
+      "candidates": 30,
       "clips": {
         "seam": "clips/Roots Against the Dark_loop_seam.wav",
         "seam_before": "clips/Roots Against the Dark_whole_file_seam.wav",
         "join": "clips/Roots Against the Dark_intro_into_loop.wav"
-      },
-      "wrap_before": {
-        "quiet_s": 3.14,
-        "step_db": 72.6
-      },
-      "wrap_after": {
-        "quiet_s": 0.0,
-        "step_db": 0.6
       }
     },
     {

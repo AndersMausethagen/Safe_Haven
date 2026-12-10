@@ -5,8 +5,9 @@ Written 2026-12-10, from the audio analysis. Do these before the game is sold (E
 ## 1. Register the Stable Audio 3 sounds with Stability AI
 
 - **Why:** 56 sound effects in `Assets/_Project/Audio/SFX` were made with Stable Audio 3 (listed in
-  `Tools/Audio/licence_manifest.json`). The Stability AI Community License says: "If You are using or distributing
-  the Stability AI Materials for a Commercial Purpose, You must register with Stability AI."
+  `Tools/Audio/licence_manifest.json`, beside the 138 MOSS-SoundEffect sounds and ambience clips, which need
+  nothing). The Stability AI Community License says: "If You are using or distributing the Stability AI Materials
+  for a Commercial Purpose, You must register with Stability AI."
 - **Where:** https://stability.ai/community-license (free). The licence: https://stability.ai/community-license-agreement
 - **Limits:** free while the business earns under US$1,000,000 a year. Above that the licence ends and an enterprise
   licence is needed (https://stability.ai/enterprise). The sounds themselves are ours ("You own any outputs"); they may
@@ -43,6 +44,9 @@ players see or hear and that ships with the game ("Pre-Generated"), and about co
 **Live-Generated:** none. The game makes no content with AI while it runs.
 
 - [ ] Disclosure filled in on Steamworks
+- [ ] Check where the music came from: the three default MP3s (Heartwood Sanctuary, Roots Against the Dark, Raid last
+  minute), Nightsong, Misty woods - Eerie raid, the intro song and `Folktale/AshesAmongThePines.wav` carry no record
+  of how they were made. If any is AI-made, name it in the disclosure (and its licence in the notices).
 
 ## 4. Check before shipping
 

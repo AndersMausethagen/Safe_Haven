@@ -1,9 +1,9 @@
 diff --git a/Assets/_Project/Scripts/Audio/AdaptiveMusic.cs b/Assets/_Project/Scripts/Audio/AdaptiveMusic.cs
 new file mode 100644
-index 0000000..544a51c
+index 0000000..463446a
 --- /dev/null
 +++ b/Assets/_Project/Scripts/Audio/AdaptiveMusic.cs
-@@ -0,0 +1,86 @@
+@@ -0,0 +1,87 @@
 +using System;
 +using System.Collections.Generic;
 +using UnityEngine;
@@ -13,8 +13,9 @@ index 0000000..544a51c
 +/// while exploring, the drums and low brass rising as a fight starts and falling away after it. Definition data only
 +/// (shared, never changed in play); <see cref="MusicLayers"/> plays it, and a <see cref="MusicTrack"/> names it.
 +/// <para>Made from LocalSpawn's layer export (an ACE-Step piece and its variants at one key, tempo and length, split
-+/// into stems: layers.json) by Tools › Safe Haven › Audio › Import Adaptive Music. Every layer must be the same length,
-+/// cut from the same piece, or they drift apart as they loop.</para>
++/// into stems: layers.json) by Safe Haven › Setup › Audio › Import Adaptive Music. Every layer must be the same length,
++/// cut from the same piece, or they drift apart as they loop. Plays in a fight only where the exploring playlist's
++/// "layers instead of combat music" toggle is on; otherwise a fight switches to the combat music as usual.</para>
 +/// </summary>
 +[CreateAssetMenu(menuName = "Safe Haven/Audio/Adaptive Music", fileName = "Adaptive Music")]
 +public sealed class AdaptiveMusic : ScriptableObject
@@ -91,7 +92,7 @@ index 0000000..544a51c
 +    }
 +}
 diff --git a/Assets/_Project/Scripts/Audio/AudioManager.cs b/Assets/_Project/Scripts/Audio/AudioManager.cs
-index 997c9ae..e72aa66 100644
+index 997c9ae..0032fa5 100644
 --- a/Assets/_Project/Scripts/Audio/AudioManager.cs
 +++ b/Assets/_Project/Scripts/Audio/AudioManager.cs
 @@ -32,14 +32,20 @@ public sealed class AudioManager : MonoBehaviour, IGameSystem
@@ -166,7 +167,7 @@ index 997c9ae..e72aa66 100644
              }
  
              Playlist = playlist;
-@@ -120,29 +132,70 @@ public sealed class AudioManager : MonoBehaviour, IGameSystem
+@@ -120,29 +132,72 @@ public sealed class AudioManager : MonoBehaviour, IGameSystem
          {
              MusicTrack track = Playlist.tracks[index];
              current = 1 - current;
@@ -219,12 +220,14 @@ index 997c9ae..e72aa66 100644
 +            body.volume = 0f;
 +            if (track.clip != null && MusicLoopTiming.InIntro(from, introSeconds))
 +            {
++                // The start sample is kept here, not read back off the source before it plays.
++                int introStart = MusicLoopTiming.SampleAt(track.clip, from);
 +                intro.clip = track.clip;
 +                intro.loop = false;
-+                intro.timeSamples = MusicLoopTiming.SampleAt(track.clip, from);
++                intro.timeSamples = introStart;
 +                intro.PlayScheduled(start);
 +                body.timeSamples = 0;
-+                body.PlayScheduled(start + (track.clip.samples - intro.timeSamples) / (double)track.clip.frequency);
++                body.PlayScheduled(start + (track.clip.samples - introStart) / (double)track.clip.frequency);
 +                return;
 +            }
 +
@@ -243,7 +246,7 @@ index 997c9ae..e72aa66 100644
                  && Time.unscaledTime - startedAt > MinSecondsBeforeAdvance)
              {
                  PlayNext();
-@@ -150,21 +203,66 @@ public sealed class AudioManager : MonoBehaviour, IGameSystem
+@@ -150,21 +205,66 @@ public sealed class AudioManager : MonoBehaviour, IGameSystem
  
              for (int i = 0; i < 2; i++)
              {
@@ -314,7 +317,16 @@ index 997c9ae..e72aa66 100644
      }
      private static readonly Dictionary<AudioChannel, float> volumes = new Dictionary<AudioChannel, float>();
  
-@@ -246,6 +344,9 @@ public sealed class AudioManager : MonoBehaviour, IGameSystem
+@@ -231,6 +331,8 @@ public sealed class AudioManager : MonoBehaviour, IGameSystem
+     private float lastCombatEndedAt = float.NegativeInfinity;
+     private float nextCombatCheck;
+     private bool restartCombatMusic;
++    // The music chosen this frame carries the fight in its adaptive layers (MusicChoice.LayersRise).
++    private bool layersRise;
+     private bool enemyChasing;
+ 
+     public static AudioManager Current { get; private set; }
+@@ -246,6 +348,9 @@ public sealed class AudioManager : MonoBehaviour, IGameSystem
      public string MusicReason { get; private set; } = "";
      public MusicTrack CurrentMusic => music?.Track;
      public AudioSource CurrentMusicSource => music?.Source;
@@ -324,30 +336,40 @@ index 997c9ae..e72aa66 100644
      public MusicTrack CurrentAmbience => ambience?.Track;
  
      /// <summary>Skips to the next track of the current music playlist, for testing playlists.</summary>
-@@ -477,7 +578,8 @@ public sealed class AudioManager : MonoBehaviour, IGameSystem
+@@ -448,6 +553,7 @@ public sealed class AudioManager : MonoBehaviour, IGameSystem
+         lastDamageTime = float.NegativeInfinity;
+         lastCombatEndedAt = float.NegativeInfinity;
+         restartCombatMusic = false;
++        layersRise = false;
+         enemyChasing = false;
+         music.Forget();
+         ambience.Forget();
+@@ -477,7 +583,9 @@ public sealed class AudioManager : MonoBehaviour, IGameSystem
                      WardBreachDirector.Current != null && WardBreachDirector.Current.IsUnderWay);
              MusicReason = choice.Reason;
              music.Switch(choice.Playlist);
 -            if (restartCombatMusic && choice.IsCombat)
-+            // An adaptive track carries the fight in its layers: a new fight raises them, it does not start it again.
-+            if (restartCombatMusic && choice.IsCombat && (choice.Playlist == null || !choice.Playlist.IsAdaptive))
++            layersRise = choice.LayersRise;
++            // Adaptive music that carries the fight in its layers: a new fight raises them, it does not start it again.
++            if (restartCombatMusic && choice.IsCombat && !choice.LayersRise)
              {
                  music.Restart();
              }
-@@ -489,6 +591,7 @@ public sealed class AudioManager : MonoBehaviour, IGameSystem
+@@ -489,6 +597,8 @@ public sealed class AudioManager : MonoBehaviour, IGameSystem
          AudioListener.pause = GamePause.IsPaused;
          dipLevel = AudioDucking.Step(dipLevel, DialogueBox.IsSpeaking || Time.unscaledTime < roomHeldUntil, settings.DipSeconds, settings.ReturnSeconds, Time.unscaledDeltaTime);
          float fadeStep = FadeStep(settings.CrossfadeSeconds);
-+        music.SetIntensity(Mood == AudioMood.Combat ? 1f : 0f);
++        // Only music chosen to carry the fight in its layers lets them rise (MusicChoice.LayersRise); otherwise they rest.
++        music.SetIntensity(layersRise ? 1f : 0f);
          music.Update(Mood == AudioMood.Combat ? FadeStep(settings.CombatFadeSeconds) : fadeStep);
          ambience.Update(fadeStep);
          world.Update(settings);
 diff --git a/Assets/_Project/Scripts/Audio/MusicLayers.cs b/Assets/_Project/Scripts/Audio/MusicLayers.cs
 new file mode 100644
-index 0000000..8a66612
+index 0000000..0e97cc7
 --- /dev/null
 +++ b/Assets/_Project/Scripts/Audio/MusicLayers.cs
-@@ -0,0 +1,103 @@
+@@ -0,0 +1,127 @@
 +using System.Collections.Generic;
 +using UnityEngine;
 +
@@ -377,10 +399,34 @@ index 0000000..8a66612
 +    /// <summary>The piece playing, or null.</summary>
 +    public AdaptiveMusic Music => music;
 +
-+    public bool IsPlaying => music != null && sources.Count > 0 && sources[0].isPlaying;
++    public bool IsPlaying
++    {
++        get
++        {
++            if (music == null) return false;
++            foreach (AudioSource source in sources)
++            {
++                if (source.isPlaying) return true;
++            }
 +
-+    /// <summary>The first stem's source (the Sound Editor's "Playing now").</summary>
-+    public AudioSource Main => music != null && sources.Count > 0 ? sources[0] : null;
++            return false;
++        }
++    }
++
++    /// <summary>The first stem that has a clip (the Sound Editor's "Playing now", and the piece's position).</summary>
++    public AudioSource Main
++    {
++        get
++        {
++            if (music == null) return null;
++            foreach (AudioSource source in sources)
++            {
++                if (source.clip != null) return source;
++            }
++
++            return null;
++        }
++    }
 +
 +    /// <summary>The intensity the layers play at now (0 exploring, 1 a full fight), after the rise or fall.</summary>
 +    public float Intensity => intensity;
@@ -452,7 +498,7 @@ index 0000000..8a66612
 +    }
 +}
 diff --git a/Assets/_Project/Scripts/Audio/MusicPlaylist.cs b/Assets/_Project/Scripts/Audio/MusicPlaylist.cs
-index 7d9dc76..a97a37a 100644
+index 7d9dc76..97b0d3d 100644
 --- a/Assets/_Project/Scripts/Audio/MusicPlaylist.cs
 +++ b/Assets/_Project/Scripts/Audio/MusicPlaylist.cs
 @@ -50,15 +50,25 @@ public sealed class MusicMemory
@@ -526,7 +572,16 @@ index 7d9dc76..a97a37a 100644
  }
  
  /// <summary>
-@@ -85,13 +130,34 @@ public sealed class MusicPlaylist
+@@ -82,16 +127,43 @@ public sealed class MusicPlaylist
+     public List<MusicTrack> tracks = new List<MusicTrack>();
+     [Tooltip("With several tracks: shuffle them or play them top to bottom.")]
+     public PlaylistOrder order = PlaylistOrder.Shuffle;
++    [Tooltip("Adaptive layers instead of combat music: when every track here is Adaptive Music, a fight raises its layers "
++             + "(the drums come in) instead of switching to the combat music. Off (the default): a fight switches, as with any music.")]
++    public bool layersInFights;
++
++    /// <summary>A fight raises this playlist's layers instead of switching to combat music: its toggle is on and every track is adaptive.</summary>
++    public bool RaisesLayersInFights => layersInFights && IsAdaptive;
  
      public bool HasTracks => PlayableCount > 0;
  
@@ -562,7 +617,7 @@ index 7d9dc76..a97a37a 100644
          }
  
          return true;
-@@ -104,7 +170,7 @@ public sealed class MusicPlaylist
+@@ -104,7 +176,7 @@ public sealed class MusicPlaylist
              int count = 0;
              foreach (MusicTrack track in tracks)
              {
@@ -571,7 +626,7 @@ index 7d9dc76..a97a37a 100644
                  {
                      count++;
                  }
-@@ -130,7 +196,7 @@ public sealed class MusicPlaylist
+@@ -130,7 +202,7 @@ public sealed class MusicPlaylist
              {
                  pick = UnityEngine.Random.Range(0, tracks.Count);
              }
@@ -580,7 +635,7 @@ index 7d9dc76..a97a37a 100644
  
              return pick;
          }
-@@ -138,7 +204,7 @@ public sealed class MusicPlaylist
+@@ -138,7 +210,7 @@ public sealed class MusicPlaylist
          for (int step = 1; step <= tracks.Count; step++)
          {
              int index = ((current < 0 ? -1 : current) + step) % tracks.Count;
@@ -589,16 +644,34 @@ index 7d9dc76..a97a37a 100644
              {
                  return index;
              }
-@@ -198,6 +264,14 @@ public static class MusicRules
+@@ -154,12 +226,15 @@ public readonly struct MusicChoice
+     public readonly MusicPlaylist Playlist;
+     public readonly string Reason;
+     public readonly bool IsCombat;
++    /// <summary>The fight is carried by the playlist's adaptive layers (its "layers instead of combat music" toggle): they rise.</summary>
++    public readonly bool LayersRise;
+ 
+-    public MusicChoice(MusicPlaylist playlist, string reason, bool isCombat = false)
++    public MusicChoice(MusicPlaylist playlist, string reason, bool isCombat = false, bool layersRise = false)
+     {
+         Playlist = playlist;
+         Reason = reason;
+         IsCombat = isCombat;
++        LayersRise = layersRise;
+     }
+ }
+ 
+@@ -198,6 +273,15 @@ public static class MusicRules
                  return new MusicChoice(scene.Combat, "Scene: combat", true);
              }
  
-+            // Adaptive exploring music carries its own fight: its layers rise (AudioManager's intensity) instead of the
-+            // default combat music cutting in. A scene's own combat music, above, still wins.
++            // Only where asked for (the exploring playlist's "layers instead of combat music" toggle, off by default):
++            // adaptive exploring music carries the fight, its layers rising, instead of the default combat music
++            // cutting in. A scene's own combat music, above, still wins.
 +            MusicPlaylist exploring = scene != null && scene.Exploring.HasTracks ? scene.Exploring : defaults?.DefaultExploring;
-+            if (!overridden && exploring != null && exploring.IsAdaptive)
++            if (!overridden && exploring != null && exploring.RaisesLayersInFights)
 +            {
-+                return new MusicChoice(exploring, "Adaptive: the fight's layers", true);
++                return new MusicChoice(exploring, "Adaptive: the fight's layers", true, true);
 +            }
 +
              if (defaults != null && defaults.DefaultCombat.HasTracks)
@@ -606,10 +679,10 @@ index 7d9dc76..a97a37a 100644
                  return new MusicChoice(defaults.DefaultCombat, "Default: combat", true);
 diff --git a/Assets/_Project/Scripts/Editor/Audio/MusicLoopImport.cs b/Assets/_Project/Scripts/Editor/Audio/MusicLoopImport.cs
 new file mode 100644
-index 0000000..a29bced
+index 0000000..e23f72e
 --- /dev/null
 +++ b/Assets/_Project/Scripts/Editor/Audio/MusicLoopImport.cs
-@@ -0,0 +1,177 @@
+@@ -0,0 +1,209 @@
 +using System;
 +using System.Collections.Generic;
 +using System.IO;
@@ -642,6 +715,7 @@ index 0000000..a29bced
 +    {
 +        public string key;
 +        public string title;
++        public string source;
 +        public string asset_intro;
 +        public string asset_loop;
 +    }
@@ -652,7 +726,15 @@ index 0000000..a29bced
 +        public string name;
 +        public float rise_seconds = 1.5f;
 +        public float fall_seconds = 6f;
++        public LoopPoints loop;
 +        public LayerEntry[] layers;
++    }
++
++    [Serializable]
++    private sealed class LoopPoints
++    {
++        public int start = -1;
++        public int end = -1;
 +    }
 +
 +    [Serializable]
@@ -693,6 +775,15 @@ index 0000000..a29bced
 +            }
 +
 +            MusicTrack track = playlist.tracks[playlist.NextIndex(-1)];
++            // Only the track the loop was cut from (or one given this loop already): never another piece put there since.
++            string current = AssetDatabase.GetAssetPath(track.clip);
++            string currentBody = AssetDatabase.GetAssetPath(track.loopBody);
++            if (current != entry.source && currentBody != entry.asset_loop)
++            {
++                Debug.LogWarning($"{entry.title}: the {entry.key} track now plays {current}, not {entry.source}; left as it is.");
++                continue;
++            }
++
 +            track.clip = intro;
 +            track.loopBody = body;
 +            used++;
@@ -729,7 +820,12 @@ index 0000000..a29bced
 +        string name = string.IsNullOrWhiteSpace(file.name) ? Path.GetFileNameWithoutExtension(Path.GetDirectoryName(layersJson)) : file.name.Trim();
 +        foreach (char bad in Path.GetInvalidFileNameChars()) name = name.Replace(bad, '_');
 +        string target = $"{folder}/{name}";
-+        Directory.CreateDirectory(target);
++        EnsureFolder(target);
++        if (file.loop == null || file.loop.start < 0)
++        {
++            Debug.LogWarning($"{name}: its layers were not cut to a loop (music_layers.py --loop): they will wrap from the "
++                             + "piece's ending to its first bar.");
++        }
 +        var layers = new List<AdaptiveMusic.Layer>();
 +        string source = Path.GetDirectoryName(layersJson);
 +        foreach (LayerEntry entry in file.layers)
@@ -768,6 +864,15 @@ index 0000000..a29bced
 +        return piece;
 +    }
 +
++    // Folders made through the AssetDatabase, so the files imported into them and the asset created there are known to it.
++    private static void EnsureFolder(string path)
++    {
++        if (AssetDatabase.IsValidFolder(path)) return;
++        string parent = Path.GetDirectoryName(path)?.Replace('\\', '/');
++        if (!string.IsNullOrEmpty(parent)) EnsureFolder(parent);
++        AssetDatabase.CreateFolder(parent, Path.GetFileName(path));
++    }
++
 +    // A looped part or a stem starts on a scheduled sample: compressed in memory, loaded with the scene.
 +    private static AudioClip InMemory(string path)
 +    {
@@ -788,20 +893,32 @@ index 0000000..a29bced
 +    }
 +}
 diff --git a/Assets/_Project/Scripts/Editor/Audio/MusicPlaylistGUI.cs b/Assets/_Project/Scripts/Editor/Audio/MusicPlaylistGUI.cs
-index 6bbb803..c54bc4a 100644
+index 6bbb803..93f89f1 100644
 --- a/Assets/_Project/Scripts/Editor/Audio/MusicPlaylistGUI.cs
 +++ b/Assets/_Project/Scripts/Editor/Audio/MusicPlaylistGUI.cs
-@@ -9,6 +9,9 @@ using UnityEngine;
+@@ -9,6 +9,11 @@ using UnityEngine;
  public static class MusicPlaylistGUI
  {
      private const float LongClipSeconds = 30f;
 +    private const string LoopTip = "Loop body: a seamless loop of this music that starts where the clip ends. The clip plays once as its intro, "
 +                                   + "then this repeats until the music changes (Tools/Audio/music_loops.py makes both).";
-+    private const string LayersTip = "Adaptive music: stems that play together, their layers rising in a fight. Set, it plays instead of the clip.";
++    private const string LayersTip = "Adaptive music: stems that play together. Set, it plays instead of the clip.";
++    private const string LayersInFightsTip = "On: when every track here is adaptive music, a fight raises its layers (the drums come in) "
++                                             + "instead of switching to the combat music. Off: a fight switches, as always.";
      private static GUIStyle titleStyle;
      private static GUIStyle noteStyle;
  
-@@ -79,7 +82,38 @@ public static class MusicPlaylistGUI
+@@ -39,8 +44,7 @@ public static class MusicPlaylistGUI
+             {
+                 tracks.arraySize++;
+                 SerializedProperty added = tracks.GetArrayElementAtIndex(tracks.arraySize - 1);
+-                added.FindPropertyRelative("clip").objectReferenceValue = null;
+-                added.FindPropertyRelative("volume").floatValue = 0.8f;
++                ResetRow(added, null);
+                 changed = true;
+             }
+         }
+@@ -79,7 +83,38 @@ public static class MusicPlaylistGUI
                  if (GUILayout.Button(new GUIContent("✕", "Remove"), EditorStyles.miniButtonRight, GUILayout.Width(20f))) remove = i;
              }
  
@@ -841,18 +958,46 @@ index 6bbb803..c54bc4a 100644
              {
                  using (new EditorGUILayout.HorizontalScope())
                  {
-@@ -116,7 +150,8 @@ public static class MusicPlaylistGUI
+@@ -92,6 +127,15 @@ public static class MusicPlaylistGUI
+             }
+         }
+ 
++        if (HasLayers(tracks))
++        {
++            SerializedProperty layersInFights = playlist.FindPropertyRelative("layersInFights");
++            EditorGUI.BeginChangeCheck();
++            layersInFights.boolValue = EditorGUILayout.ToggleLeft(new GUIContent("Layers instead of combat music", LayersInFightsTip),
++                layersInFights.boolValue, EditorStyles.miniLabel);
++            changed |= EditorGUI.EndChangeCheck();
++        }
++
+         if (moveUp > 0)
+         {
+             tracks.MoveArrayElement(moveUp, moveUp - 1);
+@@ -116,25 +160,50 @@ public static class MusicPlaylistGUI
          var names = new List<string>();
          foreach (MusicTrack track in playlist.tracks)
          {
 -            if (track?.clip != null) names.Add(track.clip.name);
-+            string name = track?.clip != null ? track.clip.name : track?.layers != null ? track.layers.name : null;
++            string name = track?.clip != null ? track.clip.name : track?.loopBody != null ? track.loopBody.name
++                : track?.layers != null ? track.layers.name : null;
 +            if (name != null) names.Add(track.loopBody != null ? name + " (looped)" : name);
          }
  
          return string.Join(", ", names) + (names.Count > 1 ? $"  ({playlist.order})" : "");
-@@ -124,12 +159,14 @@ public static class MusicPlaylistGUI
+     }
  
++    // A new row copies the last one (arraySize++): only the clip given, nothing of the row before (its loop body or
++    // layers would play instead of the new clip).
++    private static void ResetRow(SerializedProperty row, AudioClip clip)
++    {
++        row.FindPropertyRelative("clip").objectReferenceValue = clip;
++        row.FindPropertyRelative("loopBody").objectReferenceValue = null;
++        row.FindPropertyRelative("layers").objectReferenceValue = null;
++        row.FindPropertyRelative("volume").floatValue = 0.8f;
++        row.FindPropertyRelative("startAt").floatValue = 0f;
++    }
++
      public static string FormatLength(float seconds) => $"{(int)seconds / 60}:{(int)seconds % 60:00}";
  
 -    public static void MakeStreaming(AudioClip clip)
@@ -868,12 +1013,61 @@ index 6bbb803..c54bc4a 100644
              importer.defaultSampleSettings = settings;
              importer.SaveAndReimport();
          }
+     }
+ 
++    private static bool HasLayers(SerializedProperty tracks)
++    {
++        for (int i = 0; i < tracks.arraySize; i++)
++        {
++            if (tracks.GetArrayElementAtIndex(i).FindPropertyRelative("layers").objectReferenceValue != null) return true;
++        }
++
++        return false;
++    }
++
+     private static bool HandleDrop(Rect area, SerializedProperty tracks)
+     {
+         Event current = Event.current;
+@@ -158,8 +227,7 @@ public static class MusicPlaylistGUI
+         {
+             tracks.arraySize++;
+             SerializedProperty added = tracks.GetArrayElementAtIndex(tracks.arraySize - 1);
+-            added.FindPropertyRelative("clip").objectReferenceValue = clip;
+-            added.FindPropertyRelative("volume").floatValue = 0.8f;
++            ResetRow(added, clip);
+         }
+ 
+         current.Use();
+diff --git a/Assets/_Project/Scripts/Editor/Audio/SoundEditorWindow.cs b/Assets/_Project/Scripts/Editor/Audio/SoundEditorWindow.cs
+index 3973a05..e651c0e 100644
+--- a/Assets/_Project/Scripts/Editor/Audio/SoundEditorWindow.cs
++++ b/Assets/_Project/Scripts/Editor/Audio/SoundEditorWindow.cs
+@@ -144,13 +144,16 @@ public sealed class SoundEditorWindow : EditorWindow
+ 
+             MusicTrack track = audio.CurrentMusic;
+             AudioSource source = audio.CurrentMusicSource;
+-            string time = track?.clip != null && source != null
+-                ? $"{MusicPlaylistGUI.FormatLength(source.time)} / {MusicPlaylistGUI.FormatLength(track.clip.length)}" : "";
++            // The clip heard now: a track's intro, its loop body once the intro is over, or an adaptive piece's first stem.
++            AudioClip playing = source != null && source.clip != null ? source.clip : track?.clip;
++            string time = playing != null && source != null
++                ? $"{MusicPlaylistGUI.FormatLength(source.time)} / {MusicPlaylistGUI.FormatLength(playing.length)}" : "";
++            if (audio.MusicLayerIntensity >= 0f) time += $"   layers {audio.MusicLayerIntensity:0.00}";
+             string raid = RaidDirector.Current != null ? $"   •   raid time left {RaidStats.FormatTime(RaidDirector.Current.Session.TimeRemaining)}" : "";
+             using (new EditorGUILayout.HorizontalScope())
+             {
+                 EditorGUILayout.LabelField(
+-                    $"<b>Now playing</b>  {(track?.clip != null ? track.clip.name : "no music")}  {time}   •   <b>{audio.MusicReason}</b>   •   mood: {audio.Mood}{raid}",
++                    $"<b>Now playing</b>  {(playing != null ? playing.name : "no music")}  {time}   •   <b>{audio.MusicReason}</b>   •   mood: {audio.Mood}{raid}",
+                     rowLabel);
+                 if (GUILayout.Button("Skip Track", EditorStyles.miniButton, GUILayout.Width(80f))) audio.SkipTrack();
+                 using (new EditorGUI.DisabledScope(audio.SceneMusic == null))
 diff --git a/Assets/_Project/Scripts/Editor/Tests/MusicLoopTests.cs b/Assets/_Project/Scripts/Editor/Tests/MusicLoopTests.cs
 new file mode 100644
-index 0000000..3a4425e
+index 0000000..00c1f5c
 --- /dev/null
 +++ b/Assets/_Project/Scripts/Editor/Tests/MusicLoopTests.cs
-@@ -0,0 +1,112 @@
+@@ -0,0 +1,116 @@
 +using NUnit.Framework;
 +using UnityEngine;
 +
@@ -937,8 +1131,12 @@ index 0000000..3a4425e
 +            piece.Configure(new[] { new AdaptiveMusic.Layer { name = "drums", clip = stem } }, 1.5f, 6f);
 +            Assert.IsTrue(layered.HasTracks);
 +            Assert.IsTrue(layered.IsAdaptive);
++            Assert.IsFalse(layered.RaisesLayersInFights, "off by default: a fight switches to combat music as before");
++            layered.layersInFights = true;
++            Assert.IsTrue(layered.RaisesLayersInFights);
 +            layered.tracks.Add(new MusicTrack(body, 1f));
 +            Assert.IsFalse(layered.IsAdaptive, "a playlist is adaptive only when every track is");
++            Assert.IsFalse(layered.RaisesLayersInFights);
 +        }
 +        finally
 +        {
@@ -987,10 +1185,10 @@ index 0000000..3a4425e
 +    }
 +}
 diff --git a/Assets/_Project/Scripts/Editor/Tests/SoundtrackMusicTests.cs b/Assets/_Project/Scripts/Editor/Tests/SoundtrackMusicTests.cs
-index 8f2ecc9..9d96545 100644
+index 8f2ecc9..729dc15 100644
 --- a/Assets/_Project/Scripts/Editor/Tests/SoundtrackMusicTests.cs
 +++ b/Assets/_Project/Scripts/Editor/Tests/SoundtrackMusicTests.cs
-@@ -123,8 +123,43 @@ public sealed class SoundtrackMusicTests
+@@ -123,8 +123,73 @@ public sealed class SoundtrackMusicTests
          Assert.IsNotNull(settings, "AudioSettings is missing from Resources.");
          MusicPlaylist list = playlist == "defaultExploring" ? settings.DefaultExploring : settings.DefaultCombat;
          Assert.IsTrue(list.HasTracks, $"{playlist} has no music.");
@@ -1012,7 +1210,7 @@ index 8f2ecc9..9d96545 100644
 +    }
 +
 +    [Test]
-+    public void AdaptiveExploringMusic_RaisesItsLayersInAFightInsteadOfSwitching()
++    public void AdaptiveExploringMusic_StillSwitchesToCombatMusicByDefault()
 +    {
 +        AudioClip stem = AudioClip.Create("Stem", 100, 1, 22050, false);
 +        var piece = ScriptableObject.CreateInstance<AdaptiveMusic>();
@@ -1021,10 +1219,40 @@ index 8f2ecc9..9d96545 100644
 +            piece.Configure(new[] { new AdaptiveMusic.Layer { name = "drums", clip = stem } }, 1.5f, 6f);
 +            SceneAudio scene = Scene(false, false, false);
 +            scene.Exploring.tracks.Add(new MusicTrack { layers = piece, volume = 1f });
++            Assert.IsTrue(scene.Exploring.IsAdaptive);
++            MusicChoice fight = MusicRules.Choose(scene, defaults, AudioMood.Combat, float.PositiveInfinity);
++            Assert.AreSame(defaultCombatClip, FirstClip(fight), "today's switch: a fight plays the combat music");
++            Assert.IsFalse(fight.LayersRise);
++            Assert.IsFalse(MusicRules.Choose(scene, defaults, AudioMood.Exploring, float.PositiveInfinity).LayersRise,
++                "while exploring the layers rest at their exploring volumes");
++        }
++        finally
++        {
++            Object.DestroyImmediate(piece);
++            Object.DestroyImmediate(stem);
++        }
++    }
++
++    [Test]
++    public void LayersInsteadOfCombatMusic_RaisesTheLayersOnlyWithItsToggle()
++    {
++        AudioClip stem = AudioClip.Create("Stem", 100, 1, 22050, false);
++        var piece = ScriptableObject.CreateInstance<AdaptiveMusic>();
++        try
++        {
++            piece.Configure(new[] { new AdaptiveMusic.Layer { name = "drums", clip = stem } }, 1.5f, 6f);
++            SceneAudio scene = Scene(false, false, false);
++            scene.Exploring.tracks.Add(new MusicTrack { layers = piece, volume = 1f });
++            scene.Exploring.layersInFights = true;
 +            MusicChoice fight = MusicRules.Choose(scene, defaults, AudioMood.Combat, float.PositiveInfinity);
 +            Assert.AreSame(scene.Exploring, fight.Playlist, "the default combat music does not cut in");
-+            Assert.IsTrue(fight.IsCombat, "it is still a fight: the combat fade and the layers' intensity follow it");
-+            Assert.AreSame(scene.Exploring, MusicRules.Choose(scene, defaults, AudioMood.Exploring, float.PositiveInfinity).Playlist);
++            Assert.IsTrue(fight.IsCombat, "still a fight: the combat fade follows it");
++            Assert.IsTrue(fight.LayersRise, "the layers rise");
++
++            scene.Exploring.tracks.Add(new MusicTrack(exploringClip, 1f));
++            Assert.AreSame(defaultCombatClip, FirstClip(MusicRules.Choose(scene, defaults, AudioMood.Combat, float.PositiveInfinity)),
++                "the toggle acts only when every track is adaptive");
++            scene.Exploring.tracks.RemoveAt(1);
 +
 +            scene.Combat.tracks.Add(new MusicTrack(combatClip, 1f));
 +            Assert.AreSame(combatClip, FirstClip(MusicRules.Choose(scene, defaults, AudioMood.Combat, float.PositiveInfinity)),
