@@ -1,5 +1,6 @@
 using UnityEngine;
 using System;
+using System.Collections.Generic;
 
 public enum PrologueStep
 {
@@ -216,6 +217,37 @@ public sealed class PrologueWaveEnemy
     public bool Allowed(int wave) => prefab != null && weight > 0f && Mathf.Max(1, wave) >= fromWave;
 }
 
+/// <summary>One of the spare arms Sigrid offers at the tree line, as Begin at the Haven asks for it (BeginAtHaven).</summary>
+[Serializable]
+public sealed class PrologueWeaponChoice
+{
+    [Tooltip("As the walk's Choose a Weapon story hands it over: the weapon first (its icon and name are the card), then anything that comes with it (the bow's arrows).")]
+    [SerializeField] private List<ItemAmount> items = new List<ItemAmount>();
+
+    public IReadOnlyList<ItemAmount> Items => items;
+    /// <summary>The weapon itself: the first item, or null.</summary>
+    public ItemDefinition Weapon => items.Count > 0 ? items[0].Item : null;
+}
+
+/// <summary>An answer to Sigrid's question by the morning fire, why the player came, as Begin at the Haven asks it (BeginAtHaven).</summary>
+[Serializable]
+public sealed class PrologueMotive
+{
+    [Tooltip("The event the walk's answer raises (Came For Coin, Kin or Truth): home's portal lines read it.")]
+    [SerializeField] private GameEventDefinition raises;
+    [Tooltip("The card's name: a few words, the answer as the walk gives it.")]
+    [SerializeField] private string label;
+    [Tooltip("The card's painting. Empty: the kit icon below.")]
+    [SerializeField] private Sprite picture;
+    [Tooltip("A kit icon (UIStyle › Icons) shown while the card has no painting.")]
+    [SerializeField] private string icon = "Flag";
+
+    public GameEventDefinition Raises => raises;
+    public string Label => string.IsNullOrWhiteSpace(label) ? (raises != null ? raises.DisplayName : "") : label;
+    public Sprite Picture => picture;
+    public string Icon => icon;
+}
+
 /// <summary>Authored prologue content. Progress belongs to the saved quest log, not this shared asset.</summary>
 [CreateAssetMenu(menuName = "Safe Haven/Story/Prologue", fileName = "ForestPrologue")]
 public sealed class PrologueDefinition : ScriptableObject
@@ -269,6 +301,40 @@ public sealed class PrologueDefinition : ScriptableObject
     [SerializeField] private CinematicDefinition endingCinematic;
     [Tooltip("Loads home in the background while the cinematic plays, so the wait after it is short.")]
     [SerializeField] private bool loadHomeDuringCinematic = true;
+    // Deep dive 2, decision 4 (Docs/DeepDive2_FirstTwoHours_2026-12-10.md): New Game's other start, once this computer has walked the
+    // road. It gives the walk's arrival (BeginAtHaven); these are the walk's choices and hand-outs it can't read from the scene.
+    [Header("Begin at the Haven")]
+    [Tooltip("What the road hands out that is still worn at the stones, given with the starting kit (the lantern in the forest). The walk's own story graphs hand it out on the way.")]
+    [SerializeField] private List<ItemAmount> roadKit = new List<ItemAmount>();
+    [Tooltip("The spare arms Sigrid offers at the tree line, as the walk's Choose a Weapon story gives them. Begin at the Haven asks the same choice on picture cards. Empty: it isn't offered.")]
+    [SerializeField] private List<PrologueWeaponChoice> weaponChoices = new List<PrologueWeaponChoice>();
+    [Tooltip("Raised by the walk's story as a weapon is taken; Begin at the Haven keeps it as happened.")]
+    [SerializeField, RaisedByGame] private GameEventDefinition weaponChosenEvent;
+    [Tooltip("Over the weapon cards.")]
+    [SerializeField] private string weaponQuestion = "Take what suits you.";
+    [Tooltip("The answers to Sigrid's question by the morning fire, each with the event the walk raises for it. Begin at the Haven asks it on picture cards. Empty: it isn't offered.")]
+    [SerializeField] private List<PrologueMotive> motives = new List<PrologueMotive>();
+    [Tooltip("Over the motive cards.")]
+    [SerializeField] private string motiveQuestion = "Why are you here?";
+    [Tooltip("The Walk the Road card's painting. Empty: the main menu's opening cinematic poster.")]
+    [SerializeField] private Sprite walkPicture;
+    [Tooltip("The Begin at the Haven card's painting. Empty: the Ending Cinematic's poster (The Catch).")]
+    [SerializeField] private Sprite havenPicture;
+
+    public IReadOnlyList<ItemAmount> RoadKit => roadKit;
+    public IReadOnlyList<PrologueWeaponChoice> WeaponChoices => weaponChoices;
+    public GameEventDefinition WeaponChosenEvent => weaponChosenEvent;
+    public string WeaponQuestion => weaponQuestion;
+    public IReadOnlyList<PrologueMotive> Motives => motives;
+    public string MotiveQuestion => motiveQuestion;
+    public Sprite WalkPicture => walkPicture;
+    public Sprite HavenPicture => havenPicture != null ? havenPicture : endingCinematic != null ? endingCinematic.Poster : null;
+
+    /// <summary>The story facts every walk raises, Started to Finished, in order (the director, the shelter and the stones).</summary>
+    public IEnumerable<GameEventDefinition> StoryEvents => new[]
+    {
+        startedEvent, shelterEvent, fireEvent, restedEvent, campDefendedEvent, portalReachedEvent, portalActivatedEvent, finishedEvent,
+    };
 
     public CinematicDefinition EndingCinematic => endingCinematic;
     public bool LoadHomeDuringCinematic => loadHomeDuringCinematic;

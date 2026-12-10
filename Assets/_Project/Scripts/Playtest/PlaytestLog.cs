@@ -265,6 +265,9 @@ public static class PlaytestLog
     public const string LoreFound = "LoreFound";
     /// <summary>Lore read at home: subject the ability's id, detail the item's.</summary>
     public const string LoreRead = "LoreRead";
+    /// <summary>A new game begun at the Haven instead of walking the prologue (BeginAtHaven), on its first homecoming: subject the motive's
+    /// event id picked on the card, detail the weapon in hand.</summary>
+    public const string BeganAtHaven = "BeganAtHaven";
 
     /// <summary>A Loadout row's subject: slots 1-5's skill ids joined by "|", "-" for an empty one.</summary>
     public static string LoadoutSubject(SkillLoadout loadout)

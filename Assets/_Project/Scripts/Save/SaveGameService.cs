@@ -659,7 +659,13 @@ public static class SaveGameService
     public static bool TryStartNewGame(string scene, out string problem) => TryStartNewGame(scene, null, out problem);
 
     /// <summary>Starts over in the given scene as the character made on the character creation screen.</summary>
-    public static bool TryStartNewGame(string scene, CharacterAppearance look, out string problem)
+    public static bool TryStartNewGame(string scene, CharacterAppearance look, out string problem) => TryStartNewGame(scene, look, null, out problem);
+
+    /// <summary>
+    /// The same, with <paramref name="prepare"/> run on the new game as it begins, before the scene's player takes its state: Begin at the
+    /// Haven writes the prologue's arrival there (BeginAtHaven.Arrive).
+    /// </summary>
+    public static bool TryStartNewGame(string scene, CharacterAppearance look, Action prepare, out string problem)
     {
         problem = loading || SceneTransition.IsBusy ? "The game is already loading." : !CanLoad(scene) ? $"The scene '{scene}' isn't in the build." : null;
         if (problem != null)
@@ -673,6 +679,7 @@ public static class SaveGameService
             GameSession.StartNewGame(look);
             CurrentSlot = null;
             CurrentName = null;
+            prepare?.Invoke();
         });
         return true;
     }
