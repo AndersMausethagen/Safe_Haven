@@ -549,7 +549,7 @@ public sealed class ResidentNpc : MonoBehaviour, IConversationTopics, IQuestPers
             {
                 int learned = ExperienceTracker.TakeLesson(record);
                 DialogueBox.Current.Say(speaker, learned > 0
-                    ? $"Watch my hands, not my face. There. (+{learned} {skill.DisplayName})"
+                    ? $"Watch my hands, not my face. There. {VoiceBank.Unvoiced($"(+{learned} {skill.DisplayName})")}"
                     : "There's nothing more I can show you. You know it better than I do now.", afterAnswer);
             }));
         }

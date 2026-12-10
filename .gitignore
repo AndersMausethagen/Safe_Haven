@@ -91,6 +91,8 @@ __pycache__/
 
 # LocalSpawn's untouched voice recordings (the clips the game uses are in Assets/_Project/Audio/Voice)
 Tools/Audio/Voices/raw/
+# The acting engine's cut of a voice's reference clip: made again from reference.wav whenever it is needed.
+Tools/Audio/Voices/*/reference_acted.*
 
 # Raw LocalSpawn video takes (result_motion.py make): only the processed loops in Assets are kept.
 Tools/LocalSpawn/ResultMotion/

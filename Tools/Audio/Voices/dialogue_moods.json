@@ -884,11 +884,13 @@
   "speaker": "Ingrid",
   "text": "I watched your fire for three nights from under a root. You should know two things. The ol",
   "mood": "Tired",
-  "by": "direction",
+  "by": "hand",
   "emotion": {
    "melancholic": 0.3,
    "afraid": 0.2
-  }
+  },
+  "take": 2,
+  "from": "unity"
  },
  "1fbcff1954ea": {
   "speaker": "Liv",
@@ -1662,7 +1664,9 @@
   "speaker": "Sigrid",
   "text": "The cause. Trolls do not leave their crags for no reason, and wolves do not forget fire. S",
   "mood": "Stern",
-  "by": "direction"
+  "by": "hand",
+  "take": 3,
+  "from": "unity"
  },
  "44633b210fe7": {
   "speaker": "Sigrid",
@@ -2967,7 +2971,9 @@
   "speaker": "Bjarne",
   "text": "There's iron in the barrows. Grave iron, the old ones called it: it holds an edge and it h",
   "mood": "Neutral",
-  "by": "kind"
+  "by": "hand",
+  "take": 3,
+  "from": "unity"
  },
  "d35c809ee389": {
   "speaker": "Bjarne",
@@ -3117,7 +3123,9 @@
   "speaker": "Hild",
   "text": "The Workshop at Tier III, four Granite Blocks, and four lengths of Stone Wall.",
   "mood": "Neutral",
-  "by": "kind"
+  "by": "hand",
+  "take": 2,
+  "from": "unity"
  },
  "32305c3f0df1": {
   "speaker": "Hild",
@@ -5005,7 +5013,9 @@
   "speaker": "Ingrid",
   "text": "Nothing, yet. Every raid you come home with the mist still on you: in your breath, in how ",
   "mood": "Calm",
-  "by": "direction"
+  "by": "hand",
+  "take": 2,
+  "from": "unity"
  },
  "fb8611202444": {
   "speaker": "Ingrid",
@@ -5226,6 +5236,30 @@
  "6b468189609f": {
   "speaker": "Yrsa",
   "text": "The hound gets the bones. Don't look at me like that, it earned them.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "fade95fb27a0": {
+  "speaker": "The First Keeper",
+  "text": "So this is your haven. I could be useful here.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "a7e456262c5c": {
+  "speaker": "The First Keeper",
+  "text": "I can't go on... come back for me.",
+  "mood": "Tired",
+  "by": "kind"
+ },
+ "ab10c7d42847": {
+  "speaker": "The First Keeper",
+  "text": "Thank you! Get me out of here and I'll follow you anywhere.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "23ae5635eaf6": {
+  "speaker": "Tor",
+  "text": "Watch my hands, not my face. There.",
   "mood": "Neutral",
   "by": "kind"
  }

@@ -1130,13 +1130,6 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: a34168d08bced6947a42e7b291497dbb, type: 3}
     mood: Tired
   - speaker: Ingrid
-    text: 'I watched your fire for three nights from under a root. You should know two things. The old troll at the stones didn''t come for us: it came for the door. And on the second night something walked past my root in Granheim mail, like Eirik''s. I called to it. It turned, and it didn''t know its name. When the stones broke I heard Bjarne''s hammer start up, somewhere deep in the woods, slow, like he''s working one-handed. Let me be of use until we find them.
-
-
-      <color=#D9A75A>Has no job yet.</color>'
-    clip: {fileID: 8300000, guid: 775f200ccccac9f4995bae7a65e9a96f, type: 3}
-    mood: Tired
-  - speaker: Ingrid
     text: I'll hold this spot.
     clip: {fileID: 8300000, guid: 814b624a65521a24897ddbdc325aa962, type: 3}
     mood: Neutral
@@ -1267,13 +1260,6 @@ MonoBehaviour:
   - speaker: Ingrid
     text: The altar cleans. Now something that heals. Build me a cauldron, and I'll brew you draughts that close a wound on the road. Make three and keep them close.
     clip: {fileID: 8300000, guid: 4dd06197ec2196b4a8f6c2cf4553c7b4, type: 3}
-    mood: Neutral
-  - speaker: Ingrid
-    text: 'The expedition''s alchemist, and the first of the seven to come home. She knows more about the curse than she lets on.
-
-
-      <color=#D9A75A>Works as the Alchemist.</color> Tends the Purification Altar, turning Cursed Essence into Purified Essence. Teaches you to build the altar.'
-    clip: {fileID: 8300000, guid: 9721d13dc4e6fe3408e8ce71145a6efd, type: 3}
     mood: Neutral
   - speaker: Ingrid
     text: The moss, the heart, and both of us home again.
@@ -3102,8 +3088,8 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: cd356b97372e16d46bfc2d854e44b816, type: 3}
     mood: Neutral
   - speaker: Tor
-    text: Watch my hands, not my face. There. (+115 Woodcutting)
-    clip: {fileID: 8300000, guid: 16a68c2cd451d6f4cb75081c3ef490ea, type: 3}
+    text: Watch my hands, not my face. There.
+    clip: {fileID: 8300000, guid: 0f9248596b00a5041af9e3881b623c61, type: 3}
     mood: Neutral
   - speaker: Tor
     text: Watch your back!
