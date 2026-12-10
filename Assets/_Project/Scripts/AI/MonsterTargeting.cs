@@ -51,10 +51,12 @@ public sealed class MonsterTargeting
 
     /// <summary>
     /// Ground a forward camp keeps it out of (the user, 2026-12-10, answer 24: "the night keeps away" made real): inside a camp's own
-    /// circle (FieldCamp.Shelters) while it isn't hunting yet, it notices no one there and doesn't go in to look at what it heard there.
-    /// One already hunting follows its prey in: unlike AvoidArea, a hunt is never lost at the camp's edge.
+    /// circle, while it isn't hunting yet and stands outside the circle and out of reach of <paramref name="position"/>
+    /// (FieldCamp.HidesFrom), it notices no one there and doesn't go in to look at what it heard there. One already hunting follows its
+    /// prey in: unlike AvoidArea, a hunt is never lost at the camp's edge. One in the circle, or close enough to strike, sees as ever.
     /// </summary>
-    public bool IsKeptOutByCamp(Vector3 position) => FieldCamp.Shelters(position) && (HuntsAlready == null || !HuntsAlready());
+    public bool IsKeptOutByCamp(Vector3 position) =>
+        self != null && FieldCamp.HidesFrom(position, self.position) && (HuntsAlready == null || !HuntsAlready());
 
     /// <summary>One it would fight: alive, active, hostile (and a priority target when Player Only).</summary>
     public bool CanTarget(IDamageable candidate)

@@ -347,11 +347,15 @@ public sealed class RoamingSpawner : MonoBehaviour
         Vector3 destination = player + new Vector3(offset.x, 0f, offset.y);
         MonsterAI lead = root.GetComponentInChildren<MonsterAI>();
         Vector3 from = lead != null ? lead.transform.position : root.transform.position;
+        // A forward camp keeps the night away (FieldCamp, the user's answer 24): roamers sent at a player resting in one wait beyond its
+        // reach on the side they come from, until it burns out or the player steps out, as night prowlers keep out of light at home.
+        bool keptAway = FieldCamp.KeepsAway(destination);
+        destination = FieldCamp.KeptAwayFrom(destination, from);
         bool found = NavMesh.SamplePosition(RaidSpots.Grounded(destination), out NavMeshHit hit, NavMeshSnap * 2f, NavMesh.AllAreas);
-        // The ground probe can land on a rock top whose NavMesh is cut off from the rest; fall back to the player's spot.
+        // The ground probe can land on a rock top whose NavMesh is cut off from the rest; fall back to the player's spot (not into a camp).
         if (!found || !NavMesh.CalculatePath(from, hit.position, NavMesh.AllAreas, path) || path.status != NavMeshPathStatus.PathComplete)
         {
-            found = NavMesh.SamplePosition(player, out hit, NavMeshSnap, NavMesh.AllAreas);
+            found = !keptAway && NavMesh.SamplePosition(player, out hit, NavMeshSnap, NavMesh.AllAreas);
         }
         if (found)
         {
@@ -362,7 +366,9 @@ public sealed class RoamingSpawner : MonoBehaviour
         foreach (MonsterAI ai in root.GetComponentsInChildren<MonsterAI>())
         {
             float angle = (float)random.NextDouble() * Mathf.PI * 2f;
-            ai.Roam(destination + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * 2.5f);
+            Vector3 spot = destination + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * 2.5f;
+            // A step toward a camp can put one back within its reach: out again, straight away from it.
+            ai.Roam(FieldCamp.KeptAwayFrom(spot, spot));
         }
     }
 

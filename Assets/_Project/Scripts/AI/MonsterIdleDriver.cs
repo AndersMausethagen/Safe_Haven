@@ -41,7 +41,8 @@ public sealed class MonsterIdleDriver
         else if (Time.time >= life.Until)
         {
             Vector3 point = MonsterIdleLife.WanderPoint(home, definition.IdleWanderRadius, UnityEngine.Random.value, UnityEngine.Random.value);
-            if (definition.IdleWanderRadius > 0f && movement.TryFindGround(point, 2f, out Vector3 ground))
+            // A forward camp keeps the night away (FieldCamp.KeepsAway): a calm creature doesn't wander into its reach.
+            if (definition.IdleWanderRadius > 0f && movement.TryFindGround(point, 2f, out Vector3 ground) && !FieldCamp.KeepsAway(ground))
             {
                 life.Walk(ground);
                 movement.RepathNow();
