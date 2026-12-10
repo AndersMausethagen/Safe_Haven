@@ -58,6 +58,23 @@ public static class CameraPreferences
         Changed?.Invoke();
     }
 
+    /// <summary>
+    /// One style for this session only, every situation following it (FrameBenchmark's `-sh-camera`): nothing is written to
+    /// PlayerPrefs, so the player's own choice in the registry is the same afterwards. A run measures one camera from start to
+    /// end, as switching mid-run changed what was drawn tenfold.
+    /// </summary>
+    public static void UseForSession(CameraStyle style)
+    {
+        chosen = style;
+        for (int i = 0; i < overrides.Length; i++)
+        {
+            overrides[i] = CameraStyleOverride.PlayerChoice;
+        }
+
+        loaded = true;
+        Changed?.Invoke();
+    }
+
     public static CameraStyle Resolve(CameraSituation situation, out CameraContext? decidedBy)
     {
         Load();

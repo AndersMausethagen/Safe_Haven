@@ -159,7 +159,7 @@ Shader "Safe Haven/Tree Wind"
             half3 normalWS : TEXCOORD2;
             half4 tangentWS : TEXCOORD3;
             half fog : TEXCOORD4;
-            half3 ambient : TEXCOORD5; // fast leaf lighting: ambient (per vertex)
+            half3 ambient : TEXCOORD5; // fast leaf lighting: ambient (per vertex); under Surface Cache GI only the canopy's share
             half3 sun : TEXCOORD6;     // fast leaf lighting: unshadowed sunlight (per vertex)
             UNITY_VERTEX_INPUT_INSTANCE_ID
             UNITY_VERTEX_OUTPUT_STEREO
@@ -273,7 +273,12 @@ Shader "Safe Haven/Tree Wind"
                 half diffuse = saturate(abs(facing)) * (facing >= 0 ? 1.0 : _Translucency);
                 half canopy = lerp(0.45, 1.0, saturate(input.wind.y)); // inner leaves get less light
                 output.sun = sun.color * diffuse * canopy;
-                output.ambient = SampleSH(normals.normalWS) * canopy;
+                #if defined(_SCREEN_SPACE_IRRADIANCE)
+                    // Surface Cache GI's light is per pixel (FastLeafLighting): only the canopy's share goes on from here.
+                    output.ambient = half3(canopy, canopy, canopy);
+                #else
+                    output.ambient = SampleSH(normals.normalWS) * canopy;
+                #endif
             #endif
             return output;
         }
@@ -374,7 +379,14 @@ Shader "Safe Haven/Tree Wind"
             // As the lit path has it (GroundLightApply): the sky's light times the whole factor, night lift included, and the
             // thrown-back light dimmed only by its darkening part.
             half sky = SkyAmbient(input.positionWS);
-            half3 light = input.ambient * sky + GroundLightBounce(input.positionWS, input.normalWS * faceSign) * min(sky, 1.0)
+            #if defined(_SCREEN_SPACE_IRRADIANCE)
+                // Surface Cache GI's irradiance at this pixel, as the lit path takes it (SafeHavenAmbient), times the canopy's share the
+                // vertex passed on in place of the probe's light: inner leaves stay darker, as they were.
+                half3 ambient = SafeHavenAmbient(input.positionWS, input.normalWS * faceSign, input.positionCS) * input.ambient;
+            #else
+                half3 ambient = input.ambient;
+            #endif
+            half3 light = ambient * sky + GroundLightBounce(input.positionWS, input.normalWS * faceSign) * min(sky, 1.0)
                 + input.sun * shadow;
             #if defined(_ADDITIONAL_LIGHTS)
                 half3 normal = normalize(input.normalWS) * faceSign;
@@ -569,8 +581,10 @@ Shader "Safe Haven/Tree Wind"
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
             #pragma multi_compile_fog
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/ProbeVolumeVariants.hlsl"
-            // Surface Cache GI (URP 17.7): its screen-space irradiance replaces the ambient (ProbeGI.hlsl).
-            #pragma multi_compile_fragment _ _SCREEN_SPACE_IRRADIANCE
+            // Surface Cache GI (URP 17.7): its screen-space irradiance replaces the ambient (ProbeGI.hlsl). In the vertex stage too,
+            // unlike the other shaders: fast leaves then skip their per-vertex probe light and pass on only the canopy's share
+            // (TreeVertex). URP strips these variants from a build without the feature, so others carry nothing more.
+            #pragma multi_compile _ _SCREEN_SPACE_IRRADIANCE
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
             #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
@@ -696,6 +710,59 @@ Shader "Safe Haven/Tree Wind"
             #pragma multi_compile_instancing
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
             #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
+            ENDHLSL
+        }
+        Pass
+        {
+            // What Surface Cache GI's rays see of a plant (URP 17.7): URP draws this pass once per material, flat over UV0 on a quad,
+            // into its albedo and emission atlases (MaterialPool.EvaluateMetaPass, URP's own Meta conventions: position from
+            // UnityMetaVertexPosition, the base map's tiling applied here, UnityMetaFragment's albedo or emission by
+            // unity_MetaFragmentControl), and leaves a material without one out of its ray-traced world. The colour and tint without
+            // the season's turn (a per-tree hash, and URP renders this only once per material), cut at the hard cutoff as the depth
+            // passes do under MSAA (there is no screen pixel here for their dither). A leaf card on the Alpha Test queue is also cut
+            // by URP from the base map's alpha. URP strips the pass from a build without Surface Cache GI or Enlighten
+            // (ShaderScriptableStripper.StripUnusedPass_Meta), so other builds carry nothing more.
+            Name "Meta"
+            Tags { "LightMode" = "Meta" }
+            Cull Off
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex TreeMetaVertex
+            #pragma fragment TreeMetaFragment
+            #pragma shader_feature_local _ALPHATEST_ON
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/MetaInput.hlsl"
+            // Their own names: the shared block above already declares Attributes and Varyings.
+            struct TreeMetaAttributes
+            {
+                float4 positionOS : POSITION;
+                float2 uv0 : TEXCOORD0;
+                float2 uv1 : TEXCOORD1;
+                float2 uv2 : TEXCOORD2;
+            };
+            struct TreeMetaVaryings
+            {
+                float4 positionCS : SV_POSITION;
+                float2 uv : TEXCOORD0;
+            };
+            TreeMetaVaryings TreeMetaVertex(TreeMetaAttributes input)
+            {
+                TreeMetaVaryings output;
+                output.positionCS = UnityMetaVertexPosition(input.positionOS.xyz, input.uv1, input.uv2);
+                output.uv = TRANSFORM_TEX(input.uv0, _BaseMap);
+                return output;
+            }
+            half4 TreeMetaFragment(TreeMetaVaryings input) : SV_Target
+            {
+                half4 color = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv) * _BaseColor;
+                #if defined(_ALPHATEST_ON)
+                    clip(color.a - _Cutoff);
+                #endif
+                UnityMetaInput meta = (UnityMetaInput)0;
+                meta.Albedo = color.rgb;
+                // As the lit path's faint glow of the surface's own colour (black for every tree but the Elderwood).
+                meta.Emission = color.rgb * _EmissionColor.rgb;
+                return UnityMetaFragment(meta);
+            }
             ENDHLSL
         }
     }

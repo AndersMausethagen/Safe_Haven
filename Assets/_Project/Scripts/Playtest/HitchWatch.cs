@@ -14,7 +14,8 @@ using UnityEngine.SceneManagement;
 /// (loading, instantiating, shader compiles, garbage collection) through ProfilerRecorders, which cost next to nothing; each frame of
 /// <see cref="FrameTally.HitchMs"/> or more is kept with the phases that took its time, the window in front, the place and the hour.
 /// <see cref="Capture"/> writes a full profiler capture of the next frames for the Editor (ProfilerDriver.LoadProfile).
-/// Started by FrameBenchmark's `hold` mode; read and driven from outside through the Pipeline's runtime eval.
+/// Started by FrameBenchmark in every mode (its arrival windows write the report into the benchmark's text); in `hold` it is read
+/// and driven from outside through the Pipeline's runtime eval.
 /// </summary>
 public sealed class HitchWatch : MonoBehaviour
 {
@@ -27,6 +28,9 @@ public sealed class HitchWatch : MonoBehaviour
         "PostLateUpdate.UpdateAllSkinnedMeshes", "PostLateUpdate.FinishFrameRendering", "PostLateUpdate.PlayerSendFrameComplete",
         "GC.Collect", "Loading.ReadObject", "Loading.AwakeFromLoad", "Instantiate", "Shader.CreateGPUProgram", "Mesh.Bake Collider",
         "Physics.SyncColliderTransform", "Physics.Processing", "Gfx.WaitForPresentOnGfxThread", "NavMeshManager",
+        // DirectX 12 makes its pipeline states apart from the shader programs (the 6.7 development player's names; 6.6 put its 42 s
+        // DX12 first load down to them). A name this player lacks leaves its recorder invalid, and it reads 0.
+        "CreateGraphicsPipelineImpl", "CreateGraphicsPipelineState", "CreatePSO.Job",
     };
 
     private static HitchWatch current;
@@ -37,6 +41,9 @@ public sealed class HitchWatch : MonoBehaviour
     private readonly List<string> hitches = new List<string>();
     private readonly double[] values = new double[Markers.Length];
     private int frames;
+    // Frames since it started, never cleared: its recorders hold no whole frame for the first two (Clear resets only what Report counts,
+    // or the first frame after each Clear, an arrival's, would never be named).
+    private int alive;
     private int captureLeft;
     private string captureFile;
     private string captureLabel;
@@ -186,6 +193,7 @@ public sealed class HitchWatch : MonoBehaviour
     private void LateUpdate()
     {
         frames++;
+        alive++;
         float ms = Time.unscaledDeltaTime * 1000f;
         if (stretchFile != null)
         {
@@ -204,7 +212,7 @@ public sealed class HitchWatch : MonoBehaviour
             hitches.Add($"(capture '{captureLabel}' written: {captureFile})");
         }
 
-        if (ms < FrameTally.HitchMs || frames < 3)
+        if (ms < FrameTally.HitchMs || alive < 3)
         {
             return;
         }

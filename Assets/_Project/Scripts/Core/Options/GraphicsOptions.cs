@@ -109,6 +109,123 @@ public static class GraphicsOptions
     private static int authoredMipLimit;
     private static bool started;
 
+    // Surface Cache GI, URP 17.7's ray-traced indirect light (Docs/Unity67UpgradePlan_2026-12-10.md, phase 3). Its feature is found by
+    // its type's name, as ambient occlusion's is: the class exists only where URP compiles it (SURFACE_CACHE_SUPPORTED, the Editor).
+    private const string RayTracedLightFeature = "SurfaceCacheGIRendererFeature";
+    // The ray-tracing shaders' resource set, which URP strips from a build made with the feature off (RayTracingResourcesStripper).
+    // Its assembly isn't one this one references, so it is found by name too.
+    private const string RayTracingResources = "RayTracingRenderPipelineResources";
+    private const string RayTracingContextType = "UnityEngine.Rendering.UnifiedRayTracing.RayTracingContext, Unity.UnifiedRayTracing.Runtime";
+    private const string RayTracedLightArgument = "-sh-scgi";
+    private const string RayTracedLightDampArgument = "-sh-scgi-damp";
+    private static readonly int RayTracedLightDampId = Shader.PropertyToID("_RayTracedLightDamp");
+    private static ScriptableRendererFeature rayTracedLight;
+    private static ScriptableRendererData rayTracedLightRenderer;
+    private static bool rayTracedLightWasOn;
+    private static bool rayTracingResourcesKept;
+    private static bool hardwareRayQueries;
+    private static Vector4 rayTracedLightDamp;
+
+    /// <summary>This player kept Surface Cache GI: its renderer feature was active when built and its ray-tracing resources
+    /// survived stripping.</summary>
+    public static bool RayTracedLightBuilt { get; private set; }
+
+    /// <summary>The feature runs now.</summary>
+    public static bool RayTracedLightOn { get; private set; }
+
+    /// <summary>One line for logs: graphics API, SystemInfo.supportsRayTracing, inline ray tracing, built, on/off and why.</summary>
+    public static string RayTracedLightReport { get; private set; } = "";
+
+    /// <summary>The damping used when SCGI is switched on (x 1, y 1, z 0.6, w 0).</summary>
+    public static readonly Vector4 DefaultRayTracedLightDamp = new Vector4(1f, 1f, 0.6f, 0f);
+
+    /// <summary>How much the game's own indirect-light tricks give way while SCGI runs (shader global _RayTracedLightDamp: x relief
+    /// and the night's lift, y ground bounce, z canopy shade on the ground's indirect light, w sky cover). Acts only while SCGI's
+    /// keyword is on, so DX11 and SCGI-off pictures never change.</summary>
+    public static Vector4 RayTracedLightDamp
+    {
+        get => rayTracedLightDamp;
+        set
+        {
+            rayTracedLightDamp = value;
+            Shader.SetGlobalVector(RayTracedLightDampId, value);
+        }
+    }
+
+    /// <summary>
+    /// Whether Surface Cache GI may run here: only built into this player, on Direct3D 12, with hardware ray queries (inline ray
+    /// tracing) that this build's ray tracing can use, and asked for (now `-sh-scgi on`; later the Auto/Off option). Anywhere else
+    /// URP falls back to its compute ray tracing by itself, about +46 ms a frame on DirectX 11 (the 12-10 prototype).
+    /// <paramref name="why"/> says which held it back, or why it runs.
+    /// </summary>
+    public static bool RayTracedLightDecision(bool built, GraphicsDeviceType api, bool supportsRayTracing, bool supportsInlineRayTracing,
+        bool hardwareBackend, bool asked, out string why)
+    {
+        if (!built)
+        {
+            why = "not built in (its renderer feature was off when this was built, or its ray-tracing resources were stripped)";
+        }
+        else if (api != GraphicsDeviceType.Direct3D12)
+        {
+            why = $"{api}: only Direct3D 12 runs it on hardware ray tracing (elsewhere URP falls back to compute, about +46 ms a frame)";
+        }
+        else if (!supportsRayTracing)
+        {
+            why = "no hardware ray tracing on this card or driver";
+        }
+        else if (!supportsInlineRayTracing)
+        {
+            why = "no inline ray tracing (ray queries) on this card or driver, which URP's hardware backend needs";
+        }
+        else if (!hardwareBackend)
+        {
+            why = "this player's ray tracing has no hardware backend, so it would run on compute";
+        }
+        else if (!asked)
+        {
+            why = "not asked for (" + RayTracedLightArgument + " on)";
+        }
+        else
+        {
+            why = "asked for, on Direct3D 12 with hardware ray queries";
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>Switches it at run time (benchmark pictures; later the Auto/Off option). Rebuilds the renderer (a one-off hitch).
+    /// Does nothing when not built, and never switches it on where <see cref="RayTracedLightDecision"/> would refuse it whatever was
+    /// asked (DirectX 11, no hardware ray queries).</summary>
+    public static void SetRayTracedLight(bool on)
+    {
+        if (!Start() || !RayTracedLightBuilt || rayTracedLight == null)
+        {
+            return;
+        }
+
+        if (rayTracedLight.isActive == on)
+        {
+            RayTracedLightOn = on; // already so (a benchmark's own toggle of every active feature puts it back as it found it)
+            return;
+        }
+
+        string why = "switched off at run time";
+        if (on && !RayTracedLightDecision(RayTracedLightBuilt, SystemInfo.graphicsDeviceType, SystemInfo.supportsRayTracing,
+                SystemInfo.supportsInlineRayTracing, hardwareRayQueries, true, out why))
+        {
+            RayTracedLightReport = DescribeRayTracedLight("off, not switched on at run time: " + why);
+            return;
+        }
+
+        rayTracedLight.SetActive(on);
+        // A renderer made again (every feature's Dispose, then Create), so its ray-traced world and caches start afresh instead of
+        // being picked up stale from before it was off.
+        rayTracedLightRenderer.SetDirty();
+        RayTracedLightOn = on;
+        RayTracedLightReport = DescribeRayTracedLight((on ? "on, switched on at run time: " : "off, ") + why);
+    }
+
     /// <summary>Makes the working copy of the pipeline asset, once. False without URP.</summary>
     private static bool Start()
     {
@@ -137,6 +254,8 @@ public static class GraphicsOptions
         RenderPipelineManager.beginContextRendering -= SetUpscalerOnNewPipeline;
         RenderPipelineManager.beginContextRendering += SetUpscalerOnNewPipeline;
 #endif
+        // Before the working copy goes in: no renderer has been made from it yet, so a feature switched off here never allocates.
+        GateRayTracedLight();
         QualitySettings.renderPipeline = runtime;
         foreach (ScriptableRendererData renderer in authored.rendererDataList)
         {
@@ -168,6 +287,110 @@ public static class GraphicsOptions
         int samples = !camera.allowMSAA ? 1 : camera.targetTexture != null ? camera.targetTexture.antiAliasing : runtime != null ? runtime.msaaSampleCount : 1;
         Shader.SetGlobalFloat(SoftLeafEdges, samples <= 1 ? 1f : 0f);
     }
+
+    // Surface Cache GI is decided once, as the game starts. The feature is switched itself: the volume's own off switch (enabled or
+    // intensity) binds a black irradiance texture instead, which leaves every opaque surface without ambient light. A build that
+    // kept it carries it active, so on DirectX 11 it must go off here, before any renderer is made from it.
+    private static void GateRayTracedLight()
+    {
+        foreach (ScriptableRendererData renderer in authored.rendererDataList)
+        {
+            if (renderer == null || rayTracedLight != null)
+            {
+                continue;
+            }
+
+            foreach (ScriptableRendererFeature feature in renderer.rendererFeatures)
+            {
+                if (feature != null && feature.GetType().Name == RayTracedLightFeature)
+                {
+                    rayTracedLight = feature;
+                    rayTracedLightRenderer = renderer;
+                    rayTracedLightWasOn = feature.isActive;
+                    break;
+                }
+            }
+        }
+
+        rayTracingResourcesKept = RayTracingResourcesKept();
+        hardwareRayQueries = HardwareRayQueries();
+        RayTracedLightBuilt = rayTracedLight != null && rayTracedLightWasOn && rayTracingResourcesKept;
+        bool on = RayTracedLightDecision(RayTracedLightBuilt, SystemInfo.graphicsDeviceType, SystemInfo.supportsRayTracing,
+            SystemInfo.supportsInlineRayTracing, hardwareRayQueries, ArgumentValue(RayTracedLightArgument) == "on", out string why);
+        if (RayTracedLightBuilt)
+        {
+            // It acts only while the light's keyword is on, so it is set whether or not the light starts on: switched on later
+            // (SetRayTracedLight) it finds the damping ready.
+            RayTracedLightDamp = ArgumentValue(RayTracedLightDampArgument) == "off" ? Vector4.zero : DefaultRayTracedLightDamp;
+        }
+
+        if (rayTracedLight != null && rayTracedLight.isActive != on)
+        {
+            rayTracedLight.SetActive(on);
+            rayTracedLightRenderer.SetDirty();
+        }
+
+        RayTracedLightOn = on;
+        RayTracedLightReport = DescribeRayTracedLight((on ? "on, " : "off, ") + why);
+        Debug.Log("[GraphicsOptions] ray-traced light: " + RayTracedLightReport);
+    }
+
+    // Whether URP's ray-tracing resources survived the build's stripping, among the pipeline's graphics settings. Never in the way of
+    // the rest of Start: a question it can't answer is a no.
+    private static bool RayTracingResourcesKept()
+    {
+        bool kept = false;
+        try
+        {
+            GraphicsSettings.ForEach(settings => kept |= settings != null && settings.GetType().Name == RayTracingResources);
+        }
+        catch (System.Exception)
+        {
+            kept = false;
+        }
+
+        return kept;
+    }
+
+    // What URP's feature asks before it picks hardware ray tracing over compute (SurfaceCacheGIRendererFeature.
+    // TryGetSupportedRayTracingBackend): RayTracingContext's own answer, which also knows whether this player was built with the
+    // hardware backend at all. Asked by name, as its assembly isn't referenced here; false when it can't be asked.
+    private static bool HardwareRayQueries()
+    {
+        try
+        {
+            System.Type context = System.Type.GetType(RayTracingContextType);
+            System.Reflection.MethodInfo capabilities = context != null
+                ? context.GetMethod("GetCapabilities", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
+                : null;
+            if (capabilities == null)
+            {
+                return false;
+            }
+
+            object hardware = System.Enum.Parse(capabilities.GetParameters()[0].ParameterType, "Hardware");
+            var mask = (System.Enum)capabilities.Invoke(null, new[] { hardware });
+            return mask.HasFlag((System.Enum)System.Enum.Parse(mask.GetType(), "InlineRayTracing"));
+        }
+        catch (System.Exception)
+        {
+            return false;
+        }
+    }
+
+    // The word after a command-line switch in lower case ("-sh-scgi on"), "" without it.
+    private static string ArgumentValue(string name)
+    {
+        string[] args = System.Environment.GetCommandLineArgs();
+        int at = System.Array.IndexOf(args, name);
+        return at >= 0 && at + 1 < args.Length ? args[at + 1].ToLowerInvariant() : "";
+    }
+
+    private static string DescribeRayTracedLight(string state) =>
+        $"{SystemInfo.graphicsDeviceType}, supportsRayTracing {SystemInfo.supportsRayTracing}, inline ray tracing " +
+        $"{SystemInfo.supportsInlineRayTracing}, hardware backend {hardwareRayQueries}, built {RayTracedLightBuilt} (feature " +
+        $"{(rayTracedLight == null ? "missing" : rayTracedLightWasOn ? "active" : "inactive")} as built, ray-tracing resources " +
+        $"{(rayTracingResourcesKept ? "kept" : "stripped")}): {state}; damp {RayTracedLightDamp}";
 
     /// <summary>Carries out everything that isn't per scene.</summary>
     public static void Apply()
@@ -550,6 +773,14 @@ public static class GraphicsOptions
             occlusion.SetActive(occlusionWasOn);
         }
 
+        if (rayTracedLight != null && rayTracedLight.isActive != rayTracedLightWasOn)
+        {
+            rayTracedLight.SetActive(rayTracedLightWasOn);
+            rayTracedLightRenderer.SetDirty();
+        }
+
+        RayTracedLightOn = false;
+        RayTracedLightDamp = Vector4.zero;
         if (runtime != null)
         {
             QualitySettings.renderPipeline = authoredForQuality;
@@ -584,5 +815,14 @@ public static class GraphicsOptions
         nearShadows = false;
         actionDetail = false;
         occlusionWasOn = false;
+        rayTracedLight = null;
+        rayTracedLightRenderer = null;
+        rayTracedLightWasOn = false;
+        rayTracingResourcesKept = false;
+        hardwareRayQueries = false;
+        rayTracedLightDamp = Vector4.zero;
+        RayTracedLightBuilt = false;
+        RayTracedLightOn = false;
+        RayTracedLightReport = "";
     }
 }

@@ -18,6 +18,12 @@ float4 _GroundLightHeights; // slice 1's g and b: x the lowest height, y the ran
 // view reads as "under the trees", whatever the sun's angle (the user, 2026-11-21: "no shadows under the trees" in the Haven).
 // RenderingSettings › Canopy Sun Shade, per scene kind; 0 without a field.
 float _GroundLightCanopySun;
+// How far this file's own indirect-light tricks give way while Surface Cache GI runs (GraphicsOptions.RayTracedLightDamp): its rays
+// already see the land's height field, the terrain's trees and the sunlit ground. x the land's shade and the night's lift, y the light
+// thrown back, z the canopy's shade on the ground's indirect light, w the sky cover (SkyOcclusion.hlsl); 0 keeps a trick, 1 drops it.
+// Read only under _SCREEN_SPACE_IRRADIANCE, the keyword URP turns on exactly while that light is bound, so every other variant
+// (DirectX 11, the feature off) compiles as it did. A value, not a texture: the terrain is at its limit of 64.
+float4 _RayTracedLightDamp;
 
 // Metres above the ground over which the land's shade fades out of the air: mist high over a ravine sees the sky its floor doesn't.
 #define GROUND_LIGHT_AIR_FADE 20.0
@@ -39,6 +45,10 @@ half GroundLightRelief(float3 positionWS)
         relief = GroundLightAt(positionWS, 0).a * _GroundLightRect.w;
     }
 
+#if defined(_SCREEN_SPACE_IRRADIANCE)
+    // Surface Cache GI has the land itself: its shade gives way, and with it the night's lift that answered that shade.
+    relief = lerp(relief, 1.0, (half)_RayTracedLightDamp.x);
+#endif
     return relief;
 }
 
@@ -49,7 +59,13 @@ half GroundLightOnGround(float3 positionWS)
     half light = 1.0;
     UNITY_BRANCH if (_GroundLightRect.w > 0.0)
     {
+#if defined(_SCREEN_SPACE_IRRADIANCE)
+        // Under Surface Cache GI the canopy's shade gives way by z (its rays see the terrain's trees), the land's and the lift by x.
+        light = lerp(GroundLightAt(positionWS, 1).r, 1.0, (half)_RayTracedLightDamp.z)
+            * lerp(GroundLightAt(positionWS, 0).a * _GroundLightRect.w, 1.0, (half)_RayTracedLightDamp.x);
+#else
         light = GroundLightAt(positionWS, 1).r * GroundLightAt(positionWS, 0).a * _GroundLightRect.w;
+#endif
     }
 
     return light;
@@ -191,6 +207,10 @@ half3 GroundLightBounce(float3 positionWS, half3 normalWS)
         bounce = thrown * thrown * _GroundLightBounce.rgb * _MainLightColor.rgb * lerp(1.0, 0.1, saturate(normalWS.y));
     }
 
+#if defined(_SCREEN_SPACE_IRRADIANCE)
+    // Surface Cache GI throws light back from the sunlit ground itself.
+    bounce *= 1.0 - (half)_RayTracedLightDamp.y;
+#endif
     return bounce;
 }
 #endif

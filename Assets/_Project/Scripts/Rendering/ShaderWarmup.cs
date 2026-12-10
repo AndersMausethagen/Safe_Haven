@@ -13,6 +13,18 @@ public static class ShaderWarmup
     private static bool finished;
     private static float startedAt = -1f;
 
+    /// <summary>How long the warm-up took this session (0 until it has run in a build). FrameBenchmark reports it: on a cold
+    /// DirectX 12 driver cache it can be most of the first load.</summary>
+    public static float Seconds { get; private set; }
+
+    /// <summary>True when Most Seconds stopped it before every variant was warmed: the rest compile in play.</summary>
+    public static bool GaveUp { get; private set; }
+
+    /// <summary>Variants warmed when it finished, out of <see cref="Total"/> (a cut-short warm-up shows here, not only in the log).</summary>
+    public static int Warmed { get; private set; }
+
+    public static int Total { get; private set; }
+
     /// <summary>Nothing (more) to warm: done, nothing recorded, or in the Editor.</summary>
     public static bool Done
     {
@@ -47,11 +59,19 @@ public static class ShaderWarmup
             startedAt = Time.realtimeSinceStartup;
         }
 
-        finished = settings.WarmupVariants.WarmUpProgressively(PerFrame)
-            || Time.realtimeSinceStartup - startedAt > settings.WarmupMostSeconds;
+        bool all = settings.WarmupVariants.WarmUpProgressively(PerFrame);
+        float took = Time.realtimeSinceStartup - startedAt;
+        GaveUp = !all && took > settings.WarmupMostSeconds;
+        finished = all || GaveUp;
         if (finished)
         {
-            Debug.Log($"[ShaderWarmup] {settings.WarmupVariants.variantCount} variants warmed in {Time.realtimeSinceStartup - startedAt:0.0} s");
+            Seconds = took;
+            Warmed = settings.WarmupVariants.warmedUpVariantCount;
+            Total = settings.WarmupVariants.variantCount;
+            // A cut-short warm-up said "warmed" before (2026-12-10): on DirectX 12 the 20 s cap may stop it, and the log must say so.
+            Debug.Log(GaveUp
+                ? $"[ShaderWarmup] gave up after {took:0.0} s: {Warmed}/{Total} variants warmed"
+                : $"[ShaderWarmup] {Total} variants warmed in {took:0.0} s");
         }
     }
 
@@ -60,5 +80,9 @@ public static class ShaderWarmup
     {
         finished = false;
         startedAt = -1f;
+        Seconds = 0f;
+        GaveUp = false;
+        Warmed = 0;
+        Total = 0;
     }
 }

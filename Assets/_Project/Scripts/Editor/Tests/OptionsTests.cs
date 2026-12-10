@@ -384,4 +384,33 @@ public sealed class OptionsTests
         // The top choice is the default, however many choices there are and whatever they are called.
         Assert.AreEqual(GameOptions.Shadows.Choices.Length - 1, GameOptions.Shadows.Default, 1e-4f);
     }
+
+    // Surface Cache GI (URP 17.7) on DirectX 11 runs on URP's compute ray tracing by itself, about +46 ms a frame (12-10): it may run
+    // only built in, on Direct3D 12 with hardware ray queries this player can use, and asked for. Each case holds back exactly one
+    // of those, so a check that went missing lets that case through.
+    [Test]
+    public void RayTracedLight_RunsOnlyBuiltIn_OnDirect3D12HardwareRayTracing_WhenAskedFor()
+    {
+        const UnityEngine.Rendering.GraphicsDeviceType Dx12 = UnityEngine.Rendering.GraphicsDeviceType.Direct3D12;
+        Assert.IsTrue(GraphicsOptions.RayTracedLightDecision(true, Dx12, true, true, true, true, out string why), why);
+        Assert.IsNotEmpty(why, "says why it runs");
+
+        var heldBack = new (string name, bool built, UnityEngine.Rendering.GraphicsDeviceType api, bool rayTracing, bool inline, bool backend, bool asked)[]
+        {
+            ("not built in", false, Dx12, true, true, true, true),
+            ("DirectX 11 with ray tracing", true, UnityEngine.Rendering.GraphicsDeviceType.Direct3D11, true, true, true, true),
+            ("Vulkan with ray tracing", true, UnityEngine.Rendering.GraphicsDeviceType.Vulkan, true, true, true, true),
+            ("DirectX 12 without ray tracing", true, Dx12, false, true, true, true),
+            ("DirectX 12 without inline ray tracing", true, Dx12, true, false, true, true),
+            ("DirectX 12 without the hardware backend in the player", true, Dx12, true, true, false, true),
+            ("DirectX 12 with inline ray tracing, not asked for", true, Dx12, true, true, true, false),
+        };
+        foreach (var held in heldBack)
+        {
+            Assert.IsFalse(GraphicsOptions.RayTracedLightDecision(held.built, held.api, held.rayTracing, held.inline, held.backend, held.asked,
+                out string reason), held.name);
+            Assert.IsNotEmpty(reason, $"{held.name}: says why it is off");
+            Assert.AreNotEqual(why, reason, $"{held.name}: says why it is off, not why it would run");
+        }
+    }
 }

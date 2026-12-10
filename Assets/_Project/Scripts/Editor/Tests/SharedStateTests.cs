@@ -596,6 +596,7 @@ public sealed class SharedStateTests
     private static readonly Dictionary<string, string> UnnamedKeys = new Dictionary<string, string>
     {
         ["UI/ResourceInventoryPanel.cs"] = "the bag window's tabs (all, other): keys of a list, never a lease's owner",
+        ["Save/SavePicture.cs"] = "a C# lock the picture writes take turns on (worker threads), never a lease's owner",
     };
 
     [Test]

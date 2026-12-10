@@ -597,6 +597,80 @@ Shader "Safe Haven/Layered Lit"
             }
             ENDHLSL
         }
+        Pass
+        {
+            // What Surface Cache GI's rays see of a model (URP 17.7): URP draws this pass once per material, flat over UV0 on a quad,
+            // into its albedo and emission atlases (MaterialPool.EvaluateMetaPass, URP's own Meta conventions: position from
+            // UnityMetaVertexPosition, the base map's tiling applied here, UnityMetaFragment's albedo or emission by
+            // unity_MetaFragmentControl), and leaves a material without one out of its ray-traced world: the Haven's buildings
+            // neither shaded the sky nor threw light back, and their runes lit nothing. The base layer only: the live layers are
+            // projected in object space and by which way a surface faces, which a flat UV quad doesn't have. The creases' darkening
+            // is in UV0 space, so it stays. URP strips the pass from a build without Surface Cache GI or Enlighten
+            // (ShaderScriptableStripper.StripUnusedPass_Meta), so other builds carry nothing more.
+            Name "Meta"
+            Tags { "LightMode" = "Meta" }
+            Cull Off
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex LayeredMetaVertex
+            #pragma fragment LayeredMetaFragment
+            #pragma shader_feature_local_fragment _METALLICSPECGLOSSMAP
+            #pragma shader_feature_local_fragment _ORMMAP
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/MetaInput.hlsl"
+            // Their own names: the shared block above already declares Attributes and Varyings.
+            struct LayeredMetaAttributes
+            {
+                float4 positionOS : POSITION;
+                float2 uv0 : TEXCOORD0;
+                float2 uv1 : TEXCOORD1;
+                float2 uv2 : TEXCOORD2;
+            };
+            struct LayeredMetaVaryings
+            {
+                float4 positionCS : SV_POSITION;
+                float2 uv : TEXCOORD0;
+            };
+            LayeredMetaVaryings LayeredMetaVertex(LayeredMetaAttributes input)
+            {
+                LayeredMetaVaryings output;
+                output.positionCS = UnityMetaVertexPosition(input.positionOS.xyz, input.uv1, input.uv2);
+                output.uv = TRANSFORM_TEX(input.uv0, _BaseMap);
+                return output;
+            }
+            half4 LayeredMetaFragment(LayeredMetaVaryings input) : SV_Target
+            {
+                half3 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).rgb * _BaseColor.rgb;
+                half metallic;
+                half smoothness;
+                half occlusion;
+                #if defined(_ORMMAP)
+                    half4 orm = SAMPLE_TEXTURE2D(_ORMMap, sampler_BaseMap, input.uv);
+                    metallic = orm.b * _Metallic;
+                    smoothness = 1.0 - orm.g * _Roughness;
+                    occlusion = lerp(1.0, orm.r, _OcclusionStrength);
+                #else
+                    #if defined(_METALLICSPECGLOSSMAP)
+                        half4 gloss = SAMPLE_TEXTURE2D(_MetallicGlossMap, sampler_BaseMap, input.uv);
+                        metallic = gloss.r;
+                        smoothness = gloss.a * _Smoothness;
+                    #else
+                        metallic = _Metallic;
+                        smoothness = _Smoothness;
+                    #endif
+                    occlusion = lerp(1.0, SAMPLE_TEXTURE2D(_OcclusionMap, sampler_BaseMap, input.uv).g, _OcclusionStrength);
+                #endif
+                // The creases darker, as the lit pass lays them on the colour.
+                half crease = smoothstep(_CavityStart, 1.0, SAMPLE_TEXTURE2D(_BlendMask, sampler_BaseMap, input.uv).b) * _CavityDarken;
+                albedo *= (1.0 - crease) * lerp(1.0, occlusion, _OcclusionDarken);
+                // What bounces, as URP's Lit gives it (LitMetaPass.hlsl): the diffuse part, and a little of the specular on rough metal.
+                half roughness = PerceptualRoughnessToRoughness(PerceptualSmoothnessToPerceptualRoughness(smoothness));
+                UnityMetaInput meta = (UnityMetaInput)0;
+                meta.Albedo = albedo * OneMinusReflectivityMetallic(metallic) + lerp(kDielectricSpec.rgb, albedo, metallic) * roughness * 0.5;
+                meta.Emission = SAMPLE_TEXTURE2D(_EmissionMap, sampler_BaseMap, input.uv).rgb * _EmissionColor.rgb;
+                return UnityMetaFragment(meta);
+            }
+            ENDHLSL
+        }
     }
     FallBack "Hidden/Universal Render Pipeline/FallbackError"
 }

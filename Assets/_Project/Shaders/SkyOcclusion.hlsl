@@ -43,7 +43,14 @@ half SkyVisibility(float3 positionWS)
 half SkyCoverAmbient(float3 positionWS)
 {
     // At full strength a third gets in under full cover; the raids use less, so the forest floor stays readable at night.
+#if defined(_SCREEN_SPACE_IRRADIANCE)
+    // Under Surface Cache GI the cover gives way by _RayTracedLightDamp.w (GroundLight.hlsl), on reflections as well. 0 by default:
+    // kept, until pictures show its rays' own shade under roofs and crowns is enough.
+    half cover = lerp(1.0 - 0.65 * saturate(_SkyOcclusionRect.w), 1.0, SkyVisibility(positionWS));
+    return lerp(cover, 1.0, (half)_RayTracedLightDamp.w);
+#else
     return lerp(1.0 - 0.65 * saturate(_SkyOcclusionRect.w), 1.0, SkyVisibility(positionWS));
+#endif
 }
 
 // What indirect light (ambient and reflections) is multiplied by: the cover, and on a raid map with a field the land's shade.

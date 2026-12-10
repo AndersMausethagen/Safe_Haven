@@ -153,7 +153,8 @@ public static class RecordShaderWarmup
     public static string MergeFromPlayerLogs(string paths)
     {
         var line = new System.Text.RegularExpressions.Regex(
-            @"Uploaded shader variant to the GPU driver: (.+?) \(instance [^)]*\), pass: (.+?), stage: \w+, keywords (.+?), time:");
+            // "stage:" or "stages:" (the player prints both forms; the plural lines were skipped before 2026-12-10).
+            @"Uploaded shader variant to the GPU driver: (.+?) \(instance [^)]*\), pass: (.+?), stages?: .+?, keywords (.+?), time:");
         var collection = AssetDatabase.LoadAssetAtPath<ShaderVariantCollection>(Path);
         int before = collection.variantCount, read = 0, unknown = 0;
         var seen = new HashSet<string>();
