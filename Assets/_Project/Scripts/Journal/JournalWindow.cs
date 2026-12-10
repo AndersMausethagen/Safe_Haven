@@ -105,6 +105,9 @@ public sealed class JournalWindow : MonoBehaviour
 
     private static string TabName(Tab tab) => tab == Tab.Lost ? "The Lost" : tab.ToString();
 
+    /// <summary>The tabs' names as the player reads them, in order (tests: no two windows name different things alike).</summary>
+    public static IReadOnlyList<string> TabNames => System.Array.ConvertAll(Tabs, TabName);
+
     private void OnDisable()
     {
         GameInput.KeysChanged -= OnKeysChanged;
@@ -147,6 +150,13 @@ public sealed class JournalWindow : MonoBehaviour
             var page = new HavenListPage(body, tab.ToString(), Width, height, 1, EmptyText(tab), Run, ReadingWidth,
                 tab == Tab.Creatures || tab == Tab.Modules || painted ? PortraitSize : 84f, painted ? 16f / 9f : 1f, heroPicture: painted);
             page.Chosen += OnChosen;
+            if (tab == Tab.Messages)
+            {
+                // The session's feed and the home log, each a shelf: All, This session or At home over the list, and a box to find a line
+                // (the user's answer 20, 2026-12-10: one home log, read here too).
+                page.EnableFinding();
+            }
+
             tabViews.Add(new TabView { Tab = tab, Button = button, Label = label, Underline = underline, Page = page });
         }
 
@@ -248,7 +258,10 @@ public sealed class JournalWindow : MonoBehaviour
             case Tab.Modules:
                 return ModuleJournal.Shelves(out summary);
             case Tab.Messages:
-                return MessageHistory.Shelves(out summary);
+                List<HavenShelf> messages = MessageHistory.Shelves(out summary);
+                // One's own Haven's log, wherever the player is (always a shelf, so its filter is there from the first look).
+                messages.Add(HavenLog.Shelf(HavenLog.AtHomeShelf, HavenLog.All));
+                return messages;
             default:
                 return JournalContent.Backstory(settings, log, progress, out summary, Watch, WatchBlocked());
         }

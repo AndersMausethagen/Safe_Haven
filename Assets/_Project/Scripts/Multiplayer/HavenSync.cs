@@ -205,6 +205,8 @@ public sealed class HavenSync : IDisposable
     public byte[] CollectSettlement()
     {
         SettlementSaveData data = SaveMapper.ToData(GameSession.HereItself);
+        // The host's home log stays the host's (a friend's Haven tells its own keeper), and a line written isn't a change to send.
+        data.homeLog.Clear();
         float purifying = data.purificationProgress;
         var progress = new List<float>();
         var water = new List<float>();

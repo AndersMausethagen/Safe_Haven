@@ -164,7 +164,7 @@ public static class HavenOaths
         string building = oath.Building != null ? "building:" + oath.Building.name : "rank";
         // The banner and the card of what it opened (its building), and a line in the Chronicle.
         HavenMilestones.Mark(MilestoneSize.Major, "AN OATH IS SWORN", oath.DisplayName, oath.Pitch, $"We swore to the {oath.DisplayName}", building,
-            key: "oath:" + oath.Id);
+            key: "oath:" + oath.Id, logged: true);
         return HavenDecisions.Outcome.Made(string.IsNullOrWhiteSpace(oath.SwornLine) ? $"The Haven has sworn: {oath.DisplayName}." : oath.SwornLine);
     }
 }

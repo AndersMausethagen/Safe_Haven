@@ -425,6 +425,33 @@ public sealed class SettlementState : IHavenView
         }
     }
 
+    private readonly List<HavenLog.Entry> homeLog = new List<HavenLog.Entry>();
+
+    /// <summary>The home log (HavenLog), newest first: what happened at home lately, saved with the Haven (the user's answer 20,
+    /// 2026-12-10). Written through HavenLog, read by the keeper's log, the Chronicle's Lately shelf and the journal's At home.</summary>
+    public IReadOnlyList<HavenLog.Entry> HomeLog => homeLog;
+
+    /// <summary>A line at the top of the log, the oldest dropped past <paramref name="most"/> (HavenLog.Add).</summary>
+    public void NoteInLog(HavenLog.Entry entry, int most)
+    {
+        Borrowed();
+        homeLog.Insert(0, entry);
+        while (homeLog.Count > Math.Max(1, most))
+        {
+            homeLog.RemoveAt(homeLog.Count - 1);
+        }
+    }
+
+    /// <summary>The log as saved, newest first (SaveMapper).</summary>
+    public void RestoreHomeLog(IEnumerable<HavenLog.Entry> saved)
+    {
+        homeLog.Clear();
+        if (saved != null)
+        {
+            homeLog.AddRange(saved);
+        }
+    }
+
     public void RestoreHistory(IEnumerable<HavenDay> saved)
     {
         history.Clear();

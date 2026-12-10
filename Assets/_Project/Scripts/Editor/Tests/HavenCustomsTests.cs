@@ -88,15 +88,16 @@ public sealed class HavenCustomsTests
     [Test]
     public void TheLog_KeepsTheNewestFirst_AndAFewDozenAtMost()
     {
-        HavenLog.ForgetGame();
+        // The log is the Haven's own (SettlementState.HomeLog, saved with it since 2026-12-10): a fresh Haven, not the session's.
+        var home = new SettlementState();
         for (int i = 0; i < HavenLog.MostKept + 5; i++)
         {
-            HavenLog.Add(new HavenLog.Entry($"line {i}", "Star", Vector3.zero, false, i, 8f));
+            HavenLog.Add(home, new HavenLog.Entry($"line {i}", "Star", Vector3.zero, false, i, 8f));
         }
 
-        Assert.AreEqual(HavenLog.MostKept, HavenLog.All.Count);
-        Assert.AreEqual($"line {HavenLog.MostKept + 4}", HavenLog.All[0].Words, "newest first");
+        Assert.AreEqual(HavenLog.MostKept, home.HomeLog.Count);
+        Assert.AreEqual($"line {HavenLog.MostKept + 4}", home.HomeLog[0].Words, "newest first");
         Assert.AreEqual("Day 3, 08:00", HavenLog.When(new HavenLog.Entry("x", "Star", Vector3.zero, false, 2, 8.5f)));
-        HavenLog.ForgetGame();
+        Assert.AreEqual("Day 3", HavenLog.When(new HavenLog.Entry("x", "Star", Vector3.zero, false, 2, -1f)), "an hour not known isn't made up");
     }
 }

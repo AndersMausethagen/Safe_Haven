@@ -358,6 +358,8 @@ public static class SaveMapper
         into.daysPassed = settlement.DaysPassed;
         into.history = new List<HavenDay>(settlement.History);
         into.chronicle = new List<HavenMoment>(settlement.Chronicle);
+        into.homeLog = new List<HavenLog.Entry>(settlement.HomeLog);
+        into.homeLogKept = true;
         into.blight = settlement.Blight;
         into.territory = WriteTerritory(settlement.Territory);
         into.spiritGifts = new List<string>(settlement.SpiritGifts);
@@ -588,6 +590,13 @@ public static class SaveMapper
         settlement.RestoreDays(saved.daysPassed);
         settlement.RestoreHistory(saved.history);
         settlement.RestoreChronicle(saved.chronicle);
+        settlement.RestoreHomeLog(saved.homeLog);
+        if (!saved.homeLogKept)
+        {
+            // An older save kept no home log: it begins from the milestones it did keep.
+            HavenLog.BeginFromChronicle(settlement);
+        }
+
         settlement.RestoreBlight(saved.blight);
         ReadTerritory(saved.territory, settlement.Territory);
         settlement.RestoreSpirits(saved.spiritGifts, saved.huldraRespect, saved.huldraAwayUntil);

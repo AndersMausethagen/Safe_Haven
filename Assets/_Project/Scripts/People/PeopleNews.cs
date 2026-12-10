@@ -5,7 +5,8 @@ using UnityEngine;
 /// News of the people (ranks, inspired mornings, marks, friends made; Docs/PeopleSystemReview_2026-11-23.md §2.10): at home it is told one
 /// at a time, Pace Seconds apart, so a busy morning doesn't flood the screen; away (a raid, a friend's Haven) it is kept for the homecoming
 /// card (Homecoming.Compose), a few lines at most. The moments the player sees for themselves (a scene overheard, a gift) speak at once
-/// elsewhere and don't come through here.
+/// elsewhere and don't come through here. Each piece also goes into the home log as it is told, at home or away (HavenLog; the user's
+/// answer 20, 2026-12-10): "what did Tor do while I was out" is read there after the card has gone.
 /// </summary>
 public static class PeopleNews
 {
@@ -26,13 +27,20 @@ public static class PeopleNews
         nextAt = 0f;
     }
 
-    /// <summary>A piece of news: at home, told now or as soon as the last has had its moment; away, kept for the homecoming.</summary>
-    public static void Tell(string text, MessageKind kind = MessageKind.Info)
+    /// <summary>The picture of the people's news in the home log; an inspired morning has its own (PeopleDay).</summary>
+    public const string LogIcon = "Bond";
+
+    /// <summary>A piece of news: at home, told now or as soon as the last has had its moment; away, kept for the homecoming. Either
+    /// way it is written into the home log now, with <paramref name="icon"/> (<see cref="LogIcon"/> when none).</summary>
+    public static void Tell(string text, MessageKind kind = MessageKind.Info, string icon = null)
     {
         if (string.IsNullOrWhiteSpace(text))
         {
             return;
         }
+
+        // One's own people's news, wherever the player is when it is told (a dawn passed on a raid or in a friend's Haven).
+        HavenLog.Note(text, string.IsNullOrEmpty(icon) ? LogIcon : icon, ownHaven: true);
 
         if (!Place.InOwnHaven)
         {

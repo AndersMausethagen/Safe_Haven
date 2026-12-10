@@ -5,8 +5,9 @@ using UnityEngine.UI;
 
 /// <summary>
 /// The keeper's log in the Keeper's view (Docs/KeepersViewResearch_2026-11-30.md Step 8, light: read, never answered): the last things
-/// that happened at home (HavenLog), newest first, each a picture and its line, when it was on hover; clicked, the view flies where it
-/// happened. Beside the people column; opened from the bar's Log (L). A plain helper KeeperHud owns.
+/// that happened at home (HavenLog, the one home log, saved with the Haven since 2026-12-10), newest first, each a picture and its line,
+/// when it was on hover; clicked, the view flies where it happened. Beside the people column; opened from the bar's Log (L). A plain
+/// helper KeeperHud owns.
 /// </summary>
 public sealed class KeeperLogCard
 {
@@ -123,13 +124,14 @@ public sealed class KeeperLogCard
         UIHighlight.On(row.Rect.gameObject);
         button.onClick.AddListener(() =>
         {
-            if (row.Entry.HasPlace && KeeperView.Current != null)
+            // The log is one's own Haven's: its places mean nothing in a friend's.
+            if (row.Entry.HasPlace && KeeperView.Current != null && !HavenVisit.IsVisiting)
             {
                 KeeperView.Current.LookAt(row.Entry.At);
             }
         });
         var hover = row.Rect.gameObject.AddComponent<UIHover>();
-        hover.Entered = () => tip.Show(HavenLog.When(row.Entry), row.Entry.HasPlace ? "Click to look there." : "", row.Rect, beside: -1);
+        hover.Entered = () => tip.Show(HavenLog.When(row.Entry), row.Entry.HasPlace && !HavenVisit.IsVisiting ? "Click to look there." : "", row.Rect, beside: -1);
         hover.Exited = tip.Hide;
         row.Icon = HearthKit.Icon(row.Rect, "Star", 2f, (RowHeight - 4f - 24f) * 0.5f, 24f);
         // Two lines at most, sized down to fit rather than cut short (never "…").

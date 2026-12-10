@@ -3,17 +3,27 @@ using System.Collections.Generic;
 /// <summary>
 /// The Haven window's Chronicle tab (Docs/BaseProgressionReview_2026-12-08.md R4): the Haven's milestones (SettlementState.Chronicle,
 /// written by HavenMilestones) as a timeline, a shelf a day, newest first, each with its picture: the "look how far we've come" that
-/// Valheim's trophy wall and RimWorld's history give. Plain data read fresh, for HavenListPage to draw.
+/// Valheim's trophy wall and RimWorld's history give. Over them, the Lately shelf: the home log's last few days (HavenLog; the user's
+/// answer 20, 2026-12-10), what happened at home since, milestones among it. Plain data read fresh, for HavenListPage to draw.
 /// </summary>
 public static class HavenChronicle
 {
-    /// <summary>The milestones of <paramref name="home"/>, a shelf a day, newest first.</summary>
+    /// <summary>The home log's last few days of <paramref name="home"/> (Lately, when there is any), then its milestones, a shelf a day,
+    /// newest first.</summary>
     public static List<HavenShelf> Read(IHavenView home, PlayerCrafting crafting)
     {
         var shelves = new List<HavenShelf>();
         if (home is not SettlementState settlement)
         {
             return shelves;
+        }
+
+        // A friend's Haven shows none: the host's word doesn't carry their log (HavenSync).
+        HavenShelf lately = HavenLog.Shelf(HavenLog.LatelyShelf, settlement.HomeLog,
+            HavenLog.LatelyFrom(settlement.DaysPassed, KeeperViewSettings.Current.LatelyDays));
+        if (lately.Entries.Count > 0)
+        {
+            shelves.Add(lately);
         }
 
         HavenShelf day = null;

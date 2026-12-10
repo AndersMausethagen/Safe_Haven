@@ -397,7 +397,8 @@ public static class HavenDawn
         // The people's own day: feelings, friendships, inspired mornings (PeopleDay).
         PeopleDay.Dawn(home);
 
-        // The keeper's log (HavenLog): who went hungry, who woke inspired.
+        // The home log (HavenLog): who went hungry. Who woke inspired is written there by the people's news (PeopleDay through
+        // PeopleNews, in its own words: what the inspiration does), once.
         var hungry = new List<string>();
         foreach (ResidentRecord record in home.Residents)
         {
@@ -409,11 +410,6 @@ public static class HavenDawn
             if (record.Meal == ResidentMeal.Hungry && ResidentMeals.Expected(home, HomeLifeSettings.Current))
             {
                 hungry.Add(record.Resident.DisplayName);
-            }
-
-            if (record.Inspiration != Inspiration.None && record.InspiredOn == home.DaysPassed)
-            {
-                HavenLog.Note($"{record.Resident.DisplayName} woke inspired: {Inspirations.NameOf(record.Inspiration).ToLowerInvariant()}.", "Spark", ownHaven: true);
             }
         }
 

@@ -72,7 +72,7 @@ Altar II, Watch Post III needs Smithy II. A level that isn't open says what it w
 
 There is no raid tier V yet: tier V gear is what masters tier IV. A raid of tier V would need creatures of its own (see [gear score and raid tiers](GearScoreAndRaidTiers.md)).
 
-## What the base does for raids (the Raids tab in H)
+## What the base does for raids (the Readiness tab in H)
 
 | | Source | Effect |
 |---|---|---|
