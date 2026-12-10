@@ -66,7 +66,8 @@ public sealed class PlayerSnapshot
     private ItemDefinition[] keptItems;
     private ItemDefinition[] skillBarItems;
     private Condition condition = Condition.None;
-    // Meals and other boons at work. Kept through the portal; a failed raid and a save file leave them behind.
+    // Meals and other boons at work. Kept through the portal; a failed raid leaves them behind, and a save file keeps only the meals
+    // (SaveMapper; the user, 2026-12-10).
     private readonly List<BoonRecord> boons = new List<BoonRecord>();
     // True for WhatWasWorn: applying it adds to the player the next scene has, and replaces nothing but the worn gear.
     private bool addsToPlayer;
@@ -101,6 +102,20 @@ public sealed class PlayerSnapshot
     public IReadOnlyList<ItemDefinition> QuickBar => quickItems;
     /// <summary>What is marked to keep in the bag (KeptItems), or null when it wasn't captured.</summary>
     public IReadOnlyList<ItemDefinition> KeptItems => keptItems;
+    /// <summary>The boons at work (PlayerBoons): meals, tonics, the sauna's, Well Rested.</summary>
+    public IReadOnlyList<BoonRecord> Boons => boons;
+
+    /// <summary>Sets the boons at work to <paramref name="kept"/> (the meals a save file kept). Returns this snapshot.</summary>
+    public PlayerSnapshot WithBoons(IEnumerable<BoonRecord> kept)
+    {
+        boons.Clear();
+        if (kept != null)
+        {
+            boons.AddRange(kept);
+        }
+
+        return this;
+    }
 
     /// <summary>Sets what is marked to keep (read from a save file). Returns this snapshot.</summary>
     public PlayerSnapshot WithKeptItems(IEnumerable<ItemDefinition> items)

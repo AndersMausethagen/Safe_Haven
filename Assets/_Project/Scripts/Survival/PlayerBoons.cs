@@ -11,22 +11,26 @@ public readonly struct BoonRecord
     public readonly bool IsTonic;
     /// <summary>A weapon coating (Ember Pitch): its own slot, one at a time.</summary>
     public readonly bool IsCoating;
+    /// <summary>Seconds it has left; -1 for one that lasts until a raid ends (<see cref="UntilRaidEnds"/>), which no clock wears off.</summary>
     public readonly float SecondsLeft;
     public readonly IReadOnlyList<StatBonus> Bonuses;
     /// <summary>Seconds more a meal keeps hunger from falling (SurvivalSettings › Meal Holds Hunger), 0 when it doesn't.</summary>
     public readonly float HungerHeldLeft;
+    /// <summary>Lasts until the next raid ends rather than by the clock (the sauna's Warmed Through, as Well Rested does).</summary>
+    public readonly bool UntilRaidEnds;
 
     public BoonRecord(string id, string name, bool isMeal, float secondsLeft, IReadOnlyList<StatBonus> bonuses, bool isTonic = false,
-        bool isCoating = false, float hungerHeldLeft = 0f)
+        bool isCoating = false, float hungerHeldLeft = 0f, bool untilRaidEnds = false)
     {
         Id = id;
         Name = name;
         IsMeal = isMeal;
         IsTonic = isTonic;
         IsCoating = isCoating;
-        SecondsLeft = secondsLeft;
+        SecondsLeft = untilRaidEnds ? -1f : secondsLeft;
         Bonuses = bonuses;
         HungerHeldLeft = hungerHeldLeft;
+        UntilRaidEnds = untilRaidEnds;
     }
 }
 
@@ -34,7 +38,10 @@ public readonly struct BoonRecord
 /// Timed bonuses on the player: what a cooked meal gives (GDD §11.4), a tonic, a hot sauna, a stranger's gift. Meals share
 /// a few slots (SurvivalSettings › Meal Slots): another one pushes out the one closest to ending, which is what makes the
 /// meal before a raid a choice. Each adds its StatBonus list to the player's stats for its time. Boons go with the player
-/// through the portal (PlayerSnapshot), are lost on a failed raid, and aren't written to the save file.
+/// through the portal (PlayerSnapshot) and are lost on a failed raid. Of them only meals are written to the save file, with
+/// their time left (SaveMapper; the user, 2026-12-10): tonics, the sauna and Well Rested are for the session. A boon can last
+/// until the next raid ends instead of by the clock (the sauna's Warmed Through, as Well Rested): the raid's end takes it off
+/// (RaidDirector.Finish, <see cref="EndUntilRaidEnds"/>).
 /// </summary>
 [DisallowMultipleComponent]
 public sealed class PlayerBoons : MonoBehaviour
@@ -49,6 +56,8 @@ public sealed class PlayerBoons : MonoBehaviour
         public float SecondsLeft;
         public IReadOnlyList<StatBonus> Bonuses;
         public float HungerHeldLeft;
+        // No clock: the next raid's end takes it off (EndUntilRaidEnds).
+        public bool UntilRaidEnds;
     }
 
     private readonly List<Entry> active = new List<Entry>();
@@ -82,7 +91,7 @@ public sealed class PlayerBoons : MonoBehaviour
         foreach (Entry entry in active)
         {
             records.Add(new BoonRecord(entry.Id, entry.Name, entry.IsMeal, entry.SecondsLeft, entry.Bonuses, entry.IsTonic, entry.IsCoating,
-                entry.HungerHeldLeft));
+                entry.HungerHeldLeft, entry.UntilRaidEnds));
         }
 
         return records;
@@ -107,10 +116,12 @@ public sealed class PlayerBoons : MonoBehaviour
     /// and dosed player rather than taking their food's place.
     /// </summary>
     /// <param name="holdsHunger">Seconds it keeps hunger from falling (a meal: SurvivalSettings › Meal Holds Hunger), 0 for none.</param>
+    /// <param name="untilRaidEnds">No clock: it lasts until the next raid ends (the sauna's Warmed Through, as Well Rested), and
+    /// <paramref name="seconds"/> is not read.</param>
     public bool Add(string id, string displayName, IReadOnlyList<StatBonus> bonuses, float seconds, bool isMeal, bool isTonic = false,
-        bool isCoating = false, float holdsHunger = 0f)
+        bool isCoating = false, float holdsHunger = 0f, bool untilRaidEnds = false)
     {
-        if (bonuses == null || bonuses.Count == 0 || seconds <= 0f)
+        if (bonuses == null || bonuses.Count == 0 || (!untilRaidEnds && seconds <= 0f))
         {
             return false;
         }
@@ -150,8 +161,9 @@ public sealed class PlayerBoons : MonoBehaviour
 
         Begin(new Entry
         {
-            Id = id, Name = displayName, IsMeal = isMeal, IsTonic = isTonic, IsCoating = isCoating, SecondsLeft = seconds, Bonuses = bonuses,
-            HungerHeldLeft = Mathf.Min(Mathf.Max(0f, holdsHunger), seconds),
+            Id = id, Name = displayName, IsMeal = isMeal, IsTonic = isTonic, IsCoating = isCoating, SecondsLeft = untilRaidEnds ? -1f : seconds,
+            Bonuses = bonuses, HungerHeldLeft = untilRaidEnds ? Mathf.Max(0f, holdsHunger) : Mathf.Min(Mathf.Max(0f, holdsHunger), seconds),
+            UntilRaidEnds = untilRaidEnds,
         });
         Changed?.Invoke();
         return true;
@@ -168,19 +180,28 @@ public sealed class PlayerBoons : MonoBehaviour
         foreach (BoonRecord record in records)
         {
             Begin(new Entry { Id = record.Id, Name = record.Name, IsMeal = record.IsMeal, IsTonic = record.IsTonic, IsCoating = record.IsCoating,
-                SecondsLeft = record.SecondsLeft, Bonuses = record.Bonuses, HungerHeldLeft = record.HungerHeldLeft });
+                SecondsLeft = record.SecondsLeft, Bonuses = record.Bonuses, HungerHeldLeft = record.HungerHeldLeft, UntilRaidEnds = record.UntilRaidEnds });
         }
 
         Changed?.Invoke();
     }
 
-    private void Update()
+    private void Update() => Tick(Time.deltaTime);
+
+    /// <summary>Lets <paramref name="seconds"/> pass: each boon on the clock wears down, and ends at nothing; one that lasts until a
+    /// raid ends doesn't. Update calls it every frame. Public for tests.</summary>
+    public void Tick(float seconds)
     {
         bool ended = false;
         for (int i = active.Count - 1; i >= 0; i--)
         {
-            active[i].SecondsLeft -= Time.deltaTime;
-            active[i].HungerHeldLeft = Mathf.Max(0f, active[i].HungerHeldLeft - Time.deltaTime);
+            active[i].HungerHeldLeft = Mathf.Max(0f, active[i].HungerHeldLeft - seconds);
+            if (active[i].UntilRaidEnds)
+            {
+                continue;
+            }
+
+            active[i].SecondsLeft -= seconds;
             if (active[i].SecondsLeft <= 0f)
             {
                 GameMessages.Post($"{active[i].Name} has worn off.");
@@ -270,6 +291,28 @@ public sealed class PlayerBoons : MonoBehaviour
         for (int i = active.Count - 1; i >= 0; i--)
         {
             if (active[i].IsMeal || active[i].IsTonic || active[i].IsCoating)
+            {
+                Stop(i);
+                ended++;
+            }
+        }
+
+        if (ended > 0)
+        {
+            Changed?.Invoke();
+        }
+
+        return ended;
+    }
+
+    /// <summary>A raid is over: every boon that lasted until a raid ends (the sauna's Warmed Through) ends with it, as Well Rested
+    /// does (RaidDirector.Finish). Returns how many.</summary>
+    public int EndUntilRaidEnds()
+    {
+        int ended = 0;
+        for (int i = active.Count - 1; i >= 0; i--)
+        {
+            if (active[i].UntilRaidEnds)
             {
                 Stop(i);
                 ended++;

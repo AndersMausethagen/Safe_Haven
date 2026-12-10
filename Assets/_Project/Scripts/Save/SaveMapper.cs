@@ -140,6 +140,7 @@ public static class SaveMapper
             data.player.hunger = state.Hunger;
             data.player.thirst = state.Thirst;
             data.player.equippedSlot = state.EquippedSlot;
+            data.player.meals = WriteMeals(player.Boons);
         }
 
         if (stash != null)
@@ -1204,6 +1205,7 @@ public static class SaveMapper
         }
 
         loaded.Player.HandCrafts = player.handCrafts != null && player.handCrafts.crafts.Count > 0 ? player.handCrafts : null;
+        loaded.Player.WithBoons(ReadMeals(player.meals, content, loaded.MissingContent));
         ReadSkills(player, content as ContentDatabase, loaded);
 
         StashSaveData stash = data.stash ?? new StashSaveData();
@@ -1736,6 +1738,47 @@ public static class SaveMapper
         }
 
         loaded.Player.WithSkills(known, bar);
+    }
+
+    // Meals keep their time left through a save and quit (the user, 2026-12-10: Valheim's rule); tonics, coatings, the sauna's warmth,
+    // Well Rested and every other boon are for the session, so none of them is written.
+    private static List<MealSaveData> WriteMeals(IReadOnlyList<BoonRecord> boons)
+    {
+        var meals = new List<MealSaveData>();
+        foreach (BoonRecord boon in boons)
+        {
+            if (boon.IsMeal && !boon.IsTonic && !boon.IsCoating && !boon.UntilRaidEnds && boon.SecondsLeft > 0f && !string.IsNullOrEmpty(boon.Id))
+            {
+                meals.Add(new MealSaveData { item = boon.Id, secondsLeft = boon.SecondsLeft, hungerHeldLeft = Math.Max(0f, boon.HungerHeldLeft) });
+            }
+        }
+
+        return meals;
+    }
+
+    // A saved meal is its dish again: the item's name and bonuses as they are now, with the time it had left. One whose dish is gone is
+    // reported; one that is no longer a meal, or had no time left, is let go. Older saves have none.
+    private static List<BoonRecord> ReadMeals(List<MealSaveData> saved, IContentLookup content, List<string> missing)
+    {
+        var meals = new List<BoonRecord>();
+        foreach (MealSaveData meal in saved ?? new List<MealSaveData>())
+        {
+            if (meal == null || string.IsNullOrEmpty(meal.item) || meal.secondsLeft <= 0f)
+            {
+                continue;
+            }
+
+            ItemDefinition dish = Resolve(content.FindItem(meal.item), "item", meal.item, missing);
+            if (dish == null || !dish.IsMeal)
+            {
+                continue;
+            }
+
+            meals.Add(new BoonRecord(dish.Id, dish.DisplayName, true, meal.secondsLeft, dish.BoonBonuses,
+                hungerHeldLeft: Math.Min(Math.Max(0f, meal.hungerHeldLeft), meal.secondsLeft)));
+        }
+
+        return meals;
     }
 
     private static T Resolve<T>(T found, string kind, string id, List<string> missing) where T : UnityEngine.Object
