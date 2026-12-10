@@ -233,6 +233,13 @@ public sealed class RaidPortal : MonoBehaviour, IStationMenuExtension, IInteract
             return;
         }
 
+        // Setting out instead of raising the portal: a rank waiting for the raise (answer 6) has its ceremony and its oath card now, at
+        // home, not a raid late. The planner waits for them: it would cover the banner and hold the oath card back until the raid.
+        if (HavenMilestones.EndWait())
+        {
+            return;
+        }
+
         if (FindPlanner())
         {
             preparationWindow.Open(this, user);

@@ -207,6 +207,25 @@ public sealed class HavenOverview
         return idle;
     }
 
+    /// <summary>
+    /// What next's step for the oath waiting (HavenOaths.Waiting; null when none waits), sworn at the portal. While a rank's ceremony waits
+    /// for the portal's raise (<paramref name="rankWaiting"/>: HavenMilestones.RankWaiting; the user's answer 6) it says after the raise
+    /// and comes after the raise's step, as the portal's own row does (HomePortalMenu.OathRow). Plain, for tests.
+    /// </summary>
+    public static Step? OathStep(IHavenView here, HavenSettings settings, string use, bool rankWaiting)
+    {
+        int rank = HavenOaths.Waiting(here, settings);
+        if (rank < 0)
+        {
+            return null;
+        }
+
+        HavenSettings.Rank swearing = settings.Ranks[rank];
+        string pair = $"{swearing.oaths[0].DisplayName} or {swearing.oaths[1].DisplayName}";
+        return new Step($"Swear the {swearing.name}'s oath", rankWaiting ? $"{pair}, after the portal's raise." : $"{pair}, at the portal.",
+            use, 0, UIStyle.Current != null ? UIStyle.Current.Icon("Flag") : null);
+    }
+
     private void ReadSteps(HavenSettings settings, GameObject user)
     {
         string use = GameInput.KeyLabel(GameInput.Interact);
@@ -223,13 +242,12 @@ public sealed class HavenOverview
             Steps.Add(new Step("Mend the clearing", $"{hurt} building{(hurt == 1 ? " is" : "s are")} damaged. Pay for repairs at the portal.", use, 0, Step.Mend));
         }
 
-        // A rank's oath waiting (HavenOaths), sworn at the portal.
-        int oathRank = HavenVisit.IsVisiting ? -1 : HavenOaths.Waiting(GameSession.Here, settings);
-        if (oathRank >= 0)
+        // A rank's oath waiting (HavenOaths), sworn at the portal; after the raise while a rank's ceremony waits for it (OathStep).
+        bool rankWaiting = HavenMilestones.RankWaiting;
+        Step? oath = HavenVisit.IsVisiting ? null : OathStep(GameSession.Here, settings, use, rankWaiting);
+        if (oath.HasValue && !rankWaiting)
         {
-            HavenSettings.Rank swearing = settings.Ranks[oathRank];
-            Steps.Add(new Step($"Swear the {swearing.name}'s oath", $"{swearing.oaths[0].DisplayName} or {swearing.oaths[1].DisplayName}, at the portal.",
-                use, 0, UIStyle.Current != null ? UIStyle.Current.Icon("Flag") : null));
+            Steps.Add(oath.Value);
         }
 
         ReadIdleWorkStep();
@@ -243,6 +261,11 @@ public sealed class HavenOverview
             string needs = PortalTiers.Missing(nextTier, GameSession.Here);
             Steps.Add(new Step($"Raise the portal to {PortalTiers.Title(PortalTiers.Current + 1)}",
                 needs.Length > 0 ? needs : $"{PortalTiers.CostText(nextTier)}, at the portal.", use, 0, Step.Portal));
+        }
+
+        if (oath.HasValue && rankWaiting)
+        {
+            Steps.Add(oath.Value);
         }
 
         int left = Overgrowth.All.Count(piece => !piece.IsCleared);

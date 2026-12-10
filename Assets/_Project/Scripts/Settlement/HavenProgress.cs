@@ -62,7 +62,8 @@ public sealed class HavenProgress : MonoBehaviour
             Count(true);
         }
 
-        // A rank that waited for the portal's raise in vain has its own ceremony now: its oath follows it, as after any rank.
+        // A rank that waited for the portal's raise has had its ceremony (its own, the raise's, or as the player set out): its oath follows
+        // it, as after any rank, also when this Haven was loaded since it was reached.
         if (HavenMilestones.Tick())
         {
             offerOath |= HavenOaths.Waiting(GameSession.Here, HavenSettings.Current) >= 0;

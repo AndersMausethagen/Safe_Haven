@@ -35,6 +35,8 @@ public static class HavenMilestones
     private static int remarkSerial;
     private static bool tierReachable;
     private static float nextReachCheck;
+    // A rank's wait ended (its own ceremony, the raise's shared one, or its quiet card) since HavenProgress last asked (Tick): its oath next.
+    private static bool waitEnded;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetForNewPlaySession()
@@ -52,6 +54,7 @@ public static class HavenMilestones
         Held.Forget();
         tierReachable = false;
         nextReachCheck = 0f;
+        waitEnded = false;
     }
 
     /// <summary>True while a rank's ceremony waits for the portal's raise (<see cref="MarkRank"/>): its oath card waits with it.</summary>
@@ -85,10 +88,10 @@ public static class HavenMilestones
             return;
         }
 
-        // A rank waiting for the portal goes ahead of any other banner (an oath sworn meanwhile): never after what it brought.
+        // A rank waiting for the portal goes ahead of any other banner (a breach won meanwhile): never after what it brought.
         if (size != MilestoneSize.Minor)
         {
-            Show(Held.Take());
+            End(Held.Take());
         }
 
         List<HavenUnlocks.Opened> opened = Opened(extra);
@@ -100,7 +103,8 @@ public static class HavenMilestones
     /// A Haven rank (HavenProgress), shown as <see cref="Mark"/> shows a major milestone, with one ceremony for a rank and a portal tier
     /// coming in the same homecoming (HavenSettings › One Ceremony For Rank And Tier): it joins a tier's ceremony that is up or waiting;
     /// or, while the portal's next tier is within reach (<see cref="PortalTiers.WithinReach"/>), it waits for the raise to carry it
-    /// (<see cref="MarkTier"/>), at most Rank Waits For Tier Seconds, and has its own if the raise doesn't come (<see cref="Tick"/>).
+    /// (<see cref="MarkTier"/>), at most Rank Waits For Tier Seconds, and has its own if the raise doesn't come (<see cref="Tick"/>), or
+    /// when the player goes out instead (<see cref="EndWait"/>).
     /// </summary>
     public static void MarkRank(string name, string line, string said, IEnumerable<HavenUnlocks.Opened> extra, string key)
     {
@@ -110,16 +114,19 @@ public static class HavenMilestones
         }
 
         // One rank waits at a time: one still waiting (a second rank so soon is rare) has its own first.
-        Show(Held.Take());
+        End(Held.Take());
+        // What the rank opened, counted now, not when its ceremony shows: a milestone marked while it waits (the builders' first Smithy)
+        // would put its unlocks on that card, and a load meanwhile (Forget) would count them as known and never show them.
+        List<HavenUnlocks.Opened> things = Opened(extra);
         HavenSettings settings = HavenSettings.Current;
         if (settings.OneCeremonyForRankAndTier && HavenHud.Current != null
-            && HavenHud.Current.JoinTier(tierLine => RankWithTier(settings.RankWithTierLine, name, tierLine), () => Opened(extra)))
+            && HavenHud.Current.JoinTier(tierLine => RankWithTier(settings.RankWithTierLine, name, tierLine), things))
         {
             return;
         }
 
         bool reachable = Player.Current != null && PortalTiers.WithinReach(GameSession.Home, Player.Current.gameObject);
-        var rank = new RankHold.Entry(name, line, said, extra, Homecoming.Homecomings, Time.time);
+        var rank = new RankHold.Entry(name, line, said, things, Homecoming.Homecomings, Time.time);
         if (Held.TryHold(rank, settings.OneCeremonyForRankAndTier, settings.RankWaitsForTierSeconds, reachable))
         {
             tierReachable = true;
@@ -127,7 +134,7 @@ public static class HavenMilestones
             return;
         }
 
-        Show(rank);
+        End(rank);
     }
 
     /// <summary>
@@ -141,33 +148,59 @@ public static class HavenMilestones
             return;
         }
 
-        // A rank from an earlier homecoming, not yet shown (the raise came before the first frame home): its own ceremony first.
-        Show(Held.Due(Time.time, HavenSettings.Current.RankWaitsForTierSeconds, Homecoming.Homecomings, tierReachable));
+        // A rank from an earlier homecoming, not yet shown (the raise came before the first frame home): its quiet card first.
+        End(Held.Due(Time.time, HavenSettings.Current.RankWaitsForTierSeconds, Homecoming.Homecomings, tierReachable));
         RankHold.Entry rank = Held.Take();
-        string shown = rank == null ? line : RankWithTier(HavenSettings.Current.RankWithTierLine, rank.Name, line);
         List<HavenUnlocks.Opened> opened = Opened(extra);
+        string shown = line;
+        if (rank != null)
+        {
+            // The rank's pictures, counted when it was reached, ahead of the tier's; the ward's reach the raise's, the wider.
+            shown = RankWithTier(HavenSettings.Current.RankWithTierLine, rank.Name, line);
+            opened = SharedCard(rank.Things, opened, tierCountedLast: true);
+            waitEnded = true;
+        }
+
         NoteSaid(said);
         Celebrate(MilestoneSize.Great, kicker, title, shown, opened, tier: true);
     }
 
     /// <summary>
     /// Each frame at home (HavenProgress): a rank waiting for the portal has its own ceremony once its wait is over, the tier is no longer
-    /// within reach (its materials spent) or a new homecoming has begun. True when it did, so its oath may be offered after it.
+    /// within reach (its materials spent) or a new homecoming has begun (then only its quiet card). True when a rank's wait has ended since
+    /// the last call (here, with the raise, or as the player went out), so its oath may be offered after it.
     /// </summary>
     public static bool Tick()
+    {
+        if (Held.Holding && Application.isPlaying && Place.AtHome && !HavenVisit.IsVisiting)
+        {
+            if (Time.time >= nextReachCheck)
+            {
+                nextReachCheck = Time.time + ReachCheckSeconds;
+                tierReachable = Player.Current != null && PortalTiers.WithinReach(GameSession.Home, Player.Current.gameObject);
+            }
+
+            End(Held.Due(Time.time, HavenSettings.Current.RankWaitsForTierSeconds, Homecoming.Homecomings, tierReachable));
+        }
+
+        bool ended = waitEnded;
+        waitEnded = false;
+        return ended;
+    }
+
+    /// <summary>
+    /// The player sets out instead of raising the portal (RaidPortal's Plan a raid): a rank waiting for the raise has its own ceremony now,
+    /// at home, and its oath card follows it (HavenProgress) as at any rank, before the raid rather than a raid late (the review of answer
+    /// 6). True when one did: the banner, the gathering and the oath have their moment, and the planner is opened again after them.
+    /// </summary>
+    public static bool EndWait()
     {
         if (!Held.Holding || !Application.isPlaying || !Place.AtHome || HavenVisit.IsVisiting)
         {
             return false;
         }
 
-        if (Time.time >= nextReachCheck)
-        {
-            nextReachCheck = Time.time + ReachCheckSeconds;
-            tierReachable = Player.Current != null && PortalTiers.WithinReach(GameSession.Home, Player.Current.gameObject);
-        }
-
-        return Show(Held.Due(Time.time, HavenSettings.Current.RankWaitsForTierSeconds, Homecoming.Homecomings, tierReachable));
+        return End(Held.Take());
     }
 
     /// <summary>The banner's line when a rank and a portal tier share one ceremony: <paramref name="format"/> (HavenSettings › Rank With
@@ -187,17 +220,71 @@ public static class HavenMilestones
         return true;
     }
 
-    // A rank's own ceremony (none, when null): the banner, its sound and gathering, and the card of what opened. True when shown.
-    private static bool Show(RankHold.Entry rank)
+    /// <summary>
+    /// The card of a rank and a portal tier sharing one ceremony: the rank's pictures first, then the tier's, with one ward's reach (rank
+    /// -1), the one counted last (<paramref name="tierCountedLast"/>: the raise came after the rank), which is the wider. Pure, for tests.
+    /// </summary>
+    public static List<HavenUnlocks.Opened> SharedCard(IReadOnlyList<HavenUnlocks.Opened> rank, IReadOnlyList<HavenUnlocks.Opened> tier,
+        bool tierCountedLast)
+    {
+        rank ??= new List<HavenUnlocks.Opened>();
+        tier ??= new List<HavenUnlocks.Opened>();
+        bool rankReachOlder = tierCountedLast && HasReach(tier);
+        bool tierReachOlder = !tierCountedLast && HasReach(rank);
+        var card = new List<HavenUnlocks.Opened>(rank.Count + tier.Count);
+        foreach (HavenUnlocks.Opened thing in rank)
+        {
+            if (!(rankReachOlder && thing.Rank < 0))
+            {
+                card.Add(thing);
+            }
+        }
+
+        foreach (HavenUnlocks.Opened thing in tier)
+        {
+            if (!(tierReachOlder && thing.Rank < 0))
+            {
+                card.Add(thing);
+            }
+        }
+
+        return card;
+    }
+
+    private static bool HasReach(IReadOnlyList<HavenUnlocks.Opened> things)
+    {
+        for (int i = 0; i < things.Count; i++)
+        {
+            if (things[i].Rank < 0)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // A waiting rank's wait over (none, when null): its own ceremony, the banner, its sound and gathering, and the card of what it opened
+    // when it was reached. One from an earlier homecoming (the player went out another way than the planner) has only that card, quietly:
+    // no banner and gathering a raid late. True when one ended.
+    private static bool End(RankHold.Entry rank)
     {
         if (rank == null)
         {
             return false;
         }
 
-        List<HavenUnlocks.Opened> opened = Opened(rank.Extra);
+        waitEnded = true;
         NoteSaid(rank.Said);
-        Celebrate(MilestoneSize.Major, null, rank.Name, rank.Line, opened);
+        if (RankHold.Stale(rank, Homecoming.Homecomings))
+        {
+            Celebrate(MilestoneSize.Minor, null, rank.Said, rank.Line, rank.Things);
+        }
+        else
+        {
+            Celebrate(MilestoneSize.Major, null, rank.Name, rank.Line, rank.Things);
+        }
+
         return true;
     }
 
@@ -346,26 +433,33 @@ public static class HavenMilestones
     /// </summary>
     public sealed class RankHold
     {
-        /// <summary>A rank reached: what its own banner would say, and when and in which homecoming it began to wait.</summary>
+        /// <summary>
+        /// A rank reached: what its own banner would say, the card of what it opened (counted when it was reached, so nothing marked
+        /// while it waits takes it), and when and in which homecoming it began to wait.
+        /// </summary>
         public sealed class Entry
         {
             public readonly string Name;
             public readonly string Line;
             public readonly string Said;
-            public readonly List<HavenUnlocks.Opened> Extra;
+            public readonly List<HavenUnlocks.Opened> Things;
             public readonly int Homecoming;
             public readonly float Since;
 
-            public Entry(string name, string line, string said, IEnumerable<HavenUnlocks.Opened> extra, int homecoming, float since)
+            public Entry(string name, string line, string said, IEnumerable<HavenUnlocks.Opened> things, int homecoming, float since)
             {
                 Name = name;
                 Line = line;
                 Said = said;
-                Extra = extra != null ? new List<HavenUnlocks.Opened>(extra) : new List<HavenUnlocks.Opened>();
+                Things = things != null ? new List<HavenUnlocks.Opened>(things) : new List<HavenUnlocks.Opened>();
                 Homecoming = homecoming;
                 Since = since;
             }
         }
+
+        /// <summary>True when <paramref name="rank"/> began to wait in an earlier homecoming than <paramref name="homecoming"/>: the player
+        /// went out while it waited, so its banner would come a raid late (only its card shows).</summary>
+        public static bool Stale(Entry rank, int homecoming) => rank != null && rank.Homecoming != homecoming;
 
         private Entry held;
 

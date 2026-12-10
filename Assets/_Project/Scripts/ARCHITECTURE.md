@@ -2045,10 +2045,17 @@ One ceremony for a rank and a portal tier in the same homecoming (the user's ans
 apart). Ranks go through `HavenMilestones.MarkRank`, the portal's wake and raises through `MarkTier`. A rank reached while the portal's
 next tier is within reach (`PortalTiers.WithinReach`: nothing missing, the materials at hand) waits (`HavenMilestones.RankHold`, plain,
 tested) for the raise, whose Great banner then says both (`HavenSettings` › Rank With Tier Line) over one card and one gathering; it has
-its own ceremony once Rank Waits For Tier Seconds (150) pass, the tier slips out of reach, a new homecoming begins (`Homecoming.Homecomings`)
-or another Major/Great milestone comes first (`Tick`, `Mark`). A rank reached while a tier's banner is up or waiting joins it
-(`HavenHud.JoinTier`). Its chronicle entry, feed line and insight come at once; its oath card waits for it (`HavenProgress.FreeForOath`
-reads `RankWaiting`). One Ceremony For Rank And Tier off: each its own, as before. Dropped on another game (`ForgetGame`) or a co-op visit.
+its own ceremony once Rank Waits For Tier Seconds (150) pass, the tier slips out of reach, another Major/Great milestone comes first
+(`Tick`, `Mark`) or the player picks Plan a raid instead of raising (`EndWait` from `RaidPortal.OpenPlanner`: the ceremony and the oath
+card come then, at home, and the planner is opened again after them, so neither comes a raid late). A rank still waiting at a new
+homecoming (`Homecoming.Homecomings`; the player left another way) is stale (`RankHold.Stale`): only its card shows, quietly, no banner.
+A rank reached while a tier's banner is up or waiting joins it (`HavenHud.JoinTier`). What a rank opened is counted when it is reached
+(`RankHold.Entry.Things`), so a milestone marked while it waits, or a load, can't take it; a shared card puts the rank's pictures first
+with one ward reach, the newest (`HavenMilestones.SharedCard`, tested). Its chronicle entry, feed line and insight come at once; its oath
+waits for it: the card doesn't open by itself (`HavenProgress.FreeForOath` reads `RankWaiting`; `Tick` says when a wait has ended), and
+the portal's row and What next's step are greyed "after the portal's raise" and listed under the raise (`HomePortalMenu.OathRow`,
+`HavenOverview.OathStep`, tested), so a rank, its oath and the raise are never three ceremonies. One Ceremony For Rank And Tier off: each
+its own, as before. Dropped on another game (`ForgetGame`).
 
 ## Haven oaths (2026-12-08, Docs/HavenOaths_2026-12-08.md)
 

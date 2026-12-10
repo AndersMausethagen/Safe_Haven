@@ -222,11 +222,11 @@ public sealed class HavenHud : MonoBehaviour
     /// <summary>
     /// One ceremony for a rank and a portal tier (the user's answer 6, 2026-12-10): a rank reached while a portal tier's ceremony waits,
     /// or while its banner is still up, joins it instead of following with a banner of its own. <paramref name="line"/> makes the shared
-    /// line from the tier's; <paramref name="opened"/> gives the rank's pictures, asked only when it joins (it claims what opened), its
-    /// own (the ward's reach, rank -1) taking the place of the tier's older ones. False when no tier's ceremony is up or waiting: the rank
-    /// has its own.
+    /// line from the tier's; <paramref name="opened"/> is the rank's pictures (counted when it was reached), put first, its own ward's reach
+    /// (rank -1) taking the place of the tier's older one (HavenMilestones.SharedCard). False when no tier's ceremony is up or waiting: the
+    /// rank has its own.
     /// </summary>
-    public bool JoinTier(System.Func<string, string> line, System.Func<List<HavenUnlocks.Opened>> opened)
+    public bool JoinTier(System.Func<string, string> line, List<HavenUnlocks.Opened> opened)
     {
         Waiting tier = milestonesWaiting.Find(waiting => waiting.Tier);
         // Up, with a second left to read the new line (the banner fades over its last).
@@ -240,13 +240,7 @@ public sealed class HavenHud : MonoBehaviour
         // One rank a tier: a second one so soon has its own.
         tier.Tier = false;
         tier.Line = line(tier.Line);
-        List<HavenUnlocks.Opened> things = opened();
-        if (things.Exists(thing => thing.Rank < 0))
-        {
-            tier.Things.RemoveAll(thing => thing.Rank < 0);
-        }
-
-        tier.Things.InsertRange(0, things);
+        tier.Things = HavenMilestones.SharedCard(opened, tier.Things, tierCountedLast: false);
         if (up)
         {
             bannerLine.text = tier.Line;
