@@ -83,6 +83,11 @@ public sealed class MonsterAttack
     [Min(0)] public int untilPhase;
     [Tooltip("Only once its own health is down to this share: a last resort, a creature hardening or calling for help when hurt. 1: always.")]
     [Range(0f, 1f)] public float belowHealth = 1f;
+    [Tooltip("For a boss: only in a rematch, once it has fallen in this Haven before (the user, 2026-12-10: each boss gets one or two new " +
+             "moves for rematches, so a rematch is more than bigger numbers). Its stages count as always (From Phase, Until Phase): a later " +
+             "stage's move brought earlier is a copy of it here, From Phase lowered and Until Phase set to the original's From Phase. Kept " +
+             "in this list, not apart, so a friend's game (co-op) plays the host's choice by its place in the list.")]
+    public bool rematchOnly;
     [Tooltip("Left on the ground where its shot or lob lands, or along a charge's path: a pool of bile, a web, a trail of fire " +
              "(a prefab with a GroundHazard).")]
     public GameObject hazardPrefab;
@@ -181,11 +186,15 @@ public sealed class MonsterAttack
     [Tooltip("Metres the later lobs of a burst scatter around the foe.")]
     [Min(0f)] public float lobScatter = 2f;
 
-    public bool IsAvailable(float distance, float now, float readyAt, bool isLeader, int tier = 0, int phase = 0, float health = 1f)
+    public bool IsAvailable(float distance, float now, float readyAt, bool isLeader, int tier = 0, int phase = 0, float health = 1f,
+        bool rematch = false)
     {
-        return attack != null && KnownAt(tier) && InPhase(phase) && distance >= minimumRange && distance <= maximumRange
+        return attack != null && KnownAt(tier) && InPhase(phase) && InFight(rematch) && distance >= minimumRange && distance <= maximumRange
             && now >= readyAt && (!packLeaderOnly || isLeader) && WhenHurt(health);
     }
+
+    /// <summary>Whether it is used in this fight: always, unless it is Rematch Only and the fight isn't a rematch.</summary>
+    public bool InFight(bool rematch) => !rematchOnly || rematch;
 
     /// <summary>
     /// Whether a boss at this stage of its fight uses it: from its From Phase on, and before its Until Phase (0: to the end). An opener

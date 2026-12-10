@@ -1269,10 +1269,12 @@ public static class SaveMapper
         into.techniquesSeen.AddRange(progress.TechniquesSeen);
         into.raidsVisited.AddRange(progress.RaidsVisited);
         into.encounterGates.AddRange(progress.EncounterGates);
-        foreach (KeyValuePair<string, DateTime> kill in progress.EncounterKills)
+        foreach ((string raid, DateTime at, float hoursSince) in progress.EncounterKills)
         {
-            into.encounterKills.Add(new StampSaveData { id = kill.Key, utcTicks = kill.Value.Ticks });
+            into.encounterKills.Add(new StampSaveData { id = raid, utcTicks = at.Ticks, gameHours = hoursSince });
         }
+
+        into.encounterKillsInGameHours = true;
 
         into.attunedRunes.AddRange(progress.AttunedRunes);
         into.enchantments.AddRange(progress.LearnedEnchantments);
@@ -1537,22 +1539,7 @@ public static class SaveMapper
         progress.RestorePlainRuns(runs);
         progress.RestoreTechniquesSeen(saved.techniquesSeen);
         progress.RestoreRaidsVisited(saved.raidsVisited);
-        var kills = new List<KeyValuePair<string, DateTime>>();
-        if (saved.encounterKills != null)
-        {
-            // A kill stamped more than a minute ahead of now (a clock set back, a save edited or brought from another machine) is
-            // dropped: it would hold the rematch shut by a wait no kill earned.
-            long latest = DateTime.UtcNow.AddMinutes(1).Ticks;
-            foreach (StampSaveData kill in saved.encounterKills)
-            {
-                if (kill != null && kill.utcTicks > 0 && kill.utcTicks <= latest)
-                {
-                    kills.Add(new KeyValuePair<string, DateTime>(kill.id, new DateTime(kill.utcTicks, DateTimeKind.Utc)));
-                }
-            }
-        }
-
-        progress.RestoreEncounters(saved.encounterGates, kills);
+        progress.RestoreEncounters(saved.encounterGates, EncounterKillsOf(saved, DateTime.UtcNow));
         progress.RestoreAttunedRunes(saved.attunedRunes);
         progress.RestoreEnchantments(saved.enchantments);
         if (!saved.enchantmentsLearned)
@@ -1594,6 +1581,47 @@ public static class SaveMapper
         }
 
         return progress;
+    }
+
+    /// <summary>
+    /// The bosses a saved character has brought down, with the in-game hours since each (a rematch waits on them). A save from before those
+    /// hours (Encounter Kills In Game Hours off) waited on real time: the real hours since each kill are taken as in-game hours, so a wait
+    /// is never longer than it was (24 in-game hours pass in about 24 minutes of play). Such a kill stamped ahead of <paramref name="utcNow"/>
+    /// (a clock set back, a save from another machine) held nothing shut, and was dropped; it is kept now, as beaten long ago.
+    /// </summary>
+    public static List<(string raid, DateTime at, float hoursSince)> EncounterKillsOf(ProgressSaveData saved, DateTime utcNow)
+    {
+        var kills = new List<(string raid, DateTime at, float hoursSince)>();
+        if (saved?.encounterKills == null)
+        {
+            return kills;
+        }
+
+        long latest = utcNow.AddMinutes(1).Ticks;
+        foreach (StampSaveData kill in saved.encounterKills)
+        {
+            if (kill == null || string.IsNullOrEmpty(kill.id))
+            {
+                continue;
+            }
+
+            bool timed = kill.utcTicks > 0 && kill.utcTicks <= DateTime.MaxValue.Ticks;
+            if (saved.encounterKillsInGameHours)
+            {
+                kills.Add((kill.id, timed ? new DateTime(kill.utcTicks, DateTimeKind.Utc) : utcNow, kill.gameHours));
+            }
+            else if (timed && kill.utcTicks > latest)
+            {
+                kills.Add((kill.id, utcNow, CharacterProgress.KillLongAgo));
+            }
+            else if (timed)
+            {
+                var at = new DateTime(kill.utcTicks, DateTimeKind.Utc);
+                kills.Add((kill.id, at, (float)Math.Min(CharacterProgress.KillLongAgo, Math.Max(0.0, (utcNow - at).TotalHours))));
+            }
+        }
+
+        return kills;
     }
 
     private static void WriteAmounts(IEnumerable<ResourceAmount> amounts, List<AmountSaveData> into)

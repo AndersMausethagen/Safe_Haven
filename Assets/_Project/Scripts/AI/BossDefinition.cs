@@ -25,8 +25,9 @@ public sealed class BossPhase
 
 /// <summary>
 /// A boss (GDD §16.5): who it is, how its fight changes, and what beating it gives. The stage of the fight opens more of its attacks
-/// (MonsterAttack › From Phase). What it gives is not loot: it is known at once and kept, even if the player falls before getting home.
-/// Its drops are ordinary drops, and have to be carried out like anything else.
+/// (MonsterAttack › From Phase), and a rematch, once it has fallen in this Haven, its Rematch Only ones (MonsterAttack › Rematch Only).
+/// What it gives is not loot: it is known at once and kept, even if the player falls before getting home. Its drops are ordinary drops,
+/// and have to be carried out like anything else.
 /// </summary>
 [CreateAssetMenu(fileName = "Boss", menuName = "Safe Haven/Monsters/Boss")]
 public sealed class BossDefinition : ScriptableObject
@@ -85,6 +86,12 @@ public sealed class BossDefinition : ScriptableObject
     public BossTrophy Trophy => trophy;
     public BuildingDefinition TrophyBuilding => trophyBuilding;
     public string[] HomeLines => homeLines;
+
+    /// <summary>
+    /// Whether a fight with it now is a rematch: it has fallen in <paramref name="haven"/>'s story before (in a friend's Haven, the host's:
+    /// theirs is the fight, and their game chooses its moves). A rematch brings its Rematch Only moves (MonsterAttack › Rematch Only).
+    /// </summary>
+    public bool IsRematchIn(IHavenView haven) => haven != null && haven.IsBossDefeated(Id);
 
     /// <summary>The stage of the fight at this share of health: 0 at the start, one more past each phase's mark.</summary>
     public static int PhaseAt(float healthShare, BossPhase[] phases)

@@ -61,8 +61,8 @@ public static class RaidLauncher
             return $"{raid.DisplayName} can't be reached: its scene isn't in the build.";
         }
 
-        // A boss encounter's rematch waits a day after a kill (the user: "so the player can't spam it").
-        string rematch = CheckRematch(raid, DateTime.UtcNow);
+        // A boss encounter's rematch waits an in-game day after a kill (the user: "so the player can't spam it"; 2026-12-10: game hours).
+        string rematch = CheckRematch(raid, GameSession.Progress);
         if (rematch != null && !Cheats.NoRequirements)
         {
             return rematch;
@@ -77,17 +77,18 @@ public static class RaidLauncher
         return null;
     }
 
-    /// <summary>Why a boss encounter can't be fought again yet (its boss fell less than Rematch Hours ago), or null.</summary>
-    public static string CheckRematch(RaidDefinition raid, DateTime utcNow)
+    /// <summary>Why a boss encounter can't be fought again yet by this character (its boss fell less than Rematch Hours ago, in in-game
+    /// hours: CharacterProgress.HoursSinceKill), or null.</summary>
+    public static string CheckRematch(RaidDefinition raid, CharacterProgress progress)
     {
-        if (raid == null || !raid.IsEncounter)
+        if (raid == null || !raid.IsEncounter || progress == null)
         {
             return null;
         }
 
-        TimeSpan wait = raid.Encounter.RematchWait(GameSession.Progress.LastKill(raid.Id), utcNow);
-        return wait > TimeSpan.Zero
-            ? $"{raid.Encounter.BossName} is gone to ground. It can be fought again in {BossEncounterDefinition.Describe(wait)}."
+        float left = raid.Encounter.RematchHoursLeft(progress.HoursSinceKill(raid.Id));
+        return left > 0f
+            ? $"{raid.Encounter.BossName} is gone to ground. It can be fought again in {BossEncounterDefinition.DescribeHours(left)}."
             : null;
     }
 
@@ -332,7 +333,7 @@ public static class RaidLauncher
 
         HavenReadiness.GiveRest(player);
         // Their own rematch still waiting: they may help, but the boss drops nothing for them (BossLootWithheld).
-        bool withheld = CheckRematch(raid, DateTime.UtcNow) != null && !Cheats.NoRequirements;
+        bool withheld = CheckRematch(raid, GameSession.Progress) != null && !Cheats.NoRequirements;
         RaidSession followed = Go(raid, invite.ModifiersFrom(content), player, invite.seed, difficulty, invite.sparks, invite.large && raid.CanBeLarge,
             invite.extraSeconds, invite.extractionCut, invite.foretoldEvents, null, elapsed, invite.questsUnderWay);
         if (followed != null)

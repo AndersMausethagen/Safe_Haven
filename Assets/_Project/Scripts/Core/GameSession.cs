@@ -228,6 +228,8 @@ public static class GameSession
         progress = game.Progress;
         // The grace's clock names the world it runs in: begun again on the one just loaded, or it never counted down.
         progress?.StartFallGrace(progress.FallGraceLeft);
+        // So do the bosses' rematch waits (in-game hours since each kill).
+        progress?.RestartKillClocks();
         settlement = game.Settlement;
         playtest = game.Playtest;
         Appearance = game.Appearance;

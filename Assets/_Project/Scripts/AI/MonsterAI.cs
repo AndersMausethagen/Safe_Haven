@@ -398,6 +398,18 @@ public sealed partial class MonsterAI : MonoBehaviour, IEventSubject, IStaggerab
         poise?.ResetGrowth();
     }
 
+    /// <summary>A boss's rematch (BossEncounter): its Rematch Only moves (Monster Attack › Rematch Only) come into the fight too.</summary>
+    public void SetRematch(bool rematch)
+    {
+        if (attacks != null)
+        {
+            attacks.Rematch = rematch;
+        }
+    }
+
+    /// <summary>True while its Rematch Only moves are in the fight (<see cref="SetRematch"/>).</summary>
+    public bool IsRematch => attacks != null && attacks.Rematch;
+
     public State CurrentState { get; private set; } = State.Idle;
     public MonsterDefinition Definition => definition;
     public LayerMask TargetLayers => targetLayers;

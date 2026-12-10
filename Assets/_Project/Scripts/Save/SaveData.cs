@@ -426,8 +426,12 @@ public sealed class ProgressSaveData
     public JournalSaveData journal = new JournalSaveData();
     /// <summary>Boss encounters whose gate was reached, by raid id (later tries start at the rest stone). Missing in older saves.</summary>
     public List<string> encounterGates = new List<string>();
-    /// <summary>When each boss encounter's boss was last brought down, by raid id (rematches wait). Missing in older saves.</summary>
+    /// <summary>When each boss encounter's boss was last brought down, by raid id, with the in-game hours since (rematches wait on them).
+    /// Missing in older saves.</summary>
     public List<StampSaveData> encounterKills = new List<StampSaveData>();
+    /// <summary>True when <see cref="encounterKills"/> carry their in-game hours (StampSaveData.gameHours). False in older saves, whose
+    /// rematches waited on real time: there the real hours since each kill are taken as in-game hours, so no wait is longer than before.</summary>
+    public bool encounterKillsInGameHours;
     /// <summary>The character's Lost (CharacterProgress.LostOnes). Missing in older saves: none has risen yet.</summary>
     public LostRosterSaveData lostOnes = new LostRosterSaveData();
     /// <summary>The character's own animals (CharacterProgress.Beasts: the raven). Missing in older saves: none yet.</summary>
@@ -665,12 +669,15 @@ public sealed class LoadoutSaveData
     public List<string> bar = new List<string>();
 }
 
-/// <summary>A moment of real time for an id, as UTC ticks (DateTime.Ticks).</summary>
+/// <summary>A moment of real time for an id, as UTC ticks (DateTime.Ticks), and the in-game hours since it, as saved.</summary>
 [Serializable]
 public sealed class StampSaveData
 {
     public string id;
     public long utcTicks;
+    /// <summary>In-game hours since the moment, when saved (a boss's kill: its rematch waits on them). Read only where its list says
+    /// it is kept (ProgressSaveData.encounterKillsInGameHours).</summary>
+    public float gameHours;
 }
 
 [Serializable]
