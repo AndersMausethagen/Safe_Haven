@@ -74,8 +74,8 @@ public sealed class BeastWarningTests
         var fresh = ScriptableObject.CreateInstance<BeastSettings>();
         try
         {
+            // The code's default only: the game's own Beast Settings asset is the designer's switch back to the old way.
             Assert.IsTrue(fresh.OneWarningPerCreature, "one warning per creature unless a designer turns it off");
-            Assert.IsTrue(BeastSettings.Current.OneWarningPerCreature, "and the game's own settings keep it");
         }
         finally
         {

@@ -76,16 +76,12 @@ public static class HavenLog
     /// <summary>Puts an entry at the top of one's own Haven's log, dropping the oldest past MostKept.</summary>
     public static void Add(Entry entry) => Add(GameSession.Home, entry);
 
-    /// <summary>Puts an entry at the top of <paramref name="home"/>'s log, dropping the oldest past MostKept (tests too). The same words
-    /// as the line on top, the same day, are that line: two feeds telling one thing make one line.</summary>
+    /// <summary>Puts an entry at the top of <paramref name="home"/>'s log, dropping the oldest past MostKept (tests too). A line like the
+    /// one on top is still its own (four walls raised, each where it stands, as the keeper's log always kept them): no two feeds write the
+    /// same thing, so a repeat is news.</summary>
     public static void Add(SettlementState home, Entry entry)
     {
-        if (home == null || (home.HomeLog.Count > 0 && home.HomeLog[0].Day == entry.Day && home.HomeLog[0].Words == entry.Words))
-        {
-            return;
-        }
-
-        home.NoteInLog(entry, MostKept);
+        home?.NoteInLog(entry, MostKept);
     }
 
     /// <summary>"Day 4, 14:00"; "Day 4" when the hour isn't known.</summary>

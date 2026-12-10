@@ -41,14 +41,20 @@ public sealed class HavenLogTests
     }
 
     [Test]
-    public void TheSameLine_TheSameDay_IsWrittenOnce()
+    public void TheSameWords_TheSameDay_AreEachTheirOwnLine_WhereEachHappened()
     {
+        // Four walls raised in a row: the keeper's log always had four lines, each to fly to its own wall (Construction.Finish).
         var home = new SettlementState();
-        HavenLog.Add(home, new HavenLog.Entry("Two torches stood dark: nothing to burn.", "Lantern", Vector3.zero, false, 3, 20f));
-        HavenLog.Add(home, new HavenLog.Entry("Two torches stood dark: nothing to burn.", "Lantern", Vector3.zero, false, 3, 21f));
-        Assert.AreEqual(1, home.HomeLog.Count, "two feeds telling one thing make one line");
-        HavenLog.Add(home, new HavenLog.Entry("Two torches stood dark: nothing to burn.", "Lantern", Vector3.zero, false, 4, 20f));
-        Assert.AreEqual(2, home.HomeLog.Count, "the next day it is news again");
+        const string raised = "The Wooden Wall was raised.";
+        for (int wall = 0; wall < 4; wall++)
+        {
+            HavenLog.Add(home, new HavenLog.Entry(raised, "Hammer", new Vector3(wall * 2f, 0f, 5f), true, 3, 10f + wall));
+        }
+
+        Assert.AreEqual(4, home.HomeLog.Count, "each wall its own line, though the words are the same");
+        Assert.AreEqual(new Vector3(6f, 0f, 5f), home.HomeLog[0].At, "the newest on top, at the newest wall");
+        Assert.AreEqual(new Vector3(0f, 0f, 5f), home.HomeLog[3].At, "the first still at the first");
+        Assert.IsTrue(home.HomeLog.All(entry => entry.Words == raised && entry.HasPlace));
     }
 
     [Test]
@@ -96,6 +102,26 @@ public sealed class HavenLogTests
     }
 
     [Test]
+    public void TheHostsWorld_SentToAGuest_CarriesNoHomeLog_NorBeginsOneFromTheHostsMilestones()
+    {
+        // A guest's Chronicle reads the mirror of the host's Haven (GameSession.Here): the world sent on joining (HavenShare.SendWorld)
+        // is all a guest has of it until the settlement next changes, so the host's lines must not be in it.
+        var host = new SettlementState();
+        host.RecordMoment(new HavenMoment { Day = 2, Title = "Hamlet", Line = "Someone lives here now.", Picture = "rank", Key = "rank:1" });
+        HavenLog.Add(host, new HavenLog.Entry("The Smithy was raised.", "Hammer", new Vector3(3f, 0f, 7f), true, 2, 9f));
+        HavenLog.Add(host, new HavenLog.Entry("Not enough to eat at breakfast for Tor.", "Pot", Vector3.zero, false, 3, 6f));
+        var full = new SaveData { scene = HavenVisit.HavenScene, settlement = SaveMapper.ToData(host) };
+
+        SaveData world = HavenVisit.WorldOf(full, hostIsHome: true);
+
+        Assert.AreEqual(2, full.settlement.homeLog.Count, "the host's own game keeps its log");
+        Assert.IsNotNull(world.settlement, "the Haven itself is sent");
+        Assert.AreEqual(1, world.settlement.chronicle.Count, "its milestones among it");
+        Assert.AreEqual(0, world.settlement.homeLog.Count, "the host's lines stay the host's");
+        Assert.AreEqual(0, RoundTrip(world.settlement).HomeLog.Count, "and the guest's copy doesn't begin one from the host's milestones");
+    }
+
+    [Test]
     public void AMilestone_ReadsAsALine()
     {
         Assert.AreEqual("Hamlet: Someone lives here now.", HavenLog.LineOf(new HavenMoment { Title = "Hamlet", Line = "Someone lives here now." }));
@@ -135,10 +161,13 @@ public sealed class HavenLogTests
         PeopleNews.ForgetGame();
         try
         {
+            // From an empty log: the session's own is shared by every test that tells news, and full at Log Lines it only turns over.
+            home.RestoreHomeLog(new List<HavenLog.Entry>());
             PeopleNews.Tell("Hild and Gunnar are friends now.", MessageKind.Gain);
             PeopleNews.Tell("Tor has a passion to grow: talk to them.", MessageKind.Gain, "Spark");
 
-            Assert.AreEqual(before.Count + 2, home.HomeLog.Count, "each piece, told away from home, is in the log at once");
+            Assert.AreEqual(2, home.HomeLog.Count, "each piece, told away from home, is in the log at once");
+            Assert.AreEqual("Hild and Gunnar are friends now.", home.HomeLog[1].Words);
             Assert.AreEqual("Tor has a passion to grow: talk to them.", home.HomeLog[0].Words);
             Assert.AreEqual("Spark", home.HomeLog[0].Icon, "with the picture it was told with");
             Assert.AreEqual(PeopleNews.LogIcon, home.HomeLog[1].Icon, "the people's own picture by default");
@@ -158,6 +187,8 @@ public sealed class HavenLogTests
         var before = new List<HavenLog.Entry>(home.HomeLog);
         try
         {
+            // From an empty log, as above.
+            home.RestoreHomeLog(new List<HavenLog.Entry>());
             var lines = new List<string>
             {
                 "A trader passed the gate and left you 3 Iron Bar.",
@@ -167,7 +198,7 @@ public sealed class HavenLogTests
             var happened = new List<string> { lines[0], lines[2], "Cut for room: not on the card." };
             Homecoming.Log(lines, happened);
 
-            Assert.AreEqual(before.Count + 2, home.HomeLog.Count, "what happened, as the card shows it; its advice stays on the card");
+            Assert.AreEqual(2, home.HomeLog.Count, "what happened, as the card shows it; its advice stays on the card");
             Assert.AreEqual(lines[0], home.HomeLog[0].Words, "the card's first line on top");
             Assert.AreEqual(lines[2], home.HomeLog[1].Words);
             Assert.IsFalse(home.HomeLog.Any(entry => entry.Words == lines[1] || entry.Words == happened[2]));

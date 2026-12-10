@@ -108,7 +108,7 @@ public sealed class SettlementSaveData
     /// <summary>The Haven's milestones (SettlementState.Chronicle). Missing in older saves.</summary>
     public List<HavenMoment> chronicle = new List<HavenMoment>();
     /// <summary>The home log, newest first (SettlementState.HomeLog). Missing in older saves, and never in the host's word to a guest
-    /// (HavenSync): a friend's Haven tells its own keeper.</summary>
+    /// (HavenVisit.WorldOf, HavenSync.CollectSettlement): a friend's Haven tells its own keeper.</summary>
     public List<HavenLog.Entry> homeLog = new List<HavenLog.Entry>();
     /// <summary>True since the home log is kept. False in older saves: the log is begun from the chronicle (HavenLog.BeginFromChronicle).</summary>
     public bool homeLogKept;

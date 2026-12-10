@@ -59,7 +59,8 @@ public static class HavenVisit
 
     // ---- The rules (pure)
 
-    /// <summary>The world part of a host's game, to send to a guest: nothing of the host's character goes with it.</summary>
+    /// <summary>The world part of a host's game, to send to a guest: nothing of the host's character goes with it, nor the host's home
+    /// log.</summary>
     public static SaveData WorldOf(SaveData full, bool hostIsHome)
     {
         SaveData copy = Clone(full);
@@ -75,6 +76,10 @@ public static class HavenVisit
             settlement = copy.settlement,
             stash = copy.stash,
         };
+        // The host's home log stays the host's (a friend's Haven tells its own keeper): the guest's Chronicle reads the mirror
+        // (GameSession.Here), and the later word (HavenSync.CollectSettlement) only comes when the settlement changes. Still marked
+        // kept, so the guest's game doesn't begin a log from the host's milestones (SaveMapper).
+        world.settlement?.homeLog?.Clear();
         return world;
     }
 
