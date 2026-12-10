@@ -280,7 +280,8 @@ public sealed partial class MonsterAI
             limit = limit > 0f ? Mathf.Min(limit, definition.DefensiveRadius) : definition.DefensiveRadius;
         }
 
-        if (IsAvoided(stimulus))
+        // Heard in ground it keeps out of (a prowler's light, a forward camp's circle while it isn't hunting yet): it looks from here.
+        if (IsAvoided(stimulus) || targeting.IsKeptOutByCamp(stimulus))
         {
             return transform.position;
         }

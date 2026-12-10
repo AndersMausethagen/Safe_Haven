@@ -654,17 +654,19 @@ public sealed class ItemInventory : MonoBehaviour
         return mended;
     }
 
-    // A field kit: set down where the player stands. Only out there, where it is worth carrying.
+    // A field kit: set down where the player stands. Only out there, where it is worth carrying, and a way home never on a boss's
+    // ground (FieldKits): refused, the kit is kept.
     private bool PlaceInRaid(ItemContainer from, int slot, ItemDefinition item)
     {
-        if (RaidDirector.Current == null)
+        string refusal = FieldKits.RefusalHere(item);
+        if (refusal != null)
         {
-            GameMessages.Post($"{item.DisplayName} is for the woods. You won't need it at home.", MessageKind.Warning);
+            GameMessages.Post(refusal, MessageKind.Warning);
             return false;
         }
 
         from.RemoveAt(slot, 1);
-        Instantiate(item.PlacesInRaid, transform.position, transform.rotation);
+        FieldKits.Set(item, transform.position, transform.rotation);
         GameMessages.Post($"{item.DisplayName} is set.", MessageKind.Gain);
         GameEvents.Raise(new GameEvent(GameEventKind.Consumed, item, 1, gameObject));
         return true;
