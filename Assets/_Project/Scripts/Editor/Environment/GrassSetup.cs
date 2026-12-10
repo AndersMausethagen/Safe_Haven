@@ -389,7 +389,47 @@ public static class GrassSetup
     }
 
     /// <summary>Per splat-map pixel: false where the ground is under water (the grass grows nothing there).</summary>
-    private static bool[] DryMask(Terrain terrain)
+    // Each water is asked only about the cells inside its own box (it holds nothing outside it): asking all of them about
+    // every cell took 6.3 s in the Haven, on the first paint stroke after every script reload (the user's camera freeze).
+    internal static bool[] DryMask(Terrain terrain)
+    {
+        TerrainData data = terrain.terrainData;
+        int width = data.alphamapWidth, height = data.alphamapHeight;
+        Vector3 origin = terrain.transform.position;
+        var dry = new bool[width * height];
+        System.Array.Fill(dry, true);
+        var one = new WaterSurface[1];
+        foreach (WaterSurface surface in Object.FindObjectsByType<WaterSurface>())
+        {
+            MeshFilter filter = surface != null ? surface.GetComponent<MeshFilter>() : null;
+            if (filter == null || filter.sharedMesh == null || !surface.isActiveAndEnabled)
+            {
+                continue;
+            }
+
+            Bounds box = WorldBox(surface.transform, filter.sharedMesh.bounds);
+            int x0 = Mathf.Max(0, Mathf.FloorToInt((box.min.x - origin.x) / data.size.x * width - 1f));
+            int x1 = Mathf.Min(width - 1, Mathf.CeilToInt((box.max.x - origin.x) / data.size.x * width + 1f));
+            int y0 = Mathf.Max(0, Mathf.FloorToInt((box.min.z - origin.z) / data.size.z * height - 1f));
+            int y1 = Mathf.Min(height - 1, Mathf.CeilToInt((box.max.z - origin.z) / data.size.z * height + 1f));
+            one[0] = surface;
+            for (int y = y0; y <= y1; y++)
+            {
+                for (int x = x0; x <= x1; x++)
+                {
+                    int index = y * width + x;
+                    if (!dry[index]) continue;
+                    Vector3 point = new Vector3(origin.x + (x + 0.5f) / width * data.size.x, 0f, origin.z + (y + 0.5f) / height * data.size.z);
+                    dry[index] = !UnderWater(terrain, point, one);
+                }
+            }
+        }
+
+        return dry;
+    }
+
+    /// <summary>The old way, every water asked about every cell (kept to check DryMask against).</summary>
+    internal static bool[] DryMaskEveryCell(Terrain terrain)
     {
         TerrainData data = terrain.terrainData;
         int width = data.alphamapWidth, height = data.alphamapHeight;
@@ -408,16 +448,32 @@ public static class GrassSetup
         return dry;
     }
 
-    private static Color[] GroundColourPixels(Terrain terrain, bool[] dry, Color[] averages)
+    private static Bounds WorldBox(Transform transform, Bounds local)
+    {
+        var box = new Bounds(transform.TransformPoint(local.center), Vector3.zero);
+        for (int i = 0; i < 8; i++)
+        {
+            Vector3 corner = new Vector3((i & 1) == 0 ? local.min.x : local.max.x, (i & 2) == 0 ? local.min.y : local.max.y, (i & 4) == 0 ? local.min.z : local.max.z);
+            box.Encapsulate(transform.TransformPoint(corner));
+        }
+
+        return box;
+    }
+
+    private static Color[] GroundColourPixels(Terrain terrain, bool[] dry, Color[] averages) =>
+        GroundColourPixels(terrain, dry, averages, new RectInt(0, 0, terrain.terrainData.alphamapWidth, terrain.terrainData.alphamapHeight));
+
+    // The colours of a rectangle of the paint (by the rectangle's own rows).
+    private static Color[] GroundColourPixels(Terrain terrain, bool[] dry, Color[] averages, RectInt rect)
     {
         TerrainData data = terrain.terrainData;
-        int width = data.alphamapWidth, height = data.alphamapHeight;
+        int width = data.alphamapWidth;
         int layers = Mathf.Min(averages.Length, data.alphamapLayers);
-        float[,,] weights = data.GetAlphamaps(0, 0, width, height);
-        var pixels = new Color[width * height];
-        for (int y = 0; y < height; y++)
+        float[,,] weights = data.GetAlphamaps(rect.x, rect.y, rect.width, rect.height);
+        var pixels = new Color[rect.width * rect.height];
+        for (int y = 0; y < rect.height; y++)
         {
-            for (int x = 0; x < width; x++)
+            for (int x = 0; x < rect.width; x++)
             {
                 Color mixed = Color.black;
                 for (int i = 0; i < layers; i++)
@@ -426,8 +482,8 @@ public static class GrassSetup
                 }
 
                 // Alpha 0 under water: the grass shader grows nothing there, even if painted later.
-                mixed.a = dry[y * width + x] ? 1f : 0f;
-                pixels[y * width + x] = mixed;
+                mixed.a = dry[(rect.y + y) * width + rect.x + x] ? 1f : 0f;
+                pixels[y * rect.width + x] = mixed;
             }
         }
 
@@ -678,6 +734,8 @@ public static class GrassSetup
         public Texture2D Texture;
         public double DueAt = double.MaxValue;
         public bool NeedsBake;
+        public bool Whole = true; // the next refresh does the whole terrain (else only Dirty: a stroke's rectangle)
+        public RectInt Dirty;
     }
 
     private static readonly Dictionary<Terrain, PaintPreview> Previews = new Dictionary<Terrain, PaintPreview>();
@@ -689,10 +747,20 @@ public static class GrassSetup
         {
             if (textureName == TerrainData.AlphamapTextureName && synced)
             {
-                GroundRepainted(terrain);
+                GroundRepainted(terrain, region);
             }
         };
         EditorApplication.update += UpdatePreviews;
+        // An undo may put paint back without a texture callback: the previews are worked out whole again.
+        Undo.undoRedoPerformed += () =>
+        {
+            foreach (KeyValuePair<Terrain, PaintPreview> entry in Previews)
+            {
+                if (entry.Key == null) continue;
+                entry.Value.Whole = true;
+                entry.Value.DueAt = System.Math.Min(entry.Value.DueAt, EditorApplication.timeSinceStartup + 0.5);
+            }
+        };
         EditorSceneManager.sceneSaving += (scene, path) => BakePainted(scene);
         AssemblyReloadEvents.beforeAssemblyReload += () => BakePainted(null);
         EditorApplication.quitting += () => BakePainted(null);
@@ -700,7 +768,11 @@ public static class GrassSetup
 
     /// <summary>The terrain's ground paint changed (a brush, or tools that set the paint directly such as the Biome
     /// Brush): its grass colour follows shortly, and is written when the scene is saved.</summary>
-    public static void GroundRepainted(Terrain terrain)
+    public static void GroundRepainted(Terrain terrain) => GroundRepainted(terrain, null);
+
+    /// <summary>As above, for a rectangle of the paint (alphamap cells): only it is worked out again (the whole terrain
+    /// took half a second after every stroke in the Haven).</summary>
+    public static void GroundRepainted(Terrain terrain, RectInt? region)
     {
         if (terrain == null || terrain.GetComponent<GrassTerrainColour>() == null)
         {
@@ -710,6 +782,19 @@ public static class GrassSetup
         if (!Previews.TryGetValue(terrain, out PaintPreview preview))
         {
             Previews[terrain] = preview = new PaintPreview();
+        }
+
+        if (region == null || region.Value.width <= 0 || region.Value.height <= 0)
+        {
+            preview.Whole = true;
+        }
+        else if (!preview.Whole)
+        {
+            RectInt r = region.Value;
+            preview.Dirty = preview.Dirty.width <= 0 ? r
+                : new RectInt(Mathf.Min(preview.Dirty.xMin, r.xMin), Mathf.Min(preview.Dirty.yMin, r.yMin),
+                              Mathf.Max(preview.Dirty.xMax, r.xMax) - Mathf.Min(preview.Dirty.xMin, r.xMin),
+                              Mathf.Max(preview.Dirty.yMax, r.yMax) - Mathf.Min(preview.Dirty.yMin, r.yMin));
         }
 
         preview.DueAt = EditorApplication.timeSinceStartup + PreviewAfterSeconds;
@@ -734,6 +819,29 @@ public static class GrassSetup
         }
     }
 
+    /// <summary>For tests: refreshes the terrain's painting preview now and returns it (null if nothing was painted).</summary>
+    internal static Texture2D RefreshPreviewNow(Terrain terrain)
+    {
+        if (terrain == null || !Previews.TryGetValue(terrain, out PaintPreview preview))
+        {
+            return null;
+        }
+
+        preview.DueAt = double.MaxValue;
+        RefreshPreview(terrain, preview);
+        return preview.Texture;
+    }
+
+    /// <summary>For tests: drops the terrain's painting preview and its texture.</summary>
+    internal static void ForgetPreview(Terrain terrain)
+    {
+        if (terrain != null && Previews.TryGetValue(terrain, out PaintPreview preview))
+        {
+            Object.DestroyImmediate(preview.Texture);
+            Previews.Remove(terrain);
+        }
+    }
+
     private static void RefreshPreview(Terrain terrain, PaintPreview preview)
     {
         TerrainData data = terrain.terrainData;
@@ -753,10 +861,12 @@ public static class GrassSetup
         {
             preview.Layers = data.terrainLayers;
             preview.Averages = AverageColours(preview.Layers);
+            preview.Whole = true;
         }
 
         if (preview.Texture == null || preview.Texture.width != width || preview.Texture.height != height)
         {
+            preview.Whole = true;
             Object.DestroyImmediate(preview.Texture);
             preview.Texture = new Texture2D(width, height, TextureFormat.RGBA32, false)
             {
@@ -766,7 +876,19 @@ public static class GrassSetup
             };
         }
 
-        preview.Texture.SetPixels(GroundColourPixels(terrain, preview.Dry, preview.Averages));
+        RectInt dirty = preview.Dirty;
+        dirty = new RectInt(Mathf.Max(0, dirty.x), Mathf.Max(0, dirty.y), 0, 0) { xMax = Mathf.Min(width, preview.Dirty.xMax), yMax = Mathf.Min(height, preview.Dirty.yMax) };
+        if (preview.Whole)
+        {
+            preview.Texture.SetPixels(GroundColourPixels(terrain, preview.Dry, preview.Averages));
+        }
+        else if (dirty.width > 0 && dirty.height > 0)
+        {
+            preview.Texture.SetPixels(dirty.x, dirty.y, dirty.width, dirty.height, GroundColourPixels(terrain, preview.Dry, preview.Averages, dirty));
+        }
+
+        preview.Whole = false;
+        preview.Dirty = default;
         preview.Texture.Apply(false);
         // Only the active ground colour feeds the grass; the serialized map keeps pointing at the PNG asset.
         if (GrassTerrainColour.Current == colour || GrassTerrainColour.Current == null)

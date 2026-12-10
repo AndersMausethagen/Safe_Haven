@@ -33,6 +33,30 @@ public static class GroundLayerPainter
             .Where(l => l != null).OrderBy(l => l.name);
     }
 
+    /// <summary>A painted layer of the terrain with the same textures, tint and tiling as <paramref name="layer"/>, else null.</summary>
+    internal static TerrainLayer PaintedTwin(TerrainData data, bool[] painted, TerrainLayer layer)
+    {
+        TerrainLayer[] layers = data.terrainLayers;
+        for (int i = 0; i < layers.Length && i < painted.Length; i++)
+        {
+            TerrainLayer other = layers[i];
+            if (painted[i] && other != null && other != layer && other.diffuseTexture == layer.diffuseTexture
+                && other.normalMapTexture == layer.normalMapTexture && other.diffuseRemapMax == layer.diffuseRemapMax
+                && other.diffuseRemapMin == layer.diffuseRemapMin && other.tileSize == layer.tileSize && other.tileOffset == layer.tileOffset
+                && SameImage(other.maskMapTexture, layer.maskMapTexture) && other.maskMapRemapMax == layer.maskMapRemapMax
+                && other.maskMapRemapMin == layer.maskMapRemapMin && Mathf.Approximately(other.normalScale, layer.normalScale)
+                && Mathf.Approximately(other.smoothness, layer.smoothness) && Mathf.Approximately(other.metallic, layer.metallic))
+            {
+                return other;
+            }
+        }
+
+        return null;
+    }
+
+    // The same picture: one texture, or two whose contents hash alike (each layer of the Haven has its own copy of its mask).
+    private static bool SameImage(Texture a, Texture b) => a == b || a != null && b != null && a.imageContentsHash == b.imageContentsHash;
+
     /// <summary>Adds the layer to the terrain if missing (rebuilding its displacement), selects the terrain and opens
     /// the Paint Texture brush with the layer chosen.</summary>
     public static void PaintWith(Terrain terrain, TerrainLayer layer)
@@ -43,6 +67,31 @@ public static class GroundLayerPainter
         }
 
         TerrainData data = terrain.terrainData;
+        // The one-pass terrain reads at most 14 painted layers; a 15th draws the whole terrain four layers a pass (several
+        // times the cost). A layer already painted that looks the same is painted with instead (the Haven has such twins).
+        string note = null;
+        bool[] painted = TerrainSurface.PaintedLayers(data);
+        int index = Array.IndexOf(data.terrainLayers, layer);
+        if (painted.Count(p => p) >= TerrainSurface.MaxSinglePassLayers && (index < 0 || !painted[index]))
+        {
+            TerrainLayer twin = PaintedTwin(data, painted, layer);
+            if (twin != null)
+            {
+                note = $"Painting with {twin.name}: it looks the same as {layer.name} and is already painted, so the terrain stays one pass";
+                layer = twin;
+            }
+            else
+            {
+                note = $"{layer.name} is this terrain's {painted.Count(p => p) + 1}th painted ground: once painted, the terrain draws four layers a pass (slower)";
+            }
+        }
+
+        if (note != null)
+        {
+            SceneView.lastActiveSceneView?.ShowNotification(new GUIContent(note), 5.0);
+            Debug.Log(note, terrain);
+        }
+
         if (!data.terrainLayers.Contains(layer))
         {
             if (data.terrainLayers.Length >= 16)

@@ -230,6 +230,56 @@ public sealed class WorldToolsReworkTests
         Assert.AreEqual(11f, data.GetHeight(5, 5), 0.01f, "the relief stays");
     }
 
+    // ------------------------------------------------------------------ builds only where something changed
+
+    [Test]
+    public void AnEditBuildsItsOwnPlace_AndPaintsTheGroundExactlyAsAFullRebuildWould()
+    {
+        // A second path far from the first: moving it repaints only round it (the paint and grass passes once went over the
+        // whole terrain on every build, some 1.5 s in the Haven), and the ground comes out as a rebuild from scratch paints it.
+        var secondObject = new GameObject("Rework Test Second Path", typeof(SplineContainer));
+        made.Add(secondObject);
+        var second = secondObject.AddComponent<PathFeature>();
+        var serialized = new SerializedObject(second);
+        serialized.FindProperty("layer").objectReferenceValue = tread;
+        serialized.ApplyModifiedPropertiesWithoutUndo();
+        Spline spline = secondObject.GetComponent<SplineContainer>().Spline;
+        spline.Clear();
+        foreach (float z in new[] { 8010f, 8030f }) spline.Add(new BezierKnot(new float3(8012f, 10f, z)), TangentMode.Linear);
+        WorldBuilder.BuildNow();
+
+        // Moved away whole: where it was must be repainted too (its old place is outside where it is now).
+        spline.SetKnot(0, new BezierKnot(new float3(8045f, 10f, 8010f)));
+        spline.SetKnot(1, new BezierKnot(new float3(8052f, 10f, 8030f)));
+        try
+        {
+        WorldBuilder.BuildNow();
+        float[,,] edited = data.GetAlphamaps(0, 0, data.alphamapWidth, data.alphamapHeight);
+
+        WorldBuilder.RebuildActiveScene(false);
+        float[,,] rebuilt = data.GetAlphamaps(0, 0, data.alphamapWidth, data.alphamapHeight);
+        int differ = 0, trodden = 0;
+        for (int y = 0; y < data.alphamapHeight; y++)
+        {
+            for (int x = 0; x < data.alphamapWidth; x++)
+            {
+                if (edited[y, x, 1] > 0.5f) trodden++;
+                for (int l = 0; l < data.alphamapLayers; l++)
+                {
+                    if (Mathf.Abs(edited[y, x, l] - rebuilt[y, x, l]) > 1e-4f) differ++;
+                }
+            }
+        }
+
+        Assert.Greater(trodden, 0, "the paths are painted");
+        Assert.AreEqual(0, differ, "the edit's build painted the ground as a rebuild from scratch does");
+        }
+        finally
+        {
+            CancelPendingBuild();
+        }
+    }
+
     // ------------------------------------------------------------------ one action, one undo step
 
     [Test]

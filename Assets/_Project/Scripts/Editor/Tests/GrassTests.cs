@@ -217,4 +217,62 @@ public sealed class GrassTests
         Assert.IsTrue(shader.isSupported);
         Assert.AreEqual(0, ShaderUtil.GetShaderMessageCount(shader));
     }
+
+    [Test]
+    public void PaintPreview_AStrokeRedrawsOnlyItsRectangle_AndMatchesTheWholeGround()
+    {
+        Texture global = Shader.GetGlobalTexture("_GrassTerrainColor");
+        var data = new TerrainData { alphamapResolution = 33, size = new Vector3(32f, 10f, 32f) };
+        created.Add(data);
+        var layers = new TerrainLayer[2];
+        Color[] solid = { new Color(0.2f, 0.6f, 0.1f), new Color(0.5f, 0.3f, 0.1f) };
+        for (int i = 0; i < 2; i++)
+        {
+            var tex = new Texture2D(4, 4, TextureFormat.RGBA32, false);
+            tex.SetPixels(Enumerable.Repeat(solid[i], 16).ToArray());
+            tex.Apply();
+            created.Add(tex);
+            layers[i] = new TerrainLayer { diffuseTexture = tex };
+            created.Add(layers[i]);
+        }
+
+        data.terrainLayers = layers;
+        GameObject go = Terrain.CreateTerrainGameObject(data);
+        created.Add(go);
+        var terrain = go.GetComponent<Terrain>();
+        go.AddComponent<GrassTerrainColour>();
+        try
+        {
+            int size = data.alphamapResolution;
+            var weights = new float[size, size, 2];
+            for (int y = 0; y < size; y++) for (int x = 0; x < size; x++) weights[y, x, 0] = 1f;
+            data.SetAlphamaps(0, 0, weights);
+            GrassSetup.GroundRepainted(terrain);
+            Texture2D before = GrassSetup.RefreshPreviewNow(terrain);
+            Assert.IsNotNull(before);
+            Color green = before.GetPixel(20, 20);
+
+            var stroke = new float[6, 5, 2];
+            for (int y = 0; y < 6; y++) for (int x = 0; x < 5; x++) stroke[y, x, 1] = 1f;
+            data.SetAlphamaps(10, 12, stroke); // x 10-14, y 12-17
+            GrassSetup.GroundRepainted(terrain, new RectInt(10, 12, 5, 6));
+            Color[] partial = GrassSetup.RefreshPreviewNow(terrain).GetPixels();
+
+            GrassSetup.GroundRepainted(terrain);
+            Color[] whole = GrassSetup.RefreshPreviewNow(terrain).GetPixels();
+            int differ = 0;
+            for (int i = 0; i < whole.Length; i++)
+            {
+                if (Mathf.Abs(whole[i].r - partial[i].r) + Mathf.Abs(whole[i].g - partial[i].g) + Mathf.Abs(whole[i].b - partial[i].b) > 1e-3f) differ++;
+            }
+
+            Assert.AreEqual(0, differ, "the stroke's redraw differs from a whole redraw");
+            Assert.Greater(Mathf.Abs(partial[14 * size + 12].r - green.r), 0.05f, "the stroke shows in the preview");
+        }
+        finally
+        {
+            GrassSetup.ForgetPreview(terrain);
+            Shader.SetGlobalTexture("_GrassTerrainColor", global);
+        }
+    }
 }

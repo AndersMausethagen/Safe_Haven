@@ -21,6 +21,7 @@ public sealed class TerrainSurface : MonoBehaviour
     private Texture2D warnedUnreadable;
     private const int DisplacementLayers = 16; // the width of TerrainDisplacementEditor's layer texture
     private int boundLayers = -1;
+    private bool[] unslotted; // layers the one-pass mix gave no slot (they had no paint), null when every layer is drawn
     internal const int MaxSinglePassLayers = 14; // WORLD_SLOTS in WorldTerrainAllLayers.hlsl
     private const string AllLayersKeyword = "_WORLD_ALL_LAYERS";
     private const string WorldShader = "Safe Haven/Terrain (World)";
@@ -109,6 +110,43 @@ public sealed class TerrainSurface : MonoBehaviour
                 return;
             }
         }
+
+        // A layer with no paint had no slot, so its first stroke drew black (the user's "mossy ground is just black").
+        if (textureName == TerrainData.AlphamapTextureName && PaintsUnslotted(controls, region))
+        {
+            Apply();
+        }
+    }
+
+    // Whether the stroke's rectangle (alphamap cells) holds weight of a layer the one-pass mix has no slot for.
+    private bool PaintsUnslotted(Texture2D[] controls, RectInt region)
+    {
+        if (unslotted == null) return false;
+        // One read per control map, testing every unslotted channel in it.
+        for (int map = 0; map < controls.Length; map++)
+        {
+            bool any = false;
+            var channels = new bool[4];
+            for (int c = 0; c < 4; c++)
+            {
+                int layer = map * 4 + c;
+                channels[c] = layer < unslotted.Length && unslotted[layer];
+                any |= channels[c];
+            }
+
+            if (!any) continue;
+            Texture2D control = controls[map];
+            int x0 = Mathf.Max(0, region.xMin), y0 = Mathf.Max(0, region.yMin);
+            int x1 = Mathf.Min(control.width, region.xMax), y1 = Mathf.Min(control.height, region.yMax);
+            if (x1 <= x0 || y1 <= y0) continue;
+            foreach (Color pixel in control.GetPixels(x0, y0, x1 - x0, y1 - y0))
+            {
+                if (channels[0] && pixel.r > 0f || channels[1] && pixel.g > 0f || channels[2] && pixel.b > 0f || channels[3] && pixel.a > 0f)
+                    return true;
+            }
+        }
+
+        return false;
     }
 
     // Every painted layer's own textures and settings for the one-pass mix (WorldTerrainAllLayers.hlsl): nothing copied or
@@ -144,7 +182,11 @@ public sealed class TerrainSurface : MonoBehaviour
         // The keyword decides the first pass; the add passes follow it, so they are never culled while it is off.
         all &= world && material.IsKeywordEnabled(AllLayersKeyword);
         block.SetFloat("_WorldAllLayers", all ? 1f : 0f);
+        unslotted = null;
         if (!all) return;
+
+        unslotted = new bool[layers.Length];
+        for (int i = 0; i < layers.Length; i++) unslotted[i] = layers[i] != null && !slots.Contains(i); // a missing layer draws nothing either way
 
         Texture2D[] controls = data.alphamapTextures;
         block.SetFloat("_WorldSlotCount", slots.Count);

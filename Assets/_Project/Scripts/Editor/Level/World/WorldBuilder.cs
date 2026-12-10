@@ -1477,16 +1477,21 @@ public static class WorldBuilder
             }
             Lap("write heights");
 
-            // Paint, grass and trees.
+            // Paint, grass and trees: only round what changed, unless water did. Bank biomes paint by the water there is, which
+            // is laid only after the paint, so a moved river or lake repaints everything now and once more at the next build
+            // (as every build did before: the second pass paints by the new water).
+            bool waterChanged = changedFeatures != null && changedFeatures.Any(f => f == null || f is RiverFeature || f is LakeFeature);
+            List<Rect> focus = waterChanged || repaintAllNext ? null : Focus(changedAreas);
+            repaintAllNext = waterChanged;
             foreach (Terrain terrain in terrains)
             {
                 WorldTerrainStash stash = terrain.GetComponent<WorldTerrain>().Stash;
                 PaintTimings.Clear();
-                Paint(terrain, stash, shaping, builders);
+                Paint(terrain, stash, shaping, builders, focus);
                 Lap("paint");
                 phases.AddRange(PaintTimings);
                 PaintTimings.Clear();
-                ClearDetails(terrain, stash, shaping, builders);
+                ClearDetails(terrain, stash, shaping, builders, focus);
                 Lap("grass");
                 phases.AddRange(PaintTimings);
                 ClearTrees(terrain, stash, builders, treeFocus);
@@ -2024,11 +2029,53 @@ public static class WorldBuilder
 
     private static readonly List<string> PaintTimings = new List<string>();
 
-    private static void Paint(Terrain terrain, WorldTerrainStash stash, List<WorldFeature> shaping, List<FeatureBuilder> builders)
+    // Where paint and grass can come out different this build: what changed (features' old and new places, hand edits) and
+    // where the heights moved (a river follows the ground it crosses, beyond the edited feature). Null: everywhere (a full
+    // build). Outside it the paint is as the last build left it, so the build need not read, restore and repaint it: that was
+    // about a second and a half of every build in the Haven, an edit of one feature included (the user's "mouse-up loading
+    // screen", 12-09).
+    private static bool repaintAllNext;
+
+    private static List<Rect> Focus(List<Rect> changedAreas) => changedAreas == null ? null : changedAreas.Concat(changedGround).ToList();
+
+    private const float FocusPad = 4f; // soft edges and ground rules that read a cell's neighbours
+
+    // The work rectangle cut down to the focus (empty when nothing in it changed).
+    private static RectInt Focused(TerrainGrid grid, RectInt rect, List<Rect> focus)
+    {
+        if (focus == null)
+        {
+            return rect;
+        }
+
+        int xMin = int.MaxValue, yMin = int.MaxValue, xMax = int.MinValue, yMax = int.MinValue;
+        foreach (Rect area in focus)
+        {
+            RectInt cells = grid.Cells(new Rect(area.x - FocusPad, area.y - FocusPad, area.width + 2f * FocusPad, area.height + 2f * FocusPad));
+            if (cells.width <= 0 || cells.height <= 0)
+            {
+                continue;
+            }
+
+            xMin = Mathf.Min(xMin, cells.xMin); yMin = Mathf.Min(yMin, cells.yMin);
+            xMax = Mathf.Max(xMax, cells.xMax); yMax = Mathf.Max(yMax, cells.yMax);
+        }
+
+        if (xMax <= xMin || yMax <= yMin)
+        {
+            return new RectInt(rect.x, rect.y, 0, 0);
+        }
+
+        int x0 = Mathf.Max(rect.xMin, xMin), y0 = Mathf.Max(rect.yMin, yMin);
+        int x1 = Mathf.Min(rect.xMax, xMax), y1 = Mathf.Min(rect.yMax, yMax);
+        return x1 > x0 && y1 > y0 ? new RectInt(x0, y0, x1 - x0, y1 - y0) : new RectInt(rect.x, rect.y, 0, 0);
+    }
+
+    private static void Paint(Terrain terrain, WorldTerrainStash stash, List<WorldFeature> shaping, List<FeatureBuilder> builders, List<Rect> focus = null)
     {
         TerrainData data = terrain.terrainData;
         TerrainGrid grid = TerrainGrid.Alphas(terrain);
-        RectInt rect = WorkRect(grid, terrain, shaping, stash.AlphaCells, data.alphamapResolution);
+        RectInt rect = Focused(grid, WorkRect(grid, terrain, shaping, stash.AlphaCells, data.alphamapResolution), focus);
         if (rect.width == 0 || rect.height == 0 || data.alphamapLayers == 0)
         {
             return;
@@ -2208,7 +2255,7 @@ public static class WorldBuilder
 
     // ------------------------------------------------------------------ grass and trees
 
-    private static void ClearDetails(Terrain terrain, WorldTerrainStash stash, List<WorldFeature> shaping, List<FeatureBuilder> builders)
+    private static void ClearDetails(Terrain terrain, WorldTerrainStash stash, List<WorldFeature> shaping, List<FeatureBuilder> builders, List<Rect> focus = null)
     {
         TerrainData data = terrain.terrainData;
         int resolution = data.detailResolution;
@@ -2220,7 +2267,7 @@ public static class WorldBuilder
 
         TerrainGrid grid = TerrainGrid.Details(terrain);
         int square = resolution * resolution;
-        RectInt rect = WorkRect(grid, terrain, shaping, stash.DetailCells.Select(key => key % square), resolution);
+        RectInt rect = Focused(grid, WorkRect(grid, terrain, shaping, stash.DetailCells.Select(key => key % square), resolution), focus);
         if (rect.width == 0 || rect.height == 0)
         {
             return;
