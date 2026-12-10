@@ -50,7 +50,11 @@ public sealed class RaidOathPowers : MonoBehaviour
             return null;
         }
 
-        RaidOathPowers powers = director.GetComponent<RaidOathPowers>() ?? director.gameObject.AddComponent<RaidOathPowers>();
+        if (!director.TryGetComponent(out RaidOathPowers powers))
+        {
+            powers = director.gameObject.AddComponent<RaidOathPowers>();
+        }
+
         powers.Setup(director, who);
         return powers;
     }

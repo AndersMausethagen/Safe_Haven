@@ -376,7 +376,7 @@ public sealed class PlayerHound : MonoBehaviour
             return true;
         }
 
-        foreach (RaidEventSite site in FindObjectsByType<RaidEventSite>(FindObjectsSortMode.None))
+        foreach (RaidEventSite site in FindObjectsByType<RaidEventSite>())
         {
             float distance = (site.transform.position - from).sqrMagnitude;
             if (site.isActiveAndEnabled && !site.IsResolved && distance > tooNear && distance < best)

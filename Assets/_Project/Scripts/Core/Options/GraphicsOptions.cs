@@ -36,19 +36,21 @@ public static class GraphicsOptions
     private static readonly float[] FogShare = { 0.5f, 0.75f, 1f };
     private static readonly float[] LodShare = { 0.6f, 0.8f, 1f };
     private static readonly int[] MipLimit = { 2, 1, 0 };
-    private static readonly UpscalingFilterSelection[] Upscalers =
-        { UpscalingFilterSelection.Linear, UpscalingFilterSelection.FSR, UpscalingFilterSelection.STP, UpscalingFilterSelection.STP, UpscalingFilterSelection.STP };
     public const int DlssChoice = 3;
     public const int Fsr2Choice = 4;
 #if ENABLE_UPSCALER_FRAMEWORK
-    // URP's upscalers by name (the Upscaling choices in order); DLSS 4 and FSR 2 come with the NVIDIA and AMD modules.
-    private static readonly string[] UpscalerNames =
-        { "Bilinear", "FidelityFX Super Resolution 1.0", "Spatial-Temporal Post-Processing", "Deep Learning Super Sampling 4", "FidelityFX Super Resolution 2" };
-    private const string StpName = "Spatial-Temporal Post-Processing";
+    // URP's upscalers by ID (the Upscaling choices in order); DLSS 4 and FSR 2 come with the NVIDIA and AMD modules. URP keeps
+    // Bilinear's and FSR 1's IDs internal, so they are written out here.
+    private static readonly string[] UpscalerIds =
+        { "unity.bilinear", "amd.fsr1", STPIUpscaler.registeredId, DLSSIUpscaler.registeredId, FSR2IUpscaler.registeredId };
     private static DLSSOptions dlssOptions;
     private static FSR2Options fsr2Options;
     private static bool? dlssAvailable;
     private static bool? fsr2Available;
+    // Since Unity 6.7 URP picks its upscaler once, as the pipeline is made, from the asset's priority list (internal); a choice is
+    // then made on the running pipeline. Null: the authored asset's own first choice. Set on each new pipeline as it first renders.
+    private static string wantedUpscalerId;
+    private static RenderPipeline upscalerSetOn;
 #endif
 
     /// <summary>The upscaler in use after the last Apply (Options shows when DLSS or FSR 2 can't run here).</summary>
@@ -96,6 +98,11 @@ public static class GraphicsOptions
         runtime = Object.Instantiate(authored);
         runtime.name = authored.name + " (Options)";
         runtime.hideFlags = HideFlags.HideAndDontSave;
+#if ENABLE_UPSCALER_FRAMEWORK
+        // The pipeline takes its upscalers' options from the asset as it is made, so the working copy gets its own first.
+        UseOwnUpscalerOptions();
+        RenderPipelineManager.beginContextRendering += SetUpscalerOnNewPipeline;
+#endif
         QualitySettings.renderPipeline = runtime;
         foreach (ScriptableRendererData renderer in authored.rendererDataList)
         {
@@ -220,71 +227,109 @@ public static class GraphicsOptions
     // On a card or graphics API that can't run them they fall back to STP.
     private static void ApplyUpscaler()
     {
-        int choice = Mathf.Clamp(GameOptions.Upscaling.Index, 0, Upscalers.Length - 1);
+        int choice = Mathf.Clamp(GameOptions.Upscaling.Index, 0, Fsr2Choice);
         bool scaled = GameOptions.RenderScale.Value < 0.999f;
 #if ENABLE_UPSCALER_FRAMEWORK
         float scale = GameOptions.RenderScale.Value;
         if (choice == DlssChoice && DlssAvailable())
         {
-            if (dlssOptions == null)
-            {
-                dlssOptions = NewOptions<DLSSOptions>(UpscalerNames[DlssChoice]);
-            }
-
             dlssOptions.dlssQualityMode = scale >= 0.999f ? UnityEngine.NVIDIA.DLSSQuality.DLAA
                 : scale >= 0.7f ? UnityEngine.NVIDIA.DLSSQuality.MaximumQuality
                 : scale >= 0.55f ? UnityEngine.NVIDIA.DLSSQuality.Balanced
                 : scale >= 0.45f ? UnityEngine.NVIDIA.DLSSQuality.MaximumPerformance
                 : UnityEngine.NVIDIA.DLSSQuality.UltraPerformance;
-            Use(dlssOptions);
             runtime.renderScale = 1f;
-            runtime.upscalerName = UpscalerNames[DlssChoice];
+            wantedUpscalerId = UpscalerIds[DlssChoice];
         }
         else if (choice == Fsr2Choice && Fsr2Available())
         {
-            if (fsr2Options == null)
-            {
-                fsr2Options = NewOptions<FSR2Options>(UpscalerNames[Fsr2Choice]);
-            }
-
             fsr2Options.fsr2QualityMode = scale >= 0.7f ? UnityEngine.AMD.FSR2Quality.Quality
                 : scale >= 0.55f ? UnityEngine.AMD.FSR2Quality.Balanced
                 : scale >= 0.45f ? UnityEngine.AMD.FSR2Quality.Performance
                 : UnityEngine.AMD.FSR2Quality.UltraPerformance;
-            Use(fsr2Options);
             runtime.renderScale = 1f;
-            runtime.upscalerName = UpscalerNames[Fsr2Choice];
+            wantedUpscalerId = UpscalerIds[Fsr2Choice];
         }
         else
         {
-            string wanted = choice >= DlssChoice ? StpName : UpscalerNames[choice];
-            runtime.upscalerName = scaled ? wanted : authored.upscalerName;
+            string wanted = choice >= DlssChoice ? STPIUpscaler.registeredId : UpscalerIds[choice];
+            wantedUpscalerId = scaled ? wanted : null;
         }
 
-        ActiveUpscaler = runtime.upscalerName;
-        OwnAntiAliasing = ActiveUpscaler == UpscalerNames[DlssChoice] || ActiveUpscaler == UpscalerNames[Fsr2Choice];
+        upscalerSetOn = null;
+        SetUpscalerOnNewPipeline(default, null);
+        OwnAntiAliasing = wantedUpscalerId == UpscalerIds[DlssChoice] || wantedUpscalerId == UpscalerIds[Fsr2Choice];
 #else
-        runtime.upscalingFilter = scaled ? Upscalers[choice] : authored.upscalingFilter;
+#pragma warning disable 618 // Only without the upscaler framework, which every supported Unity has.
+        UpscalingFilterSelection[] upscalers =
+            { UpscalingFilterSelection.Linear, UpscalingFilterSelection.FSR, UpscalingFilterSelection.STP, UpscalingFilterSelection.STP, UpscalingFilterSelection.STP };
+        runtime.upscalingFilter = scaled ? upscalers[choice] : authored.upscalingFilter;
+#pragma warning restore 618
         ActiveUpscaler = runtime.upscalingFilter.ToString();
         OwnAntiAliasing = false;
 #endif
     }
 
 #if ENABLE_UPSCALER_FRAMEWORK
-    // The working copy's own options: the pipeline asset's sub-assets are shared with the project and must not change.
-    private static T NewOptions<T>(string upscaler) where T : UpscalerOptions
+    // The working copy's own options: the pipeline asset's sub-assets are shared with the project and must not change. URP
+    // finds an upscaler's options by their type and keeps the objects, so the quality mode set on them later takes effect.
+    private static void UseOwnUpscalerOptions()
     {
-        var options = ScriptableObject.CreateInstance<T>();
-        options.hideFlags = HideFlags.HideAndDontSave;
-        options.upscalerName = upscaler;
+        if (DlssAvailable())
+        {
+            dlssOptions = Use(dlssOptions);
+        }
+
+        if (Fsr2Available())
+        {
+            fsr2Options = Use(fsr2Options);
+        }
+    }
+
+    private static T Use<T>(T options) where T : UpscalerOptions
+    {
+        if (options == null)
+        {
+            options = ScriptableObject.CreateInstance<T>();
+            options.hideFlags = HideFlags.HideAndDontSave;
+        }
+
+        List<UpscalerOptions> list = runtime.upscalerOptions;
+        list.RemoveAll(o => o == null || o.GetType() == typeof(T));
+        list.Add(options);
         return options;
     }
 
-    private static void Use(UpscalerOptions options)
+    // Each pipeline URP makes (the working copy's first, and again whenever it is remade) picks from the asset's list; the
+    // chosen upscaler goes on it before it draws.
+    private static void SetUpscalerOnNewPipeline(ScriptableRenderContext context, List<Camera> cameras)
     {
-        List<UpscalerOptions> list = runtime.upscalerOptions;
-        list.RemoveAll(o => o == null || o.upscalerName == options.upscalerName);
-        list.Add(options);
+        if (!(RenderPipelineManager.currentPipeline is UniversalRenderPipeline pipeline) || pipeline == upscalerSetOn)
+        {
+            return;
+        }
+
+        // An ID this build doesn't have (SetUpscaler false) leaves the pipeline on its own choice; it isn't tried again each frame.
+        pipeline.SetUpscaler(wantedUpscalerId ?? AuthoredUpscalerId());
+        upscalerSetOn = pipeline;
+        ActiveUpscaler = pipeline.activeUpscalerName;
+    }
+
+    // The authored asset's first choice, by the name it still gives (its ID is internal to URP).
+    private static string AuthoredUpscalerId()
+    {
+#pragma warning disable 618
+        string name = authored != null ? authored.upscalerName : "";
+#pragma warning restore 618
+        foreach (KeyValuePair<string, (System.Type UpscalerType, System.Type OptionsType, string DisplayName)> upscaler in UpscalerRegistry.s_RegisteredUpscalers)
+        {
+            if (upscaler.Value.DisplayName == name)
+            {
+                return upscaler.Key;
+            }
+        }
+
+        return "unity.auto";
     }
 
     /// <summary>True when this card and graphics API can run DLSS (an NVIDIA RTX card).</summary>
@@ -399,6 +444,10 @@ public static class GraphicsOptions
     {
         Application.quitting -= Restore;
         RenderPipelineManager.beginCameraRendering -= SoftLeafEdgesFor;
+#if ENABLE_UPSCALER_FRAMEWORK
+        RenderPipelineManager.beginContextRendering -= SetUpscalerOnNewPipeline;
+        upscalerSetOn = null;
+#endif
         Shader.SetGlobalFloat(SoftLeafEdges, 0f);
         if (occlusion != null)
         {
@@ -429,6 +478,10 @@ public static class GraphicsOptions
         AuthoredCameras.Clear();
         ActiveUpscaler = "";
         OwnAntiAliasing = false;
+#if ENABLE_UPSCALER_FRAMEWORK
+        wantedUpscalerId = null;
+        upscalerSetOn = null;
+#endif
         authoredLodBias = 0f;
         authoredMipLimit = 0;
         nearShadows = false;

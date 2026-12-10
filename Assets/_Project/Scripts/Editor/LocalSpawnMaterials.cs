@@ -301,7 +301,7 @@ public static class LocalSpawnMaterials
         bool on = material.HasProperty("_EmissionColor") && material.GetColor("_EmissionColor").maxColorComponent > 0f;
         if (on) material.EnableKeyword("_EMISSION");
         else material.DisableKeyword("_EMISSION");
-        material.globalIlluminationFlags = on ? MaterialGlobalIlluminationFlags.BakedEmissive
+        material.globalIlluminationFlags = on ? MaterialGlobalIlluminationFlags.BakedEmission
                                               : MaterialGlobalIlluminationFlags.EmissiveIsBlack;
     }
 

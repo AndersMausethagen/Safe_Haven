@@ -53,9 +53,10 @@ void SeasonSnow(inout half3 albedo, inout half smoothness, half3 normalWS, float
 }
 
 // For URP's standard lit passes: include after Lighting.hlsl and before the pass, and the pass's call to
-// UniversalFragmentPBR(inputData, surfaceData) gets snow first.
+// UniversalFragmentPBR gets snow first. Since URP 17.7 (Unity 6.7) the pass hands over its material switches as well.
 #if defined(SEASON_SNOW_WRAP_PBR)
-half4 SeasonSnowFragmentPBR(InputData inputData, SurfaceData surfaceData)
+URP_LIGHT_ACCUM4 SeasonSnowFragmentPBR(InputData inputData, SurfaceData surfaceData, bool isSpecularSetup, bool useSpecularHighlights,
+    bool useAlphaPremultiply, bool useClearCoat, bool receiveShadows, bool isSurfaceTypeTransparent, bool useEnvironmentReflections)
 {
     #if defined(SAFE_HAVEN_SKY_OCCLUSION)
         // Under roofs and canopies less sky light; a raid's night lift (above 1) goes on the indirect light (GroundLightApply).
@@ -82,7 +83,8 @@ half4 SeasonSnowFragmentPBR(InputData inputData, SurfaceData surfaceData)
             SurfaceWet(surfaceData.albedo, surfaceData.smoothness, inputData.normalWS, inputData.positionWS, 1.0 - surfaceData.metallic * 0.8);
         #endif
     #endif
-    half4 colour = UniversalFragmentPBR(inputData, surfaceData);
+    URP_LIGHT_ACCUM4 colour = UniversalFragmentPBR(inputData, surfaceData, isSpecularSetup, useSpecularHighlights, useAlphaPremultiply,
+        useClearCoat, receiveShadows, isSurfaceTypeTransparent, useEnvironmentReflections);
     #if defined(SAFE_HAVEN_CHARACTER)
         colour.rgb += CharacterLight(inputData, surfaceData);
     #endif

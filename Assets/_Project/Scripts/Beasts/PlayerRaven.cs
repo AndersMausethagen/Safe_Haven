@@ -400,7 +400,7 @@ public sealed class PlayerRaven : MonoBehaviour
     {
         int found = 0;
         float reach = Radius(settings) * Radius(settings);
-        foreach (LootCache cache in FindObjectsByType<LootCache>(FindObjectsSortMode.None))
+        foreach (LootCache cache in FindObjectsByType<LootCache>())
         {
             Vector3 offset = cache.transform.position - centre;
             offset.y = 0f;

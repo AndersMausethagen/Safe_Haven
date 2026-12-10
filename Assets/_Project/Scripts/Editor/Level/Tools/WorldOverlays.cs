@@ -236,7 +236,7 @@ public static class WorldOverlays
             blockersAt = middle;
             blockers.Clear();
             float height = BlockerHeight;
-            foreach (Renderer renderer in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+            foreach (Renderer renderer in Object.FindObjectsByType<Renderer>())
             {
                 if (renderer is ParticleSystemRenderer || !renderer.enabled || renderer.gameObject.scene != UnityEngine.SceneManagement.SceneManager.GetActiveScene())
                 {

@@ -263,7 +263,7 @@ public sealed class GeneratedTexturePostprocessor : AssetPostprocessor
         {
             float intensity = Mathf.Clamp(sidecar.emission_intensity, 0f, 50f);
             material.SetColor("_EmissionColor", new Color(intensity, intensity, intensity, 1f));
-            material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.BakedEmissive;
+            material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.BakedEmission;
         }
         else
         {

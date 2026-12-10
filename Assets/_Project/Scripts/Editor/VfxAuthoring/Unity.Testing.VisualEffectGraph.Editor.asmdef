@@ -15,13 +15,13 @@
     "precompiledReferences": [],
     "autoReferenced": true,
     "defineConstraints": [
-        "SH_VFX_GRAPH_17_6"
+        "SH_VFX_GRAPH_INTERNALS"
     ],
     "versionDefines": [
         {
             "name": "com.unity.visualeffectgraph",
-            "expression": "[17.6.0,17.7.0)",
-            "define": "SH_VFX_GRAPH_17_6"
+            "expression": "[17.6.0,17.8.0)",
+            "define": "SH_VFX_GRAPH_INTERNALS"
         }
     ],
     "noEngineReferences": false
