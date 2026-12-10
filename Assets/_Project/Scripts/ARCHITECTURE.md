@@ -4130,6 +4130,12 @@ From the user's list after their 72-minute run.
     in `StationQueue.FinerWood` ("item id|chance", saved, trimmed to the pieces waiting in `TakeOutput`). The collector uses it piece
     by piece through `CraftedWork.GiveTo`'s `pieceChance`. By hand it is passed straight in.
   - **Repairs.** `Repairs.RecipeFor` prefers the plain recipe.
+  - **One row per item** (2026-12-10, answer 20 of Docs/GameplaySystemsAnalysis_2026-12-10.md, items-8). The recipe browser groups a
+    finer make with the plain recipe of its item at the same station (`RecipeChoices`: same item, station and count, and one of them
+    finer). The row carries a chip per make with the swapped material's picture (`RecipeRowView.ShowChoices`). The pick drives the
+    name, costs and Make, and is kept per row in PlayerPrefs (`SafeHaven.RecipePicks`, by `BookId`; `RecipeBrowser.Choices`).
+    Recipes, saves and worker orders are untouched. Gameplay › Recipe Material Chips off brings back a row per make.
+    `RecipeChoicesTests` covers it.
   - **Hardwood bracing** (`WallBracing`) is one Haven-wide purchase at the portal (`SettlementState.WallsBraced`, saved).
     `Construction.ApplyHealthShare` adds `WardBreachSettings.BracedHealthShare` for every piece of `BracedWalls`, standing or built
     later. `FinerWoodTests` covers both.

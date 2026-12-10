@@ -57,7 +57,15 @@ public sealed partial class RecipeBrowser
             return;
         }
 
-        if (!Favourites.Remove(recipe.BookId))
+        // A row with several makes (RecipeChoices) is one favourite: starred by the make it shows, unstarred for every make.
+        if (groupOf.TryGetValue(recipe, out RecipeChoices.Group row) && row.Any(IsFavourite))
+        {
+            foreach (RecipeDefinition variant in row.Variants)
+            {
+                Favourites.Remove(variant.BookId);
+            }
+        }
+        else if (!Favourites.Remove(recipe.BookId))
         {
             Favourites.Add(recipe.BookId);
         }
@@ -66,18 +74,19 @@ public sealed partial class RecipeBrowser
         Refresh();
     }
 
-    // What the list shows: those whose name has the search's words, the favourites first, each kept in its own order.
-    private List<RecipeDefinition> Arrange(List<RecipeDefinition> open)
+    // What the list shows: the rows with a make whose name has the search's words ("hardwood" finds the rows with a Hardwood make),
+    // the favourites first, each kept in its own order.
+    private List<RecipeChoices.Group> Arrange(List<RecipeChoices.Group> open)
     {
-        var arranged = new List<RecipeDefinition>(open.Count);
+        var arranged = new List<RecipeChoices.Group>(open.Count);
         string wanted = searchText.Trim();
         foreach (bool favourite in new[] { true, false })
         {
-            foreach (RecipeDefinition recipe in open)
+            foreach (RecipeChoices.Group row in open)
             {
-                if (IsFavourite(recipe) == favourite && (wanted.Length == 0 || recipe.DisplayName.IndexOf(wanted, StringComparison.OrdinalIgnoreCase) >= 0))
+                if (row.Any(IsFavourite) == favourite && (wanted.Length == 0 || row.Any(recipe => recipe.DisplayName.IndexOf(wanted, StringComparison.OrdinalIgnoreCase) >= 0)))
                 {
-                    arranged.Add(recipe);
+                    arranged.Add(row);
                 }
             }
         }
@@ -162,8 +171,13 @@ public sealed partial class RecipeBrowser
 
         if (selected != amountFor)
         {
+            // Another make of the same row (a chip picked) keeps the amount, clamped below; another row starts at one.
+            if (!SameRow(selected, amountFor))
+            {
+                amount = 1;
+            }
+
             amountFor = selected;
-            amount = 1;
         }
 
         int most = selected != null && maker != null && !elsewhere.Contains(selected) ? Mathf.Max(1, maker.HowMany(selected)) : 1;

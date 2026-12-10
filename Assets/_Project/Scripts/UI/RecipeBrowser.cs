@@ -11,7 +11,7 @@ using TMPro;
 /// held, how many the player already owns, and the buttons to make one or as many as possible. A right-click or
 /// double-click on a row makes one straight away. A shortage of materials is the everyday state of most of a list, so it
 /// stays quiet and what can be made stands out. It reads and makes through an IRecipeMaker; the rules stay in
-/// PlayerCrafting and StationCrafting.
+/// PlayerCrafting and StationCrafting. A finer make shares its item's row, picked by a chip on the row (RecipeBrowser.Choices).
 /// Built by Safe Haven › Setup › UI › Build Recipe Browsers.
 /// </summary>
 public sealed partial class RecipeBrowser : MonoBehaviour
@@ -304,7 +304,7 @@ public sealed partial class RecipeBrowser : MonoBehaviour
 
     private void RefreshFilter()
     {
-        canMakeButton.GetComponentInChildren<TMP_Text>().text = $"Can make ({RecipeTabs.OnlyMakeable(here, CanMake).Count})";
+        canMakeButton.GetComponentInChildren<TMP_Text>().text = $"Can make ({MakeableRows()})";
         Paint(canMakeButton, onlyMakeable);
     }
 
@@ -316,10 +316,19 @@ public sealed partial class RecipeBrowser : MonoBehaviour
     {
         RecipeTabs.Tab tab = TabNamed(activeTab);
         List<RecipeDefinition> open = tab != null ? tab.Recipes : new List<RecipeDefinition>();
-        shown = Arrange(onlyMakeable ? RecipeTabs.OnlyMakeable(open, CanMake) : open);
-        if (!shown.Contains(selected))
+        // One row per item: a finer make shares its plain recipe's row and is picked by a chip (RecipeBrowser.Choices).
+        List<RecipeChoices.Group> groups = Rows(open);
+        shownGroups = Arrange(onlyMakeable ? groups.FindAll(row => row.Any(CanMakeTest)) : groups);
+        IndexRows();
+        if (selected != null && !groupOf.ContainsKey(selected))
         {
-            RecipeDefinition first = shown.Find(CanMake);
+            selected = null;
+        }
+
+        shown = shownGroups.ConvertAll(Displayed);
+        if (selected == null)
+        {
+            RecipeDefinition first = shown.Find(CanMakeTest);
             selected = first != null || shown.Count == 0 ? first : shown[0];
         }
 
@@ -335,6 +344,7 @@ public sealed partial class RecipeBrowser : MonoBehaviour
             RecipeRowView row = Instantiate(rowPrefab, list);
             row.Clicked += OnRowClicked;
             row.Starred += starred => ToggleFavourite(starred.Recipe);
+            row.Picked += OnPicked;
             rows.Add(row);
         }
 
@@ -344,21 +354,34 @@ public sealed partial class RecipeBrowser : MonoBehaviour
             rows[i].gameObject.SetActive(used);
             if (used)
             {
+                RecipeChoices.Group group = shownGroups[i];
                 RecipeDefinition recipe = shown[i];
                 bool away = elsewhere.Contains(recipe);
                 int count = away ? 0 : maker.HowMany(recipe);
                 bool materials = false;
                 string problem = away ? recipe.Station.DisplayName() : count > 0 ? null : RecipeMaking.Problem(maker, recipe, out materials);
-                rows[i].name = recipe.DisplayName;
-                rows[i].Show(recipe, count, problem, recipe == selected, away || materials, away ? 0 : maker.Waiting(recipe));
-                rows[i].ShowFavourite(IsFavourite(recipe));
-                rows[i].ShowNew(progress != null && recipe != selected && progress.IsNewRecipe(recipe.Id));
+                rows[i].name = group.Name;
+                rows[i].Show(recipe, count, problem, recipe == selected, away || materials, away ? 0 : maker.Waiting(recipe), group.Name);
+                rows[i].ShowChoices(group, recipe, away ? null : CanMakeTest);
+                rows[i].ShowFavourite(group.Any(IsFavourite));
+                rows[i].ShowNew(progress != null && !group.Contains(selected) && group.Any(variant => progress.IsNewRecipe(variant.Id)));
             }
         }
 
+        // The row looked at is seen with every make its chips show.
         if (progress != null && selected != null)
         {
-            progress.SeeRecipe(selected.Id);
+            if (groupOf.TryGetValue(selected, out RecipeChoices.Group looked))
+            {
+                foreach (RecipeDefinition variant in looked.Variants)
+                {
+                    progress.SeeRecipe(variant.Id);
+                }
+            }
+            else
+            {
+                progress.SeeRecipe(selected.Id);
+            }
         }
 
         emptyLabel.gameObject.SetActive(shown.Count == 0);

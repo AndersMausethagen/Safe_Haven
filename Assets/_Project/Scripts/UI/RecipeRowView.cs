@@ -159,7 +159,8 @@ public sealed class RecipeRowView : MonoBehaviour, IPointerClickHandler, IPointe
         tierLabel.rectTransform.anchoredPosition = new Vector2(-6f, -4f);
     }
 
-    public void Show(RecipeDefinition recipe, int count, string problem, bool selected, bool muted, int waiting)
+    /// <param name="title">The row's name when it stands for more than one make (RecipeChoices.Group.Name); null for the recipe's own.</param>
+    public void Show(RecipeDefinition recipe, int count, string problem, bool selected, bool muted, int waiting, string title = null)
     {
         Compact();
         Recipe = recipe;
@@ -170,7 +171,8 @@ public sealed class RecipeRowView : MonoBehaviour, IPointerClickHandler, IPointe
         icon.sprite = recipe.OutputIcon;
         icon.enabled = icon.sprite != null;
         icon.color = canMake ? Color.white : DimIcon;
-        nameLabel.text = recipe.OutputAmount > 1 ? $"{recipe.DisplayName} ×{recipe.OutputAmount}" : recipe.DisplayName;
+        string named = string.IsNullOrEmpty(title) ? recipe.DisplayName : title;
+        nameLabel.text = recipe.OutputAmount > 1 ? $"{named} ×{recipe.OutputAmount}" : named;
         nameLabel.color = canMake ? style.Text : style.Inactive;
         // Tier I is every early recipe's: its lone "I" at the row's edge read as a stray bar (design review 2026-11-28).
         tierLabel.text = recipe.Tier > 1 ? Tiers.ToRoman(recipe.Tier) : "";
@@ -187,6 +189,136 @@ public sealed class RecipeRowView : MonoBehaviour, IPointerClickHandler, IPointe
         statusLabel.text = waiting > 0 ? $"{waiting} queued  ·  {status}" : status;
         statusLabel.color = canMake ? style.Good : muted ? style.Muted : style.Warning;
         Paint();
+    }
+
+    // ----- Choice chips: the makes of one item in one row (RecipeChoices; the user's answer 20, 2026-12-10) -----
+
+    private const float ChipSize = 20f;
+    private const float ChipGap = 3f;
+    // On the status line, just under the star (whose foot is at -24) so neither covers the other, down to the row's foot (44).
+    private const float ChipTop = -24f;
+    private static readonly Color DimChip = new Color(1f, 1f, 1f, 0.4f);
+
+    private sealed class Chip
+    {
+        public RectTransform Rect;
+        public Image Fill;
+        public Image Rim;
+        public Image Picture;
+        public HoverTip Tip;
+        public RecipeDefinition Recipe;
+        public UnityEngine.Object Mark;
+    }
+
+    private readonly System.Collections.Generic.List<Chip> chips = new System.Collections.Generic.List<Chip>();
+    private float statusRight = float.NaN;
+
+    /// <summary>Raised when a choice chip is clicked: the make it stands for.</summary>
+    public event Action<RecipeRowView, RecipeDefinition> Picked;
+
+    /// <summary>
+    /// A chip per make when the row stands for more than one (RecipeChoices.Group), at the right end of the status line: the picture of
+    /// the material that sets the make apart, framed in gold for the one shown, dim while it can't be made. A click (A on a controller,
+    /// through PadCursor) picks it; its tip names the material and the Fine chance it adds. A row with one make has none, and its
+    /// status line has its whole width back. Call after <see cref="Show"/>.
+    /// </summary>
+    /// <param name="ready">Whether a make can be made now; null when none of them is made here (planning in the bag's Stations tab).</param>
+    public void ShowChoices(RecipeChoices.Group group, RecipeDefinition shown, Predicate<RecipeDefinition> ready)
+    {
+        int count = group != null && group.HasChoice ? group.Variants.Count : 0;
+        while (chips.Count < count)
+        {
+            chips.Add(MakeChip());
+        }
+
+        UIStyle style = UIStyle.Current;
+        for (int i = 0; i < chips.Count; i++)
+        {
+            Chip chip = chips[i];
+            bool used = i < count;
+            chip.Rect.gameObject.SetActive(used);
+            if (!used)
+            {
+                chip.Recipe = null;
+                continue;
+            }
+
+            UnityEngine.Object mark = group.Marks[i];
+            bool changed = chip.Recipe != group.Variants[i] || chip.Mark != mark;
+            chip.Recipe = group.Variants[i];
+            chip.Mark = mark;
+            bool picked = chip.Recipe == shown;
+            bool can = ready == null || ready(chip.Recipe);
+            chip.Rect.anchoredPosition = new Vector2(-8f - (count - 1 - i) * (ChipSize + ChipGap), ChipTop);
+            chip.Picture.sprite = mark is IStackDefinition material ? material.Icon : chip.Recipe.OutputIcon;
+            chip.Picture.enabled = chip.Picture.sprite != null;
+            chip.Picture.color = can ? Color.white : DimChip;
+            chip.Fill.color = picked ? Color.Lerp(style.Inset, style.AccentDeep, 0.55f) : style.Inset;
+            chip.Rim.color = picked ? HearthKit.Faded(style.AccentBright, 0.95f) : HearthKit.Faded(style.Accent, 0.3f);
+            if (changed && chip.Tip != null)
+            {
+                chip.Tip.Refresh();
+            }
+        }
+
+        // The status gives the chips its right end (Compact has placed it by now).
+        RectTransform status = statusLabel.rectTransform;
+        if (float.IsNaN(statusRight))
+        {
+            statusRight = status.offsetMax.x;
+        }
+
+        float room = count > 0 ? count * ChipSize + (count - 1) * ChipGap + 6f : 0f;
+        status.offsetMax = new Vector2(statusRight - room, status.offsetMax.y);
+    }
+
+    private Chip MakeChip()
+    {
+        UIStyle style = UIStyle.Current;
+        RectTransform rect = CodeUI.Box("Choice", transform, new Vector2(1f, 1f), new Vector2(ChipSize, ChipSize), Vector2.zero);
+        rect.pivot = new Vector2(1f, 1f);
+        var chip = new Chip { Rect = rect };
+        chip.Fill = HearthKit.Sliced(rect.gameObject.AddComponent<Image>(), style.Card, 2.4f);
+        chip.Fill.color = style.Inset;
+        RectTransform picture = CodeUI.Stretch("Picture", rect);
+        picture.offsetMin = new Vector2(2f, 2f);
+        picture.offsetMax = new Vector2(-2f, -2f);
+        chip.Picture = picture.gameObject.AddComponent<Image>();
+        chip.Picture.preserveAspect = true;
+        chip.Picture.raycastTarget = false;
+        chip.Rim = HearthKit.Rim(rect, 0.3f, 2.4f);
+        var button = rect.gameObject.AddComponent<Button>();
+        button.targetGraphic = chip.Fill;
+        HearthKit.Tint(button);
+        button.onClick.AddListener(() =>
+        {
+            if (chip.Recipe != null)
+            {
+                Picked?.Invoke(this, chip.Recipe);
+            }
+        });
+        chip.Tip = HoverTips.Add(rect.gameObject, () => Describe(chip));
+        return chip;
+    }
+
+    // "Hardwood Plank" over "Finer make: +25% Fine or better": the words for the picture, on hover.
+    private static HoverTips.Tip Describe(Chip chip)
+    {
+        if (chip.Recipe == null)
+        {
+            return default;
+        }
+
+        string title = chip.Recipe.DisplayName;
+        Sprite picture = chip.Recipe.OutputIcon;
+        if (chip.Mark is IStackDefinition material)
+        {
+            title = material.DisplayName;
+            picture = material.Icon;
+        }
+
+        string body = chip.Recipe.FineChance > 0f ? ItemTooltipView.FinerWoodWords(chip.Recipe) : "Plain make";
+        return new HoverTips.Tip(title, body, picture);
     }
 
     private void Paint()
