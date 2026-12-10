@@ -11,7 +11,9 @@ using UnityEngine.AI;
 /// <para>
 /// A drill ends instead at the player's first parry of the companion's blow (<see cref="Ending.Parry"/>: Eirik's short lesson in A
 /// Morning by the Fire, Docs/DeepDive2_FirstTwoHours_2026-12-10.md question 4). The companion doesn't yield then: worn down, it fights on
-/// at its floor, so only the parry ends it. The player still yields when worn down, and the story offers another go.
+/// at its floor, so only the parry ends it. The player still yields when worn down, and the story offers another go: in the morning a
+/// second go where a dodge through the blow counts too (<see cref="Ending.ParryOrDodgeThrough"/>), and a fall in that one ends the lesson
+/// anyway, so a player who can't land the parry is never held up (SparNode).
 /// </para>
 /// </summary>
 public sealed class CompanionSpar : MonoBehaviour

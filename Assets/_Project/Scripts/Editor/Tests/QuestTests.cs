@@ -175,10 +175,11 @@ public sealed class QuestTests
         CollectionAssert.AreEqual(new[] { QuestStepState.NotOpen, QuestStepState.NotOpen }, States(log, loose));
     }
 
-    // A save made while A Morning by the Fire waited for Sigrid, from before Eirik's short lesson joined it (2026-12-10): it still waits
-    // to be handed in, and reads as done in every step, the new ones too. One under way starts its changed steps again, as before.
+    // A save made while A Morning by the Fire waited for Sigrid, or after it was done, from before Eirik's short lesson joined it
+    // (2026-12-10): it keeps its status, and reads as done in every step, the new ones too (the journal lists each step by Is Objective
+    // Done, so a Done quest showed "Strike the dummy three times 0/3"). One under way starts its changed steps again, as before.
     [Test]
-    public void Restore_AQuestReadyToHandIn_WithStepsAddedSince_IsDoneInEveryStep()
+    public void Restore_AQuestDoneOrReadyToHandIn_WithStepsAddedSince_IsDoneInEveryStep()
     {
         var met = Create<GameEventDefinition>("met");
         var hit = Create<GameEventDefinition>("hit");
@@ -192,6 +193,18 @@ public sealed class QuestTests
         CollectionAssert.AreEqual(new[] { 1, 3 }, ready.Get(morning).Counts);
         Assert.IsTrue(ready.Get(morning).AllObjectivesDone);
         Assert.IsTrue(ready.TryTurnIn(morning));
+
+        var done = new QuestLog();
+        done.Restore(morning, QuestStatus.Completed, new[] { 1 });
+        Assert.AreEqual(QuestStatus.Completed, done.StatusOf(morning));
+        int checkedSteps = 0;
+        for (int i = 0; i < morning.Objectives.Count; i++)
+        {
+            Assert.IsTrue(done.Get(morning).IsObjectiveDone(i), $"step {i + 1} of a quest saved as done");
+            checkedSteps++;
+        }
+
+        Assert.Greater(checkedSteps, 1, "the saved step and the one added since");
 
         var underWay = new QuestLog();
         underWay.Restore(morning, QuestStatus.Active, new[] { 1 });

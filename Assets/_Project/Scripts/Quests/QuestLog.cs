@@ -452,13 +452,14 @@ public sealed class QuestLog
             entry.Counts[i] = Math.Max(0, counts[i]);
         }
 
-        // Saved waiting to be handed in: every step was done then, and the hand-in goes by that, so its steps read as done too, ones added
-        // since included (A Morning by the Fire took Eirik's short lesson on 2026-12-10, after "Hear the others out").
-        if (stepsChanged && status == QuestStatus.ReadyToTurnIn)
+        // Saved done or waiting to be handed in: every step was done then (each way there fills them all), and the status goes by that, so
+        // its steps read as done too, ones added since included. A Morning by the Fire took Eirik's short lesson on 2026-12-10, after "Hear
+        // the others out": without this, every save past the morning listed the lesson as undone under a quest marked Done.
+        if (status == QuestStatus.Completed || status == QuestStatus.ReadyToTurnIn)
         {
             for (int i = 0; i < entry.Counts.Length; i++)
             {
-                entry.Counts[i] = quest.Objectives[i].Amount;
+                entry.Counts[i] = Math.Max(entry.Counts[i], quest.Objectives[i].Amount);
             }
         }
 

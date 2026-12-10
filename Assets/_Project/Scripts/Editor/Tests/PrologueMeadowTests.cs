@@ -476,14 +476,15 @@ public sealed class PrologueMeadowTests
         Assert.AreEqual(4, lesson.Objectives.Count, "the full lesson stays whole: the dummy, a dodge, a parry, the duel");
     }
 
-    // The morning's lesson in the scene: the dodge counts only while it is the step (a dodge on the way to the fire or in the drill starts
-    // nothing), the parry only when Eirik's drill ends at one, a fall means going again, a game loaded in the parry step starts the drill
-    // again, and the practice sword is handed over once.
+    // The morning's lesson in the scene: the dummy whose hits count can't be lost, the dodge counts only while it is the step (a dodge on
+    // the way to the fire or in the drill starts nothing), the parry only when Eirik's drill ends at one, a fall means going again with a
+    // dodge through the blow counting too, and the next fall ends the lesson anyway (it is on the prologue's only road), a game loaded in
+    // the parry step starts the drill again, and the practice sword is handed over once.
     [Test]
     public void SavedScene_EiriksShortLesson_FollowsTheMorningsSteps()
     {
         QuestDefinition morning = Quest("MorningCamp");
-        GameEventDefinition dodged = morning.Objectives[2].QuestEvent, parried = morning.Objectives[3].QuestEvent;
+        GameEventDefinition hit = morning.Objectives[1].QuestEvent, dodged = morning.Objectives[2].QuestEvent, parried = morning.Objectives[3].QuestEvent;
         var met = AssetDatabase.LoadAssetAtPath<GameEventDefinition>(Root + "Events/MetTheExpedition.asset");
         var practice = AssetDatabase.LoadAssetAtPath<ItemDefinition>("Assets/_Project/Data/Items/Weapons/PracticeSword.asset");
         var scene = EditorSceneManager.OpenPreviewScene(ScenePath);
@@ -493,6 +494,20 @@ public sealed class PrologueMeadowTests
                 .Single(s => s.name == "Story - A Lesson from Eirik");
             Assert.IsEmpty(story.FindProblems());
 
+            // Every dummy the morning counts hits on never falls and is never removed: knocked down for good (it has health, and a
+            // destroyed one is remembered in the save), the step could never be done and the prologue would stop there.
+            int dummies = 0;
+            RaiseQuestEventNode[] countHits = story.Nodes.OfType<RaiseQuestEventNode>().Where(n => n.questEvent == hit).ToArray();
+            foreach (WhenObjectHit struck in story.Nodes.OfType<WhenObjectHit>().Where(t => countHits.Any(r => Reaches(story, t, 0, r))))
+            {
+                Assert.IsNotNull(struck.target, "a dummy to strike");
+                Assert.IsNotNull(struck.target.GetComponent<SparringDummy>(), $"{struck.target.name} never falls (Sparring Dummy holds it at 1)");
+                Assert.IsFalse(struck.target.DestroysOnDeath, $"{struck.target.name} is never removed for good");
+                dummies++;
+            }
+
+            Assert.Greater(dummies, 0, "the dummy's hits are counted");
+
             int raises = 0;
             foreach (RaiseQuestEventNode raise in story.Nodes.OfType<RaiseQuestEventNode>().Where(n => n.questEvent == dodged || n.questEvent == parried))
             {
@@ -501,9 +516,11 @@ public sealed class PrologueMeadowTests
                 foreach (StoryLink link in into)
                 {
                     StoryNode from = story.Find(link.from);
+                    // The parry step is done by a parry (a dodge through on the second go), or by the second go's fall: the lesson's end.
                     bool fromItsStep = raise.questEvent == dodged
                         ? from is CheckQuestStepNode check && check.quest == morning && check.step == 3 && link.output == (int)QuestStepState.Open
-                        : from is SparNode drill && drill.endsAt == CompanionSpar.Ending.Parry && drill.OutputName(link.output) == "Player Parried";
+                        : from is SparNode drill && drill.endsAt != CompanionSpar.Ending.Yield && (drill.OutputName(link.output) == "Player Parried"
+                            || (drill.endsAt == CompanionSpar.Ending.ParryOrDodgeThrough && drill.OutputName(link.output) == "Companion Won"));
                     Assert.IsTrue(fromItsStep, $"{raise.questEvent.name} is raised from {from?.Title} output {link.output}");
                 }
 
@@ -514,8 +531,11 @@ public sealed class PrologueMeadowTests
 
             SparNode duel = story.Nodes.OfType<SparNode>().Single(n => n.endsAt == CompanionSpar.Ending.Yield);
             SparNode lessonDrill = story.Nodes.OfType<SparNode>().Single(n => n.endsAt == CompanionSpar.Ending.Parry);
+            SparNode secondGo = story.Nodes.OfType<SparNode>().Single(n => n.endsAt == CompanionSpar.Ending.ParryOrDodgeThrough);
             Assert.AreSame(duel.companion, lessonDrill.companion, "Eirik, as in his full lesson");
-            Assert.IsTrue(Reaches(story, lessonDrill, 1, lessonDrill), "worn down, the player goes again");
+            Assert.AreSame(duel.companion, secondGo.companion, "Eirik again on the second go");
+            Assert.IsTrue(Reaches(story, lessonDrill, 1, secondGo), "worn down, the player goes again, and a dodge through the blow counts too");
+            Assert.IsTrue(FallsReach(story, lessonDrill, parried), "a player who falls every time still gets through: the lesson never stops the prologue");
             Assert.IsTrue(story.Nodes.OfType<CheckQuestStepNode>().Any(c => c.quest == morning && c.step == 4
                 && Reaches(story, c, (int)QuestStepState.Open, lessonDrill)
                 && story.Links.Any(l => l.to == c.id && story.Find(l.from) is WhenSceneStarts start && !start.once)), "loaded in the parry step, the drill starts again");
@@ -551,6 +571,34 @@ public sealed class PrologueMeadowTests
             }
 
             foreach (StoryLink link in story.Links.Where(l => l.from == id))
+            {
+                next.Enqueue(link.to);
+            }
+        }
+
+        return false;
+    }
+
+    // Whether a player who falls in every duel still has the step done: from the drill's Companion Won, taking only Companion Won out of
+    // every duel on the way (never a parry or a dodge through), the story reaches a raise of the step's Quest Event.
+    private static bool FallsReach(StoryScript story, SparNode drill, GameEventDefinition raised)
+    {
+        var seen = new HashSet<string>();
+        var next = new Queue<string>(story.Links.Where(l => l.from == drill.id && l.output == 1).Select(l => l.to));
+        while (next.Count > 0)
+        {
+            StoryNode node = story.Find(next.Dequeue());
+            if (node is RaiseQuestEventNode raise && raise.questEvent == raised)
+            {
+                return true;
+            }
+
+            if (node == null || !seen.Add(node.id))
+            {
+                continue;
+            }
+
+            foreach (StoryLink link in story.Links.Where(l => l.from == node.id && (!(node is SparNode) || l.output == 1)))
             {
                 next.Enqueue(link.to);
             }

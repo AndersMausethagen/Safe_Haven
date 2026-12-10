@@ -11,6 +11,11 @@ using UnityEngine;
 /// question 4). A duel that can't begin, or is cut short, leaves as passed (Player Won; Player Parried for a drill), so a lesson never
 /// holds the story up.
 /// </para>
+/// <para>
+/// A drill on the story's only road must end for a player who never lands the parry too: there a fall (Companion Won) leads to a second
+/// go, Ends At › A Parry Or Dodge Through, whose fall ends the lesson anyway (raises the step's event). Eirik's morning lesson is wired
+/// so, and PrologueMeadowTests checks that falls alone reach the end.
+/// </para>
 /// </summary>
 [Serializable]
 [WaitsForThePlayer]
@@ -22,10 +27,12 @@ public sealed class SparNode : StoryNode
     [Range(0.05f, 0.9f)] public float yieldAt = 0.25f;
     [Tooltip("What ends it. Someone Yields: whoever is worn down to Yield At first. A Parry: the player's first parry of the companion's " +
              "blow, through Player Parried (a drill: the companion fights on at its floor, the player still yields). A Parry Or Dodge " +
-             "Through: a dodge through the blow counts too.")]
+             "Through: a dodge through the blow counts too (a second go after a fall; on the story's only road, let that one's fall end " +
+             "the lesson too).")]
     public CompanionSpar.Ending endsAt = CompanionSpar.Ending.Yield;
 
-    public override string Title => endsAt == CompanionSpar.Ending.Yield ? "Spar" : "Spar Until A Parry";
+    public override string Title => endsAt == CompanionSpar.Ending.Yield ? "Spar"
+        : endsAt == CompanionSpar.Ending.Parry ? "Spar Until A Parry" : "Spar Until A Parry Or Dodge";
     public override string Category => "World";
     public override bool IsFight => true;
     public override int OutputCount => endsAt == CompanionSpar.Ending.Yield ? 2 : 3;
