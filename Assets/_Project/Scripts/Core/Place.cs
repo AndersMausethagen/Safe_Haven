@@ -34,6 +34,11 @@ public static class Place
     /// <summary>In one's own Haven with its scene up: its buildings and people are here to read (PeopleDay's mornings).</summary>
     public static bool InOwnHaven => AtHome && HomePortal.Current != null;
 
+    /// <summary>In a Haven kept in step with friends (co-op: hosting a session or visiting one; no raid). What is saved here is shared as
+    /// it changes (HavenSync), and whoever changed a thing last wins: two games changing one thing within a look can double it or lose it.
+    /// A raid's scene isn't kept in step this way (what is shared there goes through its own messages).</summary>
+    public static bool InASharedHaven => !OnRaid && (HavenVisit.IsVisiting || (CoopSession.Current != null && CoopSession.Current.IsActive));
+
     /// <summary>Where the stash may be used: one's own Haven, or a friend's with their leave.</summary>
     public static bool StashUsable => !OnRaid && (!HavenVisit.IsVisiting || HavenVisit.MayUseStash);
 }

@@ -159,7 +159,8 @@ public sealed class DroppedItem : MonoBehaviour, ISaveable, IInteractionName, II
     /// <summary>
     /// What falls for want of room (ItemDelivery: a full bag's find, a reward, a refund): onto a like stack that fell near here and still
     /// lies, as far as it holds (<see cref="Heap"/>), and the rest as <see cref="Drop"/>. A full bag gathering a vein left a sack for
-    /// every swing (items-4). Never for a stack put down on purpose (DropByChoice), which keeps its own hour.
+    /// every swing (items-4). Never for a stack put down on purpose (DropByChoice), which keeps its own hour, and never in a Haven shared
+    /// with friends, where each fall is a drop of its own (<see cref="Heap"/> says why).
     /// </summary>
     public static void Fall(Transform user, ItemStack stack, ArrivalCause? newlyHad)
     {
@@ -179,11 +180,13 @@ public sealed class DroppedItem : MonoBehaviour, ISaveable, IInteractionName, II
     /// Adds as much of <paramref name="stack"/> as fits onto the stacks among <paramref name="lying"/> within reach of <paramref name="at"/>
     /// that hold the same and came the same way: fallen rather than tossed (a tossed stack goes after its hour, and would take a find with
     /// it), had for the same cause (a refund on a find would be counted as one when picked up), and only in this game (a friend's shared
-    /// drop is claimed through the host). Returns how many went.
+    /// drop is claimed through the host). Never in a Haven shared with friends (<see cref="Place.InASharedHaven"/>): every drop there is
+    /// kept in step between the games (HavenSync, whoever changed it last wins), so a heap racing a friend's pickup within a look could
+    /// double the sack or delete it; each fall is a drop of its own there. Returns how many went.
     /// </summary>
     public static int Heap(IReadOnlyList<DroppedItem> lying, Vector3 at, ItemStack stack, ArrivalCause? newlyHad)
     {
-        if (lying == null || stack.IsEmpty)
+        if (lying == null || stack.IsEmpty || Place.InASharedHaven)
         {
             return 0;
         }

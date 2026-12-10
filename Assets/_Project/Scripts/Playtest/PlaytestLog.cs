@@ -253,8 +253,8 @@ public static class PlaytestLog
     /// "faded" (its time ran out) or "left" (the scene ended first).</summary>
     public const string LootLeft = "LootLeft";
     /// <summary>A find the full bag couldn't take (a gathered node, a broken crate, a kill handed over: LootGrant.GiveFound): subject the
-    /// item, amount how many, detail where it went: "stash" (at home) or "ground" (at the finder's feet); on a raid, "left" for what still
-    /// lay on the ground at its end (RaidDirector). What had nowhere to go at all is a LeftBehind row, as before.</summary>
+    /// item, amount how many, detail where it went: "stash" (at home), "home" (a guest's in a friend's Haven, held for their own portal) or
+    /// "ground" (at the finder's feet); on a raid, "left" for what still lay on the ground at its end (RaidDirector). What had nowhere to go at all is a LeftBehind row, as before.</summary>
     public const string Overflow = "Overflow";
     // Getting about the Haven's land (the user, 2026-11-27: "walking for several minutes is not fun"):
     /// <summary>A quest's objective with a waypoint done (PlaytestTrips): subject "questId#objective", amount the played seconds from its

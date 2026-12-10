@@ -11,6 +11,9 @@ using Object = UnityEngine.Object;
 /// not vanish). At home it goes to the stash; with the chests full too (or no chest yet), or on a raid, it drops at the gatherer's feet to
 /// pick up later; the feed says where. What still lies on the ground at a raid's end is left behind then. Before, it was deleted with a
 /// "left behind" line (307 units on raids in one run, 102 at home beside the chests).
+/// <para>The review of that fix (2026-12-10): a guest's overflow in a friend's Haven waits for their own Haven instead of lying in the
+/// host's world (HavenSync shares and saves every drop there); no fall lands on a drop lying in a Haven shared with friends; and a wild
+/// horse is lured only by food put down on purpose, never by a find that fell.</para>
 /// </summary>
 public sealed class GatheringOverflowTests
 {
@@ -254,5 +257,159 @@ public sealed class GatheringOverflowTests
         int room = rocks.MaximumStack - first.Stack.Count;
         Assert.AreEqual(room, DroppedItem.Heap(lying, here, new ItemStack(rocks, room + 4), ArrivalCause.Found), "as far as the stack holds");
         Assert.AreEqual(rocks.MaximumStack, first.Stack.Count);
+    }
+
+    // ----- The review of the fix (2026-12-10): co-op, and a wild horse's bait -----
+
+    private static readonly FieldInfo VisitHome = typeof(HavenVisit).GetField("home", BindingFlags.NonPublic | BindingFlags.Static);
+
+    // A guest in a friend's Haven with their own Haven kept aside, as HavenVisit.Begin leaves it (CoopHomeTests does the same).
+    private static void Visit()
+    {
+        Assert.IsNotNull(VisitHome, "HavenVisit keeps the guest's own game in 'home'");
+        VisitHome.SetValue(null, new SaveData { scene = "SafeHaven", settlement = SaveMapper.ToData(new SettlementState()) });
+        typeof(HavenVisit).GetField("ownHaven", BindingFlags.NonPublic | BindingFlags.Static).SetValue(null, null);
+        typeof(HavenVisit).GetProperty(nameof(HavenVisit.IsVisiting)).SetValue(null, true);
+    }
+
+    private static int AtThePortal(SettlementState haven, ItemDefinition item) =>
+        haven.AtThePortal.Where(held => held.Item == item).Sum(held => held.Amount);
+
+    // The reviewer's case: a guest gathering in a friend's Haven with a full bag. On the ground, the drop was the host's world's (HavenSync
+    // sends it to the host and saves it there): the host picking it up had it counted as their own find, and it stayed when the guest left.
+    [Test]
+    public void InAFriendsHaven_WhatTheFullBagCantTake_WaitsAtTheGuestsOwnPortal_NotOnTheHostsGround()
+    {
+        ItemDefinition rocks = Rocks;
+        GameObject gatherer = Gatherer(out ItemInventory bag, out ResourceSource node);
+        // A chest stands in the host's Haven: still the host's, never the guest's to fill.
+        Chest(12);
+        int hostsStash = GameSession.Stash.Items.Count(rocks);
+        int hostsPortal = AtThePortal(GameSession.HereItself, rocks);
+        Visit();
+        try
+        {
+            Assert.IsTrue(Place.InFriendsHaven);
+            Assert.IsFalse(LootGrant.StashTakesFinds, "the stash here is the host's");
+
+            Assert.IsTrue(node.GrantItems(gatherer, new List<ItemAmount> { new ItemAmount(rocks, 4) }));
+
+            Assert.AreEqual(0, bag.Container.Count(rocks), "the bag took none");
+            Assert.IsEmpty(NewDrops(), "nothing on the host's ground");
+            Assert.AreEqual(hostsStash, GameSession.Stash.Items.Count(rocks), "nothing into the host's stash");
+            Assert.AreEqual(hostsPortal, AtThePortal(GameSession.HereItself, rocks), "nothing held at the host's portal");
+            Assert.AreNotSame(GameSession.HereItself, HavenVisit.OwnHaven);
+            Assert.AreEqual(4, AtThePortal(HavenVisit.OwnHaven, rocks), "held for the guest's own Haven: set down at its portal when they are home");
+            var kept = (SaveData)VisitHome.GetValue(null);
+            Assert.AreEqual(4, kept.settlement.atThePortal.Where(held => held.id == rocks.Id).Sum(held => held.amount),
+                "kept with the journey at once (HavenVisit.ChangeHome), so a save on the visit holds it");
+            Assert.IsFalse(happened.Any(e => e.Kind == GameEventKind.LeftBehind), "nothing is gone");
+            Assert.IsFalse(happened.Any(e => e.Kind == GameEventKind.ItemObtained), "not had until picked up at home");
+            string line = said.Single(l => l.Contains(rocks.DisplayName));
+            StringAssert.Contains("portal at home", line, "the feed says where it went");
+            StringAssert.DoesNotContain("feet", line);
+            StringAssert.DoesNotContain("left behind", line);
+        }
+        finally
+        {
+            HavenVisit.Forget();
+        }
+    }
+
+    // The reviewer's race: every drop in a shared Haven is kept in step between the games (HavenSync, whoever changed it last wins), so a
+    // fall heaped onto a sack a friend is picking up within the same look could double the sack or delete it.
+    [Test]
+    public void InAHavenSharedWithFriends_AFallNeverLandsOnADropLyingThere()
+    {
+        ItemDefinition rocks = Rocks;
+        PropertyInfo sessionNow = typeof(CoopSession).GetProperty(nameof(CoopSession.Current));
+        FieldInfo sessionState = typeof(CoopSession).GetField("state", BindingFlags.NonPublic | BindingFlags.Instance);
+        Assert.IsNotNull(sessionState, "CoopSession keeps its state in 'state'");
+        CoopSession before = CoopSession.Current;
+        int checkedCases = 0;
+        foreach (bool guest in new[] { true, false })
+        {
+            string who = guest ? "a guest in a friend's Haven" : "a host with friends over";
+            var gatherer = new GameObject("Gatherer");
+            made.Add(gatherer);
+            DroppedItem first = DroppedItem.Drop(gatherer.transform, new ItemStack(rocks, 2), ArrivalCause.Found);
+            made.Add(first.gameObject);
+            Vector3 here = gatherer.transform.position;
+            first.transform.position = here + Vector3.forward;
+            var lying = new List<DroppedItem> { first };
+            Assert.IsFalse(Place.InASharedHaven, "alone first");
+            Assert.AreEqual(1, DroppedItem.Heap(lying, here, new ItemStack(rocks, 1), ArrivalCause.Found), "alone, a like find lands on it");
+            Assert.AreEqual(3, first.Stack.Count);
+
+            GameObject hosting = null;
+            if (guest)
+            {
+                Visit();
+            }
+            else
+            {
+                hosting = new GameObject("Co-op");
+                made.Add(hosting);
+                var session = hosting.AddComponent<CoopSession>();
+                sessionState.SetValue(session, CoopState.Hosting);
+                sessionNow.SetValue(null, session);
+            }
+
+            try
+            {
+                Assert.IsTrue(Place.InASharedHaven, who);
+                Assert.AreEqual(0, DroppedItem.Heap(lying, here, new ItemStack(rocks, 4), ArrivalCause.Found), who + ": a drop of its own");
+                Assert.AreEqual(3, first.Stack.Count, who + ": the drop lying there is left as it was");
+                checkedCases++;
+            }
+            finally
+            {
+                HavenVisit.Forget();
+                sessionNow.SetValue(null, before);
+            }
+        }
+
+        Assert.AreEqual(2, checkedCases);
+    }
+
+    // The reviewer's case: a new Haven with no chest, berries foraged with a full bag fall as a sack, and a wild horse grazing near the
+    // yard ate them a mouthful at a time, with no word. Only food a player put down on purpose is bait.
+    [Test]
+    public void AWildHorse_IsLuredOnlyByFoodPutDownOnPurpose_NeverByWhatFellForWantOfRoom()
+    {
+        var berries = AssetDatabase.LoadAssetAtPath<ItemDefinition>("Assets/_Project/Data/Items/Materials/Berries.asset");
+        Assert.IsNotNull(berries);
+        Assert.IsTrue(berries.IsHorseTreat, "berries are food a horse eats");
+        var gatherer = new GameObject("Gatherer");
+        made.Add(gatherer);
+        Vector3 horse = gatherer.transform.position + Vector3.right * 6f;
+        // Fallen for want of room, each nearer the horse than the bait: a find, a refund, a load set down with no cause.
+        var fell = new List<DroppedItem>
+        {
+            DroppedItem.Drop(gatherer.transform, new ItemStack(berries, 3), ArrivalCause.Found),
+            DroppedItem.Drop(gatherer.transform, new ItemStack(berries, 3), ArrivalCause.Refunded),
+            DroppedItem.Drop(gatherer.transform, new ItemStack(berries, 3)),
+        };
+        DroppedItem bait = DroppedItem.DropByChoice(gatherer.transform, new ItemStack(berries, 2));
+        made.AddRange(fell.Select(drop => drop.gameObject));
+        made.Add(bait.gameObject);
+        for (int i = 0; i < fell.Count; i++)
+        {
+            fell[i].transform.position = horse + Vector3.forward * (2f + i);
+            Assert.IsFalse(fell[i].Tossed);
+        }
+
+        bait.transform.position = horse + Vector3.back * 10f;
+        Assert.IsTrue(bait.Tossed);
+        var lying = new List<DroppedItem>(fell) { bait };
+
+        int checkedCases = 0;
+        Assert.AreSame(bait, HorseMotion.NearestLure(lying, horse, null), "the bait, though what fell lies nearer");
+        checkedCases++;
+        Assert.IsNull(HorseMotion.NearestLure(fell, horse, null), "what fell is never bait");
+        checkedCases++;
+        Assert.IsNull(HorseMotion.NearestLure(lying, horse, bait.transform.position + Vector3.left), "a player standing by the bait keeps it off");
+        checkedCases++;
+        Assert.AreEqual(3, checkedCases);
     }
 }

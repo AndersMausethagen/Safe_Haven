@@ -5,7 +5,8 @@ using UnityEngine;
 /// Something that yields materials and essences: a tree, an ore deposit, a destructible. It holds a drop table, rolls it
 /// and hands the drops over: items to the recipient's bag (within its slots and carry weight), essences to the essence
 /// bars. What doesn't fit is never lost (LootGrant.GiveFound, items-4): at home it goes to the stash, and on a raid (or with the
-/// chests full too) it drops at the gatherer's feet to pick up later; the feed says where. Items raise ItemObtained (through
+/// chests full too) it drops at the gatherer's feet to pick up later; in a friend's Haven it waits at the guest's own portal at home;
+/// the feed says where. Items raise ItemObtained (through
 /// ItemInventory.Give) and essences ResourceGathered, which is what gather quests count.
 /// On an object that also has an Interactable, completing the interaction grants the drops to whoever did the work.
 /// Anything else (a destructible's death handler) calls GrantTo itself.

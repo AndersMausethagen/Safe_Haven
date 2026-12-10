@@ -19,6 +19,9 @@ public static class LootGrant
     {
         /// <summary>Into the stash (the chests): at home only.</summary>
         public readonly List<ItemAmount> Stashed = new List<ItemAmount>();
+        /// <summary>A guest's in a friend's Haven (co-op): held for their own Haven and set down at its portal when they are home
+        /// (SettlementState.AtThePortal, kept with their journey), never on the host's ground.</summary>
+        public readonly List<ItemAmount> HeldAtHome = new List<ItemAmount>();
         /// <summary>On the ground at the finder's feet, theirs to pick up (DroppedItem, unclaimed: counted for quests then). On a raid,
         /// what still lies there at its end is left behind (RaidDirector).</summary>
         public readonly List<ItemAmount> Dropped = new List<ItemAmount>();
@@ -30,16 +33,22 @@ public static class LootGrant
         public readonly List<ResourceAmount> EssencesLost = new List<ResourceAmount>();
 
         /// <summary>True when anything didn't fit.</summary>
-        public bool Any => Stashed.Count + Dropped.Count + Lost.Count + EssencesStashed.Count + EssencesLost.Count > 0;
+        public bool Any => Stashed.Count + HeldAtHome.Count + Dropped.Count + Lost.Count + EssencesStashed.Count + EssencesLost.Count > 0;
 
         /// <summary>The feed's line, saying where it went: "" when everything fit.</summary>
         public string Line()
         {
-            var went = new List<string>(2);
+            var went = new List<string>(3);
             string stashed = Join(AmountText.Describe(Stashed), AmountText.Describe(EssencesStashed));
             if (stashed.Length > 0)
             {
                 went.Add(stashed + " went to the stash");
+            }
+
+            string held = AmountText.Describe(HeldAtHome);
+            if (held.Length > 0)
+            {
+                went.Add(held + " will wait at your portal at home");
             }
 
             string dropped = AmountText.Describe(Dropped);
@@ -69,6 +78,7 @@ public static class LootGrant
 
             GameMessages.Post(Line(), MessageKind.Warning);
             Note(Stashed, "stash");
+            Note(HeldAtHome, "home");
             Note(Dropped, "ground");
             LeftBehind(who, Lost);
             LeftBehind(who, EssencesLost);
@@ -94,9 +104,12 @@ public static class LootGrant
     /// <summary>
     /// Gives found items to a finder's bag as ItemInventory.Give does (ItemObtained, gear put on), and what the bag can't take goes on
     /// through ItemDelivery, never lost: at home to the stash (<see cref="StashTakesFinds"/>), and what the chests can't take either onto
-    /// the ground at the finder's feet; on a raid onto the ground. Personal in co-op: each game gives its own player's finds, and the drop
-    /// is only in the finder's game (it is no DropByChoice, so it isn't shared). Adds what went where to <paramref name="into"/>; with no
-    /// bag, all of it is lost there.
+    /// the ground at the finder's feet; on a raid onto the ground. Adds what went where to <paramref name="into"/>; with no bag, all of it
+    /// is lost there.
+    /// <para>Co-op: each game gives its own player's finds. On a raid the drop is only in the finder's game (it is no DropByChoice, so
+    /// CoopDrops never shares it). A Haven is kept in step between the games (HavenSync shares and saves every drop there), so a drop is
+    /// the Haven's, not the finder's: a host with friends over drops theirs in their own world, where friends see it too; a guest in a
+    /// friend's Haven gets theirs held for their own Haven instead, set down at its portal when they are home (<see cref="HeldForOwnHaven"/>).</para>
     /// </summary>
     public static void GiveFound(ItemInventory bag, IReadOnlyList<ItemAmount> items, Overflow into)
     {
@@ -119,6 +132,12 @@ public static class LootGrant
         bool toStash = result.HasOverflow && StashTakesFinds;
         foreach (ItemAmount rest in result.Overflow)
         {
+            if (HeldForOwnHaven(rest))
+            {
+                Add(into.HeldAtHome, rest.Item, rest.Amount);
+                continue;
+            }
+
             // What is left falls at the bag owner's feet (ItemDelivery): the finder stands by the node, and the drop is somewhere they can
             // reach (a spot by the node itself can be inside its rock).
             ItemDelivery.Delivery went = ItemDelivery.Give(bag, new ItemStack(rest.Item, rest.Amount), ArrivalCause.Found, toStash);
@@ -127,6 +146,14 @@ public static class LootGrant
             Add(into.Lost, rest.Item, rest.Amount - went.Total);
         }
     }
+
+    // A guest in a friend's Haven (co-op, reviewed 2026-12-10): the find is theirs, so what the bag can't take waits for their own Haven,
+    // set down at its portal when they are home (SettlementState.HoldAtThePortal on their own Haven, kept with their journey at once:
+    // HavenVisit.ChangeHome). On the ground it would be the host's world's: HavenSync sends every drop to the host and saves it there, where
+    // the host picking it up had it counted as their own find, and it stayed when the guest left. Water is never set down: nowhere to wait.
+    private static bool HeldForOwnHaven(ItemAmount rest) =>
+        Place.InFriendsHaven && rest.Item != null && rest.Amount > 0 && !rest.Item.IsWaterMeasure
+        && HavenVisit.ChangeHome(own => own.HoldAtThePortal(rest.Item, rest.Amount));
 
     /// <summary>
     /// As <see cref="GiveResources"/> for found essences, and at home what the bars can't hold goes into the stash's, as a quest's reward

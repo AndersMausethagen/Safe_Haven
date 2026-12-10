@@ -1827,24 +1827,7 @@ public sealed class HorseMotion : MonoBehaviour
 
         nextLure = Time.time + 1.5f;
         Player player = Player.Current;
-        DroppedItem best = null;
-        float bestDistance = LureReach * LureReach;
-        foreach (DroppedItem dropped in DroppedItem.All)
-        {
-            if (dropped == null || dropped.Stack.IsEmpty || !dropped.Stack.Item.IsHorseTreat)
-            {
-                continue;
-            }
-
-            float distance = (dropped.transform.position - transform.position).sqrMagnitude;
-            bool crowded = player != null && (player.transform.position - dropped.transform.position).sqrMagnitude < 5f * 5f;
-            if (distance < bestDistance && !crowded)
-            {
-                best = dropped;
-                bestDistance = distance;
-            }
-        }
-
+        DroppedItem best = NearestLure(DroppedItem.All, transform.position, player != null ? player.transform.position : (Vector3?)null);
         if (best == null || !NavMesh.SamplePosition(best.transform.position, out NavMeshHit hit, 2f, agent.areaMask))
         {
             return false;
@@ -1857,6 +1840,42 @@ public sealed class HorseMotion : MonoBehaviour
         agent.isStopped = false;
         agent.SetDestination(hit.position);
         return true;
+    }
+
+    /// <summary>
+    /// The food among <paramref name="lying"/> a wild horse at <paramref name="at"/> goes to: the nearest within its lure reach that a player
+    /// put down on purpose (<see cref="DroppedItem.Tossed"/>: the bag's Drop, a friend's too) and that it eats, with no player within 5 m of
+    /// it. Null when there is none. What fell for want of room is never bait: a find a full bag couldn't take (berries foraged before the
+    /// first chest), a reward or a load set down at the portal, a refund. Those are the player's to pick up, and a horse ate them a mouthful
+    /// at a time, unsaid (items-4 review, 2026-12-10).
+    /// </summary>
+    public static DroppedItem NearestLure(System.Collections.Generic.IReadOnlyList<DroppedItem> lying, Vector3 at, Vector3? playerAt)
+    {
+        DroppedItem best = null;
+        if (lying == null)
+        {
+            return best;
+        }
+
+        float bestDistance = LureReach * LureReach;
+        for (int i = 0; i < lying.Count; i++)
+        {
+            DroppedItem dropped = lying[i];
+            if (dropped == null || !dropped.Tossed || dropped.Stack.IsEmpty || !dropped.Stack.Item.IsHorseTreat)
+            {
+                continue;
+            }
+
+            float distance = (dropped.transform.position - at).sqrMagnitude;
+            bool crowded = playerAt.HasValue && (playerAt.Value - dropped.transform.position).sqrMagnitude < 5f * 5f;
+            if (distance < bestDistance && !crowded)
+            {
+                best = dropped;
+                bestDistance = distance;
+            }
+        }
+
+        return best;
     }
 
     private void UpdateLure()
