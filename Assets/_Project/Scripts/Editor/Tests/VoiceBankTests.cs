@@ -20,6 +20,20 @@ public class VoiceBankTests
         made.Clear();
     }
 
+    [Test]
+    public void AHeardShortLineDoesNotHoldTheNextOneBackForFourSeconds()
+    {
+        // "Point the way." said in 1 s, plus the 0.6 s tail: before, the 4 s reading floor left ~2.4 s of silence
+        // before the next line of a chain.
+        float heard = DialogueBox.SubtitleSeconds(14, 1f, 1f, 1.6f);
+        Assert.Less(heard, 2.5f);
+        Assert.GreaterOrEqual(heard, 1.6f, "a heard line stays until it has been said");
+        Assert.AreEqual(4f, DialogueBox.SubtitleSeconds(14, 1f, 1f, -1f), 0.001f, "unheard lines keep their floor");
+        Assert.AreEqual(9f, DialogueBox.SubtitleSeconds(14, 1f, 1f, 9f), 0.001f, "a long recording is waited for");
+        // Slow text still gives slow readers their time on a heard line.
+        Assert.Greater(DialogueBox.SubtitleSeconds(70, 1.5f, 1f, 4f), DialogueBox.SubtitleSeconds(70, 1f, 1f, 4f));
+    }
+
     private AudioClip Clip(string name)
     {
         AudioClip clip = AudioClip.Create(name, 2400, 1, 24000, false);

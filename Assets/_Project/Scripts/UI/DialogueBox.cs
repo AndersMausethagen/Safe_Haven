@@ -797,10 +797,22 @@ public sealed class DialogueBox : MonoBehaviour
             subtitleStrip.SetActive(true);
         }
 
-        float seconds = (1f + (line ?? "").Length / SubtitleLettersPerSecond) * GameOptions.SubtitleHold;
-        float reading = Mathf.Clamp(seconds, SubtitleMinSeconds, SubtitleMaxSeconds) * subtitleTimeMultiplier;
-        // A line that is heard stays until it has been said, however short its reading time.
-        subtitleEnds = Time.time + (IsVoicing ? Mathf.Max(reading, VoicePlayer.SecondsLeft + VoiceBank.Current.SubtitleTail) : reading);
+        subtitleEnds = Time.time + SubtitleSeconds((line ?? "").Length, GameOptions.SubtitleHold, subtitleTimeMultiplier,
+            IsVoicing ? VoicePlayer.SecondsLeft + VoiceBank.Current.SubtitleTail : -1f);
+    }
+
+    /// <summary>How long a subtitle stays: its reading time, or for a line that is heard (voiced: seconds of it left
+    /// plus the tail, else below 0) the longer of the recording and the letters' reading time without the 4 s floor.
+    /// The floor made a short heard line ("Point the way.", 1 s of voice) hold the next one back by 3 s of silence.</summary>
+    public static float SubtitleSeconds(int letters, float hold, float multiplier, float voiced)
+    {
+        float seconds = (1f + letters / SubtitleLettersPerSecond) * hold;
+        if (voiced >= 0f)
+        {
+            return Mathf.Max(Mathf.Min(seconds, SubtitleMaxSeconds) * multiplier, voiced);
+        }
+
+        return Mathf.Clamp(seconds, SubtitleMinSeconds, SubtitleMaxSeconds) * multiplier;
     }
 
     // The line on screen when the fight started goes on as a subtitle, with whatever was to follow it.
