@@ -396,6 +396,8 @@ public static class HavenDawn
         global::Territory.Turn(true);
         // The people's own day: feelings, friendships, inspired mornings (PeopleDay).
         PeopleDay.Dawn(home);
+        // The keeper's rule: hurt walls, gates and traps ordered mended from the chests, once home has settled (WallMending).
+        WallMending.Dawn();
 
         // The keeper's log (HavenLog): who went hungry, who woke inspired.
         var hungry = new List<string>();

@@ -59,6 +59,8 @@ public sealed class SettlementSystem : MonoBehaviour, IGameSystem
         // A morning for the people that waited for home (dawns passed on a raid: PeopleDay), and their news in turn (PeopleNews).
         PeopleDay.Tick(settlement, Time.timeSinceLevelLoad);
         PeopleNews.Tick();
+        // The walls mended at dawn (the keeper's rule), ordered once home has settled and no breach is under way (WallMending).
+        WallMending.Tick(settlement, Time.timeSinceLevelLoad);
         // Away, no workplace is loaded: each worker is taken to be at their station (StationQueue.WorkerHere).
         settlement.Workshops.AwayFromHome = !atHome;
         ResidentDefinition along = GameSession.ActiveRaid != null ? GameSession.ActiveRaid.Companion : null;

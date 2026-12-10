@@ -1160,6 +1160,24 @@ public sealed class SettlementState : IHavenView
         Changed?.Invoke();
     }
 
+    private readonly Dictionary<string, bool> ruleChoices = new Dictionary<string, bool>();
+
+    /// <summary>The keeper's standing rules set on or off (KeeperRules), by rule id; a rule not here stands at its data's default.</summary>
+    public IReadOnlyDictionary<string, bool> RuleChoices => ruleChoices;
+
+    /// <summary>Sets the keeper's standing rule <paramref name="rule"/> on or off for the whole Haven (KeeperRules: the "keeper.rule" decision).</summary>
+    public void SetRuleChoice(string rule, bool on)
+    {
+        Borrowed();
+        if (string.IsNullOrEmpty(rule))
+        {
+            return;
+        }
+
+        ruleChoices[rule] = on;
+        Changed?.Invoke();
+    }
+
     /// <summary>The wishes met before wishes were thanked for are marked, quietly, once (HomeWishes): an older save's content people
     /// don't all thank at once.</summary>
     public bool WishesSeeded { get; private set; }

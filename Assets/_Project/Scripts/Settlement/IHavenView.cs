@@ -57,6 +57,9 @@ public interface IHavenView
     /// <summary>The keeper's priority for the scaffold with save id <paramref name="building"/>: Normal unless set.</summary>
     WorkPriority ScaffoldPriority(string building);
 
+    /// <summary>The keeper's standing rules set on or off, by rule id (read them through KeeperRules.IsOn, which knows the defaults).</summary>
+    IReadOnlyDictionary<string, bool> RuleChoices { get; }
+
     /// <summary>The customs the Haven has settled (HavenCustoms), by id.</summary>
     IReadOnlyList<string> Customs { get; }
 

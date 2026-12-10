@@ -239,6 +239,9 @@ public static class PlaytestLog
     public const string BreachFall = "BreachFall";
     /// <summary>A lost breach's plunder: subject Taken or Recovered, amount how many, detail what.</summary>
     public const string Plundered = "Plundered";
+    /// <summary>A dawn's wall mending (WallMending, the keeper's rule): subject "dawn", amount the repairs ordered from the chests, detail
+    /// "unpaid N" (hurt walls, gates and traps the chests couldn't pay for).</summary>
+    public const string WallsMended = "WallsMended";
     /// <summary>The death rules changed (the options): subject the new ones.</summary>
     public const string DeathRules = "DeathRules";
     // How the game ran (Docs/QualityLevers_2026-11-24.md §2):

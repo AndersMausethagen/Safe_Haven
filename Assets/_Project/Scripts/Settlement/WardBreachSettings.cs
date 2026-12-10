@@ -107,6 +107,12 @@ public sealed class WardBreachSettings : GameSettings<WardBreachSettings>
     [Tooltip("What a guard mending a wall plays: the builders' hammering (Forging).")]
     [SerializeField] private EmoteDefinition mendGesture;
 
+    [Header("Mended at dawn (the user, 2026-12-10)")]
+    [Tooltip("The keeper's rule \"Keep the walls mended\" in a Haven whose keeper hasn't set it: each dawn, repairs are ordered for the hurt " +
+             "wall pieces, gates and traps (broken first), paid from the chests as any repair, as far as they go; the builders and free hands " +
+             "mend them. The keeper turns it off or on from any wall, gate or trap's card in the Keeper's view (KeeperRules, WallMending).")]
+    [SerializeField] private bool mendWallsAtDawn = true;
+
     [Header("The portal fights back")]
     [Tooltip("Seconds between the portal's ward bolts at the nearest attacker in reach while a breach is under way (0: none).")]
     [SerializeField, Min(0f)] private float wardBoltSeconds = 5f;
@@ -128,6 +134,8 @@ public sealed class WardBreachSettings : GameSettings<WardBreachSettings>
     public float GuardMendReach => guardMendReach;
     public int GuardsAtARepair => guardsAtARepair;
     public EmoteDefinition MendGesture => mendGesture;
+    /// <summary>Whether the walls are mended at dawn where the keeper hasn't said (KeeperRules.IsOn reads it; ask that, not this).</summary>
+    public bool MendWallsAtDawn => mendWallsAtDawn;
     public float WardBoltSeconds => wardBoltSeconds;
     public float WardBoltRange => wardBoltRange;
 

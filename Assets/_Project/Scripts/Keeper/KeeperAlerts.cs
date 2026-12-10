@@ -426,6 +426,12 @@ public sealed class KeeperAlerts
         }
     }
 
+    private const string MendTip = "A broken building does nothing until it is mended. Click: its card, with Repair. Repair all is on the portal's " +
+                                   "card and the bar (the Carpenter makes it cheaper).";
+
+    // With the keeper's rule on (KeeperRules.MendWalls, WallMending), the walls see to themselves each dawn.
+    private const string MendTipAtDawn = MendTip + " Walls, gates and traps are mended at dawn from the chests (Mend on a wall's card).";
+
     // Buildings broken by a breach or a night (a floor of health left), else badly hurt: one named, more counted.
     private void AddBuildingsHurt()
     {
@@ -465,8 +471,7 @@ public sealed class KeeperAlerts
             ? $"{KeeperHud.NameOf(first)} hurt" : $"{hurt} buildings hurt";
         BuildingObject worst = first;
         Add("Hammer", words, broken > 0 ? Tone.Danger : Tone.Warning, first.transform.position, "Buildings to mend",
-            "A broken building does nothing until it is mended. Click: its card, with Repair. Repair all is on the portal's card and the bar " +
-            "(the Carpenter makes it cheaper).", () => { if (KeeperView.Current != null) { KeeperView.Current.Select(KeeperTarget.OfThing(worst)); } });
+            KeeperRules.IsOn(GameSession.Here, KeeperRules.MendWalls) ? MendTipAtDawn : MendTip, () => { if (KeeperView.Current != null) { KeeperView.Current.Select(KeeperTarget.OfThing(worst)); } });
     }
 
     // Who stands still at their work (KeeperReadouts): stalled benches first (short of an input, output full), then the idle.
