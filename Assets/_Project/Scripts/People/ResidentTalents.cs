@@ -444,11 +444,15 @@ public static class ResidentTalents
 
     // ----- Passions the player helps grow (§3.2: at bond ranks Trusted and Sworn) -----
 
+    /// <summary>The deed that keeps a bond rank's pick, set once the rank is reached (and kept through the forest): also the evidence that
+    /// a rank was reached before, for its line (PeopleBond.CountReachedRankLinesSaid).</summary>
+    public static string PickDeed(string rank) => "pick:" + rank;
+
     /// <summary>A bond rank (<paramref name="rank"/>) reached: one more passion pick is owed them, once a rank (found again and
     /// rising through it a second time pays nothing more). True when one was owed now.</summary>
     public static bool OwePick(ResidentRecord record, string rank)
     {
-        string key = "pick:" + rank;
+        string key = PickDeed(rank);
         if (record != null && PeopleSettings.Current.PicksAtBondRanks && record.DeedOf(key) == 0)
         {
             record.AddDeed(key, 1);

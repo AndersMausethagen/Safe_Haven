@@ -203,15 +203,71 @@ public sealed class CompanionBondTests
             // As a save from before rank lines loads it: Sworn held, no line deeds, and the raid that rose into it not yet talked of.
             record.Bond = ranks[1].raids;
             record.Memory = CompanionMemory.RoseInRank;
-            Assert.AreEqual(2, PeopleBond.CountHeldRankLinesSaid(record), "Trusted and Sworn, held before: counted as said");
-            Assert.AreEqual(0, PeopleBond.CountHeldRankLinesSaid(record), "loaded again: nothing more");
-            Assert.AreEqual("sworn words", ResidentNpc.Remembered(record, settings), "the old memory, in the held rank's line");
-            Assert.IsNull(ResidentNpc.Remembered(record, settings), "and no old line owed after it");
+            PeopleBond.SettleRankLinesOnLoad(record);
+            Assert.AreEqual(CompanionMemory.None, record.Memory, "the memory is now the held rank's line");
+            Assert.AreEqual(PeopleBond.RankLineSaid, record.DeedOf(PeopleBond.RankLineDeed(ranks[0])), "Trusted, held before: counted as said");
+            Assert.IsTrue(PeopleBond.OwesRankLine(record, ranks[1]), "Sworn, the rank the memory was of: owed");
+            PeopleBond.SettleRankLinesOnLoad(record);
+            Assert.IsTrue(PeopleBond.OwesRankLine(record, ranks[1]), "loaded again before the talk: still owed, not counted as said");
+            Assert.AreEqual(0, PeopleBond.CountReachedRankLinesSaid(record), "and nothing more counted");
+            CollectionAssert.AreEqual(new[] { "sworn words", null, null }, Talks(record, settings, 3), "the old memory, in the held rank's line, once");
         }
         finally
         {
             Object.DestroyImmediate(who);
         }
+    }
+
+    // Review of 2026-12-10: an old save's Rose In Rank memory was said at the talk in the line of the rank held then, so a bond that rose
+    // to Sworn before that talk said Sworn's line twice and Trusted's never. Turned into the rank's owed line on load, each rank says its
+    // own line once, lowest first, however the bond rises before the talk and whatever the cheat owes again.
+    [Test]
+    public void AnOldSavesRankMemory_ThenSwornBeforeTheTalk_SaysTrustedThenSworn_EachOnce()
+    {
+        IReadOnlyList<CompanionBondRank> ranks = BondRanks();
+        SettlementSettings settings = SettlementSettings.Current;
+        ResidentDefinition who = Speaker("probe.rank");
+        try
+        {
+            var home = new SettlementState();
+            home.AddResident(who);
+            ResidentRecord record = home.Find(who);
+            // An old save: Trusted crossed on the last raid, not talked of yet.
+            record.Bond = ranks[0].raids;
+            record.Memory = CompanionMemory.RoseInRank;
+            PeopleBond.SettleRankLinesOnLoad(record);
+            Assert.IsTrue(PeopleBond.OwesRankLine(record, ranks[0]), "the rank the memory was of owes its line");
+            Assert.IsTrue(PeopleBond.Grow(record, ranks[1].raids - record.Bond, "gifts and wishes"), "Sworn before the next talk");
+            CollectionAssert.AreEqual(new[] { "trusted words", "sworn words", null }, Talks(record, settings, 3), "Trusted's own line, then Sworn's, each once");
+            Assert.AreEqual(2, PeopleBond.OweHeldRankLinesAgain(record), "the cheat: both held ranks owe again");
+            CollectionAssert.AreEqual(new[] { "trusted words", "sworn words", null }, Talks(record, settings, 3), "heard again, each once");
+
+            // The cheat on someone whose Rose In Rank memory still waits (Rank Line Each Rank turned on since the load): the memory goes,
+            // or the rank would be said once more after its own line.
+            var later = new SettlementState();
+            later.AddResident(who);
+            ResidentRecord waiting = later.Find(who);
+            waiting.Bond = ranks[0].raids;
+            waiting.Memory = CompanionMemory.RoseInRank;
+            Assert.AreEqual(1, PeopleBond.OweHeldRankLinesAgain(waiting));
+            Assert.AreEqual(CompanionMemory.None, waiting.Memory);
+            CollectionAssert.AreEqual(new[] { "trusted words", null }, Talks(waiting, settings, 2));
+        }
+        finally
+        {
+            Object.DestroyImmediate(who);
+        }
+    }
+
+    private static List<string> Talks(ResidentRecord record, SettlementSettings settings, int count)
+    {
+        var heard = new List<string>();
+        for (int talk = 0; talk < count; talk++)
+        {
+            heard.Add(ResidentNpc.Remembered(record, settings));
+        }
+
+        return heard;
     }
 
     private static IReadOnlyList<CompanionBondRank> BondRanks()

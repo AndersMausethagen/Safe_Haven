@@ -668,10 +668,9 @@ public sealed class ResidentNpc : MonoBehaviour, IConversationTopics, IQuestPers
             return null;
         }
 
-        // A Rose In Rank memory left from before rank lines (an old save) is said as the rank they hold picks it, not by a stable pick.
-        string line = record.Memory == CompanionMemory.RoseInRank && PeopleSettings.Current.RankLineEachRank
-            ? PeopleBond.TakeHeldRankLine(record, settings.MemoryLines) ?? CompanionBond.LineFor(record.Memory, resident.Id, resident.MemoryLines, settings.MemoryLines)
-            : CompanionBond.LineFor(record.Memory, resident.Id, resident.MemoryLines, settings.MemoryLines);
+        // A Rose In Rank memory is only left with Rank Line Each Rank off (an old save's is turned into the rank's line on load:
+        // PeopleBond.SettleRankLinesOnLoad), so it is said the old way here.
+        string line = CompanionBond.LineFor(record.Memory, resident.Id, resident.MemoryLines, settings.MemoryLines);
         record.Memory = CompanionMemory.None;
         return line;
     }

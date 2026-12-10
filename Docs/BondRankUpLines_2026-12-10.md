@@ -234,8 +234,11 @@ general Rose In Rank line at each rank.
   (a hard fight, a close call), at the talk after.
 - **Once a person.** The deed goes through the forest with them. Found again, they say no line they said before. A line still owed
   when the forest took them is said once they have climbed back to that rank.
-- **Old saves.** A rank already held, with no line deed, counts as said on load (`PeopleBond.CountHeldRankLinesSaid`), so nobody
-  suddenly owes lines for ranks held long ago. A Rose In Rank memory waiting in an old save is said in the held rank's line. To hear
-  the lines on such a save: F1 › People › Rank lines again.
+- **Old saves** (on load, `PeopleBond.SettleRankLinesOnLoad`). A Rose In Rank memory waiting in an old save becomes the held rank's
+  line, owed, and the memory goes, so a rise to Sworn before that talk says Trusted's line, then Sworn's, each once. Any other rank
+  reached with no line deed counts as said (`PeopleBond.CountReachedRankLinesSaid`), so nobody suddenly owes lines for ranks reached
+  long ago. Reached means held now, or its passion pick was owed once (`pick:<rank>`, kept through the forest), so someone lost, or
+  found again and climbing back, doesn't say a line they said the old way. With Picks At Bond Ranks off there is no such evidence for
+  a rank not held. To hear the lines on such a save: F1 › People › Rank lines again.
 - **The old way** stays behind People Settings › Rank Line Each Rank (on): off, a rank line comes only after a raid that crossed it with
   nothing bigger, one stable pick.

@@ -74,7 +74,7 @@ public static class PeopleBond
 
     /// <summary>A rank's line deed: reached, its line not said yet.</summary>
     public const int RankLineOwed = 1;
-    /// <summary>A rank's line deed: said, or counted as said (held in a save from before rank lines). Never said again by this person.</summary>
+    /// <summary>A rank's line deed: said, or counted as said (reached in a save from before rank lines). Never said again by this person.</summary>
     public const int RankLineSaid = 2;
 
     /// <summary>The deed that keeps a rank's line (RankLineOwed, then RankLineSaid).</summary>
@@ -139,34 +139,53 @@ public static class PeopleBond
     }
 
     /// <summary>
-    /// The line of the rank they hold, now said, or null below the first rank. For a Rose In Rank raid memory left from before rank lines
-    /// (an old save, or Rank Line Each Rank turned on since): the rank picks the line here too, not the person's stable pick.
+    /// On load (SaveMapper), what a save from before rank lines left is settled, once and in this order: a Rose In Rank raid memory still
+    /// waiting becomes the line of the rank they hold, owed (TurnRankMemoryIntoLine), then every rank reached before with no line deed
+    /// counts as said (CountReachedRankLinesSaid).
     /// </summary>
-    public static string TakeHeldRankLine(ResidentRecord record, System.Collections.Generic.IReadOnlyList<CompanionMemoryLines> general)
+    public static void SettleRankLinesOnLoad(ResidentRecord record)
     {
-        CompanionBondRank held = Rank(record);
-        if (held == null || record.Resident == null)
-        {
-            return null;
-        }
-
-        MarkRankLineSaid(record, held);
-        int index = 0;
-        System.Collections.Generic.IReadOnlyList<CompanionBondRank> ranks = SettlementSettings.Current.BondRanks;
-        while (index < ranks.Count && ranks[index] != held)
-        {
-            index++;
-        }
-
-        return CompanionBond.RankLineFor(index, record.Resident.Id, record.Resident.MemoryLines, general);
+        TurnRankMemoryIntoLine(record);
+        CountReachedRankLinesSaid(record);
     }
 
     /// <summary>
-    /// On load: a rank the bond holds with no line deed was reached before rank lines (a save from before 2026-12-10, or with Rank Line Each
-    /// Rank off), and its line counts as said, so an old save doesn't suddenly owe lines for ranks held long ago. A rank reached since owes
-    /// its line as a deed, which this leaves alone. How many.
+    /// A Rose In Rank raid memory waiting to be said (left by a save from before rank lines, or by Rank Line Each Rank off: on, a raid that
+    /// crosses a rank keeps its other memory) becomes the line of the rank they hold, owed, said once by TakeRankLine as every rank line is,
+    /// lowest first. The memory goes, so the rank is not said twice: said from the memory at the talk, a rise to Sworn before that talk
+    /// said Sworn's line twice and Trusted's never (review of 2026-12-10). A held rank whose line is already owed or said owes nothing more.
+    /// Nothing with Rank Line Each Rank off, or below the first rank. True when the memory was turned.
     /// </summary>
-    public static int CountHeldRankLinesSaid(ResidentRecord record)
+    public static bool TurnRankMemoryIntoLine(ResidentRecord record)
+    {
+        if (record == null || record.Resident == null || record.Memory != CompanionMemory.RoseInRank || !PeopleSettings.Current.RankLineEachRank)
+        {
+            return false;
+        }
+
+        CompanionBondRank held = Rank(record);
+        if (held == null)
+        {
+            return false;
+        }
+
+        if (record.DeedOf(RankLineDeed(held)) == 0)
+        {
+            record.AddDeed(RankLineDeed(held), RankLineOwed);
+        }
+
+        record.Memory = CompanionMemory.None;
+        return true;
+    }
+
+    /// <summary>
+    /// On load: a rank reached with no line deed was reached before rank lines (a save from before 2026-12-10, or with Rank Line Each Rank
+    /// off), and its line counts as said, so an old save doesn't suddenly owe lines for ranks reached long ago. Reached: held now, or its
+    /// passion pick was owed once (ResidentTalents.PickDeed, kept through the forest), so someone found again before rank lines and climbing
+    /// back doesn't say a line they said in the old way (the user's answer 5: once per person). With Picks At Bond Ranks off there is no such
+    /// evidence for a rank not held. A rank reached since owes its line as a deed, which this leaves alone. How many.
+    /// </summary>
+    public static int CountReachedRankLinesSaid(ResidentRecord record)
     {
         int counted = 0;
         if (record == null || record.Resident == null)
@@ -177,9 +196,35 @@ public static class PeopleBond
         int bond = UnityEngine.Mathf.FloorToInt(record.Bond + 0.0001f);
         foreach (CompanionBondRank rank in SettlementSettings.Current.BondRanks)
         {
-            if (rank != null && bond >= rank.raids && record.DeedOf(RankLineDeed(rank)) == 0)
+            if (rank != null && (bond >= rank.raids || record.DeedOf(ResidentTalents.PickDeed(rank.name)) > 0) && record.DeedOf(RankLineDeed(rank)) == 0)
             {
                 record.AddDeed(RankLineDeed(rank), RankLineSaid);
+                counted++;
+            }
+        }
+
+        return counted;
+    }
+
+    /// <summary>
+    /// On load, for someone the forest has (SaveMapper): a rank whose passion pick was owed (ResidentTalents.PickDeed) with no line deed was
+    /// reached before rank lines, and its line counts as said, so found again and climbing back they don't say it twice. A line still owed
+    /// when the forest took them stays owed. How many.
+    /// </summary>
+    public static int CountReachedRankLinesSaid(FallenRecord lost)
+    {
+        int counted = 0;
+        if (lost?.Deeds == null)
+        {
+            return counted;
+        }
+
+        foreach (CompanionBondRank rank in SettlementSettings.Current.BondRanks)
+        {
+            if (rank != null && lost.Deeds.TryGetValue(ResidentTalents.PickDeed(rank.name), out int picked) && picked > 0
+                && (!lost.Deeds.TryGetValue(RankLineDeed(rank), out int line) || line == 0))
+            {
+                lost.Deeds[RankLineDeed(rank)] = RankLineSaid;
                 counted++;
             }
         }
@@ -205,6 +250,12 @@ public static class PeopleBond
                 record.AddDeed(RankLineDeed(rank), RankLineOwed);
                 owed++;
             }
+        }
+
+        // Each held rank says its own line now: a Rose In Rank memory still waiting would say a rank once more.
+        if (owed > 0 && record.Memory == CompanionMemory.RoseInRank && PeopleSettings.Current.RankLineEachRank)
+        {
+            record.Memory = CompanionMemory.None;
         }
 
         return owed;
