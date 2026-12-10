@@ -232,8 +232,8 @@ LODGroup:
   serializedVersion: 3
   m_LocalReferencePoint: {x: -1.0833783, y: 6.09242, z: 0.24954319}
   m_Size: 13.191995
-  m_FadeMode: 1
-  m_AnimateCrossFading: 1
+  m_FadeMode: 0
+  m_AnimateCrossFading: 0
   m_LastLODIsBillboard: 0
   m_LODs:
   - screenRelativeHeight: 0.108286954
@@ -316,6 +316,10 @@ MonoBehaviour:
       minQuantity: 1
       maxQuantity: 1
       probability: 1
+      fromTier: 0
+      toTier: 0
+      fixedAmount: 0
+      onlyInRaid: {fileID: 0}
   grantOnInteractionComplete: 0
 --- !u!114 &2122586819968771723
 MonoBehaviour:
@@ -343,6 +347,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9f9c0a17caeb0b8499b87857f58ed6c3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: SafeHaven::ChoppableTree
+  wood: {fileID: 0}
 --- !u!114 &2582192597222801139
 MonoBehaviour:
   m_ObjectHideFlags: 0

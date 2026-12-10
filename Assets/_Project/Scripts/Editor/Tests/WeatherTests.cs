@@ -164,6 +164,55 @@ public sealed class WeatherTests
         Assert.Greater(golden.weight, 0.9f);
     }
 
+    // Each new ambient probe re-lights every GPU Resident Drawer instance, so the clock's slow drift leaves it alone until it
+    // shows; a jump, and colours anything else set, still put it right at once.
+    [Test]
+    public void Cycle_SetsTheAmbientProbeOnlyWhenTheChangeShows()
+    {
+        Color sky = RenderSettings.ambientSkyColor, equator = RenderSettings.ambientEquatorColor, ground = RenderSettings.ambientGroundColor;
+        SphericalHarmonicsL2 probe = RenderSettings.ambientProbe;
+        AmbientMode mode = RenderSettings.ambientMode;
+        try
+        {
+            Light sun = Make<Light>("sun");
+            sun.type = LightType.Directional;
+            DayNightProfile profile = Asset<DayNightProfile>();
+            DayNightCycle cycle = Make<DayNightCycle>("cycle");
+            Wire(cycle, ("profile", profile), ("sun", sun));
+
+            Color dusk = profile.Evaluate(19.5f).AmbientSky, drifted = profile.Evaluate(19.5005f).AmbientSky;
+            Assert.IsTrue(dusk.r != drifted.r || dusk.g != drifted.g || dusk.b != drifted.b, "canary: the dusk sky moves with the clock");
+
+            cycle.Hour = 19.5f;
+            SphericalHarmonicsL2 duskProbe = RenderSettings.ambientProbe;
+            cycle.Hour = 19.5005f;
+            Assert.IsTrue(duskProbe == RenderSettings.ambientProbe, "a step too small to see keeps the probe");
+            cycle.Hour = 20.5f;
+            Assert.IsFalse(duskProbe == RenderSettings.ambientProbe, "an hour on, it is set");
+
+            RenderSettings.ambientSkyColor = Color.magenta;
+            cycle.Hour = 20.5f;
+            Assert.AreNotEqual(Color.magenta, RenderSettings.ambientSkyColor, "colours set by anything else are put right");
+            SphericalHarmonicsL2 own = RenderSettings.ambientProbe;
+            RenderSettings.ambientProbe = DayNightCycle.Trilight(Color.white, Color.white, Color.white);
+            cycle.Hour = 20.5f;
+            Assert.IsTrue(own == RenderSettings.ambientProbe, "so is a probe set by anything else (the scene's lighting data)");
+
+            Assert.IsFalse(DayNightCycle.AmbientMoved(new Color(0.5f, 0.5f, 0.5f), new Color(0.5005f, 0.5f, 0.5f)), "0.1%");
+            Assert.IsTrue(DayNightCycle.AmbientMoved(new Color(0.5f, 0.5f, 0.5f), new Color(0.5f, 0.5f, 0.502f)), "0.4%");
+            Assert.IsFalse(DayNightCycle.AmbientMoved(new Color(0.01f, 0.01f, 0.01f), new Color(0.01003f, 0.01f, 0.01f)), "night");
+            Assert.IsTrue(DayNightCycle.AmbientMoved(new Color(0.01f, 0.01f, 0.01f), new Color(0.0101f, 0.01f, 0.01f)), "night, 1%");
+        }
+        finally
+        {
+            RenderSettings.ambientMode = mode;
+            RenderSettings.ambientSkyColor = sky;
+            RenderSettings.ambientEquatorColor = equator;
+            RenderSettings.ambientGroundColor = ground;
+            RenderSettings.ambientProbe = probe;
+        }
+    }
+
     [Test]
     public void Trilight_ProbeMatchesTheGradient()
     {

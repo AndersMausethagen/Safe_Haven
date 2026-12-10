@@ -39,6 +39,20 @@ public sealed class FrameBenchmark : MonoBehaviour
         (ProfilerCategory.Internal, "Update.ScriptRunBehaviourUpdate", true), (ProfilerCategory.Internal, "PreLateUpdate.ScriptRunBehaviourLateUpdate", true),
         (ProfilerCategory.Internal, "FixedUpdate.PhysicsFixedUpdate", true), (ProfilerCategory.Internal, "GC.Collect", true),
     };
+    // Unity 6.7's GPU Resident Drawer publishes these only while the Profiler runs with its category on, so they are read in the
+    // profiled window. Snapshot: its last value (which renderers it draws, and why it leaves the rest to the SRP Batcher).
+    // PerFrame: the mean. Time: the mean and in how many frames it ran (re-lighting every instance for a new ambient probe).
+    private enum DrawerValue { Snapshot, PerFrame, Time }
+    private static readonly ProfilerCategory ResidentDrawer = new ProfilerCategory("GPU Resident Drawer");
+    private static readonly (ProfilerCategory category, string name, DrawerValue value)[] DrawerCounters =
+    {
+        (ResidentDrawer, "GRD Renderers", DrawerValue.Snapshot), (ResidentDrawer, "Excluded Renderers", DrawerValue.Snapshot),
+        (ResidentDrawer, "Coverage %", DrawerValue.Snapshot), (ResidentDrawer, "Excl: Missing DOTS Instancing", DrawerValue.Snapshot),
+        (ResidentDrawer, "Excl: Custom MaterialPropertyBlock", DrawerValue.Snapshot),
+        (ResidentDrawer, "Excl: LOD Animate CrossFading", DrawerValue.Snapshot), (ResidentDrawer, "Visible Instances", DrawerValue.PerFrame),
+        (ResidentDrawer, "GPU Occlusion Culled", DrawerValue.PerFrame), (ResidentDrawer, "Probe Dispatch", DrawerValue.Time),
+        (ProfilerCategory.Render, "InterpolateProbesAndUpdateTetrahedronCache", DrawerValue.Time),
+    };
     private static readonly (string name, Vector3 at)[] HavenSpots =
     {
         ("portal", new Vector3(0f, 0f, -16f)),
@@ -763,15 +777,43 @@ public sealed class FrameBenchmark : MonoBehaviour
             Profiler.logFile = file;
             Profiler.enableBinaryLog = true;
             Profiler.enabled = true;
+            Profiler.SetCategoryEnabled(ResidentDrawer, true);
+            var drawer = new List<ProfilerRecorder>(DrawerCounters.Length);
+            foreach ((ProfilerCategory category, string name, DrawerValue _) in DrawerCounters)
+            {
+                drawer.Add(ProfilerRecorder.StartNew(category, name, 1));
+            }
+
+            var drawerSums = new double[DrawerCounters.Length];
+            var drawerFrames = new int[DrawerCounters.Length];
             for (int i = 0; i < ProfiledFrames; i++)
             {
                 yield return null;
+                for (int c = 0; c < drawer.Count; c++)
+                {
+                    double value = drawer[c].Valid ? drawer[c].LastValueAsDouble : 0;
+                    drawerSums[c] += value;
+                    drawerFrames[c] += value > 0 ? 1 : 0;
+                }
             }
 
             Profiler.enabled = false;
             Profiler.enableBinaryLog = false;
             Profiler.logFile = "";
             log.AppendLine($"    profiled: {Path.GetFileName(file)}");
+            var drawn = new StringBuilder("    GPU Resident Drawer: ");
+            for (int c = 0; c < drawer.Count; c++)
+            {
+                (_, string name, DrawerValue value) = DrawerCounters[c];
+                string shown = !drawer[c].Valid ? "n/a"
+                    : value == DrawerValue.Snapshot ? $"{drawer[c].LastValueAsDouble:0.#}"
+                    : value == DrawerValue.PerFrame ? $"{drawerSums[c] / ProfiledFrames:0}"
+                    : $"{drawerSums[c] / ProfiledFrames / 1e6:0.000} ms, in {drawerFrames[c]}/{ProfiledFrames} frames";
+                drawn.Append($"{name} {shown}; ");
+                drawer[c].Dispose();
+            }
+
+            log.AppendLine(drawn.ToString());
         }
 
         QualitySettings.vSyncCount = vsyncWas;

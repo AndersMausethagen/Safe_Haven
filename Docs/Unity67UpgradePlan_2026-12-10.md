@@ -178,8 +178,11 @@ Phase 0 → 1 (built in one batch, one Play check) → 2 and 3 as prototypes wit
   before, the Haven's terrain renders pixel-identical by day from above and close up (only the trees' wind differs), and
   TerrainTextureBudget 3/3, TerrainDisplacement 24/24, GroundLightField 30/30, Atmosphere 20/20 and TerrainPuddles 3/3 pass.
 - **Project Auditor (built into 6.7, rules package 3.2.0 installed)**: 22,636 findings over 13 modules. The Code module failed
-  inside Unity ("Collection was modified" while compiling the player assemblies), so code and CoreCLR findings are still to
-  come (item 8). Most findings are deliberate here: generated palettes, masks and 64 px combat sprites have no mipmaps on
+  inside Unity ("Collection was modified" while compiling the player assemblies). That is a Unity 6.7 bug, not the project:
+  `EditorCompilation.IsAnyAssemblyBuilderCompiling` walks a list that `AssemblyBuilder.Build` changes. It fails the same way
+  with only the SafeHaven assembly, so the game code cannot be audited as a player build yet. Run on the Editor's own builds,
+  the code check works: 12,144 findings, all in our Editor tools (they don't ship), and 8,448 in Amplify Shader Editor. For
+  CoreCLR, the only flags are five precompiled DLLs inside Unity packages (Plastic, NUnit, the Pipeline package). None is ours. Most findings are deliberate here: generated palettes, masks and 64 px combat sprites have no mipmaps on
   purpose, UI icons keep mipmaps (they are drawn small), meshes stay readable where runtime NavMesh building and fractures
   need them, and Resources is how content loads. Fixed:
   - The Dirt Path and Stone Path decals' normal maps were imported as colour textures. They are Normal Map now (DXT5nm).
@@ -194,6 +197,9 @@ Phase 0 → 1 (built in one batch, one Play check) → 2 and 3 as prototypes wit
     on long lines. Another session is working on the voices now, so this waits.
   - Async upload (2 ms, 16 MB per frame) could be raised while a loading screen is up, to load faster. To measure first.
   - Three small package updates (Rider 3.0.40, Visual Studio 2.0.30, Scriptable Build Pipeline 4.0.4).
+  - Amplify Shader Editor's 2D Sprite templates (`Hidden/Universal/Sprite Lit/Unlit`) no longer compile on URP 17.7: they call
+    `SetUpSpriteInstanceProperties`, which 17.7 removed. They are editor templates that the game never draws. An Amplify
+    update fixes them; until then they only add errors to the console when they compile.
 - **Seen in URP 17.7's terrain code, not used yet**: its own **volumetric fog** (`_VOLUMETRIC_FOG`), **quadratic light falloff**
   (`_LIGHT_FALLOFF_QUADRATIC`, item 6) and **pre-exposure** (`_EXPOSURE`, Graphics › URP › Exposure). All three are off here.
   The regenerated terrain has their keywords, but Grass, LayeredLit, TreeWind, TerrainMoss, MeshSurface, SeeThroughLit and Water
@@ -206,3 +212,25 @@ Phase 0 → 1 (built in one batch, one Play check) → 2 and 3 as prototypes wit
   still cut into up to 16 pieces per edge near the camera. Their triangles now stay whole: one line, the terrain's own guard.
   Close-ups of four of them before and after match, apart from grass moving in the wind. MeshSurfaceTests 7/7 pass.
   The GPU saving has not been measured.
+- **GPU Resident Drawer coverage, read in Play (Haven, 2026-12-10).** It drew 12,203 renderers and left 15,981 to the SRP
+  Batcher. 15,878 of those were Mesh Surface (no DOTS instancing), 31 Water, 29 Grass, 39 Layered Lit (a property block) and a
+  few others. `FrameBenchmark` now writes these counters in its profiled window (development builds): coverage, the
+  exclusion reasons, visible and GPU-occluded instances, and how often the probes are re-lit.
+- **Ambient probe set only when the change shows.** `DayNightCycle` set `RenderSettings.ambientProbe` every frame. On every
+  change 6.7's GPU Resident Drawer re-lights all its instances: a job the main thread waits for, then uploads. The probe is now
+  set when a colour moves by more than 0.2%, on a lightning flash, a fade, a jump of the clock, or when anything else changed the
+  colours or the probe (the scene's lighting data, an Editor bake). At dusk in the Haven: 12 new probes in 600 frames instead
+  of about one each frame. WeatherTests 14/14 (one new test).
+- **Plants no longer animate their LOD cross-fade.** 31 Tree Wind prefabs (gathering plants, Lake Ferns, Lake Grass Clump,
+  Maple Saplings, Cedar A) had Animate Cross-fading on. Tree Wind has no cross-fade, so they drew both levels whole for half a
+  second and then switched anyway. 6.7's GPU Resident Drawer also leaves every such LODGroup to the SRP Batcher. They switch at
+  once now, as the Haven Fern already did. `BuildGatheringModels.cs` writes the same. In Play, no renderer is excluded for it.
+- **Mesh Surface on the GPU Resident Drawer (M2), tried and not kept.** With DOTS instancing in its four passes, all 15,878 went
+  onto the drawer (coverage 12,203 → 28,081) and the rocks looked right. But two Play sessions, the same spot by the portal,
+  midday, measured in both cameras, showed no gain. Top-down: 3.22 vs 3.28 ms main-camera CPU, 2.04 ms culling in both,
+  697 vs 701 draw calls. Action: 4.03 vs 4.07 ms, 2.86 vs 2.85 ms culling, GPU 14.19 vs 14.54 ms. It costs twice the
+  variants. Only worth another look in a development build if the benchmark there shows culling or draw submission on top.
+- **Motion vectors (M6), measured, nothing to change.** With DLSS (previewed, not saved), URP's motion-vector pass costs
+  0.07 ms CPU / 0.04 ms GPU top-down, and 0.83 ms CPU / 0.30 ms GPU in the action camera. In the Haven only three See-Through
+  materials on static meshes drew it (36 renderers), and turning them off saved 0.02 ms. The rest is skinned and
+  wind-animated meshes, which need their motion vectors under DLSS. With Bilinear or FSR 1 the pass does not run.

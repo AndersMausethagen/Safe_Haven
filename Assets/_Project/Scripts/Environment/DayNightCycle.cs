@@ -59,6 +59,11 @@ public sealed class DayNightCycle : MonoBehaviour, ISaveable, ISharedState
     private float fadeTo;
     private float fadeFor;
     private float fadeElapsed = -1f;
+    private bool ambientSet;
+    private Color appliedSky;
+    private Color appliedEquator;
+    private Color appliedGround;
+    private SphericalHarmonicsL2 appliedProbe;
 
     /// <summary>The time of day in hours (0..24). Setting it jumps the clock (sleeping, a scripted dawn).</summary>
     public float Hour
@@ -189,6 +194,7 @@ public sealed class DayNightCycle : MonoBehaviour, ISaveable, ISharedState
     private void OnEnable()
     {
         hour = startHour;
+        ambientSet = false;
         Apply();
     }
 
@@ -197,6 +203,7 @@ public sealed class DayNightCycle : MonoBehaviour, ISaveable, ISharedState
         if (!Application.isPlaying && isActiveAndEnabled)
         {
             hour = startHour;
+            ambientSet = false;
             Apply();
         }
     }
@@ -274,13 +281,25 @@ public sealed class DayNightCycle : MonoBehaviour, ISaveable, ISharedState
         float grey = sky.Clouds * 0.45f;
         Color flashAmbient = LightningColour * (flash * 0.8f);
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-        RenderSettings.ambientSkyColor = Overcast(state.AmbientSky, grey) + flashAmbient;
-        RenderSettings.ambientEquatorColor = Overcast(state.AmbientEquator, grey) + flashAmbient;
-        RenderSettings.ambientGroundColor = Overcast(state.AmbientGround, grey) + flashAmbient * 0.5f;
-        // Shaders light from the ambient probe, which Unity only rebuilds when lighting is baked or updated; setting
-        // the colours alone would leave the scene in its baked (daytime) ambient light.
-        RenderSettings.ambientProbe = Trilight(RenderSettings.ambientSkyColor, RenderSettings.ambientEquatorColor,
-                                               RenderSettings.ambientGroundColor);
+        Color ambientSky = Overcast(state.AmbientSky, grey) + flashAmbient;
+        Color ambientEquator = Overcast(state.AmbientEquator, grey) + flashAmbient;
+        Color ambientGround = Overcast(state.AmbientGround, grey) + flashAmbient * 0.5f;
+        // Each new ambient probe makes Unity 6.7's GPU Resident Drawer re-light every instance (a job the main thread waits for,
+        // then uploads), so the clock's slow drift sets it only once it shows. A flash, a fade, or a probe or colours anything
+        // else set since (the scene's lighting data, an Editor bake) set it at once.
+        if (!ambientSet || RenderSettings.ambientSkyColor != appliedSky || RenderSettings.ambientEquatorColor != appliedEquator
+            || RenderSettings.ambientGroundColor != appliedGround || RenderSettings.ambientProbe != appliedProbe
+            || AmbientMoved(appliedSky, ambientSky)
+            || AmbientMoved(appliedEquator, ambientEquator) || AmbientMoved(appliedGround, ambientGround))
+        {
+            RenderSettings.ambientSkyColor = appliedSky = ambientSky;
+            RenderSettings.ambientEquatorColor = appliedEquator = ambientEquator;
+            RenderSettings.ambientGroundColor = appliedGround = ambientGround;
+            // Shaders light from the ambient probe, which Unity only rebuilds when lighting is baked or updated; setting
+            // the colours alone would leave the scene in its baked (daytime) ambient light.
+            RenderSettings.ambientProbe = appliedProbe = Trilight(ambientSky, ambientEquator, ambientGround);
+            ambientSet = true;
+        }
 
         // Weather tints the fog towards its own colour, kept as bright as the hour's fog (dark at night).
         Color tint = sky.FogTint * (Brightness(state.FogColour) / Mathf.Max(Brightness(sky.FogTint), 0.05f));
@@ -383,6 +402,13 @@ public sealed class DayNightCycle : MonoBehaviour, ISaveable, ISharedState
 
         return sampleDirections;
     }
+
+    /// <summary>Whether an ambient colour has moved enough to show: any channel by more than 0.2% of itself. Dark night channels
+    /// count from 0.02, so a steady night is not reset at every tiny step.</summary>
+    public static bool AmbientMoved(Color from, Color to) =>
+        ChannelMoved(from.r, to.r) || ChannelMoved(from.g, to.g) || ChannelMoved(from.b, to.b);
+
+    private static bool ChannelMoved(float from, float to) => Mathf.Abs(to - from) > 0.002f * Mathf.Max(Mathf.Abs(from), 0.02f);
 
     private static Color Overcast(Color colour, float amount) =>
         Color.Lerp(colour, Color.white * (Brightness(colour) * 0.9f), amount);

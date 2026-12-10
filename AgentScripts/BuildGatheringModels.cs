@@ -536,8 +536,10 @@ public static class BuildGatheringModels
 
         LODGroup group = look.TryGetComponent(out LODGroup existing) ? existing : look.AddComponent<LODGroup>();
         group.SetLODs(lods);
-        group.fadeMode = asset.Kind == Kind.Foliage ? LODFadeMode.CrossFade : LODFadeMode.None;
-        group.animateCrossFading = asset.Kind == Kind.Foliage;
+        // No animated cross-fade: Tree Wind has no LOD_FADE_CROSSFADE, so it drew both levels whole for half a second and then
+        // switched anyway, and Unity 6.7's GPU Resident Drawer leaves every such LODGroup to the SRP Batcher.
+        group.fadeMode = LODFadeMode.None;
+        group.animateCrossFading = false;
         group.RecalculateBounds();
     }
 
