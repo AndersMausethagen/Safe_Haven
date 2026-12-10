@@ -26,9 +26,14 @@ internal static class TerrainVariantGuards
     private const string LightClass = "108";
     private const string MaterialClass = "21";
 
-    // An assignment of anything but the literal false (a comparison is not one); a call that makes holes.
+    // An assignment of anything but the literal false (a comparison is not one).
     private static readonly Regex DrawInstancedSet = new Regex(@"\bdrawInstanced\s*=(?!=)(?!\s*false\b)");
-    private static readonly Regex HolesSet = new Regex(@"\b(?:SetHoles|SetHolesDelayLOD|EndPaintHoles|CopyActiveRenderTextureToHoles)\s*\(");
+
+    // Unity 6.7's ways to write holes (UnityEngine.TerrainModule.xml): TerrainData.SetHoles and SetHolesDelayLOD on the CPU;
+    // TerrainPaintUtility.EndPaintHoles and PaintContext.ScatterHoles on the GPU; and the holes texture by name, TerrainData.HolesTextureName
+    // (CopyActiveRenderTextureToTexture, DirtyTextureRegion, SyncTexture), or its value "holes" written out.
+    private static readonly Regex HolesSet = new Regex(@"\b(?:SetHoles|SetHolesDelayLOD|EndPaintHoles|ScatterHoles)\s*\(|\bHolesTextureName\b"
+                                                       + @"|\b(?:CopyActiveRenderTextureToTexture|DirtyTextureRegion|SyncTexture)\s*\(\s*""holes""");
     private static readonly Regex LineComment = new Regex(@"^\s*//.*$", RegexOptions.Multiline);
 
     /// <summary>What the guards read. Each list is the build's (<see cref="Gather"/>) or a test's.</summary>

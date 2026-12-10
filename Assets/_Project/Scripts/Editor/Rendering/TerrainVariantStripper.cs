@@ -10,13 +10,17 @@ using UnityEngine.Rendering;
 
 /// <summary>
 /// Builds leave out the variants of the three generated terrain shaders that the game never draws (Docs/TerrainShaderVariants_2026-12-10.md
-/// §3a, stage 1: a cold build spent about 5.9 of its 6.6 hours compiling them). Four rules, in every pass but Meta (Surface Cache GI renders
+/// §3a, stage 1: a cold build spent about 5.9 of its 6.6 hours compiling them). Four rules, never in a Meta pass (Surface Cache GI renders
 /// the terrain's base material through its Meta pass at run time):
 /// <list type="bullet">
-/// <item>S1 INSTANCING_ON: no terrain draws instanced (displacement needs expanded vertices; TerrainDisplacementEditor turns it off).</item>
-/// <item>S2 LIGHTMAP_ON, DIRLIGHTMAP_COMBINED, SHADOWS_SHADOWMASK, LIGHTMAP_SHADOW_MIXING, DYNAMICLIGHTMAP_ON: no lightmaps, every light
-/// Realtime, probe volumes only.</item>
-/// <item>S3 _ALPHATEST_ON: no terrain has holes.</item>
+/// <item>S1 INSTANCING_ON, in the ForwardLit pass only: no terrain draws instanced (displacement needs expanded vertices;
+/// TerrainDisplacementEditor turns it off). The shadow and depth passes keep it: a development player uploaded a World variant whose only
+/// keyword is INSTANCING_ON (Warmup.shadervariants since b699f6f1b, merged from its log as pass type 13, so the pass is lost), which only
+/// ShadowCaster, DepthOnly, DepthNormals or Meta can make, and no guard can see what drew it. They cost a few CPU-seconds a build;
+/// ForwardLit holds the saving.</item>
+/// <item>S2 LIGHTMAP_ON, DIRLIGHTMAP_COMBINED, SHADOWS_SHADOWMASK, LIGHTMAP_SHADOW_MIXING, DYNAMICLIGHTMAP_ON, every pass but Meta: no
+/// lightmaps, every light Realtime, probe volumes only.</item>
+/// <item>S3 _ALPHATEST_ON, every pass but Meta: no terrain has holes.</item>
 /// <item>S4 _SCREEN_SPACE_IRRADIANCE on Direct3D 11, World shader only: Surface Cache GI runs only on Direct3D 12
 /// (GraphicsOptions.RayTracedLightDecision).</item>
 /// </list>
@@ -32,6 +36,9 @@ public sealed class TerrainVariantStripper : IPreprocessShaders, IPreprocessBuil
     public const string AddShader = "Hidden/Safe Haven/Terrain/Add";
     public const string BaseShader = "Hidden/Safe Haven/Terrain/Base";
     public const string KeepVariable = "SAFEHAVEN_KEEP_TERRAIN_VARIANTS";
+
+    /// <summary>The pass S1 strips in, by its Name (as URP's own stripper tells its passes): the same in all three shaders.</summary>
+    internal const string ForwardPass = "ForwardLit";
 
     /// <summary>The only shaders it ever strips, by exact name.</summary>
     internal static readonly string[] Shaders = { WorldShader, AddShader, BaseShader };
@@ -162,7 +169,7 @@ public sealed class TerrainVariantStripper : IPreprocessShaders, IPreprocessBuil
                 }
             }
 
-            Rule rule = RuleFor(shader.name, false, data[i].shaderCompilerPlatform, on, active);
+            Rule rule = RuleFor(shader.name, snippet.passName, false, data[i].shaderCompilerPlatform, on, active);
             if (rule != Rule.None)
             {
                 data.RemoveAt(i);
@@ -181,17 +188,18 @@ public sealed class TerrainVariantStripper : IPreprocessShaders, IPreprocessBuil
     }
 
     /// <summary>
-    /// The rule that leaves a variant out, or None to keep it: only the three terrain shaders (exact names), never a Meta pass, and
-    /// only rules in <paramref name="active"/>. Rules are tried in order S1-S4, so a variant counts once, under the first that takes it.
+    /// The rule that leaves a variant out, or None to keep it: only the three terrain shaders (exact names), never a Meta pass, S1 only in
+    /// the ForwardLit pass, and only rules in <paramref name="active"/>. Rules are tried in order S1-S4, so a variant counts once, under the
+    /// first that takes it.
     /// </summary>
-    internal static Rule RuleFor(string shaderName, bool metaPass, ShaderCompilerPlatform platform, Keys on, Rule active)
+    internal static Rule RuleFor(string shaderName, string passName, bool metaPass, ShaderCompilerPlatform platform, Keys on, Rule active)
     {
-        if (metaPass || !IsTerrainShader(shaderName))
+        if (metaPass || passName == "Meta" || !IsTerrainShader(shaderName))
         {
             return Rule.None;
         }
 
-        if ((active & Rule.Instancing) != 0 && (on & Keys.Instancing) != 0)
+        if ((active & Rule.Instancing) != 0 && (on & Keys.Instancing) != 0 && passName == ForwardPass)
         {
             return Rule.Instancing;
         }
@@ -225,7 +233,7 @@ public sealed class TerrainVariantStripper : IPreprocessShaders, IPreprocessBuil
     {
         switch (rule)
         {
-            case Rule.Instancing: return "S1 INSTANCING_ON";
+            case Rule.Instancing: return "S1 INSTANCING_ON (ForwardLit)";
             case Rule.Lightmaps: return "S2 lightmaps (LIGHTMAP_ON, DIRLIGHTMAP_COMBINED, SHADOWS_SHADOWMASK, LIGHTMAP_SHADOW_MIXING, DYNAMICLIGHTMAP_ON)";
             case Rule.AlphaTest: return "S3 _ALPHATEST_ON";
             case Rule.IrradianceOnD3D11: return "S4 _SCREEN_SPACE_IRRADIANCE on D3D11";

@@ -71,7 +71,7 @@ Because the 6.7 upgrade emptied the shader cache, this build got only 1 cache hi
 
 ### 3a. One C# stripper (IPreprocessShaders): rules that both reviewers confirmed
 
-**Status (2026-12-11): built, no build has run it yet.** `TerrainVariantStripper.cs` with its guards in `TerrainVariantGuards.cs` (EditMode: TerrainVariantStripperTests). It reads keywords through `shader.keywordSpace.FindKeyword` (as URP's ShaderScriptableStripper does) rather than `new ShaderKeyword(shader, …)`. Off for one build: `SAFEHAVEN_KEEP_TERRAIN_VARIANTS=1`.
+**Status (2026-12-11): built, no build has run it yet.** `TerrainVariantStripper.cs` with its guards in `TerrainVariantGuards.cs` (EditMode: TerrainVariantStripperTests). It reads keywords through `shader.keywordSpace.FindKeyword` (as URP's ShaderScriptableStripper does) rather than `new ShaderKeyword(shader, …)`. Off for one build: `SAFEHAVEN_KEEP_TERRAIN_VARIANTS=1`. **S1 strips the ForwardLit pass only** (after review): see the warm-up note under S1.
 
 **Where it goes.** New file `Assets/_Project/Scripts/Editor/Rendering/TerrainVariantStripper.cs`, built like `DecalIrradianceStripper.cs`:
 - callback order 100 (DecalIrradianceStripper.cs:25), which runs after URP (0) and before ShaderVariantReport (int.MaxValue);
@@ -82,11 +82,12 @@ Because the 6.7 upgrade emptied the shader cache, this build got only 1 cache hi
 
 **Why it does not cost a recompile.** It changes no shader source, so surviving variants keep their cache entries. A stripped variant that is requested anyway falls back to the nearest variant (`strictShaderVariantMatching: 0`, ProjectSettings.asset:211). Every rule has a build-time guard: if the guard trips, the rule switches itself off and logs a warning.
 
-**S1. INSTANCING_ON** (all passes except Meta)
+**S1. INSTANCING_ON** (as built: the ForwardLit pass only; the plan said all passes except Meta)
 - All 11 build-scene terrains have `m_DrawInstanced: 0` (e.g. SafeHaven.unity:293325).
 - No runtime code sets drawInstanced.
 - Displacement needs non-instanced vertices (TerrainDisplacementEditor.cs:198-199).
 - The variant survives today only because 6 terrain materials tick GPU Instancing (e.g. Haven World Terrain Displacement.mat:19), plus a bare warm-up entry.
+- **That warm-up entry was drawn by a player, so S1 keeps the shadow and depth passes.** World's `INSTANCING_ON` entry (pass type 13, no other keyword) is not in the Editor-recorded collections (12c51cc3f, 5d58f9b33). It arrived in b699f6f1b through `RecordShaderWarmup.MergeFromPlayerLogs`, which reads a development player's "Uploaded shader variant to the GPU driver" lines and maps every named pass to type 13, so the pass is lost. With no other keyword it cannot be ForwardLit (always _CLUSTER_LIGHT_LOOP, PROBE_VOLUMES_L1 and more); only ShadowCaster without a punctual shadow, DepthOnly, DepthNormals or Meta fit. Nothing found explains it: every terrain has `m_DrawInstanced: 0`, no code sets drawInstanced, and no runtime code draws instanced. Stripping it there could put the patch's depth or shadow in the wrong place with every guard clear, while those passes cost about 40 variants per API and a few CPU-seconds each (Editor.log:325300-325600). ForwardLit holds the saving, so the counts below do not change. To learn the pass: one development build with Log Shader Compilation, grep `Safe Haven/Terrain (World).*keywords INSTANCING_ON`.
 - **Guard (mandatory):** every build-scene Terrain must have drawInstanced false. RaidMapBaker.cs:221 turns it on during a rebake. An instanced draw that falls back to a non-instanced variant would draw the ground in the wrong place.
 - The "Live" list in TerrainTextureBudgetTests.cs:22 is a stale worst case. That test compiles from source, so the stripper does not affect it.
 
@@ -103,7 +104,7 @@ Because the 6.7 upgrade emptied the shader cache, this build got only 1 cache hi
 - All 11 build TerrainData assets have empty `m_Holes` (parsed from the binary files).
 - The only call to SetHoles is in a test (TerrainMossTests.cs:159).
 - URP's own holes rule only applies to URP's shaders (URP/Editor/ShaderScriptableStripper.cs:166-168), so `m_SupportsTerrainHoles` (PC_RPAsset.asset:26) does nothing for ours.
-- **Guard:** no build-scene TerrainData has a holes texture allocated.
+- **Guard:** no build-scene TerrainData has a holes texture allocated. As built it also scans the player scripts for Unity 6.7's ways to write holes: `SetHoles`, `SetHolesDelayLOD`, `TerrainPaintUtility.EndPaintHoles`, `PaintContext.ScatterHoles`, and the holes texture by name (`TerrainData.HolesTextureName` with `CopyActiveRenderTextureToTexture`, `DirtyTextureRegion` or `SyncTexture`).
 
 **S4. _SCREEN_SPACE_IRRADIANCE on D3D11 only** (World only)
 - This one was not in the reviewers' list, because the keyword is reachable on DX12. I verified it myself.

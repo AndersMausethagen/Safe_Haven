@@ -10,8 +10,8 @@ using Verdicts = TerrainVariantGuards.Verdicts;
 
 /// <summary>
 /// TerrainVariantStripper (Docs/TerrainShaderVariants_2026-12-10.md §3a, §6B): its rules touch only the three terrain shaders and never
-/// their Meta pass, each guard turns its rule off when given a bad case (and leaves it on when given a clean one), and the guards read the
-/// real build rather than nothing. A scan that matches nothing passes for ever (Docs/BugPatterns.md, sixth round), so every test counts
+/// their Meta pass, S1 only their ForwardLit pass, each guard turns its rule off when given a bad case (and leaves it on when given a clean
+/// one), and the guards read the real build rather than nothing. A scan that matches nothing passes for ever (Docs/BugPatterns.md, sixth round), so every test counts
 /// what it checked.
 /// </summary>
 public sealed class TerrainVariantStripperTests
@@ -21,6 +21,14 @@ public sealed class TerrainVariantStripperTests
 
     private static readonly ShaderCompilerPlatform[] Platforms =
         { ShaderCompilerPlatform.D3D11, ShaderCompilerPlatform.D3D12, ShaderCompilerPlatform.Vulkan };
+
+    // The three shaders' pass names (World has them all; Add has ForwardLit and GBuffer); Meta is never stripped.
+    private static readonly string[] Passes = { "ForwardLit", "GBuffer", "ShadowCaster", "DepthOnly", "DepthNormals", "Meta" };
+
+    // Where S1 must keep INSTANCING_ON: a development player drew a World variant whose only keyword is INSTANCING_ON in one of the shadow
+    // or depth passes (or Meta), and no guard can see what drew it. Also passes the three don't have, and no name at all.
+    private static readonly string[] InstancingKeptPasses =
+        { "ShadowCaster", "DepthOnly", "DepthNormals", "GBuffer", "Meta", "SceneSelectionPass", "forwardlit", "", null };
 
     [Test]
     public void TheThreeShaders_ResolveByName_AndDeclareTheKeywordsTheRulesRead()
@@ -64,26 +72,27 @@ public sealed class TerrainVariantStripperTests
         int checks = 0, controls = 0;
         foreach (ShaderCompilerPlatform platform in Platforms)
         {
-            foreach (bool meta in new[] { false, true })
+            foreach (string pass in Passes)
             {
+                bool meta = pass == "Meta";
                 for (int mask = 0; mask < 256; mask++)
                 {
                     foreach (string name in others)
                     {
-                        Assert.AreEqual(Rule.None, TerrainVariantStripper.RuleFor(name, meta, platform, (Keys)mask, Rule.All), name);
+                        Assert.AreEqual(Rule.None, TerrainVariantStripper.RuleFor(name, pass, meta, platform, (Keys)mask, Rule.All), $"{name} {pass}");
                         checks++;
                     }
 
                     // The control: the same inputs do strip the three, so this loop could have failed.
                     foreach (string name in TerrainVariantStripper.Shaders)
                     {
-                        controls += TerrainVariantStripper.RuleFor(name, meta, platform, (Keys)mask, Rule.All) != Rule.None ? 1 : 0;
+                        controls += TerrainVariantStripper.RuleFor(name, pass, meta, platform, (Keys)mask, Rule.All) != Rule.None ? 1 : 0;
                     }
                 }
             }
         }
 
-        Assert.AreEqual(Platforms.Length * 2 * 256 * others.Length, checks);
+        Assert.AreEqual(Platforms.Length * Passes.Length * 256 * others.Length, checks);
         Assert.Greater(controls, 0);
     }
 
@@ -94,48 +103,93 @@ public sealed class TerrainVariantStripperTests
     [TestCase((int)Keys.ShadowMixing, (int)Rule.Lightmaps)]
     [TestCase((int)Keys.DynamicLightmap, (int)Rule.Lightmaps)]
     [TestCase((int)Keys.AlphaTest, (int)Rule.AlphaTest)]
-    public void EachKeyword_IsLeftOutByItsRule_InEveryPassButMeta_OnEveryApi(int keyBit, int ruleBit)
+    public void EachKeyword_IsLeftOutByItsRule_InItsPasses_OnEveryApi(int keyBit, int ruleBit)
     {
         // Ints: NUnit runs only public tests, and the enums are internal to the Editor assembly.
         var key = (Keys)keyBit;
         var rule = (Rule)ruleBit;
-        int checks = 0;
+        int stripped = 0, kept = 0;
         foreach (string shader in TerrainVariantStripper.Shaders)
         {
             foreach (ShaderCompilerPlatform platform in Platforms)
             {
-                Assert.AreEqual(rule, TerrainVariantStripper.RuleFor(shader, false, platform, key, Rule.All), $"{shader} {platform}");
-                Assert.AreEqual(Rule.None, TerrainVariantStripper.RuleFor(shader, true, platform, key, Rule.All), "the Meta pass stays whole");
-                Assert.AreEqual(Rule.None, TerrainVariantStripper.RuleFor(shader, false, platform, key, Rule.All & ~rule), "its guard turned it off");
-                Assert.AreEqual(Rule.None, TerrainVariantStripper.RuleFor(shader, false, platform, Keys.None, Rule.All), "none of its keywords on");
-                checks++;
+                foreach (string pass in Passes)
+                {
+                    // S2 and S3 in every pass but Meta; S1 in ForwardLit only.
+                    bool strips = pass != "Meta" && (rule != Rule.Instancing || pass == TerrainVariantStripper.ForwardPass);
+                    string where = $"{shader} {pass} {platform}";
+                    Assert.AreEqual(strips ? rule : Rule.None, TerrainVariantStripper.RuleFor(shader, pass, false, platform, key, Rule.All), where);
+                    Assert.AreEqual(Rule.None, TerrainVariantStripper.RuleFor(shader, pass, true, platform, key, Rule.All),
+                        where + ": a Meta pass type stays whole");
+                    Assert.AreEqual(Rule.None, TerrainVariantStripper.RuleFor(shader, pass, false, platform, key, Rule.All & ~rule),
+                        where + ": its guard turned it off");
+                    Assert.AreEqual(Rule.None, TerrainVariantStripper.RuleFor(shader, pass, false, platform, Keys.None, Rule.All),
+                        where + ": none of its keywords on");
+                    stripped += strips ? 1 : 0;
+                    kept += strips ? 0 : 1;
+                }
             }
         }
 
-        Assert.AreEqual(TerrainVariantStripper.Shaders.Length * Platforms.Length, checks);
+        int perShaderAndApi = rule == Rule.Instancing ? 1 : Passes.Length - 1;
+        Assert.AreEqual(TerrainVariantStripper.Shaders.Length * Platforms.Length * perShaderAndApi, stripped);
+        Assert.AreEqual(TerrainVariantStripper.Shaders.Length * Platforms.Length * Passes.Length, stripped + kept);
+    }
+
+    [Test]
+    public void Instancing_IsKeptOutsideForwardLit_LikeThePlayerDrawnWarmupVariant()
+    {
+        int kept = 0, controls = 0;
+        foreach (string shader in TerrainVariantStripper.Shaders)
+        {
+            foreach (ShaderCompilerPlatform platform in Platforms)
+            {
+                foreach (string pass in InstancingKeptPasses)
+                {
+                    bool meta = pass == "Meta";
+                    // The warm-up's bare World entry: INSTANCING_ON and nothing else.
+                    Assert.AreEqual(Rule.None, TerrainVariantStripper.RuleFor(shader, pass, meta, platform, Keys.Instancing, Rule.All),
+                        $"{shader} {pass ?? "null"} {platform}");
+                    kept++;
+                }
+
+                // Other rules still take an instanced shadow variant they cover; and the control: ForwardLit does lose it.
+                Assert.AreEqual(Rule.AlphaTest,
+                    TerrainVariantStripper.RuleFor(shader, "ShadowCaster", false, platform, Keys.Instancing | Keys.AlphaTest, Rule.All));
+                Assert.AreEqual(Rule.Instancing,
+                    TerrainVariantStripper.RuleFor(shader, TerrainVariantStripper.ForwardPass, false, platform, Keys.Instancing, Rule.All));
+                controls++;
+            }
+        }
+
+        Assert.AreEqual(TerrainVariantStripper.Shaders.Length * Platforms.Length * InstancingKeptPasses.Length, kept);
+        Assert.AreEqual(TerrainVariantStripper.Shaders.Length * Platforms.Length, controls);
     }
 
     [Test]
     public void ScreenSpaceIrradiance_IsLeftOutOnlyOnD3D11_AndOnlyInTheWorldShader()
     {
-        var cases = new List<(string shader, ShaderCompilerPlatform platform, bool meta, Rule active, Rule expected)>
+        const string forward = TerrainVariantStripper.ForwardPass;
+        var cases = new List<(string shader, ShaderCompilerPlatform platform, string pass, Rule active, Rule expected)>
         {
-            (TerrainVariantStripper.WorldShader, ShaderCompilerPlatform.D3D11, false, Rule.All, Rule.IrradianceOnD3D11),
-            (TerrainVariantStripper.WorldShader, ShaderCompilerPlatform.D3D12, false, Rule.All, Rule.None),
-            (TerrainVariantStripper.WorldShader, ShaderCompilerPlatform.Vulkan, false, Rule.All, Rule.None),
-            (TerrainVariantStripper.WorldShader, ShaderCompilerPlatform.XboxOneD3D11, false, Rule.All, Rule.None),
-            (TerrainVariantStripper.WorldShader, ShaderCompilerPlatform.D3D11, true, Rule.All, Rule.None),
-            (TerrainVariantStripper.WorldShader, ShaderCompilerPlatform.D3D11, false, Rule.All & ~Rule.IrradianceOnD3D11, Rule.None),
-            (TerrainVariantStripper.AddShader, ShaderCompilerPlatform.D3D11, false, Rule.All, Rule.None),
-            (TerrainVariantStripper.BaseShader, ShaderCompilerPlatform.D3D11, false, Rule.All, Rule.None),
+            (TerrainVariantStripper.WorldShader, ShaderCompilerPlatform.D3D11, forward, Rule.All, Rule.IrradianceOnD3D11),
+            (TerrainVariantStripper.WorldShader, ShaderCompilerPlatform.D3D11, "GBuffer", Rule.All, Rule.IrradianceOnD3D11),
+            (TerrainVariantStripper.WorldShader, ShaderCompilerPlatform.D3D12, forward, Rule.All, Rule.None),
+            (TerrainVariantStripper.WorldShader, ShaderCompilerPlatform.Vulkan, forward, Rule.All, Rule.None),
+            (TerrainVariantStripper.WorldShader, ShaderCompilerPlatform.XboxOneD3D11, forward, Rule.All, Rule.None),
+            (TerrainVariantStripper.WorldShader, ShaderCompilerPlatform.D3D11, "Meta", Rule.All, Rule.None),
+            (TerrainVariantStripper.WorldShader, ShaderCompilerPlatform.D3D11, forward, Rule.All & ~Rule.IrradianceOnD3D11, Rule.None),
+            (TerrainVariantStripper.AddShader, ShaderCompilerPlatform.D3D11, forward, Rule.All, Rule.None),
+            (TerrainVariantStripper.BaseShader, ShaderCompilerPlatform.D3D11, forward, Rule.All, Rule.None),
         };
-        foreach ((string shader, ShaderCompilerPlatform platform, bool meta, Rule active, Rule expected) in cases)
+        foreach ((string shader, ShaderCompilerPlatform platform, string pass, Rule active, Rule expected) in cases)
         {
-            Assert.AreEqual(expected, TerrainVariantStripper.RuleFor(shader, meta, platform, Keys.Irradiance, active), $"{shader} {platform} meta {meta}");
+            Assert.AreEqual(expected, TerrainVariantStripper.RuleFor(shader, pass, pass == "Meta", platform, Keys.Irradiance, active),
+                $"{shader} {platform} {pass}");
         }
 
         Assert.AreNotEqual(ShaderCompilerPlatform.D3D11, ShaderCompilerPlatform.D3D12);
-        Assert.AreEqual(8, cases.Count);
+        Assert.AreEqual(9, cases.Count);
     }
 
     [Test]
@@ -184,13 +238,19 @@ public sealed class TerrainVariantStripperTests
     [Test]
     public void AlphaTestGuard_TurnsS3Off_ForHoles_AnAlphaTestedTerrainMaterial_OrCode()
     {
+        // Each of Unity 6.7's ways to write holes, on the CPU and the GPU (UnityEngine.TerrainModule.xml).
         var bad = new List<(string what, System.Action<Inputs> plant)>
         {
             ("a terrain with holes", inputs => inputs.TerrainData.Add(("Assets/Bad.asset", true))),
             ("a terrain material with _ALPHATEST_ON", inputs => inputs.Text.Add(("Assets/Bad.mat", Material(TerrainGuid, "_ALPHATEST_ON")))),
-            ("code making holes", inputs => inputs.PlayerCode.Add(("Assets/Bad.cs", "class A { void F(UnityEngine.TerrainData d) { d.SetHoles(0, 0, new bool[1, 1]); } }"))),
+            ("SetHoles", PlayerCode("d.SetHoles(0, 0, new bool[1, 1]);")),
+            ("SetHolesDelayLOD", PlayerCode("d.SetHolesDelayLOD (0, 0, h);")),
+            ("TerrainPaintUtility.EndPaintHoles", PlayerCode("TerrainPaintUtility.EndPaintHoles(context, \"Dig\");")),
+            ("PaintContext.ScatterHoles", PlayerCode("context.ScatterHoles(\"Dig\");")),
+            ("a GPU copy into the holes texture", PlayerCode("d.CopyActiveRenderTextureToTexture(UnityEngine.TerrainData.HolesTextureName, 0, r, p, false);")),
+            ("the holes texture's name written out", PlayerCode("d.SyncTexture( \"holes\");")),
         };
-        Assert.AreEqual(3, TurnsOnlyItsRuleOff(bad, Rule.AlphaTest));
+        Assert.AreEqual(8, TurnsOnlyItsRuleOff(bad, Rule.AlphaTest));
     }
 
     [Test]
@@ -237,6 +297,10 @@ public sealed class TerrainVariantStripperTests
         Assert.Greater(verdicts.Scripts, 100, "the player scripts");
     }
 
+    // A player script whose one method runs the given statement.
+    private static System.Action<Inputs> PlayerCode(string statement) =>
+        inputs => inputs.PlayerCode.Add(("Assets/Bad.cs", $"class A\n{{\n    void F(UnityEngine.TerrainData d)\n    {{\n        {statement}\n    }}\n}}\n"));
+
     // Plants each bad case in clean inputs, one at a time: the guard turns its rule off and says why, the other rules stay on.
     private static int TurnsOnlyItsRuleOff(List<(string what, System.Action<Inputs> plant)> bad, Rule rule)
     {
@@ -257,7 +321,8 @@ public sealed class TerrainVariantStripperTests
     }
 
     // A build that keeps every rule: a non-instanced terrain, a Realtime light, Realtime GI off, an override that keeps instancing off,
-    // a terrain material without alpha test, no holes, code that turns instancing off and only compares it, and a commented-out line.
+    // a terrain material without alpha test, no holes, code that turns instancing off and only compares it, reads holes and copies into the
+    // splat maps (not the holes), and a commented-out line.
     private static Inputs Clean()
     {
         var inputs = new Inputs { SurfaceCacheGIOnD3D11 = false };
@@ -273,7 +338,10 @@ public sealed class TerrainVariantStripperTests
         inputs.Text.Add(("Assets/Other.mat", Material("fedcba9876543210fedcba9876543210", "_ALPHATEST_ON")));
         inputs.TerrainData.Add(("Assets/Clean.asset", false));
         inputs.PlayerCode.Add(("Assets/Clean.cs", "class A\n{\n    void F(UnityEngine.Terrain t)\n    {\n        t.drawInstanced = false;\n"
-                                                    + "        if (t.drawInstanced == true) { }\n        // t.drawInstanced = true; d.SetHoles(0, 0, h);\n    }\n}\n"));
+                                                    + "        if (t.drawInstanced == true) { }\n        bool[,] h = t.terrainData.GetHoles(0, 0, 1, 1);\n"
+                                                    + "        t.terrainData.CopyActiveRenderTextureToTexture(UnityEngine.TerrainData.AlphamapTextureName, 0, r, p, false);\n"
+                                                    + "        t.terrainData.SyncTexture(\"alphamap\");\n"
+                                                    + "        // t.drawInstanced = true; d.SetHoles(0, 0, h); c.ScatterHoles(\"Dig\");\n    }\n}\n"));
         return inputs;
     }
 
