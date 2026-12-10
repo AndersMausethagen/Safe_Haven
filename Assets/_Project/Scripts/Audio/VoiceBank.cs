@@ -32,6 +32,9 @@ public sealed class VoiceLine
 public sealed class VoiceBank : GameSettings<VoiceBank>
 {
     private static readonly Regex Tags = new Regex("<[^>]*>", RegexOptions.Compiled);
+    // Text shown with a line but never said: a resident's job status, narration about them (see Unvoiced). A clip is
+    // found by the spoken words only, so it is still found when the status changes.
+    private static readonly Regex UnvoicedText = new Regex("<link=\"unvoiced\">.*?</link>", RegexOptions.Compiled | RegexOptions.Singleline);
     private static readonly Regex Spaces = new Regex(@"\s+", RegexOptions.Compiled);
     // "(G)", "[Left Shift]", and the same after a rebind, which GameInput.WithRebinds marks with \u0001.
     private static readonly Regex KeyHints = new Regex(@"[\(\[][^\(\)\[\]]{1,14}[\)\]]", RegexOptions.Compiled);
@@ -55,7 +58,13 @@ public sealed class VoiceBank : GameSettings<VoiceBank>
     /// named by its action ("({key:Build})", "press {key:ToggleTorch}") counts as the key the game ships with, as it was
     /// spoken: so the hint is left out, and "press L" is still "press L" after the torch is rebound.</summary>
     public static string Plain(string text) =>
-        Spaces.Replace(KeyHints.Replace(GameInput.DefaultKeys(Tags.Replace(text ?? "", "")), " "), " ").Trim().ToLowerInvariant();
+        Spaces.Replace(KeyHints.Replace(GameInput.DefaultKeys(Tags.Replace(Spoken(text), "")), " "), " ").Trim().ToLowerInvariant();
+
+    /// <summary>Wraps text that is shown with a line but not said (TextMeshPro draws a link tag as nothing).</summary>
+    public static string Unvoiced(string text) => $"<link=\"unvoiced\">{text}</link>";
+
+    /// <summary>The line without its unvoiced parts (markup kept): what a recording of it says.</summary>
+    public static string Spoken(string text) => UnvoicedText.Replace(text ?? "", "").Trim();
 
     /// <summary>What a line is found by: the speaker and the plain words.</summary>
     public static string Key(string speaker, string text) => (speaker ?? "").Trim().ToLowerInvariant() + "|" + Plain(text);

@@ -511,10 +511,13 @@ public sealed class ResidentNpc : MonoBehaviour, IConversationTopics, IQuestPers
         JobDefinition current = GameSession.Here.Find(resident)?.Job;
         if (string.IsNullOrWhiteSpace(page.Body))
         {
-            var body = new StringBuilder(current == null && !string.IsNullOrWhiteSpace(resident.WelcomeLine) ? resident.WelcomeLine : resident.Description);
-            body.Append("\n\n").Append(current != null
+            // Their welcome is said; the description (narration about them) and their job status are only shown: they
+            // were spoken in their own voice ("She knows more than she lets on... Has no job yet.").
+            bool welcome = current == null && !string.IsNullOrWhiteSpace(resident.WelcomeLine);
+            var body = new StringBuilder(welcome ? resident.WelcomeLine : VoiceBank.Unvoiced(resident.Description));
+            body.Append("\n\n").Append(VoiceBank.Unvoiced(current != null
                 ? $"<color={UIStyle.Current.AccentHex}>Works as the {current.DisplayName}.</color> {current.Description}"
-                : $"<color={UIStyle.Current.AccentHex}>Has no job yet.</color>");
+                : $"<color={UIStyle.Current.AccentHex}>Has no job yet.</color>"));
             string said = Remembered();
             foreach (string more in new[] { Grief(), said == null ? BossTalk() : null })
             {

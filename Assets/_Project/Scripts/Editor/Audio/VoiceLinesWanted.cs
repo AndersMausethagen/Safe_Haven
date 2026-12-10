@@ -25,7 +25,9 @@ public static class VoiceLinesWanted
     {
         // Only someone the game has a voice for: the player's own lines, a notice board and a stranger's name are read,
         // not spoken, and would only fill the list.
-        if (string.IsNullOrWhiteSpace(speaker) || string.IsNullOrWhiteSpace(line) || !VoiceBank.Current.SpeaksFor(speaker))
+        // Only the spoken part: shown-only text (a job status, narration) is never voiced.
+        line = VoiceBank.Spoken(line);
+        if (string.IsNullOrWhiteSpace(speaker) || string.IsNullOrWhiteSpace(VoiceBank.Plain(line)) || !VoiceBank.Current.SpeaksFor(speaker))
         {
             return;
         }

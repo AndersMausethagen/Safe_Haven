@@ -21,6 +21,19 @@ public class VoiceBankTests
     }
 
     [Test]
+    public void ShownOnlyText_IsNeitherSpokenNorPartOfTheKey()
+    {
+        // A resident's job status was voiced at the end of their welcome, and the line lost its clip once they were hired.
+        string welcome = "Let me be of use until we find them.";
+        string idle = welcome + "\n\n" + VoiceBank.Unvoiced("<color=#D9A75A>Has no job yet.</color>");
+        string hired = welcome + "\n\n" + VoiceBank.Unvoiced("<color=#D9A75A>Works as the Alchemist.</color> Tends the altar.");
+        Assert.AreEqual(VoiceBank.Key("Ingrid", welcome), VoiceBank.Key("Ingrid", idle));
+        Assert.AreEqual(VoiceBank.Key("Ingrid", welcome), VoiceBank.Key("Ingrid", hired));
+        Assert.AreEqual(welcome, VoiceBank.Spoken(idle));
+        Assert.AreEqual("", VoiceBank.Plain(VoiceBank.Unvoiced("The expedition's alchemist.")), "narration alone says nothing");
+    }
+
+    [Test]
     public void AHeardShortLineDoesNotHoldTheNextOneBackForFourSeconds()
     {
         // "Point the way." said in 1 s, plus the 0.6 s tail: before, the 4 s reading floor left ~2.4 s of silence

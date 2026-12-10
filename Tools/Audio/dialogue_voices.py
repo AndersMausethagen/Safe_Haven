@@ -51,10 +51,12 @@ CLIPS =os.path.join("..", "..", "..", "Assets", "_Project", "Audio", "Voice", "D
 # Who speaks the lines: "acted" is LocalSpawn's IndexTTS-2.5, which plays the mood as it speaks; "shaped" is
 # Qwen3-TTS with the mood made afterwards by the voice changer. The voices are the same for both.
 ENGINE = "acted"
-# The longest silence left inside a line (the voice changer's Longest Pause): IndexTTS leaves 0.6-1.5 s between two
-# sentences after the long reference clips, which the user heard as lines "cut into parts" (2026-11-16). About a
-# natural pause; the words and the voice are untouched, only the silence is shortened.
-LONGEST_PAUSE = 0.4
+# The longest silence left inside a line (the voice changer's Longest Pause), by engine. IndexTTS left 0.6-1.5 s
+# between two sentences after the long reference clips, which the user heard as lines "cut into parts" (2026-11-16),
+# so every pause was cut to 0.4 s; that gave a mechanical rhythm. Since 2026-12-10 IndexTTS gets its own cut of the
+# reference with natural pauses (LocalSpawn's acted_reference) and its pauses are left as spoken: the user chose that
+# ("B") in a listening test of four versions. Qwen (the portal) keeps the cut.
+LONGEST_PAUSE = {"acted": 0.0, "shaped": 0.4}
 OLLAMA = "http://127.0.0.1:11434/api/chat"
 OLLAMA_MODEL = "qwen3:4b-instruct"
 
@@ -311,6 +313,8 @@ def say(text):
     """The words as they are spoken: no markup, no key hints such as "(G)" or "[E]", no stage quotes. Where a line
     is part narration and part speech in italics ("Warmth stirs in the old stone. <i>Little one...</i>"), only the
     speech is said."""
+    # Shown with the line but never said (VoiceBank.Unvoiced: a resident's job status, narration about them).
+    text = re.sub(r'<link="unvoiced">.*?</link>', "", text, flags=re.S)
     spoken = re.findall(r"<i>(.*?)</i>", text, re.S)
     if spoken and re.sub(r"<i>.*?</i>", "", text, flags=re.S).strip():
         text = " ".join(spoken)
@@ -480,7 +484,8 @@ def write_script():
             # in one go: a sentence on a line of its own gave longer pauses (0.70 s against 0.45), but the user heard the
             # portal's lines come out cut into parts (2026-11-16), so line breaks are never put in.
             entry.update(mood="Neutral", effects={}, direction=how.get("mood", "Neutral"))
-        entry["effects"] = dict(entry["effects"], pause=LONGEST_PAUSE)
+        pause = LONGEST_PAUSE.get(engine, 0.0)
+        entry["effects"] = dict(entry["effects"], **({"pause": pause} if pause else {}))
         # A line's own feeling in dialogue_moods.json is played instead of its mood's: "emotion" (weights), "feeling"
         # (words: "bitter, holding back tears") or "emotion_audio" (a recording beside the script whose way of
         # speaking is borrowed); "strength" turns any of them up or down.
