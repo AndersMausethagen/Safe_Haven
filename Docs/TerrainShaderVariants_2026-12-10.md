@@ -71,6 +71,8 @@ Because the 6.7 upgrade emptied the shader cache, this build got only 1 cache hi
 
 ### 3a. One C# stripper (IPreprocessShaders): rules that both reviewers confirmed
 
+**Status (2026-12-11): built, no build has run it yet.** `TerrainVariantStripper.cs` with its guards in `TerrainVariantGuards.cs` (EditMode: TerrainVariantStripperTests). It reads keywords through `shader.keywordSpace.FindKeyword` (as URP's ShaderScriptableStripper does) rather than `new ShaderKeyword(shader, …)`. Off for one build: `SAFEHAVEN_KEEP_TERRAIN_VARIANTS=1`.
+
 **Where it goes.** New file `Assets/_Project/Scripts/Editor/Rendering/TerrainVariantStripper.cs`, built like `DecalIrradianceStripper.cs`:
 - callback order 100 (DecalIrradianceStripper.cs:25), which runs after URP (0) and before ShaderVariantReport (int.MaxValue);
 - `new ShaderKeyword(shader, …)` and removal from the back of the list (:40-49);

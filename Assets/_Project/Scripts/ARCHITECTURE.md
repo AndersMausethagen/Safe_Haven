@@ -1221,6 +1221,16 @@ numbers in `Resources/RenderingSettings`. `WorldRendering` (an `IGameSystem`) ow
 - **Shader warm-up.** `ShaderWarmup` compiles `Settings/Rendering/Warmup.shadervariants` behind the first loading screen (builds
   only). Record with `AgentScripts/RecordShaderWarmup.cs`: Begin, tour, Save (or Merge to add to it). The Editor logs a variant
   only when first made, so shaders drawn before Begin are missed (AddMaterials fills in from materials), and saving clears it.
+- **Terrain variants left out of builds** (2026-12-11, Docs/TerrainShaderVariants_2026-12-10.md §3a, stage 1). `Editor/Rendering/
+  TerrainVariantStripper` (IPreprocessShaders, order 100 as `DecalIrradianceStripper`, before `ShaderVariantReport`) strips only the
+  three generated terrain shaders, by exact name, in every pass but Meta (SCGI draws the terrain through it): S1 INSTANCING_ON, S2 the
+  lightmap keywords, S3 _ALPHATEST_ON, S4 _SCREEN_SPACE_IRRADIANCE on D3D11 in the World shader. ForwardLit goes from 13,824 variants
+  to about 1,440; no shader source changes, so the rest keep their cache entries and the picture is the same. `TerrainVariantGuards`
+  checks each rule as the build starts without opening a scene (the build scenes' and Resources' dependencies, their scene, prefab,
+  lighting and material text, TerrainData, the player scripts, `GraphicsOptions.RayTracedLightDecision`): an instanced terrain, a
+  lightmap, a Mixed or Baked light, Realtime GI, holes or SCGI allowed on DX11 turns its rule off for that build with a warning. All
+  off: `TerrainVariantStripper.KeepAllVariants` or `SAFEHAVEN_KEEP_TERRAIN_VARIANTS=1`. The `[TerrainVariantStripper]` line after a
+  build gives each rule's count and its guard's verdict.
 - **Font warm-up.** The UI fonts are dynamic and their atlases are emptied for builds. `FontWarmup` gives every shipped font
   `FontWarmup.Characters` in one call per font behind the first loading screen. That reads the kerning table once, not once per new
   character mid-play (30-46 ms each). New game text outside the set fails FontWarmupTests: add the character there.
