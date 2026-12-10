@@ -8,6 +8,53 @@ using UnityEngine;
 public sealed class TechniqueTests
 {
     [Test]
+    public void ATechniquePerk_IsTaggedInAWordOfItsOwn_NotTheBarsTechnique()
+    {
+        // progression-5 (the user's answer 20, 2026-12-10): "Technique" names the skill bar's weapon skills (SkillKind.Technique, the Skill
+        // Book's Techniques), so a perk that teaches a new way of doing something is tagged in a word nothing else is called.
+        string tag = PerkDefinition.TechniqueTag;
+        Assert.IsFalse(string.IsNullOrWhiteSpace(tag));
+        int kinds = 0;
+        foreach (SkillKind kind in Enum.GetValues(typeof(SkillKind)))
+        {
+            kinds++;
+            StringAssert.DoesNotContain(kind.ToString().ToLowerInvariant(), tag.ToLowerInvariant(), $"the perk tag reads as the bar's {kind}");
+        }
+
+        Assert.Greater(kinds, 0);
+
+        // Nor a skill, a perk or a skill for the bar: none is called by the tag's word.
+        var names = Named<PerkDefinition>(perk => perk.DisplayName).Concat(Named<ProficiencyDefinition>(skill => skill.DisplayName))
+            .Concat(Named<SkillDefinition>(skill => skill.DisplayName)).ToList();
+        Assert.Greater(names.Count, 0);
+        CollectionAssert.DoesNotContain(names.Select(name => name.ToLowerInvariant()).ToList(), tag.ToLowerInvariant(), "something is already called that");
+
+        // And no window spells the perk's tag "Technique" in its own words.
+        int windows = 0;
+        var spelled = new System.Collections.Generic.List<string>();
+        foreach ((string path, string source) in ConventionTests.RuntimeScripts())
+        {
+            if (!path.Contains("/UI/"))
+            {
+                continue;
+            }
+
+            windows++;
+            if (System.Text.RegularExpressions.Regex.IsMatch(source, @">TECHNIQUE<|""TECHNIQUE""|>Technique</color>|\$""Technique: "))
+            {
+                spelled.Add(path);
+            }
+        }
+
+        Assert.Greater(windows, 0);
+        CollectionAssert.IsEmpty(spelled, "a perk's tag spelled \"Technique\": use PerkDefinition.TechniqueTag");
+    }
+
+    private static System.Collections.Generic.IEnumerable<string> Named<T>(Func<T, string> name) where T : UnityEngine.Object =>
+        AssetDatabase.FindAssets("t:" + typeof(T).Name).Select(guid => AssetDatabase.LoadAssetAtPath<T>(AssetDatabase.GUIDToAssetPath(guid)))
+            .Where(found => found != null).Select(name);
+
+    [Test]
     public void EverySkill_TeachesATechnique_AtTwentyAndForty()
     {
         LevelingSettings settings = LevelingSettings.Current;

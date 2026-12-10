@@ -258,17 +258,18 @@ public sealed class ExperienceHud : MonoBehaviour
         }
     }
 
-    // The first time a technique comes into play it is named, so the player knows what just happened and why.
+    // The first time a technique comes into play it is named, so the player knows what just happened and why: a feat
+    // (PerkDefinition.TechniqueTag), not a "Technique", which is a skill for the bar.
     private void OnTechniqueFirstUsed(PerkDefinition perk)
     {
         if (Time.unscaledTime - bannerAt < bannerFor)
         {
-            GameMessages.Post($"Technique: {perk.DisplayName}. {perk.Description}", MessageKind.Gain);
+            GameMessages.Post($"{PerkDefinition.TechniqueTag}: {perk.DisplayName}. {perk.Description}", MessageKind.Gain);
             return;
         }
 
         bannerTitle.text = perk.DisplayName.ToUpperInvariant();
-        bannerLine.text = $"<color={UIStyle.Current.AccentHex}>Technique</color>   {perk.Description}";
+        bannerLine.text = $"<color={UIStyle.Current.AccentHex}>{PerkDefinition.TechniqueTag}</color>   {perk.Description}";
         bannerAt = Time.unscaledTime;
         bannerFor = BannerSeconds + 1.2f;
         UIMotion.Pop(bannerRect, 0.75f, 0.35f);

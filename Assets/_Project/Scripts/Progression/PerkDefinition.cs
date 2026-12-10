@@ -30,6 +30,13 @@ public sealed class PerkDefinition : ScriptableObject
     public IReadOnlyList<StatBonus> Bonuses => bonuses;
     public PerkTechnique Technique => technique;
     public bool IsTechnique => technique != PerkTechnique.None;
+
+    /// <summary>
+    /// What the player is told a technique perk is: its tag on the perk cards and its first-use banner ("Feat"). Not "Technique", which
+    /// names the skill bar's weapon skills (SkillKind.Technique; the user's answer 20, 2026-12-10, Docs/GameplaySystemsAnalysis_2026-12-10.md
+    /// progression-5). Words only: the ids, the field and <see cref="IsTechnique"/> keep their name.
+    /// </summary>
+    public const string TechniqueTag = "Feat";
     public SkillDefinition GrantsSkill => grantsSkill;
 
     /// <summary>Sets the perk up (editor tools and tests).</summary>
