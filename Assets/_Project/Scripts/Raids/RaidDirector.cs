@@ -667,6 +667,19 @@ public sealed class RaidDirector : MonoBehaviour
         }
     }
 
+    // What the full bag let fall (a node's yield, a crate's, a loot window closed: LootGrant.GiveFound, LootPile) and was never picked up is
+    // left behind at the raid's end, not as it fell (items-4): the summary counts it, the log has its row. Only this game's drops lie here
+    // with a find's cause: a friend's shared drop is one they put down on purpose (CoopDrops), never unclaimed.
+    private void CountLeftLying()
+    {
+        List<ItemAmount> lying = DroppedItem.NeverPickedUp(DroppedItem.All);
+        Session.RecordLeftLying(lying);
+        foreach (ItemAmount entry in lying)
+        {
+            PlaytestLogger.Note(PlaytestLog.Overflow, entry.Item.name, entry.Amount, "left");
+        }
+    }
+
     private void OnPlayerDied(Damageable victim, DamageInfo killingBlow)
     {
         if (Session.End(RaidOutcome.Died))
@@ -724,6 +737,7 @@ public sealed class RaidDirector : MonoBehaviour
         // Crafts under way, loot still in a window: into the bag before it is copied for home (one finishing on the way, or a take after
         // the copy, would land in a bag no longer kept).
         PlayerHandover.Settle(player);
+        CountLeftLying();
         PlayerSnapshot final = player != null ? PlayerSnapshot.Capture(player) : Session.Loadout;
         bool extracted = Session.Outcome == RaidOutcome.Extracted;
         // A failed raid keeps knowledge, the safe pocket and the deployed equipment, worn down (GDD §8.3).

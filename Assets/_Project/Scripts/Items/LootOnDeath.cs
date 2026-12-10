@@ -139,6 +139,9 @@ public sealed class LootOnDeath : MonoBehaviour
             return;
         }
 
+        // What the bag and bars can't take goes to the stash at home, else onto the ground at the taker's feet (LootGrant.GiveFound): a
+        // crate broken with a full bag lost it before, as gathering did (items-4).
+        var overflow = new LootGrant.Overflow();
         var inventory = taker.GetComponentInParent<ItemInventory>();
         if (inventory != null)
         {
@@ -155,12 +158,7 @@ public sealed class LootOnDeath : MonoBehaviour
             }
 
             LeaveOutKnownPlans(items);
-            ItemGrantResult result = inventory.Give(items, ArrivalCause.Found);
-            if (result.HasOverflow)
-            {
-                GameMessages.Post("Bag full, left behind: " + AmountText.Describe(result.Overflow), MessageKind.Warning);
-                LootGrant.LeftBehind(inventory.gameObject, result.Overflow);
-            }
+            LootGrant.GiveFound(inventory, items, overflow);
         }
 
         if (taker.GetComponentInParent<ResourceInventory>() != null)
@@ -171,13 +169,10 @@ public sealed class LootOnDeath : MonoBehaviour
                 rolled.RemoveAll(entry => entry.Resource == SettlementSettings.Current.CursedEssence);
             }
 
-            List<ResourceAmount> overflow = LootGrant.GiveResources(taker.gameObject, Reaped(rolled, taker));
-            if (overflow.Count > 0)
-            {
-                GameMessages.Post("Can't carry more: " + AmountText.Describe(overflow) + " left behind.", MessageKind.Warning);
-                LootGrant.LeftBehind(taker.gameObject, overflow);
-            }
+            LootGrant.GiveFoundResources(taker.gameObject, Reaped(rolled, taker), overflow);
         }
+
+        overflow.Report(inventory != null ? inventory.gameObject : taker.gameObject);
 
         RaidDirector raid = RaidDirector.Current;
         if (raid != null && relicChance > 0f && inventory != null && Random.value < relicChance)

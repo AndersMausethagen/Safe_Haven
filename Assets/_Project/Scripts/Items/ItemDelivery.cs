@@ -136,7 +136,8 @@ public static class ItemDelivery
         // Water as a measure is poured into containers, never set down: a "Water" sack could only be picked up into a waterskin.
         if (left > 0 && dropAt != null && !stack.Item.IsWaterMeasure)
         {
-            DroppedItem.Drop(dropAt, stack.WithCount(left), newlyHad);
+            // Onto a like stack that fell here before, as far as it holds (a full bag mining a vein left a sack a swing): DroppedItem.Fall.
+            DroppedItem.Fall(dropAt, stack.WithCount(left), newlyHad);
             onGround = left;
         }
 

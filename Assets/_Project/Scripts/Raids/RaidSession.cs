@@ -182,11 +182,41 @@ public sealed class RaidSession
     public IReadOnlyList<ResourceAmount> ResourcesLeftBehind => resourcesLeftBehind;
     private readonly List<ItemAmount> itemsLeftBehind = new List<ItemAmount>();
     private readonly List<ResourceAmount> resourcesLeftBehind = new List<ResourceAmount>();
+    private bool lyingCounted;
 
     /// <summary>Notes loot that didn't fit (an ItemDefinition or a ResourceDefinition), adding to what was left of it before.</summary>
     public void RecordLeftBehind(UnityEngine.Object what, int amount)
     {
-        if (IsOver || amount <= 0)
+        if (IsOver)
+        {
+            return;
+        }
+
+        AddLeftBehind(what, amount);
+    }
+
+    /// <summary>
+    /// The raid's end (RaidDirector.Finish, once it is decided): what fell for want of room and still lies out there, never picked up
+    /// (DroppedItem.NeverPickedUp), is left behind now. Until then it could be fetched (items-4: a full bag's finds fall at the feet, not
+    /// deleted). Counted once, after the end, as nothing can pick it up after.
+    /// </summary>
+    public void RecordLeftLying(IReadOnlyList<ItemAmount> lying)
+    {
+        if (lyingCounted || lying == null)
+        {
+            return;
+        }
+
+        lyingCounted = true;
+        foreach (ItemAmount entry in lying)
+        {
+            AddLeftBehind(entry.Item, entry.Amount);
+        }
+    }
+
+    private void AddLeftBehind(UnityEngine.Object what, int amount)
+    {
+        if (amount <= 0)
         {
             return;
         }

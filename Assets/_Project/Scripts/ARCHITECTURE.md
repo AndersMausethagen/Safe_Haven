@@ -540,7 +540,7 @@ A changed co-op message fails `CoopWireTests` until `MultiplayerSettings.WireFor
 | JobAssigned | `ResidentNpc.GiveJob` (Subject: the job; Detail: the person) |
 | BreachRepelled | `WardBreachDirector` when a breach is beaten back (Subject: the breach) |
 | HavenRankReached | `HavenProgress` each time it counts the ranks (Amount: the rank, from 1) |
-| LeftBehind | Loot that didn't fit and is gone, through `LootGrant.LeftBehind`: `ResourceSource` (gathering), `LootOnDeath`, `EliteCreature`, `GiveLootOutcome`. `RaidDirector` counts the player's into the session for the summary |
+| LeftBehind | Loot that didn't fit and is gone, through `LootGrant.LeftBehind`: finds with nowhere to go at all (`LootGrant.Overflow.Report`: no bag, essences away from home), a loot pile closed with no one, a body that fades. `RaidDirector` counts the player's into the session for the summary. Items a full bag can't take are no longer gone (items-4, 2026-12-10): `LootGrant.GiveFound` (`ResourceSource` gathering, `LootOnDeath` and `EliteCreature` handed over at once) sends them to the stash at home (with a chest standing to hold it: `LootGrant.StashTakesFinds`), else onto the ground at the finder's feet; on a raid what still lies there unclaimed at its end is counted as left behind then (`DroppedItem.NeverPickedUp`, `RaidSession.RecordLeftLying` in `RaidDirector.Finish`) |
 | Stored | `StashStorage.Store`, `StoreMaterials` and `StoreResources`: the stash window and a cart's Send to Storage |
 | Repaired | `Repairs.TryRepair` (at the Workshop) and a repair kit (`ItemInventory`), one per piece |
 | Upgraded | `Construction.Finish` when an upgrade is done (Amount: the tier it stands at now; building it the first time raises Built) |
@@ -3143,7 +3143,7 @@ not of percentage. Code in `Companions/Callings`, data in `Data/Companions` (sty
   empowering, enchantment), `StacksWith`, `IsUnique` (a piece moved as it is: gear, containers, anything that doesn't stack
   or carries an enchantment) and `IsWorked` decide moving, stacking (`ItemContainer`, the bag's Sort), matching what was
   carried into a raid (`PlayerSnapshot.AfterFailedRaid`) and what an order takes. Rewards, refunds, finds and moved gear
-  arrive through `ItemDelivery.Give`: bag, then the stash at home, then the feet; ItemObtained only for a new find. Quest rewards too (`QuestManager.GiveRewards`; resources past what is carried go to the stash at home).
+  arrive through `ItemDelivery.Give`: bag, then the stash at home, then the feet; ItemObtained only for a new find. Quest rewards too (`QuestManager.GiveRewards`; resources past what is carried go to the stash at home). Finds handed over at once (a gathered node, a broken crate, an elite or a kill far off) go through `LootGrant.GiveFound` / `GiveFoundResources` into a `LootGrant.Overflow`, whose `Report` says in one feed line where the rest went ("went to the stash", "dropped at your feet", "left behind") and writes the playtest log's `Overflow` rows (items-4, the user 2026-12-10: the bag stays as it is, overflow must not vanish). What falls lands on a like stack that fell within 2.5 m and still lies there (`DroppedItem.Fall`/`Heap`: same item and cause, not tossed, not shared), so a full bag gathering a vein leaves one sack, not one a swing.
 
 - **Loot tables are assets** (`LootTable`, `Data/Loot`, 2026-11-17; Docs/LootAndDropsResearch_2026-11-17.md): one per creature
   (its `MonsterDefinition.LootTable` and its prefab's `LootOnDeath` point at the same one, so the journal can't lie), per kind of
