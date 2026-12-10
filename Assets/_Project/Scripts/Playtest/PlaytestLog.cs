@@ -265,6 +265,9 @@ public static class PlaytestLog
     public const string LoreFound = "LoreFound";
     /// <summary>Lore read at home: subject the ability's id, detail the item's.</summary>
     public const string LoreRead = "LoreRead";
+    /// <summary>Empowering moved at the altar onto a higher-tier piece (AltarWork, items-3): subject the new piece's item, amount the level
+    /// it took, detail the old piece's item. The Empowered row beside it is the same working.</summary>
+    public const string Reforged = "Reforged";
 
     /// <summary>A Loadout row's subject: slots 1-5's skill ids joined by "|", "-" for an empty one.</summary>
     public static string LoadoutSubject(SkillLoadout loadout)

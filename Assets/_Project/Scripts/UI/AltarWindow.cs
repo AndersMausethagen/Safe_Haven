@@ -634,6 +634,8 @@ public sealed class AltarWindow : MonoBehaviour
         switch (kind)
         {
             case AltarOfferKind.Great: return style.AccentBright;
+            // Levels moved from another piece: lit like a choice, so it reads apart from the piece's own steps.
+            case AltarOfferKind.Reforge: return style.AccentBright;
             case AltarOfferKind.Cursed: return style.Danger;
             case AltarOfferKind.Relic: return new Color(0.55f, 0.72f, 0.52f);
             case AltarOfferKind.Unknown: return style.Inactive;
@@ -666,8 +668,8 @@ public sealed class AltarWindow : MonoBehaviour
         {
             foreach (AltarOffer step in steps)
             {
-                // A skill's choices are not ranks.
-                if (page == Page.Skills && step.Kind == AltarOfferKind.Great)
+                // A skill's choices are not ranks, nor levels moved from another piece its own levels.
+                if ((page == Page.Skills && step.Kind == AltarOfferKind.Great) || step.Kind == AltarOfferKind.Reforge)
                 {
                     continue;
                 }

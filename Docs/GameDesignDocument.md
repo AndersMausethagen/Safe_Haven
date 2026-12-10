@@ -822,6 +822,7 @@ Essence has three main sinks: **equipment tier upgrades/enchantments**, **select
 | Use | Pays with | What it does |
 | --- | --- | --- |
 | **Empower** gear, +1 to +3 | Purified Essence by tier, and a share of the item's own recipe materials | Adds a share of the item's stats; weapons hit harder; tools yield more and wear less |
+| **Move** empowering to a higher-tier piece of the same kind | Half of what those levels cost on the new piece (Essence Settings › Reforge Share) | The new piece takes the levels, the old one goes back to +0; enchantments stay where they are (decided 2026-12-10, items-3) |
 | **Enchant** gear, one per item | Purified Essence | A safe bonus, with no drawback |
 | **Enchant** gear, one per item | Cursed Essence, raw | A stronger bonus with a stated price: *Bloodletting* +15% damage, -15 health. Replacing an enchantment costs the new one in full |
 | **Deepen** a skill, ranks I to III | Purified Essence | More power (damage, healing, buffs) and a shorter cooldown |

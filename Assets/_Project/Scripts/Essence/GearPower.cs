@@ -166,6 +166,100 @@ public static class GearPower
     }
 
     /// <summary>
+    /// True when <paramref name="from"/>'s empowering may move onto <paramref name="to"/> at the altar (Docs/GameplaySystemsAnalysis_2026-12-10.md
+    /// items-3, answer 16): a piece of the same kind (<see cref="SameReforgeKind"/>) and a higher tier, holding fewer levels than it would take.
+    /// </summary>
+    public static bool CanReforge(ItemStack from, ItemStack to)
+    {
+        return !from.IsEmpty && !to.IsEmpty && from.Empower > to.Empower && to.Item.Tier > from.Item.Tier && SameReforgeKind(from.Item, to.Item);
+    }
+
+    /// <summary>
+    /// Two pieces empowering may move between: gear that can be empowered, of the same slot or kind of weapon (EnchantmentDefinition.TargetOf:
+    /// gloves to gloves, a hand weapon to a hand weapon, a bow to a bow), and a tool to a tool of the same work (an axe to an axe).
+    /// </summary>
+    public static bool SameReforgeKind(ItemDefinition a, ItemDefinition b)
+    {
+        if (a == null || b == null || !CanEmpower(a))
+        {
+            return false;
+        }
+
+        EnchantTarget kind = EnchantmentDefinition.TargetOf(a);
+        return kind == EnchantmentDefinition.TargetOf(b) && (kind != EnchantTarget.Tool || a.ToolType == b.ToolType);
+    }
+
+    /// <summary>
+    /// What moving empowering onto <paramref name="item"/> costs, taking it from <paramref name="from"/> levels to <paramref name="to"/>: the
+    /// reforge share (EssenceSettings › Reforge Share) of what those levels would cost on it (EmpowerCost: essence by its tier and a share of
+    /// its own recipe), each essence and material added up over the levels and rounded up once.
+    /// </summary>
+    public static RepairCost ReforgeCost(ItemDefinition item, int from, int to, RecipeDefinition recipe, ResourceDefinition purified, EssenceSettings settings)
+    {
+        var whole = new RepairCost();
+        var resources = new Dictionary<ResourceDefinition, int>();
+        var items = new Dictionary<ItemDefinition, int>();
+        for (int level = Mathf.Max(1, from + 1); level <= to; level++)
+        {
+            RepairCost step = EmpowerCost(item, level, recipe, purified, settings);
+            foreach (ResourceAmount part in step.Resources)
+            {
+                if (!resources.ContainsKey(part.Resource))
+                {
+                    whole.Resources.Add(new ResourceAmount(part.Resource, 0));
+                }
+
+                resources.TryGetValue(part.Resource, out int sum);
+                resources[part.Resource] = sum + part.Amount;
+            }
+
+            foreach (ItemAmount part in step.Items)
+            {
+                if (!items.ContainsKey(part.Item))
+                {
+                    whole.Items.Add(new ItemAmount(part.Item, 0));
+                }
+
+                items.TryGetValue(part.Item, out int sum);
+                items[part.Item] = sum + part.Amount;
+            }
+        }
+
+        // In the order the levels name them, each the share of its sum; a share of nothing costs nothing.
+        float share = settings.ReforgeShare;
+        for (int i = whole.Resources.Count - 1; i >= 0; i--)
+        {
+            int amount = Shared(resources[whole.Resources[i].Resource], share);
+            if (amount > 0)
+            {
+                whole.Resources[i] = new ResourceAmount(whole.Resources[i].Resource, amount);
+            }
+            else
+            {
+                whole.Resources.RemoveAt(i);
+            }
+        }
+
+        for (int i = whole.Items.Count - 1; i >= 0; i--)
+        {
+            int amount = Shared(items[whole.Items[i].Item], share);
+            if (amount > 0)
+            {
+                whole.Items[i] = new ItemAmount(whole.Items[i].Item, amount);
+            }
+            else
+            {
+                whole.Items.RemoveAt(i);
+            }
+        }
+
+        return whole;
+    }
+
+    // Rounded up, less a hair so that a share that lands on a whole number (0.5 of 54) isn't pushed past it by float error.
+    private static int Shared(int amount, float share) => amount <= 0 || share <= 0f ? 0 : Mathf.CeilToInt(amount * share - 0.0001f);
+
+    /// <summary>
     /// A kill's Cursed Essence with the killer's Essence Find: 0.25 is a quarter more on average, the fraction left over
     /// paid by chance so that small drops gain too. <paramref name="roll"/> is 0..1.
     /// </summary>

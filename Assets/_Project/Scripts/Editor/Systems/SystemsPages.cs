@@ -832,7 +832,7 @@ public sealed class EssencePage : SystemsPage
             return;
         }
 
-        SettingsPanel(settings, "Empowering gear", "Resources/EssenceSettings", "empowerLevels", "purifiedPerTier", "statShare", "weaponDamage", "toolYield", "toolCare");
+        SettingsPanel(settings, "Empowering gear", "Resources/EssenceSettings", "empowerLevels", "purifiedPerTier", "statShare", "weaponDamage", "toolYield", "toolCare", "reforgeShare");
         SettingsPanel(settings, "Skills", null, "skillRanks");
         SettingsPanel(settings, "Enchantments", null, "enchantments");
         int empower = 0;
