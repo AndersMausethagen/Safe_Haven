@@ -78,6 +78,8 @@ public sealed class GameSystems : MonoBehaviour
         Add<CoopSession>(coop => coop.Initialise(MultiplayerSettings.Current, SteamPlatform.Current));
         Add<ControllerRumble>(rumble => rumble.Initialise());
         Add<PadCursor>(cursor => cursor.Initialise());
+        // Saves at home on its own (dawn, building, a timer) and when the window is closed there.
+        Add<HomeAutosave>(autosave => autosave.Initialise());
 
         SceneManager.sceneLoaded += OnSceneLoaded;
     }

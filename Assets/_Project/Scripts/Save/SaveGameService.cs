@@ -124,6 +124,17 @@ public static class SaveGameService
         return DialogueBox.IsOpen || CinematicScreen.IsPlaying || InGameCinematic.IsPlaying ? "Finish the conversation first." : null;
     }
 
+    /// <summary>
+    /// True where leaving the game may save first: the pause menu's Save and Quit, and the game's window closed off a raid
+    /// (HomeAutosave). The player's own save rule (CheckPlayerSave), so both ways out offer the same: never on a raid, behind a loading
+    /// screen or mid-conversation.
+    /// </summary>
+    public static bool CanSaveOnTheWayOut => CheckPlayerSave() == null;
+
+    /// <summary>How many times the game being played has been written to disk this run (any save: F5, the menu, a raid's, an autosave
+    /// at home). Only goes up: HomeAutosave compares it with what it last saw, and counts its time from the newest.</summary>
+    public static int Writes { get; private set; }
+
     /// <summary>Why a save can't be loaded right now, in words for the player, or null when one can.</summary>
     public static string CheckLoad()
     {
@@ -211,6 +222,7 @@ public static class SaveGameService
             data.raidUnderWay = null;
             data.arriving = Arriving();
             Storage.Write(CurrentSlot, data);
+            Writes++;
         }
         catch (Exception exception)
         {
@@ -282,8 +294,9 @@ public static class SaveGameService
         }
     }
 
-    // A test session in the Editor, playing a scene with no game loaded, doesn't leave saves behind for Continue to find.
-    private static bool ShouldAutosave => Application.isPlaying && (CurrentSlot != null || !Application.isEditor);
+    /// <summary>True where the game saves on its own (a raid's saves, HomeAutosave): in play, and in the Editor only with a journey loaded.
+    /// A test session in the Editor, playing a scene with no game loaded, doesn't leave saves behind for Continue to find.</summary>
+    public static bool ShouldAutosave => Application.isPlaying && (CurrentSlot != null || !Application.isEditor);
 
     /// <summary>What the player is told on loading a save, in words for them.</summary>
     public static string NoticeFor(SaveData data, int missing)
@@ -299,7 +312,17 @@ public static class SaveGameService
     /// <summary>Saves the game being played to its own save, making one if it has none yet.</summary>
     public static bool TrySave(out string problem)
     {
-        return TryWrite(CurrentSlot ?? Storage.NewSlot(DateTime.Now), CurrentName ?? NextName(), out problem);
+        return TrySave(true, out problem);
+    }
+
+    /// <summary>
+    /// The same; with <paramref name="picture"/> false no picture is taken for the Saved Games list, and the row keeps the last one. For
+    /// a save the player didn't ask for in the middle of play (HomeAutosave: the picture's frame hides the HUD, a blink every few
+    /// minutes) and for one on the way out to the desktop (the game is gone before the picture is written).
+    /// </summary>
+    public static bool TrySave(bool picture, out string problem)
+    {
+        return TryWrite(CurrentSlot ?? Storage.NewSlot(DateTime.Now), CurrentName ?? NextName(), out problem, picture);
     }
 
     /// <summary>Saves the game being played as a new save, which it then carries on in.</summary>
@@ -315,7 +338,7 @@ public static class SaveGameService
         return TryWrite(slot, SaveSlotInfo.NameFor(slot, existing), out problem);
     }
 
-    private static bool TryWrite(string slot, string name, out string problem)
+    private static bool TryWrite(string slot, string name, out string problem, bool picture = true)
     {
         problem = CheckSave();
         if (problem != null)
@@ -338,7 +361,12 @@ public static class SaveGameService
             Storage.Write(slot, data);
             CurrentSlot = slot;
             CurrentName = name;
-            SavePicture.Take(Storage.PicturePathFor(slot));
+            Writes++;
+            if (picture)
+            {
+                SavePicture.Take(Storage.PicturePathFor(slot));
+            }
+
             return true;
         }
         catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException)
@@ -736,5 +764,6 @@ public static class SaveGameService
         CurrentName = null;
         raidUnderWay = null;
         IsSaveWaitingForHome = false;
+        Writes = 0;
     }
 }

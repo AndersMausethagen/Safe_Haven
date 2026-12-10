@@ -282,5 +282,6 @@ public static class GameSession
         PeopleNews.ForgetGame();
         Forays.ForgetGame();
         WallBracing.ForgetGame();
+        HomeAutosave.ForgetGame();
     }
 }
