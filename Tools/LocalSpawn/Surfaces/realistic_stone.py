@@ -13,9 +13,12 @@ mist-touched, shore).
   grade NAME            the realistic stone's colour graded in Lab for a variant on its normal and mask (brown, marsh,
                         scorched, shore)                       -> Realistic Stone/Realistic Stone <Name>_Color.png
   maps NAME             (old form) maps realistic NAME
+  licence [STONE ...]   (re)write each stone's licence line, <folder>_material.json, from the candidate it was made from
+                        (PICKS) without making its maps again: LocalSpawn's licence report reads it
 
 Licences: Z-Image is Apache-2.0 (can ship); Juggernaut XI is CC BY-NC-ND 4.0 and CHORD research-only: prototype only, remake
-the Normal and Mask maps before a release. Run with LocalSpawn's Python:
+the Normal and Mask maps before a release. `maps` writes the licence line beside them, so the report lists them by itself.
+Run with LocalSpawn's Python:
 D:\ComfyUI\.venv\Scripts\python.exe Tools/LocalSpawn/Surfaces/realistic_stone.py candidates lichen
 """
 import glob
@@ -70,6 +73,9 @@ STONES = {
              "mineral veins, cold and lifeless, " + LIGHT),
 }
 SEEDS = (7101, 7102, 7103)
+# The candidate each stone's maps were made from (the commits that laid them on, 2026-12-08/09): its licence line names it.
+PICKS = {"realistic": "z-image_7102", "lichen": "z-image_7102", "snow": "z-image_7102", "granite": "z-image_7102",
+         "frost": "z-image_7101", "mist": "z-image_7102"}
 
 # Lab grades of the realistic stone: (a* added, b* added, lightness gain, saturation kept). a towards red, b towards yellow.
 GRADES = {
@@ -153,7 +159,23 @@ def maps(name, candidate):
     mask = np.stack([np.zeros_like(height), occlusion, height, smooth], axis=2)
     Image.fromarray((mask * 255.0 + 0.5).astype(np.uint8), "RGBA").save(os.path.join(unity, folder + "_Mask.png"))
     shutil.rmtree(scratch, ignore_errors=True)
+    licence(name, candidate)
     print(name, "maps written to", unity)
+
+
+def licence(name, candidate=None):
+    """The stone's licence line, <folder>_material.json beside its maps: the colour from the candidate's model, the
+    Normal and Mask from CHORD (a research-only step). The grades in the same folder share it."""
+    sys.path.insert(0, AGENT)
+    import material_maps
+    folder, _, _ = stone(name)
+    candidate = candidate or PICKS[name]
+    model = candidate.rsplit("_", 1)[0]
+    made = {"models": [model], "steps": ["chord"]}
+    path = material_maps.write_sidecar(os.path.join(SURFACES, folder), folder, dict(
+        material_maps.licence_line(None, made_with=made), kind="surface", stone=name, candidate=candidate,
+        remake=[folder + "_Normal.png", folder + "_Mask.png"]))
+    print(name, "licence line:", path)
 
 
 def grade(name):
@@ -188,5 +210,8 @@ if __name__ == "__main__":
         grade(args[1])
     elif args[:1] == ["brown"]:
         grade("brown")
+    elif args[:1] == ["licence"]:
+        for each in args[1:] or [n for n in STONES if os.path.isdir(os.path.join(SURFACES, STONES[n][0]))]:
+            licence(each)
     else:
         print(__doc__)
