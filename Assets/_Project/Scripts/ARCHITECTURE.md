@@ -899,7 +899,13 @@ saved in `ProgressSaveData.lostOnes`; older saves load with none). Tuning, names
   Most Own Health (x2.5) of its body's before the raid's scaling (`LostOneRules.OwnHealth`, worked out each time, so old saves are
   held to it too; the user, 2026-12-10: no damage sponges). A rank adds moves instead: Move Tiers Per Rank sets `MonsterAI.MoveTierBonus`,
   so it knows its body's actions, combos, guard and whiff punishes of a raid that many tiers higher (`MonsterAttacks.KnownTier`; the
-  pressure budget stays the raid's). It walks under its own name (`EliteCreature.Rename`; the label
+  pressure budget stays the raid's). That alone adds nothing where the raid's tier already reaches all its body learns, so each rank
+  also teaches a move at every tier (Moves By Rank, cumulative: II holds its swing, III sidesteps arrows, IV strings its blows, V guards
+  early), set as `MonsterAI.Learned` (`LostOneRules.MovesLearned` → `LearnedMoves`: floors on hold and combo chance, arrow dodge, fewer
+  light blows to guard, read by the same rules that roll, book and warn: `MonsterAttacks.ComboChance`/`HoldChance`/`MayHold`,
+  `MonsterAI.GuardNeeds`/`ArrowDodgeChance`). A friend's copy is given the same, only so its warnings wait out a hold. The journal tells
+  them under How it fights. `CreatureRepertoire.Of` lists what a creature can do at a tier by those rules; `LostOneTests` requires every
+  rank to know more than the rank below in every body at every tier. It walks under its own name (`EliteCreature.Rename`; the label
   shows its traits in their colours once seen through, "?" until then). `LostOne` (on the creature) catches the scent after a while,
   then turns towards the player every few seconds (`MonsterAI.Roam` to a point near them) whenever it isn't already on them; it hunts
   only the player (`PlayerOnly`) and never sleeps (`KeepAwake`).

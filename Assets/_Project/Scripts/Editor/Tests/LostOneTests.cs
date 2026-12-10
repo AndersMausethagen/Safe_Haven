@@ -394,18 +394,168 @@ public sealed class LostOneTests
         Assert.AreEqual(3, MonsterAttacks.KnownTier(3, 0), "every other creature: the raid's own tier");
         SetInt(settings, "moveTiersPerRank", 0);
         Assert.AreEqual(0, LostOneRules.MoveTierBonus(new LostOneRecord { Rank = settings.MaxRank }, settings), "0: the raid's own moves");
+    }
 
-        // With the shipped settings and bodies, a top-rank Lost One in a tier I raid knows more of its own body's moves than a new one.
+    // The review of answer 15: the tier bonus alone added nothing once the raid's tier reached all a body learns (a rank-5 Lost One in a
+    // tier IV or V raid fought exactly as a rank-1 one). Every rank must know more than the rank below and forget nothing, in every body
+    // the Lost walk in, at every raid tier: with the shipped settings and with the code's defaults (an asset saved before Moves By Rank).
+    [Test]
+    public void EachRank_KnowsMoreThanTheRankBelow_InEveryBody_AtEveryRaidTier()
+    {
         LostOneSettings shipped = LostOneSettings.Current;
-        int Known(MonsterDefinition body, int rank) =>
-            body.Attacks.Count(action => action != null && action.KnownAt(MonsterAttacks.KnownTier(1, LostOneRules.MoveTierBonus(new LostOneRecord { Rank = rank }, shipped))));
-        var bodies = shipped.BodyGrades.Where(grade => grade != null).SelectMany(grade => grade.bodies).Where(body => body != null).Distinct().ToList();
-        foreach (MonsterDefinition body in bodies)
+        List<MonsterDefinition> bodies = shipped.BodyGrades.Where(grade => grade != null).SelectMany(grade => grade.bodies)
+            .Concat(new[] { shipped.FallbackBody }).Where(body => body != null && body.Attacks.Count > 0).Distinct().ToList();
+        Assert.Greater(bodies.Count, 1, "the shipped bodies and the Draug");
+        int compared = 0;
+        var slips = new List<string>();
+        foreach (LostOneSettings settings in new[] { shipped, Settings() })
         {
-            Assert.Greater(Known(body, shipped.MaxRank), Known(body, 1), $"{body.name}: its rank adds moves");
+            Assert.Greater(settings.MaxRank, 1, "ranks to compare");
+            string named = string.IsNullOrEmpty(settings.name) ? "the code's defaults" : settings.name;
+            foreach (MonsterDefinition body in bodies)
+            {
+                for (int tier = 1; tier <= Tiers.Max; tier++)
+                {
+                    Dictionary<string, float> below = Repertoire(body, tier, 1, settings);
+                    for (int rank = 2; rank <= settings.MaxRank; rank++)
+                    {
+                        Dictionary<string, float> now = Repertoire(body, tier, rank, settings);
+                        string where = $"{named}, {body.name}, tier {Tiers.ToRoman(tier)}, rank {rank} against {rank - 1}";
+                        List<string> forgot = below.Where(move => !now.TryGetValue(move.Key, out float has) || has < move.Value - 1e-5f).Select(move => move.Key).ToList();
+                        List<string> learned = now.Where(move => move.Value > (below.TryGetValue(move.Key, out float had) ? had : 0f) + 1e-5f).Select(move => move.Key).ToList();
+                        if (forgot.Count > 0)
+                        {
+                            slips.Add($"{where}: forgets {string.Join(", ", forgot)}");
+                        }
+
+                        if (learned.Count == 0)
+                        {
+                            slips.Add($"{where}: knows nothing more");
+                        }
+
+                        below = now;
+                        compared++;
+                    }
+                }
+            }
         }
 
-        Assert.Greater(bodies.Count, 0, "the shipped bodies");
+        Assert.Greater(compared, 0);
+        Assert.IsEmpty(slips, string.Join("\n", slips));
+    }
+
+    [Test]
+    public void WhatARankTeaches_IsRolledAsItIsBooked_AndItsWarningWaitsForTheHold()
+    {
+        LostOneSettings settings = Settings();
+        MonsterDefinition body = PlainSwinger();
+        MonsterAttack swing = body.Attacks[0];
+        int follow = swing.followUps.Length;
+        var self = new GameObject("Lost Body");
+        created.Add(self);
+        var attacks = new MonsterAttacks(self.transform, body, null, null, 0);
+        attacks.Begin(0, Vector3.forward);
+        Assert.AreEqual(0f, attacks.ExpectedFollowUps(swing), "of its kind it never strings its blows");
+        Assert.IsFalse(attacks.MayHold, "nor holds its swing");
+
+        // A rank teaching both, sure: booked as it is rolled (bug round 16), and every strike's warning waits out the hold.
+        var record = new LostOneRecord { Rank = settings.MaxRank };
+        SetFloat(settings, "heldSwingChance", 1f);
+        SetFloat(settings, "stringChance", 1f);
+        attacks.Learned = LostOneRules.MovesLearned(record, settings);
+        Assert.AreEqual(follow, attacks.ExpectedFollowUps(swing), 1e-4f, "booked for every follow-up");
+        int strung = 0, held = 0, mayHold = 0;
+        const int strikes = 40;
+        for (int i = 0; i < strikes; i++)
+        {
+            attacks.Begin(0, Vector3.forward);
+            strung += attacks.PlannedFollowUps == follow ? 1 : 0;
+            held += attacks.PlannedHold > 0f ? 1 : 0;
+            mayHold += attacks.MayHold ? 1 : 0;
+        }
+
+        // Random.value may be exactly 1 once in millions: one strike's grace.
+        Assert.GreaterOrEqual(strung, strikes - 1, "and strings them as booked");
+        Assert.GreaterOrEqual(held, strikes - 1, "holds its swing");
+        Assert.AreEqual(strikes, mayHold, "and its warning never cues the parry before the hold point");
+
+        // The old way stays reachable: ranks that teach nothing.
+        Set(settings, "movesByRank", property => property.arraySize = 0);
+        LearnedMoves none = LostOneRules.MovesLearned(record, settings);
+        Assert.AreEqual(0f, none.HoldChance + none.ComboChance + none.ArrowDodge + none.GuardAfterBlows, "no moves by rank: nothing learned");
+    }
+
+    [Test]
+    public void TheJournal_TellsWhatItsRankHasTaughtIt_WhileItWalks()
+    {
+        LostOneSettings settings = Settings();
+        var progress = new CharacterProgress();
+        var record = new LostOneRecord { Id = "lost-1", GivenName = "Ketil", Epithet = "the Cold", PastLife = "once the cooper", Met = true };
+        progress.LostOnes.Add(record);
+        string Told() => LostOneJournal.Shelves(settings, progress, out _)[0].Entries[0].Details.FirstOrDefault(detail => detail.Heading == "How it fights")?.Body ?? "";
+        var moves = new[] { LostMoves.HoldsItsSwing, LostMoves.SidestepsArrows, LostMoves.StringsItsBlows, LostMoves.GuardsEarly };
+        int checkedCount = 0, toldBelow = -1;
+        for (int rank = 1; rank <= settings.MaxRank; rank++)
+        {
+            record.Rank = rank;
+            string told = Told();
+            int lines = 0;
+            foreach (LostMoves move in moves)
+            {
+                string line = settings.LineFor(move);
+                Assert.IsNotEmpty(line, $"{move} has its words");
+                Assert.AreEqual((settings.MovesAt(rank) & move) != 0, told.Contains(line), $"rank {rank}: {move} told exactly when it knows it");
+                lines += told.Contains(line) ? 1 : 0;
+                checkedCount++;
+            }
+
+            Assert.Greater(lines, toldBelow, $"rank {rank} has learned more than the rank below");
+            toldBelow = lines;
+        }
+
+        Assert.Greater(checkedCount, 0);
+        Assert.Greater(toldBelow, 0, "the highest rank has something to tell");
+        record.Status = LostOneStatus.LaidToRest;
+        Assert.IsEmpty(Told(), "one laid to rest fights no more");
+    }
+
+    // What a Lost One of this rank knows in this body at this tier, as RaidLostOnes teaches it (an elite: it never flanks).
+    private static Dictionary<string, float> Repertoire(MonsterDefinition body, int tier, int rank, LostOneSettings settings)
+    {
+        var record = new LostOneRecord { Rank = rank };
+        return CreatureRepertoire.Of(body, tier, LostOneRules.MoveTierBonus(record, settings), LostOneRules.MovesLearned(record, settings), true);
+    }
+
+    // A body with one close strike and two follow-ups that, of its kind, it never strings or holds.
+    private MonsterDefinition PlainSwinger()
+    {
+        MonsterDefinition monster = Monster("Plain Swinger");
+        var data = new SerializedObject(monster);
+        SerializedProperty list = data.FindProperty("attacks");
+        list.arraySize = 1;
+        SerializedProperty strike = list.GetArrayElementAtIndex(0);
+        strike.FindPropertyRelative("attack").objectReferenceValue = Blow("Swing");
+        strike.FindPropertyRelative("kind").intValue = (int)MonsterAttackKind.Melee;
+        strike.FindPropertyRelative("maximumRange").floatValue = 2f;
+        strike.FindPropertyRelative("comboChance").floatValue = 0f;
+        strike.FindPropertyRelative("comboFromTier").intValue = 0;
+        strike.FindPropertyRelative("holdChance").floatValue = 0f;
+        strike.FindPropertyRelative("holdSeconds").floatValue = 0.45f;
+        SerializedProperty followUps = strike.FindPropertyRelative("followUps");
+        followUps.arraySize = 2;
+        followUps.GetArrayElementAtIndex(0).objectReferenceValue = Blow("Second");
+        followUps.GetArrayElementAtIndex(1).objectReferenceValue = Blow("Third");
+        data.ApplyModifiedPropertiesWithoutUndo();
+        Assert.AreEqual(1, monster.Attacks.Count, "its strike was set");
+        return monster;
+    }
+
+    private AttackDefinition Blow(string name)
+    {
+        var attack = ScriptableObject.CreateInstance<AttackDefinition>();
+        attack.name = name;
+        created.Add(attack);
+        return attack;
     }
 
     // ----- Laid to rest -----

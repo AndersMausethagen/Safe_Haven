@@ -200,6 +200,22 @@ public static class LostOneRules
     public static int MoveTierBonus(LostOneRecord record, LostOneSettings settings) =>
         Mathf.Clamp((Mathf.Clamp(record.Rank, 1, settings.MaxRank) - 1) * settings.MoveTiersPerRank, 0, Tiers.Max);
 
+    /// <summary>
+    /// What its rank has taught it beyond its body, at every raid tier (Moves By Rank, its own rank's and every rank's below: holding its
+    /// swing, stepping aside from a held bow, stringing its blows, guarding sooner), as MonsterAI.Learned takes it. The tier bonus alone
+    /// adds nothing once the raid's tier already reaches all its body learns (the review of answer 15: a rank-5 Lost One in a tier V raid
+    /// fought as a rank-1 one), so each rank adds one of these as well.
+    /// </summary>
+    public static LearnedMoves MovesLearned(LostOneRecord record, LostOneSettings settings)
+    {
+        LostMoves moves = settings.MovesAt(record.Rank);
+        return new LearnedMoves(
+            (moves & LostMoves.HoldsItsSwing) != 0 ? settings.HeldSwingChance : 0f,
+            (moves & LostMoves.StringsItsBlows) != 0 ? settings.StringChance : 0f,
+            (moves & LostMoves.SidestepsArrows) != 0 ? settings.SidestepChance : 0f,
+            (moves & LostMoves.GuardsEarly) != 0 ? settings.EarlyGuardBlows : 0);
+    }
+
     /// <summary>It fled: one more escape (a scar it comes back with) and the player learns one of its traits not yet seen through. Returns that trait's name, or null.</summary>
     public static string Escape(LostOneRecord record, System.Random random)
     {

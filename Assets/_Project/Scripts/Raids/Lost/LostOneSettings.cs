@@ -149,6 +149,27 @@ public sealed class LostOneSettings : GameSettings<LostOneSettings>
              "whiff punishes its body learns at those tiers (Monster Attack › From Tier). Only what the body can already do; never " +
              "above tier V. 0: only the raid's own tier.")]
     [SerializeField, Range(0, Tiers.Max)] private int moveTiersPerRank = 1;
+    [Tooltip("What each rank teaches it, rank 1 first. It knows its own rank's moves and every rank's below, in a raid of any tier, so " +
+             "each rank fights differently even where its body already knows all it learns by tier (the user, 2026-12-10: ranks add " +
+             "moves, not health). Each answers one of the player's habits, and has its own answer. Ranks past the list learn nothing " +
+             "more; all None: ranks teach nothing (the old way).")]
+    [SerializeField] private List<LostMoves> movesByRank = new List<LostMoves>
+    {
+        LostMoves.None,
+        LostMoves.HoldsItsSwing,
+        LostMoves.SidestepsArrows,
+        LostMoves.StringsItsBlows,
+        LostMoves.GuardsEarly,
+    };
+    [Tooltip("Holds Its Swing: the least chance it holds a close wind-up before letting the blow go (a roll on reflex comes too soon).")]
+    [SerializeField, Range(0f, 1f)] private float heldSwingChance = 0.5f;
+    [Tooltip("Strings Its Blows: the least chance it goes on into a close strike's follow-ups, at every tier.")]
+    [SerializeField, Range(0f, 1f)] private float stringChance = 0.8f;
+    [Tooltip("Sidesteps Arrows: the least chance it steps aside from a bow held on it past the perfect release (never from a perfect one).")]
+    [SerializeField, Range(0f, 1f)] private float sidestepChance = 0.5f;
+    [Tooltip("Guards Early: light blows in a short while (its body's Guard Within) that make it raise its weapon, at every tier, when " +
+             "fewer than its body's own. Only a body that guards at all.")]
+    [SerializeField, Min(1)] private int earlyGuardBlows = 2;
     [Tooltip("Health share each escape adds when it comes back (its scars).")]
     [SerializeField, Range(0f, 1f)] private float scarPerEscape = 0.1f;
     [Tooltip("The most health its scars add, all told.")]
@@ -232,6 +253,11 @@ public sealed class LostOneSettings : GameSettings<LostOneSettings>
     [Tooltip("The painting on the portal briefing's card for one of the Lost walking the run (the words come up on hover). Empty: " +
              "the card shows a skull.")]
     [SerializeField] private Sprite briefingArt;
+    [Tooltip("In the journal, under How it fights: what each move its rank has taught it means, and the answer. Empty: not told.")]
+    [SerializeField] private string heldSwingLine = "It holds its swing. Wait for the blow before you roll.";
+    [SerializeField] private string sidestepLine = "It steps aside from a bow held too long. Loose on the perfect release.";
+    [SerializeField] private string stringLine = "It strings its blows. Don't strike back after the first.";
+    [SerializeField] private string earlyGuardLine = "It raises its guard sooner. Break it with a heavy blow, or from its side.";
     [Tooltip("In the journal, under its name.")]
     [SerializeField, TextArea] private string journalIntro = "It was {past}. The mist took the rest of it, and left only a hunger for the flame you keep.";
     [Tooltip("What the journal says of it once it is laid to rest.")]
@@ -270,6 +296,11 @@ public sealed class LostOneSettings : GameSettings<LostOneSettings>
     public float MostOwnHealth => Mathf.Max(0f, mostOwnHealth);
     public bool RanksAddHealth => ranksAddHealth;
     public int MoveTiersPerRank => Mathf.Clamp(moveTiersPerRank, 0, Tiers.Max);
+    public IReadOnlyList<LostMoves> MovesByRank => movesByRank;
+    public float HeldSwingChance => heldSwingChance;
+    public float StringChance => stringChance;
+    public float SidestepChance => sidestepChance;
+    public int EarlyGuardBlows => Mathf.Max(1, earlyGuardBlows);
     public float ScarPerEscape => scarPerEscape;
     public float MostScar => mostScar;
     public int CarriedCap => carriedCap;
@@ -296,6 +327,29 @@ public sealed class LostOneSettings : GameSettings<LostOneSettings>
 
     /// <summary>The highest rank there is (the rank table's length, at least 1).</summary>
     public int MaxRank => Mathf.Max(1, ranks.Count);
+
+    /// <summary>What a Lost One of this rank knows (Moves By Rank): its own rank's moves and every rank's below.</summary>
+    public LostMoves MovesAt(int rank)
+    {
+        LostMoves known = LostMoves.None;
+        int upTo = Mathf.Min(Mathf.Clamp(rank, 1, MaxRank), movesByRank.Count);
+        for (int i = 0; i < upTo; i++)
+        {
+            known |= movesByRank[i];
+        }
+
+        return known;
+    }
+
+    /// <summary>The journal's words for one move (How it fights); empty for none.</summary>
+    public string LineFor(LostMoves move) => move switch
+    {
+        LostMoves.HoldsItsSwing => heldSwingLine,
+        LostMoves.SidestepsArrows => sidestepLine,
+        LostMoves.StringsItsBlows => stringLine,
+        LostMoves.GuardsEarly => earlyGuardLine,
+        _ => "",
+    };
 
     /// <summary>A rank's row, clamped to the table; an empty table counts every rank as plain.</summary>
     public Rank RankAt(int rank) => ranks.Count == 0 ? new Rank("", 1f, 1f, 1) : ranks[Mathf.Clamp(rank, 1, ranks.Count) - 1] ?? new Rank("", 1f, 1f, 1);
@@ -383,4 +437,22 @@ public sealed class LostOneSettings : GameSettings<LostOneSettings>
         List<MonsterDefinition> usable = best.bodies.FindAll(body => body != null && body.Prefab != null);
         return usable[RaidLayout.SeedFor(0, "Body:" + record.Id) % usable.Count];
     }
+}
+
+/// <summary>
+/// What a rank of the Lost teaches it (LostOneSettings › Moves By Rank; LostOneRules.MovesLearned turns them into MonsterAI.Learned).
+/// Each answers one of the player's habits and has its own answer, and none waits for the raid's tier.
+/// </summary>
+[Flags]
+public enum LostMoves
+{
+    None = 0,
+    /// <summary>Holds its close wind-ups more often: a roll on reflex comes too soon. Wait for the blow.</summary>
+    HoldsItsSwing = 1,
+    /// <summary>Steps aside from a bow held on it past the perfect release. Loose on the perfect release.</summary>
+    SidestepsArrows = 2,
+    /// <summary>Goes on into its follow-ups more often, at every tier. Don't strike back after the first blow.</summary>
+    StringsItsBlows = 4,
+    /// <summary>Raises its weapon after fewer light blows, at every tier. Break it with a heavy blow, an art or from its side.</summary>
+    GuardsEarly = 8,
 }

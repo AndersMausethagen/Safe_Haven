@@ -93,7 +93,9 @@ public sealed class RaidLostOnes
         LostOneSettings.Rank rank = settings.RankAt(walker.Rank);
         // Its traits, rank and scars, held to Most Own Health before the raid's scaling (no damage sponge); its rank adds moves instead.
         elite.Strengthen(LostOneRules.StrengthenHealthBy(elite.OwnHealth, walker, settings), rank.damage, raid.HealthMultiplier, raid.PowerMultiplier);
+        // Its rank's moves: what its body learns higher up, and what each rank teaches it at every tier (Moves By Rank).
         ai.MoveTierBonus = LostOneRules.MoveTierBonus(walker, settings);
+        ai.Learned = LostOneRules.MovesLearned(walker, settings);
         elite.Rename(walker.FullName, LostOne.LabelFor(walker.FullName, traits, walker.Knows, settings.LabelColour));
         Walker = walker;
         Body = LostOne.Attach(ai, walker, this, settings, random, raid.PlayerHealth);

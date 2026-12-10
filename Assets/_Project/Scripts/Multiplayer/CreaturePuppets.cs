@@ -359,6 +359,9 @@ public sealed class CreaturePuppets : IRaidCreatureSource
             LostOneSettings.Rank row = lostOnes.RankAt(lostRank);
             float health = LostOneRules.StrengthenHealthBy(elite.OwnHealth, new LostOneRecord { Rank = lostRank }, lostOnes);
             elite.Strengthen(health, row.damage, director.HealthMultiplier, director.PowerMultiplier);
+            // What its rank taught it, so its warnings here wait out a hold as the host's do. Its strikes, guard and steps are still the
+            // host's creature's: a copy plays them as sent and thinks nothing.
+            puppet.Learned = LostOneRules.MovesLearned(new LostOneRecord { Rank = lostRank }, lostOnes);
             elite.Rename(lostName, LostOne.LabelFor(lostName, chosen, null, lostOnes.LabelColour));
         }
     }

@@ -292,8 +292,9 @@ public sealed class LostOnesPage : SystemsPage
                                    "briefing can tell it once it has been met. Killing the player raises it a rank and it keeps the best of what the death " +
                                    "took; wounded below the flee line it runs into the mist (a few times in its life at most), to come back scarred, and the " +
                                    "player sees through one of its traits; laid to rest, it drops what it carried. Its own health is capped before the raid's " +
-                                   "scaling, and a rank adds the moves its body learns at higher tiers. Bodies by rank (cloth, leather, mail), the Draug while " +
-                                   "a grade is empty.";
+                                   "scaling; a rank adds moves instead: those its body learns at higher tiers, and what Moves By Rank teaches at every tier " +
+                                   "(holds its swing, sidesteps arrows, strings its blows, guards early). Bodies by rank (cloth, leather, mail), the Draug " +
+                                   "while a grade is empty.";
 
     public override void Draw()
     {
@@ -315,9 +316,11 @@ public sealed class LostOnesPage : SystemsPage
             LostOneSettings.Rank row = settings.RankAt(rank);
             MonsterDefinition body = settings.BodyFor(new LostOneRecord { Id = "lost-1", Rank = rank });
             int moves = LostOneRules.MoveTierBonus(new LostOneRecord { Rank = rank }, settings);
+            LostMoves taught = rank == 1 ? settings.MovesAt(1) : settings.MovesAt(rank) & ~settings.MovesAt(rank - 1);
             string health = settings.RanksAddHealth ? $"health ×{row.health:0.##}, " : "";
             Derived($"Rank {Tiers.ToRoman(rank)} ({row.title})",
                 $"{health}damage ×{row.damage:0.##} on top of {row.traits} trait(s); {(moves > 0 ? $"moves of a raid {moves} tier(s) higher" : "the raid's own moves")}; " +
+                $"{(taught != LostMoves.None ? "learns " + ObjectNames.NicifyVariableName(taught.ToString()) : "learns nothing new")}; " +
                 $"walks as {(body != null ? body.DisplayName : "nothing: no body set")}");
         }
 
