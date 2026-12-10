@@ -440,6 +440,85 @@ public sealed class EssenceTests
         }
     }
 
+    [Test]
+    public void TheAltar_NamesThePiecesLevelsMoveBetween_SoTwoCopiesOfOneItemReadApart()
+    {
+        CharacterProgress saved = GameSession.Progress;
+        GameSession.UseProgressForTests(new CharacterProgress());
+        var player = new GameObject("A test's reforger");
+        try
+        {
+            ResourceDefinition purified = SettlementSettings.Current.PurifiedEssence;
+            Assert.IsNotNull(purified, "the altar's essence (Settlement Settings › Purified Essence)");
+            player.AddComponent<PlayerEquipment>();
+            ItemInventory inventory = player.GetComponent<ItemInventory>();
+            ItemContainer bag = inventory.Container;
+            ItemContainer pocket = inventory.SafePocket;
+            Assert.IsNotNull(pocket, "the player's safe pocket");
+            ResourceInventory resources = player.GetComponent<ResourceInventory>();
+            if (resources == null)
+            {
+                resources = player.AddComponent<ResourceInventory>();
+            }
+
+            ResourceStorage carried = resources.Storage;
+            carried.SetAmount(purified, 1000);
+            ItemDefinition oldHelm = Piece("copper helm", ArmorSlot.Head, 1);
+            ItemDefinition newHelm = Piece("iron helm", ArmorSlot.Head, 3);
+            // Two old helms alike but for where they are, two new ones alike but for their make (review: every row read "To iron helm").
+            var fine = new ItemStack(newHelm, 1, 1f, 0, null, ItemQuality.Fine);
+            var plain = new ItemStack(newHelm, 1);
+            bag.SetSlot(0, new ItemStack(oldHelm, 1, 1f, 3));
+            bag.SetSlot(1, fine);
+            bag.SetSlot(2, plain);
+            pocket.SetSlot(0, new ItemStack(oldHelm, 1, 1f, 3));
+
+            List<AltarSubject> subjects = AltarWork.Empowering(player);
+            int pages = 0;
+            foreach (AltarSubject subject in subjects)
+            {
+                List<AltarOffer> moves = subject.Offers.Where(offer => offer.Kind == AltarOfferKind.Reforge).ToList();
+                string page = $"{subject.Title} ({subject.Detail})";
+                Assert.AreEqual(2, moves.Count, page + ": one row for each piece of the other tier");
+                Assert.AreNotEqual(moves[0].Title + " | " + moves[0].Detail, moves[1].Title + " | " + moves[1].Detail,
+                    page + ": two pieces, two rows that read apart");
+                Assert.AreNotEqual(moves[0].Name + " | " + moves[0].Summary, moves[1].Name + " | " + moves[1].Summary,
+                    page + ": and two stages that read apart");
+                pages++;
+            }
+
+            Assert.AreEqual(4, pages, "both old helms and both new ones");
+
+            // The row that names the fine copy, on the first old helm's page (worn first, then the bag, then the pocket).
+            Assert.AreEqual(oldHelm, subjects[0].Thing);
+            AltarOffer toFine = subjects[0].Offers.Single(offer => offer.Kind == AltarOfferKind.Reforge && offer.Detail.Contains(fine.DisplayName));
+            Assert.IsNull(toFine.Problem, toFine.Problem);
+
+            // The two new helms change places before it is done: the plain one in the fine one's slot doesn't take the levels.
+            bag.SetSlot(1, plain);
+            bag.SetSlot(2, fine);
+            toFine.Apply();
+            Assert.AreEqual(0, bag.GetSlot(1).Empower, "a copy the row didn't name takes nothing");
+            Assert.AreEqual(0, bag.GetSlot(2).Empower);
+            Assert.AreEqual(3, bag.GetSlot(0).Empower, "and the old helm keeps its levels");
+            Assert.AreEqual(1000, carried.GetAmount(purified), "and nothing is paid");
+
+            toFine = AltarWork.Empowering(player)[0].Offers.Single(offer => offer.Kind == AltarOfferKind.Reforge && offer.Detail.Contains(fine.DisplayName));
+            toFine.Apply();
+            Assert.AreEqual(ItemQuality.Fine, bag.GetSlot(2).Quality);
+            Assert.AreEqual(3, bag.GetSlot(2).Empower, "the fine copy takes the levels, as its row said");
+            Assert.AreEqual(0, bag.GetSlot(1).Empower, "not the plain one");
+            Assert.AreEqual(0, bag.GetSlot(0).Empower, "from the old helm whose page it was");
+            Assert.AreEqual(3, pocket.GetSlot(0).Empower, "the other old helm keeps its own");
+            Assert.Less(carried.GetAmount(purified), 1000, "paid for");
+        }
+        finally
+        {
+            Object.DestroyImmediate(player);
+            GameSession.UseProgressForTests(saved);
+        }
+    }
+
     private ItemDefinition Piece(string name, ArmorSlot slot, int tier)
     {
         ItemDefinition item = Create<ItemDefinition>(name);

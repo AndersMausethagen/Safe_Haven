@@ -248,46 +248,54 @@ public static class AltarWork
         ItemStack source = from.Stack;
         ItemStack target = to.Stack;
         int level = source.Empower;
+        // Each piece by its own name and where it is, not its item's (review): two copies of one item can differ in quality, enchantment
+        // and place, and levels moved onto the wrong one can't move sideways back (CanReforge only goes up a tier). Without the +N, which
+        // the row's title and the stage's before → after already say, so the place still fits on the row.
+        string sourceName = source.WithEmpower(0).DisplayName, targetName = target.WithEmpower(0).DisplayName;
         RecipeDefinition recipe = crafting != null ? Repairs.RecipeFor(target.Item, crafting.Recipes) : null;
         List<StatBonus> bonuses = GearPower.EmpowerBonuses(target.Item, level, settings);
         string good = Hex(UIStyle.Current.Good), muted = Hex(UIStyle.Current.Muted);
         string now = target.Empower > 0 ? ItemTooltipView.DescribeBonuses(GearPower.EmpowerBonuses(target.Item, target.Empower, settings)) : "nothing";
         string terms = $"{Mathf.RoundToInt(settings.ReforgeShare * 100f)}% of what new levels cost. " +
                        $"{(onTarget ? "The old piece" : "This piece")} goes back to +0. Enchantments stay where they are.";
+        // The other piece: the stage's title names the one that takes the levels, so its line under it says where that one is, or (on the
+        // new piece's own page) which piece gives them.
+        string other = onTarget ? $"From {sourceName} · {from.Place}" : to.Place;
         var offer = new AltarOffer
         {
             Title = onTarget ? $"Take +{level}" : $"Move +{level}",
-            Detail = onTarget ? $"From {source.Item.DisplayName}" : $"To {target.Item.DisplayName}",
-            Effect = $"<b>{target.Item.DisplayName} +{level}</b>{Lines(bonuses)}\n\n<alpha=#AA>{terms}",
+            Detail = onTarget ? $"From {sourceName} · {from.Place}" : $"To {targetName} · {to.Place}",
+            Effect = $"<b>{targetName} +{level}</b>{Lines(bonuses)}\n\n<alpha=#AA>{terms}",
             Verb = onTarget ? $"Take +{level}" : $"Move +{level}",
             Cost = GearPower.ReforgeCost(target.Item, target.Empower, level, recipe, purified, settings),
             // The piece the levels go to: on the old piece's page, its row and the stage show where they go.
             Picture = onTarget ? null : target.Item.Icon,
             Kind = AltarOfferKind.Reforge,
             Moment = level >= settings.EmpowerLevels.Count ? AltarMoment.Milestone : AltarMoment.Large,
-            Name = $"{target.Item.DisplayName} +{level}",
-            Summary = $"<color=#{muted}>{now}</color>  →  <color=#{good}>{ItemTooltipView.DescribeBonuses(bonuses)}</color>",
+            Name = $"{targetName} +{level}",
+            Summary = $"<color=#{muted}>{other}</color>\n<color=#{muted}>{now}</color>  →  <color=#{good}>{ItemTooltipView.DescribeBonuses(bonuses)}</color>",
             Lore = $"<size=85%>{terms}</size>",
         };
         offer.Problem = Missing(user, offer.Cost);
-        ItemDefinition fromItem = source.Item, toItem = target.Item;
-        int toLevel = target.Empower;
-        offer.Apply = () => Move(user, from, fromItem, level, to, toItem, toLevel, offer.Cost);
+        offer.Apply = () => Move(user, from, source, to, target, offer.Cost, $"+{level} moved from {sourceName} to {targetName}.");
         return offer;
     }
 
-    // Both pieces as priced: the window reads the slots again only twice a second, and a piece swapped in meanwhile must not take or give
-    // levels at another piece's price (as Empower).
-    private static void Move(GameObject user, Held from, ItemDefinition fromItem, int level, Held to, ItemDefinition toItem, int toLevel, RepairCost cost)
+    // Both pieces as priced and named (ItemStack.SameKind: item, level, quality, maker, enchantment): the window reads the slots again
+    // only twice a second, and a piece swapped in meanwhile must not take or give levels at another piece's price (as Empower), nor
+    // another copy of the item take the levels its row didn't name.
+    private static void Move(GameObject user, Held from, ItemStack pricedSource, Held to, ItemStack pricedTarget, RepairCost cost, string said)
     {
         ItemStack source = from.Stack;
         ItemStack target = to.Stack;
-        if (source.IsEmpty || target.IsEmpty || source.Item != fromItem || target.Item != toItem || source.Empower != level || target.Empower != toLevel
+        if (source.IsEmpty || target.IsEmpty || !source.SameKind(pricedSource) || !target.SameKind(pricedTarget)
             || !GearPower.CanReforge(source, target) || !MaterialPool.For(user).TrySpend(cost.Resources, cost.Items))
         {
             return;
         }
 
+        int level = source.Empower;
+        ItemDefinition fromItem = source.Item, toItem = target.Item;
         to.Container.SetSlot(to.Slot, target.WithEmpower(level));
         from.Container.SetSlot(from.Slot, source.WithEmpower(0));
         // One working at the altar: Runecraft's practice once, at the new piece's tier.
@@ -295,7 +303,7 @@ public static class AltarWork
         // The new piece is empowered to the level (an "empower an iron piece" step counts it); the row beside it says it was moved.
         GameEvents.Raise(new GameEvent(GameEventKind.Empowered, toItem, level, user));
         PlaytestLogger.Note(PlaytestLog.Reforged, toItem.name, level, fromItem.name);
-        Finished(user, $"+{level} moved from {fromItem.DisplayName} to {toItem.DisplayName}.");
+        Finished(user, said);
     }
 
     // The piece priced is the one worked: the window reads the slot again only twice a second, and a piece swapped into it meanwhile

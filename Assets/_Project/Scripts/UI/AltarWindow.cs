@@ -124,6 +124,11 @@ public sealed class AltarWindow : MonoBehaviour
             icon.raycastTarget = false;
             title = Label("Title", rect, 66f, 6f, width - 76f, 28f, 20f, style.Text);
             detail = Label("Detail", rect, 66f, 31f, width - 76f, 24f, 16f, style.Muted);
+            // A long line shrinks a little before it is cut: a moved level's row ends with where the other piece is
+            // ("To Fine Iron Helm · In the bag"), what tells two copies of one item apart.
+            detail.enableAutoSizing = true;
+            detail.fontSizeMin = 12f;
+            detail.fontSizeMax = 16f;
         }
 
         public void Bind(string shownTitle, string shownDetail, Sprite picture, bool selected, bool dim) =>
