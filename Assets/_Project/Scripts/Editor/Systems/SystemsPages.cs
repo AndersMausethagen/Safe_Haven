@@ -797,8 +797,8 @@ public sealed class ResidentsAndPurificationPage : SystemsPage
             return;
         }
 
-        SettingsPanel(settings, "Coming home", "Resources/SettlementSettings: from whom on a rescued person takes up their own trade by themselves",
-            "ownTradeOnArrivalFrom", "ownTradeLine");
+        SettingsPanel(settings, "Coming home", "Resources/SettlementSettings: a rescued person takes up their own trade by themselves, but those given work by hand",
+            "ownTradeOnArrival", "givenWorkByHand", "ownTradeLine");
         SettingsPanel(settings, "Purification", "Resources/SettlementSettings", "cursedEssence", "purifiedEssence", "cursedPerBatch",
             "purifiedPerBatch", "secondsPerBatch", "maxQueuedBatches", "purifierJob");
         BeginDerived();

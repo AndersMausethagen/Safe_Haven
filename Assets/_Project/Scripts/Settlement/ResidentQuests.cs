@@ -135,8 +135,8 @@ public static class ResidentQuests
         }
 
         bool started = StartFirst(resident, user);
-        // Their line has begun, so their workplace may be learned: from the second to come home on, they take up their own trade now if
-        // nobody holds it. Before the "Speak to" below, so the "give them the work" step after it counts the job as it opens.
+        // Their line has begun, so their workplace may be learned: they take up their own trade now if nobody holds it (not those given work
+        // by hand: Ingrid). Before the "Speak to" below, so the "give them the work" step after it counts the job as it opens.
         ArrivalTrade.TakeUp(resident, user);
         if (started)
         {

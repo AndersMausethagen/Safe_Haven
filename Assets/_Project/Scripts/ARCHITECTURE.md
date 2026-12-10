@@ -4078,12 +4078,15 @@ From the user's list after their 72-minute run.
   whatever its prerequisites (`QuestLog.TryStart(quest, prerequisitesAside)`); their workplaces are taught only once it has started
   (`ResidentQuests.MayTeach` in `ResidentNpc.TeachWhatTheyKnow`). The giver says the offer's words while no step is done yet.
 - **Their own trade on arrival** (`ArrivalTrade`; Docs/DeepDive2_FirstTwoHours_2026-12-10.md §7.2, the user's answer 2 of 2026-12-10):
-  from the second person to come home on (Settlement Settings › Own Trade On Arrival From, 2; 0 is the old way, every job given by
-  hand), a rescued person takes up the first of their jobs as their line starts at home (`ResidentQuests.HandInRescue`, or at the
-  rescue when no quest waits to be handed in), once, if they have no work and nobody holds it, with one line in the feed (Own Trade
-  Line). It raises JobAssigned as work given by hand does, and every "Give X the Y work" step counts a job already held, so Tor's
-  The Woodcutter's Lodge no longer stalls on it. Ingrid, the first home, is still given hers by hand (The Alchemist). The player
-  changes anyone's work as before.
+  a rescued person takes up the first of their jobs as their line starts at home (`ResidentQuests.HandInRescue`, or at the rescue
+  when no quest waits to be handed in), once, if they have no work and nobody holds it, with one line in the feed (Own Trade Line).
+  It raises JobAssigned as work given by hand does, and every "Give X the Y work" step counts a job already held, so Tor's The
+  Woodcutter's Lodge no longer stalls on it. Those in Settlement Settings › Given Work By Hand (Ingrid: The Alchemist teaches where
+  work is given) are still given theirs by hand: by who they are, not by how many came home first, since in co-op a friend's raid
+  can bring anyone home first. Own Trade On Arrival off is the old way, every job given by hand. A held job teaches its recipes on
+  every arrival home (`ResidentNpc.TeachEveryoneHome`), since a rescue at a raid's end is settled after the player's state was taken
+  home; on a friend's raid they are taught at once (`LearnFromJob` keeps out of a friend's Haven). The player changes anyone's work
+  as before.
 - **Taking a building down** (`BuildingDemolition`, build menu › Manage › Take down): refunds the building and every level paid for;
   refused for a chest with items in it, a station with work or output in it, a ruin the Haven came with, during a breach or as a visitor.
 - **Fences and walls keep placing** after each run while another piece can be paid for (`BuildPlacer.ConfirmLine`).
