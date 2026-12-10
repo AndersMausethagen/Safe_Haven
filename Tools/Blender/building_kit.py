@@ -29,6 +29,7 @@ import bpy
 from mathutils import Matrix, Vector, noise
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import kit_tiles  # noqa: E402
 from prop_bake import ROOT, args, camera, collection, image, mesh_object, new_material, node, render, select_only, stage  # noqa: E402
 
 KIT = os.path.join(ROOT, "Assets", "_Project", "Art", "Haven", "Kit", "Textures")
@@ -45,6 +46,11 @@ SLOTS = ["Kit Wood", "Kit Planks", "Kit Stone", "Kit Iron", "Kit Turf", "Kit Emb
 TILE = {WOOD: 0.5, PLANKS: 2.0, STONE: 1.8, IRON: 2.2, TURF: 4.0, EMBER: 1.0, BOULDER: 1.6, SOIL: 3.0, BIRCH: 2.0,
         COPPER: 1.0, MOONSILVER: 1.0, TROLLSTONE: 1.0, CLOTH: 1.0, WATER: 1.0, LINEN: 1.0, HIDE: 1.0, DYE_BLUE: 1.0,
         DYE_OCHRE: 1.0, HAY: 1.0, THATCH: 1.0}
+# The texture set each scanned slot wears (as materials() lays them on): a set exported from LocalSpawn's Materials tab
+# says its own real size in its _material.json, which wins over the table above (kit_tiles).
+SLOT_SETS = {WOOD: "rough_wood", PLANKS: "weathered_planks", STONE: "rock_wall_10", IRON: "rust_coarse_01",
+             BOULDER: "rock_boulder_dry", BIRCH: "weathered_planks", HAY: "hay", THATCH: "hay"}
+TILE = kit_tiles.tile_sizes(TILE, SLOT_SETS, KIT)
 
 LOG = 0.15       # a wall log's radius
 COURSE = LOG * 1.8

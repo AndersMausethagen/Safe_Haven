@@ -1,0 +1,25 @@
+{
+  "license": {
+    "verdict": "blocked",
+    "reasons": [
+      "CHORD material maps (Ubisoft Machine Learning License, research only, outputs included): remake the maps before a release",
+      "z-image: Apache-2.0"
+    ]
+  },
+  "made_with": {
+    "models": [
+      "z-image"
+    ],
+    "steps": [
+      "chord"
+    ]
+  },
+  "kind": "surface",
+  "stone": "mist",
+  "candidate": "z-image_7102",
+  "maps_from": "chord",
+  "remake": [
+    "Mist Stone_Normal.png",
+    "Mist Stone_Mask.png"
+  ]
+}

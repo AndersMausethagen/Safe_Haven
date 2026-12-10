@@ -1,0 +1,454 @@
+diff -ruN a/Assets/_Project/Scripts/Editor/Level/Tools/PropStoneVariants.cs b/Assets/_Project/Scripts/Editor/Level/Tools/PropStoneVariants.cs
+--- a/Assets/_Project/Scripts/Editor/Level/Tools/PropStoneVariants.cs	2026-12-10 22:51:57.817128700 +0100
++++ b/Assets/_Project/Scripts/Editor/Level/Tools/PropStoneVariants.cs	2026-12-10 22:52:49.222735400 +0100
+@@ -43,12 +43,32 @@
+         public string Color, Normal, Mask;
+         public System.Action<Material, StoneContext> Tune;
+         public bool OnOwnLook => Color == null;
++
++        /// <summary>The metres one repeat of the stone covers when LocalSpawn said so in its _material.json (tile_m); 0 keeps
++        /// the grey stone's tiling.</summary>
++        public float TileMetres
++        {
++            get
++            {
++                if (Color == null)
++                {
++                    return 0f;
++                }
++
++                string name = Path.GetFileNameWithoutExtension(Color);
++                return LocalSpawnMaterialSets.TileMetres(Path.GetDirectoryName(Color).Replace('\\', '/'),
++                                                         name.EndsWith("_Color") ? name.Substring(0, name.Length - 6) : name);
++            }
++        }
+     }
+ 
+     /// <summary>What a variant's tuning may read about the prop and the stones.</summary>
+     public sealed class StoneContext
+     {
+         public float ModelBottom, ModelHeight;
++        /// <summary>Metres per model unit as the prop is placed (its mesh's scale in the prefab): Layered Lit's triplanar
++        /// repeats per model unit, and a prop exported without baking its scale keeps the generator's units.</summary>
++        public float MetresPerUnit = 1f;
+         public System.Func<string, Texture2D> Load;
+     }
+ 
+@@ -268,7 +288,13 @@
+             // Two copies of a rock side by side wear different stone, moss and patches.
+             other.SetFloat("_LayerShiftPerCopy", 1f);
+ 
+-            variant.Tune?.Invoke(other, Context(folder, asset));
++            StoneContext context = Context(folder, asset);
++            if (!variant.OnOwnLook && variant.TileMetres > 0f)
++            {
++                other.SetFloat("_L1Tiling", LayerTiling(context.MetresPerUnit, variant.TileMetres));
++            }
++
++            variant.Tune?.Invoke(other, context);
+             var existing = AssetDatabase.LoadAssetAtPath<Material>(path);
+             if (existing != null)
+             {
+@@ -288,27 +314,33 @@
+         return made;
+     }
+ 
++    /// <summary>Layered Lit's _L1Tiling (repeats per model unit) for one repeat every tileMetres metres on a prop whose model
++    /// units are metresPerUnit metres.</summary>
++    internal static float LayerTiling(float metresPerUnit, float tileMetres) =>
++        tileMetres > 0f ? Mathf.Max(metresPerUnit, 1e-6f) / tileMetres : 1f;
++
+     /// <summary>The prop's model bottom and height in model units: the median over its looks' meshes, so a band up from the foot
+-    /// fits each of them about as well.</summary>
++    /// fits each of them about as well; and that look's metres per model unit (its mesh's scale in the prefab).</summary>
+     internal static StoneContext Context(string folder, string asset)
+     {
+-        var bounds = new List<Bounds>();
++        var looks = new List<(Bounds Bounds, float Scale)>();
+         foreach (string guid in AssetDatabase.FindAssets("t:Prefab", new[] { folder }))
+         {
+             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(guid));
+             MeshFilter filter = prefab == null ? null : prefab.GetComponentsInChildren<MeshFilter>(true).FirstOrDefault(f => f.sharedMesh != null);
+             if (filter != null)
+             {
+-                bounds.Add(filter.sharedMesh.bounds);
++                looks.Add((filter.sharedMesh.bounds, Mathf.Abs(filter.transform.lossyScale.y)));
+             }
+         }
+ 
+-        bounds.Sort((a, b) => a.size.y.CompareTo(b.size.y));
+-        Bounds middle = bounds.Count > 0 ? bounds[bounds.Count / 2] : new Bounds(Vector3.up * 0.5f, Vector3.one);
++        looks.Sort((a, b) => a.Bounds.size.y.CompareTo(b.Bounds.size.y));
++        (Bounds middle, float scale) = looks.Count > 0 ? looks[looks.Count / 2] : (new Bounds(Vector3.up * 0.5f, Vector3.one), 1f);
+         return new StoneContext
+         {
+             ModelBottom = middle.min.y,
+             ModelHeight = middle.size.y,
++            MetresPerUnit = scale > 0f ? scale : 1f,
+             Load = AssetDatabase.LoadAssetAtPath<Texture2D>,
+         };
+     }
+diff -ruN a/Assets/_Project/Scripts/Editor/Level/World/WorldAssets.cs b/Assets/_Project/Scripts/Editor/Level/World/WorldAssets.cs
+--- a/Assets/_Project/Scripts/Editor/Level/World/WorldAssets.cs	2026-12-10 22:51:56.702895100 +0100
++++ b/Assets/_Project/Scripts/Editor/Level/World/WorldAssets.cs	2026-12-10 22:52:49.222227100 +0100
+@@ -207,7 +207,9 @@
+     public static TerrainLayer Layer(string name) =>
+         AssetDatabase.LoadAssetAtPath<TerrainLayer>($"{LayerFolder}/{name}/{name}.terrainlayer");
+ 
+-    /// <summary>A TerrainLayer per folder in Art/Terrain/World (colour, normal and mask map; see make_terrain_layers.py).</summary>
++    /// <summary>A TerrainLayer per folder in Art/Terrain/World (colour, normal and mask map; see make_terrain_layers.py). A
++    /// layer exported from LocalSpawn's Materials tab says its tile size in its _material.json (tile_m); it is given that
++    /// size, again when the set is exported with another, instead of the table below.</summary>
+     public static int EnsureTerrainLayers()
+     {
+         if (!Directory.Exists(LayerFolder))
+@@ -226,8 +228,16 @@
+             SetUpTexture(basePath + "_Height.png", TextureImporterType.Default, false);
+             SetUpTexture(basePath + "_AO.jpg", TextureImporterType.Default, false);
+             SetUpTexture(basePath + "_Roughness.jpg", TextureImporterType.Default, false);
+-            if (Layer(name) != null)
++            float tile = LocalSpawnMaterialSets.TileMetres($"{LayerFolder}/{name}", name);
++            TerrainLayer existing = Layer(name);
++            if (existing != null)
+             {
++                if (tile > 0f && !Mathf.Approximately(existing.tileSize.x, tile))
++                {
++                    existing.tileSize = new Vector2(tile, tile);
++                    EditorUtility.SetDirty(existing);
++                }
++
+                 continue;
+             }
+ 
+@@ -237,7 +247,8 @@
+                 diffuseTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(basePath + "_Color.jpg"),
+                 normalMapTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(basePath + "_Normal.jpg"),
+                 maskMapTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(basePath + "_Mask.png"),
+-                tileSize = name == "Cliff Rock" ? new Vector2(7f, 7f) : name == "Forest Moss" ? new Vector2(3f, 3f) : new Vector2(4f, 4f),
++                tileSize = tile > 0f ? new Vector2(tile, tile)
++                    : name == "Cliff Rock" ? new Vector2(7f, 7f) : name == "Forest Moss" ? new Vector2(3f, 3f) : new Vector2(4f, 4f),
+                 normalScale = 1f,
+             };
+             AssetDatabase.CreateAsset(layer, basePath + ".terrainlayer");
+diff -ruN a/Assets/_Project/Scripts/Editor/LocalSpawnMaterialSets.cs b/Assets/_Project/Scripts/Editor/LocalSpawnMaterialSets.cs
+--- a/Assets/_Project/Scripts/Editor/LocalSpawnMaterialSets.cs	1970-01-01 01:00:00.000000000 +0100
++++ b/Assets/_Project/Scripts/Editor/LocalSpawnMaterialSets.cs	2026-12-10 22:55:27.726888900 +0100
+@@ -0,0 +1,193 @@
++using System.Collections.Generic;
++using System.IO;
++using UnityEditor;
++using UnityEngine;
++
++/// <summary>
++/// Material sets LocalSpawn's Materials tab exports outside Generated/Materials: stone and ground surfaces for Layered
++/// Lit (Art/World/Surfaces/&lt;name&gt;/) and terrain layers (Art/Terrain/World/&lt;name&gt;/). A set is LocalSpawn's when
++/// its &lt;name&gt;_material.json (or its folder's) carries a licence line ("made_with"); sets set up by hand are left
++/// alone.
++///
++/// Import settings: _Normal as a normal map, _Color in sRGB, the data maps (_Mask: R metallic, G occlusion, B height,
++/// A smoothness; _BlendMask, _Height, _AO, _Roughness) linear, every map repeating with streamed mipmaps. Without this the
++/// Surface maps imported with Unity's defaults (the normal as a colour picture, the mask in sRGB). A sidecar that arrives
++/// after its maps sets them up again (<see cref="ApplyTo"/>).
++///
++/// Tile size: the sidecar's "tile_m", the metres one repeat covers (<see cref="TileMetres"/>), which WorldAssets gives a
++/// terrain layer and PropStoneVariants a stone surface.
++/// </summary>
++public sealed class LocalSpawnMaterialSets : AssetPostprocessor
++{
++    internal static readonly string[] Roots =
++    {
++        "Assets/_Project/Art/World/Surfaces/", "Assets/_Project/Art/Terrain/World/",
++    };
++
++    internal enum Role { Color, Normal, Data }
++
++    private static readonly (string Suffix, Role Role)[] Suffixes =
++    {
++        ("_Color", Role.Color), ("_Normal", Role.Normal), ("_BlendMask", Role.Data), ("_Mask", Role.Data),
++        ("_Height", Role.Data), ("_AO", Role.Data), ("_Roughness", Role.Data),
++    };
++
++    [System.Serializable]
++    private sealed class Sidecar
++    {
++        public float tile_m;
++    }
++
++    /// <summary>The map's role in a LocalSpawn set and that set's sidecar, or false (not under a root, not a known map,
++    /// or a set without a LocalSpawn licence line).</summary>
++    internal static bool TryFind(string assetPath, out Role role, out string sidecar)
++    {
++        role = default;
++        sidecar = null;
++        string path = assetPath.Replace('\\', '/');
++        if (!System.Array.Exists(Roots, root => path.StartsWith(root, System.StringComparison.Ordinal)))
++        {
++            return false;
++        }
++
++        string stem = Path.GetFileNameWithoutExtension(path);
++        foreach ((string suffix, Role kind) in Suffixes)
++        {
++            if (stem.Length > suffix.Length && stem.EndsWith(suffix, System.StringComparison.Ordinal))
++            {
++                string folder = Path.GetDirectoryName(path).Replace('\\', '/');
++                sidecar = SidecarOf(folder, stem.Substring(0, stem.Length - suffix.Length));
++                role = kind;
++                return sidecar != null;
++            }
++        }
++
++        return false;
++    }
++
++    /// <summary>The LocalSpawn sidecar of the set &lt;name&gt; in folder: its own, else the folder's (a recoloured colour
++    /// beside a stone, "Realistic Stone Brown_Color", shares "Realistic Stone"'s), or null.</summary>
++    internal static string SidecarOf(string folder, string name)
++    {
++        foreach (string candidate in new[] { $"{folder}/{name}_material.json", $"{folder}/{Path.GetFileName(folder)}_material.json" })
++        {
++            if (File.Exists(candidate) && IsLocalSpawn(candidate))
++            {
++                return candidate;
++            }
++        }
++
++        return null;
++    }
++
++    private static bool IsLocalSpawn(string sidecar)
++    {
++        try
++        {
++            return File.ReadAllText(sidecar).Contains("\"made_with\"");
++        }
++        catch (IOException)
++        {
++            return false;
++        }
++    }
++
++    /// <summary>The metres one repeat of the set &lt;name&gt; in folder covers, from its LocalSpawn sidecar; 0 when it says
++    /// none (the caller keeps its own size).</summary>
++    public static float TileMetres(string folder, string name)
++    {
++        string sidecar = SidecarOf(folder.TrimEnd('/'), name);
++        if (sidecar == null)
++        {
++            return 0f;
++        }
++
++        try
++        {
++            float tile = JsonUtility.FromJson<Sidecar>(File.ReadAllText(sidecar)).tile_m;
++            return tile > 0f && tile < 1000f ? tile : 0f;
++        }
++        catch (System.Exception exception) when (exception is IOException || exception is System.ArgumentException)
++        {
++            Debug.LogWarning($"LocalSpawn set {folder}/{name}: its sidecar could not be read ({exception.Message}).");
++            return 0f;
++        }
++    }
++
++    private static bool Wanted(TextureImporter importer, Role role)
++    {
++        TextureImporterType type = role == Role.Normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
++        return importer.textureType == type && (role == Role.Normal || importer.sRGBTexture == (role == Role.Color))
++            && importer.wrapMode == TextureWrapMode.Repeat;
++    }
++
++    private static void SetUp(TextureImporter importer, Role role)
++    {
++        importer.textureType = role == Role.Normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
++        importer.sRGBTexture = role == Role.Color;
++        importer.wrapMode = TextureWrapMode.Repeat;
++        importer.mipmapEnabled = true;
++        importer.streamingMipmaps = true;
++        if (role == Role.Data)
++        {
++            importer.alphaSource = TextureImporterAlphaSource.FromInput;
++            importer.alphaIsTransparency = false;
++        }
++    }
++
++    private void OnPreprocessTexture()
++    {
++        if (TryFind(assetPath, out Role role, out _))
++        {
++            SetUp((TextureImporter)assetImporter, role);
++        }
++    }
++
++    private static void OnPostprocessAllAssets(string[] imported, string[] deleted, string[] moved, string[] movedFrom)
++    {
++        var sidecars = new List<string>();
++        foreach (string path in imported)
++        {
++            string normalised = path.Replace('\\', '/');
++            if (normalised.EndsWith("_material.json", System.StringComparison.Ordinal)
++                && System.Array.Exists(Roots, root => normalised.StartsWith(root, System.StringComparison.Ordinal)))
++            {
++                sidecars.Add(normalised);
++            }
++        }
++
++        if (sidecars.Count > 0)
++        {
++            // Reimporting during an import callback is unsafe: once the batch has finished.
++            EditorApplication.delayCall += () => sidecars.ForEach(sidecar => ApplyTo(sidecar));
++        }
++    }
++
++    /// <summary>Sets up every map in a sidecar's folder that belongs to it and is not set up yet (a sidecar written after
++    /// its maps). Returns how many were imported again.</summary>
++    internal static int ApplyTo(string sidecar)
++    {
++        string folder = Path.GetDirectoryName(sidecar).Replace('\\', '/');
++        if (!Directory.Exists(folder) || !IsLocalSpawn(sidecar))
++        {
++            return 0;
++        }
++
++        int changed = 0;
++        foreach (string file in Directory.GetFiles(folder))
++        {
++            string path = file.Replace('\\', '/');
++            if (path.EndsWith(".meta", System.StringComparison.Ordinal) || !TryFind(path, out Role role, out string owner)
++                || owner != sidecar || !(AssetImporter.GetAtPath(path) is TextureImporter importer) || Wanted(importer, role))
++            {
++                continue;
++            }
++
++            SetUp(importer, role);
++            importer.SaveAndReimport();
++            changed++;
++        }
++
++        return changed;
++    }
++}
+diff -ruN a/Assets/_Project/Scripts/Editor/Tests/LocalSpawnMaterialSetsTests.cs b/Assets/_Project/Scripts/Editor/Tests/LocalSpawnMaterialSetsTests.cs
+--- a/Assets/_Project/Scripts/Editor/Tests/LocalSpawnMaterialSetsTests.cs	1970-01-01 01:00:00.000000000 +0100
++++ b/Assets/_Project/Scripts/Editor/Tests/LocalSpawnMaterialSetsTests.cs	2026-12-10 22:55:27.727387000 +0100
+@@ -0,0 +1,121 @@
++using System.IO;
++using NUnit.Framework;
++using UnityEditor;
++using UnityEngine;
++
++/// <summary>LocalSpawn's material sets outside Generated/Materials: a Surface's normal and mask import in the right colour
++/// space (they came in with Unity's defaults), hand-set sets are left alone, and the tile size typed in LocalSpawn reaches
++/// the terrain layer and the stone surface (it was only written into _material.json).</summary>
++public sealed class LocalSpawnMaterialSetsTests
++{
++    private const string Surface = "__LocalSpawnSurfaceTest";
++    private const string HandSet = "__HandSetSurfaceTest";
++    private const string Terrain = "__LocalSpawnTerrainTest";
++    private static string SurfaceFolder => PropStoneVariants.SurfacesRoot + Surface;
++    private static string HandSetFolder => PropStoneVariants.SurfacesRoot + HandSet;
++    private static string TerrainFolder => $"{WorldAssets.LayerFolder}/{Terrain}";
++    private const string LicenceLine = "\"made_with\": {\"models\": [\"z-image\"], \"steps\": []}";
++
++    [TearDown]
++    public void TearDown()
++    {
++        AssetDatabase.DeleteAsset(SurfaceFolder);
++        AssetDatabase.DeleteAsset(HandSetFolder);
++        AssetDatabase.DeleteAsset(TerrainFolder);
++    }
++
++    private static void WriteImage(string path, Color color, bool jpg = false)
++    {
++        var texture = new Texture2D(8, 8, TextureFormat.RGBA32, false);
++        var pixels = new Color[64];
++        for (int i = 0; i < pixels.Length; i++)
++        {
++            pixels[i] = color;
++        }
++
++        texture.SetPixels(pixels);
++        File.WriteAllBytes(path, jpg ? texture.EncodeToJPG() : texture.EncodeToPNG());
++        Object.DestroyImmediate(texture);
++    }
++
++    private static void WriteSet(string folder, string name, string sidecar)
++    {
++        Directory.CreateDirectory(folder);
++        if (sidecar != null)
++        {
++            File.WriteAllText($"{folder}/{name}_material.json", sidecar);
++        }
++
++        WriteImage($"{folder}/{name}_Color.png", Color.gray);
++        WriteImage($"{folder}/{name}_Normal.png", new Color(0.5f, 0.5f, 1f));
++        WriteImage($"{folder}/{name}_Mask.png", new Color(0f, 1f, 0.5f, 0.3f));
++        AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
++    }
++
++    private static TextureImporter Importer(string path) => (TextureImporter)AssetImporter.GetAtPath(path);
++
++    [Test]
++    public void LocalSpawnSurface_ImportsItsNormalAsANormalMapAndItsMaskLinear()
++    {
++        WriteSet(SurfaceFolder, Surface, "{\"kind\": \"surface\", \"tile_m\": 1.5, " + LicenceLine + "}");
++
++        Assert.AreEqual(TextureImporterType.NormalMap, Importer($"{SurfaceFolder}/{Surface}_Normal.png").textureType);
++        Assert.IsFalse(Importer($"{SurfaceFolder}/{Surface}_Mask.png").sRGBTexture, "the mask is data, not colour");
++        Assert.IsTrue(Importer($"{SurfaceFolder}/{Surface}_Color.png").sRGBTexture);
++        Assert.AreEqual(TextureWrapMode.Repeat, Importer($"{SurfaceFolder}/{Surface}_Mask.png").wrapMode);
++        Assert.AreEqual(1.5f, LocalSpawnMaterialSets.TileMetres(SurfaceFolder, Surface), 1e-5f);
++    }
++
++    [Test]
++    public void HandSetSurface_KeepsItsOwnImportSettings()
++    {
++        WriteSet(HandSetFolder, HandSet, "{\"tile_m\": 3.0}"); // no licence line: not LocalSpawn's
++
++        Assert.AreEqual(TextureImporterType.Default, Importer($"{HandSetFolder}/{HandSet}_Normal.png").textureType);
++        Assert.AreEqual(0f, LocalSpawnMaterialSets.TileMetres(HandSetFolder, HandSet));
++    }
++
++    [Test]
++    public void SidecarWrittenAfterItsMaps_SetsThemUp()
++    {
++        WriteSet(SurfaceFolder, Surface, null);
++        Assert.IsTrue(Importer($"{SurfaceFolder}/{Surface}_Mask.png").sRGBTexture, "Unity's default before the sidecar");
++
++        string sidecar = $"{SurfaceFolder}/{Surface}_material.json";
++        File.WriteAllText(sidecar, "{" + LicenceLine + "}");
++        AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
++        LocalSpawnMaterialSets.ApplyTo(sidecar); // what the import of the sidecar runs once the batch is done
++
++        Assert.IsFalse(Importer($"{SurfaceFolder}/{Surface}_Mask.png").sRGBTexture);
++        Assert.AreEqual(TextureImporterType.NormalMap, Importer($"{SurfaceFolder}/{Surface}_Normal.png").textureType);
++    }
++
++    [Test]
++    public void TerrainLayer_GetsTheTileSizeTypedInLocalSpawn()
++    {
++        Directory.CreateDirectory(TerrainFolder);
++        string sidecar = $"{TerrainFolder}/{Terrain}_material.json";
++        File.WriteAllText(sidecar, "{\"kind\": \"terrain\", \"tile_m\": 2.5, " + LicenceLine + "}");
++        WriteImage($"{TerrainFolder}/{Terrain}_Color.jpg", Color.gray, true);
++        WriteImage($"{TerrainFolder}/{Terrain}_Normal.jpg", new Color(0.5f, 0.5f, 1f), true);
++        WriteImage($"{TerrainFolder}/{Terrain}_Mask.png", new Color(0f, 1f, 0.5f, 0.3f));
++        AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
++
++        WorldAssets.EnsureTerrainLayers();
++        Assert.AreEqual(new Vector2(2.5f, 2.5f), WorldAssets.Layer(Terrain).tileSize, "not the table's 4 m");
++
++        File.WriteAllText(sidecar, "{\"kind\": \"terrain\", \"tile_m\": 3.0, " + LicenceLine + "}"); // exported again
++        WorldAssets.EnsureTerrainLayers();
++        Assert.AreEqual(new Vector2(3f, 3f), WorldAssets.Layer(Terrain).tileSize);
++    }
++
++    [Test]
++    public void StoneSurfaceTiling_RepeatsAtTheTileSizeInMetresWhateverTheModelUnits()
++    {
++        // Layered Lit's triplanar repeats per model unit: a 2-unit prop placed at 0.6 m (0.3 m a unit) under a 2 m tile
++        // shows 0.3 repeats over its height, not one.
++        float tiling = PropStoneVariants.LayerTiling(0.3f, 2f);
++        Assert.AreEqual(0.6f / 2f, tiling * 2f, 1e-5f);
++        Assert.AreEqual(0.6f / 2f, PropStoneVariants.LayerTiling(1f, 2f) * 0.6f, 1e-5f, "a prop whose units are metres");
++    }
++}
