@@ -7,7 +7,9 @@ mist-touched, shore).
 
   candidates [STONE]    seamless 1024 px candidates, three seeds, and a 3x3 tiled preview of each -> Surfaces/<STONE>/candidates/
                         (the realistic stone also tried Juggernaut XI, natively tileable; Z-Image is blended tileable)
-  maps STONE CANDIDATE  the chosen candidate's normal, roughness and height (CHORD), packed as the terrain layers are
+  maps STONE CANDIDATE [own|chord]
+                        the chosen candidate's normal, roughness and height from LocalSpawn's map engine (default CHORD,
+                        as made; "own" is the licence-clean estimate from the colour), packed as the terrain layers are
                         (Color; Normal; Mask: R metallic, G occlusion, B height, A smoothness)
                                                                     -> Assets/_Project/Art/World/Surfaces/<folder>/<folder>_*.png
   grade NAME            the realistic stone's colour graded in Lab for a variant on its normal and mask (brown, marsh,
@@ -127,54 +129,57 @@ def candidates(names):
                         if not tileable:
                             # Z-Image draws no seams of its own: its edges blended into a tile, which takes its place.
                             os.replace(texture_tools.save_tile(target), target)
-                    tiled = texture_tools.tiled_preview(target, repeats=3, max_size=900)
-                    tiled.save(os.path.join(out, f"{model}_{seed}_tiled.png"))
-                    print(name, model, seed, "seamless" if texture_tools.looks_seamless(target) else "SEAM", flush=True)
+                    # Scored as the Materials tab's candidate grid scores them (LocalSpawn's texture_tools).
+                    found = texture_tools.candidate(target, seed, repeats=3, max_size=900,
+                                                    tiled_path=os.path.join(out, f"{model}_{seed}_tiled.png"))
+                    print(name, model, seed, "seamless" if found["seamless"] else "SEAM", f"seam {found['seam']:.2f}",
+                          flush=True)
     finally:
         subprocess.run([PYTHON, "generate_image.py", "--stop"], cwd=AGENT, capture_output=True, timeout=180)
 
 
-def maps(name, candidate):
+def maps(name, candidate, engine="chord"):
+    """The candidate's maps from LocalSpawn's map engine (map_engines: "chord", as the stones were made, or "own", the
+    licence-clean estimate from the colour), packed by its packer as the terrain layers are."""
     sys.path.insert(0, AGENT)
-    import chord_maps
+    import map_engines
+    import material_maps
     folder, work, _ = stone(name)
     source = os.path.join(HERE, work, "candidates", candidate + ".png")
     scratch = os.path.join(HERE, work, "maps")
     os.makedirs(scratch, exist_ok=True)
-    paths = chord_maps.estimate(source, out_dir=scratch, keep_loaded=False)
-    found = chord_maps.base_maps(paths)
+    found = map_engines.measure(source, engine, out_dir=scratch, keep_loaded=False,
+                                settings=material_maps.PRESETS["Stone / rock"])
     unity = os.path.join(SURFACES, folder)
     os.makedirs(unity, exist_ok=True)
     colour = Image.open(source).convert("RGB")
     colour.save(os.path.join(unity, folder + "_Color.png"))
-    # CHORD's normal in OpenGL's convention (base_maps flips its DirectX green), as Unity reads it.
-    normal = ((found["normal"] + 1.0) * 127.5).clip(0, 255).astype(np.uint8)
-    Image.fromarray(normal, "RGB").resize(colour.size, Image.LANCZOS).save(os.path.join(unity, folder + "_Normal.png"))
-    rough = np.asarray(Image.fromarray((found["roughness"] * 255).astype(np.uint8)).resize(colour.size), np.float32) / 255.0
-    height = np.asarray(Image.open(paths["height"]).convert("L").resize(colour.size), np.float32) / 255.0
-    height = (height - height.min()) / max(1e-4, height.max() - height.min())
-    # Occlusion from the height: the low parts (cracks) darker, as a scanned layer's G is.
+    # The normal in OpenGL's convention (CHORD's DirectX green is flipped by the engine), as Unity reads it.
+    material_maps.normal_image(found["normal_gl"]).save(os.path.join(unity, folder + "_Normal.png"))
+    height = found["height"]
+    # Occlusion from the height: the low parts (cracks) darker, as a scanned layer's G is; the smoothness kept low.
     occlusion = np.clip(0.55 + 0.45 * height, 0.0, 1.0)
-    smooth = np.clip((1.0 - rough) * 0.6, 0.0, 1.0)
-    mask = np.stack([np.zeros_like(height), occlusion, height, smooth], axis=2)
-    Image.fromarray((mask * 255.0 + 0.5).astype(np.uint8), "RGBA").save(os.path.join(unity, folder + "_Mask.png"))
+    smooth = np.clip((1.0 - found["roughness"]) * 0.6, 0.0, 1.0)
+    material_maps.pack_mask(0.0, occlusion, height, smooth).save(os.path.join(unity, folder + "_Mask.png"))
     shutil.rmtree(scratch, ignore_errors=True)
-    licence(name, candidate)
-    print(name, "maps written to", unity)
+    licence(name, candidate, engine)
+    print(name, "maps written to", unity, "from", engine)
 
 
-def licence(name, candidate=None):
+def licence(name, candidate=None, engine="chord"):
     """The stone's licence line, <folder>_material.json beside its maps: the colour from the candidate's model, the
-    Normal and Mask from CHORD (a research-only step). The grades in the same folder share it."""
+    Normal and Mask from the map engine (CHORD: a research-only step). The grades in the same folder share it."""
     sys.path.insert(0, AGENT)
+    import licence_report
     import material_maps
     folder, _, _ = stone(name)
     candidate = candidate or PICKS[name]
     model = candidate.rsplit("_", 1)[0]
-    made = {"models": [model], "steps": ["chord"]}
+    models, steps = licence_report.MAP_ENGINES[engine]
+    made = {"models": [model] + list(models), "steps": list(steps)}
     path = material_maps.write_sidecar(os.path.join(SURFACES, folder), folder, dict(
         material_maps.licence_line(None, made_with=made), kind="surface", stone=name, candidate=candidate,
-        remake=[folder + "_Normal.png", folder + "_Mask.png"]))
+        maps_from=engine, remake=[folder + "_Normal.png", folder + "_Mask.png"] if steps or models else []))
     print(name, "licence line:", path)
 
 
@@ -202,6 +207,8 @@ if __name__ == "__main__":
     args = sys.argv[1:]
     if args[:1] == ["candidates"]:
         candidates(args[1:] or ["realistic"])
+    elif args[:1] == ["maps"] and len(args) == 4 and args[3] in ("own", "chord"):
+        maps(args[1], args[2], args[3])
     elif args[:1] == ["maps"] and len(args) == 3:
         maps(args[1], args[2])
     elif args[:1] == ["maps"] and len(args) == 2:
