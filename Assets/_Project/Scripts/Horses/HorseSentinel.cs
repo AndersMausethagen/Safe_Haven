@@ -1,17 +1,15 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
 /// Sentinel (Docs/TamingResearch_2026-12-05.md §4): a horse of the player's at HorseSettings › Sentinel Bond, ridden or near them, snorts
 /// toward a creature within Sentinel Reach that hasn't noticed anyone yet (idle, asleep or only looking about), before the rider sees it:
-/// the creature shows on the minimap for Sentinel Seconds and the message says which way. Each creature once. Plain C#, owned and
-/// ticked by its Horse.
+/// the creature shows on the minimap for Sentinel Seconds and the message says which way. Each creature once, and not one another of the
+/// player's animals warned of first (MinimapSightings.FirstToWarn). Plain C#, owned and ticked by its Horse.
 /// </summary>
 public sealed class HorseSentinel
 {
     private const float Every = 0.5f;
     private readonly Horse horse;
-    private readonly HashSet<MonsterAI> warned = new HashSet<MonsterAI>();
     private float next;
 
     public HorseSentinel(Horse horse) => this.horse = horse;
@@ -44,23 +42,19 @@ public sealed class HorseSentinel
             return;
         }
 
-        // A horse that lives long at home meets many creatures: the gone ones are let go.
-        if (warned.Count > 32)
-        {
-            warned.RemoveWhere(creature => creature == null || creature.CurrentState == MonsterAI.State.Dead);
-        }
-
         float reach = settings.SentinelReach * settings.SentinelReach;
         foreach (MonsterAI creature in MonsterAI.Active)
         {
-            if (creature == null || warned.Contains(creature) || !Unnoticing(creature.CurrentState)
+            // Once each, and not when another of the player's animals warned of it first (one warning per creature; the gone and the
+            // dead are let go there).
+            if (creature == null || !Unnoticing(creature.CurrentState)
                 || (creature.transform.position - horse.transform.position).sqrMagnitude > reach
-                || !creature.TryGetComponent(out Combatant side) || side.Faction != Faction.Enemy)
+                || !creature.TryGetComponent(out Combatant side) || side.Faction != Faction.Enemy
+                || !MinimapSightings.FirstToWarn(horse, creature))
             {
                 continue;
             }
 
-            warned.Add(creature);
             MinimapSightings.Show(creature, settings.SentinelSeconds);
             if (horse.Definition != null && horse.Definition.Snort != null)
             {
