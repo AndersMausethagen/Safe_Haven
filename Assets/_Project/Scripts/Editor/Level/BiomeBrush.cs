@@ -222,28 +222,14 @@ public sealed class BiomeBrush : EditorWindow
     {
         presets ??= FindPresets();
         if (preset == null && Event.current.type == EventType.Layout) preset = Remembered(); // never an empty brush: the last biome, or the first
-        EditorGUILayout.LabelField("Biome", EditorStyles.boldLabel);
-        using (new EditorGUILayout.HorizontalScope())
-        {
-            foreach (BiomePreset option in presets)
-            {
-                bool was = option == preset;
-                if (GUILayout.Toggle(was, option.name, EditorStyles.miniButton) != was)
-                {
-                    preset = option; // clicked (the picked one too): painting with it, as Scatter's palettes do
-                    SetPainting(true);
-                }
-            }
-        }
-
         using (new EditorGUILayout.HorizontalScope())
         {
             preset = (BiomePreset)EditorGUILayout.ObjectField(preset, typeof(BiomePreset), false);
             if (GUILayout.Button("New", GUILayout.Width(50))) preset = CreatePreset("New Biome");
         }
 
-        radius = EditorGUILayout.Slider(new GUIContent("Brush radius", "[ and ], or Shift + wheel, in the Scene view"), radius, 1f, 40f);
-        strength = EditorGUILayout.Slider(new GUIContent("Strength", "How much of the biome each dab lays down"), strength, 0.05f, 1f);
+        radius = EditorGUILayout.Slider(new GUIContent("Brush size (radius)", "[ and ], or Shift + wheel, in the Scene view"), radius, 1f, 40f);
+        strength = EditorGUILayout.Slider(new GUIContent("Density (strength)", "How much of the biome each dab lays down: its plants' share of the ground and its props' tries. Ctrl + wheel in the Scene view"), strength, 0.05f, 1f);
         using (new EditorGUILayout.HorizontalScope())
         {
             paintGround = GUILayout.Toggle(paintGround, "Ground", EditorStyles.miniButtonLeft);
@@ -258,6 +244,19 @@ public sealed class BiomeBrush : EditorWindow
             if (paint != painting) SetPainting(paint);
         }
 
+        // Biomes as picture tiles in a grid that wraps, grouped by their look, each showing what it scatters first.
+        foreach (IGrouping<string, BiomePreset> group in presets.GroupBy(b => string.IsNullOrEmpty(b.look) ? "Any look" : b.look).OrderBy(g => g.Key == "Any look").ThenBy(g => g.Key))
+        {
+            FoliageTiles.Header(group.Key);
+            BiomePreset clicked = FoliageTiles.Grid(group.ToList(), Picture, b => b.name, null, Summary, 56f, b => b == preset);
+            if (clicked != null)
+            {
+                preset = clicked; // clicked (the picked one too): painting with it, as Scatter's palettes do
+                SetPainting(true);
+                GUIUtility.ExitGUI(); // what is shown below changes: drawn again from the next layout
+            }
+        }
+
         if (preset == null)
         {
             return;
@@ -265,15 +264,33 @@ public sealed class BiomeBrush : EditorWindow
 
         EditorGUILayout.Space();
         if (!string.IsNullOrWhiteSpace(preset.description)) EditorGUILayout.HelpBox(preset.description, MessageType.None);
-        EditorGUILayout.LabelField("Paint with", EditorStyles.boldLabel);
-        foreach (BiomePreset.Detail detail in preset.details)
+        // What it paints, as pictures (click one to leave it out of this brush; the biome is not changed).
+        if (preset.ground != null)
         {
-            if (detail.prefab != null) Toggle(detail.prefab, $"{detail.prefab.name}  ({Mathf.RoundToInt(detail.density * 100f)}%, up to {detail.slope.y:0}°)");
+            FoliageTiles.Header("Ground");
+            FoliageTiles.Grid(new[] { preset.ground }, l => l, l => l.name, _ => paintGround, l => $"{l.name}, painted at {Mathf.RoundToInt(preset.groundStrength * 100f)}% (the Ground button above turns it off)", 52f);
         }
 
-        foreach (BiomePreset.Props props in preset.props)
+        List<BiomePreset.Detail> plants = preset.details.Where(d => d.prefab != null).ToList();
+        if (plants.Count > 0)
         {
-            if (props.palette != null) Toggle(props.palette, $"{props.palette.name}  (props, {props.tries} per dab)");
+            FoliageTiles.Header("Plants (terrain grass and flowers)");
+            BiomePreset.Detail plant = FoliageTiles.Grid(plants, d => d.prefab, d => d.prefab.name, d => paintPlants && !switchedOff.Contains(d.prefab),
+                d => $"{d.prefab.name}: grows in {Mathf.RoundToInt(d.density * 100f)}% of the ground, up to {d.slope.y:0}°", 52f);
+            if (plant != null) Flip(plant.prefab);
+        }
+
+        foreach (BiomePreset.Props props in preset.props.Where(p => p.palette != null))
+        {
+            bool on = paintProps && !switchedOff.Contains(props.palette);
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                FoliageTiles.Header($"{props.palette.name} ({props.tries} per dab)");
+                if (GUILayout.Button(on ? "Leave out" : "Put back", EditorStyles.miniButton, GUILayout.Width(70f))) Flip(props.palette);
+            }
+
+            List<GameObject> looks = props.palette.entries.Where(e => e.prefab != null).Select(e => e.prefab).Distinct().ToList();
+            if (FoliageTiles.Grid(looks, g => g, g => g.name, _ => on, null, 44f) != null) Flip(props.palette);
         }
 
         EditorGUILayout.Space();
@@ -299,15 +316,26 @@ public sealed class BiomeBrush : EditorWindow
         EditorGUILayout.EndScrollView();
     }
 
-    private void Toggle(Object part, string label)
+    private void Flip(Object part)
     {
-        bool on = !switchedOff.Contains(part);
-        bool now = EditorGUILayout.ToggleLeft(label, on);
-        if (now != on)
-        {
-            if (now) switchedOff.Remove(part);
-            else switchedOff.Add(part);
-        }
+        if (!switchedOff.Remove(part)) switchedOff.Add(part);
+        GUIUtility.ExitGUI(); // tiles turn grey: drawn again from the next layout
+    }
+
+    // A biome's tile: the first thing it scatters, else its first plant, else its ground.
+    private static Object Picture(BiomePreset biome)
+    {
+        GameObject prop = biome.props.Where(p => p.palette != null).SelectMany(p => p.palette.entries).FirstOrDefault(e => e.prefab != null)?.prefab;
+        if (prop != null) return prop;
+        GameObject plant = biome.details.FirstOrDefault(d => d.prefab != null)?.prefab;
+        return plant != null ? plant : biome.ground;
+    }
+
+    private static string Summary(BiomePreset biome)
+    {
+        IEnumerable<string> parts = biome.details.Where(d => d.prefab != null).Select(d => d.prefab.name)
+            .Concat(biome.props.Where(p => p.palette != null).Select(p => p.palette.name));
+        return $"{biome.name}: {(biome.ground != null ? biome.ground.name + "; " : "")}{string.Join(", ", parts)}";
     }
 
     /// <summary>A new empty preset in the biomes folder.</summary>
@@ -347,6 +375,20 @@ public sealed class BiomeBrush : EditorWindow
         }
 
         // Shift + wheel resizes the brush (as it resizes a piece while placing); the plain wheel still zooms.
+        // Ctrl + wheel: denser or sparser, as in the Props brush.
+        if (e.type == EventType.ScrollWheel && e.control && !e.shift && !e.alt)
+        {
+            float delta = e.delta.y != 0f ? e.delta.y : e.delta.x;
+            if (delta != 0f)
+            {
+                strength = Mathf.Clamp(strength * Mathf.Pow(1.2f, -Mathf.Sign(delta)), 0.05f, 1f);
+                Repaint();
+                WorldToolsWindow.RepaintOpen();
+                view.Repaint();
+                e.Use();
+            }
+        }
+
         if (e.type == EventType.ScrollWheel && e.shift && !e.control && !e.alt)
         {
             float delta = e.delta.y != 0f ? e.delta.y : e.delta.x;

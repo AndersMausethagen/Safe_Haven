@@ -511,6 +511,7 @@ public sealed partial class WorldToolsWindow : EditorWindow
     private static bool showFeatures = true;
     private static bool showReport;
     private static Vector2 featureScroll;
+    private static Editor detailsEditor; // the selected feature's settings, drawn under the list
 
     private static void ForgetBiomes() => Biomes.Clear();
 
@@ -986,7 +987,7 @@ public sealed partial class WorldToolsWindow : EditorWindow
             return;
         }
 
-        featureScroll = EditorGUILayout.BeginScrollView(featureScroll, GUILayout.MaxHeight(240f));
+        featureScroll = EditorGUILayout.BeginScrollView(featureScroll, GUILayout.Height(Mathf.Min(240f, features.Count * 21f + 6f))); // its own height: the details below must not squeeze it
         foreach (WorldFeature feature in features)
         {
             using (new EditorGUILayout.HorizontalScope())
@@ -1027,8 +1028,12 @@ public sealed partial class WorldToolsWindow : EditorWindow
                 bool selected = Selection.activeGameObject == feature.gameObject;
                 string detail = KindOf(feature) + (feature is BiomeArea area && area.Biome != null ? " · " + area.Biome.name : "");
                 bool shapeless = feature.Spline == null || feature.Spline.Count < (feature.IsArea ? 3 : 2);
-                GUILayout.Label(new GUIContent(feature.name, detail + (shapeless ? " (no shape yet: select it and press Draw)" : "")),
-                                selected ? EditorStyles.boldLabel : EditorStyles.label, GUILayout.MinWidth(60f));
+                // Clicking the name selects it: its settings open under the list (the Inspector may be a hidden tab).
+                if (GUILayout.Button(new GUIContent(feature.name, detail + (shapeless ? " (no shape yet: select it and press Draw)" : "") + ": click to edit it below"),
+                                     selected ? EditorStyles.boldLabel : EditorStyles.label, GUILayout.MinWidth(60f)))
+                {
+                    Selection.activeGameObject = feature.gameObject;
+                }
                 GUILayout.FlexibleSpace();
                 if (pending.Contains(feature))
                 {
@@ -1056,6 +1061,55 @@ public sealed partial class WorldToolsWindow : EditorWindow
         }
 
         EditorGUILayout.EndScrollView();
+        DrawDetails(all);
+    }
+
+    // The selected line's or area's settings in World Tools (Unreal's Details panel beside its outliner): the list had
+    // only selected, and with the Inspector a tab behind World Tools the user saw nothing to edit (12-09).
+    private static void DrawDetails(List<WorldFeature> listed)
+    {
+        WorldFeature feature = Selection.activeGameObject != null ? Selection.activeGameObject.GetComponent<WorldFeature>() : null;
+        if (feature == null || !listed.Contains(feature))
+        {
+            EditorGUILayout.LabelField("Click a name above to edit it here: its shape, settings and build.", EditorStyles.centeredGreyMiniLabel);
+            return;
+        }
+
+        EditorGUILayout.Space(6f);
+        EditorGUILayout.LabelField($"{KindOf(feature)}: {feature.name}", EditorStyles.boldLabel);
+        using (new EditorGUILayout.HorizontalScope())
+        {
+            string name = EditorGUILayout.DelayedTextField(feature.name);
+            if (!string.IsNullOrWhiteSpace(name) && name != feature.name)
+            {
+                Undo.RecordObject(feature.gameObject, "Rename Feature");
+                feature.gameObject.name = name;
+            }
+
+            if (GUILayout.Button(new GUIContent("Frame", "Frame it in the Scene view (F)"), EditorStyles.miniButtonLeft, GUILayout.Width(48f)))
+            {
+                SceneView.lastActiveSceneView?.FrameSelected();
+            }
+
+            if (GUILayout.Button(new GUIContent("Duplicate", "A copy in the same place (Ctrl+D), selected: move it or edit its knots"), EditorStyles.miniButtonMid, GUILayout.Width(66f)))
+            {
+                Unsupported.DuplicateGameObjectsUsingPasteboard();
+                GUIUtility.ExitGUI();
+            }
+
+            if (GUILayout.Button(new GUIContent("Delete", "Remove it and what it built (Ctrl+Z brings it back)"), EditorStyles.miniButtonRight, GUILayout.Width(52f)))
+            {
+                Undo.DestroyObjectImmediate(feature.gameObject);
+                WorldBuilder.Schedule(0.1);
+                GUIUtility.ExitGUI();
+            }
+        }
+
+        Editor.CreateCachedEditor(feature, null, ref detailsEditor);
+        if (detailsEditor != null)
+        {
+            detailsEditor.OnInspectorGUI();
+        }
     }
 
     private static void SetOrder(WorldFeature feature, int order)

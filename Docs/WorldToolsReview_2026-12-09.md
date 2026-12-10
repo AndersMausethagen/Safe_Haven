@@ -317,3 +317,23 @@ BiomeBrushTests 5, ScatterPreviewTests 9, WorldToolsReviewTests 14, PrefabPlacer
 FeaturePresetsTests 3, StableSpotsTests 9, ErosionTests 7 pass. Measured on the Haven: a 20 m raise started no build,
 finished in 32 ms, moved 10 objects with the ground, and one Ctrl+Z put every cell back (1.0 s). Not tried by hand: real
 brush strokes in the Scene view and the new window.
+
+## Round 2: the user's second hand test (12-10)
+
+"Faster, and painting and sculpting actually works now. But still a long way from Unreal level quality."
+
+| The user's words | Why | Now |
+|---|---|---|
+| "The foliage palette puts all options in a row" | The palettes and biomes were one row of buttons, running off the side | Picture tiles in a grid that wraps, grouped by look (Safe Haven, Mossy Forest, Prologue, General); trees Unity gives no preview for are rendered (`FoliageTiles`) |
+| "What does Haven Trees actually paint?" | A palette showed its name only; a biome listed names | The picked palette's entries, and a biome's ground, plants and each props palette, as pictures; a click leaves one out of the brush (the asset is not changed) |
+| "Easily change the density ... dense river plants ... brush size" | Density hid behind "Fill to a density" (off by default, at most 30 per 100 m²); the palette's spacing capped it unseen | Size and Density first (density on by default, 0.1-400 per 100 m², a log slider), the palette's Spacing beside it with how many it holds; Ctrl + wheel density, Shift + wheel or [ ] size; the Scene view label shows both. The Biome brush's Strength is its Density, also on Ctrl + wheel |
+| "Biome choices are outdated: low poly trees and neon green trees" | The General palettes still had the first low-poly forest (Art/Forest) and the generated oaks; the biomes used the oldest palettes | Haven Trees: sugar maples, birches, cedars; Forest Trees: the cedars; Rocks and Logs: lake boulders, fallen cedars, logs (assets and their generators). Misty Woods Floor and Riverbank use the looks' own palettes; two new biomes paint what the Haven grows: Cedar Woods and Lakeshore Maples |
+| "Painting with mossy ground is just black" | The one-pass terrain gives shader slots only to painted layers and a stroke never bound again: the first stroke of an unpainted layer (Mossy Ground, Old Moss, Forest Litter, Cedar Rock) drew black | A stroke into a slotless layer binds again. Paint Ground paints with a painted twin (same textures, tint, tiling, mask) when the layer would be the 15th; Mossy Ground has none, so it warns that the terrain will draw four layers a pass |
+| "... and makes the camera freeze; the camera is underneath the terrain" | The grass colour preview's water mask asked every water about each of a million cells: 6.3 s on the first stroke after a reload; each stroke then redrew the whole map (0.55 s) | Each water asked only inside its box (0.37 s, the same mask); a stroke redraws its rectangle only |
+| "A mouse-up loading screen and long freeze" | Every build repainted and regrew the whole work area (about the whole Haven): some 1.5 s | Paint and grass only round the changed features and ground; a moved river or lake repaints all, then and at the next build |
+| "Not sure what I would do with the list ... what if I want to edit it?" | The list selected; the settings went to the Inspector, a tab behind World Tools | Clicking a name opens its settings under the list (Draw, Edit Knots, Reverse, Build Now and all its own), with rename, Frame, Duplicate, Delete |
+| "Riverbank considers road as rivers" | Not found: paths make no water, every water has its shoreline, no Riverbank props stand by a road away from water | Asked the user where |
+
+Tests: WorldToolsRound2Tests (new): a stroke of an unpainted layer gets a slot; the painted twin; the Haven's Old Moss
+twin; the water mask as before (with the Haven open); no palette or biome paints the old art; tile names; Ctrl + wheel.
+GrassTests: a stroke's redraw equals a whole one. WorldToolsReworkTests: an edit paints as a full rebuild would.

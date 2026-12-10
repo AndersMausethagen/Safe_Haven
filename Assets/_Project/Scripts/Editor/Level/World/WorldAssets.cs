@@ -17,7 +17,7 @@ public static class WorldAssets
     public const string PrefabFolder = "Assets/_Project/Prefabs/Environment/World";
     public const string LayerFolder = "Assets/_Project/Art/Terrain/World";
     private const string ModelFolder = LocalSpawnMaterials.DownloadedModelsRoot;
-    private const string Oaks = "Assets/_Project/Models/Generated/Vegetation/";
+    private const string Vegetation = "Assets/_Project/Art/Vegetation/";
 
     /// <summary>Prefab names for the downloaded models (by file name; numbered set pieces keep their number).</summary>
     private static readonly Dictionary<string, string> Names = new Dictionary<string, string>
@@ -274,8 +274,7 @@ public static class WorldAssets
     public static int EnsurePalettes()
     {
         Directory.CreateDirectory(ScatterBrush.PaletteFolder);
-        GameObject oak = AssetDatabase.LoadAssetAtPath<GameObject>(Oaks + "rich_oak/rich_oak_Wind.prefab");
-        GameObject greenOak = AssetDatabase.LoadAssetAtPath<GameObject>(Oaks + "rich_green_oak_tree_set_in_a_magical_lan/rich_green_oak_tree_set_in_a_magical_lan_Wind.prefab");
+        GameObject Tree(string path) => AssetDatabase.LoadAssetAtPath<GameObject>(Vegetation + path + ".prefab");
 
         int made = 0;
         made += MakePalette("River Stones", 1.4f, Numbered("Mossy Rock").Select(p => Entry(p, 1f, 0.5f, 1.1f, 0.6f, 0.12f))
@@ -302,10 +301,13 @@ public static class WorldAssets
             Entry(Prefab("Dead Branch"), 0.8f, 0.8f, 1.3f, 0.95f, 0.04f),
         }.Concat(Numbered("Mossy Boulder").Select(p => Entry(p, 0.25f, 0.6f, 1f, 0.6f, 0.15f))));
         made += MakePalette("Ferns", 0.9f, Numbered("Fern").Select(p => Entry(p, 1f, 0.9f, 1.7f, 0.5f, 0.02f)));
+        // The trees the Haven grows (2026-12-10: the generated oaks it had read as neon green beside them).
         made += MakePalette("Haven Trees", 6f, new[]
         {
-            Entry(oak, 1f, 0.85f, 1.2f, 0.05f, 0.05f), Entry(greenOak, 0.7f, 0.85f, 1.2f, 0.05f, 0.05f),
-            Entry(Prefab("Scots Pine B"), 0.35f, 0.8f, 1.05f, 0.05f, 0.1f), Entry(Prefab("Norway Spruce C"), 0.25f, 0.7f, 1f, 0.05f, 0.1f),
+            Entry(Tree("Safe Haven/Trees/Sugar Maple A"), 1f, 0.85f, 1.15f, 0.05f, 0.05f), Entry(Tree("Safe Haven/Trees/Sugar Maple B"), 1f, 0.85f, 1.15f, 0.05f, 0.05f),
+            Entry(Tree("Safe Haven/Trees/Sugar Maple C"), 0.8f, 0.85f, 1.15f, 0.05f, 0.05f), Entry(Tree("Safe Haven/Trees/Sugar Maple D"), 0.8f, 0.85f, 1.15f, 0.05f, 0.05f),
+            Entry(Tree("Birch/Birch A"), 0.6f, 0.85f, 1.1f, 0.05f, 0.05f), Entry(Tree("Birch/Birch B"), 0.6f, 0.85f, 1.1f, 0.05f, 0.05f),
+            Entry(Tree("Misty Woods/Trees/Cedar A"), 0.4f, 0.85f, 1.1f, 0.05f, 0.1f), Entry(Tree("Misty Woods/Trees/Cedar B"), 0.4f, 0.85f, 1.1f, 0.05f, 0.1f),
         });
         made += MakePalette("Mossy Boulders", 4f, Numbered("Mossy Boulder").Select(p => Entry(p, 1f, 0.5f, 0.9f, 0.6f, 0.15f))
                                                    .Append(Entry(Prefab("Lichen Boulder"), 0.6f, 0.6f, 1f, 0.6f, 0.15f)));

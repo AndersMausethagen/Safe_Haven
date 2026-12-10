@@ -80,6 +80,62 @@ public sealed class WorldToolsRound2Tests
         Assert.AreEqual(0, Enumerable.Range(0, every.Length).Count(i => fast[i] != every[i]), "cells where the masks differ");
     }
 
+    // Item 4 (the user, 12-09: "low poly trees and neon green trees instead of what we actually spawn"): no palette or
+    // biome paints the first low-poly forest or the generated oaks any more.
+    [Test]
+    public void NoPaletteOrBiome_PaintsTheOldLowPolyForestOrTheGeneratedOaks()
+    {
+        string[] old = { "Assets/_Project/Art/Forest/Prefabs/", "Assets/_Project/Models/Generated/Vegetation/" };
+        var found = new List<string>();
+        var palettes = UnityEditor.AssetDatabase.FindAssets("t:ScatterPalette").Select(g => UnityEditor.AssetDatabase.LoadAssetAtPath<ScatterPalette>(UnityEditor.AssetDatabase.GUIDToAssetPath(g))).ToList();
+        Assert.Greater(palettes.Count, 10, "canary: the palettes are found");
+        foreach (ScatterPalette palette in palettes)
+        {
+            foreach (ScatterPalette.Entry entry in palette.entries.Where(e => e.prefab != null))
+            {
+                string path = UnityEditor.AssetDatabase.GetAssetPath(entry.prefab);
+                if (old.Any(path.StartsWith)) found.Add($"{palette.name}: {entry.prefab.name}");
+            }
+        }
+
+        foreach (string guid in UnityEditor.AssetDatabase.FindAssets("t:BiomePreset"))
+        {
+            var biome = UnityEditor.AssetDatabase.LoadAssetAtPath<BiomePreset>(UnityEditor.AssetDatabase.GUIDToAssetPath(guid));
+            foreach (BiomePreset.Detail detail in biome.details.Where(d => d.prefab != null))
+            {
+                if (old.Any(UnityEditor.AssetDatabase.GetAssetPath(detail.prefab).StartsWith)) found.Add($"{biome.name}: {detail.prefab.name}");
+            }
+        }
+
+        CollectionAssert.IsEmpty(found);
+    }
+
+    [Test]
+    public void APalettesTile_DropsTheWordsItsGroupShares()
+    {
+        Assert.AreEqual("Haven Lake ", ScatterBrush.SharedWords(new[] { "Haven Lake Trees", "Haven Lake Young Trees", "Haven Lake Ferns" }));
+        Assert.AreEqual("", ScatterBrush.SharedWords(new[] { "Haven Trees", "Forage" }));
+        Assert.AreEqual("", ScatterBrush.SharedWords(new[] { "Haven Lake" }), "one name keeps all its words");
+        Assert.AreEqual("Haven ", ScatterBrush.SharedWords(new[] { "Haven Lake", "Haven Lake Trees" }), "a name never loses its last word");
+    }
+
+    // Item 3: Ctrl + wheel sets the density, within its range.
+    [Test]
+    public void CtrlWheel_MakesTheBrushDenserOrSparser_WithinItsRange()
+    {
+        ScatterBrush brush = ScriptableObject.CreateInstance<ScatterBrush>();
+        created.Add(brush);
+        var densify = typeof(ScatterBrush).GetMethod("Densify", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+        var perHundred = typeof(ScatterBrush).GetField("perHundred", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+        float start = (float)perHundred.GetValue(brush);
+        densify.Invoke(brush, new object[] { 1f });
+        Assert.Greater((float)perHundred.GetValue(brush), start, "denser");
+        for (int i = 0; i < 100; i++) densify.Invoke(brush, new object[] { 1f });
+        Assert.AreEqual(400f, (float)perHundred.GetValue(brush), 1e-3f, "up to 400 per 100 m²");
+        for (int i = 0; i < 100; i++) densify.Invoke(brush, new object[] { -1f });
+        Assert.AreEqual(0.1f, (float)perHundred.GetValue(brush), 1e-4f, "down to 0.1");
+    }
+
     // A terrain with the World shader and n layers, each with a texture of its own; every layer but the last painted somewhere.
     private Terrain MakeTerrain(int count, out TerrainData data)
     {

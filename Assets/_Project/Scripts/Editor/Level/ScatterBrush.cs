@@ -33,8 +33,9 @@ public sealed class ScatterBrush : EditorWindow
     private List<ScatterPalette> palettes;
     // Unreal Foliage mode's ways (World Tools review 2026-12-09, UX 3): fill to a density per area rather than a number of
     // tries per dab, paint only the ticked entries, and erase everything painted, not only this palette's.
-    [SerializeField] private bool byArea;
+    [SerializeField] private bool byArea = true;
     [SerializeField] private float perHundred = 3f;
+    private const float MinPerHundred = 0.1f, MaxPerHundred = 400f;
     private readonly Dictionary<ScatterPalette, HashSet<GameObject>> skipped = new Dictionary<ScatterPalette, HashSet<GameObject>>();
 
     private static bool EraseEverything
@@ -283,15 +284,58 @@ public sealed class ScatterBrush : EditorWindow
     /// tries each time.</summary>
     private void DrawAmount()
     {
-        byArea = EditorGUILayout.ToggleLeft(new GUIContent("Fill to a density", "Each dab fills the brush up to this many per 100 m² (counting what is there), as Unreal's foliage density. Off: a number of tries per dab"), byArea);
         if (byArea)
         {
-            perHundred = EditorGUILayout.Slider(new GUIContent("Per 100 m²", "How many stand in each 100 m² once filled (the palette's spacing still applies)"), perHundred, 0.1f, 30f);
+            perHundred = FoliageTiles.LogSlider(new GUIContent("Density (per 100 m²)", "How many stand in each 100 m² once filled, counting what is there (Unreal's Paint Density). Ctrl + wheel in the Scene view"), perHundred, MinPerHundred, MaxPerHundred);
+            DrawSpacing();
         }
         else
         {
-            density = EditorGUILayout.IntSlider(new GUIContent("Tries per dab", "More fills the brush faster (spacing still applies)"), density, 1, 20);
+            density = EditorGUILayout.IntSlider(new GUIContent("Tries per dab", "More fills the brush faster (spacing still applies). Ctrl + wheel in the Scene view"), density, 1, 20);
         }
+
+        byArea = !EditorGUILayout.ToggleLeft(new GUIContent("A number of tries per dab instead", "Off: each dab fills the brush up to the density, as Unreal's foliage density"), !byArea, EditorStyles.miniLabel);
+    }
+
+    // The palette's spacing caps how dense it can be (random packing holds about 0.7 / spacing² per m²): shown beside the
+    // density, so dense river plants are one slider away (the user had typed 0.1 into the palette for that).
+    private void DrawSpacing()
+    {
+        if (palette == null)
+        {
+            return;
+        }
+
+        float most = 70f / Mathf.Max(0.0001f, palette.spacing * palette.spacing);
+        float spacing = EditorGUILayout.Slider(new GUIContent("Spacing (m)", $"No two of {palette.name}'s objects closer than this: it holds at most about {most:0} per 100 m². Saved in the palette"),
+                                               palette.spacing, 0.1f, 12f);
+        if (!Mathf.Approximately(spacing, palette.spacing))
+        {
+            Undo.RecordObject(palette, "Palette Spacing");
+            palette.spacing = spacing;
+            EditorUtility.SetDirty(palette);
+            previewKey = 0;
+        }
+
+        if (perHundred > most * 1.05f)
+        {
+            EditorGUILayout.LabelField($"The spacing holds about {most:0} per 100 m²: lower it for denser.", EditorStyles.wordWrappedMiniLabel);
+        }
+    }
+
+    /// <summary>One step denser (+1) or sparser (-1): Ctrl + wheel.</summary>
+    private void Densify(float step)
+    {
+        if (byArea)
+        {
+            perHundred = Mathf.Clamp(perHundred * Mathf.Pow(1.25f, Mathf.Sign(step)), MinPerHundred, MaxPerHundred);
+        }
+        else
+        {
+            density = Mathf.Clamp(density + (int)Mathf.Sign(step), 1, 20);
+        }
+
+        previewKey = 0;
     }
 
     /// <summary>The palette's entries it paints: all, or only those ticked.</summary>
@@ -349,27 +393,9 @@ public sealed class ScatterBrush : EditorWindow
     {
         palettes ??= FindPalettes();
         if (palette == null && Event.current.type == EventType.Layout) palette = Remembered(); // never an empty brush: the last palette, or the first
-        EditorGUILayout.LabelField("Palette", EditorStyles.boldLabel);
-        using (new EditorGUILayout.HorizontalScope())
-        {
-            foreach (ScatterPalette option in palettes)
-            {
-                bool was = option == palette;
-                if (GUILayout.Toggle(was, option.name, EditorStyles.miniButton) != was)
-                {
-                    palette = option; // clicked (the picked one too): painting with it, as picking a foliage type in Unreal
-                    SetPainting(true);
-                }
-            }
-        }
-
+        // Palettes as picture tiles in a grid that wraps, grouped by the look they belong to (Unreal's foliage types),
+        // each showing its first entry: clicking one paints with it.
         palette = (ScatterPalette)EditorGUILayout.ObjectField("Palette", palette, typeof(ScatterPalette), false);
-        radius = EditorGUILayout.Slider(new GUIContent("Brush radius", "[ and ], or Shift + wheel, in the Scene view"), radius, 0.5f, 40f);
-        DrawAmount();
-        DrawEntries();
-        EraseEverything = EditorGUILayout.ToggleLeft(new GUIContent("Shift erases every palette's objects", "Off: Shift-drag erases only this palette's objects"), EraseEverything);
-        DrawPaintsOn();
-        BrushFilter.Draw();
         using (new EditorGUI.DisabledScope(palette == null))
         {
             bool paint = GUILayout.Toggle(painting, painting ? "Painting: drag in the Scene view (Shift erases, Esc stops)" : "Paint", "Button", GUILayout.Height(28));
@@ -379,15 +405,101 @@ public sealed class ScatterBrush : EditorWindow
             }
         }
 
+        // Size and density first, as Unreal's Brush Size and Paint Density, both with keys in the Scene view.
+        radius = EditorGUILayout.Slider(new GUIContent("Brush size (radius)", "[ and ], or Shift + wheel, in the Scene view"), radius, 0.5f, 40f);
+        DrawAmount();
+        EditorGUILayout.LabelField("Scene view: [ ] or Shift + wheel size, Ctrl + wheel density", EditorStyles.centeredGreyMiniLabel);
+        foreach (IGrouping<string, ScatterPalette> group in palettes.GroupBy(Group).OrderBy(g => g.Key == GeneralGroup).ThenBy(g => g.Key))
+        {
+            FoliageTiles.Header(group.Key);
+            List<ScatterPalette> members = group.ToList();
+            string shared = SharedWords(members.Select(p => p.name).ToList()); // "Haven Lake ": the header says where they belong
+            ScatterPalette clicked = FoliageTiles.Grid(members, p => p.entries.FirstOrDefault(e => e.prefab != null)?.prefab,
+                p => p.name.Length > shared.Length ? p.name.Substring(shared.Length) : p.name, null,
+                p => $"{p.name}: {string.Join(", ", p.entries.Where(e => e.prefab != null).Select(e => e.prefab.name).Distinct())}", 56f, p => p == palette);
+            if (clicked != null)
+            {
+                palette = clicked; // clicked (the picked one too): painting with it, as picking a foliage type in Unreal
+                SetPainting(true);
+                GUIUtility.ExitGUI(); // what is shown below changes: drawn again from the next layout
+            }
+        }
+
+        DrawEntryTiles();
+        EraseEverything = EditorGUILayout.ToggleLeft(new GUIContent("Shift erases every palette's objects", "Off: Shift-drag erases only this palette's objects"), EraseEverything);
+        DrawPaintsOn();
+        BrushFilter.Draw();
+
         if (palette != null)
         {
             EditorGUILayout.Space();
-            scroll = EditorGUILayout.BeginScrollView(scroll);
-            var serialized = new SerializedObject(palette);
-            EditorGUILayout.PropertyField(serialized.FindProperty("spacing"));
-            EditorGUILayout.PropertyField(serialized.FindProperty("entries"), true);
-            serialized.ApplyModifiedProperties();
-            EditorGUILayout.EndScrollView();
+            bool open = SessionState.GetBool("SafeHaven.ScatterBrush.Details", false);
+            bool now = EditorGUILayout.Foldout(open, $"{palette.name}'s entries (sizes, weights, sinking)", true, EditorStyles.foldoutHeader);
+            if (now != open) SessionState.SetBool("SafeHaven.ScatterBrush.Details", now);
+            if (now)
+            {
+                scroll = EditorGUILayout.BeginScrollView(scroll);
+                var serialized = new SerializedObject(palette);
+                EditorGUILayout.PropertyField(serialized.FindProperty("spacing"));
+                EditorGUILayout.PropertyField(serialized.FindProperty("entries"), true);
+                serialized.ApplyModifiedProperties();
+                EditorGUILayout.EndScrollView();
+            }
+        }
+    }
+
+    // The words every name starts with (with the space after them), when there are two or more names.
+    internal static string SharedWords(IReadOnlyList<string> names)
+    {
+        if (names.Count < 2) return "";
+        string[] first = names[0].Split(' ');
+        int words = 0;
+        while (words < first.Length - 1 && names.All(n => n.Split(' ').Length > words + 1 && n.Split(' ')[words] == first[words])) words++;
+        return words == 0 ? "" : string.Join(" ", first.Take(words)) + " ";
+    }
+
+    private const string GeneralGroup = "General";
+
+    // The look a palette belongs to, by its folder: Data/World/<look>/..., else General (Data/Level/Palettes).
+    internal static string Group(ScatterPalette of)
+    {
+        string path = AssetDatabase.GetAssetPath(of);
+        const string world = "Assets/_Project/Data/World/";
+        if (path.StartsWith(world))
+        {
+            string rest = path.Substring(world.Length);
+            int slash = rest.IndexOf('/');
+            if (slash > 0) return rest.Substring(0, slash);
+        }
+
+        return GeneralGroup;
+    }
+
+    /// <summary>The palette's entries as pictures (what it paints, seen before painting); a click turns one off or on for
+    /// this brush (the palette is not changed), as ticking foliage types in Unreal.</summary>
+    private void DrawEntryTiles()
+    {
+        if (palette == null)
+        {
+            return;
+        }
+
+        List<ScatterPalette.Entry> entries = palette.entries.Where(e => e.prefab != null).GroupBy(e => e.prefab).Select(g => g.First()).ToList();
+        HashSet<GameObject> off = Skipped(palette);
+        FoliageTiles.Header($"{palette.name} paints (click to leave one out)");
+        float total = Mathf.Max(0.0001f, entries.Sum(e => Mathf.Max(0f, e.weight)));
+        ScatterPalette.Entry clicked = FoliageTiles.Grid(entries, e => e.prefab, e => e.prefab.name, e => !off.Contains(e.prefab),
+            e => $"{e.prefab.name}: {Mathf.RoundToInt(100f * Mathf.Max(0f, e.weight) / total)}% of what it paints, {e.scale.x:0.##}-{e.scale.y:0.##}× size", 52f);
+        if (clicked != null)
+        {
+            if (!off.Remove(clicked.prefab)) off.Add(clicked.prefab);
+            previewKey = 0;
+            GUIUtility.ExitGUI();
+        }
+
+        if (entries.Count > 0 && entries.All(e => off.Contains(e.prefab)))
+        {
+            EditorGUILayout.HelpBox("Every entry is off: the brush paints nothing.", MessageType.Warning);
         }
     }
 
@@ -414,6 +526,20 @@ public sealed class ScatterBrush : EditorWindow
             {
                 radius = Resize(radius, WorldKeys.Is(e.keyCode, WorldKeys.Action.BrushLarger) ? 1f : -1f, 0.5f);
                 Repaint();
+                e.Use();
+            }
+        }
+
+        // Ctrl + wheel: denser or sparser (Shift + wheel is the size); the plain wheel still zooms.
+        if (e.type == EventType.ScrollWheel && e.control && !e.shift && !e.alt)
+        {
+            float delta = e.delta.y != 0f ? e.delta.y : e.delta.x;
+            if (delta != 0f)
+            {
+                Densify(-delta);
+                Repaint();
+                WorldToolsWindow.RepaintOpen();
+                view.Repaint();
                 e.Use();
             }
         }
@@ -867,6 +993,11 @@ public sealed class ScatterBrush : EditorWindow
             text += " (the filters allow none here)";
         }
 
+        if (!previewErase)
+        {
+            text += byArea ? $"  ·  {radius:0.#} m, {perHundred:0.#} per 100 m²" : $"  ·  {radius:0.#} m, {density} tries";
+        }
+
         Handles.Label(point + Vector3.up * 0.5f, text, EditorStyles.whiteMiniLabel);
     }
 
@@ -1048,14 +1179,20 @@ public sealed class ScatterBrush : EditorWindow
     public static int EnsureDefaultPalettes()
     {
         Directory.CreateDirectory(PaletteFolder);
-        const string forest = "Assets/_Project/Art/Forest/Prefabs/";
+        // The art the game spawns (2026-12-10: these had the first low-poly forest and a generated oak).
+        const string trees = "Assets/_Project/Art/Vegetation/Misty Woods/Trees/";
+        const string wood = "Assets/_Project/Art/Vegetation/Misty Woods/Rocks and Logs/";
+        const string rocks = "Assets/_Project/Art/Vegetation/Safe Haven/Rocks/";
         const string nodes = "Assets/_Project/Prefabs/Resources/";
         int created = 0;
-        created += Palette("Forest Trees", 4f, (forest + "Spruce A.prefab", 1f, 0.15f), (forest + "Spruce B.prefab", 1f, 0.15f),
-                           (forest + "Spruce C.prefab", 1f, 0.15f), (forest + "Pine.prefab", 0.8f, 0.15f), (forest + "Dead Spruce.prefab", 0.25f, 0.15f),
-                           ("Assets/_Project/Models/Generated/Vegetation/rich_oak/rich_oak_Wind.prefab", 0.5f, 0.1f));
-        created += Palette("Rocks and Logs", 3f, (forest + "Boulder A.prefab", 1f, 0.6f), (forest + "Boulder B.prefab", 1f, 0.6f),
-                           (forest + "Fallen Log.prefab", 0.4f, 0.9f));
+        created += Palette("Forest Trees", 4f, (trees + "Cedar A.prefab", 1f, 0.05f), (trees + "Cedar B.prefab", 1f, 0.05f),
+                           (trees + "Cedar C.prefab", 0.8f, 0.05f), (trees + "Cedar D.prefab", 0.8f, 0.05f), (trees + "Cedar Tall A.prefab", 0.7f, 0.05f),
+                           (trees + "Cedar Tall B.prefab", 0.7f, 0.05f), (trees + "Cedar Slender.prefab", 1f, 0.05f), (trees + "Cedar Spire.prefab", 0.7f, 0.05f),
+                           (trees + "Dead Cedar.prefab", 0.25f, 0.05f), (trees + "Cedar Giant A.prefab", 0.15f, 0.05f));
+        created += Palette("Rocks and Logs", 3f, (rocks + "Lake Boulder A.prefab", 1f, 0.6f), (rocks + "Lake Boulder B.prefab", 1f, 0.6f),
+                           (rocks + "Lake Boulder C.prefab", 0.8f, 0.6f), (rocks + "Lake Boulder D.prefab", 0.8f, 0.6f),
+                           (rocks + "Haven Mossy Boulder.prefab", 0.6f, 0.6f), (wood + "Fallen Cedar A.prefab", 0.3f, 0.95f),
+                           (wood + "Fallen Cedar B.prefab", 0.3f, 0.95f), (wood + "Mossy Log.prefab", 0.4f, 0.95f), (wood + "Rotten Log A.prefab", 0.4f, 0.95f));
         created += Palette("Wood and Stone Nodes", 5f, (nodes + "OakWoodNode.prefab", 1f, 0.1f), (nodes + "GreyStoneNode.prefab", 1f, 0.4f),
                            (nodes + "HardwoodNode.prefab", 0.3f, 0.1f), (nodes + "GraniteNode.prefab", 0.3f, 0.4f));
         created += Palette("Forage", 3f, (nodes + "BerriesNode.prefab", 1f, 0.3f), (nodes + "HealingHerbNode.prefab", 0.6f, 0.3f),

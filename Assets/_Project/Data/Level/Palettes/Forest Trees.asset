@@ -13,40 +13,72 @@ MonoBehaviour:
   m_Name: Forest Trees
   m_EditorClassIdentifier: SafeHaven.Editor::ScatterPalette
   entries:
-  - prefab: {fileID: 9018092729994154052, guid: cbf6b224eae263a4fa0da9382fc0378e, type: 3}
+  - prefab: {fileID: 5667429938717972990, guid: d95df214bedaa324a88a6cff270c042c, type: 3}
     weight: 1
-    scale: {x: 0.85, y: 1.2}
-    alignToSlope: 0.15
-    sink: 0.05
+    scale: {x: 0.85, y: 1.15}
+    alignToSlope: 0.05
+    sink: 0.1
     randomYaw: 1
-  - prefab: {fileID: 3842251888249152184, guid: 2a40a933c2bca86468ea2d582e91b1d4, type: 3}
+  - prefab: {fileID: 3226712138437348941, guid: 8c77f9772bf5c4d428ffde22612e5d28, type: 3}
     weight: 1
-    scale: {x: 0.85, y: 1.2}
-    alignToSlope: 0.15
-    sink: 0.05
+    scale: {x: 0.85, y: 1.15}
+    alignToSlope: 0.05
+    sink: 0.1
     randomYaw: 1
-  - prefab: {fileID: 392566255979189769, guid: 001a5ac1ad512f84bade5542eef701c4, type: 3}
-    weight: 1
-    scale: {x: 0.85, y: 1.2}
-    alignToSlope: 0.15
-    sink: 0.05
-    randomYaw: 1
-  - prefab: {fileID: 1666386914703650363, guid: 541018515c094c040b18fd701beafa98, type: 3}
+  - prefab: {fileID: 8869661558912811196, guid: 0976536dbf8ecfc4189e694d6cefa254, type: 3}
     weight: 0.8
-    scale: {x: 0.85, y: 1.2}
-    alignToSlope: 0.15
-    sink: 0.05
+    scale: {x: 0.85, y: 1.15}
+    alignToSlope: 0.05
+    sink: 0.1
     randomYaw: 1
-  - prefab: {fileID: 6115765233837260235, guid: 5af76f63208fa8341b16d39bc62e6117, type: 3}
+  - prefab: {fileID: 6554074881052131378, guid: 97d9b686c0ec3b44794902aef75578ae, type: 3}
+    weight: 0.8
+    scale: {x: 0.85, y: 1.15}
+    alignToSlope: 0.05
+    sink: 0.1
+    randomYaw: 1
+  - prefab: {fileID: 6839028566643895452, guid: cece39637df4fd044ab4df7346499ad8, type: 3}
+    weight: 0.7
+    scale: {x: 0.9, y: 1.15}
+    alignToSlope: 0.05
+    sink: 0.1
+    randomYaw: 1
+  - prefab: {fileID: 6916635119391120721, guid: 0e9e9d7066c78694bb9528709fbfc590, type: 3}
+    weight: 0.7
+    scale: {x: 0.9, y: 1.15}
+    alignToSlope: 0.05
+    sink: 0.1
+    randomYaw: 1
+  - prefab: {fileID: 4664926423558582574, guid: 7a69d1e42a50043469c59a9b5e184d8b, type: 3}
+    weight: 1
+    scale: {x: 0.85, y: 1.15}
+    alignToSlope: 0.05
+    sink: 0.1
+    randomYaw: 1
+  - prefab: {fileID: 2536764809155501970, guid: 4d3cb955aa9c9014fba5e5512d3315b0, type: 3}
+    weight: 0.7
+    scale: {x: 0.85, y: 1.15}
+    alignToSlope: 0.05
+    sink: 0.1
+    randomYaw: 1
+  - prefab: {fileID: 4397208832055064175, guid: 79e5700236bb6024eb0da41cc302ed71, type: 3}
     weight: 0.25
-    scale: {x: 0.85, y: 1.2}
-    alignToSlope: 0.15
-    sink: 0.05
+    scale: {x: 0.85, y: 1.1}
+    alignToSlope: 0.05
+    sink: 0.1
     randomYaw: 1
-  - prefab: {fileID: 8962447782804038261, guid: 8068e63c19e557943b162b67081918e2, type: 3}
-    weight: 0.5
-    scale: {x: 0.85, y: 1.2}
-    alignToSlope: 0.1
-    sink: 0.05
+  - prefab: {fileID: 8896246634900274262, guid: e7e112141c69cef4bbacdc428bbaf5ce, type: 3}
+    weight: 0.15
+    scale: {x: 0.9, y: 1.1}
+    alignToSlope: 0.05
+    sink: 0.1
     randomYaw: 1
+  rules:
+    on: 0
+    slope: {x: 0, y: 90}
+    useHeight: 0
+    height: {x: 0, y: 100}
+    water: 0
+    nearWater: 6
+    layer: {fileID: 0}
   spacing: 4

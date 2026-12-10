@@ -13,22 +13,66 @@ MonoBehaviour:
   m_Name: Rocks and Logs
   m_EditorClassIdentifier: SafeHaven.Editor::ScatterPalette
   entries:
-  - prefab: {fileID: 8199957052141789985, guid: 01ca3b1c0ef0b7e4e9e9b16e7e61f4a7, type: 3}
+  - prefab: {fileID: 6232267485703668519, guid: 6b6f62771f08d0446abb76980a63cfdc, type: 3}
     weight: 1
-    scale: {x: 0.85, y: 1.2}
+    scale: {x: 0.6, y: 1.1}
     alignToSlope: 0.6
-    sink: 0.05
+    sink: 0.15
     randomYaw: 1
-  - prefab: {fileID: 2092790579494660312, guid: d3977b45936dd414da4c48819d011ee3, type: 3}
+  - prefab: {fileID: 4867805830388066015, guid: 02e1c8a28c57d7044b6b25331e7f3115, type: 3}
     weight: 1
-    scale: {x: 0.85, y: 1.2}
+    scale: {x: 0.6, y: 1.1}
     alignToSlope: 0.6
-    sink: 0.05
+    sink: 0.15
     randomYaw: 1
-  - prefab: {fileID: 1837494934203422482, guid: 10ee0a94545bc4446a0bde7f3e1cdb47, type: 3}
+  - prefab: {fileID: 1321437031015568109, guid: df77ff73be9c21847a23fdc3d788f28c, type: 3}
+    weight: 0.8
+    scale: {x: 0.6, y: 1.1}
+    alignToSlope: 0.6
+    sink: 0.15
+    randomYaw: 1
+  - prefab: {fileID: 2290475132764374244, guid: 5f420a847e6f3864fa75a7dd621b8c9b, type: 3}
+    weight: 0.8
+    scale: {x: 0.6, y: 1.1}
+    alignToSlope: 0.6
+    sink: 0.15
+    randomYaw: 1
+  - prefab: {fileID: 4049676935685193896, guid: 5bd3b2fa8509c2b42b641640ad6d1fb3, type: 3}
+    weight: 0.6
+    scale: {x: 0.6, y: 1}
+    alignToSlope: 0.6
+    sink: 0.15
+    randomYaw: 1
+  - prefab: {fileID: 2671071032122342386, guid: 8d82a072b4785e94ca450f589178a4a5, type: 3}
+    weight: 0.3
+    scale: {x: 0.8, y: 1.1}
+    alignToSlope: 0.95
+    sink: 0.1
+    randomYaw: 1
+  - prefab: {fileID: 5964358717737470610, guid: dda8cac164d15584798b5ee2b2cbcb2c, type: 3}
+    weight: 0.3
+    scale: {x: 0.8, y: 1.1}
+    alignToSlope: 0.95
+    sink: 0.1
+    randomYaw: 1
+  - prefab: {fileID: 6127853619310230097, guid: c48575e522e864f42941ee13f8dfdc85, type: 3}
     weight: 0.4
-    scale: {x: 0.85, y: 1.2}
-    alignToSlope: 0.9
-    sink: 0.05
+    scale: {x: 0.8, y: 1.2}
+    alignToSlope: 0.95
+    sink: 0.1
     randomYaw: 1
+  - prefab: {fileID: 1845610005960285128, guid: b336852fad9db5249b2dcd6343307974, type: 3}
+    weight: 0.4
+    scale: {x: 0.8, y: 1.2}
+    alignToSlope: 0.95
+    sink: 0.1
+    randomYaw: 1
+  rules:
+    on: 0
+    slope: {x: 0, y: 90}
+    useHeight: 0
+    height: {x: 0, y: 100}
+    water: 0
+    nearWater: 6
+    layer: {fileID: 0}
   spacing: 3

@@ -13,28 +13,60 @@ MonoBehaviour:
   m_Name: Haven Trees
   m_EditorClassIdentifier: SafeHaven::ScatterPalette
   entries:
-  - prefab: {fileID: 8962447782804038261, guid: 8068e63c19e557943b162b67081918e2, type: 3}
+  - prefab: {fileID: 6610148649660625978, guid: 9252d88aee4260542a1d60e374da2d23, type: 3}
     weight: 1
-    scale: {x: 0.85, y: 1.2}
+    scale: {x: 0.85, y: 1.15}
     alignToSlope: 0.05
     sink: 0.05
     randomYaw: 1
-  - prefab: {fileID: 7976308315729542160, guid: fcb7e142faedd2343a8c660c974b209c, type: 3}
-    weight: 0.7
-    scale: {x: 0.85, y: 1.2}
+  - prefab: {fileID: 5402517183627898201, guid: dfa75a2b8fc307b4da9fb76b2ce561a5, type: 3}
+    weight: 1
+    scale: {x: 0.85, y: 1.15}
     alignToSlope: 0.05
     sink: 0.05
     randomYaw: 1
-  - prefab: {fileID: 2408711775195427255, guid: 44f27b25762228b4fb447f248a34b0ed, type: 3}
-    weight: 0.35
-    scale: {x: 0.8, y: 1.05}
+  - prefab: {fileID: 6458957837254744421, guid: acd5c5c94ca76eb46a094084a2c07088, type: 3}
+    weight: 0.8
+    scale: {x: 0.85, y: 1.15}
+    alignToSlope: 0.05
+    sink: 0.05
+    randomYaw: 1
+  - prefab: {fileID: 6097064592462539807, guid: 1c4f114d58b927a4280890e1020dae98, type: 3}
+    weight: 0.8
+    scale: {x: 0.85, y: 1.15}
+    alignToSlope: 0.05
+    sink: 0.05
+    randomYaw: 1
+  - prefab: {fileID: 9151021589558116730, guid: 0a10eabb45908d2459f221815278f8aa, type: 3}
+    weight: 0.6
+    scale: {x: 0.85, y: 1.1}
+    alignToSlope: 0.05
+    sink: 0.05
+    randomYaw: 1
+  - prefab: {fileID: 8842390734658243435, guid: 7c9e51b38fbc5c647a4a85593b19315b, type: 3}
+    weight: 0.6
+    scale: {x: 0.85, y: 1.1}
+    alignToSlope: 0.05
+    sink: 0.05
+    randomYaw: 1
+  - prefab: {fileID: 5667429938717972990, guid: d95df214bedaa324a88a6cff270c042c, type: 3}
+    weight: 0.4
+    scale: {x: 0.85, y: 1.1}
     alignToSlope: 0.05
     sink: 0.1
     randomYaw: 1
-  - prefab: {fileID: 8291259786857351406, guid: e2f94ad40f03362448b953ce3962e670, type: 3}
-    weight: 0.25
-    scale: {x: 0.7, y: 1}
+  - prefab: {fileID: 3226712138437348941, guid: 8c77f9772bf5c4d428ffde22612e5d28, type: 3}
+    weight: 0.4
+    scale: {x: 0.85, y: 1.1}
     alignToSlope: 0.05
     sink: 0.1
     randomYaw: 1
+  rules:
+    on: 0
+    slope: {x: 0, y: 90}
+    useHeight: 0
+    height: {x: 0, y: 100}
+    water: 0
+    nearWater: 6
+    layer: {fileID: 0}
   spacing: 6

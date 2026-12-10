@@ -39,13 +39,13 @@ MonoBehaviour:
     patchSize: 3
     patchiness: 0.8
   props:
-  - palette: {fileID: 11400000, guid: 7e9acf2acebc8184489c04c2409f321b, type: 2}
+  - palette: {fileID: 11400000, guid: f087e9b5d07ab364b8d1b2b6d13e240a, type: 2}
     tries: 2
     perHundredSquareMetres: 1
-    slope: {x: 0, y: 35}
-  - palette: {fileID: 11400000, guid: 39c43d7fbf5765f47bf182672f494d69, type: 2}
+    slope: {x: 0, y: 40}
+  - palette: {fileID: 11400000, guid: 1ea5d5111ebfdc94385746a48ba2cb70, type: 2}
     tries: 2
     perHundredSquareMetres: 1
-    slope: {x: 0, y: 35}
+    slope: {x: 0, y: 40}
   nearWater: 8
   stoneSurface: Shore

@@ -49,13 +49,13 @@ MonoBehaviour:
     patchSize: 2
     patchiness: 0.8
   props:
-  - palette: {fileID: 11400000, guid: 373290c5cf218cb48836dc2ffaaa64a3, type: 2}
+  - palette: {fileID: 11400000, guid: dd482a42a8935684fad0185cdb84f7af, type: 2}
     tries: 2
     perHundredSquareMetres: 1
     slope: {x: 0, y: 40}
-  - palette: {fileID: 11400000, guid: 6f397ef0845982c4388bde9b0b200e62, type: 2}
+  - palette: {fileID: 11400000, guid: a34ebec630c2fe34b92fc197a15b78a8, type: 2}
     tries: 1
     perHundredSquareMetres: 1
-    slope: {x: 0, y: 45}
+    slope: {x: 0, y: 40}
   nearWater: 0
   stoneSurface: Heavy Moss
