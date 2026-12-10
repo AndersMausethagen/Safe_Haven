@@ -54,6 +54,28 @@ public sealed class TerrainTextureBudgetTests
         int screen = Textures(forward, screenShadows);
         Assert.LessOrEqual(screen, Limit, $"with screen-space shadows the Haven's terrain binds {screen} textures: leave the keyword out " +
             "in GenerateWorldTerrainShader.py, as no renderer of the game makes them.");
+
+        // URP 17.7 put volumetric fog and pre-exposure in the pass (2026-12-10). Volumetric fog still fits.
+        int fog = Textures(forward, Append(Live, "_VOLUMETRIC_FOG"));
+        Assert.LessOrEqual(fog, Limit, $"with URP's volumetric fog the Haven's terrain binds {fog} textures: free one in " +
+            "GenerateWorldTerrainShader.py before the fog is used.");
+
+        // Pre-exposure needs one more texture (65 on 2026-12-10). The build strips that variant while URP's Exposure setting is
+        // off, so turning it on would leave the Haven's terrain past the limit without an error.
+        int exposed = Textures(forward, Append(Live, "_EXPOSURE"));
+        Assert.Greater(exposed, live, "canary: pre-exposure reads its multiplier from a texture");
+        bool exposureOn = UnityEngine.Rendering.GraphicsSettings.TryGetRenderPipelineSettings<UnityEngine.Rendering.Universal.URPExposureSettings>(
+            out var exposure) && exposure.UseExposure;
+        Assert.IsTrue(!exposureOn || exposed <= Limit, $"URP's Exposure setting is on and the Haven's terrain then binds {exposed} " +
+            "textures: free one in GenerateWorldTerrainShader.py, or turn Exposure off in the URP global settings.");
+    }
+
+    private static string[] Append(string[] keywords, string extra)
+    {
+        var result = new string[keywords.Length + 1];
+        keywords.CopyTo(result, 0);
+        result[keywords.Length] = extra;
+        return result;
     }
 
     // The one pass reads at most 14 painted layers; one more and TerrainSurface draws the whole terrain four layers a pass, each

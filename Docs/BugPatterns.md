@@ -789,3 +789,12 @@ one knot moves.
 - **A scene save from a probe writes every dirty asset, not only the scene.** `EditorSceneManager.SaveScene` in an eval
   also saved the 19 materials the import had changed in memory. Guard: before saving a scene from a probe, check
   `git status` for assets with the same time afterwards, and restore what the probe did not mean to change.
+- **A shader generated from URP's own files goes stale on a URP upgrade, and the break hides in a variant nobody plays.**
+  The World terrain stayed URP 17.6's code on 17.7: everything the game draws compiled, but the `_SCREEN_SPACE_IRRADIANCE`
+  variant did not (`SAMPLE_GI` gained an argument), and `GenerateWorldTerrainShader.py` could no longer run at all. Guard:
+  re-run the generator after every URP update (its anchors assert; the depth-normals ones did nothing silently before), and
+  `TerrainTextureBudgetTests` compiles the variant with every keyword the game can turn on.
+- **A setting changed from an eval may live only in memory.** `PlayerSettings` defines and `EditorGraphicsSettings` values
+  set from a probe took effect in the Editor, but ProjectSettings/*.asset were not written until the project was saved, so
+  git (and a build machine) never saw them. Guard: after changing a project setting from code, `git diff ProjectSettings/`
+  and confirm the line is there.

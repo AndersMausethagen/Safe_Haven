@@ -57,9 +57,10 @@ float MeshDistanceFade(float3 positionWS)
     return fade;
 }
 
+// A material with no height range (12 of the Mesh Surface materials) has nothing to displace: its triangles stay whole.
 float MeshEdgeFactor(float3 a, float3 b)
 {
-    float fade = MeshDistanceFade((a + b) * 0.5);
+    float fade = MeshDistanceFade((a + b) * 0.5) * step(0.0001, abs(_HeightStrength));
     float density = clamp(distance(a, b) / max(_TessellationEdgeLength, 0.005), 1, _TessellationFactor);
     return lerp(1, density, fade);
 }

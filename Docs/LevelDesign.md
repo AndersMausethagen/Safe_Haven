@@ -478,8 +478,8 @@ ford) and four Haven groves round the clearing. Edit them under **World** in the
 bake the NavMesh with its Bake button (a script uses `HavenNavMesh.Bake`, which keeps the data in its own asset:
 NavMesh data inside a scene makes Unity save the whole scene as binary).
 
-A demo: **Scenes/Demo/WorldBuilderDemo** (a river falling over a cliff, a ford, an outcrop and a dark forest).
-`AgentScripts/WorldDemo.cs` rebuilds it.
+A demo (a river falling over a cliff, a ford, an outcrop and a dark forest): `AgentScripts/WorldDemo.cs` builds it as
+**Scenes/Demo/WorldBuilderDemo**. The built copy was deleted on 2026-12-10 (it is not part of the game); run it again to see one.
 
 ## The Haven world (planner and generator)
 

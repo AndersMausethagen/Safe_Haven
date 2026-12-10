@@ -717,10 +717,11 @@ def main():
     forward = "/* emission */ half3(0, 0, 0), alpha);"
     assert forward in passes, "URP changed the forward lighting call: update the generator"
     passes = passes.replace(forward, "/* emission */ skySheen * SampleSH(half3(0, 1, 0)), alpha);", 1)
-    gbuffer = "    color.a = alpha;\n    SplatmapFinalColor(color, inputData.fogCoord);\n\n    // Dynamic lighting"
+    # URP 17.7 fogs by clip position, and pre-exposes the colour it writes (identity while URP's Exposure setting is off).
+    gbuffer = "    color.a = alpha;\n    SplatmapFinalColor(color, IN.clipPos);\n\n    // Dynamic lighting"
     assert gbuffer in passes, "URP changed the gbuffer lighting: update the generator"
     passes = passes.replace(gbuffer, "    color.rgb += skySheen * SampleSH(half3(0, 1, 0));\n" + gbuffer, 1)
-    debug_anchor = "    outColor = half4(color.rgb, 1.0h);"
+    debug_anchor = "    outColor = half4(ClampExposed(inputData.preExposureMultiplier * color.rgb), 1.0h);"
     assert debug_anchor in passes, "URP changed forward output: update the generator"
     passes = passes.replace(debug_anchor, debug_anchor + """
     if (_SurfaceDebug > 0.5)
@@ -731,7 +732,7 @@ def main():
             ? (WorldDisplacementHeight(IN.uvMainAndLM.xy) + 0.5).xxx
             : _SurfaceDebug < 2.5 ? inputData.normalWS * 0.5 + 0.5
             : (WorldFootprintMask(IN.positionWS.xz) * footprintResponse).xxx;
-        outColor.rgb = preview;
+        outColor.rgb = ClampExposed(inputData.preExposureMultiplier * preview);
         #ifdef TERRAIN_SPLAT_ADDPASS
             outColor.rgb = 0;
         #endif
@@ -745,23 +746,20 @@ def main():
     with open(os.path.join(SOURCE, "TerrainLitDepthNormalsPass.hlsl"), encoding="utf-8") as f:
         depth = f.read().replace(PASS_INCLUDE, "WorldTerrainLitPasses.hlsl")
     depth = re.sub(r"    TerrainInstancing\([^;]+;\n", "", depth)
-    depth = depth.replace("    float4 clipPos", "    float3 positionWS : TEXCOORD6;\n    float4 clipPos", 1)
-    depth = depth.replace("    o.clipPos = attributes.positionCS;", "    o.clipPos = attributes.positionCS;\n    o.positionWS = attributes.positionWS;")
-    # Resolve URP's instanced branch to a distinct geometric normal for consistent height-normal composition.
-    depth = depth.replace("        half3 viewDirWS = IN.viewDir;\n", "")
-    depth = depth.replace("half3 normalWS = TransformObjectToWorldNormal", "half3 terrainNormalWS = TransformObjectToWorldNormal")
-    depth = depth.replace("cross(GetObjectToWorldMatrix()._13_23_33, normalWS)", "cross(GetObjectToWorldMatrix()._13_23_33, terrainNormalWS)")
-    depth = depth.replace("cross(normalWS, tangentWS), normalWS", "cross(terrainNormalWS, tangentWS), terrainNormalWS")
-    normal_anchor = "    #if defined(_GBUFFER_NORMALS_OCT)"
-    depth = depth.replace(normal_anchor, """
-    float3 baseNormalWS = normalize(IN.normal.xyz);
-    #if defined(ENABLE_TERRAIN_PERPIXEL_NORMAL)
-        baseNormalWS = terrainNormalWS;
+    depth = replace_once(depth, "    float4 clipPos", "    float3 positionWS : TEXCOORD6;\n    float4 clipPos", "the depth-normals varyings")
+    depth = replace_once(depth, "    o.clipPos = attributes.positionCS;", "    o.clipPos = attributes.positionCS;\n    o.positionWS = attributes.positionWS;",
+                         "the depth-normals vertex")
+    # The rock's and the displacement's normal (WorldSurfaceNormal) is composed on the terrain's own normal: the interpolated one, or
+    # with per-pixel normals URP's perpixelNormalWS (URP 17.7 names it so, in the branch without the tangent interpolators).
+    normal_anchor = "    normalWS = NormalizeNormalPerPixel(normalWS, UseNormalMap());\n"
+    depth = replace_once(depth, normal_anchor, """    float3 baseNormalWS = normalize(IN.normal.xyz);
+    #if !defined(REQUIRES_WORLD_SPACE_TANGENT_INTERPOLATOR) && defined(ENABLE_TERRAIN_PERPIXEL_NORMAL)
+        baseNormalWS = perpixelNormalWS;
     #endif
     normalWS = WorldSurfaceNormal(IN.uvMainAndLM.xy, IN.positionWS, baseNormalWS, normalize(normalWS));
 
-""" + normal_anchor, 1)
-    depth = depth.replace("outNormalWS.a = smoothness;", "outNormalWS.a = saturate(smoothness * _SurfaceSmoothness);")
+""" + normal_anchor, "the depth-normals normal")
+    depth = replace_once(depth, "outNormalWS.a = smoothness;", "outNormalWS.a = saturate(smoothness * _SurfaceSmoothness);", "the depth-normals smoothness")
     depth = replace_once(depth, "ComputeMasks(masks, hasMask, IN.uvSplat01, IN.uvSplat23);",
                          "ComputeMasks(masks, hasMask, IN.uvSplat01, IN.uvSplat23, splatControl);", "the depth-normals masks")
     with open(os.path.join(TARGET, "WorldTerrainDepthNormals.hlsl"), "w", encoding="utf-8", newline="\n") as f:

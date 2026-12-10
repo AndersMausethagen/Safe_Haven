@@ -94,7 +94,8 @@ Phase 0 → 1 (built in one batch, one Play check) → 2 and 3 as prototypes wit
 - **Phase 0.4 (CPU occlusion)**: both calls removed.
 - **Phase 1.1 (FSR 3, FSR 4, Auto)**: built. Saved choices keep their indices (OptionsTests). Availability is asked of the AMD
   plugin first, so a card without them logs nothing. MSAA follows the upscaler actually set, the authored one included.
-  This PC (RTX 4090, DirectX 11) has neither FSR 3 nor FSR 4, so both fall back to STP here; Auto picks DLSS.
+  FSR 3 and FSR 4 run only on Direct3D 12. The game runs on DirectX 11, so on this PC (RTX 4090) both fall back to STP.
+  The card itself is not the reason. Auto picks DLSS.
 - **Phase 0.1 (Play check, Haven)**: every Upscaling choice at 100% and 75% switches without errors, and the saved preset is
   untouched. Found and fixed: **STP ran with MSAA on and so did nothing in 6.7**. URP now skips a temporal upscaler under MSAA
   ("MSAA is not compatible with temporal upscaler"), so the frame was only stretched. Until 6.7, STP kept the chosen MSAA. Now
@@ -111,8 +112,9 @@ Phase 0 → 1 (built in one batch, one Play check) → 2 and 3 as prototypes wit
     routes that used to exist", and baking takes longer. Our raids were built and tuned without trees in the NavMesh. This
     raid: 4731 trees, NavMesh 26.7 s of a 92 s launch in the Editor, 20,025 triangles, exits still reachable. About 21
     prototypes with no bakeable geometry (shrubs, pebbles, floor patches) now each log a warning per launch. The package's
-    way back is the `AI_NAVIGATION_IGNORE_TERRAIN_TREES` scripting define (project-wide, needs your OK); the A/B on the
-    same seed with it set is still to do.
+    way back is the `AI_NAVIGATION_IGNORE_TERRAIN_TREES` scripting define. **Set (Standalone), on your OK.** The same
+    seed with it: NavMesh 0.5 s instead of 26.7 s (the whole map 13 s instead of 75 s, part of that a warm Editor), 19,943
+    triangles instead of 20,025, exits reachable on the first attempt, and the 22 tree-prototype warnings are gone.
   - A save picture can fail with a sharing violation when two saves land in the same second (here the probe's own save
     and the launch autosave, both named `journey_<time>.jpg`). The save itself is fine; only its picture is missing.
 - **Materials lost their glow and snow on import (fixed)**: 6.7 validates a material as it is imported. Its property
@@ -155,3 +157,52 @@ Phase 0 → 1 (built in one batch, one Play check) → 2 and 3 as prototypes wit
     (GlobalIllumination.hlsl:243). Transparent surfaces such as the water keep the ambient probe.
   - The generated terrain shader's texture limit has to be checked for one more texture read (a LOAD, no sampler).
   A prototype needs your go-ahead for the Raw setting.
+- **Phase 3 (Surface Cache GI), prototype measured: not worth it yet.** On your go-ahead: the feature is on PC_Renderer
+  (**off**), and Grass, LayeredLit, TreeWind, TerrainMoss and MeshSurface read `_ScreenSpaceIrradiance` through
+  `SafeHavenAmbient` (ProbeGI.hlsl) when it runs. Measured in the Haven from a held camera, off/on/off/on, 120 frames each,
+  after a warm-up (RTX 4090, DirectX 11, so the compute ray-tracing backend):
+  - By day: GPU 15.6 ms off, **about 61 ms on**. The shade under the portal and the rocks lifts a little and warms (mean
+    brightness 0.333 to 0.350).
+  - At night (22:30): 17.3 ms off, 63 ms on. No visible change (0.185 to 0.186). The runes' glow does not light the steps.
+  - URP 17.7's own Decal Shader Graph does not compile with it on (`IsSurfaceTypeTransparent` missing in
+    `ShaderPassDecal.hlsl:90`), so the path decals would fall back. That is URP's bug, not ours.
+  **Recommendation: keep it off.** About +46 ms for a faint daytime bounce. Hardware ray tracing needs DirectX 12 (see the
+  Direct3D 12 item below); that is the only route that could make it affordable. To try it: Graphics › Default Mesh Buffer
+  Target = Raw (put back to None, since it does nothing while the feature is off), then tick Surface Cache GI on PC_Renderer.
+- **Terrain shader generator ported to URP 17.7.** `GenerateWorldTerrainShader.py` stopped at "URP changed the gbuffer
+  lighting": the World terrain was still URP 17.6's code compiled against 17.7's includes. Its Surface Cache GI variant didn't
+  compile (`SAMPLE_GI` takes a fourth argument in 17.7), which is what `TerrainTextureBudgetTests` had been failing on since
+  the upgrade. The fog now goes by clip position, the colour is pre-exposed, and the depth-normals pass is rewritten
+  (`perpixelNormalWS`, tangent interpolators only with normal maps). The generator follows all of these; the depth-normals
+  edits now fail loudly instead of doing nothing when URP changes. Regenerated: every Safe Haven token is the same count as
+  before, the Haven's terrain renders pixel-identical by day from above and close up (only the trees' wind differs), and
+  TerrainTextureBudget 3/3, TerrainDisplacement 24/24, GroundLightField 30/30, Atmosphere 20/20 and TerrainPuddles 3/3 pass.
+- **Project Auditor (built into 6.7, rules package 3.2.0 installed)**: 22,636 findings over 13 modules. The Code module failed
+  inside Unity ("Collection was modified" while compiling the player assemblies), so code and CoreCLR findings are still to
+  come (item 8). Most findings are deliberate here: generated palettes, masks and 64 px combat sprites have no mipmaps on
+  purpose, UI icons keep mipmaps (they are drawn small), meshes stay readable where runtime NavMesh building and fractures
+  need them, and Resources is how content loads. Fixed:
+  - The Dirt Path and Stone Path decals' normal maps were imported as colour textures. They are Normal Map now (DXT5nm).
+    URP's Decal graph samples them as normals, so they read the same, at better precision.
+  - **Prebake Collision Meshes** on: mesh colliders are cooked at build time instead of when a scene loads.
+  - **Strip 2D Unused Variants** on: the game has no 2D renderer.
+  For your decision:
+  - **Direct3D 12 first** (Player › Windows: now D3D11, then D3D12). Unity recommends it for the GPU Resident Drawer and
+    occlusion culling, and it is the only way Surface Cache GI gets hardware ray tracing. It needs a measured A/B in a build
+    (the Editor would have to restart on D3D12).
+  - Audio: 828 voice lines are Compressed In Memory and 539 more Decompress On Load. Streaming or Vorbis quality would save RAM
+    on long lines. Another session is working on the voices now, so this waits.
+  - Async upload (2 ms, 16 MB per frame) could be raised while a loading screen is up, to load faster. To measure first.
+  - Three small package updates (Rider 3.0.40, Visual Studio 2.0.30, Scriptable Build Pipeline 4.0.4).
+- **Seen in URP 17.7's terrain code, not used yet**: its own **volumetric fog** (`_VOLUMETRIC_FOG`), **quadratic light falloff**
+  (`_LIGHT_FALLOFF_QUADRATIC`, item 6) and **pre-exposure** (`_EXPOSURE`, Graphics › URP › Exposure). All three are off here.
+  The regenerated terrain has their keywords, but Grass, LayeredLit, TreeWind, TerrainMoss, MeshSurface, SeeThroughLit and Water
+  don't. Turning any of them on means those shaders first, or they would light and fog differently from the ground.
+  The terrain's all-layers pass already uses the full 64 textures with the game's lighting on. Volumetric fog still fits, but
+  pre-exposure would make it 65. `TerrainTextureBudgetTests` now counts both and fails if URP's Exposure is turned on before a
+  texture is freed.
+- **Mesh Surface: no tessellation where nothing is displaced.** 12 of the 45 Mesh Surface materials have no height range
+  (the Haven's rock_07/09, rock faces and fire pit, and MLRT rocks, cliffs and the Cedrus bark, leaves and billboard). They were
+  still cut into up to 16 pieces per edge near the camera. Their triangles now stay whole: one line, the terrain's own guard.
+  Close-ups of four of them before and after match, apart from grass moving in the wind. MeshSurfaceTests 7/7 pass.
+  The GPU saving has not been measured.

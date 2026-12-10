@@ -77,6 +77,8 @@ Shader "Safe Haven/Mesh Surface (Tessellated)"
             #pragma multi_compile _ LOD_FADE_CROSSFADE
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/ProbeVolumeVariants.hlsl"
+            // Surface Cache GI (URP 17.7): its screen-space irradiance replaces the ambient (ProbeGI.hlsl).
+            #pragma multi_compile_fragment _ _SCREEN_SPACE_IRRADIANCE
             #pragma shader_feature_local_fragment _ _SEASON_SNOW
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #define SEASON_SNOW_WRAP_PBR
