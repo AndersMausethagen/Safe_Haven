@@ -59,6 +59,8 @@ public sealed class CoopSession : MonoBehaviour, IGameSystem
     private ulong pendingLobby;
     // Who asked (a Steam friend's id), for the words and the main menu's banner.
     private ulong pendingFrom;
+    // A friend's lobby entered (WalkThrough) and its answer not yet come: until then, or until the join is given up (Leave).
+    private bool walkingThrough;
     // Invites asked for before Steam had made the lobby (it is made a moment after hosting): sent as it is (SteamLobby.Opened). The
     // invite dialog asked for straight after hosting found no lobby and silently didn't open (the join review of 2026-11-28).
     private bool inviteDialogWaiting;
@@ -117,7 +119,7 @@ public sealed class CoopSession : MonoBehaviour, IGameSystem
         HavenVisit.Bring(journey);
         // Never the friend's name: the logs are sent in.
         Note("JoinFromMenu", JourneyRoad.IsVisitingOnly(journey) ? "before the prologue" : "a journey");
-        lobby.Enter(id);
+        WalkThrough(id);
         return true;
     }
 
@@ -380,6 +382,8 @@ public sealed class CoopSession : MonoBehaviour, IGameSystem
             network.Shutdown();
         }
 
+        // A lobby still answering is no longer waited for (WalkThrough).
+        walkingThrough = false;
         lobby?.Close();
         if (IsActive)
         {
@@ -544,12 +548,33 @@ public sealed class CoopSession : MonoBehaviour, IGameSystem
             return;
         }
 
+        // A journey that has only visited (JourneyRoad) brings nothing into the next friend's Haven once it has left this one: its visit
+        // ends at the main menu (or on its road), and the join found no game there and failed without a word. The invite waits there
+        // instead: the menu's banner joins with the saved journey, and on the road it waits until home, as for anyone.
+        if (HavenVisit.IsVisiting && JourneyRoad.HoldsQuests)
+        {
+            GameMessages.Post(HavenVisit.EndsAtTheMenu ? $"Off to the main menu: join {who} from there."
+                : $"{Capitalised(who)} asked you over. You'll walk through to them once you're home.", MessageKind.Info);
+            Leave();
+            pendingLobby = lobbyId;
+            pendingFrom = from;
+            return;
+        }
+
         if (IsActive)
         {
             Leave();
         }
 
         GameMessages.Post($"Walking through to {who}...");
+        WalkThrough(lobbyId);
+    }
+
+    // Into a friend's lobby, whose answer (HostFound) is then waited for. An answer that comes after the join was given up (Leave: the
+    // menu's Cancel, or its patience run out) is let go: it connected late and took whatever game was being played by then.
+    private void WalkThrough(ulong lobbyId)
+    {
+        walkingThrough = true;
         lobby.Enter(lobbyId);
     }
 
@@ -560,6 +585,15 @@ public sealed class CoopSession : MonoBehaviour, IGameSystem
 
     private void OnSteamHostFound(ulong hostId, string hostVersion)
     {
+        // The join was given up before its lobby answered (WalkThrough).
+        if (!walkingThrough)
+        {
+            Note("HostFound", "after the join was given up");
+            lobby.Close();
+            return;
+        }
+
+        walkingThrough = false;
         if (!MayJoin(settings.ProtocolVersion, hostVersion ?? string.Empty, 0, 1, out string reason))
         {
             LastProblem = reason;
@@ -594,6 +628,8 @@ public sealed class CoopSession : MonoBehaviour, IGameSystem
 
     private void OnSteamFailed(string problem)
     {
+        // A lobby that couldn't be entered ends the walk through to it.
+        walkingThrough = false;
         LastProblem = problem;
         GameMessages.Post(problem, MessageKind.Warning);
     }

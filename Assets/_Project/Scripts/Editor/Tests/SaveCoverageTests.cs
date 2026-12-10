@@ -64,6 +64,8 @@ public sealed class SaveCoverageTests
         ["Progress.Road.worn"] = "JourneyRoadTests.TheRoad_SurvivesASave_KitAndAll",
         ["Progress.Road.carried"] = "JourneyRoadTests.TheRoad_SurvivesASave_KitAndAll",
         ["Progress.Road.essences"] = "JourneyRoadTests.TheRoad_SurvivesASave_KitAndAll",
+        // What they knew as the road began: real recipes, plans, skills and bars, written as a player's own is.
+        ["Progress.Road.knowledge"] = "JourneyRoadTests.TheRoad_SurvivesASave_KitAndAll (what they knew)",
         // Real items the night took, kept only for known items; and "id|x|z|day" pins the probe's strings aren't.
         ["Settlement.takenByNight"] = "HavenTidingsTests.TheNight_TakesOnlyCommonGoods_BoundedAndKeptForTheRaid",
         ["Settlement.tidingPins"] = "HavenTidingsTests.TheirStateIsSaved",

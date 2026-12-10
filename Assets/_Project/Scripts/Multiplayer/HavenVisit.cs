@@ -273,21 +273,39 @@ public static class HavenVisit
 
         // A journey that has only visited (joined before walking its road, JourneyRoad) goes back to the main menu, saved, rather than
         // straight onto its road: the next invite takes it back to a friend from there, and Continue starts the road.
-        string menu = MultiplayerSettings.Current != null ? MultiplayerSettings.Current.VisitingOnlyEndsAt : "";
-        if (JourneyRoad.IsVisitingOnly(back) && !string.IsNullOrEmpty(menu) && Application.CanStreamedLevelBeLoaded(menu))
+        string menu = MenuScene();
+        if (menu != null && JourneyRoad.IsVisitingOnly(back))
         {
             if (!SaveGameService.TryWriteHeld(back, out string unsaved))
             {
                 Debug.LogWarning($"Co-op: couldn't save the journey on leaving ({unsaved}).");
             }
 
-            // Refused (a load under way): onto the road, as with no menu named.
-            if (SceneLoader.Load(menu, "Back to the main menu"))
-            {
-                return;
-            }
+            // However it fails, refused now or broken off on the way: onto the road, as with no menu named. Broken off, the friend's
+            // Haven stood on with the visit already forgotten, and a save there wrote the friend's whole world into this journey.
+            SceneLoader.Load(menu, "Back to the main menu", ifItFails: () => SceneTransition.WhenReady(() => HeadHome(back, content)));
+            return;
         }
 
+        HeadHome(back, content);
+    }
+
+    /// <summary>
+    /// True while visiting with a journey whose visit ends at the main menu (one that has only visited, JourneyRoad): nothing it could
+    /// bring into another friend's Haven is left once it has gone, so an invite waits for the menu (CoopSession).
+    /// </summary>
+    public static bool EndsAtTheMenu => IsVisiting && JourneyRoad.HoldsQuests && MenuScene() != null;
+
+    // Where a visiting-only journey goes when the visit ends (MultiplayerSettings › Visiting Only Ends At), or null: straight onto the road.
+    private static string MenuScene()
+    {
+        string menu = MultiplayerSettings.Current != null ? MultiplayerSettings.Current.VisitingOnlyEndsAt : null;
+        return !string.IsNullOrEmpty(menu) && Application.CanStreamedLevelBeLoaded(menu) ? menu : null;
+    }
+
+    // Into this player's own game as it is now: their Haven, or the road a visiting-only journey still owes.
+    private static void HeadHome(SaveData back, IContentLookup content)
+    {
         if (!Application.CanStreamedLevelBeLoaded(back.scene))
         {
             back.scene = HavenScene;

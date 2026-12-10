@@ -23,7 +23,8 @@ public sealed class MainMenuView : MonoBehaviour
     [Tooltip("The prologue a new game walks. A friend's invite can be joined before walking it: the new character visits in the kit it " +
              "carries home (its Worn Gear Comes Home) and walks it later. Empty: they visit with nothing on.")]
     [SerializeField] private PrologueDefinition prologue;
-    [Tooltip("Seconds the menu waits for a friend's game to answer a join before it gives up and can be used again.")]
+    [Tooltip("Seconds the menu waits for a friend's game to answer a join, and again for their Haven to arrive once connected, before it " +
+             "gives up and can be used again. Cancel gives up at once.")]
     [SerializeField, Min(5f)] private float joinPatience = 60f;
     [SerializeField] private Button newGameButton;
     [SerializeField] private Button loadGameButton;
@@ -47,6 +48,8 @@ public sealed class MainMenuView : MonoBehaviour
     // Walking through to a friend from here (JoinWith): the menu waits, its buttons off, until the visit loads or the join fails.
     private bool joining;
     private float joinGivesUpAt;
+    // Connected to the friend's game while walking through: their Haven is on its way, and the patience counts again from here.
+    private bool throughToHost;
 
     private void Awake()
     {
@@ -211,20 +214,21 @@ public sealed class MainMenuView : MonoBehaviour
     // it and walk through to them once home, as before. A new character can always join at once.
     private void ShowInvite()
     {
-        CoopSession coop = CoopSession.Current;
-        string from = coop != null ? coop.PendingInviteFrom : null;
-        CloseInvite();
-        if (string.IsNullOrEmpty(from) || joining)
+        // Walking through already: the banner with its Cancel stays (an invite that comes meanwhile shows once the join is over).
+        if (joining)
         {
             return;
         }
 
-        UIStyle style = UIStyle.Current;
-        Transform canvas = newGameButton.GetComponentInParent<Canvas>().rootCanvas.transform;
-        inviteBanner = CodeUI.Box("Invite Banner", canvas, new Vector2(0.5f, 1f), new Vector2(720f, 150f), new Vector2(0f, -40f));
-        inviteBanner.pivot = new Vector2(0.5f, 1f);
-        HearthKit.Card(inviteBanner, "Back", 0f, 0f, 720f, 150f, 0.94f, style.Panel, 1.4f);
-        TMP_Text line = CodeUI.Label("Line", inviteBanner, 24f, 18f, 672f, 60f, 22f, style.Text, TextAlignmentOptions.Center);
+        CoopSession coop = CoopSession.Current;
+        string from = coop != null ? coop.PendingInviteFrom : null;
+        CloseInvite();
+        if (string.IsNullOrEmpty(from))
+        {
+            return;
+        }
+
+        TMP_Text line = OpenBanner();
         if (latest == null)
         {
             line.text = $"<b>{from}</b> invited you. Join now and play the prologue later, or play it first.";
@@ -259,6 +263,17 @@ public sealed class MainMenuView : MonoBehaviour
             coop.DropPendingInvite();
             CloseInvite();
         }).text = "Not now";
+    }
+
+    // The banner at the top of the menu, with its line of words (the invite, or the walk through to a friend).
+    private TMP_Text OpenBanner()
+    {
+        UIStyle style = UIStyle.Current;
+        Transform canvas = newGameButton.GetComponentInParent<Canvas>().rootCanvas.transform;
+        inviteBanner = CodeUI.Box("Invite Banner", canvas, new Vector2(0.5f, 1f), new Vector2(720f, 150f), new Vector2(0f, -40f));
+        inviteBanner.pivot = new Vector2(0.5f, 1f);
+        HearthKit.Card(inviteBanner, "Back", 0f, 0f, 720f, 150f, 0.94f, style.Panel, 1.4f);
+        return CodeUI.Label("Line", inviteBanner, 24f, 18f, 672f, 60f, 22f, style.Text, TextAlignmentOptions.Center);
     }
 
     // Three buttons in a row under the line.
@@ -335,9 +350,16 @@ public sealed class MainMenuView : MonoBehaviour
         }
 
         joining = true;
+        throughToHost = false;
         joinGivesUpAt = Time.unscaledTime + joinPatience;
+        // Everything else waits, but the game can still be left, and the walk called off (the menu stayed locked for good when the
+        // friend's game never sent its Haven).
         SetButtons(false);
-        statusLabel.text = $"Walking through to {from}...";
+        exitButton.interactable = true;
+        statusLabel.text = "";
+        CloseInvite();
+        OpenBanner().text = $"Walking through to <b>{from}</b>...";
+        AddInviteButton("Cancel", 1, UIRole.Kind.Button, () => GiveUpJoining("")).text = "Cancel";
     }
 
     private void CantJoin(string problem)
@@ -350,7 +372,25 @@ public sealed class MainMenuView : MonoBehaviour
         ShowInvite();
     }
 
-    // While walking through: the friend's Haven loading takes the menu away; a join that failed or got no answer gives it back.
+    // The walk through to a friend called off (Cancel) or given up: the session closes, so a late answer from their game can't take
+    // whatever is played next into their Haven.
+    private void GiveUpJoining(string problem)
+    {
+        if (!joining)
+        {
+            return;
+        }
+
+        if (CoopSession.Current != null)
+        {
+            CoopSession.Current.Leave(false);
+        }
+
+        CantJoin(problem);
+    }
+
+    // While walking through: the friend's Haven loading takes the menu away; a join that failed or got no answer gives it back. The
+    // patience counts to the connection, and again from it to the Haven's arrival (a big Haven takes a while to send).
     private void Update()
     {
         if (!joining || HavenVisit.IsVisiting || SceneTransition.IsBusy)
@@ -359,11 +399,17 @@ public sealed class MainMenuView : MonoBehaviour
         }
 
         CoopSession coop = CoopSession.Current;
+        if (coop != null && coop.State == CoopState.Joined && !throughToHost)
+        {
+            throughToHost = true;
+            joinGivesUpAt = Time.unscaledTime + joinPatience;
+        }
+
         bool failed = coop == null || (!coop.IsActive && !string.IsNullOrEmpty(coop.LastProblem));
-        bool noAnswer = Time.unscaledTime >= joinGivesUpAt && (coop == null || !coop.IsActive);
+        bool noAnswer = Time.unscaledTime >= joinGivesUpAt;
         if (failed || noAnswer)
         {
-            CantJoin(failed && coop != null ? coop.LastProblem : "Your friend's game didn't answer. Ask them to invite you again.");
+            GiveUpJoining(failed && coop != null ? coop.LastProblem : "Your friend's game didn't answer. Ask them to invite you again.");
         }
     }
 

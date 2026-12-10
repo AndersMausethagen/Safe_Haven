@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -26,6 +27,12 @@ public sealed class JourneyRoadTests
     private static ItemDefinition Sticks => Load<ItemDefinition>("Assets/_Project/Data/Items/Materials/Sticks.asset");
     private static ResourceDefinition Essence => Load<ResourceDefinition>("Assets/_Project/Data/ResourceInventory/Definitions/PurifiedEssence.asset");
     private static PrologueDefinition Prologue => Load<PrologueDefinition>("Assets/_Project/Data/Prologue/ForestPrologue.asset");
+    private static RecipeDefinition EmberPitch => Load<RecipeDefinition>("Assets/_Project/Data/Crafting/Recipes/EmberPitch.asset");
+    private static BuildingDefinition Forge => Load<BuildingDefinition>("Assets/_Project/Data/Buildings/Forge.asset");
+    private static SkillDefinition FrostRune => Load<SkillDefinition>("Assets/_Project/Data/Skills/FrostRune.asset");
+    private static SkillDefinition WhirlingSteel => Load<SkillDefinition>("Assets/_Project/Data/Skills/WhirlingSteel.asset");
+    private static SkillDefinition WolfsLunge => Load<SkillDefinition>("Assets/_Project/Data/Skills/WolfsLunge.asset");
+    private static ItemDefinition Stew => Load<ItemDefinition>("Assets/_Project/Data/Items/StewedBerries.asset");
 
     [TearDown]
     public void TearDown() => GameSession.StartNewGame();
@@ -87,6 +94,17 @@ public sealed class JourneyRoadTests
         var content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
         Assert.IsNotNull(content);
         var progress = new CharacterProgress();
+        // What they knew as the road began: a recipe, a plan, a found essence, two skills on their bar, the quickbar and a kept item.
+        var found = new ResourceStorage();
+        found.MarkDiscovered(Essence);
+        var bar = new SkillDefinition[SkillLoadout.SlotCount];
+        bar[1] = WhirlingSteel;
+        bar[3] = FrostRune;
+        var barItems = new ItemDefinition[SkillLoadout.SlotCount];
+        barItems[6] = Stew;
+        PlayerSnapshot knew = PlayerSnapshot.Capture(null, found, new[] { EmberPitch }, null, new[] { Forge })
+            .WithSkills(new[] { WhirlingSteel, FrostRune }, bar).WithSkillBarItems(barItems).WithQuickItems(new[] { Stew })
+            .WithKeptItems(new[] { Sticks });
         progress.Road.Restore(true, true,
             new[]
             {
@@ -94,7 +112,8 @@ public sealed class JourneyRoadTests
                 new PlayerSnapshot.SlotRecord((int)GearSlot.OffHand, new ItemStack(Torch, 1)),
             },
             new[] { new ItemStack(Sticks, 7) },
-            new[] { new ResourceAmount(Essence, 5) });
+            new[] { new ResourceAmount(Essence, 5) },
+            knew);
 
         SaveData data = SaveMapper.ToSaveData(null, new StashStorage(), RoadScene, null, DateTime.UtcNow, null, new QuestLog(), new SettlementState(), null,
             progress);
@@ -116,12 +135,27 @@ public sealed class JourneyRoadTests
         Assert.AreSame(Essence, back.Essences[0].Resource);
         Assert.AreEqual(5, back.Essences[0].Amount);
 
+        PlayerSnapshot known = back.Knowledge;
+        Assert.IsNotNull(known, "what they knew is kept with the road");
+        CollectionAssert.AreEqual(new[] { EmberPitch }, known.KnownRecipes);
+        CollectionAssert.AreEqual(new[] { Forge }, known.KnownBuildings);
+        CollectionAssert.Contains(known.Discovered, Essence);
+        CollectionAssert.AreEquivalent(new[] { WhirlingSteel, FrostRune }, known.KnownSkills);
+        Assert.IsNotNull(known.SkillBar);
+        Assert.AreSame(WhirlingSteel, known.SkillBar[1], "on the bar where it was");
+        Assert.AreSame(FrostRune, known.SkillBar[3]);
+        Assert.AreSame(Stew, known.SkillBarItems[6]);
+        CollectionAssert.AreEqual(new[] { Stew }, known.QuickBar);
+        CollectionAssert.AreEqual(new[] { Sticks }, known.KeptItems);
+        Assert.AreEqual(0, known.Slots.Count + known.Gear.Count + known.Pocket.Count + known.Resources.Count, "knowledge only: no belongings");
+
         // A save from before: nothing owed, nothing set aside.
         data.progress.road = null;
         JourneyRoad older = SaveMapper.FromSaveData(data, content).Progress.Road;
         Assert.IsFalse(older.Owed);
         Assert.IsFalse(older.Walking);
         Assert.AreEqual(0, older.Worn.Count + older.Carried.Count + older.Essences.Count);
+        Assert.IsNull(older.Knowledge);
         Assert.IsFalse(JourneyRoad.IsVisitingOnly(data));
     }
 
@@ -217,6 +251,79 @@ public sealed class JourneyRoadTests
         {
             Object.DestroyImmediate(player);
         }
+    }
+
+    // The road's end hands the Haven only what was worn (PrologueDirector: PlayerSnapshot.WhatWasWorn), so the player who arrives starts
+    // with the Haven's own knowledge: what was learned while visiting (a friend's raid's recipe, a plan, a boss's skill) was lost there.
+    [Test]
+    public void WhatTheyKnew_IsTaughtAgainOnArrival_OnTopOfWhatTheyKnowThere()
+    {
+        GameSession.StartNewGame();
+        JourneyRoad road = GameSession.Progress.Road;
+        GameObject visitor = Walker("Visitor");
+        GameObject arrived = Walker("Arrived");
+        try
+        {
+            var crafting = visitor.GetComponent<PlayerCrafting>();
+            var skills = visitor.GetComponent<PlayerSkills>();
+            ItemInventory items = visitor.GetComponent<ItemInventory>();
+            crafting.Unlock(new[] { EmberPitch }, announce: false);
+            crafting.UnlockBuildings(new[] { Forge }, announce: false);
+            visitor.GetComponent<ResourceInventory>().Storage.MarkDiscovered(Essence);
+            Assert.IsTrue(skills.Learn(WhirlingSteel, false));
+            Assert.IsTrue(skills.Learn(FrostRune, false));
+            Assert.IsTrue(skills.Equip(1, WhirlingSteel));
+            Assert.IsTrue(skills.Equip(3, FrostRune));
+            Assert.IsTrue(items.Quick.Toggle(Stew));
+            Assert.IsTrue(items.Kept.Toggle(Sticks));
+
+            road.Owe();
+            Assert.IsTrue(road.SetAsideFor(visitor));
+            Assert.IsTrue(crafting.KnownRecipes.Contains(EmberPitch), "what they know stays with them on the road");
+            Assert.IsTrue(skills.IsKnown(FrostRune));
+
+            // The Haven's player: none of it, and a technique of its own on the bar (the weapon in hand taught it).
+            var craftingThere = arrived.GetComponent<PlayerCrafting>();
+            var skillsThere = arrived.GetComponent<PlayerSkills>();
+            ItemInventory itemsThere = arrived.GetComponent<ItemInventory>();
+            ResourceStorage foundThere = arrived.GetComponent<ResourceInventory>().Storage;
+            Assert.IsFalse(craftingThere.KnownRecipes.Contains(EmberPitch));
+            Assert.IsFalse(craftingThere.KnownBuildings.Contains(Forge));
+            Assert.IsFalse(foundThere.IsDiscovered(Essence));
+            Assert.IsFalse(skillsThere.IsKnown(FrostRune));
+            Assert.IsTrue(skillsThere.Learn(WolfsLunge, false));
+            Assert.IsTrue(skillsThere.Equip(2, WolfsLunge));
+
+            Assert.IsTrue(road.GiveBackTo(arrived));
+            Assert.IsTrue(craftingThere.KnownRecipes.Contains(EmberPitch), "the recipe learned while visiting is known again");
+            Assert.IsTrue(craftingThere.KnownBuildings.Contains(Forge), "and the plan");
+            Assert.IsTrue(foundThere.IsDiscovered(Essence), "and what they had found");
+            Assert.IsTrue(skillsThere.IsKnown(FrostRune), "and their skills");
+            Assert.IsTrue(skillsThere.IsKnown(WhirlingSteel));
+            Assert.AreEqual(1, skillsThere.Loadout.IndexOf(WhirlingSteel), "on their bar where they were");
+            Assert.AreEqual(3, skillsThere.Loadout.IndexOf(FrostRune));
+            Assert.IsTrue(skillsThere.IsKnown(WolfsLunge), "nothing known there is forgotten");
+            Assert.AreEqual(2, skillsThere.Loadout.IndexOf(WolfsLunge), "and a slot theirs left empty keeps what stood in it");
+            Assert.IsTrue(itemsThere.Quick.Contains(Stew), "their quickbar");
+            Assert.IsTrue(itemsThere.Kept.Contains(Sticks), "and what they keep");
+            Assert.IsNull(road.Knowledge, "taught once");
+        }
+        finally
+        {
+            Object.DestroyImmediate(visitor);
+            Object.DestroyImmediate(arrived);
+        }
+    }
+
+    // A player with what the road and the arrival touch: bag, pouch, gear, crafting and skills (no settings: no starting skills).
+    private static GameObject Walker(string name)
+    {
+        var player = new GameObject(name);
+        player.AddComponent<PlayerEquipment>();
+        player.AddComponent<ResourceInventory>();
+        player.AddComponent<PlayerCrafting>();
+        player.AddComponent<PlayerSkills>();
+        return player;
     }
 
     // Read as text, as CinematicTests reads the menu's opening: no scene is opened.

@@ -16,7 +16,9 @@ using UnityEngine;
 /// home, and the road is walked.</item>
 /// </list>
 /// Part of the character (CharacterProgress.Road): it goes into a friend's Haven and home again with them (HavenVisit's character copy),
-/// and is saved with them (SaveMapper, ProgressSaveData.road). Skills, knowledge and recipes are never set aside.
+/// and is saved with them (SaveMapper, ProgressSaveData.road). What they know (recipes, building plans, found resources, skills and
+/// the bars) stays with them on the road; the road's end hands the next scene only what was worn (PrologueDirector), so it is taught
+/// again on arrival (<see cref="Knowledge"/>), on top of what they know there.
 /// </summary>
 public sealed class JourneyRoad
 {
@@ -24,6 +26,8 @@ public sealed class JourneyRoad
     private readonly List<PlayerSnapshot.SlotRecord> worn = new List<PlayerSnapshot.SlotRecord>();
     private readonly List<ItemStack> carried = new List<ItemStack>();
     private readonly List<ResourceAmount> essences = new List<ResourceAmount>();
+    // What they knew as the road began (recipes, building plans, found resources, skills, the bars): null when nothing was set aside.
+    private PlayerSnapshot knowledge;
 
     /// <summary>True while the prologue is still to walk: a journey begun by joining a friend at once.</summary>
     public bool Owed { get; private set; }
@@ -42,6 +46,12 @@ public sealed class JourneyRoad
 
     /// <summary>The essences carried when the road began, set aside until the arrival.</summary>
     public IReadOnlyList<ResourceAmount> Essences => essences;
+
+    /// <summary>
+    /// What they knew as the road began (a snapshot with no belongings: recipes, building plans, found resources, skills, the skill bar,
+    /// the quickbar and what is kept), taught again at the arrival. Null when nothing was set aside.
+    /// </summary>
+    public PlayerSnapshot Knowledge => knowledge;
 
     /// <summary>
     /// True while the journey being played has only visited so far: no quest of its own begins (QuestLog.TryStart, QuestManager). Its
@@ -68,11 +78,12 @@ public sealed class JourneyRoad
 
     /// <summary>Puts a saved road back (SaveMapper).</summary>
     public void Restore(bool owed, bool walking, IEnumerable<PlayerSnapshot.SlotRecord> wornAside, IEnumerable<ItemStack> carriedAside,
-        IEnumerable<ResourceAmount> essencesAside)
+        IEnumerable<ResourceAmount> essencesAside, PlayerSnapshot knownAside = null)
     {
         Clear();
         Owed = owed;
         Walking = walking;
+        knowledge = knownAside;
         if (wornAside != null)
         {
             foreach (PlayerSnapshot.SlotRecord record in wornAside)
@@ -100,7 +111,8 @@ public sealed class JourneyRoad
     /// <summary>
     /// The road begins (PrologueDirector, before it gives its own starting kit): everything <paramref name="player"/> wears and carries,
     /// and their essences, is set aside until the arrival at their own Haven, so the road plays as made. Knowledge, skills and the
-    /// quickbar stay. False, and nothing happens, unless the journey has only visited so far.
+    /// quickbar stay on them, and are kept too (<see cref="Knowledge"/>): the road's end hands on only what was worn. False, and nothing
+    /// happens, unless the journey has only visited so far.
     /// </summary>
     public bool SetAsideFor(GameObject player)
     {
@@ -133,8 +145,10 @@ public sealed class JourneyRoad
             }
         }
 
-        // The same character with empty hands: the bag, the pocket, the gear and the essences go; what they know stays.
-        now.WithoutBelongings(keepPocket: false).ApplyTo(player);
+        // The same character with empty hands: the bag, the pocket, the gear and the essences go; what they know stays, and is kept.
+        PlayerSnapshot known = now.WithoutBelongings(keepPocket: false);
+        known.ApplyTo(player);
+        knowledge = known;
         Walking = true;
         return true;
     }
@@ -142,7 +156,8 @@ public sealed class JourneyRoad
     /// <summary>
     /// The road is walked and <paramref name="player"/> stands in their own Haven (PrologueHomecoming): what was set aside comes back, on
     /// top of what the road carried home. Gear goes back on in its own slot when that is free (the road's own kit stays on); the rest goes
-    /// into the bag, then the stash (at home), then at their feet: never lost. The road is then no longer owed. False when none was owed.
+    /// into the bag, then the stash (at home), then at their feet: never lost. What they knew is taught again, quietly, and nothing they
+    /// know here is forgotten. The road is then no longer owed. False when none was owed.
     /// </summary>
     public bool GiveBackTo(GameObject player)
     {
@@ -188,6 +203,7 @@ public sealed class JourneyRoad
             }
         }
 
+        Reteach(player);
         bool hadAny = worn.Count + carried.Count + essences.Count > 0;
         Clear();
         Owed = false;
@@ -245,6 +261,120 @@ public sealed class JourneyRoad
         worn.Clear();
         carried.Clear();
         essences.Clear();
+        knowledge = null;
+    }
+
+    // What they knew as the road began, on top of what the player here knows (the Haven's player starts with its own: PlayerSnapshot
+    // .WhatWasWorn hands on only gear): recipes, plans, found resources and skills are added, never taken away; the bars are theirs again.
+    private void Reteach(GameObject player)
+    {
+        if (knowledge == null)
+        {
+            return;
+        }
+
+        if (player.TryGetComponent(out PlayerCrafting crafting))
+        {
+            crafting.Unlock(knowledge.KnownRecipes, announce: false);
+            crafting.UnlockBuildings(knowledge.KnownBuildings, announce: false);
+        }
+
+        if (player.TryGetComponent(out ResourceInventory pouch))
+        {
+            foreach (ResourceDefinition resource in knowledge.Discovered)
+            {
+                pouch.Storage.MarkDiscovered(resource);
+            }
+        }
+
+        if (player.TryGetComponent(out PlayerSkills skills))
+        {
+            ReteachSkills(skills);
+        }
+
+        if (player.TryGetComponent(out ItemInventory items))
+        {
+            if (knowledge.QuickBar != null)
+            {
+                items.Quick.Restore(Both(knowledge.QuickBar, items.Quick.Items));
+            }
+
+            if (knowledge.KeptItems != null)
+            {
+                items.Kept.Restore(Both(knowledge.KeptItems, items.Kept.Items));
+            }
+        }
+    }
+
+    // The skill book holds both; the bar is theirs as it was, and a slot theirs left empty keeps what stands in it here (a technique the
+    // weapon in hand just taught).
+    private void ReteachSkills(PlayerSkills skills)
+    {
+        if (knowledge.SkillBar == null)
+        {
+            foreach (SkillDefinition skill in knowledge.KnownSkills)
+            {
+                skills.Learn(skill, announce: false);
+            }
+
+            return;
+        }
+
+        var known = new List<SkillDefinition>(skills.KnownSkills);
+        foreach (SkillDefinition skill in knowledge.KnownSkills)
+        {
+            if (skill != null && !known.Contains(skill))
+            {
+                known.Add(skill);
+            }
+        }
+
+        var bar = new SkillDefinition[SkillLoadout.SlotCount];
+        var onBar = new ItemDefinition[SkillLoadout.SlotCount];
+        for (int i = 0; i < bar.Length; i++)
+        {
+            bar[i] = i < knowledge.SkillBar.Count ? knowledge.SkillBar[i] : null;
+            onBar[i] = knowledge.SkillBarItems != null && i < knowledge.SkillBarItems.Count ? knowledge.SkillBarItems[i] : null;
+        }
+
+        for (int i = 0; i < bar.Length; i++)
+        {
+            if (bar[i] != null || onBar[i] != null)
+            {
+                continue;
+            }
+
+            SkillDefinition here = skills.Loadout.Get(i);
+            ItemDefinition hereItem = skills.Loadout.GetItem(i);
+            if (here != null && System.Array.IndexOf(bar, here) < 0)
+            {
+                bar[i] = here;
+            }
+            else if (hereItem != null && System.Array.IndexOf(onBar, hereItem) < 0)
+            {
+                onBar[i] = hereItem;
+            }
+        }
+
+        skills.Restore(known, bar, onBar);
+    }
+
+    // Theirs first, in their order, then what is here and not among them.
+    private static List<ItemDefinition> Both(IEnumerable<ItemDefinition> theirs, IEnumerable<ItemDefinition> here)
+    {
+        var both = new List<ItemDefinition>();
+        foreach (IEnumerable<ItemDefinition> list in new[] { theirs, here })
+        {
+            foreach (ItemDefinition item in list)
+            {
+                if (item != null && !both.Contains(item))
+                {
+                    both.Add(item);
+                }
+            }
+        }
+
+        return both;
     }
 
     private static void AddStacks(IEnumerable<ItemStack> stacks, List<ItemStack> into)

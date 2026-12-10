@@ -51,95 +51,7 @@ public static class SaveMapper
 
         if (player != null)
         {
-            foreach (PlayerSnapshot.SlotRecord slot in player.Slots)
-            {
-                data.player.bag.Add(ToSlot(slot.Index, slot.Stack));
-            }
-
-            foreach (PlayerSnapshot.SlotRecord slot in player.Pocket)
-            {
-                data.player.safePocket.Add(ToSlot(slot.Index, slot.Stack));
-            }
-
-            data.player.hasGear = player.HasGear;
-            foreach (PlayerSnapshot.SlotRecord slot in player.Gear)
-            {
-                data.player.gear.Add(ToSlot(slot.Index, slot.Stack));
-            }
-
-            WriteAmounts(player.Resources, data.player.resources);
-            foreach (ResourceDefinition resource in player.Discovered)
-            {
-                data.player.discoveredResources.Add(resource.Id);
-            }
-
-            foreach (RecipeDefinition recipe in player.KnownRecipes)
-            {
-                data.player.knownRecipes.Add(recipe.Id);
-            }
-
-            foreach (BuildingDefinition building in player.KnownBuildings)
-            {
-                data.player.knownBuildings.Add(building.Id);
-            }
-
-            if (player.QuickBar != null)
-            {
-                data.player.quickItems = new List<string>();
-                foreach (ItemDefinition item in player.QuickBar)
-                {
-                    if (item != null)
-                    {
-                        data.player.quickItems.Add(item.Id);
-                    }
-                }
-            }
-
-            if (player.KeptItems != null)
-            {
-                data.player.keptItems = new List<string>();
-                foreach (ItemDefinition item in player.KeptItems)
-                {
-                    if (item != null)
-                    {
-                        data.player.keptItems.Add(item.Id);
-                    }
-                }
-            }
-
-            if (player.SkillBarItems != null)
-            {
-                data.player.skillBarItems = new List<string>();
-                foreach (ItemDefinition item in player.SkillBarItems)
-                {
-                    data.player.skillBarItems.Add(item != null ? item.Id : "");
-                }
-            }
-
-            // Skills learned in play (a boss's reward) are lost with the session without this.
-            if (player.SkillBar != null)
-            {
-                data.player.knownSkills = new List<string>();
-                foreach (SkillDefinition skill in player.KnownSkills)
-                {
-                    if (skill != null)
-                    {
-                        data.player.knownSkills.Add(skill.Id);
-                    }
-                }
-
-                data.player.skillBar = new List<string>();
-                foreach (SkillDefinition skill in player.SkillBar)
-                {
-                    data.player.skillBar.Add(skill != null ? skill.Id : "");
-                }
-            }
-
-            PlayerSnapshot.Condition state = player.State;
-            data.player.hasNeeds = state.HasNeeds;
-            data.player.hunger = state.Hunger;
-            data.player.thirst = state.Thirst;
-            data.player.equippedSlot = state.EquippedSlot;
+            WritePlayer(player, data.player);
         }
 
         if (stash != null)
@@ -1098,6 +1010,100 @@ public static class SaveMapper
 
     private static List<CompanionMemory> FromSaved(List<int> memories) => memories == null ? new List<CompanionMemory>() : memories.ConvertAll(memory => (CompanionMemory)memory);
 
+    // The player's part of a save: their own, or what they knew as the prologue's road began (JourneyRoad, read back by ReadPlayer).
+    private static void WritePlayer(PlayerSnapshot player, PlayerSaveData into)
+    {
+        foreach (PlayerSnapshot.SlotRecord slot in player.Slots)
+        {
+            into.bag.Add(ToSlot(slot.Index, slot.Stack));
+        }
+
+        foreach (PlayerSnapshot.SlotRecord slot in player.Pocket)
+        {
+            into.safePocket.Add(ToSlot(slot.Index, slot.Stack));
+        }
+
+        into.hasGear = player.HasGear;
+        foreach (PlayerSnapshot.SlotRecord slot in player.Gear)
+        {
+            into.gear.Add(ToSlot(slot.Index, slot.Stack));
+        }
+
+        WriteAmounts(player.Resources, into.resources);
+        foreach (ResourceDefinition resource in player.Discovered)
+        {
+            into.discoveredResources.Add(resource.Id);
+        }
+
+        foreach (RecipeDefinition recipe in player.KnownRecipes)
+        {
+            into.knownRecipes.Add(recipe.Id);
+        }
+
+        foreach (BuildingDefinition building in player.KnownBuildings)
+        {
+            into.knownBuildings.Add(building.Id);
+        }
+
+        if (player.QuickBar != null)
+        {
+            into.quickItems = new List<string>();
+            foreach (ItemDefinition item in player.QuickBar)
+            {
+                if (item != null)
+                {
+                    into.quickItems.Add(item.Id);
+                }
+            }
+        }
+
+        if (player.KeptItems != null)
+        {
+            into.keptItems = new List<string>();
+            foreach (ItemDefinition item in player.KeptItems)
+            {
+                if (item != null)
+                {
+                    into.keptItems.Add(item.Id);
+                }
+            }
+        }
+
+        if (player.SkillBarItems != null)
+        {
+            into.skillBarItems = new List<string>();
+            foreach (ItemDefinition item in player.SkillBarItems)
+            {
+                into.skillBarItems.Add(item != null ? item.Id : "");
+            }
+        }
+
+        // Skills learned in play (a boss's reward) are lost with the session without this.
+        if (player.SkillBar != null)
+        {
+            into.knownSkills = new List<string>();
+            foreach (SkillDefinition skill in player.KnownSkills)
+            {
+                if (skill != null)
+                {
+                    into.knownSkills.Add(skill.Id);
+                }
+            }
+
+            into.skillBar = new List<string>();
+            foreach (SkillDefinition skill in player.SkillBar)
+            {
+                into.skillBar.Add(skill != null ? skill.Id : "");
+            }
+        }
+
+        PlayerSnapshot.Condition state = player.State;
+        into.hasNeeds = state.HasNeeds;
+        into.hunger = state.Hunger;
+        into.thirst = state.Thirst;
+        into.equippedSlot = state.EquippedSlot;
+    }
+
     /// <summary>Rebuilds the in-memory state from a save. Entries whose content no longer exists are skipped and listed.</summary>
     public static LoadedGame FromSaveData(SaveData data, IContentLookup content)
     {
@@ -1117,94 +1123,7 @@ public static class SaveMapper
             Pose = data.hasPlayerPose ? new PlayerPose(data.playerPosition, data.playerYaw) : (PlayerPose?)null,
         };
 
-        PlayerSaveData player = data.player ?? new PlayerSaveData();
-        var resources = new ResourceStorage();
-        List<ItemAmount> carriedMaterials = ReadAmounts(player.resources, resources, content, loaded.MissingContent);
-        ItemContainer bag = ReadSlots(player.bag, NewContainerFor(player.bag, carriedMaterials), content, loaded.MissingContent);
-        AddMaterials(carriedMaterials, bag);
-        foreach (string id in player.discoveredResources)
-        {
-            // Materials that became items (older saves) have nothing left to discover.
-            if (content.FindResource(id) == null && content.FindItem(id) != null)
-            {
-                continue;
-            }
-
-            ResourceDefinition resource = Resolve(content.FindResource(id), "resource", id, loaded.MissingContent);
-            if (resource != null)
-            {
-                resources.MarkDiscovered(resource);
-            }
-        }
-
-        var known = new List<RecipeDefinition>();
-        foreach (string id in player.knownRecipes)
-        {
-            RecipeDefinition recipe = Resolve(content.FindRecipe(id), "recipe", id, loaded.MissingContent);
-            if (recipe != null)
-            {
-                known.Add(recipe);
-            }
-        }
-
-        var buildings = new List<BuildingDefinition>();
-        foreach (string id in player.knownBuildings ?? new List<string>())
-        {
-            BuildingDefinition building = Resolve(content.FindBuilding(id), "building", id, loaded.MissingContent);
-            if (building != null)
-            {
-                buildings.Add(building);
-            }
-        }
-
-        PlayerSnapshot.Condition state = player.hasNeeds
-            ? new PlayerSnapshot.Condition(player.hunger, player.thirst, player.equippedSlot)
-            : new PlayerSnapshot.Condition { EquippedSlot = player.equippedSlot };
-        ItemContainer gear = player.hasGear ? ReadSlots(player.gear ?? new List<SlotSaveData>(), new ItemContainer(GearSlots.Count, 1), content, loaded.MissingContent) : null;
-        loaded.Player = PlayerSnapshot.Capture(bag, resources, known, ReadPocket(player.safePocket, content, loaded.MissingContent), buildings, state, gear);
-        if (player.quickItems != null)
-        {
-            var quick = new List<ItemDefinition>();
-            foreach (string id in player.quickItems)
-            {
-                ItemDefinition item = Resolve(content.FindItem(id), "item", id, loaded.MissingContent);
-                if (item != null)
-                {
-                    quick.Add(item);
-                }
-            }
-
-            loaded.Player.WithQuickItems(quick);
-        }
-
-        if (player.keptItems != null)
-        {
-            var kept = new List<ItemDefinition>();
-            foreach (string id in player.keptItems)
-            {
-                ItemDefinition item = Resolve(content.FindItem(id), "item", id, loaded.MissingContent);
-                if (item != null)
-                {
-                    kept.Add(item);
-                }
-            }
-
-            loaded.Player.WithKeptItems(kept);
-        }
-
-        if (player.skillBarItems != null)
-        {
-            var onBar = new List<ItemDefinition>();
-            foreach (string id in player.skillBarItems)
-            {
-                onBar.Add(string.IsNullOrEmpty(id) ? null : Resolve(content.FindItem(id), "item", id, loaded.MissingContent));
-            }
-
-            loaded.Player.WithSkillBarItems(onBar);
-        }
-
-        loaded.Player.HandCrafts = player.handCrafts != null && player.handCrafts.crafts.Count > 0 ? player.handCrafts : null;
-        ReadSkills(player, content as ContentDatabase, loaded);
+        loaded.Player = ReadPlayer(data.player ?? new PlayerSaveData(), content, loaded.MissingContent);
 
         StashSaveData stash = data.stash ?? new StashSaveData();
         loaded.Stash = new StashStorage();
@@ -1231,6 +1150,99 @@ public static class SaveMapper
 
         loaded.Appearance = data.appearance;
         return loaded;
+    }
+
+    // The player's part of a save (WritePlayer): items and resources that no longer exist are dropped and listed in missing.
+    private static PlayerSnapshot ReadPlayer(PlayerSaveData player, IContentLookup content, List<string> missing)
+    {
+        var resources = new ResourceStorage();
+        List<ItemAmount> carriedMaterials = ReadAmounts(player.resources, resources, content, missing);
+        ItemContainer bag = ReadSlots(player.bag, NewContainerFor(player.bag, carriedMaterials), content, missing);
+        AddMaterials(carriedMaterials, bag);
+        foreach (string id in player.discoveredResources)
+        {
+            // Materials that became items (older saves) have nothing left to discover.
+            if (content.FindResource(id) == null && content.FindItem(id) != null)
+            {
+                continue;
+            }
+
+            ResourceDefinition resource = Resolve(content.FindResource(id), "resource", id, missing);
+            if (resource != null)
+            {
+                resources.MarkDiscovered(resource);
+            }
+        }
+
+        var known = new List<RecipeDefinition>();
+        foreach (string id in player.knownRecipes)
+        {
+            RecipeDefinition recipe = Resolve(content.FindRecipe(id), "recipe", id, missing);
+            if (recipe != null)
+            {
+                known.Add(recipe);
+            }
+        }
+
+        var buildings = new List<BuildingDefinition>();
+        foreach (string id in player.knownBuildings ?? new List<string>())
+        {
+            BuildingDefinition building = Resolve(content.FindBuilding(id), "building", id, missing);
+            if (building != null)
+            {
+                buildings.Add(building);
+            }
+        }
+
+        PlayerSnapshot.Condition state = player.hasNeeds
+            ? new PlayerSnapshot.Condition(player.hunger, player.thirst, player.equippedSlot)
+            : new PlayerSnapshot.Condition { EquippedSlot = player.equippedSlot };
+        ItemContainer gear = player.hasGear ? ReadSlots(player.gear ?? new List<SlotSaveData>(), new ItemContainer(GearSlots.Count, 1), content, missing) : null;
+        PlayerSnapshot snapshot = PlayerSnapshot.Capture(bag, resources, known, ReadPocket(player.safePocket, content, missing), buildings, state, gear);
+        if (player.quickItems != null)
+        {
+            var quick = new List<ItemDefinition>();
+            foreach (string id in player.quickItems)
+            {
+                ItemDefinition item = Resolve(content.FindItem(id), "item", id, missing);
+                if (item != null)
+                {
+                    quick.Add(item);
+                }
+            }
+
+            snapshot.WithQuickItems(quick);
+        }
+
+        if (player.keptItems != null)
+        {
+            var kept = new List<ItemDefinition>();
+            foreach (string id in player.keptItems)
+            {
+                ItemDefinition item = Resolve(content.FindItem(id), "item", id, missing);
+                if (item != null)
+                {
+                    kept.Add(item);
+                }
+            }
+
+            snapshot.WithKeptItems(kept);
+        }
+
+        if (player.skillBarItems != null)
+        {
+            var onBar = new List<ItemDefinition>();
+            foreach (string id in player.skillBarItems)
+            {
+                onBar.Add(string.IsNullOrEmpty(id) ? null : Resolve(content.FindItem(id), "item", id, missing));
+            }
+
+            snapshot.WithSkillBarItems(onBar);
+        }
+
+        snapshot.HandCrafts = player.handCrafts != null && player.handCrafts.crafts.Count > 0 ? player.handCrafts : null;
+        ReadSkills(player, content as ContentDatabase, snapshot, missing);
+        return snapshot;
     }
 
     /// <summary>All the experience a character level from before skills stood for (that curve: 100, then 1.18 times more
@@ -1408,6 +1420,11 @@ public static class SaveMapper
         {
             into.essences.Add(new AmountSaveData { id = amount.Resource.Id, amount = amount.Amount });
         }
+
+        if (road.Knowledge != null)
+        {
+            WritePlayer(road.Knowledge, into.known = new PlayerSaveData());
+        }
     }
 
     private static void WriteStacks(IReadOnlyList<ItemStack> stacks, List<SlotSaveData> into)
@@ -1449,7 +1466,9 @@ public static class SaveMapper
             }
         }
 
-        into.Restore(saved.owed, saved.walking, worn, ReadStacks(saved.carried, content, missing), essences);
+        // What they knew as the road began, read as a player's own is (only a road under way has any).
+        PlayerSnapshot known = saved.walking && saved.known != null ? ReadPlayer(saved.known, content, missing) : null;
+        into.Restore(saved.owed, saved.walking, worn, ReadStacks(saved.carried, content, missing), essences, known);
     }
 
     private static List<ItemStack> ReadStacks(List<SlotSaveData> slots, IContentLookup content, List<string> missing)
@@ -1780,7 +1799,7 @@ public static class SaveMapper
     // The skill book and bar, when the save has them (a bar of up to SkillLoadout.SlotCount slots: JsonUtility writes a list
     // it wasn't given as an empty one; saves from before 2026-11-14 hold five, the rest of the bar starts empty). Skills are looked up in the ContentDatabase only, not through IContentLookup, so a
     // lookup without skills (tests) leaves the starting skills alone, and so does a save none of whose skills can be found.
-    private static void ReadSkills(PlayerSaveData player, ContentDatabase database, LoadedGame loaded)
+    private static void ReadSkills(PlayerSaveData player, ContentDatabase database, PlayerSnapshot into, List<string> missing)
     {
         if (database == null || player.skillBar == null || player.skillBar.Count == 0 || player.skillBar.Count > SkillLoadout.SlotCount)
         {
@@ -1790,7 +1809,7 @@ public static class SaveMapper
         var known = new List<SkillDefinition>();
         foreach (string id in player.knownSkills ?? new List<string>())
         {
-            SkillDefinition skill = Resolve(database.FindSkill(id), "skill", id, loaded.MissingContent);
+            SkillDefinition skill = Resolve(database.FindSkill(id), "skill", id, missing);
             if (skill != null)
             {
                 known.Add(skill);
@@ -1806,10 +1825,10 @@ public static class SaveMapper
         for (int i = 0; i < bar.Length; i++)
         {
             string id = i < player.skillBar.Count ? player.skillBar[i] : null;
-            bar[i] = string.IsNullOrEmpty(id) ? null : Resolve(database.FindSkill(id), "skill", id, loaded.MissingContent);
+            bar[i] = string.IsNullOrEmpty(id) ? null : Resolve(database.FindSkill(id), "skill", id, missing);
         }
 
-        loaded.Player.WithSkills(known, bar);
+        into.WithSkills(known, bar);
     }
 
     private static T Resolve<T>(T found, string kind, string id, List<string> missing) where T : UnityEngine.Object

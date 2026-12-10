@@ -446,6 +446,9 @@ public sealed class RoadSaveData
     public List<SlotSaveData> worn = new List<SlotSaveData>();
     public List<SlotSaveData> carried = new List<SlotSaveData>();
     public List<AmountSaveData> essences = new List<AmountSaveData>();
+    /// <summary>What they knew as the road began (recipes, building plans, found resources, skills, the bars), written as a player's own
+    /// is: the next scene's player starts without it, so it is taught again at the arrival. Missing in older saves: nothing to teach.</summary>
+    public PlayerSaveData known;
 }
 
 /// <summary>A character's Lost as saved (LostOneRoster).</summary>
