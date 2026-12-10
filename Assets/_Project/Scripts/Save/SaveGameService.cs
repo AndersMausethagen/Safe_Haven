@@ -158,13 +158,34 @@ public static class SaveGameService
     /// in the bag and the player is at the portal. Nothing is saved during the raid, so a raid that never comes home simply didn't
     /// happen: its haul is gone and nothing can be doubled. That is the policy, and the player is told when they next load.
     /// </summary>
-    /// <summary>Raised just before the save made on setting out for a raid: what the Haven's people still hold of the home's goods goes into
-    /// the stores first (ResidentLife: logs carried to a chest), so the save and the home left behind agree.</summary>
+    /// <summary>Raised as the home's game is left (<see cref="EmptyHandsAtHome"/>): what the Haven's people still hold of the home's goods
+    /// goes into the stores first (ResidentLife: logs carried to a chest, a worked place's yield), so the save and the home left behind
+    /// agree.</summary>
     public static event Action LeavingHome;
+
+    /// <summary>
+    /// The Haven's people put what they hold in its stores now (<see cref="LeavingHome"/>), into the game being left: before the save made
+    /// on setting out for a raid, before a visit takes the guest's own game (HavenVisit.Begin), and as a load or a new game swaps the game
+    /// in. Left to the scene closing, it went into whatever game GameSession held by then: another journey's stores, or a friend's.
+    /// </summary>
+    public static void EmptyHandsAtHome() => LeavingHome?.Invoke();
+
+    // As a load's commit swaps the game in: nothing may stop the swap (the scene comes in whatever the commit does).
+    private static void LeaveHome()
+    {
+        try
+        {
+            EmptyHandsAtHome();
+        }
+        catch (Exception exception)
+        {
+            Debug.LogException(exception);
+        }
+    }
 
     public static void SaveBeforeRaid(RaidDefinition raid)
     {
-        LeavingHome?.Invoke();
+        EmptyHandsAtHome();
         if (!ShouldAutosave)
         {
             return;
@@ -631,6 +652,8 @@ public static class SaveGameService
         ForgetWaitingSave();
         Go(scene, notice, "Returning to your journey", () =>
         {
+            // What the old Haven's people hold goes into the game left, not the one loaded (their scene closes after this).
+            LeaveHome();
             // The slot with the game, before anything that could throw: the scene comes in whatever the commit does, and a game played
             // under the last journey's slot would be saved over it.
             GameSession.LoadGame(game);
@@ -670,6 +693,7 @@ public static class SaveGameService
         ForgetWaitingSave();
         Go(scene, null, "A new journey begins", () =>
         {
+            LeaveHome();
             GameSession.StartNewGame(look);
             CurrentSlot = null;
             CurrentName = null;

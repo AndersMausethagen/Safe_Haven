@@ -199,6 +199,9 @@ public static class HavenVisit
             return false;
         }
 
+        // What this player's own people hold (logs, a worked place's yield) goes into their own stores before their game is kept: their
+        // scene closes only after the host's world is in place, and what it put away then went into the host's stores.
+        SaveGameService.EmptyHandsAtHome();
         SaveData ownGame = SaveGameService.Capture();
         HostName = hostName ?? string.Empty;
         if (!SaveGameService.TryPlay(Combine(hostWorld, ownGame), content, $"Visiting {HostPossessive} Haven", out problem))

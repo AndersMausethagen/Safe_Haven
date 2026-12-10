@@ -63,10 +63,12 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
     private float seatAngle = float.NaN;
     private HabitPlace habitPlace;
     // The place they work out in the land, as last found for the habit (PlaceWorkers): its yield comes home with them (TakeWorkedYield);
-    // the place it came from, named as it goes in the chests, and its spans' keys, marked taken then (PlaceFind.Brought).
+    // the place it came from, named as it goes in the chests, its spans' keys, marked taken then (PlaceFind.Brought), and the yield's
+    // part of their load (let go with its keys if it can't go in: LetYieldGo, PutAway).
     private PlaceWorkers.Spot workedSpot;
     private string broughtFrom;
     private readonly List<string> broughtKeys = new List<string>();
+    private readonly List<ItemAmount> broughtLoad = new List<ItemAmount>();
     private Vector3 habitAt;
     private Quaternion habitFacing;
     private float workShift;
@@ -214,6 +216,11 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
         building = null;
         // Going with the scene: the trip ends where it stands, no walk back and no tool made while the scene closes.
         ClearTrip();
+        // A worked place's yield still in hand goes back to its place unmarked, as the last save holds it: by now GameSession may hold
+        // another game (a load or a visit swaps it before this scene closes), whose stores and marks it isn't. Setting out for a raid,
+        // visiting or loading empties their hands first (SaveGameService.EmptyHandsAtHome), into the game being left.
+        LetYieldGo(load, broughtLoad, broughtKeys);
+        broughtFrom = null;
         StopFelling(true);
         fellingRing = null;
         HavenHomes.Changed -= Refresh;
@@ -710,11 +717,12 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
     }
 
     // Takes what their worked place yielded that the player didn't (PlaceFind.TakeYieldsFor) into their load; false when nothing waited, or
-    // when the Haven's place verbs say the yield waits for the player (HavenPlaceVerbs › Workers Bring Yields Home off).
+    // when the Haven's place verbs say the yield waits for the player (HavenPlaceVerbs › Workers Bring Yields Home off). Never while a scene
+    // change is under way: the game may already be the next one (a visit's), and this scene is closing.
     private bool TakeWorkedYield()
     {
         HavenPlaceVerbs verbs = HavenPlaceVerbs.Current;
-        if (HavenVisit.IsVisiting || verbs == null || !verbs.WorkersBringYieldsHome || workedSpot.Place == null)
+        if (HavenVisit.IsVisiting || SceneTransition.IsBusy || verbs == null || !verbs.WorkersBringYieldsHome || workedSpot.Place == null)
         {
             return false;
         }
@@ -732,6 +740,7 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
         }
 
         HandOver(yield);
+        broughtLoad.AddRange(yield);
         broughtFrom = workedSpot.Place.name;
         return true;
     }
@@ -1618,11 +1627,11 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
         if (trip == Trip.LoadToChest)
         {
             // At the chest with what they carried from the ring (or a worked place's yield): in it goes now (PutLoadAway), then on with their
-            // plan. A yield brought home is told, as a ring cleared is.
+            // plan. A yield brought home is told (only the yield: a ring's load under it is the ring's), as a ring cleared is.
             string from = broughtFrom;
-            string brought = from != null ? Listed(load) : null;
-            PutLoadAway();
-            if (!string.IsNullOrEmpty(brought) && npc.Resident != null)
+            string brought = from != null ? Listed(broughtLoad) : null;
+            bool yieldIn = PutLoadAway();
+            if (yieldIn && !string.IsNullOrEmpty(brought) && npc.Resident != null)
             {
                 GameMessages.Post($"{npc.Resident.DisplayName} brought {brought} home from {from}: it is in the chests.", MessageKind.Gain);
             }
@@ -3164,8 +3173,10 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
         SaveGameService.LeavingHome += PutEveryLoadAway;
     }
 
-    // Setting out for a raid: the save is made now, the scene closes after it; loads carried (and logs a half-cut tree still owes) go into the
-    // stores first, unseen as the Haven closes, so the save holds them (the review of 2026-11-30).
+    // Setting out for a raid: the save is made now, the scene closes after it; loads carried (and logs a half-cut tree still owes, and a
+    // worked place's yield with its mark) go into the stores first, unseen as the Haven closes, so the save holds them (the review of
+    // 2026-11-30). The same before a visit takes the player's own game and as a load or a new game swaps it in, so nothing in hand goes into
+    // the next game's stores (SaveGameService.EmptyHandsAtHome).
     private static void PutEveryLoadAway()
     {
         foreach (ResidentLife life in Living)
@@ -3186,18 +3197,73 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
         }
     }
 
-    private void PutLoadAway()
+    // Their load into the stores (PutAway); false when a worked place's yield in it had to be let go (taken in a game since left).
+    private bool PutLoadAway()
     {
+        broughtFrom = null;
+        return PutAway(load, broughtLoad, broughtKeys, transform);
+    }
+
+    /// <summary>
+    /// A load into the stores (GameSession.Stash), what falls short of room set down at <paramref name="dropAt"/>. A worked place's yield in
+    /// it (<paramref name="yieldPart"/>, its spans' <paramref name="keys"/>) goes in with its spans marked taken for good
+    /// (PlaceFind.Brought), the mark and the items together; taken in a game left since, it is let go instead and stays out of these
+    /// chests, which are the next game's. False then. Every list is emptied.
+    /// </summary>
+    internal static bool PutAway(List<ItemAmount> load, List<ItemAmount> yieldPart, List<string> keys, Transform dropAt)
+    {
+        bool yieldIn = PlaceFind.Brought(keys);
+        if (!yieldIn)
+        {
+            TakeOut(load, yieldPart);
+        }
+
+        yieldPart.Clear();
         foreach (ItemAmount one in load)
         {
-            ItemDelivery.Give((ItemContainer)null, new ItemStack(one.Item, one.Amount), GameSession.Stash.Items, transform);
+            ItemDelivery.Give((ItemContainer)null, new ItemStack(one.Item, one.Amount), GameSession.Stash.Items, dropAt);
             StoreFlows.Made(one.Item, one.Amount);
         }
 
         load.Clear();
-        broughtFrom = null;
-        // A worked place's yield is in the stores now: taken for good (PlaceFind.Brought), saved with what it gave.
-        PlaceFind.Brought(broughtKeys);
+        return yieldIn;
+    }
+
+    /// <summary>A worked place's yield taken back out of a load (<paramref name="yieldPart"/>) and its spans let go unmarked
+    /// (PlaceFind.Release): it waits at its place again, as the last save holds it. What else the load holds stays. The scene closing
+    /// with it in hand (OnDisable).</summary>
+    internal static void LetYieldGo(List<ItemAmount> load, List<ItemAmount> yieldPart, List<string> keys)
+    {
+        TakeOut(load, yieldPart);
+        yieldPart.Clear();
+        PlaceFind.Release(keys);
+    }
+
+    // Takes so much of each item out of a load (HandOver adds each part as its own entry; nothing merges them).
+    private static void TakeOut(List<ItemAmount> load, List<ItemAmount> part)
+    {
+        foreach (ItemAmount one in part)
+        {
+            int left = one.Amount;
+            for (int i = load.Count - 1; i >= 0 && left > 0; i--)
+            {
+                if (load[i].Item != one.Item)
+                {
+                    continue;
+                }
+
+                int taken = Mathf.Min(left, load[i].Amount);
+                left -= taken;
+                if (taken >= load[i].Amount)
+                {
+                    load.RemoveAt(i);
+                }
+                else
+                {
+                    load[i] = new ItemAmount(load[i].Item, load[i].Amount - taken);
+                }
+            }
+        }
     }
 
     // "5 Charcoal and 2 Seed Grain": what a load holds, for the message as it goes in the chests.

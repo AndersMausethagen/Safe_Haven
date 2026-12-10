@@ -153,8 +153,42 @@ public sealed class PlaceFind : MonoBehaviour, IInteractionName, IInteractionVer
         return taken;
     }
 
-    /// <summary>What a worker carried home is in the chests: its spans are marked taken for good (saved with the character's used stones).</summary>
-    public static void Brought(List<string> keys)
+    /// <summary>
+    /// What a worker carried home is in the chests: its spans are marked taken for good (saved with the character's used stones). False,
+    /// marking nothing, when the game it was taken in has been left since (another save loaded, a friend's Haven visited: GameSession
+    /// swaps the game before the old scene closes, and <see cref="ForgetGame"/> lets go of what it carried): the spans are let go
+    /// (<see cref="Release"/>), and the caller keeps the items out of these chests, which are the next game's. All or nothing, so the
+    /// mark and the items always reach a save together.
+    /// </summary>
+    public static bool Brought(List<string> keys)
+    {
+        if (keys == null)
+        {
+            return true;
+        }
+
+        foreach (string key in keys)
+        {
+            if (!Carried.Contains(key))
+            {
+                Release(keys);
+                return false;
+            }
+        }
+
+        foreach (string key in keys)
+        {
+            Carried.Remove(key);
+            GameSession.Progress.MarkStoneUsed(key);
+        }
+
+        keys.Clear();
+        return true;
+    }
+
+    /// <summary>A carried yield let go unmarked (a worker's hands emptied as the scene closes: ResidentLife): it waits at its place again,
+    /// as the last save holds it.</summary>
+    public static void Release(List<string> keys)
     {
         if (keys == null)
         {
@@ -164,14 +198,14 @@ public sealed class PlaceFind : MonoBehaviour, IInteractionName, IInteractionVer
         foreach (string key in keys)
         {
             Carried.Remove(key);
-            if (GameSession.Progress != null)
-            {
-                GameSession.Progress.MarkStoneUsed(key);
-            }
         }
 
         keys.Clear();
     }
+
+    /// <summary>Another game begins (GameSession.Reset): yields still carried in the one left are forgotten, so nothing taken in it is
+    /// marked in the next (<see cref="Brought"/>), and the next game's places aren't emptied by the last one's workers.</summary>
+    public static void ForgetGame() => Carried.Clear();
 
     /// <summary>A find taken or used: tells the places to look again (a yield it emptied, a stage it opened).</summary>
     public static event System.Action Taken;

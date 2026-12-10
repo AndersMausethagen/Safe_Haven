@@ -65,7 +65,7 @@ public sealed class HomeLandTests
             CollectionAssert.IsEmpty(PlaceFind.TakeYieldsFor(verbs, place, null, again), "nothing twice in one span, while carried either");
 
             var carried = new List<string>(keys);
-            PlaceFind.Brought(keys);
+            Assert.IsTrue(PlaceFind.Brought(keys), "taken and brought in the same game");
             Assert.IsEmpty(keys);
             int marked = 0;
             foreach (string key in carried)
@@ -100,6 +100,79 @@ public sealed class HomeLandTests
     }
 
     [Test]
+    public void AYieldInHand_GoesToNoOtherGame_WhenOneComesInBeforeTheSceneCloses()
+    {
+        // A load's commit and a visit's TryPlay put another game in GameSession before the old Haven's scene closes: the yield a worker
+        // still held then went into that game's stores (a friend's, on a visit) and its spans were marked in that game's progress (the
+        // guest's travelling character, copied home), so the player's own Haven had neither the items nor the yield waiting.
+        GameSession.StartNewGame();
+        var verbs = ScriptableObject.CreateInstance<HavenPlaceVerbs>();
+        var keys = new List<string>();
+        try
+        {
+            ItemDefinition charcoal = AnItem(), logs = AnItem(1);
+            var place = new WorldAtlas.Place { id = Place, name = "The Probe Clamp" };
+            HavenPlaceVerbs.Find yield = Yield(Place, charcoal, 2);
+            verbs.Set(new List<HavenPlaceVerbs.Kind>(), new List<HavenPlaceVerbs.Find> { yield });
+
+            int checkedSpans = 0, ways = 0;
+            // The old scene's worker meets the swap as the scene closes (OnDisable: LetYieldGo, then StopFelling's PutAway), or reaches the
+            // chests in the frames before it closes (PutAway alone).
+            foreach (bool sceneCloses in new[] { true, false })
+            {
+                GameSession.StartNewGame();
+                GameSession.Home.RestoreDays(4);
+                CharacterProgress left = GameSession.Progress;
+                StashStorage leftStores = GameSession.Stash;
+                List<ItemAmount> taken = PlaceFind.TakeYieldsFor(verbs, place, null, keys);
+                Assert.AreEqual(3 * yield.amount, taken.Single().Amount, "the clamp's three spans in hand");
+                var carried = new List<string>(keys);
+                // Their hands as ResidentLife holds them: a ring's logs, and the yield on top.
+                var load = new List<ItemAmount> { new ItemAmount(logs, 4) };
+                load.AddRange(taken);
+                var yieldPart = new List<ItemAmount>(taken);
+
+                GameSession.StartNewGame();
+                GameSession.Home.RestoreDays(4);
+                CharacterProgress next = GameSession.Progress;
+                Assert.AreNotSame(left, next);
+                if (sceneCloses)
+                {
+                    ResidentLife.LetYieldGo(load, yieldPart, keys);
+                    Assert.AreEqual(1, load.Count, "only the yield is let go");
+                    Assert.AreSame(logs, load[0].Item);
+                    Assert.AreEqual(4, load[0].Amount, "the ring's logs stay in hand");
+                }
+
+                bool yieldIn = ResidentLife.PutAway(load, yieldPart, keys, null);
+                Assert.AreEqual(sceneCloses, yieldIn,
+                    sceneCloses ? "nothing of the yield left to put away" : "the yield can't go in: its game is gone");
+                Assert.AreEqual(0, GameSession.Stash.Items.Count(charcoal), "the yield isn't in the next game's stores");
+                Assert.AreEqual(0, leftStores.Items.Count(charcoal), "nor in the stores left behind");
+                Assert.IsFalse(PlaceFind.IsTaken(place, yield), "the next game's clamp isn't emptied by the last game's worker");
+                CollectionAssert.IsEmpty(keys);
+                foreach (string key in carried)
+                {
+                    Assert.IsFalse(next.HasUsedStone(key), $"{key}: not marked taken in the next game");
+                    Assert.IsFalse(left.HasUsedStone(key), $"{key}: nor in the game left, whose save holds it waiting at the clamp");
+                    checkedSpans++;
+                }
+
+                ways++;
+            }
+
+            Assert.AreEqual(2, ways);
+            Assert.AreEqual(6, checkedSpans, "three spans each way");
+        }
+        finally
+        {
+            PlaceFind.Release(keys);
+            Object.DestroyImmediate(verbs);
+            GameSession.StartNewGame();
+        }
+    }
+
+    [Test]
     public void TheFirstLookout_StandsOnTheFirstErrandsWay()
     {
         WorldAtlas atlas = WorldAtlas.For(HavenVisit.HavenScene);
@@ -109,8 +182,10 @@ public sealed class HomeLandTests
         Assert.IsNotNull(quarry, "the Old Quarry");
         var lookouts = atlas.Places.Where(p => verbs.KindOf(p.kind) != null && verbs.KindOf(p.kind).lookout).ToList();
         Assert.Greater(lookouts.Count, 0);
+        // Within the lookout's own sight (HavenLookout marks what lies within Lookout Sees of it), so a look from there marks the quarry.
         float nearest = lookouts.Min(p => Vector2.Distance(p.at, quarry.at));
-        Assert.LessOrEqual(nearest, 200f, "a lookout on the way to the Old Quarry (the Raven Stair), so the first look comes in the first hour");
+        Assert.LessOrEqual(nearest, verbs.LookoutSees,
+            "a lookout on the way to the Old Quarry (the Raven Stair) that marks it, so the first look comes in the first hour");
 
         // A lookout written by hand has something to stand on: a stage that always shows, with its dressing.
         int dressed = 0;
