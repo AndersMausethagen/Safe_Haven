@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEngine;
@@ -91,6 +93,95 @@ public sealed class EnemyOutlinesTests
         }
 
         Assert.Greater(checkedCount, 0);
+    }
+
+    // Copies are made on entering the full range, whatever the choice, so under Near or Hunting only they exist before the first
+    // arrow strikes; made once the choice first outlined a creature (mid-fight), they took in the arrows stuck in it.
+    [Test]
+    public void CopiesAreMadeOnEnteringTheFullRange_BeforeAnyChoiceOutlinesTheCreature()
+    {
+        int checkedCount = 0;
+        int madeBeforeOutlined = 0;
+        foreach (float metres in Distances)
+        {
+            bool made = EnemyVisibility.MakesCopies(metres * metres, Range);
+            Assert.AreEqual(metres <= Range, made, $"copies at {metres} m");
+            for (int choice = 0; choice < GameOptions.EnemyOutlines.Choices.Length; choice++)
+            {
+                foreach (bool hunting in HuntingOrNot)
+                {
+                    bool outlined = EnemyVisibility.IsOutlined(choice, metres * metres, hunting, Range, Near);
+                    Assert.IsFalse(outlined && !made, $"{GameOptions.EnemyOutlines.Choices[choice]}, {metres} m, hunting {hunting}: outlined without copies");
+                    if (made && !outlined)
+                    {
+                        madeBeforeOutlined++;
+                    }
+
+                    checkedCount++;
+                }
+            }
+        }
+
+        Assert.Greater(checkedCount, 0);
+        Assert.Greater(madeBeforeOutlined, 0, "Near and Hunting only must find copies ready for creatures they don't outline yet");
+    }
+
+    // A stuck arrow goes back to the shared pool with whatever was made under it: an outline copy of it would fly with the next shot,
+    // drawn through everything. The creature's own meshes are copied, its arrows (shown or hidden parts) never.
+    [Test]
+    public void ACreaturesCopies_LeaveOutTheArrowsStuckInIt()
+    {
+        var creature = new GameObject("Creature");
+        GameObject body = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        body.transform.SetParent(creature.transform, false);
+        var arrow = new GameObject("Stuck Arrow");
+        arrow.AddComponent<ArrowProjectile>();
+        arrow.transform.SetParent(body.transform, false); // as ArrowProjectile parents itself to the body part it struck
+        GameObject shaft = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        shaft.transform.SetParent(arrow.transform, false);
+        GameObject glint = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        glint.transform.SetParent(arrow.transform, false);
+        glint.SetActive(false); // the flight-only part, hidden once stuck
+        var outline = new Material(Shader.Find("Safe Haven/Interaction Outline"));
+        var mask = new Material(Shader.Find("Safe Haven/Interaction Outline Mask"));
+        List<OutlineCopies.Entry> unfiltered = null, entries = null;
+        try
+        {
+            // Without the filter the arrow is copied, the hidden part too: the case is real.
+            unfiltered = OutlineCopies.Create(creature.transform, outline, mask, "Outline", "Mask");
+            int arrowParts = unfiltered.Count(entry => entry.Source.transform.IsChildOf(arrow.transform));
+            Assert.AreEqual(2, arrowParts, "the stuck arrow's shaft and hidden glint are under the creature");
+            OutlineCopies.Destroy(unfiltered);
+
+            entries = EnemyVisibility.MakeCopies(creature.transform, outline, mask);
+            int checkedCount = 0;
+            foreach (OutlineCopies.Entry entry in entries)
+            {
+                Assert.IsFalse(entry.Source.transform.IsChildOf(arrow.transform), entry.Source.name + ": part of the stuck arrow");
+                checkedCount++;
+            }
+
+            Assert.Greater(checkedCount, 0);
+            Assert.IsTrue(entries.Any(entry => entry.Source == body.GetComponent<Renderer>()), "the creature's own body is copied");
+            int copiesOnArrow = arrow.GetComponentsInChildren<Renderer>(true).Count(OutlineCopies.IsCopy);
+            Assert.AreEqual(0, copiesOnArrow, "copies left under the arrow go back to the pool with it");
+        }
+        finally
+        {
+            if (unfiltered != null)
+            {
+                OutlineCopies.Destroy(unfiltered);
+            }
+
+            if (entries != null)
+            {
+                OutlineCopies.Destroy(entries);
+            }
+
+            Object.DestroyImmediate(creature);
+            Object.DestroyImmediate(outline);
+            Object.DestroyImmediate(mask);
+        }
     }
 
     // The user's answer: the option, All by default, so nothing changes until they pick another after a sneaking session.

@@ -1889,7 +1889,9 @@ The player is no super soldier: combat is about reading the enemy and committing
   (it has aggro on the player or a companion); the bow's target shows its own outline instead. Which ones is Options ›
   Gameplay › Enemy Outlines (`GameOptions.EnemyOutlines`, PlayerPrefs, so each co-op player picks for their own screen; 2026-12-10,
   combat-3): All within `PerceptionSettings.OutlineRange` (35 m, the default), Near within `OutlineNearRange` (18 m) or Hunting
-  only; `EnemyVisibility.IsOutlined` (pure, `EnemyOutlinesTests`) reads it for each creature every frame. `ArrowProjectile`
+  only; `EnemyVisibility.IsOutlined` (pure, `EnemyOutlinesTests`) reads it for each creature every frame. The copies are made
+  when a creature first comes within `OutlineRange` whatever the choice (`MakesCopies`), and `MakeCopies` leaves out arrows
+  stuck in it (a pooled arrow would carry its copies into the next shot), as `DeathRagdoll` does. `ArrowProjectile`
   (pooled) flies a swept arc, damages through `DamageCalculator` + `Combatant.ReportDamageDealt`, sticks in scenery and
   emits `WorldNoise`. Presentation: `PlayerArcheryAnimation` (the animator's "Bow" layer, under "Upper Body"; it also
   turns the spine after animation so the draw line points at the aim, since the archer clips stand sideways) and

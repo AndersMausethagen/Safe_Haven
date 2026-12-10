@@ -44,6 +44,25 @@ public sealed class EnemyVisibility : MonoBehaviour
         return IsOutlined(GameOptions.EnemyOutlines.Index, distanceSquared, hunting, settings.OutlineRange, settings.OutlineNearRange);
     }
 
+    /// <summary>
+    /// Whether a creature <paramref name="distanceSquared"/> (square metres) from the player has its outline copies made: the first
+    /// time it comes within <paramref name="range"/>, whatever the Enemy Outlines choice, which only decides whether they show
+    /// (<see cref="IsOutlined"/>). Under Near or Hunting only, a creature is first outlined mid-fight, mostly just after an arrow
+    /// struck it; copies made then took in the stuck arrow too (<see cref="MakeCopies"/> leaves arrows out as well).
+    /// </summary>
+    public static bool MakesCopies(float distanceSquared, float range) => distanceSquared <= range * range;
+
+    /// <summary>
+    /// The hidden outline and mask copies of <paramref name="creature"/>'s own meshes. Arrows stuck in it are left out, as
+    /// DeathRagdoll leaves them: an arrow goes back to the shared pool carrying whatever was made under it, so its copies would fly
+    /// with the next shot, outlined through everything.
+    /// </summary>
+    public static List<OutlineCopies.Entry> MakeCopies(Transform creature, Material outline, Material mask) =>
+        OutlineCopies.Create(creature, outline, mask, "Enemy Visibility Outline", "Enemy Visibility Mask", IsOwnPart);
+
+    // Inactive parts too: a stuck arrow hides its flight-only glint, and copies are made of hidden renderers as well.
+    private static bool IsOwnPart(Renderer part) => part.GetComponentInParent<ArrowProjectile>(true) == null;
+
     private sealed class Tracked
     {
         public List<OutlineCopies.Entry> Copies;
@@ -95,6 +114,7 @@ public sealed class EnemyVisibility : MonoBehaviour
             bowTarget = archery.Target;
         }
 
+        float range = PerceptionSettings.Current.OutlineRange;
         IReadOnlyList<MonsterAI> monsters = MonsterAI.Active;
         for (int i = 0; i < monsters.Count; i++)
         {
@@ -105,21 +125,19 @@ public sealed class EnemyVisibility : MonoBehaviour
             }
 
             bool hostile = monster.IsHuntingPlayerSide;
+            float distanceSquared = player != null ? (health.transform.position - player.transform.position).sqrMagnitude : float.PositiveInfinity;
             // The choice is read for each creature, never kept, so a change saved in the Options shows on the next frame.
-            bool outlined = player != null && IsOutlinedNow((health.transform.position - player.transform.position).sqrMagnitude, hostile);
+            bool outlined = IsOutlinedNow(distanceSquared, hostile);
             if (!outlines.TryGetValue(health, out Tracked tracked))
             {
-                // Made the first time it is to be outlined: a raid's every creature at once was a burst of objects, and
-                // most are never near.
-                if (!outlined)
+                // Made the first time it comes within the full range, whatever the choice: a raid's every creature at once was
+                // a burst of objects, and most are never near; made later, once the choice outlines it, arrows are already in it.
+                if (!MakesCopies(distanceSquared, range))
                 {
                     continue;
                 }
 
-                tracked = new Tracked
-                {
-                    Copies = OutlineCopies.Create(health.transform, outlineMaterial, maskMaterial, "Enemy Visibility Outline", "Enemy Visibility Mask"),
-                };
+                tracked = new Tracked { Copies = MakeCopies(health.transform, outlineMaterial, maskMaterial) };
                 outlines.Add(health, tracked);
             }
 
