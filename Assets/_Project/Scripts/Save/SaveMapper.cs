@@ -1222,6 +1222,7 @@ public static class SaveMapper
         loaded.Settlement = ReadSettlement(data.settlement, content, loaded.MissingContent);
         loaded.Progress = ReadProgress(data.progress);
         ReadLostOnes(data.progress?.lostOnes, loaded.Progress.LostOnes, content, loaded.MissingContent);
+        ReadRoad(data.progress?.road, loaded.Progress.Road, content, loaded.MissingContent);
         loaded.Progress.Beasts.CopyFrom(data.progress?.beasts);
         if (!string.IsNullOrEmpty(data.playtest?.runId))
         {
@@ -1352,6 +1353,7 @@ public static class SaveMapper
         }
 
         WriteLostOnes(progress.LostOnes, into.lostOnes = new LostRosterSaveData());
+        WriteRoad(progress.Road, into.road = new RoadSaveData());
         into.beasts = progress.Beasts.Copy();
     }
 
@@ -1390,6 +1392,78 @@ public static class SaveMapper
 
             into.records.Add(saved);
         }
+    }
+
+    private static void WriteRoad(JourneyRoad road, RoadSaveData into)
+    {
+        into.owed = road.Owed;
+        into.walking = road.Walking;
+        foreach (PlayerSnapshot.SlotRecord record in road.Worn)
+        {
+            into.worn.Add(ToSlot(record.Index, record.Stack));
+        }
+
+        WriteStacks(road.Carried, into.carried);
+        foreach (ResourceAmount amount in road.Essences)
+        {
+            into.essences.Add(new AmountSaveData { id = amount.Resource.Id, amount = amount.Amount });
+        }
+    }
+
+    private static void WriteStacks(IReadOnlyList<ItemStack> stacks, List<SlotSaveData> into)
+    {
+        for (int i = 0; i < stacks.Count; i++)
+        {
+            if (!stacks[i].IsEmpty)
+            {
+                into.Add(ToSlot(i, stacks[i]));
+            }
+        }
+    }
+
+    // The kit set aside for the road is read as the bag is: items and essences that no longer exist are dropped and listed missing.
+    private static void ReadRoad(RoadSaveData saved, JourneyRoad into, IContentLookup content, List<string> missing)
+    {
+        if (saved == null)
+        {
+            return;
+        }
+
+        var essences = new List<ResourceAmount>();
+        foreach (AmountSaveData amount in saved.essences ?? new List<AmountSaveData>())
+        {
+            ResourceDefinition resource = amount != null ? Resolve(content.FindResource(amount.id), "resource", amount.id, missing) : null;
+            if (resource != null && amount.amount > 0)
+            {
+                essences.Add(new ResourceAmount(resource, amount.amount));
+            }
+        }
+
+        // Worn pieces by the gear slot they were in, which is the slot field.
+        var worn = new List<PlayerSnapshot.SlotRecord>();
+        foreach (SlotSaveData slot in saved.worn ?? new List<SlotSaveData>())
+        {
+            if (slot != null && TryReadStack(slot, content, missing, out ItemStack stack))
+            {
+                worn.Add(new PlayerSnapshot.SlotRecord(slot.slot, stack));
+            }
+        }
+
+        into.Restore(saved.owed, saved.walking, worn, ReadStacks(saved.carried, content, missing), essences);
+    }
+
+    private static List<ItemStack> ReadStacks(List<SlotSaveData> slots, IContentLookup content, List<string> missing)
+    {
+        var stacks = new List<ItemStack>();
+        foreach (SlotSaveData slot in slots ?? new List<SlotSaveData>())
+        {
+            if (slot != null && TryReadStack(slot, content, missing, out ItemStack stack))
+            {
+                stacks.Add(stack);
+            }
+        }
+
+        return stacks;
     }
 
     // What a Lost One carries is read as the bag is (items that no longer exist are dropped and listed missing); the rest is words and

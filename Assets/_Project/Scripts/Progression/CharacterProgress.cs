@@ -605,6 +605,10 @@ public sealed class CharacterProgress
     /// <summary>This character's own animals beside the horse: the raven (Docs/TamingResearch_2026-12-05.md). Saved.</summary>
     public BeastRoster Beasts { get; } = new BeastRoster();
 
+    /// <summary>The prologue's road, when this character joined a friend before walking it (JourneyRoad): owed, and their kit set
+    /// aside while they walk it. Saved.</summary>
+    public JourneyRoad Road { get; } = new JourneyRoad();
+
     public IReadOnlyDictionary<string, int> Creatures => creatures;
 
     public bool HasMet(string creatureId) => creatureId != null && creatures.ContainsKey(creatureId);

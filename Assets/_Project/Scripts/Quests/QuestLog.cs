@@ -237,11 +237,13 @@ public sealed class QuestLog
 
     /// <summary>
     /// The same, with its prerequisites set aside when <paramref name="prerequisitesAside"/>: a rescued resident's first quest starts at
-    /// the rescue whatever stands before it (ResidentQuests).
+    /// the rescue whatever stands before it (ResidentQuests). Nothing starts while the journey has only visited friends
+    /// (JourneyRoad.HoldsQuests): its story begins with its own road.
     /// </summary>
     public bool TryStart(QuestDefinition quest, bool prerequisitesAside)
     {
-        if (quest == null || StatusOf(quest) != QuestStatus.NotStarted || (!prerequisitesAside && !PrerequisitesMet(quest)) || IsClosed(quest))
+        if (quest == null || StatusOf(quest) != QuestStatus.NotStarted || (!prerequisitesAside && !PrerequisitesMet(quest)) || IsClosed(quest)
+            || JourneyRoad.HoldsQuests)
         {
             return false;
         }

@@ -12,9 +12,18 @@ public sealed class PrologueHomecoming : MonoBehaviour
     private void Arrive()
     {
         if (this == null || Player.Current == null) return;
+        // A journey that has only visited friends (JourneyRoad): a friend's Haven is not its homecoming, which waits at its road's end.
+        if (JourneyRoad.HoldsQuests) return;
         GameEvents.Raise(homeEnteredEvent);
-        if (prologue == null || !GameSession.Quests.HasHappened(prologue.FinishedEvent) ||
-            GameSession.Quests.HasHappened(reunitedTrailEvent)) return;
+        if (prologue == null || !GameSession.Quests.HasHappened(prologue.FinishedEvent)) return;
+        // The road walked by one who joined a friend first: their own kit comes back, on top of what the road carried home.
+        bool kitBack = GameSession.Progress.Road.GiveBackTo(Player.Current.gameObject);
+        if (GameSession.Quests.HasHappened(reunitedTrailEvent))
+        {
+            if (kitBack && !SaveGameService.TrySave(out string kitProblem))
+                GameMessages.Post("Your arrival could not be saved: " + kitProblem, MessageKind.Warning);
+            return;
+        }
         GameEvents.Raise(reunitedTrailEvent);
         GameMessages.Post(prologue.HomecomingText);
         if (!SaveGameService.TrySave(out string saveProblem))

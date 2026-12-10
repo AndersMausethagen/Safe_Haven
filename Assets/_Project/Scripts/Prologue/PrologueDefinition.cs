@@ -1,5 +1,6 @@
 using UnityEngine;
 using System;
+using System.Collections.Generic;
 
 public enum PrologueStep
 {
@@ -298,6 +299,37 @@ public sealed class PrologueDefinition : ScriptableObject
     public SoundDefinition Rumble => rumble;
     public string HomeScene => homeScene;
     public bool WornGearComesHome => wornGearComesHome;
+
+    /// <summary>
+    /// The road's own kit as it comes home on whoever walks it (Worn Gear Comes Home): the backpack, the weapon, the torch and the
+    /// armour it gives. What a friend who joins before walking the road visits in (JourneyRoad.WornKit). Empty when nothing comes home.
+    /// </summary>
+    public List<ItemDefinition> KitCarriedHome()
+    {
+        var kit = new List<ItemDefinition>();
+        if (!wornGearComesHome)
+        {
+            return kit;
+        }
+
+        foreach (ItemDefinition item in new[] { startingBackpack, startingWeapon, startingTorch })
+        {
+            if (item != null)
+            {
+                kit.Add(item);
+            }
+        }
+
+        foreach (ItemDefinition armor in startingArmor ?? new ItemDefinition[0])
+        {
+            if (armor != null)
+            {
+                kit.Add(armor);
+            }
+        }
+
+        return kit;
+    }
     public string SurvivedText => survivedText;
     public string OverwhelmedText => overwhelmedText;
     public string EndingStatus => endingStatus;

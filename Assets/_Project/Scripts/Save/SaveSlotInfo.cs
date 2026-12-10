@@ -18,7 +18,9 @@ public sealed class SaveSlotInfo
             return;
         }
 
-        Place = PlaceName(data.scene);
+        // Joined a friend before walking its road (JourneyRoad): saved where its road starts, but it has only been to friends.
+        VisitingOnly = JourneyRoad.IsVisitingOnly(data);
+        Place = VisitingOnly ? "Visiting only" : PlaceName(data.scene);
         RaidCutShort = data.raidUnderWay;
         // The character level went with the skills (it is no longer written, so it read 1 for every save): the day says how far.
         Day = data.settlement != null ? Math.Max(0, data.settlement.daysPassed) + 1 : 1;
@@ -34,6 +36,10 @@ public sealed class SaveSlotInfo
 
     /// <summary>The raid this save never came home from, or empty.</summary>
     public string RaidCutShort { get; }
+
+    /// <summary>True while the journey has only visited friends: it joined one before walking its road (JourneyRoad). Continuing it
+    /// starts the road; an invite takes it to a friend again from the main menu.</summary>
+    public bool VisitingOnly { get; }
 
     public string Name { get; }
     public string Place { get; }

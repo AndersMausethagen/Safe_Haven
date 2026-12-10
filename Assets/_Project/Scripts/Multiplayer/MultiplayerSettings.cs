@@ -21,6 +21,9 @@ public sealed class MultiplayerSettings : GameSettings<MultiplayerSettings>
     [Tooltip("Start Steam when playing in the Editor. Off: Editor sessions are direct (LAN/IP). While on, Steam treats the " +
              "Editor as the running game: friends see you in it, and closing Steam closes the Editor. Builds always use Steam.")]
     [SerializeField] private bool steamInEditor;
+    [Tooltip("Where a friend who joined before walking their own road (the prologue) goes when the session ends: this scene (the main " +
+             "menu), their journey saved, so the next invite takes them back from there. Empty: straight onto their road.")]
+    [SerializeField] private string visitingOnlyEndsAt = "MainMenu";
 
     [Header("Other players")]
     [Tooltip("The networked object every player gets (Network Player prefab: NetworkObject + NetworkPlayerAvatar).")]
@@ -91,6 +94,7 @@ public sealed class MultiplayerSettings : GameSettings<MultiplayerSettings>
     /// <summary>Raise whenever any co-op message or synced value changes shape.</summary>
     public const int WireFormat = 40;
     public bool SteamInEditor => steamInEditor;
+    public string VisitingOnlyEndsAt => visitingOnlyEndsAt;
     public NetworkObject PlayerPrefab => playerPrefab;
     public float PoseInterval => 1f / Mathf.Max(1, posesPerSecond);
     public float InterpolationDelay => interpolationDelay;

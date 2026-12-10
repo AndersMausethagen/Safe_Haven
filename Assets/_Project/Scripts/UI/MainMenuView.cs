@@ -20,6 +20,11 @@ public sealed class MainMenuView : MonoBehaviour
     [SerializeField] private bool loadDuringCinematic = true;
     [Tooltip("Where an existing save goes when its own scene no longer exists. Never restart its prologue.")]
     [SerializeField] private string fallbackLoadScene = "SafeHaven";
+    [Tooltip("The prologue a new game walks. A friend's invite can be joined before walking it: the new character visits in the kit it " +
+             "carries home (its Worn Gear Comes Home) and walks it later. Empty: they visit with nothing on.")]
+    [SerializeField] private PrologueDefinition prologue;
+    [Tooltip("Seconds the menu waits for a friend's game to answer a join before it gives up and can be used again.")]
+    [SerializeField, Min(5f)] private float joinPatience = 60f;
     [SerializeField] private Button newGameButton;
     [SerializeField] private Button loadGameButton;
     [SerializeField] private Button exitButton;
@@ -39,6 +44,9 @@ public sealed class MainMenuView : MonoBehaviour
     [SerializeField] private string discordInvite = "https://discord.gg/7zsqRyW2dx";
 
     private SaveSlotInfo latest;
+    // Walking through to a friend from here (JoinWith): the menu waits, its buttons off, until the visit loads or the join fails.
+    private bool joining;
+    private float joinGivesUpAt;
 
     private void Awake()
     {
@@ -120,6 +128,7 @@ public sealed class MainMenuView : MonoBehaviour
         if (latest != null)
         {
             saveInfoLabel.text = !string.IsNullOrEmpty(latest.RaidCutShort) ? $"{latest.Name}: a raid into {latest.RaidCutShort} was cut short. Continue goes back to the portal."
+                : latest.VisitingOnly ? $"{latest.Name}: has only visited friends. Continue plays the prologue."
                 : $"{latest.Name}, last saved {latest.SavedAt.ToString("d MMM yyyy, HH:mm", CultureInfo.InvariantCulture)}";
         }
         else
@@ -196,19 +205,16 @@ public sealed class MainMenuView : MonoBehaviour
 
     private RectTransform inviteBanner;
 
-    // "Ann invited you": continue into the newest save and walk through to them, or not now (the join review of 2026-11-28: the menu
-    // said nothing, the line went to a message feed the menu doesn't have).
+    // "Ann invited you" (the join review of 2026-11-28: the menu said nothing, the line went to a message feed the menu doesn't have).
+    // Deep dive 2, decision 3: a friend can join at once, before walking the prologue (JourneyRoad). With no journey yet: join now as a
+    // new character, or play the prologue first. With one that has only visited: join with it again. With one under way: continue into
+    // it and walk through to them once home, as before. A new character can always join at once.
     private void ShowInvite()
     {
         CoopSession coop = CoopSession.Current;
         string from = coop != null ? coop.PendingInviteFrom : null;
-        if (inviteBanner != null)
-        {
-            Destroy(inviteBanner.gameObject);
-            inviteBanner = null;
-        }
-
-        if (string.IsNullOrEmpty(from))
+        CloseInvite();
+        if (string.IsNullOrEmpty(from) || joining)
         {
             return;
         }
@@ -218,23 +224,147 @@ public sealed class MainMenuView : MonoBehaviour
         inviteBanner = CodeUI.Box("Invite Banner", canvas, new Vector2(0.5f, 1f), new Vector2(720f, 150f), new Vector2(0f, -40f));
         inviteBanner.pivot = new Vector2(0.5f, 1f);
         HearthKit.Card(inviteBanner, "Back", 0f, 0f, 720f, 150f, 0.94f, style.Panel, 1.4f);
-        bool canJoin = latest != null;
         TMP_Text line = CodeUI.Label("Line", inviteBanner, 24f, 18f, 672f, 60f, 22f, style.Text, TextAlignmentOptions.Center);
-        line.text = canJoin ? $"<b>{from}</b> invited you to play together." : $"<b>{from}</b> invited you. Start a game first: you can join once you reach your Haven.";
-        if (canJoin)
+        if (latest == null)
         {
-            CodeUI.AddButton("Join", inviteBanner, 120f, 86f, 260f, UIRole.Kind.PrimaryButton, () =>
+            line.text = $"<b>{from}</b> invited you. Join now and play the prologue later, or play it first.";
+            AddInviteButton("Join", 0, UIRole.Kind.PrimaryButton, JoinAsNewCharacter).text = "Join now";
+            AddInviteButton("Prologue First", 1, UIRole.Kind.Button, () =>
             {
-                Destroy(inviteBanner.gameObject);
-                LoadGame();
-            }, out _).text = "Continue and join";
+                CloseInvite();
+                CharacterCreationScreen.Open(StartNewGame, ShowInvite);
+            }).text = "Prologue first";
+        }
+        else
+        {
+            line.text = $"<b>{from}</b> invited you to play together.";
+            SaveSlotInfo journey = latest;
+            AddInviteButton("Join", 0, UIRole.Kind.PrimaryButton, () =>
+            {
+                CloseInvite();
+                if (journey.VisitingOnly)
+                {
+                    JoinWithSaved(journey.Slot);
+                }
+                else
+                {
+                    LoadGame();
+                }
+            }).text = journey.VisitingOnly ? "Join" : "Continue and join";
+            AddInviteButton("New Character", 1, UIRole.Kind.Button, JoinAsNewCharacter).text = "New character";
         }
 
-        CodeUI.AddButton("Not now", inviteBanner, canJoin ? 400f : 230f, 86f, 200f, UIRole.Kind.Button, () =>
+        AddInviteButton("Not now", 2, UIRole.Kind.Button, () =>
         {
             coop.DropPendingInvite();
+            CloseInvite();
+        }).text = "Not now";
+    }
+
+    // Three buttons in a row under the line.
+    private TMP_Text AddInviteButton(string objectName, int column, UIRole.Kind role, UnityEngine.Events.UnityAction onClick) =>
+        CodeUI.AddButton(objectName, inviteBanner, 30f + column * 225f, 86f, 210f, role, onClick, out _);
+
+    private void CloseInvite()
+    {
+        if (inviteBanner != null)
+        {
             Destroy(inviteBanner.gameObject);
-        }, out _).text = "Not now";
+            inviteBanner = null;
+        }
+    }
+
+    // Join now, the prologue later: a character made here goes to the friend at once (SaveGameService.TryStartJourneyToVisit), after the
+    // backstory as a new game has it. Backing out of the character screen brings the invite back.
+    private void JoinAsNewCharacter()
+    {
+        CloseInvite();
+        CharacterCreationScreen.Open(StartJourneyToVisit, ShowInvite);
+    }
+
+    private void StartJourneyToVisit(CharacterAppearance look)
+    {
+        if (openingCinematic == null)
+        {
+            BeginJourneyToVisit(look);
+            return;
+        }
+
+        SetButtons(false);
+        CinematicScreen.Play(openingCinematic, () => BeginJourneyToVisit(look));
+    }
+
+    private void BeginJourneyToVisit(CharacterAppearance look)
+    {
+        if (prologue == null)
+        {
+            Debug.LogWarning("Main Menu View has no Prologue: a friend joining before walking it visits with nothing on.", this);
+        }
+
+        if (!SaveGameService.TryStartJourneyToVisit(newGameScene, look, prologue != null ? prologue.KitCarriedHome() : null, out SaveData journey,
+                out string problem))
+        {
+            CantJoin(problem);
+            return;
+        }
+
+        JoinWith(journey);
+    }
+
+    // A journey that has only visited goes to the friend again without being played here (its prologue waits for Continue).
+    private void JoinWithSaved(string slot)
+    {
+        if (!SaveGameService.TryBringJourney(slot, content, out SaveData journey, out string problem))
+        {
+            CantJoin(problem);
+            return;
+        }
+
+        JoinWith(journey);
+    }
+
+    private void JoinWith(SaveData journey)
+    {
+        CoopSession coop = CoopSession.Current;
+        string from = coop != null ? coop.PendingInviteFrom : null;
+        string problem = "Playing together isn't available.";
+        if (coop == null || !coop.JoinFromMenu(journey, out problem))
+        {
+            CantJoin(problem);
+            return;
+        }
+
+        joining = true;
+        joinGivesUpAt = Time.unscaledTime + joinPatience;
+        SetButtons(false);
+        statusLabel.text = $"Walking through to {from}...";
+    }
+
+    private void CantJoin(string problem)
+    {
+        joining = false;
+        HavenVisit.Bring(null);
+        SetButtons(true);
+        RefreshSave();
+        statusLabel.text = problem;
+        ShowInvite();
+    }
+
+    // While walking through: the friend's Haven loading takes the menu away; a join that failed or got no answer gives it back.
+    private void Update()
+    {
+        if (!joining || HavenVisit.IsVisiting || SceneTransition.IsBusy)
+        {
+            return;
+        }
+
+        CoopSession coop = CoopSession.Current;
+        bool failed = coop == null || (!coop.IsActive && !string.IsNullOrEmpty(coop.LastProblem));
+        bool noAnswer = Time.unscaledTime >= joinGivesUpAt && (coop == null || !coop.IsActive);
+        if (failed || noAnswer)
+        {
+            CantJoin(failed && coop != null ? coop.LastProblem : "Your friend's game didn't answer. Ask them to invite you again.");
+        }
     }
 
     private void OnDestroy()

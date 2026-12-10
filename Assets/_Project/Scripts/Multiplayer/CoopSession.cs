@@ -96,6 +96,31 @@ public sealed class CoopSession : MonoBehaviour, IGameSystem
         pendingFrom = 0;
     }
 
+    /// <summary>
+    /// Answers the waiting invite from the main menu with <paramref name="journey"/> (a character made to join at once, or one that has
+    /// only visited so far, JourneyRoad): it goes into the friend's Haven without being played here first, and is what the visit goes
+    /// back to (HavenVisit.Bring). False, with a reason, when no invite waits or a game is being played (it joins as before).
+    /// </summary>
+    public bool JoinFromMenu(SaveData journey, out string problem)
+    {
+        problem = Player.Current != null ? "Join from your game: an invite waits until you are home."
+            : journey == null ? "There is no journey to bring."
+            : pendingLobby == 0 || lobby == null ? "The invite is no longer there." : null;
+        if (problem != null)
+        {
+            return false;
+        }
+
+        ulong id = pendingLobby;
+        DropPendingInvite();
+        LastProblem = string.Empty;
+        HavenVisit.Bring(journey);
+        // Never the friend's name: the logs are sent in.
+        Note("JoinFromMenu", JourneyRoad.IsVisitingOnly(journey) ? "before the prologue" : "a journey");
+        lobby.Enter(id);
+        return true;
+    }
+
     /// <summary>Friends' questions to the host (building, the stash) and the answers.</summary>
     public VisitorAccess Access { get; private set; }
 

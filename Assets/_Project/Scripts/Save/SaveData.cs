@@ -432,6 +432,20 @@ public sealed class ProgressSaveData
     public LostRosterSaveData lostOnes = new LostRosterSaveData();
     /// <summary>The character's own animals (CharacterProgress.Beasts: the raven). Missing in older saves: none yet.</summary>
     public BeastRoster beasts = new BeastRoster();
+    /// <summary>The prologue's road still owed (CharacterProgress.Road: joined a friend before walking it). Missing in older saves:
+    /// nothing owed, every older journey walked its road first.</summary>
+    public RoadSaveData road = new RoadSaveData();
+}
+
+/// <summary>The prologue's road as saved (JourneyRoad): owed, begun, and the kit set aside for it, slot records without places.</summary>
+[Serializable]
+public sealed class RoadSaveData
+{
+    public bool owed;
+    public bool walking;
+    public List<SlotSaveData> worn = new List<SlotSaveData>();
+    public List<SlotSaveData> carried = new List<SlotSaveData>();
+    public List<AmountSaveData> essences = new List<AmountSaveData>();
 }
 
 /// <summary>A character's Lost as saved (LostOneRoster).</summary>

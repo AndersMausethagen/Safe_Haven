@@ -25,6 +25,9 @@ public static class HavenVisit
 
     private static SaveData home;
 
+    // A journey brought from the main menu to a friend's invite (Bring): there is no game being played to keep as home, so this is it.
+    private static SaveData brought;
+
     /// <summary>True while this player is a guest in a friend's Haven.</summary>
     public static bool IsVisiting { get; private set; }
 
@@ -184,10 +187,19 @@ public static class HavenVisit
 
     // ---- Going and coming back
 
+    /// <summary>
+    /// Joining from the main menu, where no game is being played (a character made to join at once, or a journey that has only visited
+    /// so far): <paramref name="journey"/> is what this player brings into the friend's Haven and goes back to. Null forgets it.
+    /// </summary>
+    public static void Bring(SaveData journey) => brought = journey;
+
     /// <summary>Takes this player into the host's world. False (with the reason) when they can't go now.</summary>
     public static bool Begin(SaveData hostWorld, string hostName, IContentLookup content, out string problem)
     {
-        problem = SaveGameService.CheckSave();
+        // Brought from the main menu only while there is still no game here: a game played since is the one to bring.
+        SaveData fromMenu = Player.Current == null ? brought : null;
+        brought = null;
+        problem = fromMenu != null ? SaveGameService.CheckLoad() : SaveGameService.CheckSave();
         if (problem != null)
         {
             return false;
@@ -199,7 +211,7 @@ public static class HavenVisit
             return false;
         }
 
-        SaveData ownGame = SaveGameService.Capture();
+        SaveData ownGame = fromMenu ?? SaveGameService.Capture();
         HostName = hostName ?? string.Empty;
         if (!SaveGameService.TryPlay(Combine(hostWorld, ownGame), content, $"Visiting {HostPossessive} Haven", out problem))
         {
@@ -257,6 +269,23 @@ public static class HavenVisit
         if (!travel || back == null)
         {
             return;
+        }
+
+        // A journey that has only visited (joined before walking its road, JourneyRoad) goes back to the main menu, saved, rather than
+        // straight onto its road: the next invite takes it back to a friend from there, and Continue starts the road.
+        string menu = MultiplayerSettings.Current != null ? MultiplayerSettings.Current.VisitingOnlyEndsAt : "";
+        if (JourneyRoad.IsVisitingOnly(back) && !string.IsNullOrEmpty(menu) && Application.CanStreamedLevelBeLoaded(menu))
+        {
+            if (!SaveGameService.TryWriteHeld(back, out string unsaved))
+            {
+                Debug.LogWarning($"Co-op: couldn't save the journey on leaving ({unsaved}).");
+            }
+
+            // Refused (a load under way): onto the road, as with no menu named.
+            if (SceneLoader.Load(menu, "Back to the main menu"))
+            {
+                return;
+            }
         }
 
         if (!Application.CanStreamedLevelBeLoaded(back.scene))
@@ -420,6 +449,7 @@ public static class HavenVisit
         IsVisiting = false;
         HostName = string.Empty;
         home = null;
+        brought = null;
         ownHaven = null;
         MayBuild = false;
         MayCraft = false;
