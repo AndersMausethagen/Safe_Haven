@@ -96,6 +96,11 @@ public static class BuildBenchmark
                 AssetDatabase.SaveAssetIfDirty(renderer);
             }
 
+            // SRP core reuses a CoreBuildData made outside a build (CorePreprocessBuild takes CoreBuildData.instance as it finds
+            // it). On 2026-12-10 one left from a Play session still listed a runtime URP copy destroyed since, and the build's asset
+            // list and stripping read it. Disposing it gives this build a fresh one.
+            UnityEditor.Rendering.CoreBuildData.instance.Dispose();
+
             var options = new BuildPlayerOptions
             {
                 scenes = scenes,
@@ -126,7 +131,8 @@ public static class BuildBenchmark
         }
     }
 
-    // Every m_Prefilter* field of each URP asset the build may use (the default and every quality level's), as saved now.
+    // Every prefilter field of each URP asset the build may use (the default and every quality level's), as saved now: the
+    // m_Prefilter* fields and m_Light2DPrefilteringMode (missed by a StartsWith match on 2026-12-10: the build left it at 1).
     private static List<(UnityEngine.Object asset, Dictionary<string, int> values)> PrefilterValues()
     {
         var assets = new HashSet<UnityEngine.Object>();
@@ -151,7 +157,7 @@ public static class BuildBenchmark
             SerializedProperty property = new SerializedObject(asset).GetIterator();
             while (property.Next(true))
             {
-                if (property.name.StartsWith("m_Prefilter", StringComparison.Ordinal)
+                if (property.name.IndexOf("Prefilter", StringComparison.Ordinal) >= 0
                     && (property.propertyType == SerializedPropertyType.Boolean || property.propertyType == SerializedPropertyType.Integer
                         || property.propertyType == SerializedPropertyType.Enum))
                 {

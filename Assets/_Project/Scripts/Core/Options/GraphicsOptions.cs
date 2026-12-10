@@ -114,7 +114,7 @@ public static class GraphicsOptions
     private const string RayTracedLightFeature = "SurfaceCacheGIRendererFeature";
     // The ray-tracing shaders' resource set, which URP strips from a build made with the feature off (RayTracingResourcesStripper).
     // Its assembly isn't one this one references, so it is found by name too.
-    private const string RayTracingResources = "RayTracingRenderPipelineResources";
+    private const string RayTracingResources = "UnityEngine.Rendering.UnifiedRayTracing.RayTracingRenderPipelineResources, Unity.UnifiedRayTracing.Runtime";
     private const string RayTracingContextType = "UnityEngine.Rendering.UnifiedRayTracing.RayTracingContext, Unity.UnifiedRayTracing.Runtime";
     private const string RayTracedLightArgument = "-sh-scgi";
     private const string RayTracedLightDampArgument = "-sh-scgi-damp";
@@ -335,21 +335,34 @@ public static class GraphicsOptions
         Debug.Log("[GraphicsOptions] ray-traced light: " + RayTracedLightReport);
     }
 
-    // Whether URP's ray-tracing resources survived the build's stripping, among the pipeline's graphics settings. Never in the way of
-    // the rest of Start: a question it can't answer is a no.
+    // Whether URP's ray-tracing resources survived the build's stripping, among the pipeline's graphics settings. Asked through
+    // GraphicsSettings.TryGetRenderPipelineSettings<T> by name (GraphicsSettings.ForEach is Editor-only: it broke the player build).
+    // Never in the way of the rest of Start: a question it can't answer is a no.
     private static bool RayTracingResourcesKept()
     {
-        bool kept = false;
         try
         {
-            GraphicsSettings.ForEach(settings => kept |= settings != null && settings.GetType().Name == RayTracingResources);
+            System.Type resources = System.Type.GetType(RayTracingResources);
+            if (resources == null)
+            {
+                return false;
+            }
+
+            foreach (System.Reflection.MethodInfo method in typeof(GraphicsSettings).GetMethods(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static))
+            {
+                if (method.Name == "TryGetRenderPipelineSettings" && method.IsGenericMethodDefinition && method.GetParameters().Length == 1)
+                {
+                    var found = new object[1];
+                    return (bool)method.MakeGenericMethod(resources).Invoke(null, found) && found[0] != null;
+                }
+            }
         }
         catch (System.Exception)
         {
-            kept = false;
+            // falls through: no
         }
 
-        return kept;
+        return false;
     }
 
     // What URP's feature asks before it picks hardware ray tracing over compute (SurfaceCacheGIRendererFeature.
