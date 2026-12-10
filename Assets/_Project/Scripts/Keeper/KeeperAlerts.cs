@@ -430,7 +430,8 @@ public sealed class KeeperAlerts
                                    "card and the bar (the Carpenter makes it cheaper).";
 
     // With the keeper's rule on (KeeperRules.MendWalls, WallMending), the walls see to themselves each dawn.
-    private const string MendTipAtDawn = MendTip + " Walls, gates and traps are mended at dawn from the chests (Mend on a wall's card).";
+    private const string MendTipAtDawn = MendTip + " Walls, gates and traps are mended at dawn, a few at a time, from what the chests can " +
+                                         "spare (Mend on a wall's card).";
 
     // Buildings broken by a breach or a night (a floor of health left), else badly hurt: one named, more counted.
     private void AddBuildingsHurt()

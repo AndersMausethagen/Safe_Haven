@@ -109,9 +109,20 @@ public sealed class WardBreachSettings : GameSettings<WardBreachSettings>
 
     [Header("Mended at dawn (the user, 2026-12-10)")]
     [Tooltip("The keeper's rule \"Keep the walls mended\" in a Haven whose keeper hasn't set it: each dawn, repairs are ordered for the hurt " +
-             "wall pieces, gates and traps (broken first), paid from the chests as any repair, as far as they go; the builders and free hands " +
-             "mend them. The keeper turns it off or on from any wall, gate or trap's card in the Keeper's view (KeeperRules, WallMending).")]
+             "wall pieces, gates and traps (broken first), paid from the chests as any repair, within the limits below; the builders and free " +
+             "hands mend them, while the player is away too. The keeper turns it off or on from any wall, gate or trap's card in the Keeper's " +
+             "view (KeeperRules, WallMending).")]
     [SerializeField] private bool mendWallsAtDawn = true;
+    [Tooltip("Only pieces below this share of their health are mended at dawn (broken ones always): 0.75 is where the hurt-buildings alert " +
+             "calls a building hurt, so a scratch costs nothing and puts up no scaffold. 1: every scratch.")]
+    [SerializeField, Range(0f, 1f)] private float mendAtDawnBelow = 0.75f;
+    [Tooltip("Most repairs one dawn orders, broken first, then the most hurt (0: no cap). The rest wait for a later dawn or the keeper's order.")]
+    [SerializeField, Min(0)] private int mendAtDawnMostRepairs = 6;
+    [Tooltip("Most of what the chests hold of any one material one dawn spends on the walls (0.5: never more than half). 1: all of it.")]
+    [SerializeField, Range(0f, 1f)] private float mendAtDawnSpendShare = 0.5f;
+    [Tooltip("On: what the plans waiting for their materials need is kept for them (BuildPlans pays a plan only once the chests hold its " +
+             "whole cost), so the walls never starve a plan.")]
+    [SerializeField] private bool mendAtDawnKeepsPlanMaterials = true;
 
     [Header("The portal fights back")]
     [Tooltip("Seconds between the portal's ward bolts at the nearest attacker in reach while a breach is under way (0: none).")]
@@ -136,6 +147,14 @@ public sealed class WardBreachSettings : GameSettings<WardBreachSettings>
     public EmoteDefinition MendGesture => mendGesture;
     /// <summary>Whether the walls are mended at dawn where the keeper hasn't said (KeeperRules.IsOn reads it; ask that, not this).</summary>
     public bool MendWallsAtDawn => mendWallsAtDawn;
+    /// <summary>The health share below which a piece is mended at dawn (broken ones always).</summary>
+    public float MendAtDawnBelow => mendAtDawnBelow;
+    /// <summary>Most repairs one dawn orders (0: no cap).</summary>
+    public int MendAtDawnMostRepairs => mendAtDawnMostRepairs;
+    /// <summary>Most of the chests' stock of any one material one dawn spends.</summary>
+    public float MendAtDawnSpendShare => mendAtDawnSpendShare;
+    /// <summary>Whether what waiting plans need is kept from the dawn's mending.</summary>
+    public bool MendAtDawnKeepsPlanMaterials => mendAtDawnKeepsPlanMaterials;
     public float WardBoltSeconds => wardBoltSeconds;
     public float WardBoltRange => wardBoltRange;
 

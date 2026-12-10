@@ -343,6 +343,10 @@ public sealed class Construction : MonoBehaviour, ISaveable, ISharedState, IStat
 
     private float FullRepairWork => ConstructionSettings.Current.FullRepairWork(Definition);
 
+    /// <summary>The hammering a repair ordered now would need (its WorkLeft once ordered); 0 when none could be ordered. The walls mended at
+    /// dawn count it ahead, for the builders left at home while the player is away (WallMending).</summary>
+    public float RepairWorkIfOrdered => CanOrderRepair ? (1f - health.HealthFraction) * FullRepairWork : 0f;
+
     /// <summary>What repairing it costs now (BuildingRepairs: a share of its building cost, by how much is missing).</summary>
     public void RepairCost(out List<ResourceAmount> resources, out List<ItemAmount> items) =>
         BuildingRepairs.Cost(new[] { health }, BuildingRepairs.CurrentShare, out resources, out items);

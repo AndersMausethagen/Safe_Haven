@@ -7,8 +7,8 @@
 /// </summary>
 public static class KeeperRules
 {
-    /// <summary>"Keep the walls mended": each dawn, repairs are ordered for the hurt wall pieces, gates and traps, paid from the chests
-    /// (WallMending). On by default (WardBreachSettings › Mend Walls At Dawn).</summary>
+    /// <summary>"Keep the walls mended": each dawn, repairs are ordered for the hurt wall pieces, gates and traps, a few at a time, paid
+    /// from what the chests can spare (WallMending). On by default (WardBreachSettings › Mend Walls At Dawn).</summary>
     public const string MendWalls = "walls.mend";
 
     /// <summary>True for a rule there is.</summary>
@@ -23,7 +23,7 @@ public static class KeeperRules
 
     /// <summary>What the rule means, set as it is, in a line (its button's hover, the decision's answer).</summary>
     public static string Words(string rule, bool on) => rule != MendWalls ? ""
-        : on ? "Hurt walls, gates and traps are mended each dawn, paid from the chests"
+        : on ? "Hurt walls, gates and traps are mended each dawn, a few at a time, from what the chests can spare"
         : "Hurt walls, gates and traps wait for your order";
 
     /// <summary>Turns <paramref name="rule"/> the other way for the Haven where it is kept (one's own; a friend's in their game).</summary>
