@@ -67,7 +67,7 @@ public sealed class PlayerSnapshot
     private ItemDefinition[] skillBarItems;
     private Condition condition = Condition.None;
     // Meals and other boons at work. Kept through the portal; a failed raid leaves them behind, and a save file keeps only the meals
-    // (SaveMapper; the user, 2026-12-10).
+    // (SaveMapper; the user, 2026-12-10); a co-op visit's reload adds the rest back from memory (WithSessionBoons).
     private readonly List<BoonRecord> boons = new List<BoonRecord>();
     // True for WhatWasWorn: applying it adds to the player the next scene has, and replaces nothing but the worn gear.
     private bool addsToPlayer;
@@ -112,6 +112,30 @@ public sealed class PlayerSnapshot
         if (kept != null)
         {
             boons.AddRange(kept);
+        }
+
+        return this;
+    }
+
+    /// <summary>
+    /// Adds the boons of <paramref name="live"/> that a save doesn't keep (<see cref="BoonRecord.KeptInSave"/>: tonics, the sauna's
+    /// warmth) and that aren't here already, for a reload that is no quit: a co-op visit's way there and back rebuilds the character
+    /// from a save (HavenVisit), and these go along in memory as they do through the portal (review 2026-12-10). Nothing is written to
+    /// a file. Returns this snapshot.
+    /// </summary>
+    public PlayerSnapshot WithSessionBoons(IEnumerable<BoonRecord> live)
+    {
+        if (live == null)
+        {
+            return this;
+        }
+
+        foreach (BoonRecord boon in live)
+        {
+            if (!boon.KeptInSave && !boons.Exists(other => other.Id == boon.Id))
+            {
+                boons.Add(boon);
+            }
         }
 
         return this;

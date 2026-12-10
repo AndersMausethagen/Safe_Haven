@@ -288,6 +288,12 @@ public static class RaidLauncher
         catch
         {
             GiveBackWhatWasPaid();
+            // No raid after all: the sauna's warmth back on its clock, or it would last at home until some later raid ended.
+            if (player != null && player.TryGetComponent(out PlayerBoons boons))
+            {
+                boons.CallOffRaid();
+            }
+
             throw;
         }
 
@@ -434,6 +440,13 @@ public static class RaidLauncher
             HorseTravel.LeaveForRaid(player);
         }
 
+        // The sauna's warmth still on lasts this raid until it ends, as Well Rested (given just before) does (the user, 2026-12-10): before,
+        // its ten minutes ran out mid-raid. Its clock comes back if the way doesn't open (CallOffRaid below, and TryLaunch's catch).
+        if (player.TryGetComponent(out PlayerBoons boons))
+        {
+            boons.SetOut();
+        }
+
         PlayerSnapshot loadout = PlayerSnapshot.Capture(player);
         RaidSession session = Build(raid, modifiers, loadout, SceneManager.GetActiveScene().name, runSeed, difficulty, sparks, large,
             extraSeconds, extractionCut, foretoldEvents, companion, elapsed, questsUnderWay);
@@ -469,6 +482,11 @@ public static class RaidLauncher
             GameSession.AbandonRaid(session);
             GameSession.TakePlayerState();
             HavenReadiness.EndRest(player);
+            if (boons != null)
+            {
+                boons.CallOffRaid();
+            }
+
             PlayerControl.Release(player, Launching);
             // What the launch paid (Portal Sparks, raid modifiers, a tiding's rumours) comes back: the raid it paid for never began
             // (bug hunt 2026-12-01: the rumours were spent on a raid that never came).

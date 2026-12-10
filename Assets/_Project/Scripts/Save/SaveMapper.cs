@@ -1741,13 +1741,14 @@ public static class SaveMapper
     }
 
     // Meals keep their time left through a save and quit (the user, 2026-12-10: Valheim's rule); tonics, coatings, the sauna's warmth,
-    // Well Rested and every other boon are for the session, so none of them is written.
+    // Well Rested and every other boon are for the session, so none of them is written (BoonRecord.KeptInSave, the one rule a co-op
+    // visit's reload also reads to carry the rest in memory).
     private static List<MealSaveData> WriteMeals(IReadOnlyList<BoonRecord> boons)
     {
         var meals = new List<MealSaveData>();
         foreach (BoonRecord boon in boons)
         {
-            if (boon.IsMeal && !boon.IsTonic && !boon.IsCoating && !boon.UntilRaidEnds && boon.SecondsLeft > 0f && !string.IsNullOrEmpty(boon.Id))
+            if (boon.KeptInSave)
             {
                 meals.Add(new MealSaveData { item = boon.Id, secondsLeft = boon.SecondsLeft, hungerHeldLeft = Math.Max(0f, boon.HungerHeldLeft) });
             }

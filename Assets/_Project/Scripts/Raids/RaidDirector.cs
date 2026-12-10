@@ -600,8 +600,14 @@ public sealed class RaidDirector : MonoBehaviour
         turnedBack = true;
         running = false;
         LiftMist();
-        // Well Rested is given again at the next launch; the sauna's warmth stays (PlayerBoons.EndUntilRaidEnds): nothing is lost here.
+        // Well Rested is given again at the next launch, and the sauna's warmth goes home with the clock it had when this raid set out
+        // (PlayerBoons.CallOffRaid): nothing is lost here, and nothing lasts at home until some later raid ends.
         HavenReadiness.EndRest(player);
+        if (player != null && player.TryGetComponent(out PlayerBoons calledOff))
+        {
+            calledOff.CallOffRaid();
+        }
+
         // The oaths as any end of a raid: the sagas' boon off, what the doves took into the stash.
         MeadHallSagas.End(player);
         if (TryGetComponent(out RaidOathPowers oaths))

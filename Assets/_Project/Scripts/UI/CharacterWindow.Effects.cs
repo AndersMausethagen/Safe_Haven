@@ -52,7 +52,7 @@ public sealed partial class CharacterWindow
     {
         ("Meal", "Wheat", "A meal eaten: cooked at a hearth or a kitchen, a few minutes of strength or stamina."),
         ("Tonic", "Drop", "A tonic drunk: brewed at the alchemist's."),
-        ("Sauna", "Flame", "A sit in the Haven's sauna before you go out. It lasts until your next raid ends."),
+        ("Sauna", "Flame", "A sit in the Haven's sauna before you go out. Set out before it ends and it lasts the raid."),
         ("Blessing", "Spark", "Your skills' blessings, as they are earned."),
     };
 
