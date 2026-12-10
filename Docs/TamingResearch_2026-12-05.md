@@ -128,7 +128,7 @@ the way foals grow.
 - 25: fetch.
 - 50: track.
 - 75: **Hold**: it pins a foe for a moment, opening a backstab.
-- 100: **Guard the haul**: it stays by the cart or extraction and chases thieves. Troll runts that steal get run down and the item brought back.
+- 100: **Guard the haul**: it stays by the cart or extraction and chases thieves. A tusse that steals gets run down and the item brought back (the Tusse is the one thief since 2026-12-10; troll runts throw instead).
 
 **At home:** it guards in breaches, wakes the Haven at night, and with a herder it **herds the livestock** (fewer losses to wolves).
 **Loss:** downed like a companion and can be revived. If lost, it runs wild and comes back through a rumour.

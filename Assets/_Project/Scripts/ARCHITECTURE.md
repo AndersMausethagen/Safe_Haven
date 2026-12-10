@@ -2196,6 +2196,14 @@ The **Tusse** (`Data/Monsters/Tusse`, `Prefabs/Enemies/Tusse`, `AgentScripts/Bui
 is the user's forest troll, smaller and paler (`BuildCreatureModels.ForestTrolls`, which also gives the small moss trolls that
 model: a Mixamo-rigged Humanoid on MonsterHumanoid's clips, with Unity's Mesh LODs to level 4).
 
+**One thief, one thrower (answer 20, 2026-12-10; GameplaySystemsAnalysis enemies-8).** The Troll Runt stole the same way, so in
+Troll Valley about one roamer in four was a thief. Theft is now the Tusse's alone (`MonsterRoleTests.OnlyTheTusse_Steals`); the Runt
+has Thief off and is the Valley's pelter: it keeps its distance (Keep Distance), flings Dirt (a shot that leaves Grit) and lobs a
+Clod at where its foe stands (Monster Attack Kind › Lob, `Data/Combat/Attacks/ClodLob`, the TrollStone seen in flight), with its
+scratch and break-away up close. Its Steal Reach, Escape Distance and Cornered Seconds are kept, unread: ticking Thief brings the
+old runt back. A lob leaves its thrower's raised hand (`MonsterAttacks.LobHand`: a small body's own height plus 0.3 m, never above
+the 2.2 m every troll threw from). Each theft is a playtest row: EnemyAI Stolen, GotAway and Recovered (amount the stack's size).
+
 ## Folk-tale creatures and world props from LocalSpawn (2026-11-13)
 
 **Creatures** (`Tools/LocalSpawn/creatures_manifest.json`): a concept image and a Hunyuan3D + UltraTex model

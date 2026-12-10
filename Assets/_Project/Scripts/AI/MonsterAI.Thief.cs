@@ -6,7 +6,9 @@ using UnityEngine;
 /// when cornered: the player right beside it and it getting nowhere for a moment, and then only for Cornered Seconds before
 /// it tries to run again. Killed, it drops what it took; once it is Escape Distance from the player with it, it is gone, and so
 /// is the stack. Its faction must be one that would fight the player (so it can strike back); it never picks a fight itself.
-/// Part of MonsterAI, in its own file.
+/// The tusse is the one thief (answer 20 of 2026-12-10): the Troll Runt stole the same way until then and now pelts from afar instead;
+/// ticking Thief on its definition brings the old runt back. Each theft, escape and dropped stack is a playtest row (EnemyAI: Stolen,
+/// GotAway, Recovered). Part of MonsterAI, in its own file.
 /// </summary>
 public sealed partial class MonsterAI
 {
@@ -98,6 +100,7 @@ public sealed partial class MonsterAI
         if (!loot.IsEmpty && distance > definition.EscapeDistance)
         {
             GameMessages.Post($"The {definition.DisplayName} got away with your {Yours(loot.DisplayName)}.");
+            NoteTheft("GotAway", "");
             loot = ItemStack.Empty;
             Destroy(gameObject);
             return true;
@@ -181,10 +184,19 @@ public sealed partial class MonsterAI
             ? $"A {definition.DisplayName} snatched your {Yours(loot.DisplayName)}!"
             : $"A {definition.DisplayName} snatched {loot.DisplayName} from the {place}!");
         AudioManager.Play(AudioManager.Sounds?.ItemDropped, transform.position);
+        NoteTheft("Stolen", place ?? "bag");
     }
 
     /// <summary>What a thief may take: not a keepsake (a quest's thing, a person's heirloom: ItemDefinition.IsKeepsake), whoever owns it.</summary>
     public static bool CanLift(ItemDefinition item) => item != null && !item.IsKeepsake;
+
+    // One playtest row per theft, escape and dropped stack (enemies-8: "no log row records theft"), so a playtest shows how often the
+    // tusse robs a raid and how often it is caught: amount the stack's size, detail the thief, the item and where it was taken from.
+    private void NoteTheft(string what, string from)
+    {
+        string item = loot.Item != null ? loot.Item.Id : "";
+        PlaytestLogger.Note(PlaytestLog.EnemyAI, what, loot.Count, from.Length > 0 ? $"{definition.name} {item} {from}" : $"{definition.name} {item}");
+    }
 
     // "your Warden's Clasp", not "your The Warden's Clasp".
     private static string Yours(string name) =>
@@ -237,6 +249,7 @@ public sealed partial class MonsterAI
 
         DroppedItem.Drop(transform, loot);
         GameMessages.Post($"The {definition.DisplayName} dropped your {loot.DisplayName}.");
+        NoteTheft("Recovered", "");
         loot = ItemStack.Empty;
     }
 }

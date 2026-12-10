@@ -165,6 +165,19 @@ public sealed class MonsterAttacks
     /// <summary>Actions that hit from afar: a shot or a throw.</summary>
     public static bool IsRanged(MonsterAttackKind kind) => kind == MonsterAttackKind.Projectile || kind == MonsterAttackKind.Lob;
 
+    /// <summary>The highest a lob leaves the hand, in metres above the thrower's feet: over a big troll's head, as every lob always did.</summary>
+    public const float LobHandHeight = 2.2f;
+
+    /// <summary>Metres over its own head a body shorter than that lets a lob go.</summary>
+    public const float LobOverHead = 0.3f;
+
+    /// <summary>
+    /// How high a lob leaves a body <paramref name="bodyHeight"/> metres tall: from its own raised hand, so a small thrower's clod (the Troll
+    /// Runt, 1.2 m, a pelter since answer 20 of 2026-12-10) doesn't appear out of the air a metre over it. A troll of 1.9 m or more throws
+    /// from <see cref="LobHandHeight"/>, as before.
+    /// </summary>
+    public static float LobHand(float bodyHeight) => Mathf.Min(LobHandHeight, Mathf.Max(0.5f, bodyHeight) + LobOverHead);
+
     /// <summary>True once the last strike's cooldown is over.</summary>
     public bool IsReady => Time.time >= nextAttackTime;
 
@@ -927,7 +940,8 @@ public sealed class MonsterAttacks
             point += new Vector3(scatter.x, 0f, scatter.y);
         }
 
-        LobStrike.Throw(combatant, action, self.position + Vector3.up * 2.2f + self.forward * 0.6f, point, targetLayers);
+        float hand = combatant != null ? LobHand(GroundImpacts.BodyHeight(combatant)) : LobHandHeight;
+        LobStrike.Throw(combatant, action, self.position + Vector3.up * hand + self.forward * 0.6f, point, targetLayers);
     }
 
     /// <summary>A call brought these summons up (bound ones are tied to the summoner: BoundSummons).</summary>

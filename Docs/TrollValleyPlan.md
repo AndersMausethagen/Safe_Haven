@@ -27,7 +27,8 @@ with faces and arms, and some wake). **Old stone bridges** cross the river as ch
 ("the Troll's Road"), building up to the Brukam boss bridge (GDD §10.7). Sites: troll lairs (overhangs with bone
 piles and hoards), ruined summer farms (seter) the trolls wrecked, a **troll ting** stone circle, waystones.
 
-Creatures: StoneTroll and SmallMossTroll common; TrollRunt and Tusse thieves; Trollkjerring at lairs; BogTroll in the
+Creatures: StoneTroll and SmallMossTroll common; the Tusse the thief and TrollRunt the dirt-thrower (a thief until answer 20 of
+2026-12-10, GameplaySystemsAnalysis enemies-8); Trollkjerring at lairs; BogTroll in the
 river marsh; Bergjutul rare from tier III; few wolves; bridge guards as set-piece guards. Resources: stone, iron in the
 scree, birch timber, troll hoards.
 
