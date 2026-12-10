@@ -61,3 +61,7 @@ Dusk, everyone at the portal. Sigrid, who once hid the names, reads them, and ea
 3. **Hallowed's gate:** today "two great foes", which the Heartroot and the Brukam already meet. *Recommended:* "The First Hearth done", raised by the ending at no cost, so the story never waits on materials.
 4. **The boy in Sigrun's window:** her son, as in the novel, or a lost child she kept? *Recommended:* her son, home with her, never on raids. It needs one small body.
 5. **Whose memory the Jaw-keeper takes:** your 11-17 answer 5 said a companion's memory, which comes back at the First Hearth. The built event (JawKeeper, "Pay with a memory") takes your own: "a morning you liked". Which should come back in beat 4? *Recommended:* your own, as built. Companions already lose and win back memories through the Lost, so the toll stays your price.
+
+### Your answers (2026-12-10)
+
+The outline is approved as the direction (built only after the middle is tuned). 1: offer the choice at the seventh door. 2: fixed words for the pact. 3: Hallowed's gate becomes "The First Hearth done", raised by the ending at no cost. 4: the boy is Sigrun's son, home with her, never on raids. 5: the Jaw-keeper takes your own memory, as built.

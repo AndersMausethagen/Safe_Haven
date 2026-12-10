@@ -301,3 +301,14 @@ Effort S-M. To check before building: the full list of what PrologueDirector and
 
 6. **Begin at the Haven: who gets it, and the motive.** It is offered only once this machine has finished the prologue, walking stays the default, and the motive is asked on one picture card rather than chosen for the player.
    *Recommended:* yes to all three.
+
+### Your answers (2026-12-10)
+
+| # | Answer |
+|---|---|
+| 1 | **No.** The gate amounts stay as they are (Cleansing the Curse 3 Purified Essence, The Woodcutter's Lodge 8 Fine Planks); Tor's line is not re-recorded. |
+| 2 | Yes: from Bjarne on, a rescued person takes their own trade on arrival if nobody holds it; Ingrid's The Alchemist keeps its "give work" step. |
+| 3 | Yes: the home-stay line, under the shared "The Portal's Voice" switch. |
+| 4 | Yes: a short A Lesson from Eirik inside A Morning by the Fire; the errands stay optional. |
+| 5 | Set the kit aside and give it back on arrival. |
+| 6 | Yes to all three: Begin at the Haven only after this machine finished the prologue, walking stays the default, the motive is asked on one picture card. |

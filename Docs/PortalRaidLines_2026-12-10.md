@@ -192,3 +192,7 @@ These three are heard most. The arrival line comes on every Woods raid after the
 
 4. **Which versions of the three main lines?**
    *Recommended:* the first version of each: "Into the mist again…", "The mist is waking…" and "I see your light…".
+
+### Your answers (2026-12-10)
+
+The 15 lines are approved for voicing. 1: a heard line rests for that character's next two raids. 2: speak both when the exit is lit and when the portal opens. 3: the switch "The Portal's Voice" is on by default. 4: the first version of each of the three main lines. The home-stay line is approved too (deep dive question 3).

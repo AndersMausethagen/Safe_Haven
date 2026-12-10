@@ -215,3 +215,7 @@ wait until then.
 6. **What the scenes pay.**
    *Recommended:* use recipes and decorations that already exist where one fits. Make new ones only where nothing fits, and send their
    names to you with the scene drafts.
+
+### Your answers (2026-12-10)
+
+The lines are approved for voicing. 1: Lines 0 (Trusted) and 1 (Sworn) in the existing Rose In Rank entry, the rank picks the line. 2: the rank line is said whatever raised the bond, once per rank, at the next talk. 3: Hild walled one piece of ground to see whether stone could hold it still, and it held. 4: Gunnar's reason stays unsaid. 5: each line once per person. 6: scenes pay with existing recipes and decorations where one fits; new ones are named to you with the scene drafts.
