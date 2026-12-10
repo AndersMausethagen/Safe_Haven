@@ -647,6 +647,37 @@ public sealed class PeopleTests
         Assert.AreEqual(ranks.Count, yrsa.Talents.PicksOwed, "a jump past two ranks owes both");
     }
 
+    // Bond rank lines (Docs/BondRankUpLines_2026-12-10.md): a save from before them holds ranks with no line deed. Those count as said,
+    // or an old save would suddenly owe lines for ranks held long ago; a rank reached since keeps its owed line through a save.
+    [Test]
+    public void AnOldSavesHeldRanks_OweNoLine_ButARankReachedSince_KeepsItsLineThroughASave()
+    {
+        IReadOnlyList<CompanionBondRank> ranks = SettlementSettings.Current.BondRanks;
+        Assert.Greater(ranks.Count, 1, "Trusted and Sworn");
+        Assert.IsTrue(People.RankLineEachRank, "the shipped rule: a line for each rank");
+        SettlementState home = Home("Tor", "Yrsa");
+        home.Find(Person("Tor")).Bond = ranks.Max(rank => rank.raids); // as an old save holds it: every rank, no line deed
+        ResidentRecord yrsa = home.Find(Person("Yrsa"));
+        Assert.IsTrue(PeopleBond.Grow(yrsa, ranks[0].raids, "gift"));
+        Assert.IsTrue(PeopleBond.OwesRankLine(yrsa, ranks[0]), "reached now: owed");
+
+        var content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
+        SettlementState back = SaveMapper.SettlementFrom(JsonUtility.FromJson<SettlementSaveData>(JsonUtility.ToJson(SaveMapper.ToData(home))), content);
+        ResidentRecord tor = back.Find(Person("Tor"));
+        int checkedRanks = 0;
+        foreach (CompanionBondRank rank in ranks)
+        {
+            Assert.AreEqual(rank, CompanionBond.RankFor(Mathf.FloorToInt(tor.Bond), new[] { rank }), $"{rank.name} is held");
+            Assert.IsFalse(PeopleBond.OwesRankLine(tor, rank), $"{rank.name}, held before rank lines: no line owed");
+            checkedRanks++;
+        }
+
+        Assert.Greater(checkedRanks, 1);
+        Assert.IsNull(PeopleBond.TakeRankLine(tor, SettlementSettings.Current.MemoryLines), "nothing to say of ranks held before");
+        Assert.IsTrue(PeopleBond.OwesRankLine(back.Find(Person("Yrsa")), ranks[0]), "a rank reached since is still owed after a save");
+        Assert.IsFalse(PeopleBond.OwesRankLine(back.Find(Person("Yrsa")), ranks[1]), "and only the rank reached");
+    }
+
     [Test]
     public void AnOldSavesRank_IsNeverSlowerThanItWas()
     {

@@ -142,6 +142,11 @@ public sealed class PeopleSettings : GameSettings<PeopleSettings>
     [SerializeField, Min(0f)] private float bondMarkHealed = 0.5f;
     [SerializeField, Min(0f)] private float bondHelpedUp = 0.5f;
     [SerializeField, Min(0f)] private float bondFriendHome = 1f;
+    [Tooltip("On: each bond rank reached is said once, at the next talk before any raid memory, whatever raised the bond: their Memory " +
+             "Lines › Rose In Rank › Lines in rank order (0 at Trusted, 1 at Sworn), else the general Rose In Rank line. Once a person, " +
+             "found again or not (Docs/BondRankUpLines_2026-12-10.md). Off: the old way, a rank line only after a raid that crossed it with " +
+             "nothing bigger, one line kept per person.")]
+    [SerializeField] private bool rankLineEachRank = true;
 
     [Header("Gifts")]
     [Tooltip("Days a gift they love lifts their spirits; one gift a day counts.")]
@@ -202,6 +207,8 @@ public sealed class PeopleSettings : GameSettings<PeopleSettings>
     public float BondMarkHealed => bondMarkHealed;
     public float BondHelpedUp => bondHelpedUp;
     public float BondFriendHome => bondFriendHome;
+    /// <summary>Each bond rank reached owes its own line once (PeopleBond.TakeRankLine); off, the old raid-only Rose In Rank memory.</summary>
+    public bool RankLineEachRank => rankLineEachRank;
     public int GiftDays => giftDays;
     public float KitWearPerRaid => kitWearPerRaid;
     public float KitWearFailed => kitWearFailed;

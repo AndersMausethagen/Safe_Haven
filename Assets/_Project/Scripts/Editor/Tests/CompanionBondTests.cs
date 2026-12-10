@@ -50,6 +50,204 @@ public sealed class CompanionBondTests
         Assert.IsNull(CompanionBond.LineFor(CompanionMemory.None, "x", own, general));
     }
 
+    // ----- Bond rank lines (Docs/BondRankUpLines_2026-12-10.md, the user's answers of 2026-12-10) -----
+
+    [Test]
+    public void TheRankPicksTheirOwnLine_AndTheGeneralLineKeepsItsStablePick()
+    {
+        var own = new List<CompanionMemoryLines>
+        {
+            new CompanionMemoryLines { kind = CompanionMemory.HelpedUp, lines = new[] { "helped" } },
+            new CompanionMemoryLines { kind = CompanionMemory.RoseInRank, lines = new[] { "trusted", "sworn" } },
+        };
+        var trustedOnly = new List<CompanionMemoryLines> { new CompanionMemoryLines { kind = CompanionMemory.RoseInRank, lines = new[] { "trusted", " " } } };
+        var general = new List<CompanionMemoryLines> { new CompanionMemoryLines { kind = CompanionMemory.RoseInRank, lines = new[] { "a", "b", "c" } } };
+        int stableFirst = 0, stableSecond = 0;
+        foreach (string id in new[] { "a", "b", "c", "d", "expedition.sigrid", "settler.hild" })
+        {
+            Assert.AreEqual("trusted", CompanionBond.RankLineFor(0, id, own, general), id);
+            Assert.AreEqual("sworn", CompanionBond.RankLineFor(1, id, own, general), id);
+            string stable = CompanionBond.LineFor(CompanionMemory.RoseInRank, id, null, general);
+            Assert.IsNotNull(stable);
+            Assert.AreEqual(stable, CompanionBond.RankLineFor(0, id, null, general), "no own line: the general one, kept per person");
+            Assert.AreEqual(stable, CompanionBond.RankLineFor(1, id, null, general), "the same at every rank");
+            Assert.AreEqual(stable, CompanionBond.RankLineFor(1, id, trustedOnly, general), "a rank their own list leaves blank: the general one");
+            Assert.AreEqual(stable, CompanionBond.RankLineFor(2, id, own, general), "a rank past their own list: the general one");
+            if (CompanionBond.StableIndex(id, 2) == 0)
+            {
+                stableFirst++;
+            }
+            else
+            {
+                stableSecond++;
+            }
+        }
+
+        Assert.Greater(stableFirst, 0, "someone whose stable pick is Lines 0 still says Lines 1 at Sworn");
+        Assert.Greater(stableSecond, 0, "and someone whose stable pick is Lines 1 still says Lines 0 at Trusted");
+        Assert.IsNull(CompanionBond.RankLineFor(0, "x", null, null));
+    }
+
+    [Test]
+    public void ARankReached_IsSaidInTheirOwnWords_AtTheNextTalk_BeforeTheRaidsMemory_WhateverRaisedIt()
+    {
+        IReadOnlyList<CompanionBondRank> ranks = BondRanks();
+        SettlementSettings settings = SettlementSettings.Current;
+        ResidentDefinition who = Speaker("probe.rank");
+        Assert.AreEqual(0, CompanionBond.StableIndex(who.Id, 2), "a stable pick would say the Trusted line at Sworn as well");
+        try
+        {
+            var home = new SettlementState();
+            home.AddResident(who);
+            ResidentRecord record = home.Find(who);
+            record.Memory = CompanionMemory.HardFight;
+            Assert.IsTrue(PeopleBond.Grow(record, ranks[0].raids, "gift"), "a gift, not a raid");
+            Assert.AreEqual("trusted words", ResidentNpc.Remembered(record, settings));
+            Assert.AreEqual("hard words", ResidentNpc.Remembered(record, settings), "the raid's memory waits for the talk after");
+            Assert.IsNull(ResidentNpc.Remembered(record, settings), "each once");
+
+            Assert.IsTrue(PeopleBond.Grow(record, ranks[1].raids - record.Bond, "wish met"));
+            Assert.AreEqual("sworn words", ResidentNpc.Remembered(record, settings), "the rank picks the line");
+            Assert.IsNull(ResidentNpc.Remembered(record, settings));
+
+            var jumped = new SettlementState();
+            jumped.AddResident(who);
+            ResidentRecord twice = jumped.Find(who);
+            Assert.IsTrue(PeopleBond.Grow(twice, ranks[1].raids, "one great deed"));
+            Assert.AreEqual("trusted words", ResidentNpc.Remembered(twice, settings), "a bond that jumped two ranks: the lower first");
+            Assert.AreEqual("sworn words", ResidentNpc.Remembered(twice, settings), "then the higher, at the next talk");
+            Assert.IsNull(ResidentNpc.Remembered(twice, settings));
+        }
+        finally
+        {
+            Object.DestroyImmediate(who);
+        }
+    }
+
+    [Test]
+    public void ARaidThatReachesARank_SaysTheRanksLineFirst_AndKeepsItsOwnMemoryForTheTalkAfter()
+    {
+        IReadOnlyList<CompanionBondRank> ranks = BondRanks();
+        SettlementSettings settings = SettlementSettings.Current;
+        float raid = PeopleSettings.Current.BondRaid;
+        Assert.Greater(raid, 0f);
+        ResidentDefinition who = Speaker("probe.rank");
+        try
+        {
+            var home = new SettlementState();
+            home.AddResident(who);
+            ResidentRecord record = home.Find(who);
+            PeopleBond.Grow(record, ranks[0].raids - raid, "probe: one raid short");
+            Assert.IsNull(PeopleBond.Rank(record));
+            Assert.IsTrue(home.RecordRaidAlong(who, ranks, true, 0, 0, 500f, 9), "this raid reaches the first rank");
+            Assert.AreEqual(CompanionMemory.HardFight, record.Memory, "the raid's own memory is kept, not taken by the rank");
+            CollectionAssert.Contains(record.Remembers, CompanionMemory.RoseInRank, "what they went through together still counts the rank");
+            Assert.AreEqual("trusted words", ResidentNpc.Remembered(record, settings));
+            Assert.AreEqual("hard words", ResidentNpc.Remembered(record, settings));
+            Assert.IsNull(ResidentNpc.Remembered(record, settings));
+        }
+        finally
+        {
+            Object.DestroyImmediate(who);
+        }
+    }
+
+    [Test]
+    public void FoundAgain_EachRanksLineIsSaidOncePerPerson()
+    {
+        IReadOnlyList<CompanionBondRank> ranks = BondRanks();
+        SettlementSettings settings = SettlementSettings.Current;
+        ResidentDefinition who = Speaker("probe.rank");
+        try
+        {
+            var home = new SettlementState();
+            home.AddResident(who);
+            ResidentRecord record = home.Find(who);
+            PeopleBond.Grow(record, ranks[0].raids, "gift");
+            Assert.AreEqual("trusted words", ResidentNpc.Remembered(record, settings));
+            // Sworn is reached, and the forest takes them before they say it.
+            PeopleBond.Grow(record, ranks[1].raids - record.Bond, "gift");
+            Assert.IsTrue(PeopleBond.OwesRankLine(record, ranks[1]));
+            home.LoseResident(who, "probe");
+            Assert.IsTrue(home.FindAgain(who));
+            ResidentRecord again = home.Find(who);
+            Assert.IsFalse(PeopleBond.OwesRankLine(again, ranks[1]), "a stranger owes nothing until they climb back to it");
+
+            PeopleBond.Grow(again, ranks[1].raids, "back all the way");
+            var heard = new List<string>();
+            for (int talk = 0; talk < 4; talk++)
+            {
+                heard.Add(ResidentNpc.Remembered(again, settings));
+            }
+
+            CollectionAssert.DoesNotContain(heard, "trusted words", "said before the forest: never again");
+            Assert.AreEqual(1, heard.FindAll(line => line == "sworn words").Count, "owed when the forest took them: said once, back at the rank");
+        }
+        finally
+        {
+            Object.DestroyImmediate(who);
+        }
+    }
+
+    [Test]
+    public void AnOldSavesRankMemory_IsSaidAsTheRankPicksIt_AndNoHeldRankOwesALine()
+    {
+        IReadOnlyList<CompanionBondRank> ranks = BondRanks();
+        SettlementSettings settings = SettlementSettings.Current;
+        ResidentDefinition who = Speaker("probe.rank");
+        try
+        {
+            var home = new SettlementState();
+            home.AddResident(who);
+            ResidentRecord record = home.Find(who);
+            // As a save from before rank lines loads it: Sworn held, no line deeds, and the raid that rose into it not yet talked of.
+            record.Bond = ranks[1].raids;
+            record.Memory = CompanionMemory.RoseInRank;
+            Assert.AreEqual(2, PeopleBond.CountHeldRankLinesSaid(record), "Trusted and Sworn, held before: counted as said");
+            Assert.AreEqual(0, PeopleBond.CountHeldRankLinesSaid(record), "loaded again: nothing more");
+            Assert.AreEqual("sworn words", ResidentNpc.Remembered(record, settings), "the old memory, in the held rank's line");
+            Assert.IsNull(ResidentNpc.Remembered(record, settings), "and no old line owed after it");
+        }
+        finally
+        {
+            Object.DestroyImmediate(who);
+        }
+    }
+
+    private static IReadOnlyList<CompanionBondRank> BondRanks()
+    {
+        IReadOnlyList<CompanionBondRank> ranks = SettlementSettings.Current.BondRanks;
+        Assert.Greater(ranks.Count, 1, "Trusted and Sworn");
+        Assert.IsTrue(PeopleSettings.Current.RankLineEachRank, "the shipped rule: a line for each rank");
+        return ranks;
+    }
+
+    // Someone with their own words: Rose In Rank (Lines 0 at Trusted, 1 at Sworn) and a Hard Fight line.
+    private static ResidentDefinition Speaker(string id)
+    {
+        var who = ScriptableObject.CreateInstance<ResidentDefinition>();
+        who.name = id;
+        var data = new SerializedObject(who);
+        data.FindProperty("id").stringValue = id;
+        SerializedProperty entries = data.FindProperty("memoryLines");
+        entries.arraySize = 2;
+        SetLines(entries.GetArrayElementAtIndex(0), CompanionMemory.RoseInRank, "trusted words", "sworn words");
+        SetLines(entries.GetArrayElementAtIndex(1), CompanionMemory.HardFight, "hard words");
+        data.ApplyModifiedPropertiesWithoutUndo();
+        return who;
+    }
+
+    private static void SetLines(SerializedProperty entry, CompanionMemory kind, params string[] said)
+    {
+        entry.FindPropertyRelative("kind").intValue = (int)kind;
+        SerializedProperty lines = entry.FindPropertyRelative("lines");
+        lines.arraySize = said.Length;
+        for (int i = 0; i < said.Length; i++)
+        {
+            lines.GetArrayElementAtIndex(i).stringValue = said[i];
+        }
+    }
+
     [Test]
     public void ARaidTogetherGrowsTheBond()
     {

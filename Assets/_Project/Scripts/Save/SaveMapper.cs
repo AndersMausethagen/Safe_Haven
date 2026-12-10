@@ -685,6 +685,8 @@ public static class SaveMapper
                 restored.Bond = entry.bond >= 0f ? entry.bond : entry.raidsAlong;
                 // Ranks already held owe their picks (after the deeds above, which say which were paid).
                 PeopleBond.OweReachedRanks(restored);
+                // But not their lines: a rank held with no line deed was reached before rank lines (2026-12-10), and counts as said.
+                PeopleBond.CountHeldRankLinesSaid(restored);
                 restored.KitWeapon = KitFrom(entry.kitWeapon, content, missing);
                 restored.KitBody = KitFrom(entry.kitBody, content, missing);
             }
