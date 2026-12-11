@@ -5262,5 +5262,263 @@
   "text": "Watch my hands, not my face. There.",
   "mood": "Neutral",
   "by": "kind"
+ },
+ "20748d404cf9": {
+  "speaker": "Asa",
+  "text": "I brought the seed and little else. I'd share it with you. From me, that's no small thing.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "719331fe723a": {
+  "speaker": "Asa",
+  "text": "I walked home once, and my village wasn't at the end of the road. I've stopped looking. Th",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "07d4b8a2be30": {
+  "speaker": "Bjarne",
+  "text": "That squirrel has a lot to say for something so small.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "e90ed941f683": {
+  "speaker": "Bjarne",
+  "text": "Don't thank me. Here. Hold the tongs. Nobody holds my tongs.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "f03d5fdb4cf0": {
+  "speaker": "Bjarne",
+  "text": "Iron doesn't care how you feel about it. I do, it turns out. Don't go telling Tor.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "f36a8adc78cf": {
+  "speaker": "Eirik",
+  "text": "I know the walk of every man I ever stood beside. I'd know yours now, mist or no mist.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "67b3b554dada": {
+  "speaker": "Eirik",
+  "text": "I swore to keep someone once, and didn't. I've sworn nothing since. One day I'll tell you.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "f0a2a0e2d36d": {
+  "speaker": "Eirik",
+  "text": "Down you go. Again: guard just as I swing, or roll through the blow.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "7dfa078fc930": {
+  "speaker": "Eirik",
+  "text": "Enough for one morning. It will come; keep your guard up on the road.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "5a2120e2b3c1": {
+  "speaker": "Eirik",
+  "text": "Good. Catch it or roll through it, then strike back.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "a62b3527b6f7": {
+  "speaker": "Eirik",
+  "text": "Good. Catch the blow and they stagger. That's when you strike.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "f9d37314d397": {
+  "speaker": "Eirik",
+  "text": "Good. Now me. When I wind up, raise your guard just before the blow.",
+  "mood": "Neutral",
+  "by": "direction"
+ },
+ "7ed241eda055": {
+  "speaker": "Gunnar",
+  "text": "I lived out there alone by choice, till the choice ran out. If it came back tomorrow, I'd ",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "f37b8a7f8388": {
+  "speaker": "Gunnar",
+  "text": "Twenty years I walked these woods alone. You're quiet enough. I'll walk with you.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "b6c4e2924481": {
+  "speaker": "Hild",
+  "text": "Wood burns. Stone remembers. I've cut a mark for you in my hearthstone, low, where nobody ",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "439f657c9c04": {
+  "speaker": "Hild",
+  "text": "Your hearth still isn't level. But you listen when I tell you. That's rarer than good ston",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "14571331f611": {
+  "speaker": "Ingrid",
+  "text": "'Another day,' I always say. I've run out of other days with you. Ask me some night what I",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "e473e4ea5469": {
+  "speaker": "Ingrid",
+  "text": "I keep my own counsel. Always have. But I keep a draught back for you now, and I never dec",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "fab29720cbe5": {
+  "speaker": "Liv",
+  "text": "I've started writing you down. Where you go, how you come back. Somebody has to.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "31d38651cb33": {
+  "speaker": "Liv",
+  "text": "Runes are promises the woods remember. I've written one down for you. I won't say what I w",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "ea411c40d143": {
+  "speaker": "Runa",
+  "text": "There's something I owe you. Not silver. The truth. Soon, when I've the stomach for it.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "fb2e33b86496": {
+  "speaker": "Runa",
+  "text": "You still leave a trail like a cart. I've stopped minding. It means I can always find you.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "ba094565ea47": {
+  "speaker": "Sigrid",
+  "text": "I led seven into those woods. Now you lead, and I follow. That's an order. My last.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "a8cac4687e9b": {
+  "speaker": "The Portal",
+  "text": "I can open the way, little one. Someone still waits for you in the mist.",
+  "mood": "Calm",
+  "by": "kind"
+ },
+ "4ae93886a9df": {
+  "speaker": "The Portal",
+  "text": "Every stone is my door now. Stay if you must, little one, but I cannot hold them all for l",
+  "mood": "Calm",
+  "by": "kind"
+ },
+ "9add4571d786": {
+  "speaker": "The Portal",
+  "text": "Feel that, under your feet? The trolls are awake, and they are coming down the valley.",
+  "mood": "Calm",
+  "by": "kind"
+ },
+ "8e2831f32f6c": {
+  "speaker": "The Portal",
+  "text": "Howling. Whatever was wandering is hunting now, little one, and it is hunting you.",
+  "mood": "Calm",
+  "by": "kind"
+ },
+ "b6c32f0cdb1a": {
+  "speaker": "The Portal",
+  "text": "I am here, little one. Bring them into my circle, and I will take them home first.",
+  "mood": "Calm",
+  "by": "kind"
+ },
+ "2e4cc2c66724": {
+  "speaker": "The Portal",
+  "text": "I am here, little one. Step through when you choose. I will wait.",
+  "mood": "Calm",
+  "by": "kind"
+ },
+ "d784e4ddd1e7": {
+  "speaker": "The Portal",
+  "text": "I see your light, little one. Hold the circle. They will see it too.",
+  "mood": "Calm",
+  "by": "kind"
+ },
+ "396131d32350": {
+  "speaker": "The Portal",
+  "text": "Into the mist again, little one. Take what you need, and listen for me.",
+  "mood": "Calm",
+  "by": "kind"
+ },
+ "19d3c72999f5": {
+  "speaker": "The Portal",
+  "text": "Leave the rest, little one. Come home.",
+  "mood": "Calm",
+  "by": "kind"
+ },
+ "42f5a14e47aa": {
+  "speaker": "The Portal",
+  "text": "Listen. Stones moving on the slopes. The valley knows you are here, little one.",
+  "mood": "Calm",
+  "by": "kind"
+ },
+ "d9b91f9a277a": {
+  "speaker": "The Portal",
+  "text": "My doors are closing. I can catch you, little one, but not what you carry.",
+  "mood": "Calm",
+  "by": "kind"
+ },
+ "a2e77a8ac9df": {
+  "speaker": "The Portal",
+  "text": "The fen, little one. Lights walk on the water here, and none of them are mine.",
+  "mood": "Calm",
+  "by": "kind"
+ },
+ "bde8c726c1f7": {
+  "speaker": "The Portal",
+  "text": "The mist is dancing on the pools. That is the fen, looking for you.",
+  "mood": "Calm",
+  "by": "kind"
+ },
+ "15fed00ff352": {
+  "speaker": "The Portal",
+  "text": "The mist is waking, little one. It gives more now, and it will want more back.",
+  "mood": "Calm",
+  "by": "kind"
+ },
+ "62dc1f9fee87": {
+  "speaker": "The Portal",
+  "text": "The peat is giving up its dead. What the fen drowned, it is sending after you, little one.",
+  "mood": "Calm",
+  "by": "kind"
+ },
+ "bb99d39a5878": {
+  "speaker": "The Portal",
+  "text": "The valley's old road. Walk softly, little one: the trolls sleep lightly, and I am far awa",
+  "mood": "Calm",
+  "by": "kind"
+ },
+ "e9473c0df581": {
+  "speaker": "Tor",
+  "text": "A good joint takes the time it takes. Ours took a while. It'll hold now, whatever leans on",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "d360e47651b9": {
+  "speaker": "Tor",
+  "text": "Measure twice, have a cup, measure again. I've measured you. You'll do.",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "53a9e66d7098": {
+  "speaker": "Yrsa",
+  "text": "People came from three valleys for my stew. I'd cook it for one, if it were you. Now eat, ",
+  "mood": "Neutral",
+  "by": "kind"
+ },
+ "02e406a1c55e": {
+  "speaker": "Yrsa",
+  "text": "The jarl never once thanked me. You do, every time. It's unsettling. Don't stop.",
+  "mood": "Neutral",
+  "by": "kind"
  }
 }

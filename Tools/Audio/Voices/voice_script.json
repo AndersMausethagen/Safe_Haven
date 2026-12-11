@@ -56,6 +56,24 @@
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/asa/5126444bf008.wav"
  },
  {
+  "id": "20748d404cf9",
+  "voice": "asa",
+  "text": "I brought the seed and little else. I'd share it with you. From me, that's no small thing.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {},
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/asa/20748d404cf9.wav"
+ },
+ {
+  "id": "719331fe723a",
+  "voice": "asa",
+  "text": "I walked home once, and my village wasn't at the end of the road. I've stopped looking. This is the end of the road.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {},
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/asa/719331fe723a.wav"
+ },
+ {
   "id": "bbfa99a3a8b6",
   "voice": "asa",
   "text": "You're not from the village. Doesn't matter. Help me with this sack.",
@@ -514,6 +532,15 @@
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/bjarne/d5effd4b4256.wav"
  },
  {
+  "id": "07d4b8a2be30",
+  "voice": "bjarne",
+  "text": "That squirrel has a lot to say for something so small.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {},
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/bjarne/07d4b8a2be30.wav"
+ },
+ {
   "id": "6bd6d485eb04",
   "voice": "bjarne",
   "text": "The woods are quiet today. I don't like it quiet.",
@@ -557,6 +584,24 @@
   "mood": "Neutral",
   "effects": {},
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/bjarne/794c8a691765.wav"
+ },
+ {
+  "id": "e90ed941f683",
+  "voice": "bjarne",
+  "text": "Don't thank me. Here. Hold the tongs. Nobody holds my tongs.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {},
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/bjarne/e90ed941f683.wav"
+ },
+ {
+  "id": "f03d5fdb4cf0",
+  "voice": "bjarne",
+  "text": "Iron doesn't care how you feel about it. I do, it turns out. Don't go telling Tor.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {},
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/bjarne/f03d5fdb4cf0.wav"
  },
  {
   "id": "2036e6375a75",
@@ -1316,6 +1361,24 @@
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/eirik/026f1f260873.wav"
  },
  {
+  "id": "f36a8adc78cf",
+  "voice": "eirik",
+  "text": "I know the walk of every man I ever stood beside. I'd know yours now, mist or no mist.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {},
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/eirik/f36a8adc78cf.wav"
+ },
+ {
+  "id": "67b3b554dada",
+  "voice": "eirik",
+  "text": "I swore to keep someone once, and didn't. I've sworn nothing since. One day I'll tell you.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {},
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/eirik/67b3b554dada.wav"
+ },
+ {
   "id": "ca4d6075a674",
   "voice": "eirik",
   "text": "My knees are too old to run from a closing portal. Next time leave earlier.",
@@ -1755,6 +1818,15 @@
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/eirik/7117ba9e1974.wav"
  },
  {
+  "id": "f0a2a0e2d36d",
+  "voice": "eirik",
+  "text": "Down you go. Again: guard just as I swing, or roll through the blow.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {},
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/eirik/f0a2a0e2d36d.wav"
+ },
+ {
   "id": "1c84061a496c",
   "voice": "eirik",
   "text": "Down you go. Catch your breath; we go again when you're ready.",
@@ -1762,6 +1834,15 @@
   "mood": "Glad",
   "effects": {},
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/eirik/1c84061a496c.wav"
+ },
+ {
+  "id": "7dfa078fc930",
+  "voice": "eirik",
+  "text": "Enough for one morning. It will come; keep your guard up on the road.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {},
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/eirik/7dfa078fc930.wav"
  },
  {
   "id": "d50f787957ae",
@@ -1773,6 +1854,24 @@
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/eirik/d50f787957ae.wav"
  },
  {
+  "id": "5a2120e2b3c1",
+  "voice": "eirik",
+  "text": "Good. Catch it or roll through it, then strike back.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {},
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/eirik/5a2120e2b3c1.wav"
+ },
+ {
+  "id": "a62b3527b6f7",
+  "voice": "eirik",
+  "text": "Good. Catch the blow and they stagger. That's when you strike.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {},
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/eirik/a62b3527b6f7.wav"
+ },
+ {
   "id": "8778acb3c599",
   "voice": "eirik",
   "text": "Good. Now me. When I wind up, raise your guard just before the blow, or roll through it.",
@@ -1780,6 +1879,15 @@
   "mood": "Neutral",
   "effects": {},
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/eirik/8778acb3c599.wav"
+ },
+ {
+  "id": "f9d37314d397",
+  "voice": "eirik",
+  "text": "Good. Now me. When I wind up, raise your guard just before the blow.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {},
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/eirik/f9d37314d397.wav"
  },
  {
   "id": "421f24f8ee2b",
@@ -1948,6 +2056,24 @@
   "mood": "Neutral",
   "effects": {},
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/gunnar/2e149edd21fb.wav"
+ },
+ {
+  "id": "7ed241eda055",
+  "voice": "gunnar",
+  "text": "I lived out there alone by choice, till the choice ran out. If it came back tomorrow, I'd stay. Fires and all.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {},
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/gunnar/7ed241eda055.wav"
+ },
+ {
+  "id": "f37b8a7f8388",
+  "voice": "gunnar",
+  "text": "Twenty years I walked these woods alone. You're quiet enough. I'll walk with you.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {},
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/gunnar/f37b8a7f8388.wav"
  },
  {
   "id": "4e8a945d6f2f",
@@ -2248,6 +2374,24 @@
   "mood": "Neutral",
   "effects": {},
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/hild/f3b6032b3bc6.wav"
+ },
+ {
+  "id": "b6c4e2924481",
+  "voice": "hild",
+  "text": "Wood burns. Stone remembers. I've cut a mark for you in my hearthstone, low, where nobody looks. Don't make me chisel it out.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {},
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/hild/b6c4e2924481.wav"
+ },
+ {
+  "id": "439f657c9c04",
+  "voice": "hild",
+  "text": "Your hearth still isn't level. But you listen when I tell you. That's rarer than good stone.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {},
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/hild/439f657c9c04.wav"
  },
  {
   "id": "42fc5176f1e2",
@@ -2779,6 +2923,24 @@
   "mood": "Neutral",
   "effects": {},
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/ingrid/c529a2921fc1.wav"
+ },
+ {
+  "id": "14571331f611",
+  "voice": "ingrid",
+  "text": "'Another day,' I always say. I've run out of other days with you. Ask me some night what I'm brewing.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {},
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/ingrid/14571331f611.wav"
+ },
+ {
+  "id": "e473e4ea5469",
+  "voice": "ingrid",
+  "text": "I keep my own counsel. Always have. But I keep a draught back for you now, and I never decided to.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {},
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/ingrid/e473e4ea5469.wav"
  },
  {
   "id": "74d04f438ff6",
@@ -3319,6 +3481,24 @@
   "mood": "Neutral",
   "effects": {},
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/liv/11cd160aea0e.wav"
+ },
+ {
+  "id": "fab29720cbe5",
+  "voice": "liv",
+  "text": "I've started writing you down. Where you go, how you come back. Somebody has to.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {},
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/liv/fab29720cbe5.wav"
+ },
+ {
+  "id": "31d38651cb33",
+  "voice": "liv",
+  "text": "Runes are promises the woods remember. I've written one down for you. I won't say what I wrote. You'll know when it keeps.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {},
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/liv/31d38651cb33.wav"
  },
  {
   "id": "1541b0517f14",
@@ -3968,6 +4148,15 @@
   }
  },
  {
+  "id": "ea411c40d143",
+  "voice": "runa",
+  "text": "There's something I owe you. Not silver. The truth. Soon, when I've the stomach for it.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {},
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/runa/ea411c40d143.wav"
+ },
+ {
   "id": "ac8498391449",
   "voice": "runa",
   "text": "You crossed open ground to reach me. Stupid. Don't stop.",
@@ -3975,6 +4164,15 @@
   "mood": "Stern",
   "effects": {},
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/runa/ac8498391449.wav"
+ },
+ {
+  "id": "fb2e33b86496",
+  "voice": "runa",
+  "text": "You still leave a trail like a cart. I've stopped minding. It means I can always find you.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {},
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/runa/fb2e33b86496.wav"
  },
  {
   "id": "82f25a4f97a4",
@@ -4977,6 +5175,15 @@
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/sigrid/9528ca031d18.wav"
  },
  {
+  "id": "ba094565ea47",
+  "voice": "sigrid",
+  "text": "I led seven into those woods. Now you lead, and I follow. That's an order. My last.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {},
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/sigrid/ba094565ea47.wav"
+ },
+ {
   "id": "394e637562bc",
   "voice": "sigrid",
   "text": "I've buried good people on less than what we just did. Write it down somewhere. It should outlast us.",
@@ -5564,6 +5771,198 @@
    "pause": 0.4
   },
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/the_portal/03b12203310a.wav",
+  "direction": "Calm"
+ },
+ {
+  "id": "a8cac4687e9b",
+  "voice": "portal_g_mysterious",
+  "text": "I can open the way, little one. Someone still waits for you in the mist.",
+  "engine": "shaped",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/the_portal/a8cac4687e9b.wav",
+  "direction": "Calm"
+ },
+ {
+  "id": "4ae93886a9df",
+  "voice": "portal_g_mysterious",
+  "text": "Every stone is my door now. Stay if you must, little one, but I cannot hold them all for long.",
+  "engine": "shaped",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/the_portal/4ae93886a9df.wav",
+  "direction": "Calm"
+ },
+ {
+  "id": "9add4571d786",
+  "voice": "portal_g_mysterious",
+  "text": "Feel that, under your feet? The trolls are awake, and they are coming down the valley.",
+  "engine": "shaped",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/the_portal/9add4571d786.wav",
+  "direction": "Calm"
+ },
+ {
+  "id": "8e2831f32f6c",
+  "voice": "portal_g_mysterious",
+  "text": "Howling. Whatever was wandering is hunting now, little one, and it is hunting you.",
+  "engine": "shaped",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/the_portal/8e2831f32f6c.wav",
+  "direction": "Calm"
+ },
+ {
+  "id": "b6c32f0cdb1a",
+  "voice": "portal_g_mysterious",
+  "text": "I am here, little one. Bring them into my circle, and I will take them home first.",
+  "engine": "shaped",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/the_portal/b6c32f0cdb1a.wav",
+  "direction": "Calm"
+ },
+ {
+  "id": "2e4cc2c66724",
+  "voice": "portal_g_mysterious",
+  "text": "I am here, little one. Step through when you choose. I will wait.",
+  "engine": "shaped",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/the_portal/2e4cc2c66724.wav",
+  "direction": "Calm"
+ },
+ {
+  "id": "d784e4ddd1e7",
+  "voice": "portal_g_mysterious",
+  "text": "I see your light, little one. Hold the circle. They will see it too.",
+  "engine": "shaped",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/the_portal/d784e4ddd1e7.wav",
+  "direction": "Calm"
+ },
+ {
+  "id": "396131d32350",
+  "voice": "portal_g_mysterious",
+  "text": "Into the mist again, little one. Take what you need, and listen for me.",
+  "engine": "shaped",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/the_portal/396131d32350.wav",
+  "direction": "Calm"
+ },
+ {
+  "id": "19d3c72999f5",
+  "voice": "portal_g_mysterious",
+  "text": "Leave the rest, little one. Come home.",
+  "engine": "shaped",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/the_portal/19d3c72999f5.wav",
+  "direction": "Calm"
+ },
+ {
+  "id": "42f5a14e47aa",
+  "voice": "portal_g_mysterious",
+  "text": "Listen. Stones moving on the slopes. The valley knows you are here, little one.",
+  "engine": "shaped",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/the_portal/42f5a14e47aa.wav",
+  "direction": "Calm"
+ },
+ {
+  "id": "d9b91f9a277a",
+  "voice": "portal_g_mysterious",
+  "text": "My doors are closing. I can catch you, little one, but not what you carry.",
+  "engine": "shaped",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/the_portal/d9b91f9a277a.wav",
+  "direction": "Calm"
+ },
+ {
+  "id": "a2e77a8ac9df",
+  "voice": "portal_g_mysterious",
+  "text": "The fen, little one. Lights walk on the water here, and none of them are mine.",
+  "engine": "shaped",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/the_portal/a2e77a8ac9df.wav",
+  "direction": "Calm"
+ },
+ {
+  "id": "bde8c726c1f7",
+  "voice": "portal_g_mysterious",
+  "text": "The mist is dancing on the pools. That is the fen, looking for you.",
+  "engine": "shaped",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/the_portal/bde8c726c1f7.wav",
+  "direction": "Calm"
+ },
+ {
+  "id": "15fed00ff352",
+  "voice": "portal_g_mysterious",
+  "text": "The mist is waking, little one. It gives more now, and it will want more back.",
+  "engine": "shaped",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/the_portal/15fed00ff352.wav",
+  "direction": "Calm"
+ },
+ {
+  "id": "62dc1f9fee87",
+  "voice": "portal_g_mysterious",
+  "text": "The peat is giving up its dead. What the fen drowned, it is sending after you, little one.",
+  "engine": "shaped",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/the_portal/62dc1f9fee87.wav",
+  "direction": "Calm"
+ },
+ {
+  "id": "bb99d39a5878",
+  "voice": "portal_g_mysterious",
+  "text": "The valley's old road. Walk softly, little one: the trolls sleep lightly, and I am far away.",
+  "engine": "shaped",
+  "mood": "Neutral",
+  "effects": {
+   "pause": 0.4
+  },
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/the_portal/bb99d39a5878.wav",
   "direction": "Calm"
  },
  {
@@ -7360,6 +7759,24 @@
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/tor/259cc3d8f1e1.wav"
  },
  {
+  "id": "e9473c0df581",
+  "voice": "tor",
+  "text": "A good joint takes the time it takes. Ours took a while. It'll hold now, whatever leans on it.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {},
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/tor/e9473c0df581.wav"
+ },
+ {
+  "id": "d360e47651b9",
+  "voice": "tor",
+  "text": "Measure twice, have a cup, measure again. I've measured you. You'll do.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {},
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/tor/d360e47651b9.wav"
+ },
+ {
   "id": "3c10de8801a3",
   "voice": "tor",
   "text": "Still measuring. I knew someone would come, and I wanted something to show for it.",
@@ -7703,6 +8120,24 @@
   "mood": "Neutral",
   "effects": {},
   "output": "../../../Assets/_Project/Audio/Voice/Dialogue/yrsa/ed84eb31f1da.wav"
+ },
+ {
+  "id": "53a9e66d7098",
+  "voice": "yrsa",
+  "text": "People came from three valleys for my stew. I'd cook it for one, if it were you. Now eat, before I take that back.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {},
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/yrsa/53a9e66d7098.wav"
+ },
+ {
+  "id": "02e406a1c55e",
+  "voice": "yrsa",
+  "text": "The jarl never once thanked me. You do, every time. It's unsettling. Don't stop.",
+  "engine": "acted",
+  "mood": "Neutral",
+  "effects": {},
+  "output": "../../../Assets/_Project/Audio/Voice/Dialogue/yrsa/02e406a1c55e.wav"
  },
  {
   "id": "4fbeb1dbec14",
