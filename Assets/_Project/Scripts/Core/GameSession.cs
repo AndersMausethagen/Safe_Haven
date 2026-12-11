@@ -283,6 +283,7 @@ public static class GameSession
         PeopleStandings.ForgetGame();
         PeopleDay.ForgetGame();
         PeopleNews.ForgetGame();
+        WallMending.ForgetGame();
         Forays.ForgetGame();
         WallBracing.ForgetGame();
         HomeAutosave.ForgetGame();

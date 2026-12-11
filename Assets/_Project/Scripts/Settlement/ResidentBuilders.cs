@@ -211,6 +211,9 @@ public sealed class ResidentBuilders : MonoBehaviour
 
         // Only off a visit (above), where one's own Haven is the one here.
         SettlementState settlement = GameSession.Home;
+        // A dawn passed away (a raid over 6:00): the walls it mends are ordered now, before the time saved is spent (WallMending: the
+        // builders went on to them once that dawn came), and given that time after the scaffolds standing when the player left.
+        List<Construction> dawn = WallMending.OrderDue(settlement);
         // Builder-seconds: each second away already times the builders who were at home then (WorkAway).
         float seconds = settlement.TakeBuilderSeconds();
         var who = new List<string>();
@@ -238,13 +241,24 @@ public sealed class ResidentBuilders : MonoBehaviour
             }
         }
 
-        // The keeper's highest first (WorkRules), then oldest first (save ids are stable), so the same work goes to the same place on every
-        // machine.
+        // The keeper's highest first (WorkRules), then the scaffolds the time was saved for before the dawn's repairs (in the dawn's own
+        // order, broken first), then oldest first (save ids are stable), so the same work goes to the same place on every machine.
         sites.Sort((a, b) =>
         {
             string idA = a.GetComponent<BuildingObject>().Id, idB = b.GetComponent<BuildingObject>().Id;
             int first = settlement.ScaffoldPriority(idB).CompareTo(settlement.ScaffoldPriority(idA));
-            return first != 0 ? first : string.CompareOrdinal(idA ?? a.name, idB ?? b.name);
+            if (first != 0)
+            {
+                return first;
+            }
+
+            int dawnA = dawn.IndexOf(a), dawnB = dawn.IndexOf(b);
+            if (dawnA != dawnB)
+            {
+                return dawnA < 0 ? -1 : dawnB < 0 ? 1 : dawnA.CompareTo(dawnB);
+            }
+
+            return string.CompareOrdinal(idA ?? a.name, idB ?? b.name);
         });
         var remaining = new List<float>();
         foreach (Construction site in sites)
@@ -256,6 +270,7 @@ public sealed class ResidentBuilders : MonoBehaviour
         float[] given = Spread(seconds * HomeLifeSettings.Current.BuilderWorkPerSecond, remaining);
         var finished = new List<string>();
         var raised = new List<string>();
+        int mended = 0, mending = 0;
         for (int i = 0; i < sites.Count; i++)
         {
             if (given[i] <= 0f)
@@ -265,27 +280,59 @@ public sealed class ResidentBuilders : MonoBehaviour
 
             string name = sites[i].Definition.DisplayName;
             sites[i].AddWork(given[i]);
-            (sites[i].IsBuilding || sites[i].IsRepairing ? raised : finished).Add(name);
+            bool done = !sites[i].IsBuilding && !sites[i].IsRepairing;
+            // The dawn's repairs are told together (the walls), not a wall piece at a time.
+            if (dawn.Contains(sites[i]))
+            {
+                mended += done ? 1 : 0;
+                mending += done ? 0 : 1;
+                continue;
+            }
+
+            (done ? finished : raised).Add(name);
         }
 
-        if (finished.Count == 0 && raised.Count == 0)
+        if (finished.Count == 0 && raised.Count == 0 && mended + mending == 0)
         {
             yield break;
         }
 
-        var said = new StringBuilder($"While you were away {names} worked on the scaffolds");
+        var parts = new List<string>();
         if (finished.Count > 0)
         {
-            said.Append($": the {string.Join(", the ", finished)} {(finished.Count == 1 ? "stands" : "stand")}");
+            parts.Add($"the {string.Join(", the ", finished)} {(finished.Count == 1 ? "stands" : "stand")}");
         }
 
         if (raised.Count > 0)
         {
-            said.Append(finished.Count > 0 ? ", and " : ": ").Append($"the {string.Join(", the ", raised)} rose further");
+            parts.Add($"the {string.Join(", the ", raised)} rose further");
         }
 
-        GameMessages.Post(said.Append('.').ToString(), MessageKind.Gain);
-        HavenLog.Note(said.ToString(), "Hammer");
+        if (mended + mending > 0)
+        {
+            parts.Add($"the {WallMending.Kinds(dawn)} {(mended == dawn.Count ? "are mended" : "are partly mended")}");
+        }
+
+        string said = $"While you were away {names} worked on the scaffolds: {Clauses(parts)}.";
+        GameMessages.Post(said, MessageKind.Gain);
+        HavenLog.Note(said, "Hammer");
+    }
+
+    /// <summary>"a", "a, and b", "a, b, and c": the parts of the builders' line home.</summary>
+    public static string Clauses(IReadOnlyList<string> parts)
+    {
+        if (parts.Count <= 1)
+        {
+            return parts.Count == 1 ? parts[0] : "";
+        }
+
+        var said = new StringBuilder();
+        for (int i = 0; i < parts.Count - 1; i++)
+        {
+            said.Append(i > 0 ? ", " : "").Append(parts[i]);
+        }
+
+        return said.Append(", and ").Append(parts[parts.Count - 1]).ToString();
     }
 
     private static bool Contains(IReadOnlyList<JobDefinition> jobs, JobDefinition job)

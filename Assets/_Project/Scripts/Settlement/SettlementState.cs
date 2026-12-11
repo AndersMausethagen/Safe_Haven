@@ -868,10 +868,26 @@ public sealed class SettlementState : IHavenView
     /// <summary>
     /// Away: the scaffolds still want their builders, as long as the builder-seconds put in since (ResidentBuilders.WorkAway) don't
     /// already cover the work they needed. At home a builder goes back to their bench once the scaffold stands; away, with no end to
-    /// the waiting, a scaffold of a few seconds kept the Carpenter from their bench for the whole raid (review, 2026-11-25).
+    /// the waiting, a scaffold of a few seconds kept the Carpenter from their bench for the whole raid (review, 2026-11-25). Once home's
+    /// dawn has come round while the player is away, the walls it mends want them too (WallMending.WorkWaitingAway: the keeper's rule,
+    /// ordered as home comes back and given this time first after the scaffolds it was saved for).
     /// </summary>
-    public bool ScaffoldsWantHands => ScaffoldsWaiting
-        && (ScaffoldWorkLeft <= 0f || BuilderSeconds * HomeLifeSettings.Current.BuilderWorkPerSecond < ScaffoldWorkLeft);
+    public bool ScaffoldsWantHands => HandsWanted(WallMending.WorkWaitingAway(this));
+
+    /// <summary>
+    /// ScaffoldsWantHands with <paramref name="dawnWork"/> of the dawn's wall mending waiting besides the scaffolds (for the tests): while
+    /// the builder-seconds put in don't cover both. Scaffolds whose work isn't known want hands as before.
+    /// </summary>
+    public bool HandsWanted(float dawnWork)
+    {
+        if (ScaffoldsWaiting && ScaffoldWorkLeft <= 0f)
+        {
+            return true;
+        }
+
+        float work = (ScaffoldsWaiting ? ScaffoldWorkLeft : 0f) + Math.Max(0f, dawnWork);
+        return work > 0f && BuilderSeconds * HomeLifeSettings.Current.BuilderWorkPerSecond < work;
+    }
 
     private readonly List<RingOrder> rings = new List<RingOrder>();
 
@@ -1157,6 +1173,24 @@ public sealed class SettlementState : IHavenView
             scaffoldPriorities[building] = priority;
         }
 
+        Changed?.Invoke();
+    }
+
+    private readonly Dictionary<string, bool> ruleChoices = new Dictionary<string, bool>();
+
+    /// <summary>The keeper's standing rules set on or off (KeeperRules), by rule id; a rule not here stands at its data's default.</summary>
+    public IReadOnlyDictionary<string, bool> RuleChoices => ruleChoices;
+
+    /// <summary>Sets the keeper's standing rule <paramref name="rule"/> on or off for the whole Haven (KeeperRules: the "keeper.rule" decision).</summary>
+    public void SetRuleChoice(string rule, bool on)
+    {
+        Borrowed();
+        if (string.IsNullOrEmpty(rule))
+        {
+            return;
+        }
+
+        ruleChoices[rule] = on;
         Changed?.Invoke();
     }
 

@@ -500,6 +500,11 @@ public static class SaveMapper
             into.scaffoldPriorities.Add(scaffold.Key + "|" + (int)scaffold.Value);
         }
 
+        foreach (KeyValuePair<string, bool> rule in settlement.RuleChoices)
+        {
+            into.ruleChoices.Add(rule.Key + "|" + (rule.Value ? "1" : "0"));
+        }
+
         into.customs.AddRange(settlement.Customs);
         into.oaths.AddRange(settlement.Oaths);
         foreach (KeyValuePair<string, int> tiding in settlement.TidingDays)
@@ -843,6 +848,16 @@ public static class SaveMapper
             if (bar > 0 && int.TryParse(entry.Substring(bar + 1), out int level))
             {
                 settlement.SetScaffoldPriority(entry.Substring(0, bar), WorkRules.Read(level));
+            }
+        }
+
+        // The keeper's standing rules (KeeperRules): only those the keeper set; the rest stand at their data's default.
+        foreach (string entry in saved.ruleChoices ?? new List<string>())
+        {
+            int bar = entry != null ? entry.LastIndexOf('|') : -1;
+            if (bar > 0)
+            {
+                settlement.SetRuleChoice(entry.Substring(0, bar), entry.Substring(bar + 1) == "1");
             }
         }
 

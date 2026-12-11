@@ -168,6 +168,9 @@ public sealed class SettlementSaveData
     public List<RingSaveData> rings = new List<RingSaveData>();
     /// <summary>The keeper's priorities for scaffolds ("building id|level", SettlementState.ScaffoldPriorities). Missing in older saves: none.</summary>
     public List<string> scaffoldPriorities = new List<string>();
+    /// <summary>The keeper's standing rules set on or off ("rule id|1" or "|0", SettlementState.RuleChoices). Missing in older saves: none,
+    /// so every rule stands at its data's default (the walls are mended at dawn).</summary>
+    public List<string> ruleChoices = new List<string>();
     /// <summary>The customs settled (HavenCustomDefinition ids, in order). Missing in older saves: none.</summary>
     public List<string> customs = new List<string>();
     /// <summary>The oaths sworn (HavenOathDefinition ids, in order). Missing in older saves: none.</summary>

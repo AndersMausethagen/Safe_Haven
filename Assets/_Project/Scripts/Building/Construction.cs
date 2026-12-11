@@ -343,15 +343,32 @@ public sealed class Construction : MonoBehaviour, ISaveable, ISharedState, IStat
 
     private float FullRepairWork => ConstructionSettings.Current.FullRepairWork(Definition);
 
+    /// <summary>The hammering a repair ordered now would need (its WorkLeft once ordered); 0 when none could be ordered. The walls mended at
+    /// dawn count it ahead, for the builders left at home while the player is away (WallMending).</summary>
+    public float RepairWorkIfOrdered => CanOrderRepair ? (1f - health.HealthFraction) * FullRepairWork : 0f;
+
     /// <summary>What repairing it costs now (BuildingRepairs: a share of its building cost, by how much is missing).</summary>
     public void RepairCost(out List<ResourceAmount> resources, out List<ItemAmount> items) =>
         BuildingRepairs.Cost(new[] { health }, BuildingRepairs.CurrentShare, out resources, out items);
+
+    // Ordered by a standing rule (the walls mended at dawn: WallMending), whose one morning line said it: mended to the last without a
+    // line of its own (saved with the order, ",r<share>q").
+    private bool mendsQuietly;
 
     /// <summary>
     /// Pays for the repair from <paramref name="payer"/>'s materials and puts its scaffold up for the player and the builders. False (with a
     /// message) when it can't. Nothing is mended at once: the hammering mends it.
     /// </summary>
-    public bool TryOrderRepair(GameObject payer, bool quiet = false)
+    public bool TryOrderRepair(GameObject payer, bool quiet = false) => OrderRepair(payer, null, quiet);
+
+    /// <summary>
+    /// Orders the repair paid from <paramref name="pool"/> alone (the dawn's rule pays from the chests, not the player's bag: WallMending),
+    /// without a word, and mended to the last without its own "is mended" line. False when it needs none or the pool can't pay all of it.
+    /// </summary>
+    public bool TryOrderRepairFrom(MaterialPool pool) => pool != null && OrderRepair(null, pool, true);
+
+    // One way an order is paid and put up, from the payer's materials or a pool given (then it ends quietly too).
+    private bool OrderRepair(GameObject payer, MaterialPool from, bool quiet)
     {
         if (HavenVisit.BuildingNeedsAsking())
         {
@@ -369,7 +386,7 @@ public sealed class Construction : MonoBehaviour, ISaveable, ISharedState, IStat
         }
 
         RepairCost(out List<ResourceAmount> resources, out List<ItemAmount> items);
-        MaterialPool pool = MaterialPool.For(payer);
+        MaterialPool pool = from ?? MaterialPool.For(payer);
         if (!pool.TrySpend(resources, items))
         {
             if (!quiet)
@@ -383,6 +400,7 @@ public sealed class Construction : MonoBehaviour, ISaveable, ISharedState, IStat
 
         RepairOrdered = true;
         repairLeft = 1f - health.HealthFraction;
+        mendsQuietly = from != null;
         // Patch Up made it cheaper (BuildingRepairs.CurrentShare): counted as used.
         if (Techniques.Has(PerkTechnique.PatchUp))
         {
@@ -460,8 +478,10 @@ public sealed class Construction : MonoBehaviour, ISaveable, ISharedState, IStat
             health.Heal(RepairShareLeft * health.MaxHealth);
         }
 
+        bool quietly = mendsQuietly;
         RepairOrdered = false;
         repairLeft = 0f;
+        mendsQuietly = false;
         Refresh();
         if (!Application.isPlaying)
         {
@@ -469,7 +489,12 @@ public sealed class Construction : MonoBehaviour, ISaveable, ISharedState, IStat
         }
 
         look.Celebrate();
-        GameMessages.Post($"The {Definition.DisplayName} is mended.", MessageKind.Gain);
+        // A dawn's repairs were said once, in the morning's line (WallMending): seen and heard mended, not told of one by one.
+        if (!quietly)
+        {
+            GameMessages.Post($"The {Definition.DisplayName} is mended.", MessageKind.Gain);
+        }
+
         AudioSettingsDefinition sounds = AudioManager.Sounds;
         if (sounds != null)
         {
@@ -1030,6 +1055,7 @@ public sealed class Construction : MonoBehaviour, ISaveable, ISharedState, IStat
         {
             RepairOrdered = false;
             repairLeft = 0f;
+            mendsQuietly = false;
             Refresh();
         }
         // Its scaffold's box comes and goes with the work there is (a repair's health put back by a load after its order, a break).
@@ -1154,8 +1180,8 @@ public sealed class Construction : MonoBehaviour, ISaveable, ISharedState, IStat
     // ----- Saving -----
 
     // "Level,Target,Work,Paid" and, with modules fitted, ",<their ids joined by |>", and with one being fitted, ",<its id>" after that (the
-    // fitted part may be empty), and with a repair ordered, ",r" after that (both parts before it may be empty): a building without modules
-    // or a repair saves as it always did.
+    // fitted part may be empty), and with a repair ordered, ",r" after that (both parts before it may be empty), ending in "q" when a
+    // standing rule ordered it to be mended quietly: a building without modules or a repair saves as it always did.
     public string CaptureState()
     {
         // Paid: 1, a plan waiting for its materials: 2 (older saves read either as before).
@@ -1163,7 +1189,8 @@ public sealed class Construction : MonoBehaviour, ISaveable, ISharedState, IStat
         string ids = string.Join("|", fitted.ConvertAll(module => module != null ? module.Id : ""));
         if (RepairOrdered)
         {
-            return state + "," + ids + "," + (fitting != null ? fitting.Id : "") + ",r" + repairLeft.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture);
+            return state + "," + ids + "," + (fitting != null ? fitting.Id : "") + ",r" + repairLeft.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture)
+                + (mendsQuietly ? "q" : "");
         }
 
         return fitting != null ? state + "," + ids + "," + fitting.Id : fitted.Count == 0 ? state : state + "," + ids;
@@ -1182,10 +1209,12 @@ public sealed class Construction : MonoBehaviour, ISaveable, ISharedState, IStat
         Work = float.Parse(parts[2], System.Globalization.CultureInfo.InvariantCulture);
         Paid = parts[3] == "1";
         IsPlan = parts[3] == "2";
-        // ",r<share paid and not yet mended>" (a bare ",r": all of it).
+        // ",r<share paid and not yet mended>" (a bare ",r": all of it), and "q" after it for one a standing rule ordered (WallMending).
         RepairOrdered = parts.Length >= 7 && parts[6].StartsWith("r");
+        mendsQuietly = RepairOrdered && parts[6].EndsWith("q");
+        string paidShare = !RepairOrdered ? "" : parts[6].Substring(1, parts[6].Length - (mendsQuietly ? 2 : 1));
         repairLeft = !RepairOrdered ? 0f
-            : parts[6].Length > 1 && float.TryParse(parts[6].Substring(1), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float left)
+            : paidShare.Length > 0 && float.TryParse(paidShare, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float left)
                 ? Mathf.Clamp01(left) : 1f;
         fitted.Clear();
         fitting = parts.Length >= 6 && !string.IsNullOrEmpty(parts[5]) && ContentDatabase.Current != null ? ContentDatabase.Current.FindModule(parts[5]) : null;

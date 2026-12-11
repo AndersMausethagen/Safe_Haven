@@ -193,6 +193,16 @@ public static class KeeperActions
                 Add(actions, "Star", "Upgrade", "What the next tier costs and brings", visiting ?? change, () => view.UpgradeTarget(target));
             }
 
+            // The keeper's rule for the defences, from any wall piece, gate or trap: mended at dawn from the chests, or left for an order
+            // (KeeperRules, WallMending). One switch for the whole Haven.
+            if (WallMending.Covers(building.Definition))
+            {
+                bool mending = KeeperRules.IsOn(GameSession.Here, KeeperRules.MendWalls);
+                Add(actions, "Sun", mending ? "Mend: on" : "Mend: off",
+                    $"{KeeperRules.Words(KeeperRules.MendWalls, mending)}. Click: {(mending ? "leave them for your own order" : "mend them each dawn")}",
+                    visiting, () => HavenDecisions.Do("keeper.rule", KeeperRules.MendWalls));
+            }
+
             // Its worker, from the building itself (the feature research of 2026-11-30: Against the Storm's, Manor Lords' slots; only
             // through the person was Gord's way): who works here, or one click gives the work to whoever is best at it.
             if (!site)
