@@ -1,0 +1,226 @@
+using System.Linq;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+/// <summary>
+/// A land tile made beside a small stand-in Haven, in a scratch prototype folder: one height at the seam, the Haven's rim opened
+/// where the two meet, every file made in the prototype's folder, the Haven's tile still the main one, and nothing made outside a
+/// prototype.
+/// </summary>
+public sealed class HavenLandTileTests
+{
+    private const string Root = "Assets/_Project/Prototypes/__LandTileTest";
+    private const float Size = 200f, Height = 150f, Bottom = -30f, Bench = 10f, RimTop = 38f;
+    private const int Resolution = 129;
+
+    private LandTileRecipe recipe;
+    private string havenMistMap;
+    private byte[] havenMistBytes;
+
+    [SetUp]
+    public void SetUp()
+    {
+        AssetDatabase.DeleteAsset(Root);
+        if (!AssetDatabase.IsValidFolder("Assets/_Project/Prototypes"))
+        {
+            AssetDatabase.CreateFolder("Assets/_Project", "Prototypes");
+        }
+
+        AssetDatabase.CreateFolder("Assets/_Project/Prototypes", "__LandTileTest");
+        TestScenes.StartClean();
+
+        // A Haven tile over the portal: a bench at 10 m with the rim rising to 38 m over the Haven recipe's rim width.
+        var havenRecipe = AssetDatabase.LoadAssetAtPath<HavenWorldRecipe>(HavenWorldGenerator.RecipePath);
+        Assert.IsNotNull(havenRecipe, "the Haven's recipe gives the rim's width");
+        float rimWidth = havenRecipe.rim.y;
+        var data = new TerrainData { heightmapResolution = Resolution, alphamapResolution = 128 };
+        data.SetDetailResolution(128, 16);
+        data.size = new Vector3(Size, Height, Size);
+        var heights = new float[Resolution, Resolution];
+        for (int row = 0; row < Resolution; row++)
+        {
+            for (int column = 0; column < Resolution; column++)
+            {
+                float x = column / (Resolution - 1f) * Size;
+                float rim = Mathf.SmoothStep(0f, 1f, (x - (Size - rimWidth)) / rimWidth);
+                heights[row, column] = (Mathf.Lerp(Bench, RimTop, rim) - Bottom) / Height;
+            }
+        }
+
+        data.SetHeights(0, 0, heights);
+        data.terrainLayers = new[] { WorldLook.MossyForest.Rules("Dark Forest").Rules.First(rule => rule.layer != null).layer };
+        AssetDatabase.CreateAsset(data, Root + "/Haven Ground.asset");
+        GameObject haven = Terrain.CreateTerrainGameObject(data);
+        haven.name = "Safe Haven Terrain";
+        haven.transform.position = new Vector3(-Size * 0.5f, Bottom, -Size * 0.5f);
+        // Not the defaults, so the tile's taking them from the Haven can be seen.
+        var havenTerrain = haven.GetComponent<Terrain>();
+        havenTerrain.allowAutoConnect = false;
+        havenTerrain.groupingID = 7;
+        var mist = haven.AddComponent<TerrainMist>();
+        EditorSceneManager.SaveScene(haven.scene, Root + "/Prototype.unity");
+        var pixels = new Color32[64 * 64];
+        for (int i = 0; i < pixels.Length; i++)
+        {
+            pixels[i] = new Color32((byte)(i % 64 * 4), (byte)(i / 64 * 4), 90, 255);
+        }
+
+        HavenWorldGenerator.WriteMistMap(mist, pixels, 64);
+        havenMistMap = AssetDatabase.GetAssetPath(mist.AuthoredRegionMap);
+        StringAssert.StartsWith(Root + "/", havenMistMap, "the stand-in's mist map lies in the scratch folder");
+        havenMistBytes = System.IO.File.ReadAllBytes(havenMistMap);
+        EditorSceneManager.SaveScene(haven.scene);
+
+        recipe = ScriptableObject.CreateInstance<LandTileRecipe>();
+        recipe.cellSpacing = 40f;
+        recipe.levelScale = 120f;
+        recipe.seamBlend = 30f;
+        recipe.woods = null;
+        // A road from the Haven's bench, over the seam, into the tile.
+        recipe.roadFrom = new Vector2(60f, -10f);
+        recipe.roadTo = new Vector2(260f, 30f);
+    }
+
+    [TearDown]
+    public void TearDown()
+    {
+        TestScenes.StartClean();
+        Object.DestroyImmediate(recipe);
+        AssetDatabase.DeleteAsset(Root);
+    }
+
+    [Test]
+    public void AMadeTile_MeetsTheHavenAtOneHeight_AndLiesInThePrototype()
+    {
+        Terrain haven = HavenLandTile.HavenTile(EditorSceneManager.GetActiveScene());
+        Assert.IsNotNull(haven, "the stand-in Haven is found over the portal");
+        string report = HavenLandTile.Make(recipe);
+
+        Terrain tile = Object.FindObjectsByType<Terrain>(FindObjectsInactive.Include).Single(t => t.name == HavenLandTile.TileName(recipe.tile));
+        Assert.AreEqual(new Vector3(Size * 0.5f, Bottom, -Size * 0.5f), tile.GetPosition(), report);
+        Assert.AreEqual(haven.terrainData.size, tile.terrainData.size);
+        Assert.AreEqual(haven.terrainData.heightmapResolution, tile.terrainData.heightmapResolution);
+
+        // One height at the seam, the road's included.
+        AssertOneSeam(haven, tile, "first make");
+        StringAssert.Contains("road", report);
+        Assert.IsNotNull(GameObject.Find(HavenLandTile.FeaturesName(recipe.tile)), "the road is built: " + report);
+
+        // The rim is opened: the ground at the Haven's edge is the bench's, not the rim's top (away from the road, which may ramp
+        // up the bench towards the tile's higher ground).
+        var road = GameObject.Find(HavenLandTile.FeaturesName(recipe.tile)).GetComponentInChildren<UnityEngine.Splines.SplineContainer>();
+        Assert.IsNotNull(road, "the road has a line: " + report);
+        var line = road.Spline.Select(knot => (Vector3)road.transform.TransformPoint(knot.Position)).Select(p => new Vector2(p.x, p.z)).ToList();
+        float[,] heights = haven.terrainData.GetHeights(0, 0, Resolution, Resolution);
+        float highest = 0f;
+        Vector2 where = default;
+        int checkedCells = 0;
+        for (int row = 0; row < Resolution; row++)
+        {
+            for (int column = Resolution / 2; column < Resolution; column++)
+            {
+                var point = new Vector2(-Size * 0.5f + column / (Resolution - 1f) * Size, -Size * 0.5f + row / (Resolution - 1f) * Size);
+                if (DistanceToLine(point, line) < 15f)
+                {
+                    continue;
+                }
+
+                checkedCells++;
+                float height = heights[row, column] * Height + Bottom;
+                if (height > highest)
+                {
+                    highest = height;
+                    where = point;
+                }
+            }
+        }
+
+        Assert.Greater(checkedCells, Resolution * Resolution / 4, "most of the rim lies away from the road");
+        Assert.Less(highest, Bench + 0.5f, $"the Haven's rim still stands at the seam, at {where}: " + report);
+
+        // The land climbs onto its benches away from the seam.
+        float far = tile.SampleHeight(tile.GetPosition() + new Vector3(Size * 0.75f, 0f, Size * 0.5f)) + Bottom;
+        Assert.GreaterOrEqual(far, recipe.baseLevel - 2f, "the tile's benches start at its base level");
+
+        // Every file made lies in the prototype's folder, and the Haven keeps its own.
+        string folder = Root + "/Lands/" + HavenLandTile.TileName(recipe.tile) + "/";
+        StringAssert.StartsWith(folder, AssetDatabase.GetAssetPath(tile.terrainData));
+        StringAssert.StartsWith(folder, AssetDatabase.GetAssetPath(tile.materialTemplate));
+        var mist = tile.GetComponent<TerrainMist>();
+        Assert.IsNotNull(mist, "the tile has the Haven's mist");
+        StringAssert.StartsWith(folder, AssetDatabase.GetAssetPath(mist.AuthoredRegionMap), "the tile's mist has a map of its own");
+        Assert.AreEqual(havenMistMap, AssetDatabase.GetAssetPath(haven.GetComponent<TerrainMist>().AuthoredRegionMap), "the Haven keeps its mist map");
+        CollectionAssert.AreEqual(havenMistBytes, System.IO.File.ReadAllBytes(havenMistMap), "the Haven's mist map is read, never written");
+        Assert.IsNull(tile.GetComponent<GrassTerrainColour>(), "one grass colour map at a time: the Haven keeps it");
+
+        // The Haven's tile stays the scene's main terrain, and the two are neighbours.
+        Assert.Less(haven.transform.GetSiblingIndex(), tile.transform.GetSiblingIndex());
+        Assert.AreEqual(7, tile.groupingID);
+        Assert.IsTrue(haven.allowAutoConnect && tile.allowAutoConnect);
+
+        // A second make replaces the first, leaves the opened rim as it is, and still meets the Haven at one height.
+        float[,] opened = haven.terrainData.GetHeights(0, 0, Resolution, Resolution);
+        string again = HavenLandTile.Make(recipe);
+        StringAssert.Contains("rim already open", again);
+        Assert.AreEqual(1, Object.FindObjectsByType<Terrain>(FindObjectsInactive.Include).Count(t => t.name == HavenLandTile.TileName(recipe.tile)));
+        Assert.AreEqual(1, Object.FindObjectsByType<Transform>(FindObjectsInactive.Include).Count(t => t.name == HavenLandTile.FeaturesName(recipe.tile)));
+        Assert.AreEqual(1, AssetDatabase.FindAssets("t:TerrainData", new[] { folder.TrimEnd('/') }).Length);
+        tile = Object.FindObjectsByType<Terrain>(FindObjectsInactive.Include).Single(t => t.name == HavenLandTile.TileName(recipe.tile));
+        AssertOneSeam(haven, tile, "second make");
+        float[,] after = haven.terrainData.GetHeights(0, 0, Resolution, Resolution);
+        for (int row = 0; row < Resolution; row++)
+        {
+            for (int column = Resolution / 2; column < Resolution; column++)
+            {
+                // Only the road (built again on the same line) may touch the opened ground.
+                if (Mathf.Abs(after[row, column] - opened[row, column]) * Height > 0.6f)
+                {
+                    Assert.Fail($"the opened rim changed by {(after[row, column] - opened[row, column]) * Height:F2} m at row {row}, column {column}");
+                }
+            }
+        }
+    }
+
+    [Test]
+    public void ATileWithNoHavenToItsWest_IsRefused_AndNothingIsMade()
+    {
+        recipe.tile = new Vector2Int(2, 0);
+        Assert.Throws<System.ArgumentException>(() => HavenLandTile.Make(recipe));
+        Assert.AreEqual(1, Object.FindObjectsByType<Terrain>(FindObjectsInactive.Include).Length);
+        Assert.IsFalse(AssetDatabase.IsValidFolder(Root + "/Lands"), "no folder is made for a refused tile");
+    }
+
+    private static float DistanceToLine(Vector2 point, System.Collections.Generic.IList<Vector2> line)
+    {
+        float nearest = float.MaxValue;
+        for (int i = 1; i < line.Count; i++)
+        {
+            Vector2 a = line[i - 1], ab = line[i] - a;
+            float along = ab.sqrMagnitude > 0f ? Mathf.Clamp01(Vector2.Dot(point - a, ab) / ab.sqrMagnitude) : 0f;
+            nearest = Mathf.Min(nearest, Vector2.Distance(point, a + ab * along));
+        }
+
+        return nearest;
+    }
+
+    private static void AssertOneSeam(Terrain haven, Terrain tile, string when)
+    {
+        float[,] east = haven.terrainData.GetHeights(Resolution - 1, 0, 1, Resolution), west = tile.terrainData.GetHeights(0, 0, 1, Resolution);
+        for (int row = 0; row < Resolution; row++)
+        {
+            Assert.AreEqual(east[row, 0] * Height, west[row, 0] * Height, 1e-3f, $"{when}: seam row {row}");
+        }
+    }
+
+    [Test]
+    public void OutsideAPrototype_NothingIsMade()
+    {
+        TestScenes.StartClean();
+        Terrain.CreateTerrainGameObject(new TerrainData { size = new Vector3(Size, Height, Size) }).transform.position = new Vector3(-Size * 0.5f, Bottom, -Size * 0.5f);
+        Assert.IsNotNull(HavenLandTile.Refusal());
+        Assert.Throws<System.InvalidOperationException>(() => HavenLandTile.Make(recipe));
+        Assert.AreEqual(1, Object.FindObjectsByType<Terrain>(FindObjectsInactive.Include).Length);
+    }
+}

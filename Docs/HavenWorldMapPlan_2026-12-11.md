@@ -330,8 +330,37 @@ the band dark, because the map is read off the NavMesh.
     NavMesh rebake refuses while the Haven is open beside one, and pickers in the Haven never offer the copies.
   - **Play caveat:** the game knows the Haven by the scene name `SafeHaven` (`HavenVisit`, `HorseHerd`, `FrameBenchmark` starts
     a new game in it). So 1.4 measures in the prototype with its own probe, not FrameBenchmark's route.
-- **1.2 A land tile beside the Haven.** The plan and generator learn a tile origin and a land recipe (Misty Woods, tile (1, 0)),
-  written into the tile's own terrain, not `Terrains.Main`.
+- **1.2 A land tile beside the Haven. Tile and road built 2026-12-11; the overpass is next** (`HavenLandTile`, `LandTilePlan`,
+  `LandTileRoute`; Safe Haven › World › Haven Prototype › Make Land Tile, with `Data/World/Lands/Misty Woods Land.asset`).
+  - **The tile:** (1, 0), 1000 m east of the Haven's. Its terrain data, material, stash and mist map are its own, in the
+    prototype's `Lands/Land Tile 1,0` folder. It is placed after the Haven's in the hierarchy, so the Haven stays
+    `Terrains.Main`.
+  - **Its ground:** benches a terrace step apart, and cliff lines that wander (two octaves of noise). Each shared edge has a
+    scramble under 30°, and there are ragged glades. It is painted by the Mossy Forest rules, which use world noise, so they
+    meet the Haven's paint without a seam. The woods hold 170,870 trees and rocks, kept clear of glades, cliffs and the road;
+    the grass covers 1.05 M cells.
+  - **The Haven's east rim is opened once** (a marker file records it):
+    - heights are spread out from the band inside the rim;
+    - the woods' paint is eased in;
+    - details and trees are carried out from the band;
+    - the edit is told to the World Builder as a hand edit, so later builds keep it.
+  - **The road:** 1079 m from the Haven's path across the seam. It is routed on 5 m cells, with a cost that rises with slope and
+    near cliffs (a line smoothed between points otherwise cut a corner over a cliff). The World Builder builds it as one path
+    over both terrains.
+  - **Measured:**
+    - the seam differs by 0.000 m, both after the road and after a second make;
+    - a make takes 57 s;
+    - where the rim is opened, the ground stays within 4.1 m of the band after the road's build, so the build did not raise
+      the 28-50 m rim again;
+    - no object is left off the ground;
+    - top-down, the road runs on across the seam.
+  - **Not yet:**
+    - one overpass;
+    - a grass colour map per tile (step 3; the Haven keeps the one map);
+    - the Haven's save and regrowth parts on the tile (`TerrainMoss`, `SaveableEntity`, `TerrainTreeMemory`,
+      `PlantedTrees`), so the game does not yet remember changes made there.
+
+    A make cannot be undone: the undo history is cleared after it.
 - **1.3 A 300 m stretch of forest wall** on that tile's south edge: the four bands, the box wall on a World Edge layer, and
   Not-Walkable volumes.
 - **1.4 Measurements** as in the table above, top-down first, on a quiet PC.

@@ -1337,6 +1337,16 @@ public static class HavenWorldGenerator
                 pixels[y * size + x] = new Color32(amount, amount, amount, 255);
             }
         });
+        return WriteMistMap(mist, pixels, size);
+    }
+
+    /// <summary>
+    /// Writes a mist map (grey amounts, a row at a time from the south-west corner, <paramref name="size"/> square) into the mist's
+    /// own picture (<see cref="MistMapPathFor"/>), imports it as a linear, uncompressed map and gives it to the mist.
+    /// </summary>
+    public static string WriteMistMap(TerrainMist mist, Color32[] pixels, int size)
+    {
+        Terrain terrain = mist.GetComponent<Terrain>();
         var picture = new Texture2D(size, size, TextureFormat.RGBA32, false);
         picture.SetPixels32(pixels);
         var data = new SerializedObject(mist);

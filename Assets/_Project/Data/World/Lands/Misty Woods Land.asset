@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ff899ecf2c3843044909117a61d9a765, type: 3}
+  m_Name: Misty Woods Land
+  m_EditorClassIdentifier: SafeHaven::LandTileRecipe
+  tile: {x: 1, y: 0}
+  look: Mossy Forest
+  seed: 1211
+  baseLevel: 13.8
+  levels: 3
+  step: 7
+  cellSpacing: 105
+  cellJitter: 0.38
+  levelScale: 380
+  riserWidth: 3.5
+  scrambleWidth: 22
+  scrambleLength: 16
+  edgeWander: 10
+  edgeWanderScale: 110
+  benchRoll: 0.3
+  seamBlend: 80
+  woods: {fileID: 11400000, guid: f8e72667c076c3349ab8ddaa5bb747a5, type: 2}
+  woodsDensity: 0.9
+  gladeShare: 0.15
+  cliffClearing: 4.5

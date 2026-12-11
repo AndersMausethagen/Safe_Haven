@@ -32,13 +32,27 @@ public sealed class LandTileRecipe : ScriptableObject
     [Min(0.5f)] public float riserWidth = 3.5f;
     [Tooltip("Where two benches meet, the cliff crumbles into a slope this many metres across around the middle of their shared edge, " +
              "so no bench is cut off.")]
-    [Min(4f)] public float scrambleWidth = 18f;
+    [Min(4f)] public float scrambleWidth = 22f;
     [Tooltip("Metres of a shared edge, about its middle, that are scramble.")]
     [Min(2f)] public float scrambleLength = 16f;
+    [Tooltip("Metres a cliff line wanders off the straight edge between two benches, so from above they read as worn rock, not cut polygons.")]
+    [Min(0f)] public float edgeWander = 10f;
+    [Tooltip("Metres between one bend of a wandering cliff line and the next.")]
+    [Min(10f)] public float edgeWanderScale = 110f;
     [Tooltip("Metres the benches roll up and down, so they never look like glass.")]
     [Min(0f)] public float benchRoll = 0.3f;
     [Tooltip("Metres from the edge shared with the Haven's tile over which the land eases into the Haven's heights: no step at the seam.")]
     [Min(1f)] public float seamBlend = 80f;
+
+    [Header("Road")]
+    [Tooltip("Where the land's road begins, in world metres (x, z): the end of a Haven path near the seam. The same as Road To for no road.")]
+    public Vector2 roadFrom = new Vector2(427f, -221f);
+    [Tooltip("Where it ends, in world metres (x, z): at the tile's far edge, for the next tile's road to meet.")]
+    public Vector2 roadTo = new Vector2(1490f, -200f);
+    [Tooltip("Metres across the road's tread (the Haven's roads are 3).")]
+    [Min(1f)] public float roadWidth = 3f;
+    [Tooltip("Metres either side of the tread kept free of trees: a crown spreads 4-6 m, so from above the road shows through the woods.")]
+    [Min(0f)] public float roadClearing = 6f;
 
     [Header("Forest")]
     [Tooltip("The raids' forest whose trees, undergrowth and rocks are painted as terrain trees.")]

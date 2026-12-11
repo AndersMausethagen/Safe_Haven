@@ -49,6 +49,16 @@ public static class WorldPaint
 
     public static void Apply(Terrain terrain, TerrainPaintRules rules)
     {
+        int resolution = terrain.terrainData.alphamapResolution;
+        Apply(terrain, rules, new RectInt(0, 0, resolution, resolution), null);
+    }
+
+    /// <summary>
+    /// Paints only the paint cells in <paramref name="cells"/>, each by <paramref name="amount"/> of the rules' paint (a world point's
+    /// x and z to 0-1; null paints them fully): a part of a terrain eased into the rules, as a land tile's seam is.
+    /// </summary>
+    public static void Apply(Terrain terrain, TerrainPaintRules rules, RectInt cells, System.Func<Vector2, float> amount)
+    {
         TerrainData data = terrain.terrainData;
         var layers = new List<TerrainLayer>(data.terrainLayers);
         foreach (TerrainPaintRules.Rule rule in rules.Rules)
@@ -75,15 +85,36 @@ public static class WorldPaint
             index[r] = layers.IndexOf(rules.Rules[r].layer);
         }
 
-        float[,,] maps = data.GetAlphamaps(0, 0, resolution, resolution);
+        // The cells inside the map (ClampToBounds would move a rect hanging over an edge, not cut it).
+        int xMin = Mathf.Max(0, cells.xMin), yMin = Mathf.Max(0, cells.yMin);
+        cells = new RectInt(xMin, yMin, Mathf.Min(resolution, cells.xMax) - xMin, Mathf.Min(resolution, cells.yMax) - yMin);
+        if (cells.width <= 0 || cells.height <= 0)
+        {
+            return;
+        }
+
+        float[,,] maps = data.GetAlphamaps(cells.x, cells.y, cells.width, cells.height);
+        var before = new float[count];
         Vector3 origin = terrain.transform.position;
         Vector3 size = data.size;
         float du = HollowRadius / size.x, dv = HollowRadius / size.z;
-        for (int y = 0; y < resolution; y++)
+        for (int cy = 0; cy < cells.height; cy++)
         {
-            for (int x = 0; x < resolution; x++)
+            for (int cx = 0; cx < cells.width; cx++)
             {
+                int x = cells.x + cx, y = cells.y + cy;
                 float u = (x + 0.5f) / resolution, v = (y + 0.5f) / resolution;
+                float share = amount != null ? Mathf.Clamp01(amount(new Vector2(origin.x + u * size.x, origin.z + v * size.z))) : 1f;
+                if (share <= 0f)
+                {
+                    continue;
+                }
+
+                for (int l = 0; l < count; l++)
+                {
+                    before[l] = maps[cy, cx, l];
+                }
+
                 float slope = data.GetSteepness(u, v);
                 float h = data.GetInterpolatedHeight(u, v);
                 float around = (data.GetInterpolatedHeight(Mathf.Clamp01(u - du), v) + data.GetInterpolatedHeight(Mathf.Clamp01(u + du), v) +
@@ -107,13 +138,21 @@ public static class WorldPaint
 
                     for (int l = 0; l < count; l++)
                     {
-                        maps[y, x, l] = maps[y, x, l] * (1f - w) + (l == index[r] ? w : 0f);
+                        maps[cy, cx, l] = maps[cy, cx, l] * (1f - w) + (l == index[r] ? w : 0f);
+                    }
+                }
+
+                if (share < 1f)
+                {
+                    for (int l = 0; l < count; l++)
+                    {
+                        maps[cy, cx, l] = Mathf.Lerp(before[l], maps[cy, cx, l], share);
                     }
                 }
             }
         }
 
-        data.SetAlphamaps(0, 0, maps);
+        data.SetAlphamaps(cells.x, cells.y, maps);
         EditorUtility.SetDirty(data);
     }
 }

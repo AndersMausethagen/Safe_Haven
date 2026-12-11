@@ -895,3 +895,20 @@ one knot moves.
   of all loaded scenes, and pickers (`FindAssets`) list both a palette and its copy by the same name. Guard: the rebake
   refuses while the Haven is open beside a prototype, and pickers outside a prototype never offer its copies (`Offered`).
   A test checks that the Haven reaches no prototype file.
+- **Ctrl+Z after a tool that cannot be undone takes back only the parts that recorded undo.** After a land tile was made,
+  its material in memory was the Haven's again. The material was the one thing the tool recorded undo for, copied before
+  its own was set, while everything else stayed. Guard: a tool that makes files whole clears the undo history at its end
+  (`Undo.ClearAll`), and its dialog says so.
+- **A seam stitched to an edge that still holds a removed feature's stamp breaks at the next build.** A second make
+  destroyed the old road, then copied the Haven's edge, which still held that road. The World Builder took the old road's
+  ground back afterwards and left a 1.3 m step at the seam. Guard: after removing features, let the World Builder take
+  their ground back (`BuildChanged`) before reading a neighbour's edge. The test makes the tile twice with a road.
+- **Copying a terrain's inner column outward row by row draws stripes.** Spread heights from a band instead. Paint the band
+  by the same rules, with world noise, and carry details and trees out of the band, or the forest edge shows as a straight
+  line.
+- **A road line smoothed between its points cuts corners over a cliff.** The route test failed at slope 1.30. Guard: the
+  route's cost rises near cliffs, not only on them (`LandTileRoute`).
+- **`RectInt.ClampToBounds` moves a rect hanging over an edge; it does not cut it.** Intersect the rect with the map yourself.
+- **The Haven tile has 18 ground layers, not the 16 the docs name.** The terrain's add pass draws every layer, but the
+  displacement reads only the first 16. A check written as "more than 16 refuses" refused the real Haven. Guard: refuse
+  only a paint that adds layers past 16.

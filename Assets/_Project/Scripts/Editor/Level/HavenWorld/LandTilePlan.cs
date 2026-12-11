@@ -78,7 +78,7 @@ public sealed class LandTilePlan
     /// <summary>The ground at a world point, in metres above the portal's ground.</summary>
     public float Height(Vector2 point)
     {
-        float height = Bench(point, out _, out _);
+        float height = Bench(Wandered(point), out _, out _);
         height += (Mathf.PerlinNoise(point.x / 41f + noise.y, point.y / 41f + noise.x) - 0.5f) * 2f * Recipe.benchRoll;
         if (westEdge != null)
         {
@@ -93,10 +93,10 @@ public sealed class LandTilePlan
     }
 
     /// <summary>The level (0 lowest) of the bench a point lies on.</summary>
-    public int Level(Vector2 point) => levels[Nearest(point)];
+    public int Level(Vector2 point) => levels[Nearest(Wandered(point))];
 
     /// <summary>True on a bench that is a glade, open of trees.</summary>
-    public bool InGlade(Vector2 point) => glades[Nearest(point)];
+    public bool InGlade(Vector2 point) => glades[Nearest(Wandered(point) + Ragged(point))];
 
     /// <summary>
     /// Metres from a point to the nearest cliff (the steep part of a rise between two benches, not a scramble), above or below it;
@@ -104,7 +104,7 @@ public sealed class LandTilePlan
     /// </summary>
     public float CliffDistance(Vector2 point)
     {
-        Bench(point, out float cliff, out _);
+        Bench(Wandered(point), out float cliff, out _);
         return cliff;
     }
 
@@ -117,10 +117,45 @@ public sealed class LandTilePlan
             {
                 if (edge.Other > k && levels[edge.Other] != levels[k] && HoldsScramble(edge))
                 {
-                    yield return edge.Middle;
+                    yield return Unwandered(edge.Middle);
                 }
             }
         }
+    }
+
+    // The benches are laid out on a wandering map of the land: a world point is looked up where its wander takes it, so the straight
+    // edges between benches bend into cliff lines that wander a few metres either way (gently: their slopes change by a fifth at most).
+    private Vector2 Wandered(Vector2 point)
+    {
+        if (Recipe.edgeWander <= 0f)
+        {
+            return point;
+        }
+
+        // Broad bends, and smaller ones on them a third the size. Never more than 0.15 of a bend's length: past that the map folds
+        // over itself (a cliff crossing its own line) and a scramble's slope changes by more than a fifth.
+        float scale = Recipe.edgeWanderScale, small = scale / 3.2f, wander = Mathf.Min(Recipe.edgeWander, 0.15f * scale);
+        return point + new Vector2(Mathf.PerlinNoise(point.x / scale + noise.x * 0.37f, point.y / scale + 11.3f) - 0.5f,
+                                   Mathf.PerlinNoise(point.x / scale + 23.9f, point.y / scale + noise.y * 0.37f) - 0.5f) * (2f * wander)
+                     + new Vector2(Mathf.PerlinNoise(point.x / small + 5.7f, point.y / small + noise.y * 0.21f) - 0.5f,
+                                   Mathf.PerlinNoise(point.x / small + noise.x * 0.21f, point.y / small + 41.1f) - 0.5f) * (0.5f * wander);
+    }
+
+    // A glade's edge in the woods is ragged, never a bench's straight side: its trees stand a few metres in or out.
+    private Vector2 Ragged(Vector2 point) =>
+        new Vector2(Mathf.PerlinNoise(point.x / 28f + 71.3f, point.y / 28f + noise.x * 0.13f) - 0.5f,
+                    Mathf.PerlinNoise(point.x / 28f + noise.y * 0.13f, point.y / 28f + 17.9f) - 0.5f) * (2f * Recipe.edgeWander);
+
+    // The world point a point of the bench map comes from (the wander undone, a few steps of it).
+    private Vector2 Unwandered(Vector2 mapped)
+    {
+        Vector2 point = mapped;
+        for (int i = 0; i < 6; i++)
+        {
+            point += mapped - Wandered(point);
+        }
+
+        return point;
     }
 
     private bool HoldsScramble(Edge edge) => edge.HalfLength >= Recipe.scrambleLength;
