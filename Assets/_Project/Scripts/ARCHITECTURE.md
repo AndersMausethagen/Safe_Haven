@@ -1262,7 +1262,9 @@ numbers in `Resources/RenderingSettings`. `WorldRendering` (an `IGameSystem`) ow
   hashes (same values), the height-normal taps in one loop, frost and snow sharing their noise and the footprint lookup, the surface
   preview behind the `_WORLD_SURFACE_DEBUG` material keyword (set only by `TerrainSurfaceWindow.SetSurfaceDebug`), and the base pass
   (beyond 1,000 m) without the height normals and footprints. Expected ForwardLit fragment variants: World 12/24, Add 8/8, Base 4/4
-  (DX11/DX12), to be read in the next build's log.
+  (DX11/DX12), to be read in the next build's log. Graphics › Lightmap Modes is Custom with nothing ticked, so every shader loses its
+  lightmap variants. S2's guard backs it: a build with a lightmap, a Mixed or Baked light, or Realtime GI fails with the reason
+  (`TerrainVariantGuards.LightmapModesProblem`), even with KeepAllVariants.
 - **Font warm-up.** The UI fonts are dynamic and their atlases are emptied for builds. `FontWarmup` gives every shipped font
   `FontWarmup.Characters` in one call per font behind the first loading screen. That reads the kerning table once, not once per new
   character mid-play (30-46 ms each). New game text outside the set fails FontWarmupTests: add the character there.

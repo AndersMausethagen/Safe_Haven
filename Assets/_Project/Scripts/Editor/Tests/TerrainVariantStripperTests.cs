@@ -262,6 +262,34 @@ public sealed class TerrainVariantStripperTests
     }
 
     [Test]
+    public void ABuildWithLightmaps_Stops_OnlyWhenGraphicsSettingsLeaveOutEveryLightmapMode()
+    {
+        Inputs baked = Clean();
+        baked.Text.Add(("Assets/Bad.unity", Light(2)));
+        string why = TerrainVariantGuards.Evaluate(baked).Lightmaps;
+        Assert.IsNotNull(why);
+
+        string problem = TerrainVariantGuards.LightmapModesProblem(true, why);
+        StringAssert.Contains("Assets/Bad.unity", problem, "the build's error names what needs the lightmaps");
+        StringAssert.Contains("Lightmap Modes", problem, "and the setting to change");
+        Assert.IsNull(TerrainVariantGuards.LightmapModesProblem(false, why), "Automatic or a ticked mode: Unity keeps what it needs");
+        Assert.IsNull(TerrainVariantGuards.LightmapModesProblem(true, TerrainVariantGuards.Evaluate(Clean()).Lightmaps),
+            "no lightmaps: nothing to stop");
+    }
+
+    [Test]
+    public void TheLightmapModeSettings_AreReadable()
+    {
+        // A Unity version that renames them would leave StripsEveryLightmapMode false, and the build guard silent.
+        var settings = new UnityEditor.SerializedObject(UnityEngine.Rendering.GraphicsSettings.GetGraphicsSettings());
+        Assert.IsNotNull(settings.FindProperty("m_LightmapStripping"));
+        foreach (string flag in TerrainVariantGuards.LightmapKeepFlags)
+        {
+            Assert.IsNotNull(settings.FindProperty(flag), flag);
+        }
+    }
+
+    [Test]
     public void AlphaTestGuard_TurnsS3Off_ForHoles_AnAlphaTestedTerrainMaterial_OrCode()
     {
         // Each of Unity 6.7's ways to write holes, on the CPU and the GPU (UnityEngine.TerrainModule.xml).

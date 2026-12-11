@@ -320,7 +320,6 @@ The user approved stage 2 on 12-11 ("ja, bygg trinn 2 etter målingene"). It was
 - **P2.** Only the four-layer pass uses it, and the Haven draws through the all-layers pass. It also needs an indexed loop over the layer UVs, so measure it first.
 - **P8 and P9.** Both are optional, and P9 needs checks first.
 - **The base pass's DepthNormals still composes the height normal.** That pass defines no `TERRAIN_SPLAT_BASEPASS`, so P7 does not reach it. It only draws beyond 1,000 m, so the saving is small.
-- **Lightmap Modes = Custom.** Approved, but it is a separate step.
 
 **Checked:**
 - **Edit-mode A/B on the Haven.** A hidden probe camera rendered the same four shots before and after: top-down, action camera, close ground, and the horizon with fog. On pixels that are stable within each pair, the ground is unchanged:
@@ -339,6 +338,12 @@ The user approved stage 2 on 12-11 ("ja, bygg trinn 2 etter målingene"). It was
   - TerrainVariantStripperTests 19/19. A new test fails if any of the nine branch keywords compiles as variants again, or if a terrain shader names a URP pass in a `UsePass`.
   - TerrainDisplacementTests 24/24. The Base normals case asserts that the base pass draws no height normals. A control in the same case tilts the mesh normal under a known sun and needs the picture to change, so the zero is not a dark render. The footprint case renders `_SurfaceDebug` 3 without its keyword and needs the normal picture (P6).
   - TerrainTextureBudgetTests 3/3, ShaderWarmupTests, TerrainPuddlesTests and ConventionTests all pass.
+
+**Lightmap Modes = Custom (built 2026-12-11, the user: "gjør anbefalt").**
+- Project Settings › Graphics › Shader Stripping › Lightmap Modes is now Custom with no mode ticked. Builds leave out every shader's lightmap variants (`LIGHTMAP_ON`, `DIRLIGHTMAP_COMBINED`, `DYNAMICLIGHTMAP_ON`, `SHADOWS_SHADOWMASK`, `LIGHTMAP_SHADOW_MIXING`), not only the terrain's. The game bakes no lightmaps; probe volumes light it.
+- **The guard.** As a build starts, `TerrainVariantStripper` runs S2's lightmap guard even when every terrain variant is kept. If the build has a lightmap, a Mixed or Baked light, or Realtime GI while every mode is off, the build fails with a `BuildFailedException` that names what was found and the setting to change (`TerrainVariantGuards.LightmapModesProblem`). If the guards cannot read the project, it warns instead.
+- **What it does not check.** A partly ticked Custom set is not compared with the modes a build needs.
+- **Tests.** One test checks the decision, and one checks that this Unity version still names the six keep flags and the mode the way the guard reads them.
 
 **Owed:**
 - **The next build's log** (§6A). Look for:

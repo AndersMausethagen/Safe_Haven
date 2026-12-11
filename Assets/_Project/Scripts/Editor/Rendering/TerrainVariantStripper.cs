@@ -29,6 +29,9 @@ using UnityEngine.Rendering;
 /// same. A variant left out is never an error: a draw that asks for it takes the nearest kept one (strict variant matching is off).
 /// Kept for one build, nothing left out: set <see cref="KeepAllVariants"/>, or the environment variable SAFEHAVEN_KEEP_TERRAIN_VARIANTS=1
 /// (as SafeHavenBuild.SkipAudits). One line after the build gives each rule's count and its guard's verdict.
+/// <para>Graphics settings leave out every shader's lightmap variants too (Lightmap Modes = Custom, none ticked, 2026-12-11). S2's guard
+/// backs that: a build it finds lightmaps, Mixed or Baked lights or Realtime GI in fails with the reason, even with KeepAllVariants
+/// (<see cref="TerrainVariantGuards.LightmapModesProblem"/>).</para>
 /// </summary>
 public sealed class TerrainVariantStripper : IPreprocessShaders, IPreprocessBuildWithReport, IPostprocessBuildWithReport
 {
@@ -105,11 +108,9 @@ public sealed class TerrainVariantStripper : IPreprocessShaders, IPreprocessBuil
         active = Rule.None;
         verdicts = null;
         kept = KeepAllVariants || Environment.GetEnvironmentVariable(KeepVariable) == "1";
-        if (kept)
-        {
-            return;
-        }
 
+        // Read even when this build keeps every terrain variant: the lightmap guard also checks Graphics' own Lightmap Modes.
+        bool read = true;
         try
         {
             verdicts = TerrainVariantGuards.ForBuild(TerrainVariantGuards.BuildScenes());
@@ -117,7 +118,26 @@ public sealed class TerrainVariantStripper : IPreprocessShaders, IPreprocessBuil
         catch (Exception problem)
         {
             // A guard that can't read the project can't vouch for anything: every variant stays.
+            read = false;
             verdicts = TerrainVariantGuards.Verdicts.AllKept("the guards could not read the project: " + problem.Message);
+        }
+
+        bool stripsEveryLightmapMode = TerrainVariantGuards.StripsEveryLightmapMode();
+        string lightmapProblem = TerrainVariantGuards.LightmapModesProblem(stripsEveryLightmapMode, read ? verdicts.Lightmaps : null);
+        if (lightmapProblem != null)
+        {
+            throw new BuildFailedException(lightmapProblem);
+        }
+
+        if (!read && stripsEveryLightmapMode)
+        {
+            Debug.LogWarning("[TerrainVariantStripper] could not check this build for lightmaps, and Graphics settings leave out every "
+                             + "lightmap mode: " + verdicts.Lightmaps);
+        }
+
+        if (kept)
+        {
+            return;
         }
 
         active = verdicts.Clear;

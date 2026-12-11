@@ -97,6 +97,36 @@ internal static class TerrainVariantGuards
 
     internal static Verdicts ForBuild(IEnumerable<string> scenes) => Evaluate(Gather(scenes));
 
+    /// <summary>GraphicsSettings' keep flags under Shader Stripping › Lightmap Modes = Custom, as the settings file names them.</summary>
+    internal static readonly string[] LightmapKeepFlags =
+    {
+        "m_LightmapKeepPlain", "m_LightmapKeepDirCombined", "m_LightmapKeepDynamicPlain", "m_LightmapKeepDynamicDirCombined",
+        "m_LightmapKeepShadowMask", "m_LightmapKeepSubtractive",
+    };
+
+    /// <summary>
+    /// Whether builds leave out every lightmap variant of every shader: Lightmap Modes = Custom (m_LightmapStripping 1) with no mode
+    /// ticked (2026-12-11: the game bakes no lightmaps; probe volumes light it). False when a setting can't be read.
+    /// </summary>
+    internal static bool StripsEveryLightmapMode()
+    {
+        var settings = new SerializedObject(GraphicsSettings.GetGraphicsSettings());
+        SerializedProperty mode = settings.FindProperty("m_LightmapStripping");
+        return mode != null && mode.intValue == 1
+               && LightmapKeepFlags.All(name => settings.FindProperty(name) is SerializedProperty flag && !flag.boolValue);
+    }
+
+    /// <summary>
+    /// Why the build must stop, or null: Graphics settings leave out every lightmap mode while the lightmap guard (S2's) finds a lightmap,
+    /// a Mixed or Baked light or Realtime GI in the build. Those would draw unlit by their bake with no error, so the build fails instead.
+    /// </summary>
+    internal static string LightmapModesProblem(bool stripsEveryLightmapMode, string lightmapsWhy) =>
+        stripsEveryLightmapMode && lightmapsWhy != null
+            ? "Project Settings › Graphics › Shader Stripping leaves out every lightmap mode (Lightmap Modes = Custom, none ticked), but "
+              + $"this build uses them: {lightmapsWhy}. Tick the modes it needs there (or set Lightmap Modes back to Automatic), or make "
+              + "the lights Realtime and clear the bake."
+            : null;
+
     /// <summary>The scenes this build holds: Build Settings' (the active build profile's) enabled scenes, and any a script's build asked for.</summary>
     internal static IEnumerable<string> BuildScenes() => EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path)
         .Concat(TerrainVariantBuildScenes.Requested ?? Array.Empty<string>()).Where(path => !string.IsNullOrEmpty(path) && File.Exists(path))
