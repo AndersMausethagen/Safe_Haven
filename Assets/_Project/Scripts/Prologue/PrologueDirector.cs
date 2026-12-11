@@ -463,6 +463,8 @@ public sealed class PrologueDirector : MonoBehaviour
         if (statusLabel != null) statusLabel.text = definition.EndingStatus;
         yield return new WaitForSeconds(definition.EndingSeconds);
         GameEvents.Raise(definition.FinishedEvent);
+        // This computer has walked the road: New Game offers Begin at the Haven from now on (BeginAtHaven).
+        PrologueRecord.NoteFinished();
         GameSession.SetArrivalPoint(PlayerArrivalPoint.HomePortal);
         // The expedition's supplies are not the settlement's starting inventory: what was worn comes through, as after a
         // failed raid, and what was carried does not. No durability penalty.

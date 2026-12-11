@@ -215,6 +215,15 @@ The home portal allows inspection immediately; `RaidPortal.repairRequires` retai
 on the repair action itself, with designer-editable locked text.
 `MainMenuView` keeps new-game destination and missing-save-scene fallback separate.
 
+**Begin at the Haven** (deep dive 2, decision 4, 2026-12-10): once this computer has finished the walk (`PrologueRecord`, a
+PlayerPrefs flag noted in `PrologueDirector.EndSequence`, filled in from The Catch having been seen), New Game first shows
+`BeginJourneyScreen`: Walk the Road (the default) or Begin at the Haven, which asks the weapon and the motive on picture cards.
+A guest in a friend's game never sees it. `BeginAtHaven.Arrive` runs as the new game begins (`SaveGameService.TryStartNewGame`'s
+prepare step, after The Catch): it writes what the walk leaves (chapter quests completed, their story events and deeds, the director's
+events, Weapon Chosen, the motive; errands lapse) and hands home the worn kit by `PlayerSnapshot.WhatWasWorn`'s rule. The cards'
+answers live on `PrologueDefinition` › Begin at the Haven; `BeginAtHavenTests` checks them against the scene's own story graphs and
+the arrival against a walked quest log. `BeginAtHaven`'s summary lists what the walk writes and what is left out.
+
 For safe designer playtesting use **Safe Haven > Scene > Play Prologue (Isolated Saves)**. It starts only the
 prologue, preserves open scene setup, and redirects checkpoints to Unity's temporary cache before scene loading,
 including across domain reloads. Stopping restores the previous start scene, background setting and normal storage.

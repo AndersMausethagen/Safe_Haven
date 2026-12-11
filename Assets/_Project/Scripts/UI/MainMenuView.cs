@@ -18,6 +18,9 @@ public sealed class MainMenuView : MonoBehaviour
     [SerializeField] private CinematicDefinition openingCinematic;
     [Tooltip("Loads the first scene in the background while the cinematic plays, so the wait after it is short.")]
     [SerializeField] private bool loadDuringCinematic = true;
+    [Tooltip("The prologue a new game walks. Once this computer has finished it, New Game also offers Begin at the Haven, with the arrival " +
+        "the walk gives (BeginAtHaven). Empty: never offered.")]
+    [SerializeField] private PrologueDefinition prologue;
     [Tooltip("Where an existing save goes when its own scene no longer exists. Never restart its prologue.")]
     [SerializeField] private string fallbackLoadScene = "SafeHaven";
     [SerializeField] private Button newGameButton;
@@ -130,8 +133,65 @@ public sealed class MainMenuView : MonoBehaviour
         }
     }
 
-    // A new game starts by making its character.
-    private void NewGame() => CharacterCreationScreen.Open(StartNewGame);
+    // A new game starts by making its character; once this computer has walked the prologue, by choosing first whether to walk it again
+    // (the default) or begin at the Haven (the user's answer 6 of deep dive 2, 2026-12-10).
+    private void NewGame() => ChooseStart(null);
+
+    private void ChooseStart(BeginAtHaven.Choice? shown)
+    {
+        if (!BeginAtHaven.IsOffered(prologue, PrologueRecord.FinishedHere(prologue), PlayingAsAGuest))
+        {
+            CharacterCreationScreen.Open(StartNewGame);
+            return;
+        }
+
+        // Back on the character screen comes back here, as picked.
+        BeginJourneyScreen.Open(prologue, openingCinematic != null ? openingCinematic.Poster : null, shown, choice =>
+            CharacterCreationScreen.Open(look =>
+            {
+                if (choice.HasValue)
+                {
+                    BeginAtHome(look, choice.Value);
+                }
+                else
+                {
+                    StartNewGame(look);
+                }
+            }, () => ChooseStart(choice)));
+    }
+
+    // In a friend's game as their guest: a guest never sees Begin at the Haven.
+    private static bool PlayingAsAGuest => CoopSession.Current != null && CoopSession.Current.IsActive && !CoopSession.Current.IsHost;
+
+    // Begin at the Haven: The Catch, the walk's own ending (skippable as any cinematic), while home loads; then home, with the arrival the
+    // walk gives written into the new game as it begins (BeginAtHaven.Arrive). The opening stays in Cinematics, seen on the walk before.
+    private void BeginAtHome(CharacterAppearance look, BeginAtHaven.Choice choice)
+    {
+        PrologueDefinition road = prologue;
+        if (road.EndingCinematic == null)
+        {
+            ArriveHome(road, look, choice);
+            return;
+        }
+
+        SetButtons(false);
+        if (road.LoadHomeDuringCinematic)
+        {
+            SceneTransition.Preload(road.HomeScene);
+        }
+
+        CinematicScreen.Play(road.EndingCinematic, () => ArriveHome(road, look, choice));
+    }
+
+    private void ArriveHome(PrologueDefinition road, CharacterAppearance look, BeginAtHaven.Choice choice)
+    {
+        bool started = SaveGameService.TryStartNewGame(road.HomeScene, look, () => BeginAtHaven.Arrive(road, choice), out string problem);
+        SetButtons(!started);
+        if (!started)
+        {
+            statusLabel.text = problem;
+        }
+    }
 
     // The backstory first, when there is one; the new game itself begins as it ends or is skipped.
     private void StartNewGame(CharacterAppearance look)

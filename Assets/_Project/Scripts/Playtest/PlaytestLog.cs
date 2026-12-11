@@ -283,6 +283,10 @@ public static class PlaytestLog
     /// it took, detail the old piece's item. The Empowered row beside it is the same working.</summary>
     public const string Reforged = "Reforged";
 
+    /// <summary>A new game begun at the Haven instead of walking the prologue (BeginAtHaven), on its first homecoming: subject the motive's
+    /// event id picked on the card, detail the weapon in hand.</summary>
+    public const string BeganAtHaven = "BeganAtHaven";
+
     /// <summary>A Loadout row's subject: slots 1-5's skill ids joined by "|", "-" for an empty one.</summary>
     public static string LoadoutSubject(SkillLoadout loadout)
     {

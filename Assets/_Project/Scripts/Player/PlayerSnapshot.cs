@@ -449,6 +449,12 @@ public sealed class PlayerSnapshot
         return worn;
     }
 
+    /// <summary>
+    /// WhatWasWorn of a kit no player wears: <paramref name="gear"/> (a GearSet's slots) and <paramref name="bag"/> given. Begin at the Haven
+    /// hands over the prologue's arrival kit this way (BeginAtHaven.WornKit), by the walk's own rule.
+    /// </summary>
+    public static PlayerSnapshot WornFrom(ItemContainer gear, ItemContainer bag) => Capture(bag, null, null, gear: gear).WhatWasWorn();
+
     // WhatWasWorn: the gear goes on first, so a backpack's room is there for what follows.
     private List<ItemAmount> AddTo(GameObject player)
     {
