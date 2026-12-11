@@ -267,7 +267,7 @@ public static class WorldGround
         foreach (Terrain terrain in Terrain.activeTerrains)
         {
             TerrainData data = terrain.terrainData;
-            if (data == null || OverpassDeck.Is(terrain))
+            if (data == null || WorldBuilder.NotGround(terrain))
             {
                 continue; // an overpass's deck is built by its feature, over the ground: never the ground the builders shape and plant
             }

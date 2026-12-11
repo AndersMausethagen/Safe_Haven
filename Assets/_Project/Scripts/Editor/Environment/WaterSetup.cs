@@ -133,9 +133,9 @@ public static class WaterSetup
             {
                 foreach (Terrain terrain in Terrain.activeTerrains)
                 {
-                    if (OverpassDeck.Is(terrain))
+                    if (WorldBuilder.NotGround(terrain))
                     {
-                        continue; // the bed is dug in the ground: a deck over the water stays as built
+                        continue; // the bed is dug in the ground: a deck over the water stays as built, a skirt is the horizon
                     }
 
                     carved += Carve(terrain, water.transform, depth, bank, bedLayer);

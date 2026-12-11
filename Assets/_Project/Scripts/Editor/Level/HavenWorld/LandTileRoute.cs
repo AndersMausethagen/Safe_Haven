@@ -20,9 +20,10 @@ public static class LandTileRoute
     /// The way from <paramref name="from"/> to <paramref name="to"/> within <paramref name="bounds"/>, over the ground
     /// <paramref name="height"/> gives (metres at a world point), as points about <paramref name="spacing"/> metres apart, the ends
     /// included. Cells are <paramref name="cell"/> metres; a rise steeper than <paramref name="steepest"/> (rise over run) is a cliff.
+    /// No way enters a cell <paramref name="barred"/> says is closed (a forest wall's bands). Null when the ends do not meet.
     /// </summary>
     public static List<Vector2> Find(Func<Vector2, float> height, Rect bounds, Vector2 from, Vector2 to, float cell = 5f,
-                                     float steepest = 0.4f, float spacing = 20f)
+                                     float steepest = 0.4f, float spacing = 20f, Func<Vector2, bool> barred = null)
     {
         int columns = Mathf.Max(2, Mathf.CeilToInt(bounds.width / cell) + 1);
         int rows = Mathf.Max(2, Mathf.CeilToInt(bounds.height / cell) + 1);
@@ -116,6 +117,11 @@ public static class LandTileRoute
                     }
 
                     int next = nj * columns + ni;
+                    if (barred != null && next != goal && barred(Point(bounds, cell, ni, nj)))
+                    {
+                        continue;
+                    }
+
                     float run = cell * ((di != 0 && dj != 0) ? 1.41421356f : 1f);
                     float slope = Mathf.Abs(ground[next] - ground[current]) / run;
                     float total = cost[current] + run * Cost(slope, steepest) * Nearness(away[next]);
@@ -132,6 +138,11 @@ public static class LandTileRoute
                     }
                 }
             }
+        }
+
+        if (cost[goal] == float.MaxValue)
+        {
+            return null;
         }
 
         var cells = new List<Vector2>();

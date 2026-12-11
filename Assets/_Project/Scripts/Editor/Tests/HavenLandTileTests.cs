@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using UnityEditor;
@@ -109,6 +110,12 @@ public sealed class HavenLandTileTests
         // One height at the seam, the road's included.
         AssertOneSeam(haven, tile, "first make");
         StringAssert.Contains("road", report);
+
+        // Every ground layer is displaced (up to the shader's sixteen), the road's too: else the road lies flat on the tile and
+        // displaced on the Haven, a step at the seam.
+        var masks = tile.materialTemplate.GetTexture("_DisplacementMasks") as Texture2DArray;
+        Assert.IsNotNull(masks, "the tile's ground is displaced");
+        Assert.AreEqual(Mathf.Min(16, tile.terrainData.terrainLayers.Length), masks.depth, "a height map for every ground layer");
         Assert.IsNotNull(GameObject.Find(HavenLandTile.FeaturesName(recipe.tile)), "the road is built: " + report);
 
         // The rim is opened: the ground at the Haven's edge is the bench's, not the rim's top (away from the road, which may ramp
@@ -275,29 +282,115 @@ public sealed class HavenLandTileTests
         Assert.Greater(boxes.Length, 10);
         Assert.IsTrue(boxes.All(box => box.gameObject.layer == layer), "every box of the wall is on the World Edge layer");
 
-        // The player is stopped: from the playable side to the deep forest, a walk at knee height meets the wall, all along it.
+        // The layer is the wall's alone (an unnamed layer can still be in use: the player's Starter Assets prefabs stand on layer 8),
+        // and it stops the player and the beasts.
+        string onLayer = $"m_Layer: {layer}";
+        string[] prefabsOnLayer = System.IO.Directory.EnumerateFiles(Application.dataPath, "*.prefab", System.IO.SearchOption.AllDirectories)
+            .Where(path => System.IO.File.ReadLines(path).Any(line => line.Trim() == onLayer)).ToArray();
+        CollectionAssert.IsEmpty(prefabsOnLayer, "no prefab stands on the World Edge layer");
+        var player = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Characters/PlayerArmature.prefab");
+        Assert.IsNotNull(player, "the player's prefab");
+        Assert.IsFalse(Physics.GetIgnoreLayerCollision(layer, player.layer), "the wall stops the player");
+        Assert.IsFalse(Physics.GetIgnoreLayerCollision(layer, 0), "the wall stops horses and beasts (Default)");
+
+        // The player is stopped: from the playable side to the deep forest, a walk at knee height meets the wall, all along the main
+        // run, in the thicket, and across the ends' segments, which turn down to the edge.
         Physics.SyncTransforms();
-        for (float x = 145f; x <= 255f; x += 10f) // the main run (the ends turn down to the edge over their last 20 m)
+        TerrainData data = tile.terrainData;
+        LandTileWall.Line line = LandTileWall.For(recipe, new Vector2(tile.GetPosition().x, edge), data.size.x);
+        for (float x = 145f; x <= 255f; x += 10f)
         {
             var start = new Vector3(x, Ground(x, edge + 60f) + 1f, edge + 60f);
             Assert.IsTrue(Physics.Raycast(start, Vector3.back, out RaycastHit hit, 59f, 1 << layer), $"no wall between the playable side and the deep forest at x {x}");
             Assert.Greater(hit.point.z, edge + 20f, "the wall stands near its inset, not at the edge");
+            Assert.Greater(hit.point.z, line.WallZ(x) + 1f, "the stop stands in the thicket, on the playable side of the wall line");
         }
 
-        // Agents are stopped: the deep forest and the thicket lie in Not-Walkable volumes, the fringe beyond does not.
+        List<Vector2> stop = line.StopPoints();
+        foreach ((Vector2 low, Vector2 high, string end) in new[] { (stop[0], stop[1], "west"), (stop[stop.Count - 1], stop[stop.Count - 2], "east") })
+        {
+            // Across the end's segment, from 3 m out on the playable side at the ground's height there.
+            Vector2 up = (high - low).normalized, outwards = end == "west" ? new Vector2(-up.y, up.x) : new Vector2(up.y, -up.x);
+            for (float s = 2f; s < Vector2.Distance(low, high) - 2f; s += 4f)
+            {
+                Vector2 from = low + up * s + outwards * 3f;
+                var start = new Vector3(from.x, Ground(from.x, from.y) + 1f, from.y);
+                Assert.IsTrue(Physics.Raycast(start, new Vector3(-outwards.x, 0f, -outwards.y), 6f, 1 << layer),
+                    $"no wall across the {end} end's segment {s:0} m from the edge (from {start})");
+            }
+        }
+
+        // Each box reaches under the lowest ground along it and well over the highest.
+        foreach (BoxCollider box in boxes)
+        {
+            Transform placed = box.transform;
+            float bottom = placed.position.y - box.size.y * 0.5f, top = placed.position.y + box.size.y * 0.5f;
+            float half = box.size.z * 0.5f - LandTileWall.WallThickness;
+            for (float s = -half; s <= half; s += 0.5f)
+            {
+                Vector3 p = placed.position + placed.forward * s;
+                float ground = Ground(p.x, Mathf.Max(edge + 0.01f, p.z));
+                Assert.LessOrEqual(bottom, ground - 1.5f, $"{box.name} leaves a gap under it at {p}");
+                Assert.GreaterOrEqual(top, ground + 20f, $"{box.name} can be walked over at {p}");
+            }
+        }
+
+        // Every agent is stopped: baked, the NavMesh has nothing past the stop, and runs right up to it (nothing that follows the
+        // player there is kept out of reach).
         int notWalkable = UnityEngine.AI.NavMesh.GetAreaFromName("Not Walkable");
         var volumes = wall.GetComponentsInChildren<Unity.AI.Navigation.NavMeshModifierVolume>();
         Assert.IsTrue(volumes.All(v => v.area == notWalkable));
         bool Covered(float x, float z) => volumes.Any(v =>
             new Bounds(v.transform.TransformPoint(v.center), v.size).Contains(new Vector3(x, Ground(x, z), z)));
-        Assert.IsTrue(Covered(200f, edge + 5f), "the deep forest is not walkable");
-        Assert.IsTrue(Covered(200f, edge - 20f), "nor the skirt past the edge");
-        float line = Mathf.Max(edge + 25f, LineZ(boxes, 200f));
-        Assert.IsTrue(Covered(200f, line + 3f), "nor the thicket");
-        Assert.IsFalse(Covered(200f, line + recipe.thicketDepth + 6f), "the fringe past the thicket is walkable");
+        Assert.IsTrue(Covered(200f, edge - 20f), "the skirt past the edge is not walkable");
+        float StopZ(float x)
+        {
+            for (int i = 1; i < stop.Count; i++)
+            {
+                if (x >= stop[i - 1].x && x <= stop[i].x)
+                {
+                    return Mathf.Lerp(stop[i - 1].y, stop[i].y, Mathf.InverseLerp(stop[i - 1].x, stop[i].x, x));
+                }
+            }
 
-        // The deep forest is dense, and the thicket's trunks lie along the wall.
-        TerrainData data = tile.terrainData;
+            return edge;
+        }
+
+        var bake = new GameObject("__Wall NavMesh");
+        var surface = bake.AddComponent<Unity.AI.Navigation.NavMeshSurface>();
+        try
+        {
+            surface.collectObjects = Unity.AI.Navigation.CollectObjects.Volume;
+            surface.center = new Vector3(200f, Bottom + Height * 0.5f, edge + 45f);
+            surface.size = new Vector3(220f, Height + 40f, 110f);
+            surface.useGeometry = UnityEngine.AI.NavMeshCollectGeometry.PhysicsColliders;
+            surface.BuildNavMesh();
+            UnityEngine.AI.NavMeshTriangulation triangles = UnityEngine.AI.NavMesh.CalculateTriangulation();
+            Assert.Greater(triangles.indices.Length, 300, "the NavMesh is baked");
+            int past = 0;
+            for (int i = 0; i < triangles.indices.Length; i += 3)
+            {
+                Vector3 c = (triangles.vertices[triangles.indices[i]] + triangles.vertices[triangles.indices[i + 1]] + triangles.vertices[triangles.indices[i + 2]]) / 3f;
+                var at = new Vector2(c.x, c.z);
+                past += line.Deep(at) || (at.y >= edge && line.Distance(at) < line.StopDepth - 2f) ? 1 : 0;
+            }
+
+            Assert.AreEqual(0, past, "no NavMesh past the stop: the thicket behind it and the deep forest");
+            for (float x = 150f; x <= 250f; x += 10f)
+            {
+                var near = new Vector3(x, Ground(x, StopZ(x) + 2f), StopZ(x) + 2f);
+                Assert.IsTrue(UnityEngine.AI.NavMesh.SamplePosition(near, out _, 1f, UnityEngine.AI.NavMesh.AllAreas),
+                    $"the NavMesh runs up to the stop at x {x}");
+            }
+        }
+        finally
+        {
+            Object.DestroyImmediate(surface.navMeshData);
+            Object.DestroyImmediate(bake);
+        }
+
+        // The deep forest is dense, and the thicket's trunks lie along the wall: each log prefab's own long axis, turned as the
+        // terrain turns a tree.
         Vector2 Place(TreeInstance tree) => new Vector2(tile.GetPosition().x + tree.position.x * data.size.x, edge + tree.position.z * data.size.z);
         string Name(TreeInstance tree) => data.treePrototypes[tree.prototypeIndex].prefab.name;
         int deep = data.treeInstances.Count(tree => Place(tree).x > 150f && Place(tree).x < 250f && Place(tree).y < edge + 20f && Place(tree).y > edge + 2f);
@@ -305,19 +398,72 @@ public sealed class HavenLandTileTests
         var logs = data.treeInstances.Where(tree => Name(tree).Contains("Fallen") || Name(tree).Contains("Log"))
             .Where(tree => Place(tree).x > 150f && Place(tree).x < 250f && Place(tree).y > edge + 20f && Place(tree).y < edge + 45f).ToList();
         Assert.Greater(logs.Count, 10, "trunks lie in the thicket");
-        int along = logs.Count(tree => Mathf.Abs(Mathf.Cos(tree.rotation)) > 0.7f); // a log's own x turned to (cos, -sin): along the wall
+        var axes = new Dictionary<int, Vector3>();
+        Vector3 LongAxis(int prototype)
+        {
+            if (!axes.TryGetValue(prototype, out Vector3 axis))
+            {
+                var shown = (GameObject)PrefabUtility.InstantiatePrefab(data.treePrototypes[prototype].prefab);
+                shown.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+                Bounds bounds = shown.GetComponentsInChildren<Renderer>().Select(r => r.bounds).Aggregate((all, one) => { all.Encapsulate(one); return all; });
+                Object.DestroyImmediate(shown);
+                axes[prototype] = axis = bounds.size.x >= bounds.size.z ? Vector3.right : Vector3.forward;
+            }
+
+            return axis;
+        }
+
+        Vector2 WallAlong(float x)
+        {
+            for (int i = 1; i < line.Points.Count; i++)
+            {
+                if (x <= line.Points[i].x)
+                {
+                    return (line.Points[i] - line.Points[i - 1]).normalized;
+                }
+            }
+
+            return Vector2.right;
+        }
+
+        int along = logs.Count(tree =>
+        {
+            Vector3 axis = Quaternion.AngleAxis(tree.rotation * Mathf.Rad2Deg, Vector3.up) * LongAxis(tree.prototypeIndex);
+            Vector2 wallAlong = WallAlong(Place(tree).x);
+            return Mathf.Abs(axis.x * wallAlong.x + axis.z * wallAlong.y) > 0.7f;
+        });
         Assert.Greater(along, logs.Count * 0.7f, $"the thicket's trunks lie along the wall ({along} of {logs.Count})");
 
-        // The skirt: the horizon only, meeting the tile's edge.
+        // The road keeps out of the wall's bands.
+        foreach (var road in GameObject.Find(HavenLandTile.FeaturesName(recipe.tile)).GetComponentsInChildren<UnityEngine.Splines.SplineContainer>())
+        {
+            foreach (var knot in road.Spline)
+            {
+                Vector3 at = road.transform.TransformPoint(knot.Position);
+                Assert.IsFalse(line.Bands(new Vector2(at.x, at.z), 0f), $"{road.name} enters the forest wall's bands at {at}");
+            }
+        }
+
+        // The skirt: the horizon only, along the stretch, tucked under the tile's edge so the seam never opens.
         Terrain skirt = Object.FindObjectsByType<Terrain>(FindObjectsInactive.Include).SingleOrDefault(t => t.name.EndsWith(" Skirt"));
         Assert.IsNotNull(skirt, report);
+        Assert.IsTrue(WorldBuilder.NotGround(skirt), "the World Builder never takes the skirt for ground");
         Assert.IsNull(skirt.GetComponent<TerrainCollider>(), "nothing walks or lands on the skirt");
         Assert.AreEqual(UnityEngine.Rendering.ShadowCastingMode.Off, skirt.shadowCastingMode);
         Assert.IsTrue(skirt.GetComponent<Unity.AI.Navigation.NavMeshModifier>().ignoreFromBuild);
-        for (float x = 130f; x <= 270f; x += 35f)
+        Assert.AreEqual((StaticEditorFlags)0, GameObjectUtility.GetStaticEditorFlags(skirt.gameObject) & StaticEditorFlags.ContributeGI, "out of light bakes");
+        Assert.AreEqual(1, skirt.terrainData.terrainLayers.Length, "the skirt is painted with the litter alone (a 1024² height map a layer)");
+        Assert.AreEqual(line.From, skirt.GetPosition().x, 0.01f, "the skirt starts at the stretch's west end (past it the edge is open)");
+        Assert.AreEqual(line.To, skirt.GetPosition().x + skirt.terrainData.size.x, 0.01f, "and ends at its east end");
+        float SkirtAt(float x, float z) => skirt.SampleHeight(new Vector3(x, 0f, z)) + skirt.GetPosition().y;
+        for (float x = line.From + 0.5f; x < line.To; x += 1f)
         {
-            float skirtEdge = skirt.SampleHeight(new Vector3(x, 0f, edge - 0.01f)) + skirt.GetPosition().y;
-            Assert.AreEqual(Ground(x, edge + 0.01f), skirtEdge, 0.3f, $"the skirt meets the tile's edge at x {x}");
+            foreach (float into in new[] { 0.05f, 1f, 3f, 5f })
+            {
+                Assert.LessOrEqual(SkirtAt(x, edge + into), Ground(x, edge + into) + 0.01f, $"the skirt rises through the tile's ground at x {x:0}, {into} m in");
+            }
+
+            Assert.Greater(SkirtAt(x, edge - 0.05f), Ground(x, edge + 0.05f) - 3f, $"the skirt drops away under the tile's edge at x {x:0}");
         }
 
         // The mist is thick in the deep forest.

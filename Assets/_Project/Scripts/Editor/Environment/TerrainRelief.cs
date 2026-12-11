@@ -31,7 +31,7 @@ public static class TerrainRelief
 
         private void OnWizardCreate()
         {
-            foreach (Terrain terrain in Terrain.activeTerrains.Where(t => t.terrainData != null && !OverpassDeck.Is(t))) // never an overpass's deck
+            foreach (Terrain terrain in Terrain.activeTerrains.Where(t => t.terrainData != null && !WorldBuilder.NotGround(t))) // never a deck or a skirt
             {
                 int changed = Apply(terrain, amplitude, scale, clearance, keepWardLevel, seed);
                 Debug.Log($"Relief: {changed} height samples of {terrain.name} changed.");

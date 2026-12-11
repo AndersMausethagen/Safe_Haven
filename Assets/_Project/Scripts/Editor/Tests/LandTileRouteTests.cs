@@ -45,6 +45,28 @@ public sealed class LandTileRouteTests
     }
 
     [Test]
+    public void BarredGround_IsGoneRound_AndAWayThroughNoneOfItIsNull()
+    {
+        // A barred block across the middle but for a gap at z 250-300 (a forest wall's bands, say).
+        bool Barred(Vector2 p) => p.x > 150f && p.x < 250f && p.y < 250f;
+        List<Vector2> line = LandTileRoute.Find(_ => 0f, Bounds, new Vector2(20f, 60f), new Vector2(380f, 60f), barred: Barred);
+        Assert.IsNotNull(line);
+        // The smoothed line may round a corner of it by a few metres (the tile keeps a 12 m margin), never cross it.
+        bool Deep(Vector2 p) => p.x > 160f && p.x < 240f && p.y < 240f;
+        for (int i = 0; i + 1 < line.Count; i++)
+        {
+            for (float t = 0f; t <= 1f; t += 0.05f)
+            {
+                Assert.IsFalse(Deep(Vector2.Lerp(line[i], line[i + 1], t)), $"the road crosses barred ground near {line[i]}");
+            }
+        }
+
+        Assert.IsTrue(line.Exists(p => p.y > 240f), "it went round by the gap");
+        Assert.IsNull(LandTileRoute.Find(_ => 0f, Bounds, new Vector2(20f, 60f), new Vector2(380f, 60f), barred: p => p.x > 150f && p.x < 250f),
+            "no way at all: no road");
+    }
+
+    [Test]
     public void ThePoints_AreAboutTheSpacingApart()
     {
         List<Vector2> line = LandTileRoute.Find(p => Mathf.PerlinNoise(p.x / 50f, p.y / 50f) * 4f, Bounds, new Vector2(10f, 10f), new Vector2(390f, 290f), spacing: 20f);

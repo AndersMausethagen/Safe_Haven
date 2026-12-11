@@ -921,3 +921,14 @@ one knot moves.
 - **The Haven tile has 18 ground layers, not the 16 the docs name.** The terrain's add pass draws every layer, but the
   displacement reads only the first 16. A check written as "more than 16 refuses" refused the real Haven. Guard: refuse
   only a paint that adds layers past 16.
+- **An unnamed layer can still be in use.** The forest wall named "the first user layer with no name" World Edge: layer 8,
+  where the player's Starter Assets prefabs stand. The player then stood on the wall's layer. Guard: never pick a layer by its
+  empty name; name one in Project Settings that no prefab or scene uses (`m_Layer: N` in no file), and find it by name. A test
+  scans the prefabs.
+- **A watch that compares with what it saw before misses what is new.** The editor rebuilds a terrain's displacement when its
+  layers change, but only for terrains it has seen. A new tile whose road painted three layers in during its make kept masks
+  for five of eight layers, so the road was flat on it and displaced on the Haven. Guard: whoever adds layers in one go
+  refreshes the displacement itself; a test holds masks = layers.
+- **A stop at the line leaves a safe strip.** The NavMesh ended 10 m before the invisible wall (the thicket was Not-Walkable),
+  so the player could stand where nothing could reach them. Guard: the NavMesh must run up to the player's stop (bake and
+  sample near it); mark Not-Walkable only what lies wholly past it.

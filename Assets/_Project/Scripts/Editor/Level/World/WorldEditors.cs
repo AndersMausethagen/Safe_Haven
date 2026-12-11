@@ -836,7 +836,7 @@ public sealed class WorldFeatureEditor : Editor
     {
         foreach (Terrain terrain in Terrain.activeTerrains)
         {
-            if (terrain.terrainData == null || OverpassDeck.Is(terrain))
+            if (terrain.terrainData == null || WorldBuilder.NotGround(terrain))
             {
                 continue; // the ground, not an overpass's deck over it
             }
@@ -1039,7 +1039,7 @@ public sealed class WorldFeatureEditor : Editor
         point = Vector3.zero;
         foreach (Terrain terrain in Terrain.activeTerrains)
         {
-            if (terrain.gameObject.scene != scene || OverpassDeck.Is(terrain))
+            if (terrain.gameObject.scene != scene || WorldBuilder.NotGround(terrain))
             {
                 continue;
             }

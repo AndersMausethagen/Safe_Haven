@@ -188,7 +188,7 @@ public static class SculptSession
         foreach (Terrain terrain in Terrain.activeTerrains)
         {
             if (terrain == null || terrain.terrainData == null || terrain.gameObject.scene != layer.gameObject.scene ||
-                OverpassDeck.Is(terrain) || !WorldBuilder.FlatRect(terrain).Overlaps(area))
+                WorldBuilder.NotGround(terrain) || !WorldBuilder.FlatRect(terrain).Overlaps(area))
             {
                 continue; // a sculpt layer shapes the ground: an overpass's deck is its feature's
             }

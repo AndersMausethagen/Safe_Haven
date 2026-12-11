@@ -302,9 +302,10 @@ public static class HavenLandTile
         WorldPaint.Apply(tile, rules);
         report.Append($"paint {look.Name}: {data.terrainLayers.Length} layers; rock: {TerrainRock.PaintSteepGround(tile, look)}; ");
 
-        // The road's line first, so the woods keep clear of it.
-        List<Vector2> road = Route(recipe, plan, haven, corner, size);
+        // The road's line first, so the woods keep clear of it, and kept out of the forest wall's bands (else trunks, the stop and
+        // the Not-Walkable ground would lie across it).
         LandTileWall.Line wall = LandTileWall.For(recipe, new Vector2(corner.x, corner.z), size.x);
+        List<Vector2> road = Route(recipe, plan, haven, corner, size, wall);
         Crossing crossing = FindCrossing(plan, road, wall);
         int trees = Woods(plan, tile, road);
         report.Append($"woods {trees} trees and rocks; ");
@@ -332,6 +333,9 @@ public static class HavenLandTile
         features.transform.SetParent(tile.transform.parent, false);
         features.transform.SetSiblingIndex(tile.transform.GetSiblingIndex() + 1);
         report.Append(BuildRoad(recipe, road, crossing, look, features.transform)).Append("; ");
+        // The road's build painted the Haven's path, bank and rock layers in: their displacement too, or the road would lie flat on
+        // the tile and displaced on the Haven, a step at the seam (the editor's watch on layers only knows terrains seen before).
+        GroundLayerPainter.RefreshDisplacement(tile);
         if (wall != null)
         {
             report.Append(LandTileWall.Stops(wall, tile, features.transform)).Append("; ");
@@ -597,7 +601,8 @@ public static class HavenLandTile
 
     // The road's line, from the Haven's path end over the seam and across the tile's benches by their gentlest ways, on the ground as
     // it is before the road is built (the tile's from its plan, the Haven's from its terrain). Null for no road.
-    private static List<Vector2> Route(LandTileRecipe recipe, LandTilePlan plan, Terrain haven, Vector3 corner, Vector3 size)
+    private static List<Vector2> Route(LandTileRecipe recipe, LandTilePlan plan, Terrain haven, Vector3 corner, Vector3 size,
+                                       LandTileWall.Line wall)
     {
         if (recipe.roadFrom == recipe.roadTo)
         {
@@ -616,8 +621,23 @@ public static class HavenLandTile
             return null;
         }
 
-        return LandTileRoute.Find(Ground, bounds, recipe.roadFrom, recipe.roadTo);
+        System.Func<Vector2, bool> barred = null;
+        if (wall != null)
+        {
+            barred = point => wall.Bands(point, RoadClear);
+        }
+
+        List<Vector2> road = LandTileRoute.Find(Ground, bounds, recipe.roadFrom, recipe.roadTo, barred: barred);
+        if (road == null)
+        {
+            Debug.LogWarning($"Make Land Tile: no way for the road from {recipe.roadFrom} to {recipe.roadTo} outside the forest wall's bands: no road.");
+        }
+
+        return road;
     }
+
+    // How far the road keeps from the forest wall's open strip (its half width and a margin for the smoothing of its line).
+    private const float RoadClear = 12f;
 
     // The road as a World Builder path, graded as the Haven's roads are (cut and filled over 30 m, so a bench's rise becomes a ramp),
     // in the Haven's path ground so it carries on from the Haven's path; built at once, across the seam.
@@ -903,7 +923,7 @@ public static class HavenLandTile
     {
         foreach (Terrain terrain in Terrain.activeTerrains)
         {
-            if (!OverpassDeck.Is(terrain) && Area(terrain).Contains(point))
+            if (!WorldBuilder.NotGround(terrain) && Area(terrain).Contains(point))
             {
                 return terrain.SampleHeight(new Vector3(point.x, 0f, point.y)) + terrain.GetPosition().y;
             }
@@ -996,7 +1016,7 @@ public static class HavenLandTile
     // ----- Helpers -----
 
     private static IEnumerable<Terrain> Tiles(Scene scene) => Object.FindObjectsByType<Terrain>(FindObjectsInactive.Include)
-        .Where(terrain => terrain.gameObject.scene == scene && terrain.terrainData != null && !OverpassDeck.Is(terrain));
+        .Where(terrain => terrain.gameObject.scene == scene && terrain.terrainData != null && !WorldBuilder.NotGround(terrain));
 
     private static Rect Area(Terrain terrain)
     {

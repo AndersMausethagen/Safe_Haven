@@ -625,9 +625,9 @@ public static class WorldBuilder
                 continue;
             }
 
-            if (terrain.terrainData == null || OverpassDeck.Is(terrain))
+            if (terrain.terrainData == null || NotGround(terrain))
             {
-                continue; // an overpass's deck: its feature builds it (OverpassBuilder), it is not ground to shape
+                continue; // an overpass's deck (its feature builds it, OverpassBuilder) or a land's skirt: not ground to shape
             }
 
             Rect terrainRect = FlatRect(terrain);
@@ -919,12 +919,24 @@ public static class WorldBuilder
         }
     }
 
+    /// <summary>
+    /// A terrain the World Builder never shapes, paints or reads as the world's ground: an overpass's deck (its feature builds it) or
+    /// a land's skirt (the horizon past a forest wall, made with its tile).
+    /// </summary>
+    public static bool NotGround(Terrain terrain) => OverpassDeck.Is(terrain) || TerrainSkirt.Is(terrain);
+
     /// <summary>Rebuilds one terrain with all its features and the areas on it (after Auto-Paint, for instance).</summary>
     public static void RebuildTerrain(Terrain terrain)
     {
         if (OverpassDeck.Is(terrain))
         {
             Debug.LogWarning($"{terrain.name} is an overpass's deck: rebuild its Overpass feature instead.", terrain);
+            return;
+        }
+
+        if (TerrainSkirt.Is(terrain))
+        {
+            Debug.LogWarning($"{terrain.name} is a land's skirt, the horizon past a forest wall: it is made with its land tile.", terrain);
             return;
         }
 

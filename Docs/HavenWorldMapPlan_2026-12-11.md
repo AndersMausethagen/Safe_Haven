@@ -374,14 +374,41 @@ the band dark, because the map is read off the NavMesh.
     pieces.
   - **Deep forest:** tall cedars about 3.2 m apart (one per 10 m²), with young ones under them (1,932). The mist map is thicker
     in this band, 0.7 to 1 deeper in.
-  - **Skirt:** a terrain of its own past the edge, 380 × 200 m. It meets the tile's edge and rises into forested hills, with
-    5,562 trees. It has no collider, lies out of the NavMesh and casts no shadow.
-  - **Stops:** 28 box colliders, 30 m tall, on the new **World Edge** layer (layer 8), overlapping at the bends. 61 Not-Walkable
-    volumes cover the thicket, the deep band and the skirt.
+  - **Skirt:** a terrain of its own past the edge, along the stretch only (past its ends the edge is open, and a skirt there
+    looked like ground to walk on). It reaches 6 m in under the tile's edge, 1 m below the tile's lowest ground there, so the
+    two unstitched terrains never open a crack, and rises into forested hills. It has no collider, lies out of the NavMesh and
+    of light bakes, casts no shadow, is painted with one layer (the displacement keeps a 1024² height map a layer: the tile's
+    eight cost 42.7 MB) and carries a `TerrainSkirt` marker: the World Builder never takes it for ground (`WorldBuilder.NotGround`,
+    wherever overpass decks were skipped).
+  - **Stops:** box colliders on the **World Edge** layer (layer 9), 7 m in from the thicket's playable side (`StopDepth`, 0.7 of
+    the thicket): the player walks in among its stumps and shrubs and is stopped at its trunks. Each box is at most 10 m long and
+    reaches from 2 m under the lowest ground along it to 28 m over the highest (read every metre), so no dip or rise opens a gap.
+    Not-Walkable volumes (2.5 m cells) cover only what lies wholly past the stop; the boxes stand in the NavMesh as a wall, so it
+    runs right up to the stop and nothing that follows the player there is out of reach (a stop at the wall line left a 10 m safe
+    strip). The road is routed outside the wall's bands (`LandTileRoute.Find`'s `barred`, a 12 m margin).
+  - **The layer:** layer 8 has no name in Tags and Layers, but the player's Starter Assets prefabs stand on it. The first make
+    named it World Edge (the player then stood on the wall's layer); it was moved to layer 9, which nothing uses, and the code
+    only finds the layer by name. HavenLandTileTests holds that no prefab stands on it and that it stops the player.
   - **Not yet:**
     - projectiles and the camera do not yet ignore the World Edge layer (step 4);
     - trees deep past the wall still cast shadows (to try if 1.4 measures too much).
-- **1.4 Measurements** as in the table above, top-down first, on a quiet PC.
+- **1.4 Measurements** as in the table above, top-down first, on a quiet PC. So far (2026-12-11, in the prototype, before the
+  review fixes above were remade into it):
+  - **NavMesh:** a bake of both tiles 3.8 s (deep-water marks 0.24 s); 179,033 vertices, 78,501 triangles, a 15.9 MB file.
+  - **Agents never path past the wall:** one agent type (Humanoid) serves the horses, the hound and the residents. 134 paths from
+    the playable side towards the deep band ended outside it, no corner past the wall, no NavMesh triangle in the deep band or the
+    skirt, and no way round the two ends.
+  - **A build across the seam:** the road's knot 7 m from the seam moved 2 m and back: 1.9-2.0 s a build (the Haven's own Trail 72:
+    1.25-1.5 s); undo 26 MB for the two builds (Trail 72: 22 MB); the ground came back to the bit. Within the gate (≤ 4 s, ≤ 40 MB).
+  - **Tile memory:** terrain data 16.7 MB + paint 21.3 MB (file 26.6 MB), its own displacement maps 48 MB (height maps 26.7 MB,
+    paint 21.3 MB); the Haven's: 15.7 + 53.3 MB, maps 128 MB. The tile's features: 1,024 objects (723 renderers, 76 colliders);
+    the tile's folder 103 MB on disk, of which the old skirt's masks were 42.7 MB (now one layer, about 5 MB). The prototype scene
+    file is 32.0 MB against the Haven's 30.4 MB.
+  - **Found and fixed:** the tile's road painted three Haven layers in after its displacement was made (masks for 5 of its 8
+    layers: the road lay flat on the tile and displaced on the Haven, a step at the seam). The make now rebuilds the tile's
+    displacement after the road; the editor's watch on layers only knew terrains seen before.
+  - **Still to measure:** GPU top-down at a cell, a cliff edge, the wall and the seam (the editor's Play mode, the far woods as the
+    reference: a dev build only on request), the action camera, the seam close-ups, scene load time.
 
 In all, R takes **about 2-3 months** of work plus Frostpeak's art [E]. After step 1 a stop costs little, and the prototype tile
 stays useful.
