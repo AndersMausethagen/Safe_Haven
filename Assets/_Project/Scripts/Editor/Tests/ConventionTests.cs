@@ -219,6 +219,33 @@ public sealed class ConventionTests
         CollectionAssert.IsEmpty(offenders, "load the content database through ContentDatabase.Current, not Resources.Load (slow in a build)");
     }
 
+    // Terrain over terrain (Docs/TerrainOverpasses_2026-12-11.md): with a deck tile over a valley, Unity's active terrain may be the
+    // deck. The ground under a point is asked of Terrains (SurfaceBelow, GroundHeight, At), "the" terrain of a scene of Terrains.Main,
+    // which never hands out a deck.
+    [Test]
+    public void TheMainTerrain_IsAskedOfTerrains()
+    {
+        var offenders = new List<string>();
+        // The editor's tools too (not its tests, which make terrains of their own): one that took the deck for the ground planted,
+        // sampled or eroded the deck (the 12-11 review's 2).
+        IEnumerable<(string path, string source)> tools = Directory.GetFiles("Assets/_Project/Scripts", "*.cs", SearchOption.AllDirectories)
+            .Select(file => file.Replace('\\', '/'))
+            .Where(path => path.Contains("/Editor/") && !path.Contains("/Editor/Tests/"))
+            .Select(path => (path, WithoutComments(File.ReadAllText(path))));
+        int read = 0;
+        foreach ((string path, string source) in RuntimeScripts().Concat(tools))
+        {
+            read++;
+            if (!path.EndsWith("/Environment/Terrains.cs") && Regex.IsMatch(source, @"\bTerrain\.activeTerrain\b(?!s)"))
+            {
+                offenders.Add(path);
+            }
+        }
+
+        Assert.Greater(read, 1000, "the runtime scripts and the editor's tools were read");
+        CollectionAssert.IsEmpty(offenders, "use Terrains.Main (or Terrains.SurfaceBelow for the ground under a point), not Terrain.activeTerrain");
+    }
+
     // Guard 7 of Docs/BugPatterns.md: a player's blow from the shadows (a sure critical, Ambush Damage) is worked out in PlayerBlows for
     // every way it lands, so no path forgets one (thrown weapons had neither; the takedown estimate left out Ambush Damage).
     [Test]

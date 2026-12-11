@@ -326,7 +326,9 @@ public sealed class AreaBuilder : FeatureBuilder
             return false;
         }
 
-        return context.DistanceTo<PathBuilder>(xz) >= layer.awayFromPaths && context.DistanceTo<CliffBuilder>(xz) >= layer.awayFromCliffs;
+        // An overpass's deck is a path a level up: nothing grows into it from the valley or the banks.
+        return Mathf.Min(context.DistanceTo<PathBuilder>(xz), context.DistanceTo<OverpassBuilder>(xz)) >= layer.awayFromPaths
+               && context.DistanceTo<OverpassBuilder>(xz) >= 0.5f && context.DistanceTo<CliffBuilder>(xz) >= layer.awayFromCliffs;
     }
 
     /// <summary>Whether something with a collider (not the terrain or this area's own objects) stands within the radius.</summary>

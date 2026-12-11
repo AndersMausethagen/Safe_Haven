@@ -521,7 +521,7 @@ public sealed class FrameBenchmark : MonoBehaviour
         }
 
         Vector3 eye = camera.transform.position;
-        Terrain terrain = Terrain.activeTerrain;
+        Terrain terrain = Terrains.Main;
         float ground = terrain != null ? terrain.SampleHeight(eye) + terrain.transform.position.y : 0f;
         return $"camera {CameraLabel()} {eye.y - ground:0.0} m above the ground, pitch {camera.transform.eulerAngles.x:0}";
     }
@@ -1199,7 +1199,7 @@ public sealed class FrameBenchmark : MonoBehaviour
         var levelTris = new long[8];
         var byKind = new Dictionary<string, long>();
         int inView = 0;
-        float ground = Terrain.activeTerrain != null ? Terrain.activeTerrain.SampleHeight(eye) + Terrain.activeTerrain.transform.position.y : 0f;
+        float ground = Terrains.Main != null ? Terrains.Main.SampleHeight(eye) + Terrains.Main.transform.position.y : 0f;
         log.AppendLine($"  main camera {eye.y - ground:0.0} m above the ground, pitch {camera.transform.eulerAngles.x:0}, lodBias {bias:0.##}");
         foreach (Terrain terrain in Terrain.activeTerrains)
         {
@@ -1451,7 +1451,7 @@ public sealed class FrameBenchmark : MonoBehaviour
 
     private static Vector3 OnTerrain(Vector3 at)
     {
-        Terrain terrain = Terrain.activeTerrain;
+        Terrain terrain = Terrains.Main;
         at.y = terrain != null ? terrain.SampleHeight(at) + terrain.transform.position.y : 0f;
         return at;
     }

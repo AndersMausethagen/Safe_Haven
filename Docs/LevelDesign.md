@@ -114,6 +114,7 @@ height and depth meanwhile, following the Inspector):
 | **Path** | A trodden path (bare cedar soil in the forest, the Haven's path ground) |
 | **Cliff** | A cliff or crag: the shaped terrain in tessellated Cliff Rock with rubble at its foot (set a Kit, e.g. the look's Crags, to stand rock pieces along it) |
 | **Ravine** | A cut with steep walls on both sides, optional ledges, moss on the shaded wall and rubble on the floor |
+| **Overpass** | A path over a valley: a deck of the same ground at bank height, with rock under it, to walk over and under (draw it from one bank to the other) |
 | **Forest Area** | The Mossy Forest: dense, clumped cedars, young cedars, mossy logs and stumps, ferns and shrubs, mossy boulders, on the Misty Woods floor biome (the raids' forest). The Forest Lake: open groves of sugar maples and a few cedars, saplings, logs and stumps, lake boulders, ferns by the water (the light, green Haven) |
 | **Biome Area** | A loop painted with a Biome preset: its ground, plants (terrain grass) and props, faded in from the edge |
 
@@ -169,6 +170,20 @@ Draw where the face should stand; the **high side** is on the left of the drawin
 - **Rubble** (default: the look's *Rubble*) gathers at the foot; **Rock Layer** (default: the look's rock ground) paints the scree.
 - A Cliff Kit (Create › Safe Haven › World › Cliff Kit) lists pieces with a weight. **Measure Pieces** works out each
   piece's facing, lean and size from its mesh; correct **Face Yaw** / **Face Tilt** by hand if a piece faces wrong.
+
+### Overpass
+
+Draw a line from one bank to the other (it may bend; its height runs straight from end to end). A small extra terrain tile (the **deck**) is laid at the banks' height
+over the valley, with holes everywhere but the path, so the valley keeps its own ground under it: you can walk over the
+deck and under it (`Terrains.SurfaceBelow` finds the right one of the two surfaces for feet, prints, placement and water).
+
+- **Width** is the walkable path, **Shoulder** the solid deck beside it, falling away a little to the edge; **Rise**
+  arches the middle above the straight line between the ends; **Thickness** is the rock under the middle.
+- **Path Ground** / **Edge Ground** paint the deck (empty: the ground at the start of the line).
+- The deck's ends **settle** under the bank where the gap to the ground is small, so there is no slab edge to step over.
+- **Underside Rocks** (a Cliff Kit) stand along both sides under the deck; a rock underside is shaped to reach as deep as
+  they do, with a keel down the middle. **Edge Cover** lines the deck's stepped edge with rocks and plants.
+- The deck never changes the ground's heights (it is not a cut or a fill), so rivers and paths below build as before.
 
 ### Areas (forests, groves)
 

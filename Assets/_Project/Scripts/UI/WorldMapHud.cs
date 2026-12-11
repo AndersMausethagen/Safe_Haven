@@ -819,7 +819,8 @@ public sealed class WorldMapHud : MonoBehaviour
             return false;
         }
 
-        world = RavenFlight.Ground(new Vector3(area.xMin + u * area.width, 0f, area.yMin + v * area.height));
+        float x = area.xMin + u * area.width, z = area.yMin + v * area.height;
+        world = RavenFlight.Ground(new Vector3(x, Terrains.GroundSeenFromAbove(x, z, 0f), z)); // the top surface: a deck, not the valley under it
         return true;
     }
 

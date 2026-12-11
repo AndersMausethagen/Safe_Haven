@@ -103,7 +103,7 @@ public sealed class PlacedAmbience : MonoBehaviour
     private bool HighGround(Vector3 at, out Vector3 from)
     {
         from = default;
-        Terrain terrain = Terrain.activeTerrain;
+        Terrain terrain = Terrains.Main;
         if (terrain == null)
         {
             return false;
@@ -132,7 +132,7 @@ public sealed class PlacedAmbience : MonoBehaviour
 
     private void IndexTrees()
     {
-        Terrain terrain = Terrain.activeTerrain;
+        Terrain terrain = Terrains.Main;
         if (terrain == null || terrain.terrainData == null)
         {
             return;
@@ -240,7 +240,7 @@ public sealed class PlacedAmbience : MonoBehaviour
     private bool NearestCliff(Vector3 at, out Vector3 from)
     {
         from = default;
-        Terrain terrain = Terrain.activeTerrain;
+        Terrain terrain = Terrains.Main;
         if (terrain == null || terrain.terrainData == null)
         {
             return false;
@@ -286,7 +286,7 @@ public sealed class PlacedAmbience : MonoBehaviour
         from = default;
         float best = searchRadius * searchRadius;
         bool found = false;
-        Terrain terrain = Terrain.activeTerrain;
+        Terrain terrain = Terrains.Main;
         foreach (WaterSurface water in WaterSurface.Surfaces)
         {
             if (water == null || !water.IsStill || water.IsFrozen)

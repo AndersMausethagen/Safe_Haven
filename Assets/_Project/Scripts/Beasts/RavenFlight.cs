@@ -331,10 +331,9 @@ public sealed class RavenFlight : MonoBehaviour
     /// <summary>The ground under a point: the terrain's height, or what a ray down finds.</summary>
     public static Vector3 Ground(Vector3 point)
     {
-        Terrain terrain = Terrains.Under(point);
-        if (terrain != null)
+        if (Terrains.HeightUnder(point, out float height))
         {
-            point.y = terrain.transform.position.y + terrain.SampleHeight(point);
+            point.y = height;
             return point;
         }
 

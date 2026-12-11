@@ -277,7 +277,7 @@ public sealed class AmbientLife : MonoBehaviour
                 return false;
             default:
                 Vector2 round = Random.insideUnitCircle * swarm.radius;
-                var point = new Vector3(centre.x + round.x, 0f, centre.z + round.y);
+                var point = new Vector3(centre.x + round.x, centre.y, centre.z + round.y); // the swarm's height: the ground under it, a deck's or the valley's
                 at = new Vector3(point.x, Fireflies.GroundUnder(point, centre.y) + up, point.z);
                 return true;
         }

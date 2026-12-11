@@ -81,7 +81,15 @@ public sealed class TerrainVariantStripperTests
             }
 
             string source = System.IO.File.ReadAllText(UnityEditor.AssetDatabase.GetAssetPath(shader));
-            StringAssert.DoesNotContain("UsePass \"Universal Render Pipeline/", source, name);
+            // Any URP shader, its hidden ones too ("Hidden/Universal Render Pipeline/...").
+            Assert.IsFalse(System.Text.RegularExpressions.Regex.IsMatch(source, @"UsePass\s+""[^""]*Universal Render Pipeline/"),
+                $"{name} borrows a pass from a URP shader");
+            // The lit and the far (Base) shaders draw the Scene view's selection outline with a pass of their own: dropping the copied
+            // one would lose the outline on far terrain without a word.
+            if (name != TerrainVariantStripper.AddShader)
+            {
+                StringAssert.Contains("Name \"SceneSelectionPass\"", source, $"{name} lost its Scene view selection pass");
+            }
         }
     }
 

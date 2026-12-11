@@ -35,6 +35,7 @@ public static class RuntimeTerrain
             ground.terrainData = copy;
         }
 
+        Terrains.Invalidate(); // lookups later this frame read the copy
         return copy;
     }
 }

@@ -58,6 +58,18 @@ public static class WorldMenus
         return ravine;
     }
 
+    [MenuItem("GameObject/Safe Haven/World/Overpass", false, 14)]
+    private static void Overpass() => MakeOverpass(LookInView());
+
+    /// <summary>A path over a valley (Docs/TerrainOverpasses_2026-12-11.md): the look's path ground on the deck, the ground at its
+    /// start beside it, the rock faces under it and rubble along its edges.</summary>
+    public static OverpassFeature MakeOverpass(WorldLook look)
+    {
+        var overpass = Create<OverpassFeature>("Overpass");
+        overpass.Configure(look.PathGround, null, null, look.Palette("Rubble"));
+        return overpass;
+    }
+
     [MenuItem("GameObject/Safe Haven/World/Forest Area", false, 30)]
     private static void ForestMenu() => MakeForest(LookInView());
 

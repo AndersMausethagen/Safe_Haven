@@ -34,6 +34,7 @@ public abstract class FeatureBuilder
         SetPieceFeature piece => new SetPieceBuilder(piece),
         SculptLayerFeature sculpt => new SculptLayerBuilder(sculpt),
         ErosionFeature erosion => new ErosionBuilder(erosion),
+        OverpassFeature overpass => new OverpassBuilder(overpass),
         _ => null,
     };
 

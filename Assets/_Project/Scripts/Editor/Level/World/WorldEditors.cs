@@ -598,6 +598,8 @@ public sealed class WorldFeatureEditor : Editor
         BiomeArea _ => "Draw a loop around the area. It fills with the layers below, regrowing when a river or path moves through it. " +
                        "Give it a Biome to paint its ground and grow its plants too.",
         RavineFeature _ => "Draw along the floor of the ravine: it is cut the depth below the ground, with walls on both sides.",
+        OverpassFeature _ => "Draw from one bank to the other, across the valley: a deck of the bank's ground is laid at the banks' height " +
+                             "over the line, with rock under it. The valley under it is left as it is.",
         GroundPaintArea _ => "Draw a loop around the ground to paint: its rules paint it by steepness, height and hollows.",
         _ => "",
     };
@@ -834,6 +836,11 @@ public sealed class WorldFeatureEditor : Editor
     {
         foreach (Terrain terrain in Terrain.activeTerrains)
         {
+            if (terrain.terrainData == null || OverpassDeck.Is(terrain))
+            {
+                continue; // the ground, not an overpass's deck over it
+            }
+
             Vector3 corner = terrain.transform.position, size = terrain.terrainData.size;
             if (terrain.gameObject.scene == scene && at.x >= corner.x && at.z >= corner.z && at.x <= corner.x + size.x && at.z <= corner.z + size.z)
             {
@@ -1018,12 +1025,13 @@ public sealed class WorldFeatureEditor : Editor
         PathFeature _ => new Color(0.95f, 0.8f, 0.45f),
         CliffFeature _ => new Color(1f, 0.55f, 0.35f),
         RavineFeature _ => new Color(0.85f, 0.45f, 0.3f),
+        OverpassFeature _ => new Color(0.75f, 0.9f, 1f),
         GroundPaintArea _ => new Color(0.8f, 0.7f, 1f),
         _ => new Color(0.5f, 1f, 0.5f),
     };
 
     /// <summary>The ground under the mouse on the feature's own scene's terrains (another open scene can lie on the same
-    /// coordinates: the Haven and the prologue do).</summary>
+    /// coordinates: the Haven and the prologue do), through an overpass's deck: features are drawn on the ground.</summary>
     private static bool MouseGround(Vector2 mouse, UnityEngine.SceneManagement.Scene scene, out Vector3 point)
     {
         Ray ray = HandleUtility.GUIPointToWorldRay(mouse);
@@ -1031,7 +1039,7 @@ public sealed class WorldFeatureEditor : Editor
         point = Vector3.zero;
         foreach (Terrain terrain in Terrain.activeTerrains)
         {
-            if (terrain.gameObject.scene != scene)
+            if (terrain.gameObject.scene != scene || OverpassDeck.Is(terrain))
             {
                 continue;
             }
@@ -1106,6 +1114,7 @@ public sealed class WorldFeatureEditor : Editor
         {
             RiverFeature river => river.Width * 0.5f,
             PathFeature path => path.Width * 0.5f,
+            OverpassFeature overpass => overpass.Width * 0.5f,
             _ => 0f,
         };
         if (half <= 0f)

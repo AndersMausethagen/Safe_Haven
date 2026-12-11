@@ -166,11 +166,10 @@ public sealed class MigratingGeese : MonoBehaviour
             Color tint = colour * Mathf.Lerp(1f, 0.35f, Mathf.Clamp01(AtmosphereConditions.Night));
             tint.a = fade;
             particles[drawn++] = Particle(at, size, tint, angle, picture);
-            Terrain terrain = Terrains.Under(at);
-            if (terrain != null)
+            if (Terrains.HeightUnder(at, out float groundY))
             {
                 Vector3 ground = at;
-                ground.y = terrain.transform.position.y + terrain.SampleHeight(ground) + 0.05f;
+                ground.y = groundY + 0.05f;
                 Color32 shadow = ShadowColour;
                 shadow.a = (byte)(shadow.a * fade);
                 particles[drawn++] = Particle(ground, size * 0.8f, shadow, angle, picture);

@@ -231,6 +231,7 @@ public sealed class RaidMap : MonoBehaviour, ISceneSetup
             ground.terrainData = turnedData;
         }
 
+        Terrains.Invalidate(); // its new data and size, for lookups later this frame
         if (width > 1f && GameSession.ActiveRaid != null)
         {
             RaidMapGenerator.AddExits(this, GameSession.ActiveRaid.Definition.LargeRaid.extraExits);
@@ -764,6 +765,7 @@ public sealed class RaidMap : MonoBehaviour, ISceneSetup
             ground.terrainData = turnedData;
         }
 
+        Terrains.Invalidate(); // its new data, for lookups later this frame
         terrain.Flush();
     }
 

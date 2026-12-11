@@ -228,7 +228,7 @@ public static class CragWall
 
     /// <summary>Where the placed piece's finished side stands (a share of the way through its points along
     /// <paramref name="outward"/>, so a single overhang does not decide: the rest stands proud of the face) and how high it reaches.</summary>
-    private static void Extent(GameObject instance, Shape shape, Vector3 outward, float share, out float frontmost, out float top)
+    internal static void Extent(GameObject instance, Shape shape, Vector3 outward, float share, out float frontmost, out float top)
     {
         // Points are in the prefab root's space; the instance root has the same hierarchy.
         Vector3[] points = shape.Points;

@@ -205,27 +205,17 @@ public sealed class WaterSurface : MonoBehaviour
         return null;
     }
 
-    // The terrain's height under a point; far below when no terrain is there (open water then).
+    // The ground's height under a point (a pool under a deck has the valley floor under it, not the deck); in a hole on every terrain
+    // the height under the hole, as before; far below when no terrain is there (open water then).
     public static float GroundBelow(Vector3 point)
     {
-        IReadOnlyList<Terrain> terrains = Terrains.Active;
-        for (int i = 0; i < terrains.Count; i++)
+        if (Terrains.SurfaceBelow(point, out _, out float height))
         {
-            Terrain terrain = terrains[i];
-            if (terrain == null || terrain.terrainData == null)
-            {
-                continue;
-            }
-
-            Vector3 corner = terrain.transform.position;
-            Vector3 size = terrain.terrainData.size;
-            if (point.x >= corner.x && point.x <= corner.x + size.x && point.z >= corner.z && point.z <= corner.z + size.z)
-            {
-                return terrain.SampleHeight(point) + corner.y;
-            }
+            return height;
         }
 
-        return float.NegativeInfinity;
+        Terrain holding = Terrains.At(point);
+        return holding != null && holding.terrainData != null ? holding.SampleHeight(point) + holding.GetPosition().y : float.NegativeInfinity;
     }
 
     public bool Contains(Vector3 point, float reach, out float height)

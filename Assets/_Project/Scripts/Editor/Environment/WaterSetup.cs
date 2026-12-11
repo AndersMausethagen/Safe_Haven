@@ -133,6 +133,11 @@ public static class WaterSetup
             {
                 foreach (Terrain terrain in Terrain.activeTerrains)
                 {
+                    if (OverpassDeck.Is(terrain))
+                    {
+                        continue; // the bed is dug in the ground: a deck over the water stays as built
+                    }
+
                     carved += Carve(terrain, water.transform, depth, bank, bedLayer);
                 }
             }
@@ -160,7 +165,7 @@ public static class WaterSetup
     private static Vector3 PlacementPoint()
     {
         Vector3 point = SceneView.lastActiveSceneView != null ? SceneView.lastActiveSceneView.pivot : Vector3.zero;
-        Terrain terrain = Terrain.activeTerrain;
+        Terrain terrain = Terrains.Main;
         if (terrain != null && terrain.terrainData != null)
         {
             point.y = terrain.SampleHeight(point) + terrain.transform.position.y;

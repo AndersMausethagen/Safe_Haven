@@ -50,7 +50,7 @@ public sealed class MeadowFluff : MonoBehaviour
     private void Update()
     {
         Camera camera = Camera.main;
-        Terrain terrain = Terrain.activeTerrain;
+        Terrain terrain = Terrains.Main;
         if (camera == null || terrain == null)
         {
             return;

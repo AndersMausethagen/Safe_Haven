@@ -114,27 +114,48 @@ public static class WorldBuilder
         savingWithScene = true;
         try
         {
-            foreach (WorldTerrain world in Object.FindObjectsByType<WorldTerrain>(FindObjectsInactive.Include))
+            foreach ((UnityEngine.SceneManagement.Scene of, Object asset) in TerrainAssets())
             {
-                if (world == null || world.gameObject.scene != scene)
+                if (of == scene)
                 {
-                    continue;
-                }
-
-                if (world.TryGetComponent(out Terrain terrain) && terrain.terrainData != null)
-                {
-                    AssetDatabase.SaveAssetIfDirty(terrain.terrainData);
-                }
-
-                if (world.Stash != null)
-                {
-                    AssetDatabase.SaveAssetIfDirty(world.Stash);
+                    AssetDatabase.SaveAssetIfDirty(asset);
                 }
             }
         }
         finally
         {
             savingWithScene = false;
+        }
+    }
+
+    /// <summary>The terrain assets kept with their scene, and the scene of each: every world's TerrainData and ground stash, and
+    /// every overpass deck's own TerrainData (a tile of its own, with no WorldTerrain: the 12-11 review's 1).</summary>
+    internal static IEnumerable<(UnityEngine.SceneManagement.Scene scene, Object asset)> TerrainAssets()
+    {
+        foreach (WorldTerrain world in Object.FindObjectsByType<WorldTerrain>(FindObjectsInactive.Include))
+        {
+            if (world == null)
+            {
+                continue;
+            }
+
+            if (world.TryGetComponent(out Terrain terrain) && terrain.terrainData != null)
+            {
+                yield return (world.gameObject.scene, terrain.terrainData);
+            }
+
+            if (world.Stash != null)
+            {
+                yield return (world.gameObject.scene, world.Stash);
+            }
+        }
+
+        foreach (OverpassDeck deck in Object.FindObjectsByType<OverpassDeck>(FindObjectsInactive.Include))
+        {
+            if (deck != null && deck.TryGetComponent(out Terrain terrain) && terrain.terrainData != null)
+            {
+                yield return (deck.gameObject.scene, terrain.terrainData);
+            }
         }
     }
 
@@ -151,21 +172,11 @@ public static class WorldBuilder
             return;
         }
 
-        foreach (WorldTerrain world in Object.FindObjectsByType<WorldTerrain>(FindObjectsInactive.Include))
+        foreach ((UnityEngine.SceneManagement.Scene of, Object asset) in TerrainAssets())
         {
-            if (world.gameObject.scene != scene)
+            if (of == scene)
             {
-                continue;
-            }
-
-            if (world.TryGetComponent(out Terrain terrain) && terrain.terrainData != null)
-            {
-                closingUnsaved.Add(terrain.terrainData);
-            }
-
-            if (world.Stash != null)
-            {
-                closingUnsaved.Add(world.Stash);
+                closingUnsaved.Add(asset);
             }
         }
     }
@@ -195,24 +206,15 @@ public static class WorldBuilder
         }
 
         HashSet<string> held = null;
-        foreach (WorldTerrain world in Object.FindObjectsByType<WorldTerrain>(FindObjectsInactive.Include))
+        foreach ((UnityEngine.SceneManagement.Scene scene, Object asset) in TerrainAssets())
         {
-            UnityEngine.SceneManagement.Scene scene = world.gameObject.scene;
             if (!scene.IsValid() || !scene.isDirty || System.Array.IndexOf(paths, scene.path) >= 0)
             {
                 continue;
             }
 
             held ??= new HashSet<string>();
-            if (world.TryGetComponent(out Terrain terrain) && terrain.terrainData != null)
-            {
-                held.Add(AssetDatabase.GetAssetPath(terrain.terrainData));
-            }
-
-            if (world.Stash != null)
-            {
-                held.Add(AssetDatabase.GetAssetPath(world.Stash));
-            }
+            held.Add(AssetDatabase.GetAssetPath(asset));
         }
 
         return held == null ? paths : paths.Where(p => !held.Contains(p)).ToArray();
@@ -623,9 +625,9 @@ public static class WorldBuilder
                 continue;
             }
 
-            if (terrain.terrainData == null)
+            if (terrain.terrainData == null || OverpassDeck.Is(terrain))
             {
-                continue;
+                continue; // an overpass's deck: its feature builds it (OverpassBuilder), it is not ground to shape
             }
 
             Rect terrainRect = FlatRect(terrain);
@@ -920,6 +922,12 @@ public static class WorldBuilder
     /// <summary>Rebuilds one terrain with all its features and the areas on it (after Auto-Paint, for instance).</summary>
     public static void RebuildTerrain(Terrain terrain)
     {
+        if (OverpassDeck.Is(terrain))
+        {
+            Debug.LogWarning($"{terrain.name} is an overpass's deck: rebuild its Overpass feature instead.", terrain);
+            return;
+        }
+
         StampDragPreview.Restore(); // never build on (or record) a stamp drag's preview heights
         SculptSession.KeepIfActive(); // nor on strokes being sculpted into a layer: they go into it first
         List<WorldFeature> features = LiveFeatures().Where(f => f.gameObject.scene == terrain.gameObject.scene).ToList();

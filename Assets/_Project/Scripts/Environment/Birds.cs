@@ -385,11 +385,10 @@ public sealed class Birds : MonoBehaviour
                 Color colour = bird.Colour * night;
                 colour.a = opacity;
                 particles[count++] = Particle(bird.Position, bird.Size, colour, angle, picture);
-                Terrain terrain = Terrains.Under(bird.Position);
-                if (bird.State != BirdState.Perched && terrain != null)
+                if (bird.State != BirdState.Perched && Terrains.HeightUnder(bird.Position, out float groundY))
                 {
                     Vector3 ground = bird.Position;
-                    ground.y = terrain.transform.position.y + terrain.SampleHeight(ground) + 0.05f;
+                    ground.y = groundY + 0.05f;
                     Color32 shadow = ShadowColour;
                     shadow.a = (byte)(shadow.a * opacity);
                     particles[count++] = Particle(ground, bird.Size * ShadowSize, shadow, angle, picture);

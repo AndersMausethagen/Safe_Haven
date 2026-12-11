@@ -114,11 +114,74 @@ The callers that kept their own lookup are the height-field maps, which see one 
 - **Cost in edit mode,** where the list is gathered every call: about 0.5 µs on the Haven, against 49 ns for one `SampleHeight`. In play the list is cached per frame. That cost was not measured in play.
 - **Tests:** TerrainsTests 6/6, GroundMarksTests, HorseTests, InGameCinematicTests, HavenPlaceScenesTests and ConventionTests all pass.
 
-**Next (steps 2-4).**
-- The World Tools "Overpass" verb.
-- Pictures in both cameras.
-- The stripper's hole-guard test with a stacked tile, and a perf row.
+**Review fixes (same day).**
+- `Terrains.Main`: Unity's active terrain, unless that is a deck, then the largest other tile. Every runtime `Terrain.activeTerrain` call now asks it (ambience, meadow fluff, Haven land, the frame benchmark, the home portal, the ward-breach road). A ConventionTests guard (`TheMainTerrain_IsAskedOfTerrains`, with its canary) keeps it so.
+- `Terrains.Invalidate()` after the runtime terrain swaps its data and after the raid map swaps collider data. Edit mode gathers into a new list each call, so a list handed out earlier never changes under its holder.
+- `Terrains.HeightUnder` for callers that had their own rectangle tests: bird and goose shadows, fireflies, the raven, the Keeper's view. Water's ground below uses `GroundHeight`.
+- Three callers asked at y = 0, which picks the lowest surface under a deck: the ambient swarm point, the Keeper's land marker and the world map's point. They now ask from above.
+- TerrainsTests gained four tests on real stacked TerrainData: the deck path and its holes, the far edge and off the tiles, seen from above, and a deck switched off in edit mode.
+- The variant stripper: a lightmap check that cannot run now fails the build (it only warned), and a failed build clears its scene request.
+
+## Step 2: built (2026-12-11)
+
+**The verb.** World Tools › the Ravine/Wall row › **Overpass**, or GameObject › Safe Haven › World › Overpass. Draw a line from bank to bank. `OverpassFeature` holds:
+- width (3 m), shoulder (1 m), rise (0.5 m arch), thickness (2.5 m: the underside's depth at the middle);
+- path ground, edge ground, underside rocks (a cliff kit; default the rock faces), edge cover (a palette; default Rubble) and its density.
+
+**What it builds** (`OverpassBuilder`). It is built with the terrain, and `AffectsHeights` is false, so the valley's heights are never touched.
+- **The deck.** A TerrainData asset at `<ground data folder>/Overpasses/<name> Deck.asset` and a child terrain "Deck", marked `OverpassDeck`. Cells are at most 0.5 m, the heightmap 33 to 1025, and the tile may be rectangular.
+  - It runs straight from bank height to bank height, plus the arch. The shoulder falls 0.35 m to the edge, and past the line's ends the deck dives into the bank (2 m a metre).
+  - A cell is deck where it stands more than 0.15 m above the ground, otherwise a hole.
+  - Paint: the path layer over the path, fading into the edge layer over the shoulder.
+- **Settling.** Near its holes, where the deck lies within 0.3 m of the ground, its corners go down to 5 cm under the ground over 1 m. The settling fades out up to 0.6 m. That covers its ends on the banks, and its sides where a bank falls away slowly. The deck meets the ground in a smooth line instead of standing on it as a slab, and the ground hides the holes' stepped edge.
+- **Its look.** The ground's World shader, with the deck's own displacement material (`TerrainDisplacementEditor`, refreshed when stale) and the ground's surface quality. Pixel error, basemap, shadows, layer and static flags are copied from the ground. Auto-connect is off and the grouping id is the ground's + 1000.
+- **The underside.** A rock keel mesh with a MeshCollider. Its material, "Overpass Underside.mat", is Cliff Rock on Mesh Surface (Tessellated), made once beside the Cliff Rock layer.
+  - Its side walls go as deep as the side rocks hang, measured from each rock's own points (not its renderer bounds, which MeshSurface pads) and smoothed along the line, so the foot runs in a line.
+  - The keel lies below the walls and keeps the section convex, so the far side's rocks never show their backs from under the deck.
+  - Its tops follow the deck's edge as built.
+- **Side rocks.** Kit pieces along both sides, sized to the underside's depth, only where the edge stands 0.6 m or more over the ground (where it never settles).
+- **Edge cover.** Palette pieces on the shoulders, on the deck or on the ground at its ends. None are dropped into the valley.
+- Grass within 2 m under the deck is cleared, and so are trees by it. Forests keep their distance as from a path.
+
+The World Builder skips decks: `WorldGround.TerrainAt` and `BuildChangedIn` pass over them, and `RebuildTerrain` warns and does nothing.
+
+**Checked.**
+- **OverpassTests 12/12** with plain numbers over a V valley:
+  - the deck's shape, holes, heights and paint, and the tile's size;
+  - the settling at the bank end, the underside's section depths and the smoothing of the rocks' reach;
+  - the World Builder knows the feature.
+- **A throwaway additive scene in the Editor:** a 128 m valley with banks at 20 m.
+  - The first build took about 1.6 s and a rebuild about 1 s.
+  - `SurfaceBelow` and raycasts agree on the path (the deck), the valley floor under it, beside it, the shoulder and the bank.
+  - Pictures from the valley floor, the side, top-down, on the deck and at the bank end. They found four problems, all fixed: the backs of rocks showing under the deck (the underside was too shallow at its sides), steps in the underside's foot, the deck's end standing on the bank as a slab, and cover dropping into the valley.
+  - The Haven scene stayed clean and the Scene view unchanged.
+
+**The review of step 2** (a subagent read the code; no fault was found in the deck maths). Fixed:
+1. **The deck's data is saved with its scene.** It is created as an empty asset and then changed only in memory, and the hook that saves a world's terrain with its scene only knew `WorldTerrain`s. `WorldBuilder.TerrainAssets()` now lists every deck's data too, for the save hook, for the scenes closed unsaved, and for holding it back from other tools' saves.
+2. **Editor tools no longer take the deck for the ground.** The Haven generator, the grass, water and terrain-surface tools and World Tools' focus terrain ask `Terrains.Main`. Relief, the water bed carve, erosion's grid, a sculpt session, the World editors' knot heights and their mouse pick on the ground all skip decks. `ConventionTests.TheMainTerrain_IsAskedOfTerrains` now reads the editor's tools as well.
+3. **The Keeper's view picks the nearest terrain hit** (the deck over a valley, not the valley under it).
+4. **No stale deck.** A line too short to cross, or with no ground under it, removes its deck. The deck is found by its `OverpassDeck`, so a renamed one is not doubled.
+5. **The underside's section is really convex.** With one side's rocks hanging much deeper, it bent inwards at the other keel; the depths between the walls now follow the upper hull. Both ends are closed.
+6. **Old fallbacks kept.** A Keeper region mark off every terrain keeps the main terrain's height, and `WaterSurface.GroundBelow` in a hole on every terrain the height under it.
+
+Checked: OverpassTests 13/13 (with a deck built by the real builder: it has holes the build's alpha-test guard finds, its data is among the scene's terrain assets, and shortening the line removes it), ConventionTests, WorldToolsReviewTests, ErosionTests and SculptLayerTests pass.
+
+**Known gaps.**
+- Deleting an Overpass leaves its deck asset and displacement files in the Overpasses folder. Undoing a first build forgets the asset, so the next build makes another.
+- The World shader's puddles show on the deck as on any flat path.
+- Height-field maps see one height per cell, as planned.
+
+**Next (steps 3-4).**
+- Pictures on real Haven terrain in both cameras, top-down first. An Editor probe built one over a Haven gully (11.6 m deep over 28 m at (-260, 208)) in 1.7 s, and the lookups agree. But a hidden probe camera does not draw the Haven terrain far from the Main Camera, so the pictures need a Play session.
+- A perf row on a quiet GPU. (The stripper's hole guard is covered: OverpassTests builds a deck and `TerrainVariantGuards.HasHoles` finds its holes.)
 - Later, the raid crossing rule and the SeeThrough fade for decks.
+
+**Found on the way** (both bugs were there before step 2).
+- **The Haven's fog after a script reload.** `DayNightCycle` could enable before the weather it reads was loaded. It then set a clear sky's fog (0.006 instead of the climate's 0) and left the Haven with unsaved changes after recompiles. Fixed three ways:
+  - `WeatherSystem.Current` gives the opening weather until it has begun;
+  - the cycle counts the weather as present when it is switched on;
+  - in the editor it applies once more after the reload.
+- **The ambient probe every frame.** Unity 6.7 hands back a slightly different ambient probe than it was given, so `DayNightCycle` compared against its own value and set the probe again on every frame. Each new probe makes the GPU Resident Drawer re-light every instance. It now remembers the probe Unity keeps. `WeatherTests.Cycle_SetsTheAmbientProbeOnlyWhenTheChangeShows` had been failing on this.
 
 Sources: [Unity worldbuilding update, Q3 2024](https://discussions.unity.com/t/new-worldbuilding-update-q3-2024-info-revealed-at-unite/1519292),
 [Digger documentation](https://ofux.github.io/Digger-Documentation),

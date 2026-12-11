@@ -496,7 +496,10 @@ public sealed class KeeperHud : MonoBehaviour
                 bool warn = (push != null && push.Region == region.name) || standing == RegionStanding.Slipping;
                 SetMark(LandMarkAt(landNames.Count), standing == RegionStanding.Wild ? "Lock" : "Flag", $"{region.name} · {Territory.Describe(region.name)}", warn);
                 landNames.Add(region.name);
-                landAt.Add(KeeperView.Ground(new Vector3(region.stoneAt.x, 0f, region.stoneAt.y)) + Vector3.up * LandLift);
+                // On the top surface, where TerritorySpawner stands the stone (a deck over a valley, not the valley); off every terrain
+                // the main terrain's height at its edge, as before.
+                Vector3 stone = KeeperView.Ground(new Vector3(region.stoneAt.x, 0f, region.stoneAt.y));
+                landAt.Add(new Vector3(stone.x, Terrains.GroundSeenFromAbove(stone.x, stone.z, stone.y), stone.z) + Vector3.up * LandLift);
             }
 
             for (int i = landNames.Count; i < landMarks.Count; i++)

@@ -3353,13 +3353,22 @@ public sealed partial class KeeperView : MonoBehaviour, PlayerCameraController.I
 
     private static bool TryGround(Ray ray, out Vector3 point)
     {
+        // The nearest terrain the ray meets: over an overpass both the deck and the valley under it are hit, and the deck is the one seen.
+        float nearest = float.PositiveInfinity;
+        point = default;
         foreach (Terrain terrain in Terrains.Active)
         {
-            if (terrain != null && terrain.TryGetComponent(out TerrainCollider collider) && collider.Raycast(ray, out RaycastHit hit, 1000f))
+            if (terrain != null && terrain.TryGetComponent(out TerrainCollider collider) && collider.Raycast(ray, out RaycastHit hit, 1000f)
+                && hit.distance < nearest)
             {
+                nearest = hit.distance;
                 point = hit.point;
-                return true;
             }
+        }
+
+        if (nearest < float.PositiveInfinity)
+        {
+            return true;
         }
 
         var plane = new Plane(Vector3.up, Current != null ? Current.focus : Vector3.zero);
@@ -3376,10 +3385,9 @@ public sealed partial class KeeperView : MonoBehaviour, PlayerCameraController.I
     /// <summary>The point on the terrain under <paramref name="point"/> (its height kept where there is none).</summary>
     public static Vector3 Ground(Vector3 point)
     {
-        Terrain terrain = Terrains.Under(point);
-        if (terrain != null)
+        if (Terrains.HeightUnder(point, out float height))
         {
-            point.y = terrain.SampleHeight(point) + terrain.transform.position.y;
+            point.y = height;
         }
 
         return point;

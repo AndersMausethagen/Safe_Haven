@@ -25,7 +25,7 @@ public static class Terrains
         public int HolesResolution;
     }
 
-    private static readonly List<Terrain> active = new List<Terrain>();
+    private static List<Terrain> active = new List<Terrain>();
     private static readonly List<Tile> tiles = new List<Tile>();
     private static int activeFrame = -1;
 
@@ -38,7 +38,8 @@ public static class Terrains
     }
 
     /// <summary>The loaded terrains, as Terrain.activeTerrains, without its new array on every call (birds, hooves and
-    /// water ask many times a frame). Gathered once a frame in play, on every call in edit mode; an entry can be a terrain destroyed
+    /// water ask many times a frame). Gathered once a frame in play (or after <see cref="Invalidate"/>), on every call in edit mode,
+    /// where each gathering is a new list, so one being read is never changed under its reader; an entry can be a terrain destroyed
     /// since, so check for null.</summary>
     public static IReadOnlyList<Terrain> Active
     {
@@ -62,6 +63,12 @@ public static class Terrains
         }
 
         activeFrame = Time.frameCount;
+#if UNITY_EDITOR
+        if (!Application.isPlaying)
+        {
+            active = new List<Terrain>(active.Count); // a caller may still be going through the last one (edit mode only: no garbage in play)
+        }
+#endif
         Terrain.GetActiveTerrains(active);
         tiles.Clear();
         for (int i = 0; i < active.Count; i++)
@@ -79,6 +86,15 @@ public static class Terrains
     }
 
     /// <summary>
+    /// Gathers the terrains again at the next lookup, not at the next frame: for code that gives a terrain new data, a new size or a
+    /// new place in play (RaidMap, RuntimeTerrain.Own), so lookups later in the same frame do not read the old ones.
+    /// </summary>
+    public static void Invalidate()
+    {
+        activeFrame = -1;
+    }
+
+    /// <summary>
     /// The terrain whose surface is the ground under <paramref name="point"/> (<see cref="SurfaceBelow"/>); where every terrain holding
     /// it has a hole there, the first whose area holds it; the active terrain when none does.
     /// </summary>
@@ -90,11 +106,66 @@ public static class Terrains
         }
 
         Terrain area = FirstHolding(point);
-        return area != null ? area : Terrain.activeTerrain;
+        return area != null ? area : Main;
+    }
+
+    /// <summary>
+    /// The scene's main ground, for code that wants "the" terrain (its trees, its area, the portal's ground): Unity's active terrain,
+    /// unless that is an overpass deck (a small tile over a valley, <see cref="OverpassDeck"/>), then the largest other loaded terrain.
+    /// </summary>
+    public static Terrain Main
+    {
+        get
+        {
+            Terrain main = Terrain.activeTerrain;
+            if (main == null || !OverpassDeck.Is(main))
+            {
+                return main;
+            }
+
+            Gather();
+            Terrain best = null;
+            float bestArea = 0f;
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                Tile tile = tiles[i];
+                float area = tile.Size.x * tile.Size.z;
+                if (tile.Terrain != null && area > bestArea && !OverpassDeck.Is(tile.Terrain))
+                {
+                    best = tile.Terrain;
+                    bestArea = area;
+                }
+            }
+
+            return best != null ? best : main;
+        }
     }
 
     /// <summary>As <see cref="Under"/>, but null when no terrain's area holds the point (no fallback to the active terrain).</summary>
     public static Terrain At(Vector3 point) => SurfaceBelow(point, out Terrain terrain, out _) ? terrain : FirstHolding(point);
+
+    /// <summary>
+    /// The height of the ground <see cref="Under"/> takes for <paramref name="point"/>, in one lookup where there is a surface: false
+    /// (and the point's own height) only when no terrain is loaded. Off every terrain, or in a hole on all of them, it is the height of
+    /// the terrain Under falls back to (clamped to its edge), as callers of Under read it before.
+    /// </summary>
+    public static bool HeightUnder(Vector3 point, out float height)
+    {
+        if (SurfaceBelow(point, out _, out height))
+        {
+            return true;
+        }
+
+        Terrain terrain = Under(point);
+        if (terrain == null || terrain.terrainData == null)
+        {
+            height = point.y;
+            return false;
+        }
+
+        height = terrain.SampleHeight(point) + terrain.GetPosition().y;
+        return true;
+    }
 
     /// <summary>The height of the ground under <paramref name="point"/> (<see cref="SurfaceBelow"/>), or <paramref name="fallback"/>.</summary>
     public static float GroundHeight(Vector3 point, float fallback) => SurfaceBelow(point, out _, out float height) ? height : fallback;
@@ -120,7 +191,7 @@ public static class Terrains
         for (int i = 0; i < tiles.Count; i++)
         {
             Tile tile = tiles[i];
-            if (!Holds(tile, point, out Vector2 uv) || tile.Terrain == null)
+            if (!Holds(tile, point, out Vector2 uv) || tile.Terrain == null || tile.Data == null)
             {
                 continue;
             }

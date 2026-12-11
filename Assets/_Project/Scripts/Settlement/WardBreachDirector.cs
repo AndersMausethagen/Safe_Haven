@@ -943,7 +943,7 @@ public sealed partial class WardBreachDirector : MonoBehaviour
         }
 
         var points = new List<Vector3>();
-        Terrain terrain = Terrain.activeTerrain;
+        Terrain terrain = Terrains.Main;
         for (int i = 0; i < road.Length - 1; i++)
         {
             float length = Vector3.Distance(road[i], road[i + 1]);

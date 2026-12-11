@@ -81,6 +81,7 @@ public static class FeaturePresets
         : type == typeof(SetPieceFeature) ? "Set Piece"
         : type == typeof(SculptLayerFeature) ? "Sculpt Layer"
         : type == typeof(ErosionFeature) ? "Erosion"
+        : type == typeof(OverpassFeature) ? "Overpass"
         : type.Name;
 
     private static (string Look, string Description) ReadInfo(string path)

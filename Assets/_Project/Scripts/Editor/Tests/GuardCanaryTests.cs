@@ -54,6 +54,8 @@ public sealed class GuardCanaryTests
             "public class Planted { object F() => GameSession.Settlement; }");
         yield return ("a static event never left", convention.EveryStaticEventSubscription_IsUndone,
             "public class Planted { void OnEnable() { GameEvents.Raised += OnRaised; } void OnRaised(GameEvent e) { } }");
+        yield return ("the main terrain taken from Unity", convention.TheMainTerrain_IsAskedOfTerrains,
+            "public class Planted { float F() => UnityEngine.Terrain.activeTerrain.SampleHeight(default); }");
 
         yield return ("a mesh made and never destroyed", engine.WhatIsMadeInCode_IsDestroyedByItsOwner,
             "public class Planted { UnityEngine.Mesh mesh = new Mesh(); }");

@@ -69,9 +69,9 @@ public static class GrassSetup
     public static void AddToSelection()
     {
         Terrain[] terrains = Selection.GetFiltered<Terrain>(SelectionMode.Editable | SelectionMode.TopLevel);
-        if (terrains.Length == 0 && Terrain.activeTerrain != null)
+        if (terrains.Length == 0 && Terrains.Main != null)
         {
-            terrains = new[] { Terrain.activeTerrain };
+            terrains = new[] { Terrains.Main };
         }
 
         List<GameObject> prefabs = EnsureAssets();
@@ -92,7 +92,7 @@ public static class GrassSetup
 
     [MenuItem("Safe Haven/World/Grass and Plants/Add Grass and Bushes to Selected Terrain", true)]
     private static bool CanAdd() => Selection.GetFiltered<Terrain>(SelectionMode.Editable).Length > 0 ||
-                                     Terrain.activeTerrain != null;
+                                     Terrains.Main != null;
 
     [MenuItem("Safe Haven/World/Grass and Plants/Rebake Ground Colours of Selected Terrain")]
     private static void RebakeSelection()
@@ -129,7 +129,7 @@ public static class GrassSetup
         private void OnEnable()
         {
             terrain = Selection.activeGameObject != null ? Selection.activeGameObject.GetComponent<Terrain>() : null;
-            terrain = terrain != null ? terrain : Terrain.activeTerrain;
+            terrain = terrain != null ? terrain : Terrains.Main;
             layers = terrain != null ? DefaultFill(terrain.terrainData) : new GroundFill[0];
         }
 

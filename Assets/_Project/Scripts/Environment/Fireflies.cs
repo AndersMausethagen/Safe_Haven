@@ -111,9 +111,5 @@ public sealed class Fireflies : MonoBehaviour
     /// <summary>The ground's height under a point (the terrain's), or the fallback off any terrain.</summary>
     public static float GroundUnder(Vector3 point, float fallback) => GroundHeight(point, fallback);
 
-    private static float GroundHeight(Vector3 point, float fallback)
-    {
-        Terrain terrain = Terrains.Under(point);
-        return terrain != null && terrain.terrainData != null ? terrain.transform.position.y + terrain.SampleHeight(point) : fallback;
-    }
+    private static float GroundHeight(Vector3 point, float fallback) => Terrains.HeightUnder(point, out float height) ? height : fallback;
 }

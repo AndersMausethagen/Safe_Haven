@@ -571,6 +571,8 @@ public sealed partial class WorldToolsWindow : EditorWindow
                 walls.ShowAsContext();
             }
 
+            DrawButton("Overpass", "A path over a valley: draw it from one bank to the other. A deck of the same ground at bank height, with rock under it, to walk over and under",
+                () => WorldMenus.MakeOverpass(current));
         }
 
         DrawPresets(current, false);
@@ -1134,6 +1136,7 @@ public sealed partial class WorldToolsWindow : EditorWindow
         SetPieceFeature _ => "Set piece",
         SculptLayerFeature _ => "Sculpt layer",
         ErosionFeature _ => "Erosion",
+        OverpassFeature _ => "Overpass",
         RiverFeature _ => "River",
         PathFeature _ => "Path",
         CliffFeature _ => "Cliff",
@@ -1509,7 +1512,7 @@ public sealed partial class WorldToolsWindow : EditorWindow
         }
     }
 
-    /// <summary>The selected terrain, else the one under the middle of the Scene view, else the active one.</summary>
+    /// <summary>The selected terrain, else the one under the middle of the Scene view, else the main one (never an overpass deck).</summary>
     public static Terrain FocusTerrain()
     {
         if (Selection.activeGameObject != null && Selection.activeGameObject.GetComponent<Terrain>() is Terrain selected)
@@ -1519,7 +1522,7 @@ public sealed partial class WorldToolsWindow : EditorWindow
 
         SceneView view = SceneView.lastActiveSceneView;
         Terrain under = view != null ? WorldGround.TerrainAt(new Vector2(view.pivot.x, view.pivot.z)) : null;
-        return under != null ? under : Terrain.activeTerrain;
+        return under != null ? under : Terrains.Main;
     }
 
     /// <summary>Selects the terrain in view so its Inspector shows Unity's sculpt and paint tools.</summary>

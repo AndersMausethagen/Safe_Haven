@@ -137,7 +137,7 @@ public sealed class HomePortal : MonoBehaviour, IArea, IBuildArea
         homeRegion = atlas != null ? atlas.RegionAt(transform.position) : null;
     }
 
-    private Terrain Ground => ground != null ? ground : ground = Terrain.activeTerrain;
+    private Terrain Ground => ground != null ? ground : ground = Terrains.Main;
 
     string IBuildArea.WhyClosed => null;
     string IBuildArea.Guidance => $"Build anywhere in {BuildLandName}. Inside the portal's ward ({WardRadius:0} m) it is safe at night. ";

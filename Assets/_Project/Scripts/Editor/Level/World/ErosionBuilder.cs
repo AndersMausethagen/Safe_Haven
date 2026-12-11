@@ -162,8 +162,9 @@ public sealed class ErosionBuilder : FeatureBuilder
         float finest = float.MaxValue;
         foreach (Terrain terrain in Terrain.activeTerrains)
         {
+            // Not an overpass's deck: its fine tile would change the grid, and so the valley's erosion, with the deck (12-11 review's 2).
             if (terrain != null && terrain.terrainData != null && terrain.gameObject.scene == Feature.gameObject.scene &&
-                WorldBuilder.FlatRect(terrain).Overlaps(area))
+                !OverpassDeck.Is(terrain) && WorldBuilder.FlatRect(terrain).Overlaps(area))
             {
                 finest = Mathf.Min(finest, terrain.terrainData.heightmapScale.x);
             }

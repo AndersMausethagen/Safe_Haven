@@ -124,15 +124,20 @@ public sealed class TerrainVariantStripper : IPreprocessShaders, IPreprocessBuil
 
         bool stripsEveryLightmapMode = TerrainVariantGuards.StripsEveryLightmapMode();
         string lightmapProblem = TerrainVariantGuards.LightmapModesProblem(stripsEveryLightmapMode, read ? verdicts.Lightmaps : null);
-        if (lightmapProblem != null)
+        if (lightmapProblem == null && !read && stripsEveryLightmapMode)
         {
-            throw new BuildFailedException(lightmapProblem);
+            // Unchecked, a lightmapped scene would ship unlit with only a console line to say so.
+            lightmapProblem = "[TerrainVariantStripper] could not check this build for lightmaps, and Graphics settings leave out every "
+                              + "lightmap mode (Lightmap Modes = Custom, nothing ticked): " + verdicts.Lightmaps
+                              + ". Fix what stops the check, or set Lightmap Modes to Automatic for this build.";
         }
 
-        if (!read && stripsEveryLightmapMode)
+        if (lightmapProblem != null)
         {
-            Debug.LogWarning("[TerrainVariantStripper] could not check this build for lightmaps, and Graphics settings leave out every "
-                             + "lightmap mode: " + verdicts.Lightmaps);
+            // The build stops here, so OnPostprocessBuild never clears the scenes it was asked for: cleared now, a check outside a
+            // build (BuildScenes) does not read this failed build's list.
+            TerrainVariantBuildScenes.Requested = null;
+            throw new BuildFailedException(lightmapProblem);
         }
 
         if (kept)

@@ -340,8 +340,13 @@ Scenes can have several terrains, even one over another (a deck tile over a vall
 `Terrains.SurfaceBelow(point)` is the ground under a point, the highest surface at or a little above it (`Terrains.Reach`) that has
 no hole there. `Terrains.At`, `Under`, `GroundHeight` and `GroundSeenFromAbove` (for x-z-only points: maps, overlay rings, yard
 spots) build on it, and the hot callers use it: footprints, hoof prints, ground impacts and marks, decal rings, deep water, placement,
-paths, cinematics. Use it, not `Terrain.activeTerrain` (only one of them) or a rectangle test. `Terrains.Active` is gathered once
-a frame in play and on every call in edit mode, where `Time.frameCount` stays 0. The World Builder gives terrains that touch one
+paths, cinematics. Use it, not `Terrain.activeTerrain` (only one of them) or a rectangle test; `Terrains.Main` is the scene's main
+terrain (never a deck; ConventionTests keeps runtime code off `Terrain.activeTerrain`), and `Terrains.HeightUnder` the height under a
+point that may be off every tile. `Terrains.Active` is gathered once a frame in play (`Terrains.Invalidate()` after swapping terrain
+data) and on every call in edit mode, where `Time.frameCount` stays 0. **Overpass** (World Tools › Ravine/Wall row) lays such a deck:
+`OverpassBuilder` makes a holed terrain tile at bank height along a line (marked `OverpassDeck`, which the World Builder skips), settles
+its edges into the ground where it lies close over it, and dresses it with a rock underside, side rocks and edge cover; the valley's
+heights are never changed. The World Builder gives terrains that touch one
 height along their shared edge (`WorldBuilder.ShareEdges`). A terrain
 may sit below y = 0 once the builder has made room for a river bed: compare terrains in world heights.
 
@@ -1618,6 +1623,7 @@ filled in when it is saved (`SaveableEntityTools`). Safe Haven > Scene > Assign 
 | Place rocks, trees or other prefabs on the ground | World Tools (Safe Haven › World Tools, or the Scene view's Safe Haven World panel) › Place: click a picture, click in the Scene view. With **Stick to ground** on, anything dragged in, duplicated or moved settles on the ground |
 | Make a scene playable as a home or a raid | World Tools › Scene › Make Playable (or Safe Haven › Scene › Make Playable as …); the list below it says what is still missing, with fixes |
 | Add a river, cliff, ravine, forest or biome | World Tools › Build (by look) or GameObject › Safe Haven › World › River / Path / Cliff / Ravine / Forest Area / Biome Area, then click points on the ground and press Enter. It builds itself whenever you change it; see [level design](../../../Docs/LevelDesign.md) "World Builder" |
+| Lay a path over a valley (real terrain on top, walkable over and under) | World Tools › Overpass (or GameObject › Safe Haven › World › Overpass), then click from bank to bank and press Enter. It makes a holed deck tile at bank height with a rock underside; its width, arch, depth, grounds, rocks and cover are on the Overpass component ([Docs/TerrainOverpasses_2026-12-11.md](../../../Docs/TerrainOverpasses_2026-12-11.md)) |
 | Paint a whole terrain by its shape | The terrain's World Terrain › Dark Forest Look or Haven Look, then Auto-Paint with Rules (rules: Data/World/Paint Rules - …) |
 | Check a level before committing it | Safe Haven › Scene › Level Check, or `unity command sh_level` |
 | Change the raid results artwork | `RaidDefinition` › Results Screen (per raid) or `RaidResultsScreen` in the RaidResults scene (default) |
