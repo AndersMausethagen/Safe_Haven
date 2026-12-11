@@ -74,6 +74,48 @@ public sealed class MonsterAttacks
     /// <summary>Multiplies how long it waits between strikes (a frenzied elite). Wind-ups stay as they are, so they can still be read.</summary>
     public float CooldownScale { get; set; } = 1f;
 
+    /// <summary>Tiers above the raid's whose actions and combos it knows (MonsterAI.MoveTierBonus: a Lost One's rank). 0: the raid's.</summary>
+    public int TierBonus { get; set; }
+
+    /// <summary>What it knows beyond its kind (MonsterAI.Learned: a Lost One's rank): floors on how often it strings and holds its strikes.</summary>
+    public LearnedMoves Learned { get; set; }
+
+    /// <summary>
+    /// The chance a close strike goes on into its follow-ups: its own (or what it has learned, the higher) and <paramref name="pressingBonus"/>;
+    /// 0 for any other action, one with none, or below its Combo From Tier (a string learned beyond its kind is known at every tier). The
+    /// one rule for the roll (<see cref="Begin"/>) and the booking (<see cref="ExpectedFollowUps"/>, bug round 16). Pure, for tests.
+    /// </summary>
+    public static float ComboChance(MonsterAttack action, int tier, float pressingBonus, LearnedMoves learned)
+    {
+        if (action == null || action.kind != MonsterAttackKind.Melee || action.followUps == null || action.followUps.Length == 0)
+        {
+            return 0f;
+        }
+
+        if (tier < action.comboFromTier && learned.ComboChance <= 0f)
+        {
+            return 0f;
+        }
+
+        return Mathf.Max(action.comboChance, learned.ComboChance) + pressingBonus;
+    }
+
+    /// <summary>The chance a close strike holds its wind-up: the highest of its own, pressing's and what it has learned; 0 for any other
+    /// action. Pure, for tests.</summary>
+    public static float HoldChance(MonsterAttack action, float pressingHold, LearnedMoves learned) =>
+        action == null || action.kind != MonsterAttackKind.Melee ? 0f : Mathf.Max(action.holdChance, Mathf.Max(pressingHold, learned.HoldChance));
+
+    /// <summary>Whether the strike under way may hold its wind-up by its own Hold Chance or what it has learned (whether or not it will),
+    /// so its warning never cues the parry before the hold point (AttackTelegraph). Pressing's hold is left out, as it always was, so
+    /// every other creature's cue comes when it did.</summary>
+    public bool MayHold => action != null && HoldChance(action, 0f, Learned) > 0f;
+
+    /// <summary>
+    /// The tier a creature fights at: the raid's (0 out of one) and <paramref name="bonus"/> more, the bonus never taking it past the
+    /// highest tier. Pure, for tests.
+    /// </summary>
+    public static int KnownTier(int raidTier, int bonus) => raidTier + Mathf.Clamp(bonus, 0, Mathf.Max(0, Tiers.Max - raidTier));
+
     /// <summary>
     /// Few are on the target: this strike presses (combat review 2026-12-03, B3): Pressing Combo Bonus more combo chance, at least
     /// Pressing Hold Chance to hold a close wind-up, and Pressing Cooldown of its cooldown. Set by MonsterAI before each Begin.
@@ -241,8 +283,8 @@ public sealed class MonsterAttacks
         return chosen;
     }
 
-    // Read each time, as a creature can outlive a raid's start but never changes raids.
-    private static int RaidTier => GameSession.ActiveRaid != null ? GameSession.ActiveRaid.Tier : 0;
+    // Read each time, as a creature can outlive a raid's start but never changes raids; a Lost One's rank adds to it (TierBonus).
+    private int RaidTier => KnownTier(GameSession.ActiveRaid != null ? GameSession.ActiveRaid.Tier : 0, TierBonus);
 
     /// <summary>
     /// The action to use, or -1. The highest-priority ready one, as always, unless it has a Weight: then every ready action with a weight
@@ -447,9 +489,9 @@ public sealed class MonsterAttacks
         Blow = 0;
         bool melee = action != null && action.kind == MonsterAttackKind.Melee;
         CombatTechniqueSettings pressRules = Pressing ? CombatTechniqueSettings.Current : null;
-        float comboChance = action != null ? action.comboChance + (pressRules != null ? pressRules.PressingComboBonus : 0f) : 0f;
-        float holdChance = action != null ? Mathf.Max(action.holdChance, pressRules != null ? pressRules.PressingHoldChance : 0f) : 0f;
-        blowsLeft = melee && action.followUps != null && (AlwaysPresses || (RaidTier >= action.comboFromTier && Random.value < comboChance)) ? action.followUps.Length : 0;
+        float comboChance = ComboChance(action, RaidTier, pressRules != null ? pressRules.PressingComboBonus : 0f, Learned);
+        float holdChance = HoldChance(action, pressRules != null ? pressRules.PressingHoldChance : 0f, Learned);
+        blowsLeft = melee && action.followUps != null && (AlwaysPresses || (comboChance > 0f && Random.value < comboChance)) ? action.followUps.Length : 0;
         holdLeft = melee && holdChance > 0f && (AlwaysPresses || Random.value < holdChance) ? action.holdSeconds : 0f;
         holdFrom = action != null && action.attack != null ? action.attack.HitDelay * HoldAtShare : 0f;
         PlannedFollowUps = blowsLeft;
@@ -565,8 +607,9 @@ public sealed class MonsterAttacks
 
     /// <summary>
     /// How many follow-ups <paramref name="action"/> may be expected to bring, by the same rule <see cref="Begin"/> rolls them by (melee
-    /// only, from its Combo From Tier, its combo chance and pressing's bonus): what a strike costs of the pressure budget before it starts.
-    /// The two disagreed (bug round 16: a tier I crowd was booked for follow-ups it can't throw, and struck half as often as tuned).
+    /// only, from its Combo From Tier, its combo chance or what it has learned, and pressing's bonus: <see cref="ComboChance"/>): what a
+    /// strike costs of the pressure budget before it starts. The two disagreed (bug round 16: a tier I crowd was booked for follow-ups it
+    /// can't throw, and struck half as often as tuned).
     /// </summary>
     public float ExpectedFollowUps(MonsterAttack action)
     {
@@ -580,8 +623,8 @@ public sealed class MonsterAttacks
             return action.followUps.Length;
         }
 
-        float chance = action.comboChance + (Pressing ? CombatTechniqueSettings.Current.PressingComboBonus : 0f);
-        return RaidTier >= action.comboFromTier ? action.followUps.Length * Mathf.Min(1f, chance) : 0f;
+        float chance = ComboChance(action, RaidTier, Pressing ? CombatTechniqueSettings.Current.PressingComboBonus : 0f, Learned);
+        return action.followUps.Length * Mathf.Min(1f, chance);
     }
 
     /// <summary>The strike under way still has its first blow to land (a stagger now cuts it off before any harm).</summary>

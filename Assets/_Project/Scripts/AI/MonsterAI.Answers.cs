@@ -150,8 +150,11 @@ public sealed partial class MonsterAI
     // Its shield's width now: none once it has splintered.
     private float ShieldArcNow => definition == null || shieldBroken ? 0f : definition.ShieldArc;
 
-    // The raid's tier, for what creatures only learn higher up.
+    // The raid's tier, for what the raid allows (the pressure budget).
     private static int RaidTierNow => GameSession.ActiveRaid != null ? GameSession.ActiveRaid.Tier : 0;
+
+    // The tier it fights at, for what creatures only learn higher up: the raid's, and more for a Lost One's rank (MoveTierBonus).
+    private int MoveTierNow => MonsterAttacks.KnownTier(RaidTierNow, moveTierBonus);
 
     /// <summary>The poise wear a friend's blow brings from their fire on their copy (CreatureHitMessage.PoiseWear), set by CreatureHost
     /// for that one blow; 1 otherwise.</summary>
@@ -584,7 +587,8 @@ public sealed partial class MonsterAI
             lightBlows.Dequeue();
         }
 
-        if (now >= nextWeaponGuardAt && GuardRules.RaisesGuard(lightBlows.Count, definition.GuardAfterBlows, RaidTierNow, definition.GuardFromTier))
+        // Sooner, and at any tier, for one that has learned to (Learned: a Lost One's rank).
+        if (now >= nextWeaponGuardAt && GuardRules.RaisesGuard(lightBlows.Count, GuardNeeds(definition, learned), MoveTierNow, GuardFromTier(definition, learned)))
         {
             weaponGuardUntil = now + definition.GuardSeconds;
             nextWeaponGuardAt = weaponGuardUntil + WeaponGuardCooldown;
@@ -713,10 +717,12 @@ public sealed partial class MonsterAI
         }
     }
 
-    // The nimble step aside from a bow held on them past its perfect release: one chance per draw, never from a perfect release.
+    // The nimble step aside from a bow held on them past its perfect release: one chance per draw, never from a perfect release. So does
+    // one that has learned to (Learned: a Lost One's rank).
     private bool DodgesArrow()
     {
-        if (IsHeld || definition.ArrowDodge <= 0f || targetComponent == null || !targetComponent.TryGetComponent(out PlayerArchery archery))
+        float chance = ArrowDodgeChance(definition, learned);
+        if (IsHeld || chance <= 0f || targetComponent == null || !targetComponent.TryGetComponent(out PlayerArchery archery))
         {
             return false;
         }
@@ -733,7 +739,7 @@ public sealed partial class MonsterAI
         }
 
         rolledForThisDraw = true;
-        if (Random.value >= definition.ArrowDodge)
+        if (Random.value >= chance)
         {
             return false;
         }

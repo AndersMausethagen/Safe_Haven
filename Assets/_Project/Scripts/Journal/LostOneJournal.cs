@@ -53,6 +53,12 @@ public static class LostOneJournal
         };
 
         entry.Details.Add(new HavenDetail(record.IsWalking ? "What you have seen through" : "What it was", Traits(record, settings)));
+        string fights = record.IsWalking ? HowItFights(record, settings) : "";
+        if (fights.Length > 0)
+        {
+            entry.Details.Add(new HavenDetail("How it fights", fights));
+        }
+
         if (record.Carried.Count > 0)
         {
             var carried = new List<string>();
@@ -64,7 +70,7 @@ public static class LostOneJournal
             entry.Details.Add(new HavenDetail("It carries what it took from you", string.Join(", ", carried) + ". Lay it to rest and it is yours again, if you can carry it home."));
         }
 
-        entry.Details.Add(new HavenDetail("Between you", Between(record)));
+        entry.Details.Add(new HavenDetail("Between you", Between(record, settings)));
 
         // New to read until opened, as the journal's other pages are.
         string key = "lost:" + record.Id + ":" + record.Status;
@@ -106,7 +112,30 @@ public static class LostOneJournal
         return text.Length == 0 ? "Nothing yet. Make it run, and you will see more of it." : text.ToString().TrimEnd();
     }
 
-    private static string Between(LostOneRecord record)
+    // What its rank has taught it (Moves By Rank), one line each with the answer, in the order its ranks taught them. Its rank is no
+    // secret, so neither is this: the player learns what each new rank brings.
+    private static string HowItFights(LostOneRecord record, LostOneSettings settings)
+    {
+        LostMoves told = LostMoves.None;
+        var text = new StringBuilder();
+        int ranks = System.Math.Min(System.Math.Max(1, record.Rank), settings.MaxRank);
+        for (int i = 0; i < ranks && i < settings.MovesByRank.Count; i++)
+        {
+            foreach (LostMoves move in new[] { LostMoves.HoldsItsSwing, LostMoves.SidestepsArrows, LostMoves.StringsItsBlows, LostMoves.GuardsEarly })
+            {
+                string line = (settings.MovesByRank[i] & move) != 0 && (told & move) == 0 ? settings.LineFor(move) : "";
+                told |= settings.MovesByRank[i] & move;
+                if (!string.IsNullOrWhiteSpace(line))
+                {
+                    text.Append(line).Append('\n');
+                }
+            }
+        }
+
+        return text.ToString().TrimEnd();
+    }
+
+    private static string Between(LostOneRecord record, LostOneSettings settings)
     {
         var text = new StringBuilder();
         // Counted as the raid ends: one met on the raid under way has been met on one.
@@ -115,6 +144,11 @@ public static class LostOneJournal
         text.Append(string.IsNullOrWhiteSpace(record.LastSeenIn) ? ". " : $", last in {LostOneRules.Place(record.LastSeenIn)}. ");
         text.Append(record.Kills == 0 ? "It has never brought you down. " : record.Kills == 1 ? "It has brought you down once. " : $"It has brought you down {record.Kills} times. ");
         text.Append(record.Escapes == 0 ? "It has never fled from you." : record.Escapes == 1 ? "It has fled from you once." : $"It has fled from you {record.Escapes} times.");
+        if (record.IsWalking && LostOneRules.FightsToTheEnd(record, settings))
+        {
+            text.Append(record.Escapes > 0 ? " It will not flee again: it fights to the end." : " It will not flee: it fights to the end.");
+        }
+
         return text.ToString();
     }
 }

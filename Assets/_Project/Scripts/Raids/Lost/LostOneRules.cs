@@ -160,9 +160,61 @@ public static class LostOneRules
         return rose;
     }
 
-    /// <summary>Whether it may flee this raid: not twice, never from the highest rank (it fights to the end), and only when fleeing is on.</summary>
+    /// <summary>Whether it may flee this raid: not twice, and not once it fights to the end (<see cref="FightsToTheEnd"/>).</summary>
     public static bool CanFlee(LostOneRecord record, LostOneSettings settings, bool fledThisRaid) =>
-        record != null && record.IsWalking && !fledThisRaid && settings.FleeBelow > 0f && record.Rank < settings.MaxRank;
+        record != null && record.IsWalking && !fledThisRaid && !FightsToTheEnd(record, settings);
+
+    /// <summary>
+    /// Whether it will never flee again: at the highest rank, once it has fled Most Escapes times in its life (the user, 2026-12-10: a
+    /// good player must be able to lay it to rest), or with fleeing off. What keeps it from fleeing, and what the journal tells.
+    /// </summary>
+    public static bool FightsToTheEnd(LostOneRecord record, LostOneSettings settings) =>
+        settings.FleeBelow <= 0f || record.Rank >= settings.MaxRank || (settings.MostEscapes > 0 && record.Escapes >= settings.MostEscapes);
+
+    /// <summary>
+    /// Its own health over its body's: its traits' (<paramref name="traitsHealth"/>: the elite's own, EliteCreature.OwnHealth), its
+    /// rank's while Ranks Add Health is on, and its scars', never past Most Own Health (the user, 2026-12-10: about 2.5). The raid's tier
+    /// scales it after that, as it does every creature. Worked out each time it walks and never saved, so a Lost One from an older save
+    /// that grew past the cap is held to it as well.
+    /// </summary>
+    public static float OwnHealth(float traitsHealth, LostOneRecord record, LostOneSettings settings)
+    {
+        float rank = settings.RanksAddHealth ? settings.RankAt(record.Rank).health : 1f;
+        float own = Mathf.Max(MinimumTraitsHealth, traitsHealth) * rank * (1f + ScarShare(record, settings));
+        return settings.MostOwnHealth > 0f ? Mathf.Min(own, settings.MostOwnHealth) : own;
+    }
+
+    /// <summary>What EliteCreature.Strengthen multiplies the elite's own health by (<paramref name="traitsHealth"/>) to make it <see cref="OwnHealth"/>.</summary>
+    public static float StrengthenHealthBy(float traitsHealth, LostOneRecord record, LostOneSettings settings)
+    {
+        float traits = Mathf.Max(MinimumTraitsHealth, traitsHealth);
+        return OwnHealth(traits, record, settings) / traits;
+    }
+
+    private const float MinimumTraitsHealth = 0.01f;
+
+    /// <summary>
+    /// How many tiers above the raid's it fights at: Move Tiers Per Rank for each rank above the first, never more than the tiers there
+    /// are. Its rank adds the moves its body learns higher up (MonsterAI.MoveTierBonus) rather than health.
+    /// </summary>
+    public static int MoveTierBonus(LostOneRecord record, LostOneSettings settings) =>
+        Mathf.Clamp((Mathf.Clamp(record.Rank, 1, settings.MaxRank) - 1) * settings.MoveTiersPerRank, 0, Tiers.Max);
+
+    /// <summary>
+    /// What its rank has taught it beyond its body, at every raid tier (Moves By Rank, its own rank's and every rank's below: holding its
+    /// swing, stepping aside from a held bow, stringing its blows, guarding sooner), as MonsterAI.Learned takes it. The tier bonus alone
+    /// adds nothing once the raid's tier already reaches all its body learns (the review of answer 15: a rank-5 Lost One in a tier V raid
+    /// fought as a rank-1 one), so each rank adds one of these as well.
+    /// </summary>
+    public static LearnedMoves MovesLearned(LostOneRecord record, LostOneSettings settings)
+    {
+        LostMoves moves = settings.MovesAt(record.Rank);
+        return new LearnedMoves(
+            (moves & LostMoves.HoldsItsSwing) != 0 ? settings.HeldSwingChance : 0f,
+            (moves & LostMoves.StringsItsBlows) != 0 ? settings.StringChance : 0f,
+            (moves & LostMoves.SidestepsArrows) != 0 ? settings.SidestepChance : 0f,
+            (moves & LostMoves.GuardsEarly) != 0 ? settings.EarlyGuardBlows : 0);
+    }
 
     /// <summary>It fled: one more escape (a scar it comes back with) and the player learns one of its traits not yet seen through. Returns that trait's name, or null.</summary>
     public static string Escape(LostOneRecord record, System.Random random)

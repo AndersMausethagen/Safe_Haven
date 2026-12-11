@@ -5,9 +5,9 @@ using UnityEngine;
 /// <summary>
 /// One of the Lost walking a raid, on its creature (an elite: EliteCreature carries its traits and its name). It waits a while, catches
 /// the Keeper's scent and from then on keeps turning towards where the player is, roughly, whenever it isn't already on them; it says
-/// so when it finds them. Wounded under the flee line (once a raid, below the highest rank) it runs and the mist takes it, to come back
-/// scarred. What happens to its record (met, the kill, the escape, its rest) is the raid's part's, RaidLostOnes', which this tells.
-/// Added by RaidLostOnes in the host's game only.
+/// so when it finds them. Wounded under the flee line (once a raid, below the highest rank, while it has escapes left in its life:
+/// LostOneRules.CanFlee) it runs and the mist takes it, to come back scarred. What happens to its record (met, the kill, the escape, its
+/// rest) is the raid's part's, RaidLostOnes', which this tells. Added by RaidLostOnes in the host's game only.
 /// </summary>
 [DisallowMultipleComponent]
 [OnAFriendsCopy(CopyRule.HostOnly, "the host's game hunts with it and keeps its record; a friend's copy is an elite under its name (CreaturePuppets) and does none of this")]

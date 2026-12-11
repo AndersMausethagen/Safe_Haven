@@ -290,8 +290,11 @@ public sealed class LostOnesPage : SystemsPage
     public override string Help => "Named settlers the mist took, who hunt the Keeper. Once the story gate is met and enough raids have come home, a few rise " +
                                    "(a roster per character). Each raid may have one walk it, an elite with its own name, chosen from the run's seed so the " +
                                    "briefing can tell it once it has been met. Killing the player raises it a rank and it keeps the best of what the death " +
-                                   "took; wounded below the flee line it runs into the mist, to come back scarred, and the player sees through one of its " +
-                                   "traits; laid to rest, it drops what it carried. Bodies by rank (cloth, leather, mail), the Draug while a grade is empty.";
+                                   "took; wounded below the flee line it runs into the mist (a few times in its life at most), to come back scarred, and the " +
+                                   "player sees through one of its traits; laid to rest, it drops what it carried. Its own health is capped before the raid's " +
+                                   "scaling; a rank adds moves instead: those its body learns at higher tiers, and what Moves By Rank teaches at every tier " +
+                                   "(holds its swing, sidesteps arrows, strings its blows, guards early). Bodies by rank (cloth, leather, mail), the Draug " +
+                                   "while a grade is empty.";
 
     public override void Draw()
     {
@@ -312,10 +315,17 @@ public sealed class LostOnesPage : SystemsPage
         {
             LostOneSettings.Rank row = settings.RankAt(rank);
             MonsterDefinition body = settings.BodyFor(new LostOneRecord { Id = "lost-1", Rank = rank });
+            int moves = LostOneRules.MoveTierBonus(new LostOneRecord { Rank = rank }, settings);
+            LostMoves taught = rank == 1 ? settings.MovesAt(1) : settings.MovesAt(rank) & ~settings.MovesAt(rank - 1);
+            string health = settings.RanksAddHealth ? $"health ×{row.health:0.##}, " : "";
             Derived($"Rank {Tiers.ToRoman(rank)} ({row.title})",
-                $"health ×{row.health:0.##}, damage ×{row.damage:0.##} on top of {row.traits} trait(s); walks as {(body != null ? body.DisplayName : "nothing: no body set")}");
+                $"{health}damage ×{row.damage:0.##} on top of {row.traits} trait(s); {(moves > 0 ? $"moves of a raid {moves} tier(s) higher" : "the raid's own moves")}; " +
+                $"{(taught != LostMoves.None ? "learns " + ObjectNames.NicifyVariableName(taught.ToString()) : "learns nothing new")}; " +
+                $"walks as {(body != null ? body.DisplayName : "nothing: no body set")}");
         }
 
+        Derived("Its own health", settings.MostOwnHealth > 0f ? $"at most ×{settings.MostOwnHealth:0.##} its body's (traits, rank and scars), before the raid's scaling" : "no cap");
+        Derived("Escapes", settings.MostEscapes > 0 ? $"at most {settings.MostEscapes} in its life, then it fights to the end" : "no limit: every raid below the highest rank");
         Derived("Scars", $"+{settings.ScarPerEscape:P0} health per escape, at most +{settings.MostScar:P0}");
         Derived("Traits to choose from", settings.Traits.Count == 0 ? "none: add elite affixes" : settings.Traits.Count.ToString());
         EndDerived();

@@ -222,8 +222,8 @@ public sealed class AttackTelegraph : MonoBehaviour
         Player me = Player.Current;
         atMe = me != null && me.Health != null && ReferenceEquals(ai.Target, me.Health);
         bool parriable = cuesParry && !attack.Unblockable;
-        bool mayHold = ai.ActiveAction != null && ai.ActiveAction.kind == MonsterAttackKind.Melee && ai.ActiveAction.holdChance > 0f
-            && ai.ActiveAction.attack == attack;
+        // Its own Hold Chance, or what it has learned (a Lost One's rank): MonsterAttacks.MayHold.
+        bool mayHold = ai.ActiveAction != null && ai.StrikeMayHold && ai.ActiveAction.attack == attack;
         // A blow no guard stops still glints, at the dodge's moment instead (the user's playtest, 2026-11-25: 14 perfect dodges in 284,
         // and the unblockable blows, which only a dodge answers, gave no cue at all). Only at this game's player.
         bool dodgeOnly = cuesParry && attack.Unblockable && atMe;

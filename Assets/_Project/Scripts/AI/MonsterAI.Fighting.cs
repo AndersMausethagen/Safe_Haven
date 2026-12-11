@@ -475,7 +475,7 @@ public sealed partial class MonsterAI
         // they can be read (anti-overwhelm 3, 2026-11-14).
         // A committed whiff (a heavy that struck nothing), from tier II: the one standing ready takes the opening without waiting for the
         // spacing or its rank; the limit of how many at once still holds.
-        bool punish = RaidTierNow >= WhiffPunishFromTier && targetComponent.TryGetComponent(out PlayerCombat foeCombat) && foeCombat.IsSpent;
+        bool punish = MoveTierNow >= WhiffPunishFromTier && targetComponent.TryGetComponent(out PlayerCombat foeCombat) && foeCombat.IsSpent;
         AttackTurn turn = AttackTurns.Decide(closingIn, rules.AttackersAtOnce, Time.time, punish ? 0f : nextTurnAt);
         bool flanking = IsFlankerInPlace;
         if (turn == AttackTurn.Strike && OffScreen(rules) && !flanking)
@@ -915,7 +915,8 @@ public sealed partial class MonsterAI
 
     // Straight back, else 45° to either side (§6: against a rock it simply stopped). With none of them open for Cornered Seconds it
     // stops trying, and fights where it stands.
-    private const int WhiffPunishFromTier = 2;
+    /// <summary>The raid tier from which the one standing ready takes the opening of a committed whiff at once.</summary>
+    public const int WhiffPunishFromTier = 2;
 
     // ---- The flanker (Docs/EnemyAIReview_2026-11-19.md §4): one at most per target, only while the target is passive (the guard held a
     // while, or standing still) and two or more of those that flank are at it. It goes round behind with a growl and then ranks as if in
@@ -933,7 +934,7 @@ public sealed partial class MonsterAI
 
     private bool IsFlankerInPlace => flankInPlace && target != null && flankers.TryGetValue(target, out var role) && role.who == this;
 
-    private bool CanFlank => definition.FlanksFromTier > 0 && Mathf.Max(1, RaidTierNow) >= definition.FlanksFromTier && OpenWhileStriking;
+    private bool CanFlank => FlanksAt(definition, MoveTierNow, IsElite);
 
     /// <summary>Whether a target is passive: its guard up at least <paramref name="guardedFor"/>... or it has stood within half a metre for 2 s.</summary>
     public static bool IsPassive(float guardedFor, float stillFor) => guardedFor >= 1.2f || stillFor >= 2f;

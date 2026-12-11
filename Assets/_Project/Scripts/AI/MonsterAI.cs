@@ -425,6 +425,67 @@ public sealed partial class MonsterAI : MonoBehaviour, IEventSubject, IStaggerab
             }
         }
     }
+
+    /// <summary>
+    /// Tiers above the raid's it fights at (a Lost One's rank: LostOneRules.MoveTierBonus): the moves, combos, guard and whiff punishes
+    /// its definition learns at those tiers, never past tier V (<see cref="MonsterAttacks.KnownTier"/>). The pressure the raid allows on
+    /// the player stays the raid's own. 0 for every other creature.
+    /// </summary>
+    public int MoveTierBonus
+    {
+        get => moveTierBonus;
+        set
+        {
+            moveTierBonus = Mathf.Clamp(value, 0, Tiers.Max);
+            if (attacks != null)
+            {
+                attacks.TierBonus = moveTierBonus;
+            }
+        }
+    }
+
+    private int moveTierBonus;
+
+    /// <summary>
+    /// What it knows beyond its kind, at every tier (a Lost One's rank: LostOneRules.MovesLearned): holding its swing, stringing its blows,
+    /// stepping aside from a held bow, guarding sooner. None for every other creature.
+    /// </summary>
+    public LearnedMoves Learned
+    {
+        get => learned;
+        set
+        {
+            learned = value;
+            if (attacks != null)
+            {
+                attacks.Learned = learned;
+            }
+        }
+    }
+
+    private LearnedMoves learned;
+
+    /// <summary>Light blows within its Guard Within that make <paramref name="definition"/> raise its weapon: its own, or fewer if it has
+    /// learned so; 0 for a body that never guards. Pure, for tests.</summary>
+    public static int GuardNeeds(MonsterDefinition definition, LearnedMoves learned)
+    {
+        int own = definition != null ? definition.GuardAfterBlows : 0;
+        return own <= 0 ? 0 : learned.GuardAfterBlows > 0 ? Mathf.Min(own, learned.GuardAfterBlows) : own;
+    }
+
+    /// <summary>The raid tier from which it guards: its kind's, or every tier once it has learned to guard sooner. Pure, for tests.</summary>
+    public static int GuardFromTier(MonsterDefinition definition, LearnedMoves learned) =>
+        learned.GuardAfterBlows > 0 || definition == null ? 0 : definition.GuardFromTier;
+
+    /// <summary>Its chance to step aside from a bow held on it too long: its kind's, or what it has learned, the higher. Pure, for tests.</summary>
+    public static float ArrowDodgeChance(MonsterDefinition definition, LearnedMoves learned) =>
+        Mathf.Max(definition != null ? definition.ArrowDodge : 0f, learned.ArrowDodge);
+
+    /// <summary>Whether one of <paramref name="definition"/>'s kind flanks at this tier: from its Flanks From Tier, and only one open while
+    /// striking (never an elite). Pure, for tests.</summary>
+    public static bool FlanksAt(MonsterDefinition definition, int tier, bool elite) =>
+        definition != null && definition.FlanksFromTier > 0 && Mathf.Max(1, tier) >= definition.FlanksFromTier && definition.OpenWhileStriking && !elite;
+
     UnityEngine.Object IEventSubject.EventSubject => definition;
     public IDamageable Target => target;
     public Vector3 Home => home;
@@ -432,6 +493,9 @@ public sealed partial class MonsterAI : MonoBehaviour, IEventSubject, IStaggerab
     /// <summary>The attack being performed, or null when not attacking. Its HitDelay is the wind-up before the hit.</summary>
     public AttackDefinition CurrentAttack => CurrentState == State.Attacking ? attacks.Attack : null;
     public MonsterAttack ActiveAction => CurrentState == State.Attacking ? attacks.Action : null;
+
+    /// <summary>True while its strike may hold its wind-up (its own Hold Chance, or what it has learned): MonsterAttacks.MayHold.</summary>
+    public bool StrikeMayHold => CurrentState == State.Attacking && attacks.MayHold;
 
     /// <summary>True while the strike under way breaks off for any blow that hurts (its Interruptible; never an Unyielding elite's): the
     /// one rule the telegraph's colour shows and OnDamaged keeps (with Break Through for blows heavy enough to break any).</summary>
@@ -534,7 +598,7 @@ public sealed partial class MonsterAI : MonoBehaviour, IEventSubject, IStaggerab
         senses.KeenEyed = () => KeenEyed;
         idleDriver = new MonsterIdleDriver(transform, definition, idleLife, movement, senses, pose, ApplySpeed);
         positioning = new MonsterPositioning(transform, movement, senses, definition);
-        attacks = new MonsterAttacks(transform, definition, combatant, movement, targetLayers);
+        attacks = new MonsterAttacks(transform, definition, combatant, movement, targetLayers) { TierBonus = moveTierBonus, Learned = learned };
         attacks.Summoned += (action, roots) => Summoned?.Invoke(action, roots);
         // Summons tied to it by sap lines (Monster Attack › Bond Poise Share / Bond Topple Seconds: the Heartroot's Rootlings).
         BoundSummons.AddIfBound(this, definition);

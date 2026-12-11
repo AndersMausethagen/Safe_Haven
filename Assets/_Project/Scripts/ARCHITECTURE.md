@@ -894,13 +894,24 @@ saved in `ProgressSaveData.lostOnes`; older saves load with none). Tuning, names
   never two, never when following the host. The briefing names it only once it has been met.
 - **In the raid:** its body is a `MonsterDefinition` from Settings › Body Grades for its rank (cloth, leather, mail), the same place in
   each grade's list for the same Lost One (from its id), else the Fallback Body (the Draug). It appears out of sight 60–120 m from the
-  start, strengthened as the raid's creatures are, made an elite with its traits (`EliteCreature.Make`), then by its rank and scars
-  (`EliteCreature.Strengthen`, folded into the elite's shares so they multiply) under its own name (`EliteCreature.Rename`; the label
+  start, strengthened as the raid's creatures are, made an elite with its traits (`EliteCreature.Make`), then by its scars (and its rank
+  only with Ranks Add Health on) (`EliteCreature.Strengthen`, folded into the elite's shares so they multiply), its own health held to
+  Most Own Health (x2.5) of its body's before the raid's scaling (`LostOneRules.OwnHealth`, worked out each time, so old saves are
+  held to it too; the user, 2026-12-10: no damage sponges). A rank adds moves instead: Move Tiers Per Rank sets `MonsterAI.MoveTierBonus`,
+  so it knows its body's actions, combos, guard and whiff punishes of a raid that many tiers higher (`MonsterAttacks.KnownTier`; the
+  pressure budget stays the raid's). That alone adds nothing where the raid's tier already reaches all its body learns, so each rank
+  also teaches a move at every tier (Moves By Rank, cumulative: II holds its swing, III sidesteps arrows, IV strings its blows, V guards
+  early), set as `MonsterAI.Learned` (`LostOneRules.MovesLearned` → `LearnedMoves`: floors on hold and combo chance, arrow dodge, fewer
+  light blows to guard, read by the same rules that roll, book and warn: `MonsterAttacks.ComboChance`/`HoldChance`/`MayHold`,
+  `MonsterAI.GuardNeeds`/`ArrowDodgeChance`). A friend's copy is given the same, only so its warnings wait out a hold. The journal tells
+  them under How it fights. `CreatureRepertoire.Of` lists what a creature can do at a tier by those rules; `LostOneTests` requires every
+  rank to know more than the rank below in every body at every tier. It walks under its own name (`EliteCreature.Rename`; the label
   shows its traits in their colours once seen through, "?" until then). `LostOne` (on the creature) catches the scent after a while,
   then turns towards the player every few seconds (`MonsterAI.Roam` to a point near them) whenever it isn't already on them; it hunts
   only the player (`PlayerOnly`) and never sleeps (`KeepAwake`).
 - **What becomes of it:** met (it set on the player, or a blow passed between them) it is in the journal. Wounded below Flee Below
-  (once a raid, never at the highest rank) it runs, unhurt, and the mist takes it (`Vanish`, no loot): an escape (it comes back with a
+  (once a raid, never at the highest rank, and at most Most Escapes (2) times in its life: `LostOneRules.FightsToTheEnd`, told as its
+  last escape is used and in the journal) it runs, unhurt, and the mist takes it (`Vanish`, no loot): an escape (it comes back with a
   scar, +health) and one of its traits learned. Laid to rest, it drops what it carried as `DroppedItem`s where it fell (carried out like
   any find), pays its rest's Cursed Essence and Insight on top of the elite's loot, and every trait is known. If it kills the player
   (the blow, or the last blow before bleeding out in co-op), the raid's end raises it a rank, gives it the traits its rank has room for,
