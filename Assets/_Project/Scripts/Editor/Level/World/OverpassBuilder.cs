@@ -589,7 +589,11 @@ public sealed class OverpassBuilder : FeatureBuilder
         if (!world || !EditorUtility.IsPersistent(deck.terrainData) || !SystemInfo.supportsTessellationShaders
             || deck.terrainData.terrainLayers.Length == 0)
         {
-            deck.materialTemplate = groundMaterial; // a plain ground (a test, URP's terrain): its own material as it is
+            // A plain ground (URP's terrain), or a deck kept in memory (built in Play or a test): the ground's own material. A deck
+            // saved with its scene keeps a reference that saves (no tessellation in a -nographics run, or no layers yet).
+            deck.materialTemplate = EditorUtility.IsPersistent(deck.terrainData)
+                ? groundMaterial
+                : FourLayersAPass(groundMaterial, deck.materialTemplate);
             return;
         }
 
@@ -610,6 +614,34 @@ public sealed class OverpassBuilder : FeatureBuilder
             serialized.ApplyModifiedPropertiesWithoutUndo();
             surface.Apply();
         }
+    }
+
+    private const string DeckCopy = " (Deck)";
+
+    /// <summary>The ground's material for a deck with no TerrainSurface of its own (its data kept in memory: built in Play or a test). Nothing
+    /// binds the layers the ground's one-pass mix (_WORLD_ALL_LAYERS) reads for such a deck, and with that mix on it drew black (measured
+    /// 2026-12-11): it gets a copy drawn four layers a pass, the one it has brought up to date rather than a second made.</summary>
+    private static Material FourLayersAPass(Material ground, Material current)
+    {
+        if (ground == null || !ground.IsKeywordEnabled(TerrainSurface.AllLayersKeyword))
+        {
+            return ground;
+        }
+
+        bool ours = current != null && current != ground && !EditorUtility.IsPersistent(current) && current.name == ground.name + DeckCopy;
+        Material copy = ours ? current : new Material(ground)
+        {
+            name = ground.name + DeckCopy,
+            hideFlags = HideFlags.DontSaveInEditor | HideFlags.DontSaveInBuild, // unloaded once no deck holds it
+        };
+        if (ours)
+        {
+            copy.shader = ground.shader;
+            copy.CopyPropertiesFromMaterial(ground);
+        }
+
+        copy.DisableKeyword(TerrainSurface.AllLayersKeyword);
+        return copy;
     }
 
     // Whether the deck's displacement material no longer fits its data: none yet, another size, other layers or other paint maps.

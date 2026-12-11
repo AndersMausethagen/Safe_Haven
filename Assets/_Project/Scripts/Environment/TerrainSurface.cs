@@ -23,7 +23,7 @@ public sealed class TerrainSurface : MonoBehaviour
     private int boundLayers = -1;
     private bool[] unslotted; // layers the one-pass mix gave no slot (they had no paint), null when every layer is drawn
     internal const int MaxSinglePassLayers = 14; // WORLD_SLOTS in WorldTerrainAllLayers.hlsl
-    private const string AllLayersKeyword = "_WORLD_ALL_LAYERS";
+    internal const string AllLayersKeyword = "_WORLD_ALL_LAYERS";
     private const string WorldShader = "Safe Haven/Terrain (World)";
     private MaterialPropertyBlock block;
     private Vector3 previousBounds;

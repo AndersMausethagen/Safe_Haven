@@ -813,3 +813,27 @@ one knot moves.
   value it set and relit the whole GPU Resident Drawer every frame. Guard: keep the value read back after setting it
   (`appliedProbe = RenderSettings.ambientProbe`), and
   `WeatherTests.Cycle_SetsTheAmbientProbeOnlyWhenTheChangeShows` fails if a second unchanged frame sets it again.
+
+## Overpass step 3 (2026-12-11): two passes that must draw the same surface
+
+- **With depth priming, a tessellated shader's lit pass must split every triangle exactly as its depth prepass did.** URP's
+  Forward+ renderer (`PC_Renderer`, Depth Priming Auto) draws opaque lit passes only where their depth equals the
+  prepass's. The terrain hull computes a fractional factor per edge, and the depth pass and the lit pass are compiled
+  apart, so the same sum could differ in its last bit; fractional tessellation moves every new point with it, and on an
+  overpass deck the sky showed through in small blue lenses (936-1260 pixels a picture; 0 with priming off). It was not
+  displacement (none at all, same flecks) and not the screen size (`_ScaledScreenParams`, same flecks). Guard: every factor
+  the hull hands on is rounded to eighths (`WorldPassInvariant`), and
+  `AtmosphereTests.TheTerrainsTessellation_IsTheSameInEveryPass` reads the hull. Measure flecks one change at a time
+  with a probe camera and a blue-pixel count; toggle depth priming first.
+- **A probe that changes an Editor-wide flag must put it back even when it fails, and check it after.** A shader probe set
+  `ShaderUtil.allowAsyncCompilation = false` for synchronous pictures; the flag was later found false while the project
+  setting (`EditorSettings.asyncShaderCompilation`) was on. Guard: restore it in `finally` to the project setting, not to a
+  value read at the start, and read it back once the probes are done.
+- **A terrain that takes a material set up for another terrain also takes what that material expects to be bound.** The
+  Haven ground's material has the one-pass layer mix on (`_WORLD_ALL_LAYERS`), whose textures its `TerrainSurface` binds
+  per terrain. An overpass deck built in Play (its data in memory, no `TerrainSurface`) was given that material as it was:
+  it drew black and Unity logged "DX11: Texture index out of range" three times a frame (about 22,000 lines). A probe
+  camera in the editor showed the black but logged nothing, so look in `Logs/Editor.log` after a Play check as well as at
+  the picture. Guard: such a deck gets a copy with the mix off (`OverpassBuilder.FourLayersAPass`), and
+  `OverpassTests.ABuiltDeck_IsATerrainWithHoles_ThatTheBuildsAlphaTestGuardFinds` builds over a ground with the mix on.
+  Count the log lines with the thing on and off in one Play session before blaming a recent shader change.

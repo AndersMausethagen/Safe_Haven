@@ -171,10 +171,51 @@ Checked: OverpassTests 13/13 (with a deck built by the real builder: it has hole
 - The World shader's puddles show on the deck as on any flat path.
 - Height-field maps see one height per cell, as planned.
 
-**Next (steps 3-4).**
-- Pictures on real Haven terrain in both cameras, top-down first. An Editor probe built one over a Haven gully (11.6 m deep over 28 m at (-260, 208)) in 1.7 s, and the lookups agree. But a hidden probe camera does not draw the Haven terrain far from the Main Camera, so the pictures need a Play session.
-- A perf row on a quiet GPU. (The stripper's hole guard is covered: OverpassTests builds a deck and `TerrainVariantGuards.HasHoles` finds its holes.)
-- Later, the raid crossing rule and the SeeThrough fade for decks.
+## Step 3: on real Haven terrain (2026-12-11)
+
+A deck over a Haven gully: 11.6 m deep over 28 m, from (-270, 35.1, 198) to (-250, 35.1, 218). An Editor probe builds it in 1.3-1.7 s: 588 deck cells and 3508 holes, an underside of 420 vertices, 15-18 side rocks and 15-17 cover pieces. The lookups agree: on the deck 35.59 (35.60 expected), under it 24.39. Two of the Haven's trees stand within 3 m of the line and come up through the deck; the World Builder's terrain pass clears them in real use. A hidden probe camera in the Editor does not draw the Haven terrain far from the Main Camera, so pictures of the whole site come from a Play session with isolated saves.
+
+**In Play,** in both cameras: the player stands on the deck (35.58) and on the valley floor under it (24.45). The deck joins the bank in a smooth line and reads as a natural rock bridge from the top-down camera and from the action camera.
+
+**Blue flecks on the deck, fixed in the terrain shader.** The deck showed small sky-blue lenses: 936-1260 pixels in a 1600x900 picture. They were not puddles, water or reflections. Measured one change at a time:
+- with depth priming off: 0, and forced on: as many as before. The lit pass draws only where its depth equals the depth prepass's, and on the deck the two disagreed, so the sky showed through;
+- with no displacement at all but tessellation on: as many. With tessellation off: about 20;
+- with the pixel target of the tessellation off (every edge at the cap, 16): 26;
+- `_ScreenParams` swapped for the camera's own `_ScaledScreenParams`: as many, so it is not the screen size.
+
+The depth prepass and the lit pass are compiled apart, so the same factor can come out a last bit different in each, and fractional tessellation moves every new point with it. The hull now rounds every factor to eighths (`WorldPassInvariant` in `WorldTerrainDisplacement.hlsl`): 2-24 blue pixels at 800x450, 1600x900, 1920x1080 and 1000x1000, as with no tessellation. The Haven ground near the portal is unchanged (it had no flecks: its near edges are at the cap). `AtmosphereTests.TheTerrainsTessellation_IsTheSameInEveryPass` guards it. Why the deck shows it and the Haven ground does not was not found; the deck's flat patches take coarse levels of detail, and coarser made more flecks. A review (a subagent) found no fault: no factor can fall below 1, and the inside factor cannot round apart. The ~20 pixels left are there with no tessellation too, so they come from somewhere else, most likely the domain stage, which each pass compiles with its own vertex function. If they ever show, `precise` on the domain's position is the next thing to try, then measure again. Seen on the way, not changed: in the shadow pass the pixel target mixes the light's projection with the distance to the camera, so most of the relief that casts shadows is not tessellated.
+
+**A black deck in Play, fixed in the builder.** A deck built during Play has its TerrainData in memory, so the builder gave it the ground's own material. The Haven ground's material has the one-pass layer mix on (`_WORLD_ALL_LAYERS`), and that mix reads layer textures that a `TerrainSurface` binds. The deck has no `TerrainSurface`, so nothing was bound.
+- In Play the deck drew black, and Unity logged "DX11: Texture index out of range" three times a frame: about 22,000 lines in two sessions, found by the LocalSpawn session in `Logs/Editor.log`.
+- In the editor, a probe camera shows the same black on such a terrain, but no log lines.
+- It was not the lightmap: the deck has none and the scene bakes none. It was not the tessellation rounding above: the deck was black without it too.
+- The fix: such a deck gets a copy of the ground's material with the mix off, so it is drawn four layers a pass. It keeps that copy when it is built again. A deck saved with its scene already had its own material and `TerrainSurface`.
+- Measured in one Play session, in frames counted over 3 s:
+
+| Deck in Play | Log errors | Picture |
+|---|---|---|
+| no deck | 0 in 243 frames | |
+| with the copy | 0 in 233 and 166 frames | textured in both cameras |
+| sharing the ground's material | 504 in 168 frames | 18,116 near-black pixels of 120,000 in the middle |
+
+- `OverpassTests.ABuiltDeck_IsATerrainWithHoles_ThatTheBuildsAlphaTestGuardFinds` builds over a ground with the mix on. It checks that the deck's copy has the mix off, that the ground keeps it, that a second build makes no second copy, and that a ground without the mix is shared as it is.
+
+**Perf row** (Editor, in Play, the player on the bank, the deck drawn with the copy, 120 frames each, 3 rounds, the overpass on and off; no game running, GPU otherwise idle):
+
+| Camera | GPU on (ms) | GPU off (ms) | Main thread | SetPass calls | Triangles |
+|---|---|---|---|---|---|
+| Top-down | 8.56 / 8.84 / 8.93 | 8.08 / 8.39 / 8.27 | no change (11.9-12.9 ms) | 218-220 vs 200-203 | 3.09M vs 2.81M |
+| Action | 13.97 / 13.88 / 13.92 | 13.92 / 13.54 (one outlier, 8.58, left out) | no change (16.3-17.1 ms) | 321-322 vs 299-301 | 17.19M vs 16.91M |
+
+One overpass costs about 0.5 ms of GPU from the top-down camera and 0.2-0.4 ms from the action camera, about 20 SetPass calls and 0.28M triangles. That is fine for a few decks over gullies, not for dozens on screen at once.
+
+**Decided 2026-12-11 (the user).**
+- Keep the stacked deck for Haven gullies and short paths.
+- Step 4 (the raid crossing rule, the SeeThrough fade for decks) waits until the user has walked across one in the game and says it is worth it.
+- Arches, overhangs and caves stay rock meshes.
+- The usual Unity way (painted terrain holes plus meshes with a blend shader) was weighed. The deck was kept because it is the same ground: same look, grass, paint and footprints.
+
+**Next.** The user crosses a deck in the game. (The stripper's hole guard is covered: OverpassTests builds a deck, and `TerrainVariantGuards.HasHoles` finds its holes.)
 
 **Found on the way** (both bugs were there before step 2).
 - **The Haven's fog after a script reload.** `DayNightCycle` could enable before the weather it reads was loaded. It then set a clear sky's fog (0.006 instead of the climate's 0) and left the Haven with unsaved changes after recompiles. Fixed three ways:

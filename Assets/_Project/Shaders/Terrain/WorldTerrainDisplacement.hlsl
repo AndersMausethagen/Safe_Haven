@@ -407,6 +407,13 @@ struct WorldTessFactors
     float inside : SV_InsideTessFactor;
 };
 
+// The depth prepass and the lit pass are compiled apart, so the same sum can come out a last bit different in each; with
+// fractional tessellation that moves every new point a little, and with depth priming (the lit pass draws only where its
+// depth equals the prepass's) the sky showed through wherever the two disagreed. Factors in eighths almost always agree in
+// both passes: only one within a last bit of a half-eighth can still round apart (measured 2026-12-11 on an overpass deck:
+// 951 blue pixels a picture, 23 in eighths, 26 with no tessellation at all).
+float WorldPassInvariant(float factor) { return round(factor * 8.0) / 8.0; }
+
 float WorldEdgeFactor(float3 a, float3 b)
 {
     float3 middle = (a + b) * 0.5;
@@ -422,7 +429,7 @@ float WorldEdgeFactor(float3 a, float3 b)
     float factor = clamp(desired, 1.0, max(_TessellationFactor * _TerrainDetailQuality.y, 1.0));
     float displaces = max(max(max(step(0.0001, _DisplacementStrength), _FootprintSettings.w), step(0.5, _GroundImpactArea.w)) * step(0.5, _DisplacementLayerCount),
                           step(0.0001, _CliffDisplacement * _CliffStrength));
-    return lerp(1.0, factor, fade * displaces);
+    return WorldPassInvariant(lerp(1.0, factor, fade * displaces));
 }
 
 // Work nobody sees is not done. A triangle wholly outside the view (the camera's, or a shadow cascade's in the shadow pass)
@@ -488,7 +495,7 @@ WorldTessFactors WorldPatchConstants(InputPatch<WorldControlPoint, 3> patch)
     o.edge[0] = WorldEdgeFactor(patch[1].positionOS.xyz, patch[2].positionOS.xyz);
     o.edge[1] = WorldEdgeFactor(patch[2].positionOS.xyz, patch[0].positionOS.xyz);
     o.edge[2] = WorldEdgeFactor(patch[0].positionOS.xyz, patch[1].positionOS.xyz);
-    o.inside = (o.edge[0] + o.edge[1] + o.edge[2]) / 3.0;
+    o.inside = WorldPassInvariant((o.edge[0] + o.edge[1] + o.edge[2]) / 3.0);
     return o;
 }
 

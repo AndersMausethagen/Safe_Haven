@@ -86,6 +86,29 @@ public sealed class AtmosphereTests
         Assert.GreaterOrEqual(depthPasses, 4, "the terrain shaders' tessellated depth passes were not found");
     }
 
+    // 2026-12-11: the depth prepass and the lit pass are compiled apart, so a tessellation factor could come out a last bit different
+    // in each; with depth priming the lit pass then failed its equal-depth test and the sky showed through an overpass deck in flecks
+    // (951 blue pixels a picture; 23 with the factors in eighths, as with no tessellation). Every factor the hull hands on is rounded.
+    [Test]
+    public void TheTerrainsTessellation_IsTheSameInEveryPass()
+    {
+        const System.Text.RegularExpressions.RegexOptions Body = System.Text.RegularExpressions.RegexOptions.Singleline;
+        string hull = System.IO.File.ReadAllText("Assets/_Project/Shaders/Terrain/WorldTerrainDisplacement.hlsl");
+        StringAssert.IsMatch(@"float\s+WorldPassInvariant\(\s*float\s+factor\s*\)\s*\{\s*return\s+round\(\s*factor\s*\*\s*(\d+\.0)\s*\)\s*/\s*\1\s*;",
+            hull, "the factors are no longer rounded to a step both passes agree on");
+
+        var edge = System.Text.RegularExpressions.Regex.Match(hull, @"float WorldEdgeFactor\(.*?\n\}", Body);
+        Assert.IsTrue(edge.Success, "WorldEdgeFactor was not found");
+        StringAssert.IsMatch(@"return\s+WorldPassInvariant\s*\(", edge.Value, "an edge's factor is handed on unrounded");
+
+        var constants = System.Text.RegularExpressions.Regex.Match(hull, @"WorldTessFactors WorldPatchConstants\(.*?\n\}", Body);
+        Assert.IsTrue(constants.Success, "WorldPatchConstants was not found");
+        StringAssert.IsMatch(@"o\.inside\s*=\s*WorldPassInvariant\s*\(", constants.Value, "the inside factor is handed on unrounded");
+        Assert.IsFalse(System.Text.RegularExpressions.Regex.IsMatch(constants.Value,
+                           @"o\.edge\[\w+\]\s*=(?!\s*(?:o\.edge|0\s*;|WorldEdgeFactor\s*\())"),
+            "an edge factor is set some other way than WorldEdgeFactor");
+    }
+
     [Test]
     public void SkyController_MistCombinationsPreserveBaseWeatherAndBlendWind()
     {

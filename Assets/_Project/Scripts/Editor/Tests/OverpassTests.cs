@@ -239,12 +239,14 @@ public class OverpassTests
 
     // Step 3's guard (Docs/TerrainOverpasses_2026-12-11.md): a deck is the first terrain in the game with holes, and the build strips
     // _ALPHATEST_ON from the terrain shaders unless TerrainVariantGuards finds a TerrainData with holes. Built by the real builder over
-    // the valley above, on a ground of its own far from anything, in a scratch scene.
+    // the valley above, on a ground of its own far from anything, in a scratch scene. Its data is kept in memory, as a deck built in Play:
+    // the ground's one-pass layer mix would draw it black (2026-12-11), so it is drawn four layers a pass.
     [Test]
     public void ABuiltDeck_IsATerrainWithHoles_ThatTheBuildsAlphaTestGuardFinds()
     {
         TestScenes.StartClean();
         TerrainData groundData = null, deckData = null;
+        Material groundMaterial = null, deckMaterial = null;
         try
         {
             var origin = new Vector3(30000f, 0f, 30000f);
@@ -263,6 +265,9 @@ public class OverpassTests
             groundData.SetHeights(0, 0, heights);
             GameObject ground = Terrain.CreateTerrainGameObject(groundData);
             ground.transform.position = origin - new Vector3(Before, 0f, 0f);
+            groundMaterial = new Material(Shader.Find(TerrainDisplacementEditor.ShaderName));
+            groundMaterial.EnableKeyword(TerrainSurface.AllLayersKeyword); // as the Haven's ground, painting more than four layers
+            ground.GetComponent<Terrain>().materialTemplate = groundMaterial;
 
             var go = new GameObject("Test Overpass", typeof(SplineContainer));
             Spline spline = go.GetComponent<SplineContainer>().Spline;
@@ -282,6 +287,7 @@ public class OverpassTests
             Terrain deck = holder.GetComponent<Terrain>();
             Assert.IsTrue(OverpassDeck.Is(deck));
             deckData = deck.terrainData;
+            deckMaterial = deck.materialTemplate; // destroyed in finally whatever fails below
             Assert.AreNotSame(groundData, deckData, "the deck is a tile of its own");
 
             int size = deckData.holesResolution, solid = 0;
@@ -298,11 +304,22 @@ public class OverpassTests
             Assert.IsTrue(WorldBuilder.TerrainAssets().Any(kept => kept.asset == deckData && kept.scene == go.scene),
                 "the deck's data is saved with its scene, as a world's terrain is (and held back from other saves)");
 
+            Assert.IsNotNull(deckMaterial, "the deck has a material");
+            Assert.AreSame(groundMaterial.shader, deckMaterial.shader, "the deck is drawn with the ground's shader");
+            Assert.IsFalse(deckMaterial.IsKeywordEnabled(TerrainSurface.AllLayersKeyword),
+                "no TerrainSurface binds this deck's layers, so it is drawn four layers a pass (with the one-pass mix it drew black)");
+            Assert.IsTrue(groundMaterial.IsKeywordEnabled(TerrainSurface.AllLayersKeyword), "the ground keeps its one-pass mix");
+
+            Rebuild(overpass, context);
+            Assert.AreSame(deckMaterial, deck.materialTemplate, "built again, the deck keeps its copy: no second one made");
+            Assert.IsFalse(deckMaterial.IsKeywordEnabled(TerrainSurface.AllLayersKeyword), "and it is still four layers a pass");
+            groundMaterial.DisableKeyword(TerrainSurface.AllLayersKeyword);
+            Rebuild(overpass, context);
+            Assert.AreSame(groundMaterial, deck.materialTemplate, "a ground drawn four layers a pass is the deck's own material as it is");
+
             // The line shortened to a point: nothing is crossed, so no deck is left standing with its holes and collider.
             spline.RemoveAt(1);
-            builder = (OverpassBuilder)FeatureBuilder.For(overpass);
-            builder.Prepare(new WorldSampler(new System.Collections.Generic.List<HeightLayer>()));
-            builder.Objects(overpass.GeneratedRoot(true), context);
+            Rebuild(overpass, context);
             Assert.IsTrue(holder == null, "the deck is gone");
             Assert.AreSame(deckData, overpass.Deck, "its data stays on the feature for the next build");
         }
@@ -318,8 +335,24 @@ public class OverpassTests
                 }
             }
 
+            foreach (Material material in new[] { groundMaterial, deckMaterial })
+            {
+                if (material != null)
+                {
+                    Object.DestroyImmediate(material);
+                }
+            }
+
             Terrains.Invalidate();
         }
+    }
+
+    // The World Builder's build of one feature, again.
+    private static void Rebuild(OverpassFeature overpass, BuildContext context)
+    {
+        var builder = (OverpassBuilder)FeatureBuilder.For(overpass);
+        builder.Prepare(new WorldSampler(new System.Collections.Generic.List<HeightLayer>()));
+        builder.Objects(overpass.GeneratedRoot(true), context);
     }
 
     [Test]
