@@ -61,6 +61,24 @@ public static class GameOptions
     /// <summary>The minimap's reach in metres for each Minimap Distance (0 for Hidden).</summary>
     public static readonly float[] MinimapReaches = { 0f, 30f, 50f, 75f, 110f };
 
+    // ----- Gameplay: camera (drawn under the camera styles, CameraPreferences) -----
+
+    /// <summary>The Fight Camera's choices, by index: saved indices keep their meaning, so new ones go last.</summary>
+    public const int FightCameraKeepDistance = 0, FightCameraPullIn = 1;
+
+    // The user (2026-12-10, Docs/GameplaySystemsAnalysis_2026-12-10.md answer 11, finding combat-2): a fight keeps the exploring
+    // distance, since crowds and creatures just out of frame are what kill. The old pull-in stays a choice, for the A/B in the
+    // combat playtest (PlayerCameraSettings.GetProfile). Only the top-down view: the action camera has one distance in and out of fights.
+    public static readonly GameOption FightCamera = GameOption.Choice("FightCamera", "Fight Camera",
+        "How far the top-down camera stays in a fight. Keep Distance stays as far out as you had it, so more of the fight is in view. " +
+        "Pull In comes closer while you fight.", FightCameraKeepDistance, "Keep Distance", "Pull In");
+
+    /// <summary>The Gameplay tab's camera settings kept as GameOptions: drawn and reset together (OptionsScreen).</summary>
+    public static readonly IReadOnlyList<GameOption> GameplayCamera = new[] { FightCamera };
+
+    /// <summary>A fight keeps the exploring distance (Fight Camera); false pulls the top-down view in, as before 2026-12-10.</summary>
+    public static bool FightKeepsDistance => FightCamera.Index != FightCameraPullIn;
+
     // ----- Graphics: picture -----
 
     public const int PresetLow = 0, PresetMedium = 1, PresetHigh = 2, PresetUltra = 3, PresetCustom = 4;

@@ -891,6 +891,8 @@ public sealed class OptionsScreen : MonoBehaviour
                 () => choices, () => (int)CameraPreferences.GetOverride(context), index => CameraPreferences.SetOverride(context, (CameraStyleOverride)index), choices[0]));
         }
 
+        Rows(GameOptions.GameplayCamera);
+
         OptionsWidgets.Section(content, "Play");
         Rows(GameOptions.Gameplay);
 
@@ -1081,6 +1083,7 @@ public sealed class OptionsScreen : MonoBehaviour
                         value => CameraPreferences.SetOverride(context, (CameraStyleOverride)Mathf.RoundToInt(value)), 0f);
                 }
 
+                DraftDefaults(GameOptions.GameplayCamera);
                 break;
             case 1:
                 // Everything the tab shows (the quality settings, the look, the frame rate), then the preset over its members.

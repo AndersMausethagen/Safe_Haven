@@ -107,7 +107,8 @@ public sealed class PlayerCameraSettings : ScriptableObject
     [Tooltip("With the crosshair, building placement and similar picks reach at most this far along the view.")]
     [SerializeField, Min(1f)] private float actionPointerReach = 14f;
 
-    [Tooltip("A state without an entry uses the first profile.")]
+    [Tooltip("A state without an entry uses the first profile. A fight takes the Exploration profile's distances unless the player " +
+             "picks Pull In (Options › Gameplay › Fight Camera): the Combat profile's own distances are only for that.")]
     [SerializeField] private Profile[] profiles =
     {
         new Profile
@@ -181,6 +182,25 @@ public sealed class PlayerCameraSettings : ScriptableObject
         }
 
         return profiles[0];
+    }
+
+    /// <summary>
+    /// The framing for <paramref name="state"/>, with the fight's distance chosen in Options › Gameplay › Fight Camera. With
+    /// <paramref name="fightKeepsDistance"/> (Keep Distance, the default since the user's answer of 2026-12-10) a fight keeps the
+    /// Exploration profile's distances, so the view doesn't pull in as one starts; the Combat profile's pitch, follow, cursor lean and
+    /// locked orbit still apply. Without it (Pull In, kept for the A/B) the Combat profile's own closer distances are used, as before.
+    /// </summary>
+    public Profile GetProfile(GameState state, bool fightKeepsDistance)
+    {
+        Profile framing = GetProfile(state);
+        if (fightKeepsDistance && state == GameState.Combat)
+        {
+            Profile exploring = GetProfile(GameState.Exploration);
+            framing.minDistance = exploring.minDistance;
+            framing.maxDistance = exploring.maxDistance;
+        }
+
+        return framing;
     }
 
     private void OnValidate()

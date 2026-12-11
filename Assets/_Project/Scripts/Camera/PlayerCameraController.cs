@@ -9,7 +9,8 @@ using UnityEngine.InputSystem;
 /// <list type="bullet">
 /// <item><b>Top-down</b> (V Rising style): a fixed high-angle view with wheel zoom, whose framing depends on the
 /// GameState. Exploration is wide and loose with right-mouse orbit; Combat is steeper and tighter, locks orbit and leans
-/// toward the cursor.</item>
+/// toward the cursor. A fight keeps the exploring distance unless Options › Gameplay › Fight Camera is Pull In, which comes
+/// closer as before (the user, 2026-12-10: the old pull-in kept for an A/B).</item>
 /// <item><b>Action</b> (Enshrouded style): an over-the-shoulder view. The cursor is locked, the mouse turns the camera,
 /// the crosshair aims (<see cref="CameraPointer"/>) and the camera moves in rather than pass through walls.</item>
 /// </list>
@@ -189,10 +190,13 @@ public sealed class PlayerCameraController : MonoBehaviour
     public void SetBowInHand(bool bow)
     {
         bowInHand = bow;
-        profile = settings.GetProfile(FramingState);
+        profile = Framing(FramingState);
     }
 
     private GameState FramingState => bowInHand || gameState == null ? GameState.Exploration : gameState.CurrentState;
+
+    // The state's framing, a fight's distance as the player chose it (GameOptions.FightCamera).
+    private PlayerCameraSettings.Profile Framing(GameState state) => settings.GetProfile(state, GameOptions.FightKeepsDistance);
 
     private Transform closeUpSubject;
     private float closeUpWeight;
@@ -443,7 +447,8 @@ public sealed class PlayerCameraController : MonoBehaviour
             Debug.LogWarning("PlayerCameraController found no GameStateManager; using the Exploration profile.", this);
         }
 
-        SnapToProfile(settings.GetProfile(state));
+        SnapToProfile(Framing(state));
+        GameOption.AnyChanged += OnOptionChanged;
 
         uiState = UIStateManager.Current;
         if (uiState == null)
@@ -475,6 +480,7 @@ public sealed class PlayerCameraController : MonoBehaviour
             gameState = null;
         }
 
+        GameOption.AnyChanged -= OnOptionChanged;
         CameraPointer.UsesScreenCenter = false;
         dialogueTarget = null;
         dialogueWeight = 0f;
@@ -539,7 +545,16 @@ public sealed class PlayerCameraController : MonoBehaviour
 
     private void OnGameStateChanged(GameState previous, GameState current)
     {
-        profile = settings.GetProfile(FramingState);
+        profile = Framing(FramingState);
+    }
+
+    // Fight Camera saved mid-fight: the view eases to the new distance (BlendTowardProfile) rather than at the next fight.
+    private void OnOptionChanged(GameOption option)
+    {
+        if (option == GameOptions.FightCamera)
+        {
+            profile = Framing(FramingState);
+        }
     }
 
     private void SnapToProfile(PlayerCameraSettings.Profile newProfile)

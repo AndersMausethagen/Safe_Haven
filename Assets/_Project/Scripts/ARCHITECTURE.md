@@ -3290,6 +3290,11 @@ the pack's scripts, only `SafeHaven.Editor` does).
   or the pause menu is open. If an override forces the current situation, V still changes the choice and a message says
   which situation overrides it. The top-down cursor lean is measured from the ground under the screen centre, not the
   player, so the view holds still while the cursor does; aiming a bow leans 1.5x further and blocks right-mouse orbit.
+- **Fight Camera** (Options › Gameplay › Camera, `GameOptions.FightCamera`; the user, 2026-12-10, finding combat-2 in
+  `Docs/GameplaySystemsAnalysis_2026-12-10.md`): by default a fight keeps the exploring distance. `PlayerCameraSettings.GetProfile(state,
+  fightKeepsDistance)` gives the Combat profile the Exploration profile's distances and keeps its own pitch, follow, cursor lean and locked
+  orbit. Pull In uses the Combat profile's own closer distances, as before 2026-12-10, kept for the A/B in the combat playtest. Only the
+  top-down view: the action camera, the Keeper's view, riding leads, close-ups and skill wind-ups are unchanged. Tests: `FightCameraTests`.
 
 ## Transport
 
