@@ -281,9 +281,24 @@ A deck over a 10 m gully, built by the builder in a scratch scene, with a red ma
 
 `MeshSurfaceTests` failed once right after the first shader change, with the ForwardLit picture unchanged: its new variant was still compiling in the background. It passed on the next run.
 
-**Next.**
-- A Play check: a player under and on a gully deck, in both cameras.
-- The cost, with the PC quiet: the deck's discard now reaches only deck pixels, and the rest of the ground is as before step 4.
+**Play check (isolated saves, 2026-12-11).** A gully deck was built in Play (its in-memory copy marked), a red marker was put on the player, and the game camera drew each pair with `SeeThrough.Active` on and off (time frozen for each pair).
+
+| Where | Camera | Marker on / off | Other pixels changed |
+|---|---|---|---|
+| Under the deck, where it hides the player from the top-down camera (48° pitch, 21 m) | top-down | 2,557 / 0 | n/a |
+| Under the deck's middle (the camera sees in under its south edge) | top-down | 2,351 / 2,351 | 33,346 (the circle on the deck's underside and in the tree crowns) |
+| Under the deck's middle | action | 142,893 / 142,893 | 0 |
+| On the gully deck | top-down | 2,396 / 2,396 | 1,271 (tree crowns, the canopy cutaway) |
+| On the gully deck | action | 26,983 / 26,983 | 0 |
+| On the user's pond deck (saved, marked) | top-down / action | 2,291 / 24,935, the same off | 1 / 0 |
+
+Logs/Editor.log showed no errors. The Saves listing and the Scene view were unchanged.
+
+From a 48-50° top-down camera, a 3 m walkway 11 m up hides a player only when they stand a few metres beyond it, not right under its middle. A wider deck, or a lower one, hides more.
+
+**The user's pond overpass** was brought up to step 4 without a rebuild: its deck's own material was marked, and its 41 cover renderers were swapped to twins with undo. A diff of the scene showed nothing but those 41 overrides before it was saved.
+
+**Next.** The cost was not measured. This editor has no reliable GPU-time API, and the deck's discard now reaches only deck pixels. A frame-time row can be taken in a build if the user wants one.
 
 Sources: [Unity worldbuilding update, Q3 2024](https://discussions.unity.com/t/new-worldbuilding-update-q3-2024-info-revealed-at-unite/1519292),
 [Digger documentation](https://ofux.github.io/Digger-Documentation),

@@ -868,3 +868,8 @@ one knot moves.
   listed no `m_Materials` change until `PrefabUtility.RecordPrefabInstancePropertyModifications(renderer)` ran (measured).
   Without it, the prefab's own material can come back. Guard: record after every `sharedMaterials` change on an instance
   (`OverpassBuilder.UseSeeThroughTwins`); the test asserts the override is listed.
+- **A property set on a Material Variant re-derives its keywords.** A new twin got its keyword, then `SetFloat` on it, and
+  the keyword was gone (measured: `[_SEE_THROUGH_OCCLUDER]` became `[]`). Edits on the parent left the twin's keywords
+  alone. The old test used a twin that already existed, so the bug only showed once the test made a twin of its own.
+  Guard: on a variant set every property first and the keywords last (`OverpassBuilder.SeeThroughTwin`), and test with an
+  asset the test creates.
