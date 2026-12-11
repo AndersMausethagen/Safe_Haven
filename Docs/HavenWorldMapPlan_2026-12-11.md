@@ -318,6 +318,20 @@ the band dark, because the map is read off the NavMesh.
 | 7 | **Travel**: the road web; travel between the portal and lit boundary stones | 3-5 days | in logs: the time from home to each land; walking share |
 | 8 | **Build pass** per land: load time, build size, a co-op visit (`HavenSync` over all tiles), the hitch count | 2-3 days each | load ≤ 2× today's, no new hitches ≥ 50 ms |
 
+**Step 1, broken down (2026-12-11).**
+- **1.1 A safe prototype scene.** It is a copy of `SafeHaven.unity`, because the game knows the Haven by that scene's content (its
+  player, camera, light and mist) and a bare scene would measure nothing real. Every asset the Haven's builds write is duplicated
+  and re-pointed, sub-assets included:
+  - the terrain data, the World Builder stash, the displacement material, masks and layers, the grass colour map, the surface
+    profile and the mist map;
+  - the NavMesh and the lighting data.
+  A check lists any reference left to the originals, and the tool refuses to finish while one remains.
+- **1.2 A land tile beside the Haven.** The plan and generator learn a tile origin and a land recipe (Misty Woods, tile (1, 0)),
+  written into the tile's own terrain, not `Terrains.Main`.
+- **1.3 A 300 m stretch of forest wall** on that tile's south edge: the four bands, the box wall on a World Edge layer, and
+  Not-Walkable volumes.
+- **1.4 Measurements** as in the table above, top-down first, on a quiet PC.
+
 In all, R takes **about 2-3 months** of work plus Frostpeak's art [E]. After step 1 a stop costs little, and the prototype tile
 stays useful.
 
@@ -335,6 +349,12 @@ stays useful.
 | 8. Co-op: a bigger world to send a guest; `HavenSync` watches only the active scene | Keep one active scene, or teach `HavenSync` the tile scenes | a co-op visit at each build pass |
 
 ## 9. Open questions for the user (recommended answer first)
+
+**Answered 2026-12-11.** The user: "gjør anbefalt på kartplanen" ("do what is recommended in the map plan"). Every answer below is
+the recommended one: a bigger home world (C) of 3 × 2 km in six 1000 m tiles; the Haven bottom-left on its own tile and
+coordinates; the outer Haven planned again; free travel between the portal and lit boundary stones; a visible thicket and one
+portal line at the edge; the raids stay; Frostpeak's art after the prototype and the Misty Woods land. Step 1 (the one-tile
+prototype) starts now.
 
 1. **A bigger home world with raids behind the portal, or an open world?** Recommended: a bigger home world (C). The lands are the
    remembered near side; the raids go deep into the Mist.
