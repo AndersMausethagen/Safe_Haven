@@ -60,6 +60,8 @@ public sealed class CoopWireTests
         [39] = "136657db04a41e1c4db8034bf6fc17c9",
         // 2026-12-05: the host's hound drawn in friends' games (CoopHounds, HoundPose).
         [40] = "8505d7d6f18ccbbadafa7c126650c318",
+        // 2026-12-10 (answer 24): a field kit set down is set down in friends' games too (CoopKits, KitSet).
+        [41] = "3cee1b90ebe09112f76c504857751430",
     };
 
     /// <summary>The fingerprint of the messages as they are now.</summary>

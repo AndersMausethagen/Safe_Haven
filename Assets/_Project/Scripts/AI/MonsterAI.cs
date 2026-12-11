@@ -586,6 +586,7 @@ public sealed partial class MonsterAI : MonoBehaviour, IEventSubject, IStaggerab
         movement.FacesTravelWhenStrafing = body != null && !body.isHuman;
         pack = GetComponentInParent<MonsterPack>();
         targeting.Bind(transform, definition, combatant, damageable, agent, targetLayers);
+        targeting.HuntsAlready = HuntsAlready;
         Transform visual = transform.Find("Model");
         CreatureLook.Vary(visual, definition);
         pose = visual != null ? new MonsterPose(visual) { RestsByAnimation = HasRestClip(visual) } : null;

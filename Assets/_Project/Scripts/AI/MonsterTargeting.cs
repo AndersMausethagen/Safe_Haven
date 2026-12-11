@@ -29,6 +29,10 @@ public sealed class MonsterTargeting
     /// <summary>Ground it will not enter (night prowlers: light): targets standing there are not noticed or followed.</summary>
     public System.Predicate<Vector3> AvoidArea { get; set; }
 
+    /// <summary>True while it already hunts (MonsterAI: a target, the search for one it lost, alerted, hurt lately, or sent relentless):
+    /// a forward camp hides no one from it then. Unset: it doesn't.</summary>
+    public System.Func<bool> HuntsAlready { get; set; }
+
     /// <summary>Called by MonsterAI on Awake.</summary>
     public void Bind(Transform owner, MonsterDefinition monster, Combatant faction, IDamageable ownBody, NavMeshAgent navigation, LayerMask targetLayers)
     {
@@ -44,6 +48,15 @@ public sealed class MonsterTargeting
         (candidate.TryGetComponent(out Combatant other) && other.IsPriorityTarget) || candidate.TryGetComponent(out FriendHitbox _);
 
     public bool IsAvoided(Vector3 position) => AvoidArea != null && AvoidArea(position);
+
+    /// <summary>
+    /// Ground a forward camp keeps it out of (the user, 2026-12-10, answer 24: "the night keeps away" made real): inside a camp's own
+    /// circle, while it isn't hunting yet and stands outside the circle and out of reach of <paramref name="position"/>
+    /// (FieldCamp.HidesFrom), it notices no one there and doesn't go in to look at what it heard there. One already hunting follows its
+    /// prey in: unlike AvoidArea, a hunt is never lost at the camp's edge. One in the circle, or close enough to strike, sees as ever.
+    /// </summary>
+    public bool IsKeptOutByCamp(Vector3 position) =>
+        self != null && FieldCamp.HidesFrom(position, self.position) && (HuntsAlready == null || !HuntsAlready());
 
     /// <summary>One it would fight: alive, active, hostile (and a priority target when Player Only).</summary>
     public bool CanTarget(IDamageable candidate)
@@ -87,12 +100,13 @@ public sealed class MonsterTargeting
         return candidate.IsAlive && side.Faction.WillAttack(candidate.Faction);
     }
 
-    /// <summary>A target its senses may notice: one it would fight, outside avoided ground, and for a defensive monster
-    /// (unless relentless) one inside its ground around <paramref name="home"/>.</summary>
+    /// <summary>A target its senses may notice: one it would fight, outside avoided ground and a forward camp's circle (while it isn't
+    /// hunting yet), and for a defensive monster (unless relentless) one inside its ground around <paramref name="home"/>.</summary>
     public bool IsSenseCandidate(IDamageable candidate, Collider candidateCollider, Vector3 home, bool relentless)
     {
         // Just after a raid's first-visit cinematic nothing notices anyone yet (a blow still provokes, by another way).
-        if (RaidDirector.IsArrivalCalm || !CanTarget(candidate) || IsAvoided(candidateCollider.transform.position))
+        if (RaidDirector.IsArrivalCalm || !CanTarget(candidate) || IsAvoided(candidateCollider.transform.position)
+            || IsKeptOutByCamp(candidateCollider.transform.position))
         {
             return false;
         }

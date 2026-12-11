@@ -30,6 +30,11 @@ public sealed partial class MonsterAI
 
     private bool IsAvoided(Vector3 position) => targeting.IsAvoided(position);
 
+    // Already after someone: a target, the search for one it lost, alerted, hurt lately, or sent relentless (a raid's hunters, a breach).
+    // A forward camp keeps only the rest away (MonsterTargeting.IsKeptOutByCamp).
+    private bool HuntsAlready() => Relentless || IsProvoked || searchingLostTarget || CanTarget(target)
+                                   || (senses != null && senses.Awareness.IsAlerted);
+
     private bool CanTarget(IDamageable candidate) => targeting.CanTarget(candidate);
 
     /// <summary>Starts chasing a target right away, wherever it is. Returns false when it can't target it.</summary>

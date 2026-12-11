@@ -66,8 +66,21 @@ public sealed class MonsterPatrol : MonoBehaviour
         }
 
         waiting = false;
-        monster.Roam(route.GetChild(next).position);
-        next = (next + 1) % route.childCount;
+        // A forward camp keeps the night away (FieldCamp.KeepsAway): a stop within its reach is passed over while it burns.
+        for (int tries = 0; tries < route.childCount; tries++)
+        {
+            Vector3 stop = route.GetChild(next).position;
+            next = (next + 1) % route.childCount;
+            if (!FieldCamp.KeepsAway(stop))
+            {
+                monster.Roam(stop);
+                return;
+            }
+        }
+
+        // Every stop is: it stands where it is a while longer.
+        waiting = true;
+        walkOnAt = Time.time + pauseSeconds;
     }
 
     private int NearestWaypoint()
