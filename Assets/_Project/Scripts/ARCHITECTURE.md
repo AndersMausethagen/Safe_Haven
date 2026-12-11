@@ -537,7 +537,7 @@ A changed co-op message fails `CoopWireTests` until `MultiplayerSettings.WireFor
 | QuestStarted / QuestCompleted | `QuestManager` |
 | Talked / Reached / Used | Deeds by target (`QuestDeeds.Raise`): `Talkable` when talked to (Subject: who it is: an `IQuestPerson`'s resident record, or its Quest Target), `HomePortal` when a talk ends (its Quest Target), and `GameEventTrigger` with a Target (a zone or area: Reached; an interaction or Raise: Used). Stories raise them with **Count As Done** |
 | PersonFreed / PersonRescued | `RescuableTraveler` when found and freed, and when they come home (Subject: their resident) |
-| JobAssigned | `ResidentNpc.GiveJob` (Subject: the job; Detail: the person) |
+| JobAssigned | `ResidentNpc.GiveJob`, and `ArrivalTrade.TakeUp` when a rescued person takes up their own trade on coming home (Subject: the job; Detail: the person) |
 | BreachRepelled | `WardBreachDirector` when a breach is beaten back (Subject: the breach) |
 | HavenRankReached | `HavenProgress` each time it counts the ranks (Amount: the rank, from 1) |
 | LeftBehind | Loot that didn't fit and is gone, through `LootGrant.LeftBehind`: finds with nowhere to go at all (`LootGrant.Overflow.Report`: no bag, essences away from home), a loot pile closed with no one, a body that fades. `RaidDirector` counts the player's into the session for the summary. Items a full bag can't take are no longer gone (items-4, 2026-12-10): `LootGrant.GiveFound` (`ResourceSource` gathering, `LootOnDeath` and `EliteCreature` handed over at once) sends them to the stash at home (with a chest standing to hold it: `LootGrant.StashTakesFinds`), else onto the ground at the finder's feet; on a raid what still lies there unclaimed at its end is counted as left behind then (`DroppedItem.NeverPickedUp`, `RaidSession.RecordLeftLying` in `RaidDirector.Finish`) |
@@ -4170,6 +4170,16 @@ From the user's list after their 72-minute run.
 - **A rescued resident's first quest** (`ResidentQuests`): the first quest of `ResidentDefinition › Quest Line` starts at the rescue
   whatever its prerequisites (`QuestLog.TryStart(quest, prerequisitesAside)`); their workplaces are taught only once it has started
   (`ResidentQuests.MayTeach` in `ResidentNpc.TeachWhatTheyKnow`). The giver says the offer's words while no step is done yet.
+- **Their own trade on arrival** (`ArrivalTrade`; Docs/DeepDive2_FirstTwoHours_2026-12-10.md §7.2, the user's answer 2 of 2026-12-10):
+  a rescued person takes up the first of their jobs as their line starts at home (`ResidentQuests.HandInRescue`, or at the rescue
+  when no quest waits to be handed in), once, if they have no work and nobody holds it, with one line in the feed (Own Trade Line).
+  It raises JobAssigned as work given by hand does, and every "Give X the Y work" step counts a job already held, so Tor's The
+  Woodcutter's Lodge no longer stalls on it. Those in Settlement Settings › Given Work By Hand (Ingrid: The Alchemist teaches where
+  work is given) are still given theirs by hand: by who they are, not by how many came home first, since in co-op a friend's raid
+  can bring anyone home first. Own Trade On Arrival off is the old way, every job given by hand. A held job teaches its recipes on
+  every arrival home (`ResidentNpc.TeachEveryoneHome`), since a rescue at a raid's end is settled after the player's state was taken
+  home; on a friend's raid they are taught at once (`LearnFromJob` keeps out of a friend's Haven). The player changes anyone's work
+  as before.
 - **Taking a building down** (`BuildingDemolition`, build menu › Manage › Take down): refunds the building and every level paid for;
   refused for a chest with items in it, a station with work or output in it, a ruin the Haven came with, during a breach or as a visitor.
 - **Fences and walls keep placing** after each run while another piece can be paid for (`BuildPlacer.ConfirmLine`).

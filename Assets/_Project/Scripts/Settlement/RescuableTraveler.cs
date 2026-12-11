@@ -454,11 +454,13 @@ public sealed class RescuableTraveler : MonoBehaviour, IInteractionName
     }
 
     // The deed first, so a quest bringing them home is waiting for its hand-in before their own line is asked to start: StartFirst
-    // then refuses, and it starts in their conversation at home (ResidentQuests.HandInRescue). Rescued without such a quest, it starts now.
+    // then refuses, and it starts in their conversation at home (ResidentQuests.HandInRescue). Rescued without such a quest, it starts now,
+    // and with it they take up their own trade (ArrivalTrade, which leaves it for the hand-in while one waits).
     private static void BringHome(ResidentDefinition resident, GameObject player)
     {
         QuestDeeds.Raise(GameEventKind.PersonRescued, resident, player);
         ResidentQuests.StartFirst(resident, player);
+        ArrivalTrade.TakeUp(resident, player);
     }
 
     private void OnRaidEnded(RaidSession session)

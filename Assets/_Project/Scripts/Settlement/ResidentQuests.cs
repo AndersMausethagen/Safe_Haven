@@ -118,7 +118,7 @@ public static class ResidentQuests
 
     /// <summary>
     /// Hands in the quest that brought <paramref name="resident"/> home, in their conversation at home, then starts their own quest
-    /// line and teaches their workplace (StartFirst). True when a quest was handed in.
+    /// line and teaches their workplace (StartFirst), and they take up their own trade (ArrivalTrade). True when a quest was handed in.
     /// </summary>
     public static bool HandInRescue(ResidentDefinition resident, GameObject user)
     {
@@ -129,13 +129,22 @@ public static class ResidentQuests
         }
 
         bool handedIn = QuestManager.Current != null ? QuestManager.Current.TryTurnIn(rescue, out _) : Log != null && Log.TryTurnIn(rescue);
-        if (handedIn && StartFirst(resident, user))
+        if (!handedIn)
+        {
+            return false;
+        }
+
+        bool started = StartFirst(resident, user);
+        // Their line has begun, so their workplace may be learned: they take up their own trade now if nobody holds it (not those given work
+        // by hand: Ingrid). Before the "Speak to" below, so the "give them the work" step after it counts the job as it opens.
+        ArrivalTrade.TakeUp(resident, user);
+        if (started)
         {
             // The player is speaking to them now, but the talk began before their quest did: its "Speak to" step counts this one.
             QuestDeeds.Raise(GameEventKind.Talked, resident, user);
         }
 
-        return handedIn;
+        return true;
     }
 
     /// <summary>What the first offer of their quest line says (what they can help with), or null.</summary>

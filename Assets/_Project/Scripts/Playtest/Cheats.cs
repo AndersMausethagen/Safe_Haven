@@ -594,7 +594,10 @@ public static class Cheats
             return "They are already home.";
         }
 
-        ResidentQuests.StartFirst(person, Player.Current != null ? Player.Current.gameObject : null);
+        GameObject player = Player.Current != null ? Player.Current.gameObject : null;
+        ResidentQuests.StartFirst(person, player);
+        // As a rescue without a quest to hand in: their own trade comes with them (ArrivalTrade).
+        ArrivalTrade.TakeUp(person, player);
         return Did("Bring home", $"{person.DisplayName} is home.");
     }
 

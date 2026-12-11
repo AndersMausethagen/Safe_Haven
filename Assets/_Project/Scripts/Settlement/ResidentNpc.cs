@@ -739,6 +739,8 @@ public sealed class ResidentNpc : MonoBehaviour, IConversationTopics, IQuestPers
     /// Everyone living in Safe Haven teaches the player their workplaces, quietly: called whenever the player appears in a scene.
     /// A rescue at the end of a raid teaches the raid's player after their state was taken home (RaidDirector), so this is what
     /// makes what the rescued know arrive home with the player. Not in a friend's Haven: their people are theirs to learn from.
+    /// A job held teaches its recipes here too (Job › Teaches Recipes), as giving it did: a trade taken up on coming home (ArrivalTrade)
+    /// was taught to the raid's player after that state was taken home, or on a friend's raid.
     /// </summary>
     public static void TeachEveryoneHome(GameObject user)
     {
@@ -749,8 +751,14 @@ public sealed class ResidentNpc : MonoBehaviour, IConversationTopics, IQuestPers
 
         // What started quests teach (a save from before a quest listed its building) comes quietly too.
         BuildingGate.TeachStarted(user);
+        PlayerCrafting crafting = user.GetComponent<PlayerCrafting>();
         foreach (ResidentRecord record in GameSession.Here.Residents)
         {
+            if (crafting != null && record.Job != null)
+            {
+                crafting.Unlock(record.Job.TeachesRecipes, announce: false);
+            }
+
             // Someone home whose quest line never started (an older save, or a rescue before 2026-11-20): it starts now, and what
             // they teach comes with it, announced; everyone else's is taught quietly, as it always was.
             QuestDefinition first = ResidentQuests.FirstQuest(record.Resident);
@@ -797,8 +805,9 @@ public sealed class ResidentNpc : MonoBehaviour, IConversationTopics, IQuestPers
         return made;
     }
 
-    // What a job given teaches the player, and the quests counting it: only in their own Haven.
-    private static void LearnFromJob(ResidentDefinition resident, JobDefinition job, GameObject user)
+    // What a job given teaches the player, and the quests counting it: only in their own Haven. Also for a trade taken up on coming home
+    // (ArrivalTrade), so it counts as work given by hand.
+    internal static void LearnFromJob(ResidentDefinition resident, JobDefinition job, GameObject user)
     {
         if (HavenVisit.IsVisiting || job == null)
         {

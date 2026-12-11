@@ -104,6 +104,32 @@ public sealed class SettlementSettings : GameSettings<SettlementSettings>
         return index;
     }
 
+    [Header("Coming home")]
+    [Tooltip("A rescued person takes up their own trade by themselves (the first of their Jobs), once, as their quest line starts at home, " +
+             "if nobody holds it (ArrivalTrade; Docs/DeepDive2_FirstTwoHours_2026-12-10.md §7.2). Off: nobody does; the player gives all " +
+             "work, as before.")]
+    [SerializeField] private bool ownTradeOnArrival = true;
+    [Tooltip("Who waits to be given their work by hand all the same, whenever they come home (Ingrid: her The Alchemist asks it, so the " +
+             "player learns where work is given). By who they are, not by how many came home before them: in co-op a friend's raid can " +
+             "bring anyone home first.")]
+    [SerializeField] private List<ResidentDefinition> givenWorkByHand = new List<ResidentDefinition>();
+    [Tooltip("Said in the message feed when someone takes up their own trade on coming home. {0} is their name, {1} the work's. Empty: nothing is said.")]
+    [SerializeField] private string ownTradeLine = "{0} takes up the {1}'s work.";
+
+    /// <summary>Whether a rescued person takes up their own trade by themselves on coming home (false: all work is given by hand).</summary>
+    public bool OwnTradeOnArrival => ownTradeOnArrival;
+
+    /// <summary>Who waits to be given their work by hand whenever they come home (Ingrid).</summary>
+    public IReadOnlyList<ResidentDefinition> GivenWorkByHand => givenWorkByHand;
+
+    /// <summary>Whether <paramref name="who"/> takes up their own trade by themselves on coming home: on, and not one given work by hand.</summary>
+    public bool TakesOwnTradeOnArrival(ResidentDefinition who) => ownTradeOnArrival && who != null && !givenWorkByHand.Contains(who);
+
+    /// <summary>The feed's line for <paramref name="who"/> taking up <paramref name="job"/> on coming home ("Tor takes up the Carpenter's work.").</summary>
+    public string OwnTradeLineFor(ResidentDefinition who, JobDefinition job) => string.IsNullOrWhiteSpace(ownTradeLine) || who == null || job == null
+        ? ""
+        : ownTradeLine.Replace("{0}", who.DisplayName).Replace("{1}", job.DisplayName);
+
     [Header("Daily Life")]
     [Tooltip("The hour residents get up.")]
     [SerializeField, Range(0f, 24f)] private float residentWakeHour = 6.5f;
