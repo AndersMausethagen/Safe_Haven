@@ -19,13 +19,11 @@ public sealed class MainMenuView : MonoBehaviour
     [Tooltip("Loads the first scene in the background while the cinematic plays, so the wait after it is short.")]
     [SerializeField] private bool loadDuringCinematic = true;
     [Tooltip("The prologue a new game walks. Once this computer has finished it, New Game also offers Begin at the Haven, with the arrival " +
-        "the walk gives (BeginAtHaven). Empty: never offered.")]
+        "the walk gives (BeginAtHaven). A friend's invite can be joined before walking it: the new character visits in the kit it carries " +
+        "home (its Worn Gear Comes Home) and walks it later. Empty: Begin at the Haven is never offered, and a join visits with nothing on.")]
     [SerializeField] private PrologueDefinition prologue;
     [Tooltip("Where an existing save goes when its own scene no longer exists. Never restart its prologue.")]
     [SerializeField] private string fallbackLoadScene = "SafeHaven";
-    [Tooltip("The prologue a new game walks. A friend's invite can be joined before walking it: the new character visits in the kit it " +
-             "carries home (its Worn Gear Comes Home) and walks it later. Empty: they visit with nothing on.")]
-    [SerializeField] private PrologueDefinition prologue;
     [Tooltip("Seconds the menu waits for a friend's game to answer a join, and again for their Haven to arrive once connected, before it " +
              "gives up and can be used again. Cancel gives up at once.")]
     [SerializeField, Min(5f)] private float joinPatience = 60f;

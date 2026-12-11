@@ -303,11 +303,11 @@ public static class HavenVisit
 
             // However it fails, refused now or broken off on the way: onto the road, as with no menu named. Broken off, the friend's
             // Haven stood on with the visit already forgotten, and a save there wrote the friend's whole world into this journey.
-            SceneLoader.Load(menu, "Back to the main menu", ifItFails: () => SceneTransition.WhenReady(() => HeadHome(back, content)));
+            SceneLoader.Load(menu, "Back to the main menu", ifItFails: () => SceneTransition.WhenReady(() => HeadHome(back, content, carried)));
             return;
         }
 
-        HeadHome(back, content);
+        HeadHome(back, content, carried);
     }
 
     /// <summary>
@@ -323,8 +323,9 @@ public static class HavenVisit
         return !string.IsNullOrEmpty(menu) && Application.CanStreamedLevelBeLoaded(menu) ? menu : null;
     }
 
-    // Into this player's own game as it is now: their Haven, or the road a visiting-only journey still owes.
-    private static void HeadHome(SaveData back, IContentLookup content)
+    // Into this player's own game as it is now: their Haven, or the road a visiting-only journey still owes. The boons at work that a
+    // save doesn't keep (<paramref name="carried"/>: a tonic, the sauna's warmth) go along in memory, as on the way there.
+    private static void HeadHome(SaveData back, IContentLookup content, System.Collections.Generic.List<BoonRecord> carried)
     {
         if (!Application.CanStreamedLevelBeLoaded(back.scene))
         {
