@@ -384,7 +384,8 @@ public sealed class ScatterBrush : EditorWindow
     }
 
     private static List<ScatterPalette> FindPalettes() => AssetDatabase.FindAssets("t:" + nameof(ScatterPalette))
-        .Select(g => AssetDatabase.LoadAssetAtPath<ScatterPalette>(AssetDatabase.GUIDToAssetPath(g))).Where(p => p != null).ToList();
+        .Select(AssetDatabase.GUIDToAssetPath).Where(HavenPrototypeScene.Offered)
+        .Select(AssetDatabase.LoadAssetAtPath<ScatterPalette>).Where(p => p != null).ToList();
 
     private void OnGUI() => DrawPanel();
 

@@ -2663,6 +2663,13 @@ public static class WorldBuilder
     /// <summary>Rebakes every NavMesh Surface in the open scenes (monsters and residents walk the new ground).</summary>
     public static string RebakeNavMesh()
     {
+        // It bakes every surface in every open scene, and a rebake deletes the NavMesh a surface held: with a Haven prototype open
+        // beside the Haven, the Haven's own would go too (HavenPrototypeScene).
+        if (HavenPrototypeScene.HavenOpenBesideAPrototype())
+        {
+            return "no NavMesh rebaked: the Haven is open beside a Haven prototype; close one of them first";
+        }
+
         NavMeshSurface[] surfaces = Object.FindObjectsByType<NavMeshSurface>();
         int marks = 0;
         if (surfaces.Length > 0)

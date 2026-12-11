@@ -27,6 +27,10 @@ public static class HavenWorldGenerator
 {
     public const string RecipePath = "Assets/_Project/Data/World/Safe Haven/Haven World Recipe.asset";
     public const string ContentName = "Haven World";
+
+    // The Haven's generator reads and writes the Haven's own palettes, rules, recipe and maps by their paths: never in a prototype.
+    private const string PrototypeRefusal = "Haven world: not generated, a Haven prototype is open (the generator works on the Haven's own " +
+                                            "palettes, rules and maps). Land tiles: Safe Haven › World › Haven Prototype › Make Land Tile.";
     private const string WorldRootName = "World";
     private static readonly string[] Regenerated = { "Tarn", "Hand-placed Trees" };
     private const float WardKeepAway = 120f;
@@ -92,6 +96,11 @@ public static class HavenWorldGenerator
 
     public static string Prepare(HavenWorldRecipe recipe, bool keepHandFeatures = true)
     {
+        if (HavenPrototypeScene.InPrototype() || HavenPrototypeScene.HavenOpenBesideAPrototype())
+        {
+            return PrototypeRefusal;
+        }
+
         var clock = Stopwatch.StartNew();
         var report = new System.Text.StringBuilder("Haven world: ");
         Terrain terrain = Terrains.Main;
@@ -1091,6 +1100,11 @@ public static class HavenWorldGenerator
     /// <summary>What stands on the finished ground (places, spawn zones, resource points), then moss, displacement and the navmesh.</summary>
     public static string Finish(HavenWorldRecipe recipe)
     {
+        if (HavenPrototypeScene.InPrototype() || HavenPrototypeScene.HavenOpenBesideAPrototype())
+        {
+            return PrototypeRefusal;
+        }
+
         var clock = Stopwatch.StartNew();
         Terrain terrain = Terrains.Main;
         HavenWorldPlan plan = HavenWorldPlan.Make(recipe);
@@ -1302,7 +1316,8 @@ public static class HavenWorldGenerator
 
     /// <summary>
     /// Where mist always lies (the Misty Woods and the bog, not the Haven's meadows): the plan's MistAt as a small picture, white for
-    /// mist, set on the terrain's TerrainMist. A designer can paint over it in any picture editor; the next generation rewrites it.
+    /// mist, set on the terrain's TerrainMist. A designer can paint over it in any picture editor; the next generation rewrites it,
+    /// in the picture the mist already has (<see cref="MistMapPathFor"/>), so a copy of the Haven never writes the Haven's own.
     /// </summary>
     public static string BakeMist(HavenWorldPlan plan, Terrain terrain)
     {
@@ -1324,10 +1339,20 @@ public static class HavenWorldGenerator
         });
         var picture = new Texture2D(size, size, TextureFormat.RGBA32, false);
         picture.SetPixels32(pixels);
-        System.IO.File.WriteAllBytes(MistMapPath, picture.EncodeToPNG());
+        var data = new SerializedObject(mist);
+        Object current = data.FindProperty("regionMap").objectReferenceValue;
+        bool shared = current != null && Object.FindObjectsByType<TerrainMist>(FindObjectsInactive.Include).Any(other => other != mist && other.AuthoredRegionMap == current);
+        string path = MistMapPathFor(current, terrain.terrainData, shared);
+        if (path == null)
+        {
+            Object.DestroyImmediate(picture);
+            return "the terrain's data is not saved as an asset, so no mist map";
+        }
+
+        System.IO.File.WriteAllBytes(path, picture.EncodeToPNG());
         Object.DestroyImmediate(picture);
-        AssetDatabase.ImportAsset(MistMapPath, ImportAssetOptions.ForceUpdate);
-        if (AssetImporter.GetAtPath(MistMapPath) is TextureImporter importer
+        AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+        if (AssetImporter.GetAtPath(path) is TextureImporter importer
             && (importer.sRGBTexture || importer.mipmapEnabled || importer.wrapMode != TextureWrapMode.Clamp || importer.textureCompression != TextureImporterCompression.Uncompressed))
         {
             importer.sRGBTexture = false;
@@ -1337,10 +1362,25 @@ public static class HavenWorldGenerator
             importer.SaveAndReimport();
         }
 
-        var data = new SerializedObject(mist);
-        data.FindProperty("regionMap").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Texture2D>(MistMapPath);
+        data.FindProperty("regionMap").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         data.ApplyModifiedPropertiesWithoutUndo();
         return "mist map baked";
+    }
+
+    /// <summary>
+    /// The picture a mist map is baked into: the one the mist has already (the Haven's own is <see cref="MistMapPath"/>) unless another
+    /// terrain's mist uses it too, else one beside the terrain's data; null for a terrain whose data is no asset (nothing is baked).
+    /// </summary>
+    public static string MistMapPathFor(Object currentMap, TerrainData terrainData, bool mapSharedWithAnother = false)
+    {
+        string current = currentMap != null ? AssetDatabase.GetAssetPath(currentMap) : null;
+        if (!mapSharedWithAnother && !string.IsNullOrEmpty(current) && current.EndsWith(".png", System.StringComparison.OrdinalIgnoreCase))
+        {
+            return current;
+        }
+
+        string dataPath = terrainData != null ? AssetDatabase.GetAssetPath(terrainData) : null;
+        return string.IsNullOrEmpty(dataPath) ? null : $"{System.IO.Path.GetDirectoryName(dataPath).Replace('\\', '/')}/{terrainData.name} Mist.png";
     }
 
     // What makes the way between places worth walking and readable from above: scenes beside the paths, a cairn where a trail

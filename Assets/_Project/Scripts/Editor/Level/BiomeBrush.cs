@@ -213,7 +213,8 @@ public sealed class BiomeBrush : EditorWindow
     }
 
     private static List<BiomePreset> FindPresets() => AssetDatabase.FindAssets("t:" + nameof(BiomePreset))
-        .Select(g => AssetDatabase.LoadAssetAtPath<BiomePreset>(AssetDatabase.GUIDToAssetPath(g))).Where(p => p != null).OrderBy(p => p.name).ToList();
+        .Select(AssetDatabase.GUIDToAssetPath).Where(HavenPrototypeScene.Offered)
+        .Select(AssetDatabase.LoadAssetAtPath<BiomePreset>).Where(p => p != null).OrderBy(p => p.name).ToList();
 
     private void OnGUI() => DrawPanel();
 

@@ -873,3 +873,25 @@ one knot moves.
   alone. The old test used a twin that already existed, so the bug only showed once the test made a twin of its own.
   Guard: on a variant set every property first and the keywords last (`OverpassBuilder.SeeThroughTwin`), and test with an
   asset the test creates.
+
+## Haven world prototype (2026-12-11): a copy that still writes the original
+
+- **A copy of a scene shares every asset it references, and builds write some of them.** `SafeHaven.unity` copied as it is
+  would have generated, painted and baked into the Haven's own terrain data, World Builder stash, displacement masks, grass
+  colour and mist maps. Worse, a NavMesh rebake deletes the asset each surface held (`NavMeshAssetManager.ClearSurface`), so
+  baking in the copy deletes the Haven's NavMesh. Guard: `HavenPrototypeScene` copies what the scene reaches in the Haven's
+  folders, points the copies at one another by GUID, clears NavMesh references (the prototype bakes its own) and refuses a
+  copy that still reaches a Haven file. Before running a build in a copied scene, list `AssetDatabase.GetDependencies(scene,
+  true)` against the original's folders.
+- **A shared asset can hold a scene's own file, and binary assets cannot be pointed elsewhere by text.** The first leak check
+  failed twice: the shared `Riverbank` biome preset held two Haven palettes, and the binary NavMesh held the Haven's terrain
+  data. The tool now copies any shared asset that holds a copied one, until nothing more does. It leaves NavMesh data out.
+  The check also names the file holding each leak (`Explain`).
+- **A copy made first and fixed last is the original in the meantime.** The first version copied the scene, then repointed
+  it. A run that threw in between left a plain Haven copy, which the menu then refused to replace. The reviewer caught it.
+  Guard: check every target is free before starting, write the scene last (already repointed), and delete everything made
+  on any exception or leak.
+- **Tools that act on every open scene reach the original from the copy.** `WorldBuilder.RebakeNavMesh` bakes the surfaces
+  of all loaded scenes, and pickers (`FindAssets`) list both a palette and its copy by the same name. Guard: the rebake
+  refuses while the Haven is open beside a prototype, and pickers outside a prototype never offer its copies (`Offered`).
+  A test checks that the Haven reaches no prototype file.

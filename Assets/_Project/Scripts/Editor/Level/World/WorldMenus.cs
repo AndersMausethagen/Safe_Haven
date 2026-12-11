@@ -104,7 +104,8 @@ public static class WorldMenus
     /// <summary>The biome presets of a look (and those for any look), by name.</summary>
     public static List<BiomePreset> BiomesFor(WorldLook look) =>
         AssetDatabase.FindAssets("t:" + nameof(BiomePreset))
-            .Select(g => AssetDatabase.LoadAssetAtPath<BiomePreset>(AssetDatabase.GUIDToAssetPath(g)))
+            .Select(AssetDatabase.GUIDToAssetPath).Where(HavenPrototypeScene.Offered)
+            .Select(AssetDatabase.LoadAssetAtPath<BiomePreset>)
             .Where(b => b != null && (string.IsNullOrEmpty(b.look) || look == null || b.look == look.Name))
             .OrderBy(b => b.name).ToList();
 

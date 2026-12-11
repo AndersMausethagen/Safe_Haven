@@ -1,0 +1,52 @@
+using UnityEngine;
+
+/// <summary>
+/// One land tile beside the Haven's (Docs/HavenWorldMapPlan_2026-12-11.md, step 1.2): where it lies on the world's grid, its look,
+/// its benches (V Rising's cells: flat rooms 60-150 m across on a few levels, a cliff line between two of them, a scramble up each
+/// shared edge) and its forest. Made into a terrain by Safe Haven › World › Haven Prototype › Make Land Tile, in the prototype scene.
+/// </summary>
+[CreateAssetMenu(fileName = "Land Tile", menuName = "Safe Haven/World/Land Tile Recipe")]
+public sealed class LandTileRecipe : ScriptableObject
+{
+    [Header("Where")]
+    [Tooltip("The tile on the world's grid, counted from the Haven's tile (0, 0): (1, 0) lies east of it, (0, 1) north.")]
+    public Vector2Int tile = new Vector2Int(1, 0);
+    [Tooltip("The World Look it wears (its paint rules, grounds, terrain material and rock): \"Mossy Forest\" or \"Forest Lake\".")]
+    public string look = "Mossy Forest";
+    public int seed = 1211;
+
+    [Header("Benches")]
+    [Tooltip("Metres above the portal's ground of the lowest bench.")]
+    public float baseLevel = 13.8f;
+    [Tooltip("How many levels the benches stand on.")]
+    [Min(1)] public int levels = 3;
+    [Tooltip("Metres from one bench up to the next (the Haven's terrace step).")]
+    [Min(1f)] public float step = 7f;
+    [Tooltip("Metres between the middles of neighbouring benches: they come out about 60-150 m across.")]
+    [Min(20f)] public float cellSpacing = 105f;
+    [Tooltip("How far a bench's middle strays from a regular grid, as a share of the spacing.")]
+    [Range(0f, 0.45f)] public float cellJitter = 0.38f;
+    [Tooltip("Metres across one rise of the land through all its levels: large gives broad stairs of benches, small a patchwork.")]
+    [Min(50f)] public float levelScale = 380f;
+    [Tooltip("Metres across a cliff between two benches, from its foot to its lip: a line seen from above.")]
+    [Min(0.5f)] public float riserWidth = 3.5f;
+    [Tooltip("Where two benches meet, the cliff crumbles into a slope this many metres across around the middle of their shared edge, " +
+             "so no bench is cut off.")]
+    [Min(4f)] public float scrambleWidth = 18f;
+    [Tooltip("Metres of a shared edge, about its middle, that are scramble.")]
+    [Min(2f)] public float scrambleLength = 16f;
+    [Tooltip("Metres the benches roll up and down, so they never look like glass.")]
+    [Min(0f)] public float benchRoll = 0.3f;
+    [Tooltip("Metres from the edge shared with the Haven's tile over which the land eases into the Haven's heights: no step at the seam.")]
+    [Min(1f)] public float seamBlend = 80f;
+
+    [Header("Forest")]
+    [Tooltip("The raids' forest whose trees, undergrowth and rocks are painted as terrain trees.")]
+    public RaidMapDefinition woods;
+    [Tooltip("How dense the woods grow, 0 to 1.")]
+    [Range(0f, 1f)] public float woodsDensity = 0.9f;
+    [Tooltip("Share of the benches that are glades, open of trees.")]
+    [Range(0f, 1f)] public float gladeShare = 0.15f;
+    [Tooltip("No tree this many metres from a cliff, above or below it: from above its line shows through the woods.")]
+    [Min(0f)] public float cliffClearing = 4.5f;
+}

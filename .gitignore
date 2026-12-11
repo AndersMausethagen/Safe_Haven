@@ -132,3 +132,8 @@ AgentScripts/discord.local.json
 
 # Gear test clips Unity samples for LocalSpawn (Safe Haven > Characters > Export Gear Test Clips): 55 MB each, made again on demand.
 Tools/LocalSpawn/Mannequins/*_clips.json
+
+# The Haven world prototype (Docs/HavenWorldMapPlan_2026-12-11.md, step 1): copies of the Haven's terrain and maps, about 200 MB,
+# remade by Safe Haven > World > Haven Prototype > Make Prototype Scene.
+/[Aa]ssets/_Project/Prototypes/
+/[Aa]ssets/_Project/Prototypes.meta

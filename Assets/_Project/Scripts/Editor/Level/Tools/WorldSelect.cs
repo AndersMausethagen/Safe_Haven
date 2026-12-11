@@ -468,7 +468,8 @@ public static class WorldSelect
         if (!palettes.TryGetValue(name, out ScatterPalette palette))
         {
             palette = AssetDatabase.FindAssets("t:" + nameof(ScatterPalette))
-                .Select(g => AssetDatabase.LoadAssetAtPath<ScatterPalette>(AssetDatabase.GUIDToAssetPath(g)))
+                .Select(AssetDatabase.GUIDToAssetPath).Where(HavenPrototypeScene.Offered)
+                .Select(AssetDatabase.LoadAssetAtPath<ScatterPalette>)
                 .FirstOrDefault(p => p != null && p.name == name);
             palettes[name] = palette;
         }
