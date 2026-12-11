@@ -2230,6 +2230,20 @@ The **Tusse** (`Data/Monsters/Tusse`, `Prefabs/Enemies/Tusse`, `AgentScripts/Bui
 is the user's forest troll, smaller and paler (`BuildCreatureModels.ForestTrolls`, which also gives the small moss trolls that
 model: a Mixamo-rigged Humanoid on MonsterHumanoid's clips, with Unity's Mesh LODs to level 4).
 
+**One thief, one thrower (answer 20, 2026-12-10; GameplaySystemsAnalysis enemies-8).** The Troll Runt stole the same way, so in
+Troll Valley about one roamer in four was a thief. Theft is now the Tusse's alone (`MonsterRoleTests.OnlyTheTusse_Steals`); the Runt
+has Thief off and is the Valley's pelter: it keeps its distance (Keep Distance), flings Dirt (a shot that leaves Grit) and lobs a
+Clod at where its foe stands (Monster Attack Kind › Lob, `Data/Combat/Attacks/ClodLob`, the TrollStone seen in flight), with its
+scratch and break-away up close. Its Steal Reach, Escape Distance and Cornered Seconds are kept, unread: ticking Thief brings the
+old runt back. A lob leaves its thrower's raised hand (`MonsterAttacks.LobHand`: a small body's own height plus 0.3 m, never above
+the 2.2 m every troll threw from). Each theft is a playtest row: EnemyAI Stolen, GotAway and Recovered (amount the stack's size).
+The Runt also roams the Misty Woods (`MistyWoods_Roamers`, which Guardians Hollow shares), the first raid, so the clod is From
+Tier 2: Troll Valley starts at tier II and every runt there lobs, while a tier I runt only throws Dirt, one to a group (the user's
+"fewer ranged at tier I", enemies-6; `MonsterRoleTests.TheRunts_Clod_SparesTheFirstRaid`). A group of runts can't keep a player
+slowed: Grit doesn't refresh and rests 3.5 s after it ends (under Dirt's 7 s cooldown less Grit's 3 s, so a lone runt's every hit
+still takes hold, with half a second to spare for a throw that lands early), which holds any number of runts to Grit at most three
+seconds in six and a half (`MonsterRoleTests.AGroupOfRunts_CantKeepYouGritted`).
+
 ## Folk-tale creatures and world props from LocalSpawn (2026-11-13)
 
 **Creatures** (`Tools/LocalSpawn/creatures_manifest.json`): a concept image and a Hunyuan3D + UltraTex model

@@ -112,7 +112,8 @@ public static class PlaytestLog
     /// <summary>A stage revealed a cache (subject Glint or Hoard, amount metres from the player, detail the stage).</summary>
     public const string StageReveal = "StageReveal";
     /// <summary>A creature's group behaviour (subject what: BreakAway, Rout, Flank, Alarm, SearchPoint, Intensity.Peak, Intensity.Relax;
-    /// detail the creature or the stage).</summary>
+    /// detail the creature or the stage). A thief's too (MonsterAI.Thief): Stolen, GotAway and Recovered, amount the stack's size, detail
+    /// the creature, the item's id and, for Stolen, "bag" or "cart".</summary>
     public const string EnemyAI = "EnemyAI";
     public const string SceneEntered = "SceneEntered";
     public const string PlayerDied = "PlayerDied";

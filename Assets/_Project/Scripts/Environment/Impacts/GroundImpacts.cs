@@ -509,7 +509,9 @@ public static class GroundImpacts
         return chosen == null ? null : chosen.diffuseTexture != null ? chosen.name + " " + chosen.diffuseTexture.name : chosen.name;
     }
 
-    private static float BodyHeight(Combatant source)
+    /// <summary>How tall <paramref name="source"/> stands, in metres: its capsule as scaled, else its agent, else 2. An impact's size, a lob's hand
+    /// (MonsterAttacks.LobHand).</summary>
+    public static float BodyHeight(Combatant source)
     {
         if (source.TryGetComponent(out CapsuleCollider capsule))
         {
