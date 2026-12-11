@@ -270,6 +270,7 @@ public static class HavenTidings
 
         int today = FirstDay(home.DaysPassed, dayHour);
         string feeling = FeelingOf(tiding, choice);
+        int setDown = 0;
         foreach (HavenTidingEffect effect in effects)
         {
             if (effect == null)
@@ -280,7 +281,14 @@ public static class HavenTidings
             switch (effect.kind)
             {
                 case HavenTidingEffectKind.Items when effect.item != null && stash != null && effect.amount != 0:
-                    int moved = effect.amount > 0 ? stash.Items.Add(effect.item, effect.amount) : -stash.Items.Remove(effect.item, Mathf.Min(-effect.amount, stash.Items.Count(effect.item)));
+                    // Given: all of it comes, what the full chests can't take set down at the portal and said once below (people-v1:
+                    // it was dropped unsaid).
+                    if (effect.amount > 0)
+                    {
+                        setDown += ItemDelivery.ToStores(effect.item, effect.amount, stash.Items, home);
+                    }
+
+                    int moved = effect.amount > 0 ? effect.amount : -stash.Items.Remove(effect.item, Mathf.Min(-effect.amount, stash.Items.Count(effect.item)));
                     if (moved != 0)
                     {
                         said.Add($"{effect.item.DisplayName} {(moved > 0 ? "+" : "−")}{Mathf.Abs(moved)}");
@@ -350,6 +358,11 @@ public static class HavenTidings
 
                     break;
             }
+        }
+
+        if (setDown > 0)
+        {
+            said.Add(ItemDelivery.SetDownWords(setDown));
         }
 
         return string.Join(", ", said);

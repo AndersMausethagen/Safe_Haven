@@ -65,6 +65,8 @@ public sealed class SaveCoverageTests
         ["Settlement.tidingPins"] = "HavenTidingsTests.TheirStateIsSaved",
         // Real items and real saplings (only a sapling is kept as a planting spot): the probe's filler gives neither.
         ["Settlement.atThePortal"] = "DroppedItemTests.WhatWaitsAtThePortal_IsSavedWithTheHome",
+        // Stacks of real items, with a real inscription: the probe's filler gives neither.
+        ["Settlement.piecesAtThePortal"] = "FullChestsTests.TheSeekersFinds_WithTheChestsFull_WaitWhole_AndASaveKeepsThemAsTheyWere",
         ["Settlement.plantings"] = "KeeperActionsTests.SaplingSpots_AreSavedWithTheHome",
     };
 

@@ -1243,6 +1243,61 @@ public sealed class SettlementState : IHavenView
         return taken;
     }
 
+    private readonly List<ItemStack> piecesAtThePortal = new List<ItemStack>();
+
+    /// <summary>
+    /// Whole pieces waiting for the portal as they are (ItemDelivery.ToStores with a stack: the seekers' finds), each with its wear,
+    /// inscription, empowering, quality, maker and size. <see cref="AtThePortal"/> keeps only an item and a count, which made a worn,
+    /// inscribed Masterwork sword come back new and plain (review of people-v1, 2026-12-10). The player's own goods coming back, so
+    /// set down as no new find (ItemDelivery.SetDownWaiting). Saved, in the stash's slot form.
+    /// </summary>
+    public IReadOnlyList<ItemStack> PiecesAtThePortal => piecesAtThePortal;
+
+    public void HoldPieceAtThePortal(ItemStack piece)
+    {
+        if (piece.IsEmpty)
+        {
+            return;
+        }
+
+        Borrowed();
+        piecesAtThePortal.Add(piece);
+    }
+
+    /// <summary>Takes the whole pieces that wait at the portal, to be set down.</summary>
+    public List<ItemStack> TakePiecesAtThePortal()
+    {
+        Borrowed();
+        var taken = new List<ItemStack>(piecesAtThePortal);
+        piecesAtThePortal.Clear();
+        return taken;
+    }
+
+    /// <summary>Pieces set down at the portal, or waiting for it, that no line has told of: the rings' logs and stone worked while the
+    /// player was away (RingWork.WorkAway). Told once, in one line, as they are set down (ItemDelivery.SetDownWaiting).</summary>
+    [field: NotSaved("only the next line about it; the goods themselves wait in AtThePortal, saved (nothing is saved on a raid)")]
+    public int UnsaidAtThePortal { get; private set; }
+
+    public void NoteUnsaidAtThePortal(int pieces)
+    {
+        if (pieces <= 0)
+        {
+            return;
+        }
+
+        Borrowed();
+        UnsaidAtThePortal += pieces;
+    }
+
+    /// <summary>Takes the count of pieces not yet told of, to tell it.</summary>
+    public int TakeUnsaidAtThePortal()
+    {
+        Borrowed();
+        int unsaid = UnsaidAtThePortal;
+        UnsaidAtThePortal = 0;
+        return unsaid;
+    }
+
     private readonly List<PlantingOrders.Order> plantings = new List<PlantingOrders.Order>();
 
     /// <summary>Saplings the Keeper asked to have planted and not yet planted (PlantingOrders, saved; who has taken one is not).</summary>
