@@ -86,6 +86,7 @@ public static class BoonFamily
         {
             case StatType.GatherYield: case StatType.ForageYield: case StatType.ChopYield: case StatType.MineYield: case StatType.ToolCare:
             case StatType.ExperienceGain: case StatType.ReelZone: case StatType.HorseBond: case StatType.TamingHold: case StatType.GallopStaminaCost:
+            case StatType.BiteSpeed:
                 return true;
             default:
                 return false;

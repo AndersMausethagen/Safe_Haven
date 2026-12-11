@@ -120,6 +120,8 @@ public sealed class SettlementSaveData
     public List<string> spiritGifts = new List<string>();
     public int huldraRespect;
     public int huldraAwayUntil;
+    /// <summary>The Haven day the forest's favour was last given at an offering stone (OfferingStone). Missing in older saves: -1, never.</summary>
+    public int offeringDay = -1;
     /// <summary>What the Haven is asking for (HavenRequestDefinition ids), and how many asks were answered. Empty in older saves.</summary>
     public List<string> requests = new List<string>();
     // Who each standing ask from a mark or a trait was posted for: "request id|resident id" (HavenRequestDefinition › Who they are).

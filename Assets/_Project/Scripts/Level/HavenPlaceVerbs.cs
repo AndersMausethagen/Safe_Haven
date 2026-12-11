@@ -151,6 +151,10 @@ public sealed class HavenPlaceVerbs : ScriptableObject
     [SerializeField] private List<PlaceScene> scenes = new List<PlaceScene>();
     [Tooltip("What a worked place's smoke is drawn with (a hearth's).")]
     [SerializeField] private Material smoke;
+    [Tooltip("On: the one who works a place (a stage's Worker) carries its yield home in hand as their hours end, to the chests, unless " +
+             "the player took it first (Docs/GameplaySystemsAnalysis_2026-12-10.md gap1-6, the user's answer 25). Off: the yield waits " +
+             "at the place for the player, as before.")]
+    [SerializeField] private bool workersBringYieldsHome = true;
     [Header("Lookouts")]
     [Tooltip("Metres of fog lifted round a lookout.")]
     [SerializeField, Min(10f)] private float lookoutReveal = 110f;
@@ -168,6 +172,7 @@ public sealed class HavenPlaceVerbs : ScriptableObject
     public IReadOnlyList<PlaceTarget> Targets => targets;
     public IReadOnlyList<PlaceScene> Scenes => scenes;
     public Material Smoke => smoke;
+    public bool WorkersBringYieldsHome => workersBringYieldsHome;
 
     /// <summary>The place's own scene, or null.</summary>
     public PlaceScene SceneOf(string placeId)

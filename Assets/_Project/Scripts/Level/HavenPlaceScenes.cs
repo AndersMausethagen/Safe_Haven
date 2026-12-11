@@ -180,15 +180,15 @@ public sealed class HavenPlaceScenes : MonoBehaviour
             holder.AddComponent<KeptPlace>().Configure(stage.smokeRise > 0f, stage.clearsMist);
         }
 
-        // Someone from home works it: they walk out to it in their free time (PlaceWorkers), facing the stage's centre. Not the host's
-        // people in a friend's Haven: their game keeps them.
+        // Someone from home works it: they walk out to it in their free time (PlaceWorkers), facing the stage's centre, and carry its
+        // yield home as their hours end (PlaceFind.TakeYieldsFor). Not the host's people in a friend's Haven: their game keeps them.
         if (stage.worker != null && !HavenVisit.IsVisiting)
         {
             var spot = new GameObject("Worker's Spot");
             spot.transform.SetParent(holder.transform, false);
             Vector3 at = holder.transform.TransformPoint(new Vector3(stage.workAt.x, 0f, stage.workAt.y));
             spot.transform.position = HavenPlaceVerbs.Ground(new Vector2(at.x, at.z));
-            spot.AddComponent<PlaceWorkerSpot>().Configure(stage.worker, stage.workHours, holder.transform.position);
+            spot.AddComponent<PlaceWorkerSpot>().Configure(stage.worker, stage.workHours, holder.transform.position, place, RegionOf(place));
         }
 
         holder.SetActive(true);

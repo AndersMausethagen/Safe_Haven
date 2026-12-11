@@ -161,6 +161,10 @@ public sealed class FishingSettings : GameSettings<FishingSettings>
     [SerializeField, Range(0f, 1f)] private float nokkenHoldShake = 0.5f;
     [Tooltip("Raised the first time the player meets the Nøkken (quests, stories).")]
     [SerializeField, RaisedByGame] private GameEventDefinition metNokken;
+    [Tooltip("On: the Nøkk plays its air at night water only to someone who has met the Nøkken (Met Nokken), so the scare comes before " +
+             "the gift that ends it (Docs/GameplaySystemsAnalysis_2026-12-10.md gap4-3, the user's answer 25). Off: anyone standing " +
+             "quietly at still water at night may learn it, as before.")]
+    [SerializeField] private bool nokkAirAfterMeeting = true;
 
     [Header("Float and Line")]
     [Tooltip("What bobs on the water: a model without colliders, about 15 cm across. Empty: a plain sphere.")]
@@ -211,6 +215,7 @@ public sealed class FishingSettings : GameSettings<FishingSettings>
     public float NokkenGrabShake => nokkenGrabShake;
     public float NokkenHoldShake => nokkenHoldShake;
     public GameEventDefinition MetNokken => metNokken;
+    public bool NokkAirAfterMeeting => nokkAirAfterMeeting;
     public GameObject FloatModel => floatModel;
     public Material LineMaterial => lineMaterial;
     public Color LineColour => lineColour;

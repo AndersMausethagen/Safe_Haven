@@ -3,8 +3,10 @@ using UnityEngine;
 
 /// <summary>
 /// An old stone by the path where something was left for the forest, as the pact once asked. Leaving a bite of food (the
-/// least filling in the bag) earns the forest's favour for a while; it can be given once a day. Folklore with a small
-/// use, not a chore: nothing goes wrong if it is passed by.
+/// least filling in the bag) earns the forest's favour for a while; it can be given once a Haven day, at any one of the stones (the
+/// user's answer 25: Docs/GameplaySystemsAnalysis_2026-12-10.md gap4-8). The day is kept with the player's own Haven
+/// (SettlementState.OfferingDay) and saved, so a homecoming doesn't make it fresh again, and in co-op each player has their own. Folklore
+/// with a small use, not a chore: nothing goes wrong if it is passed by.
 /// <para>Where it belongs: on a waystone or shrine prefab, beside an Interactable that doesn't deactivate.</para>
 /// </summary>
 [DisallowMultipleComponent]
@@ -20,7 +22,10 @@ public sealed class OfferingStone : MonoBehaviour, IInteractionVerb
         new StatBonus(StatType.MoveSpeed, 0.05f, StatModifierOp.Percent),
     };
     [SerializeField, Min(1f)] private float seconds = 480f;
-    [Tooltip("Seconds of play before this stone takes another offering (about a day).")]
+    [Tooltip("On: one offering a Haven day across every stone, saved with the player's own Haven. Off: the old rule, each stone resting " +
+             "Rest Seconds of play on its own, forgotten on every load of the Haven.")]
+    [SerializeField] private bool oncePerHavenDay = true;
+    [Tooltip("Off Once Per Haven Day only: seconds of play before this stone takes another offering.")]
     [SerializeField, Min(1f)] private float restSeconds = 1200f;
     [SerializeField] private SoundDefinition accepted;
     [TextArea] [SerializeField] private string[] acceptedLines =
@@ -31,6 +36,8 @@ public sealed class OfferingStone : MonoBehaviour, IInteractionVerb
     };
     [SerializeField] private string emptyHanded = "The stone wants something to eat. You have nothing to leave.";
     [SerializeField] private string alreadyGiven = "Your last offering still lies on the stone.";
+    [Tooltip("Said at any stone once the day's offering is given (Once Per Haven Day).")]
+    [SerializeField] private string givenToday = "The forest has had its share today. Come back tomorrow.";
 
     private Interactable interactable;
     private float restsUntil = -1f;
@@ -53,9 +60,12 @@ public sealed class OfferingStone : MonoBehaviour, IInteractionVerb
             return;
         }
 
-        if (restsUntil > Time.time)
+        // Today is the day of the Haven stood in (a friend's on a visit, whose days are theirs); the memory of it is the player's own.
+        SettlementState home = GameSession.Home;
+        int today = GameSession.Here.DaysPassed;
+        if (oncePerHavenDay ? home.HasOfferedOn(today) : restsUntil > Time.time)
         {
-            GameMessages.Post(alreadyGiven);
+            GameMessages.Post(oncePerHavenDay ? givenToday : alreadyGiven);
             return;
         }
 
@@ -70,6 +80,8 @@ public sealed class OfferingStone : MonoBehaviour, IInteractionVerb
 
         bag.Container.Remove(food, 1);
         restsUntil = Time.time + restSeconds;
+        // The player's own Haven keeps the day, also in a friend's (as the Huldra's memory and the Nøkk's air are).
+        home.NoteOffering(today);
         boons.Add("offering", favourName, bonuses, seconds, false);
         if (accepted != null)
         {

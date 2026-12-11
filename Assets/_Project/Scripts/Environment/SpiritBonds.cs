@@ -1,11 +1,13 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
 /// The spirits answer how they are treated (saved on SettlementState).
 /// <list type="bullet">
-/// <item>The Nøkk: stand quietly at the edge of still, open water at night and it plays to you from the dark; stay to
-/// the end of its air and it teaches it to you, for good. Fish then come to your line half again as fast, and the
-/// Nøkken in the deep leaves you be (PlayerFishing).</item>
+/// <item>The Nøkk: once you have met the Nøkken (FishingSettings › Met Nokken; the user's answer 25, so the scare comes first), stand
+/// quietly at the edge of still, open water at night and it plays to you from the dark; stay to the end of its air and it teaches it to
+/// you, for good. Fish then come to your line half again as fast, and the Nøkken in the deep leaves you be (PlayerFishing). A perk can
+/// teach it too (PerkDefinition › Grants Spirit Gift: Fishing 40's Nøkken's Respect).</item>
 /// <item>The Huldra: let her watch you and go in her own time, twice, and she leaves a gift where she stood. Chase her
 /// and she is gone, and won't show herself for days.</item>
 /// </list>
@@ -46,6 +48,46 @@ public sealed class SpiritBonds : MonoBehaviour
     /// <summary>Whether this player has a spirit's gift: their own Haven's, also while visiting a friend's (co-op).</summary>
     public static bool HasGift(string id) =>
         GameSession.Home.HasSpiritGift(id);
+
+    /// <summary>The gifts a spirit gives that last (a perk may name one: PerkDefinition › Grants Spirit Gift).</summary>
+    public static bool IsGift(string id) => id == NokkGift;
+
+    /// <summary>
+    /// Whether the Nøkk may teach its air now: only to someone who has met the Nøkken (the user's answer 25: the scare comes before the
+    /// gift that ends it), unless Fishing Settings › Nokk Air After Meeting is off. With no meeting event set there is nothing to wait for.
+    /// </summary>
+    public static bool MayTeachNokkAir(FishingSettings settings, QuestLog quests)
+    {
+        if (settings == null || !settings.NokkAirAfterMeeting || settings.MetNokken == null)
+        {
+            return true;
+        }
+
+        return quests != null && quests.HasHappened(settings.MetNokken);
+    }
+
+    /// <summary>
+    /// Gives <paramref name="home"/> the lasting gifts the perks held teach and it lacks (Fishing 40's Nøkken's Respect: the Nøkk's air;
+    /// the user's answer 25: one owner for "the water spirit lets you be"). The perks that gave one are added to <paramref name="gave"/>,
+    /// for the message. Kept for good, as a gift learnt at the water is: a perk chosen again later doesn't take it back.
+    /// </summary>
+    public static void GiveFromPerks(IEnumerable<PerkDefinition> held, SettlementState home, List<PerkDefinition> gave)
+    {
+        if (held == null || home == null)
+        {
+            return;
+        }
+
+        foreach (PerkDefinition perk in held)
+        {
+            string gift = perk != null ? perk.GrantsSpiritGift : null;
+            if (IsGift(gift) && !home.HasSpiritGift(gift))
+            {
+                home.GiveSpiritGift(gift);
+                gave?.Add(perk);
+            }
+        }
+    }
 
     /// <summary>Whether a glimpse may show itself now: a spirit that was chased keeps away for a while.</summary>
     public static bool Welcome(Glimpse glimpse) =>
@@ -111,7 +153,7 @@ public sealed class SpiritBonds : MonoBehaviour
         const float tick = 0.5f;
         nextCheck = Time.time + tick;
         Player player = Player.Current;
-        if (player == null || HasGift(NokkGift))
+        if (player == null || HasGift(NokkGift) || !MayTeachNokkAir(FishingSettings.Current, GameSession.Quests))
         {
             return;
         }

@@ -287,5 +287,8 @@ public static class GameSession
         Forays.ForgetGame();
         WallBracing.ForgetGame();
         HomeAutosave.ForgetGame();
+        // Before the old scene closes (a load's commit, a visit's TryPlay): a worked place's yield still in a worker's hands is not
+        // marked taken in the next game, nor its items put in the next game's stores (ResidentLife).
+        PlaceFind.ForgetGame();
     }
 }
