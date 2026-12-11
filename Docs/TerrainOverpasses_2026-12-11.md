@@ -215,6 +215,13 @@ One overpass costs about 0.5 ms of GPU from the top-down camera and 0.2-0.4 ms f
 - Arches, overhangs and caves stay rock meshes.
 - The usual Unity way (painted terrain holes plus meshes with a blend shader) was weighed. The deck was kept because it is the same ground: same look, grass, paint and footprints.
 
+**The user's first overpass (2026-12-11 evening), over a pond in the Haven** (Pond 4, near (82, 1): water at -0.23, bed at -2.7, 23 m across). Three things went wrong, all fixed:
+- **A flood of errors while drawing.** The Scene view outline took an overpass for a path (a cast to `PathFeature` for its widths at the knots). It threw on every repaint while the overpass was drawn or selected: 428 errors. The drawing also stayed open, so nothing was built until Enter. `WorldFeatureEditor.WidthsAtKnots` now gives a river's or path's widths, and none for an overpass. `OverpassTests.TheOutline_TakesAnOverpassForOneWidth_AndAPathForItsOwn` covers it.
+- **Boulders on the walkway.** The edge cover comes from the look's rubble palette, and the Haven's has boulders 5-7 m across. Three stood on the 3 m path. Cover that reaches over the walkway is now skipped (`across - footprint < half width`). Rebuilt, nothing stands on the path; only flat scree reaches the path's edge.
+- **Obsolete flags.** The underside set `OccluderStatic`/`OccludeeStatic`, which Unity 6.7 deprecates: 8 warnings a compile. It now sets only `BatchingStatic`; occlusion is the GPU Resident Drawer's.
+
+A deck this low (0.5 m over the water at its middle) reads as a causeway: the pond on both sides, the deck's moss shoulders running into the water.
+
 **Next.** The user crosses a deck in the game. (The stripper's hole guard is covered: OverpassTests builds a deck, and `TerrainVariantGuards.HasHoles` finds its holes.)
 
 **Found on the way** (both bugs were there before step 2).

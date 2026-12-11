@@ -1089,6 +1089,15 @@ public sealed class WorldFeatureEditor : Editor
         return (line, drawn);
     }
 
+    /// <summary>A river's or path's widths at its knots (it may be wider at some); null for a feature that is one width all along,
+    /// as an overpass is. (An overpass was taken for a path here: it threw on every Scene view repaint while drawn or selected, 12-11.)</summary>
+    internal static KnotValues WidthsAtKnots(WorldFeature feature) => feature switch
+    {
+        RiverFeature river => river.WidthAtKnots,
+        PathFeature path => path.WidthAtKnots,
+        _ => null,
+    };
+
     private static void DrawOutline(WorldFeature feature)
     {
         if (feature.Spline.Count < 2)
@@ -1122,13 +1131,14 @@ public sealed class WorldFeatureEditor : Editor
             return;
         }
 
-        KnotValues widths = feature is RiverFeature r ? r.WidthAtKnots : ((PathFeature)feature).WidthAtKnots;
+        KnotValues widths = WidthsAtKnots(feature);
         var left = new Vector3[line.Count];
         var right = new Vector3[line.Count];
         for (int i = 0; i < line.Count; i++)
         {
             Vector2 d = line.Directions[i];
-            Vector3 side = new Vector3(-d.y, 0f, d.x) * (half * widths.Evaluate(line.KnotT[i], line.KnotCount, line.Closed));
+            float scale = widths != null ? widths.Evaluate(line.KnotT[i], line.KnotCount, line.Closed) : 1f;
+            Vector3 side = new Vector3(-d.y, 0f, d.x) * (half * scale);
             left[i] = line.Points[i] + side + Vector3.up * 0.3f;
             right[i] = line.Points[i] - side + Vector3.up * 0.3f;
         }

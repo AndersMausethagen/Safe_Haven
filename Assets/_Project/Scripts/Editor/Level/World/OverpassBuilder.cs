@@ -862,7 +862,7 @@ public sealed class OverpassBuilder : FeatureBuilder
         go.AddComponent<MeshFilter>().sharedMesh = mesh;
         go.AddComponent<MeshRenderer>().sharedMaterial = rock;
         go.AddComponent<MeshCollider>().sharedMesh = mesh;
-        GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic);
+        GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic); // occlusion is the GPU Resident Drawer's (no baked occlusion)
     }
 
     // A triangle that faces the given way (Unity's front faces turn with the clock seen from their front).
@@ -1075,6 +1075,13 @@ public sealed class OverpassBuilder : FeatureBuilder
             ScatterPalette.Entry entry = palette.Pick(Random);
             float clear = entry != null ? Mathf.Max(palette.spacing * 0.5f, WorldScatter.Footprint(entry)) : 0f;
             if (entry == null || !context.Spacing.IsFree(xz, clear))
+            {
+                continue;
+            }
+
+            // Nothing that reaches over the walkway: the Haven's rubble has boulders 6 m across, and three stood on the path of a deck
+            // over a pond (2026-12-11).
+            if (across - WorldScatter.Footprint(entry) < Half)
             {
                 continue;
             }

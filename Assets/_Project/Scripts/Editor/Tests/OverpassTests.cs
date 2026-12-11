@@ -347,6 +347,27 @@ public class OverpassTests
         }
     }
 
+    // 2026-12-11: the Scene view outline took an overpass for a path (a cast) and threw on every repaint while one was drawn or
+    // selected (428 errors as the user drew one over a pond). An overpass is one width all along; a path keeps its own widths.
+    [Test]
+    public void TheOutline_TakesAnOverpassForOneWidth_AndAPathForItsOwn()
+    {
+        var overpassObject = new GameObject("Test Overpass", typeof(SplineContainer));
+        var pathObject = new GameObject("Test Path", typeof(SplineContainer));
+        try
+        {
+            var overpass = overpassObject.AddComponent<OverpassFeature>();
+            var path = pathObject.AddComponent<PathFeature>();
+            Assert.IsNull(WorldFeatureEditor.WidthsAtKnots(overpass), "an overpass has no widths at its knots: one width all along");
+            Assert.AreSame(path.WidthAtKnots, WorldFeatureEditor.WidthsAtKnots(path), "a path keeps its widths at its knots");
+        }
+        finally
+        {
+            Object.DestroyImmediate(overpassObject);
+            Object.DestroyImmediate(pathObject);
+        }
+    }
+
     // The World Builder's build of one feature, again.
     private static void Rebuild(OverpassFeature overpass, BuildContext context)
     {
