@@ -139,6 +139,90 @@ public sealed class QuestTests
         Assert.AreEqual(QuestStatus.Completed, log.StatusOf(quest));
     }
 
+    // A story asks where the player is with one step (Check Quest Step): Eirik's drill in A Morning by the Fire starts on a dodge only
+    // while the dodge is the step (Docs/DeepDive2_FirstTwoHours_2026-12-10.md, question 4).
+    [Test]
+    public void Log_StateOfStep_IsOpenOnlyWhileItCounts()
+    {
+        var hit = Create<GameEventDefinition>("hit");
+        var dodged = Create<GameEventDefinition>("dodged");
+        var parried = Create<GameEventDefinition>("parried");
+        QuestDefinition quest = Quest("lesson", QuestObjective.Create(ObjectiveType.QuestEvent, 3, hit),
+            QuestObjective.Create(ObjectiveType.QuestEvent, 1, dodged), QuestObjective.Create(ObjectiveType.QuestEvent, 1, parried));
+        SetField(quest, "objectivesInOrder", true);
+        SetField(quest, "turnInToGiver", true);
+        var log = new QuestLog();
+        Assert.AreEqual(QuestStepState.NotOpen, log.StateOfStep(quest, 0), "not started");
+
+        log.TryStart(quest);
+        CollectionAssert.AreEqual(new[] { QuestStepState.Open, QuestStepState.NotOpen, QuestStepState.NotOpen }, States(log, quest));
+        log.Handle(new GameEvent(GameEventKind.Custom, dodged));
+        Assert.AreEqual(QuestStepState.NotOpen, log.StateOfStep(quest, 1), "a dodge before the dummy is done counts for nothing");
+        log.Handle(new GameEvent(GameEventKind.Custom, hit, 3));
+        CollectionAssert.AreEqual(new[] { QuestStepState.Done, QuestStepState.Open, QuestStepState.NotOpen }, States(log, quest));
+        log.Handle(new GameEvent(GameEventKind.Custom, dodged));
+        CollectionAssert.AreEqual(new[] { QuestStepState.Done, QuestStepState.Done, QuestStepState.Open }, States(log, quest));
+        log.Handle(new GameEvent(GameEventKind.Custom, parried));
+        Assert.AreEqual(QuestStatus.ReadyToTurnIn, log.StatusOf(quest));
+        CollectionAssert.AreEqual(new[] { QuestStepState.Done, QuestStepState.Done, QuestStepState.Done }, States(log, quest));
+        Assert.AreEqual(QuestStepState.NotOpen, log.StateOfStep(quest, 3), "no such step");
+
+        // Steps in any order are all open at once; a quest the story moved past counts nothing.
+        QuestDefinition loose = Quest("loose", QuestObjective.Create(ObjectiveType.QuestEvent, 1, hit), QuestObjective.Create(ObjectiveType.QuestEvent, 1, dodged));
+        log.TryStart(loose);
+        CollectionAssert.AreEqual(new[] { QuestStepState.Open, QuestStepState.Open }, States(log, loose));
+        Assert.IsTrue(log.TryLapse(loose));
+        CollectionAssert.AreEqual(new[] { QuestStepState.NotOpen, QuestStepState.NotOpen }, States(log, loose));
+    }
+
+    // A save made while A Morning by the Fire waited for Sigrid, or after it was done, from before Eirik's short lesson joined it
+    // (2026-12-10): it keeps its status, and reads as done in every step, the new ones too (the journal lists each step by Is Objective
+    // Done, so a Done quest showed "Strike the dummy three times 0/3"). One under way starts its changed steps again, as before.
+    [Test]
+    public void Restore_AQuestDoneOrReadyToHandIn_WithStepsAddedSince_IsDoneInEveryStep()
+    {
+        var met = Create<GameEventDefinition>("met");
+        var hit = Create<GameEventDefinition>("hit");
+        QuestDefinition morning = Quest("morning", QuestObjective.Create(ObjectiveType.QuestEvent, 1, met), QuestObjective.Create(ObjectiveType.QuestEvent, 3, hit));
+        SetField(morning, "objectivesInOrder", true);
+        SetField(morning, "turnInToGiver", true);
+
+        var ready = new QuestLog();
+        ready.Restore(morning, QuestStatus.ReadyToTurnIn, new[] { 1 });
+        Assert.AreEqual(QuestStatus.ReadyToTurnIn, ready.StatusOf(morning));
+        CollectionAssert.AreEqual(new[] { 1, 3 }, ready.Get(morning).Counts);
+        Assert.IsTrue(ready.Get(morning).AllObjectivesDone);
+        Assert.IsTrue(ready.TryTurnIn(morning));
+
+        var done = new QuestLog();
+        done.Restore(morning, QuestStatus.Completed, new[] { 1 });
+        Assert.AreEqual(QuestStatus.Completed, done.StatusOf(morning));
+        int checkedSteps = 0;
+        for (int i = 0; i < morning.Objectives.Count; i++)
+        {
+            Assert.IsTrue(done.Get(morning).IsObjectiveDone(i), $"step {i + 1} of a quest saved as done");
+            checkedSteps++;
+        }
+
+        Assert.Greater(checkedSteps, 1, "the saved step and the one added since");
+
+        var underWay = new QuestLog();
+        underWay.Restore(morning, QuestStatus.Active, new[] { 1 });
+        CollectionAssert.AreEqual(new[] { 0, 0 }, underWay.Get(morning).Counts, "steps changed: counts kept by place would land on the wrong steps");
+        Assert.AreEqual(QuestStepState.Open, underWay.StateOfStep(morning, 0));
+    }
+
+    private static QuestStepState[] States(QuestLog log, QuestDefinition quest)
+    {
+        var states = new QuestStepState[quest.Objectives.Count];
+        for (int i = 0; i < states.Length; i++)
+        {
+            states[i] = log.StateOfStep(quest, i);
+        }
+
+        return states;
+    }
+
     [Test]
     public void Chains_StartOnlyAfterTheirPrerequisites()
     {

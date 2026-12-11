@@ -183,6 +183,88 @@ public sealed class StoryTests
         }
     }
 
+    // Check Quest Step leaves through where the player is with the step (QuestLog.StateOfStep, QuestTests): its outputs are that state's
+    // numbers, so a reordered output would send Eirik's drill down the wrong branch.
+    [Test]
+    public void CheckQuestStep_LeavesThroughTheStepsState()
+    {
+        var quest = ScriptableObject.CreateInstance<QuestDefinition>();
+        try
+        {
+            var data = new SerializedObject(quest);
+            data.FindProperty("objectives").arraySize = 2;
+            data.ApplyModifiedPropertiesWithoutUndo();
+
+            var check = new CheckQuestStepNode { quest = quest, step = 2 };
+            Assert.AreEqual(3, check.OutputCount);
+            int named = 0;
+            foreach (QuestStepState state in Enum.GetValues(typeof(QuestStepState)))
+            {
+                Assert.AreEqual(ObjectNames.NicifyVariableName(state.ToString()), check.OutputName((int)state));
+                named++;
+            }
+
+            Assert.AreEqual(check.OutputCount, named, "an output for every state, and a state for every output");
+            Assert.AreEqual((int)QuestStepState.NotOpen, Run(check), "a quest never started");
+            Assert.IsNull(check.FindProblem());
+            Assert.IsNotNull(new CheckQuestStepNode { quest = quest, step = 3 }.FindProblem(), "the quest has two steps");
+            Assert.IsNotNull(new CheckQuestStepNode().FindProblem());
+        }
+        finally
+        {
+            Object.DestroyImmediate(quest);
+        }
+    }
+
+    // The short lesson in A Morning by the Fire is a drill that ends at the player's first parry (the user, 2026-12-10: one parry); Eirik's
+    // full lesson stays a duel won by wearing him down, with the two outputs its graph is wired to.
+    [Test]
+    public void Spar_ADrillEndsOnlyAtAParry_AndADuelStaysAsItWas()
+    {
+        Assert.IsTrue(CompanionSpar.EndsOn(CompanionSpar.Ending.Parry, parried: true));
+        Assert.IsFalse(CompanionSpar.EndsOn(CompanionSpar.Ending.Parry, parried: false), "a dodge through the blow is no parry");
+        Assert.IsTrue(CompanionSpar.EndsOn(CompanionSpar.Ending.ParryOrDodgeThrough, parried: false));
+        Assert.IsFalse(CompanionSpar.EndsOn(CompanionSpar.Ending.Yield, parried: true), "a duel goes on past a parry until someone yields");
+        Assert.IsFalse(CompanionSpar.CompanionYields(CompanionSpar.Ending.Parry), "worn down, the companion fights on: only the parry ends a drill");
+        Assert.IsTrue(CompanionSpar.CompanionYields(CompanionSpar.Ending.Yield));
+
+        var duel = new SparNode();
+        Assert.AreEqual(CompanionSpar.Ending.Yield, duel.endsAt, "a Spar as it comes is the duel the full lesson uses");
+        Assert.AreEqual(2, duel.OutputCount);
+        Assert.AreEqual(1, duel.OutputFor(CompanionSpar.Outcome.CompanionWon));
+        Assert.AreEqual(0, duel.OutputFor(CompanionSpar.Outcome.PlayerWon));
+        Assert.AreEqual(0, duel.OutputFor(CompanionSpar.Outcome.Stopped), "cut short, it passes as before");
+
+        var drill = new SparNode { endsAt = CompanionSpar.Ending.Parry };
+        Assert.AreEqual(3, drill.OutputCount);
+        Assert.AreEqual("Player Parried", drill.OutputName(drill.OutputFor(CompanionSpar.Outcome.PlayerParried)));
+        Assert.AreEqual("Companion Won", drill.OutputName(drill.OutputFor(CompanionSpar.Outcome.CompanionWon)), "worn down, the player goes again");
+        Assert.AreEqual("Player Parried", drill.OutputName(drill.OutputFor(CompanionSpar.Outcome.None)), "a drill that can't begin can't hold the morning up");
+        Assert.AreEqual("Player Parried", drill.OutputName(drill.OutputFor(CompanionSpar.Outcome.Stopped)));
+    }
+
+    // Eirik hands over his practice sword in the morning and again when his full lesson starts: one sword, not two.
+    [Test]
+    public void GiveItems_OnlyWhatIsMissing_LeavesOutWhatThePlayerCarries()
+    {
+        var sword = ScriptableObject.CreateInstance<ItemDefinition>();
+        var bandage = ScriptableObject.CreateInstance<ItemDefinition>();
+        try
+        {
+            var wanted = new[] { new ItemAmount(sword, 1), new ItemAmount(bandage, 3) };
+            Assert.IsEmpty(GiveItemsNode.Missing(wanted, item => item == sword ? 1 : 5), "both carried already");
+            var some = GiveItemsNode.Missing(wanted, item => item == sword ? 0 : 1);
+            Assert.AreEqual(2, some.Count);
+            Assert.AreEqual(1, some.Single(a => a.Item == sword).Amount);
+            Assert.AreEqual(2, some.Single(a => a.Item == bandage).Amount, "only what is lacking of three");
+        }
+        finally
+        {
+            Object.DestroyImmediate(sword);
+            Object.DestroyImmediate(bandage);
+        }
+    }
+
     [Test]
     public void ScriptedMovement_ScalesAnimationAndRestoresItWhenStopped()
     {

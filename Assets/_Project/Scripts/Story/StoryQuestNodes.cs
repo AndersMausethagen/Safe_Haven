@@ -75,27 +75,50 @@ public sealed class GiveItemsNode : StoryNode
     public List<ItemAmount> items = new List<ItemAmount>();
     [Tooltip("Puts on what can be worn or held right away (a two-handed weapon puts the torch away).")]
     public bool equip;
+    [Tooltip("Gives only what the player doesn't carry already, in the bag or worn: Eirik's practice sword, handed over in A Morning by " +
+             "the Fire and again when his full lesson starts, is one sword. Equip still puts on what they carry.")]
+    public bool onlyWhatIsMissing;
 
     public override string Title => "Give Items";
     public override string Category => "Quest";
 
+    /// <summary>What is left to give of <paramref name="wanted"/> when the player already has <paramref name="have"/> of an item.</summary>
+    public static List<ItemAmount> Missing(IReadOnlyList<ItemAmount> wanted, Func<ItemDefinition, int> have)
+    {
+        var missing = new List<ItemAmount>(wanted.Count);
+        foreach (ItemAmount amount in wanted)
+        {
+            int lacking = amount.Item != null ? amount.Amount - Math.Max(0, have(amount.Item)) : 0;
+            if (lacking > 0)
+            {
+                missing.Add(new ItemAmount(amount.Item, lacking));
+            }
+        }
+
+        return missing;
+    }
+
     public override IEnumerator Run(StoryContext context)
     {
-        if (context.Player != null && context.Player.Bag != null)
+        Player player = context.Player;
+        if (player != null && player.Bag != null)
         {
-            ItemGrantResult result = context.Player.Bag.Give(items, ArrivalCause.Rewarded);
-            if (result.HasOverflow)
+            IReadOnlyList<ItemAmount> giving = onlyWhatIsMissing
+                ? Missing(items, item => player.Bag.Container.Count(item) + (player.Equipment != null ? player.Equipment.Gear.Slots.Count(item) : 0))
+                : items;
+            ItemGrantResult result = giving.Count > 0 ? player.Bag.Give(giving, ArrivalCause.Rewarded) : null;
+            if (result != null && result.HasOverflow)
             {
                 GameMessages.Post($"Can't carry it all: {AmountText.Describe(result.Overflow)} left behind.", MessageKind.Warning);
             }
 
-            if (equip && context.Player.Equipment != null)
+            if (equip && player.Equipment != null)
             {
                 foreach (ItemAmount amount in items)
                 {
                     if (amount.Item != null && amount.Item.IsEquippable)
                     {
-                        context.Player.Equipment.EquipFromBag(amount.Item);
+                        player.Equipment.EquipFromBag(amount.Item);
                     }
                 }
             }

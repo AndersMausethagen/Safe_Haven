@@ -3,7 +3,7 @@ using System.Collections;
 using UnityEngine;
 
 // Story graph nodes in the "Flow" menu. Story nodes that wait or branch: a time, a quiet moment, a fight won, a walk
-// finished, an event, and whether something has happened or a quest stands somewhere. Each is small: settings, a Title
+// finished, an event, and whether something has happened or a quest (or one of its steps) stands somewhere. Each is small: settings, a Title
 // and Category for the graph's Add menu, and Run (or Listen for a trigger). See StoryNode.
 
 /// <summary>
@@ -176,4 +176,34 @@ public sealed class CheckQuestNode : StoryNode
     }
 
     public override string FindProblem() => quest == null ? "choose the quest" : null;
+}
+
+/// <summary>
+/// Where the player is with one step of a quest (QuestLog.StateOfStep): for a story that answers the step the player is on. Eirik's short
+/// lesson in A Morning by the Fire starts his parry drill on a dodge only while the dodge is the step, so a dodge on the way to the fire,
+/// or during the drill, starts nothing (Docs/DeepDive2_FirstTwoHours_2026-12-10.md, question 4).
+/// </summary>
+[Serializable]
+public sealed class CheckQuestStepNode : StoryNode
+{
+    [Tooltip("Leaves through the output for where the player is with this step: Not Open (the quest isn't under way, or an earlier step of " +
+             "an ordered quest isn't done), Open (it counts now) or Done (it is done, or the whole quest is).")]
+    public QuestDefinition quest;
+    [Tooltip("Which step: 1 is the first.")]
+    [Min(1)] public int step = 1;
+
+    public override string Title => "Check Quest Step";
+    public override string Category => "Flow";
+    public override int OutputCount => 3;
+    public override string OutputName(int index) => index == 0 ? "Not Open" : index == 1 ? "Open" : "Done";
+
+    public override IEnumerator Run(StoryContext context)
+    {
+        QuestLog log = QuestManager.Current != null ? QuestManager.Current.Log : GameSession.Quests;
+        context.Output = (int)log.StateOfStep(quest, step - 1);
+        yield break;
+    }
+
+    public override string FindProblem() => quest == null ? "choose the quest" :
+        step > quest.Objectives.Count ? "the quest has no such step" : null;
 }

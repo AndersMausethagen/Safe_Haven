@@ -4,7 +4,9 @@ using UnityEngine;
 /// <summary>
 /// The Sparring Ring's straw warrior (the Sparring Ring's oath): it takes the player's blows and never falls, and over its head keeps the
 /// tally of the last blow and the damage a second since the first of the run, so a kit can be tried at home. Quiet for Tally Rest
-/// Seconds, it is mended and the tally starts again. Where it belongs: on the Ring's dummy, beside its Damageable.
+/// Seconds, it is mended and the tally starts again. Where it belongs: on the Ring's dummy, beside its Damageable; and on every dummy a
+/// quest step counts hits on, so it can't be lost (Eirik's Dummy in the prologue meadow, whose hits A Morning by the Fire counts since
+/// 2026-12-10: knocked down for good, it held the prologue up). The tally is optional: without one it only never falls.
 /// </summary>
 [RequireComponent(typeof(Damageable))]
 public sealed class SparringDummy : MonoBehaviour

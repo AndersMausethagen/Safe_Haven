@@ -12,6 +12,18 @@ public enum QuestStatus
     Lapsed = 4,
 }
 
+/// <summary>Where the player is with one step of a quest (<see cref="QuestLog.StateOfStep"/>). The numbers are a story node's outputs
+/// (Check Quest Step), so they stay as they are.</summary>
+public enum QuestStepState
+{
+    /// <summary>It doesn't count yet: the quest isn't under way (not started, or lapsed), or an earlier step of an ordered quest is open.</summary>
+    NotOpen = 0,
+    /// <summary>It counts now.</summary>
+    Open = 1,
+    /// <summary>It is done, or the whole quest is (waiting to be handed in, or completed).</summary>
+    Done = 2,
+}
+
 /// <summary>
 /// One player's quests: which are active or done and how far each objective has come. It counts game events against
 /// the active quests' objectives and completes quests when every objective is met. Plain C#, so it can be tested and
@@ -189,6 +201,30 @@ public sealed class QuestLog
     public Entry Get(QuestDefinition quest)
     {
         return quest != null && entries.TryGetValue(quest, out Entry entry) ? entry : null;
+    }
+
+    /// <summary>
+    /// Where the player is with step <paramref name="index"/> (0 is the first) of a quest: not open yet, open, or done. A quest waiting to
+    /// be handed in or completed has every step done, whatever its counts say (a save from before steps were added).
+    /// </summary>
+    public QuestStepState StateOfStep(QuestDefinition quest, int index)
+    {
+        Entry entry = Get(quest);
+        if (entry == null || index < 0 || index >= entry.Counts.Length)
+        {
+            return QuestStepState.NotOpen;
+        }
+
+        switch (entry.Status)
+        {
+            case QuestStatus.Completed:
+            case QuestStatus.ReadyToTurnIn:
+                return QuestStepState.Done;
+            case QuestStatus.Active:
+                return entry.IsObjectiveDone(index) ? QuestStepState.Done : entry.IsObjectiveOpen(index) ? QuestStepState.Open : QuestStepState.NotOpen;
+            default:
+                return QuestStepState.NotOpen;
+        }
     }
 
     public bool PrerequisitesMet(QuestDefinition quest)
@@ -414,6 +450,17 @@ public sealed class QuestLog
         for (int i = 0; !stepsChanged && i < entry.Counts.Length && counts != null && i < counts.Count; i++)
         {
             entry.Counts[i] = Math.Max(0, counts[i]);
+        }
+
+        // Saved done or waiting to be handed in: every step was done then (each way there fills them all), and the status goes by that, so
+        // its steps read as done too, ones added since included. A Morning by the Fire took Eirik's short lesson on 2026-12-10, after "Hear
+        // the others out": without this, every save past the morning listed the lesson as undone under a quest marked Done.
+        if (status == QuestStatus.Completed || status == QuestStatus.ReadyToTurnIn)
+        {
+            for (int i = 0; i < entry.Counts.Length; i++)
+            {
+                entry.Counts[i] = Math.Max(entry.Counts[i], quest.Objectives[i].Amount);
+            }
         }
 
         entries[quest] = entry;

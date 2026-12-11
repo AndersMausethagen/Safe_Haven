@@ -8,10 +8,29 @@ using UnityEngine.AI;
 /// between blows. It counts as an enemy only while it lasts, so the player's blows land on it. Neither can die: both are
 /// held at a health floor (Yield At), and whoever reaches it first yields. Then both are healed and the companion is
 /// itself again. Started by the story graph's Spar node.
+/// <para>
+/// A drill ends instead at the player's first parry of the companion's blow (<see cref="Ending.Parry"/>: Eirik's short lesson in A
+/// Morning by the Fire, Docs/DeepDive2_FirstTwoHours_2026-12-10.md question 4). The companion doesn't yield then: worn down, it fights on
+/// at its floor, so only the parry ends it. The player still yields when worn down, and the story offers another go: in the morning a
+/// second go where a dodge through the blow counts too (<see cref="Ending.ParryOrDodgeThrough"/>), and a fall in that one ends the lesson
+/// anyway, so a player who can't land the parry is never held up (SparNode).
+/// </para>
 /// </summary>
 public sealed class CompanionSpar : MonoBehaviour
 {
-    public enum Outcome { None, PlayerWon, CompanionWon, Stopped }
+    /// <summary>How a duel ended. PlayerParried: the player answered a blow the way the duel's <see cref="Ending"/> asks.</summary>
+    public enum Outcome { None, PlayerWon, CompanionWon, Stopped, PlayerParried }
+
+    /// <summary>What ends a duel. Saved by number in story graphs (Spar › Ends At): add new ones at the end.</summary>
+    public enum Ending
+    {
+        /// <summary>Whoever is worn down to Yield At first yields (Eirik's full lesson).</summary>
+        [InspectorName("Someone Yields")] Yield = 0,
+        /// <summary>The player's first parry of the companion's blow; the companion doesn't yield.</summary>
+        [InspectorName("A Parry")] Parry = 1,
+        /// <summary>The same, and a dodge through the blow counts as well.</summary>
+        [InspectorName("A Parry Or Dodge Through")] ParryOrDodgeThrough = 2,
+    }
 
     // Slower than in battle, so the tell can be read; half the weapon's damage; a step back between blows.
     private const float ExtraWindUp = 0.35f;
@@ -28,6 +47,8 @@ public sealed class CompanionSpar : MonoBehaviour
     private Combatant combatant;
     private Damageable self;
     private Damageable foe;
+    private PlayerGuard guard;
+    private Ending ending;
     private Faction faction;
     private bool wasSheathed;
     private float stoppingDistance;
@@ -39,9 +60,17 @@ public sealed class CompanionSpar : MonoBehaviour
 
     public bool IsOver => Result != Outcome.None;
 
+    /// <summary>Whether the player's answer to the companion's blow ends a duel that ends at <paramref name="ends"/>: a parry
+    /// (<paramref name="parried"/>), or a dodge through the blow.</summary>
+    public static bool EndsOn(Ending ends, bool parried) => parried ? ends != Ending.Yield : ends == Ending.ParryOrDodgeThrough;
+
+    /// <summary>Whether the companion yields when worn down to its floor: only in a duel that ends so.</summary>
+    public static bool CompanionYields(Ending ends) => ends == Ending.Yield;
+
     /// <summary>Starts a duel between <paramref name="who"/> and <paramref name="player"/>; whoever is worn down to
-    /// <paramref name="yieldAt"/> of their health first yields. Null when the companion can't fight.</summary>
-    public static CompanionSpar Begin(Companion who, Damageable player, float yieldAt)
+    /// <paramref name="yieldAt"/> of their health first yields, or, as <paramref name="ends"/> says, the player's first parry ends it.
+    /// Null when the companion can't fight.</summary>
+    public static CompanionSpar Begin(Companion who, Damageable player, float yieldAt, Ending ends = Ending.Yield)
     {
         if (who == null || player == null || who.Definition == null || who.Definition.Attack == null || who.Body == null ||
             !who.TryGetComponent(out Damageable health) || !who.TryGetComponent(out Combatant fighter))
@@ -59,6 +88,19 @@ public sealed class CompanionSpar : MonoBehaviour
         spar.foe = player;
         spar.faction = fighter.Faction;
         spar.wasSheathed = who.Body.IsSheathed;
+        spar.ending = ends;
+        // The player's answers are heard on the player: a parry on their guard, a blow dodged through on their health.
+        if (EndsOn(ends, true) && player.TryGetComponent(out PlayerGuard playerGuard))
+        {
+            spar.guard = playerGuard;
+            playerGuard.Parried += spar.OnParried;
+        }
+
+        if (EndsOn(ends, false))
+        {
+            player.Evaded += spar.OnEvaded;
+        }
+
         if (spar.agent != null)
         {
             // Its usual stopping distance kept it just out of reach.
@@ -91,7 +133,7 @@ public sealed class CompanionSpar : MonoBehaviour
             return;
         }
 
-        if (self.CurrentHealth <= self.HealthFloor + FloorMargin)
+        if (CompanionYields(ending) && self.CurrentHealth <= self.HealthFloor + FloorMargin)
         {
             End(Outcome.PlayerWon);
             return;
@@ -148,6 +190,19 @@ public sealed class CompanionSpar : MonoBehaviour
         AudioManager.Play(definition.AttackSound, transform.position);
     }
 
+    private void OnParried(DamageInfo hit) => Answered(hit, true);
+
+    private void OnEvaded(DamageInfo hit) => Answered(hit, false);
+
+    // Only an answer to this duel's blows: the companion's own.
+    private void Answered(in DamageInfo hit, bool parried)
+    {
+        if (!IsOver && combatant != null && hit.Source == combatant && EndsOn(ending, parried))
+        {
+            End(Outcome.PlayerParried);
+        }
+    }
+
     private void Approach(Vector3 to)
     {
         if (agent != null && agent.isActiveAndEnabled && agent.isOnNavMesh)
@@ -201,8 +256,14 @@ public sealed class CompanionSpar : MonoBehaviour
             self.ReleaseFloor(this);
         }
 
+        if (guard != null)
+        {
+            guard.Parried -= OnParried;
+        }
+
         if (foe != null)
         {
+            foe.Evaded -= OnEvaded;
             foe.ReleaseFloor(this);
         }
 
