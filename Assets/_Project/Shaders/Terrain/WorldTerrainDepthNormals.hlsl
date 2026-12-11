@@ -83,6 +83,10 @@ void DepthNormalOnlyFragment(
     #ifdef _ALPHATEST_ON
         ClipHoles(IN.uvMainAndLM.xy);
     #endif
+    // An overpass deck stipples away over the player below it (SeeThrough.hlsl).
+    #if defined(_SEE_THROUGH_OCCLUDER)
+        SeeThroughOverheadClip(IN.clipPos);
+    #endif
 
     float2 splatUV = (IN.uvMainAndLM.xy * (_Control_TexelSize.zw - 1.0f) + 0.5f) * _Control_TexelSize.xy;
     half4 splatControl = SAMPLE_TEXTURE2D(_Control, sampler_Control, splatUV);

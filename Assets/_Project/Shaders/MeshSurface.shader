@@ -33,6 +33,7 @@ Shader "Safe Haven/Mesh Surface (Tessellated)"
         [ToggleOff(_SPECULARHIGHLIGHTS_OFF)] _SpecularHighlights("Specular Highlights", Float) = 1
         [ToggleOff(_ENVIRONMENTREFLECTIONS_OFF)] _EnvironmentReflections("Environment Reflections", Float) = 1
         [Toggle(_SEASON_SNOW)] _SeasonSnow("Weather Settles On It (snow, rain)", Float) = 0
+        [Toggle(_SEE_THROUGH_OCCLUDER)] _SeeThroughOccluder("Fades Over the Player (an overpass's rock)", Float) = 0
     }
     SubShader
     {
@@ -52,7 +53,7 @@ Shader "Safe Haven/Mesh Surface (Tessellated)"
             #pragma vertex MeshVertex
             #pragma hull MeshHull
             #pragma domain MeshDomain
-            #pragma fragment LitPassFragment
+            #pragma fragment MeshForwardFragment
             #pragma shader_feature_local _ALPHATEST_ON
             #pragma shader_feature_local _RECEIVE_SHADOWS_OFF
             #pragma shader_feature_local_fragment _SPECULARHIGHLIGHTS_OFF
@@ -80,6 +81,7 @@ Shader "Safe Haven/Mesh Surface (Tessellated)"
             // Surface Cache GI (URP 17.7): its screen-space irradiance replaces the ambient (ProbeGI.hlsl).
             #pragma multi_compile_fragment _ _SCREEN_SPACE_IRRADIANCE
             #pragma shader_feature_local_fragment _ _SEASON_SNOW
+            #pragma shader_feature_local_fragment _ _SEE_THROUGH_OCCLUDER
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #define SEASON_SNOW_WRAP_PBR
             #include "Assets/_Project/Shaders/SurfaceWetness.hlsl"
@@ -90,6 +92,7 @@ Shader "Safe Haven/Mesh Surface (Tessellated)"
             #define MESH_FORWARD
             #define MESH_PASS_VERTEX LitPassVertex
             #include "MeshSurfaceTessellation.hlsl"
+            #include "MeshSurfaceSeeThrough.hlsl"
             ENDHLSL
         }
         Pass
@@ -121,14 +124,16 @@ Shader "Safe Haven/Mesh Surface (Tessellated)"
             #pragma vertex MeshVertex
             #pragma hull MeshHull
             #pragma domain MeshDomain
-            #pragma fragment DepthOnlyFragment
+            #pragma fragment MeshDepthFragment
             #pragma shader_feature_local _ALPHATEST_ON
             #pragma multi_compile_instancing
             #pragma multi_compile _ LOD_FADE_CROSSFADE
+            #pragma shader_feature_local_fragment _ _SEE_THROUGH_OCCLUDER
             #include "Packages/com.unity.render-pipelines.universal/Shaders/DepthOnlyPass.hlsl"
             #define MESH_DEPTH_ONLY
             #define MESH_PASS_VERTEX DepthOnlyVertex
             #include "MeshSurfaceTessellation.hlsl"
+            #include "MeshSurfaceSeeThrough.hlsl"
             ENDHLSL
         }
         Pass
@@ -139,15 +144,17 @@ Shader "Safe Haven/Mesh Surface (Tessellated)"
             #pragma vertex MeshVertex
             #pragma hull MeshHull
             #pragma domain MeshDomain
-            #pragma fragment DepthNormalsFragment
+            #pragma fragment MeshDepthNormalsFragment
             #pragma shader_feature_local _ALPHATEST_ON
             #pragma multi_compile_instancing
             #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
             #pragma multi_compile _ LOD_FADE_CROSSFADE
+            #pragma shader_feature_local_fragment _ _SEE_THROUGH_OCCLUDER
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitDepthNormalsPass.hlsl"
             #define MESH_DEPTH_NORMALS
             #define MESH_PASS_VERTEX DepthNormalsVertex
             #include "MeshSurfaceTessellation.hlsl"
+            #include "MeshSurfaceSeeThrough.hlsl"
             ENDHLSL
         }
         Pass

@@ -834,6 +834,37 @@ one knot moves.
   per terrain. An overpass deck built in Play (its data in memory, no `TerrainSurface`) was given that material as it was:
   it drew black and Unity logged "DX11: Texture index out of range" three times a frame (about 22,000 lines). A probe
   camera in the editor showed the black but logged nothing, so look in `Logs/Editor.log` after a Play check as well as at
-  the picture. Guard: such a deck gets a copy with the mix off (`OverpassBuilder.FourLayersAPass`), and
+  the picture. Guard: such a deck gets a copy with the mix off (`OverpassBuilder.InMemoryDeckMaterial`, named `FourLayersAPass` until step 4), and
   `OverpassTests.ABuiltDeck_IsATerrainWithHoles_ThatTheBuildsAlphaTestGuardFinds` builds over a ground with the mix on.
   Count the log lines with the thing on and off in one Play session before blaming a recent shader change.
+
+## Overpass step 4 (2026-12-11): a keyword that is not on where you expect it
+
+- **Unity draws a holed terrain's hole-free patches without `_ALPHATEST_ON`.** The deck's see-through clip first sat inside
+  the hole clip's `#ifdef _ALPHATEST_ON`, so the rest of the ground would carry no discard. In a picture the stipple circle
+  had a solid rectangle in it: the patch in the middle of the walkway, which holds no hole, was drawn by the variant without
+  the keyword. Guard: per-terrain effects sit behind a keyword of their own, never behind the holes keyword (the clip now
+  follows the hole clip's `#endif`, `GenerateWorldTerrainShader.py` `see_through`). Look for a rectangle (a patch) in any
+  terrain effect that is missing in places.
+- **A Material Variant keeps its own keyword list.** Its properties follow the parent, but the parent's keywords do not (a
+  probe enabled `_SEASON_SNOW` on a parent; the variant stayed without it). Guard: whoever makes variants copies the parent's
+  keywords over each time (`OverpassBuilder.SeeThroughTwin`).
+- **After a save, `LoadAssetAtPath` can hand back a new C# wrapper for the same asset.** `Assert.AreSame` then fails on one
+  object. Compare assets by path or with `==`, and count the files to prove nothing was made twice.
+- **A world build in an additive scratch scene marks the open scene dirty with nothing changed.** Saving a copy of the open
+  scene (`EditorSceneManager.SaveScene(scene, "Temp/...", true)`) and comparing it with the file showed them identical; only
+  then was it saved to clear the flag. Do the same before saving a user's scene after any probe.
+- **"The colour pass keeps early depth" is true only with depth priming, and the game's default 4x MSAA turns it off.**
+  The first deck clip ran in every terrain variant behind a uniform, so every ground pixel carried a discard it never took.
+  The comment said that cost nothing in the colour pass because depth priming writes no depth there. URP 17.7 has no depth
+  priming with MSAA, and 4x MSAA is the default (`GameOptions`, `GraphicsOptions`). The reviewer caught it. Guard: a discard
+  that only some materials need sits behind a `shader_feature_local_fragment` keyword those materials set, in every pass that
+  must clip alike. Check the AA default before arguing from depth priming.
+- **A clip that fades what stands between the camera and the player also fades what the player stands on.** The deck faded
+  under a player crossing it: the action camera looks along the walkway from 7 m back at 12°, and about 93% of it 2 m behind
+  the player was in the cone. Guard: a surface the player can stand on fades only over their head
+  (`SeeThroughOverheadClip`, feet from `_SeeThroughCanopy.w`). Probes set the feet as `SeeThrough` does.
+- **A material swapped on a prefab instance by script is not an override until it is recorded.** `GetPropertyModifications`
+  listed no `m_Materials` change until `PrefabUtility.RecordPrefabInstancePropertyModifications(renderer)` ran (measured).
+  Without it, the prefab's own material can come back. Guard: record after every `sharedMaterials` change on an instance
+  (`OverpassBuilder.UseSeeThroughTwins`); the test asserts the override is listed.

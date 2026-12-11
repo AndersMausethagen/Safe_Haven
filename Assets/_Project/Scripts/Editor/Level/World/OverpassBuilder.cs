@@ -591,9 +591,11 @@ public sealed class OverpassBuilder : FeatureBuilder
         {
             // A plain ground (URP's terrain), or a deck kept in memory (built in Play or a test): the ground's own material. A deck
             // saved with its scene keeps a reference that saves (no tessellation in a -nographics run, or no layers yet).
+            // That shared reference cannot fade over the player without the ground fading too, so only a deck with a material of its
+            // own does (the one made below, or the copy).
             deck.materialTemplate = EditorUtility.IsPersistent(deck.terrainData)
                 ? groundMaterial
-                : FourLayersAPass(groundMaterial, deck.materialTemplate);
+                : InMemoryDeckMaterial(groundMaterial, deck.materialTemplate);
             return;
         }
 
@@ -607,6 +609,11 @@ public sealed class OverpassBuilder : FeatureBuilder
             TerrainDisplacementEditor.Apply(deck);
         }
 
+        if (deck.materialTemplate != groundMaterial)
+        {
+            MarkSeeThrough(deck.materialTemplate);
+        }
+
         if (ground.TryGetComponent(out TerrainSurface groundSurface) && deck.TryGetComponent(out TerrainSurface surface))
         {
             var serialized = new SerializedObject(surface);
@@ -618,14 +625,15 @@ public sealed class OverpassBuilder : FeatureBuilder
 
     private const string DeckCopy = " (Deck)";
 
-    /// <summary>The ground's material for a deck with no TerrainSurface of its own (its data kept in memory: built in Play or a test). Nothing
-    /// binds the layers the ground's one-pass mix (_WORLD_ALL_LAYERS) reads for such a deck, and with that mix on it drew black (measured
-    /// 2026-12-11): it gets a copy drawn four layers a pass, the one it has brought up to date rather than a second made.</summary>
-    private static Material FourLayersAPass(Material ground, Material current)
+    /// <summary>A copy of the ground's material for a deck with no TerrainSurface of its own (its data kept in memory: built in Play or a
+    /// test), the one it has brought up to date rather than a second made. Nothing binds the layers the ground's one-pass mix
+    /// (_WORLD_ALL_LAYERS) reads for such a deck, and with that mix on it drew black (measured 2026-12-11), so the copy is drawn four
+    /// layers a pass; and it fades over the player below it, which the ground's own material must not.</summary>
+    private static Material InMemoryDeckMaterial(Material ground, Material current)
     {
-        if (ground == null || !ground.IsKeywordEnabled(TerrainSurface.AllLayersKeyword))
+        if (ground == null)
         {
-            return ground;
+            return null;
         }
 
         bool ours = current != null && current != ground && !EditorUtility.IsPersistent(current) && current.name == ground.name + DeckCopy;
@@ -641,7 +649,138 @@ public sealed class OverpassBuilder : FeatureBuilder
         }
 
         copy.DisableKeyword(TerrainSurface.AllLayersKeyword);
+        MarkSeeThrough(copy);
         return copy;
+    }
+
+    // ------------------------------------------------------------------ fading over the player (step 4)
+
+    /// <summary>The toggle, on the terrain shader and the Mesh Surface alike, for a surface that fades over the player below it, as
+    /// roofs do (SeeThrough.hlsl): the deck, its underside and the rocks on it, so the top-down camera never loses someone under a
+    /// deck. Only what is over the player's head fades, so a player crossing the deck keeps the walkway behind them.</summary>
+    public const string SeeThroughProperty = "_SeeThroughOccluder";
+
+    /// <summary>Its keyword: a variant only the overpass's own materials draw with. The rest of the ground and every other rock keep
+    /// a fragment with no discard (at the default 4x MSAA URP has no depth priming, and a discard would cost them early depth).</summary>
+    public const string SeeThroughKeyword = "_SEE_THROUGH_OCCLUDER";
+
+    private const string TwinSuffix = " (See-Through)";
+
+    /// <summary>A deck's own material, or the underside's: marked to fade over the player (saved at once when it is an asset). A
+    /// shader with no such toggle (URP's own terrain) is left alone.</summary>
+    public static void MarkSeeThrough(Material material)
+    {
+        if (material == null || !material.HasProperty(SeeThroughProperty)
+            || (material.GetFloat(SeeThroughProperty) == 1f && material.IsKeywordEnabled(SeeThroughKeyword)))
+        {
+            return;
+        }
+
+        material.SetFloat(SeeThroughProperty, 1f);
+        material.EnableKeyword(SeeThroughKeyword);
+        if (EditorUtility.IsPersistent(material))
+        {
+            EditorUtility.SetDirty(material);
+            AssetDatabase.SaveAssetIfDirty(material);
+        }
+    }
+
+    /// <summary>A Mesh Surface material's twin that fades over the player, for the rocks laid on a deck: a Material Variant of it (every
+    /// property follows the original), kept beside the underside's material. A variant holds its keywords as its own, so the original's
+    /// are copied over at every build: a keyword switched on the original later (snow, say) reaches the twin at the next build of an
+    /// overpass. Any other material is given back as it is (Layered Lit, the side rocks', fades already).</summary>
+    public static Material SeeThroughTwin(Material original)
+    {
+        if (original == null || original.shader == null || original.shader.name != MeshSurface.ShaderName
+            || original.IsKeywordEnabled(SeeThroughKeyword) || !EditorUtility.IsPersistent(original))
+        {
+            return original;
+        }
+
+        Material twin = FindTwin(original);
+        if (twin == null)
+        {
+            string folder = TwinFolder();
+            twin = new Material(original) { name = original.name + TwinSuffix };
+            twin.parent = original;
+            AssetDatabase.CreateAsset(twin, AssetDatabase.GenerateUniqueAssetPath($"{folder}/{twin.name}.mat"));
+        }
+
+        var keywords = new HashSet<string>(original.shaderKeywords) { SeeThroughKeyword };
+        bool changed = !keywords.SetEquals(twin.shaderKeywords) || twin.GetFloat(SeeThroughProperty) != 1f
+                       || twin.enableInstancing != original.enableInstancing || twin.renderQueue != original.renderQueue;
+        if (changed)
+        {
+            // The keywords last: a property set on a variant resets its keywords (a new twin lost its own to SetFloat, measured).
+            twin.SetFloat(SeeThroughProperty, 1f);
+            twin.enableInstancing = original.enableInstancing;
+            twin.renderQueue = original.renderQueue;
+            twin.shaderKeywords = keywords.ToArray();
+            EditorUtility.SetDirty(twin);
+            AssetDatabase.SaveAssetIfDirty(twin);
+        }
+
+        return twin;
+    }
+
+    private static string TwinFolder()
+    {
+        string parent = Path.GetDirectoryName(TerrainRock.CliffRockPath).Replace('\\', '/');
+        const string Name = "Overpass See-Through";
+        if (!AssetDatabase.IsValidFolder($"{parent}/{Name}"))
+        {
+            AssetDatabase.CreateFolder(parent, Name);
+        }
+
+        return $"{parent}/{Name}";
+    }
+
+    // The twin made before: by its name, else any material in the folder whose parent is the original (renamed, or a name taken twice).
+    private static Material FindTwin(Material original)
+    {
+        string folder = TwinFolder();
+        var named = AssetDatabase.LoadAssetAtPath<Material>($"{folder}/{original.name}{TwinSuffix}.mat");
+        if (named != null && named.parent == original)
+        {
+            return named;
+        }
+
+        foreach (string guid in AssetDatabase.FindAssets("t:Material", new[] { folder }))
+        {
+            var material = AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(guid));
+            if (material != null && material.parent == original)
+            {
+                return material;
+            }
+        }
+
+        return null;
+    }
+
+    // A placed object's Mesh Surface materials swapped for their twins, recorded as an override on the prefab instance (or the
+    // prefab's own materials would come back at the next prefab change).
+    private static void UseSeeThroughTwins(GameObject instance)
+    {
+        foreach (Renderer renderer in instance.GetComponentsInChildren<Renderer>(true))
+        {
+            Material[] materials = renderer.sharedMaterials;
+            bool changed = false;
+            for (int i = 0; i < materials.Length; i++)
+            {
+                Material twin = SeeThroughTwin(materials[i]);
+                changed |= twin != materials[i];
+                materials[i] = twin;
+            }
+
+            if (changed)
+            {
+                renderer.sharedMaterials = materials;
+                if (PrefabUtility.IsPartOfPrefabInstance(renderer))
+                {
+                    PrefabUtility.RecordPrefabInstancePropertyModifications(renderer);
+                }
+            }
+        }
     }
 
     // Whether the deck's displacement material no longer fits its data: none yet, another size, other layers or other paint maps.
@@ -888,6 +1027,11 @@ public sealed class OverpassBuilder : FeatureBuilder
         var material = AssetDatabase.LoadAssetAtPath<Material>(path);
         if (material != null)
         {
+            if (material.shader != null && material.shader.name == MeshSurface.ShaderName)
+            {
+                MarkSeeThrough(material); // one made before step 4
+            }
+
             return material;
         }
 
@@ -899,6 +1043,7 @@ public sealed class OverpassBuilder : FeatureBuilder
         }
 
         material = new Material(shader) { name = Path.GetFileNameWithoutExtension(path), enableInstancing = true };
+        MarkSeeThrough(material); // it fades over the player below the deck (not an asset yet: nothing saved)
         material.SetTexture("_BaseMap", layer.diffuseTexture);
         if (layer.normalMapTexture != null)
         {
@@ -1100,7 +1245,7 @@ public sealed class OverpassBuilder : FeatureBuilder
                 continue;
             }
 
-            WorldScatter.Place(entry, new Vector3(xz.x, y, xz.y), Vector3.up, root, Random);
+            UseSeeThroughTwins(WorldScatter.Place(entry, new Vector3(xz.x, y, xz.y), Vector3.up, root, Random)); // as the deck it lies on
             context.Spacing.Add(xz, clear);
             placed++;
         }

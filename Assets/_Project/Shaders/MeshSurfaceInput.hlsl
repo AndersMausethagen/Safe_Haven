@@ -42,6 +42,7 @@ float _Cull;
 float _ReceiveShadows;
 float _SpecularHighlights;
 float _EnvironmentReflections;
+float _SeeThroughOccluder;
 CBUFFER_END
 
 TEXTURE2D(_MetallicGlossMap); SAMPLER(sampler_MetallicGlossMap);

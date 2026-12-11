@@ -24,6 +24,7 @@ struct Attributes
 #include "WorldTerrainDisplacement.hlsl"
 #include "Assets/_Project/Shaders/GroundLight.hlsl"
 #include "Assets/_Project/Shaders/SpecularAA.hlsl"
+#include "Assets/_Project/Shaders/SeeThrough/SeeThrough.hlsl"
 
 struct Varyings
 {
@@ -865,6 +866,10 @@ void SplatmapFragment(
 #ifdef _ALPHATEST_ON
     ClipHoles(IN.uvMainAndLM.xy);
 #endif
+    // An overpass deck stipples away over the player below it (SeeThrough.hlsl).
+    #if defined(_SEE_THROUGH_OCCLUDER)
+        SeeThroughOverheadClip(IN.clipPos);
+    #endif
 
     half3 normalTS = half3(0.0h, 0.0h, 1.0h);
 #ifdef TERRAIN_SPLAT_BASEPASS
@@ -1116,6 +1121,10 @@ half4 DepthOnlyFragment(VaryingsLean IN) : SV_TARGET
 #ifdef _ALPHATEST_ON
     ClipHoles(IN.texcoord);
 #endif
+    // An overpass deck stipples away over the player below it (SeeThrough.hlsl).
+    #if defined(_SEE_THROUGH_OCCLUDER)
+        SeeThroughOverheadClip(IN.clipPos);
+    #endif
 #ifdef SCENESELECTIONPASS
     // We use depth prepass for scene selection in the editor, this code allow to output the outline correctly
     return half4(_ObjectId, _PassValue, 1.0, 1.0);

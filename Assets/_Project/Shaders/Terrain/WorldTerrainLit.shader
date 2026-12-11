@@ -71,6 +71,7 @@ Shader "Safe Haven/Terrain (World)"
         [HideInInspector] _DisplacementControl1("Displacement Control 1", 2D) = "black" {}
         [HideInInspector] _DisplacementControl2("Displacement Control 2", 2D) = "black" {}
         [HideInInspector] _DisplacementControl3("Displacement Control 3", 2D) = "black" {}
+        [HideInInspector][Toggle(_SEE_THROUGH_OCCLUDER)] _SeeThroughOccluder("Fades Over the Player (an overpass deck)", Float) = 0
 
         [Header(Rock on steep ground)]
         _CliffStrength("Rock on Steep Ground", Range(0, 1)) = 1
@@ -135,6 +136,7 @@ Shader "Safe Haven/Terrain (World)"
             #pragma hull WorldHull
             #pragma domain WorldDomain
             #pragma fragment SplatmapFragment
+            #pragma shader_feature_local_fragment _ _SEE_THROUGH_OCCLUDER
 
             #define _METALLICSPECGLOSSMAP 1
             #define _SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A 1
@@ -260,6 +262,7 @@ Shader "Safe Haven/Terrain (World)"
             #pragma hull WorldHull
             #pragma domain WorldDomain
             #pragma fragment SplatmapFragment
+            #pragma shader_feature_local_fragment _ _SEE_THROUGH_OCCLUDER
 
             #define _METALLICSPECGLOSSMAP 1
             #define _SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A 1
@@ -339,6 +342,7 @@ Shader "Safe Haven/Terrain (World)"
             #pragma hull WorldHull
             #pragma domain WorldDomain
             #pragma fragment DepthOnlyFragment
+            #pragma shader_feature_local_fragment _ _SEE_THROUGH_OCCLUDER
 
             #pragma multi_compile_instancing
             #pragma instancing_options assumeuniformscaling nomatrices nolightprobe nolightmap
@@ -368,6 +372,7 @@ Shader "Safe Haven/Terrain (World)"
             #pragma hull WorldHull
             #pragma domain WorldDomain
             #pragma fragment DepthNormalOnlyFragment
+            #pragma shader_feature_local_fragment _ _SEE_THROUGH_OCCLUDER
 
             #pragma shader_feature_local _NORMALMAP
             #pragma multi_compile _ _WRITE_SMOOTHNESS

@@ -57,6 +57,7 @@ PROPERTIES = """
         [HideInInspector] _DisplacementControl1("Displacement Control 1", 2D) = "black" {}
         [HideInInspector] _DisplacementControl2("Displacement Control 2", 2D) = "black" {}
         [HideInInspector] _DisplacementControl3("Displacement Control 3", 2D) = "black" {}
+        [HideInInspector][Toggle(_SEE_THROUGH_OCCLUDER)] _SeeThroughOccluder("Fades Over the Player (an overpass deck)", Float) = 0
 
         [Header(Rock on steep ground)]
         _CliffStrength("Rock on Steep Ground", Range(0, 1)) = 1
@@ -726,6 +727,49 @@ def layer_sampling(passes):
     return passes
 
 
+# Overpass decks (Docs/TerrainOverpasses_2026-12-11.md, step 4): a deck stipples away over the player below it, as roofs and leaves
+# do (SeeThrough.hlsl), so the top-down camera never loses someone under it. Only what is over the player's head fades
+# (SeeThroughOverheadClip): a player crossing the deck keeps the walkway behind them. The clip sits behind the material keyword
+# _SEE_THROUGH_OCCLUDER, set on a deck's material alone (OverpassBuilder): the rest of the ground keeps no discard, which matters
+# because the game's default 4x MSAA turns URP's depth priming off, and a discard in the colour pass would then cost every ground
+# pixel its early depth test. The clip runs after the hole clip's #endif, not inside it: Unity draws a deck's patches that hold no
+# hole without _ALPHATEST_ON, and the solid middle of the walkway stayed whole (measured 2026-12-11). The colour, G-buffer, depth and
+# depth-normals passes clip alike, as depth priming needs; never the shadow caster, so the deck's shadow stays whole.
+SEE_THROUGH_DECLARATION = '#include "Assets/_Project/Shaders/SeeThrough/SeeThrough.hlsl"\n'
+SEE_THROUGH_KEYWORD = "            #pragma shader_feature_local_fragment _ _SEE_THROUGH_OCCLUDER\n"
+SEE_THROUGH_PASSES = ("ForwardLit", "GBuffer", "DepthOnly", "DepthNormals")
+
+
+def see_through(text, function, hole_clip, what):
+    """The deck's see-through clip right after the hole clip's #endif in one fragment (its body: up to the first closing brace at
+    column 0), outside it: a patch with no hole is drawn without _ALPHATEST_ON."""
+    start = text.index(function)
+    end = text.index("\n}\n", start)
+    body = text[start:end]
+    clip = body.index(hole_clip)
+    endif = body.index("#endif\n", clip)
+    line_start = body.rindex("\n", 0, endif) + 1
+    after = endif + len("#endif\n")
+    indent = body[line_start:endif]
+    assert indent.strip() == "", f"URP changed {what}: update the generator"
+    indent = indent or "    "  # a preprocessor line at column 0, in a body indented by four
+    body = (body[:after] + f"{indent}// An overpass deck stipples away over the player below it (SeeThrough.hlsl).\n"
+            f"{indent}#if defined(_SEE_THROUGH_OCCLUDER)\n{indent}    SeeThroughOverheadClip(IN.clipPos);\n{indent}#endif\n"
+            + body[after:])
+    return text[:start] + body + text[end:]
+
+
+def see_through_keyword(shader):
+    """The deck's keyword in each pass that runs the clip (SEE_THROUGH_PASSES), after its fragment pragma; not the shadow caster."""
+    for name in SEE_THROUGH_PASSES:
+        start = shader.index(f'Name "{name}"')
+        line = shader.index("            #pragma fragment ", start)
+        assert line < shader.index("ENDHLSL", start), f"URP changed the {name} pass: update the generator"
+        after = shader.index("\n", line) + 1
+        shader = shader[:after] + SEE_THROUGH_KEYWORD + shader[after:]
+    return shader
+
+
 def single_pass_layers(passes):
     """Every painted layer in one pass (WorldTerrainAllLayers.hlsl, keyword _WORLD_ALL_LAYERS): TerrainSurface culls
     the add passes. URP's four-layer mix stays for the add passes and when the keyword is off."""
@@ -761,6 +805,7 @@ def main():
                           "            #pragma shader_feature_local_fragment _TERRAIN_BLEND_HEIGHT\n"
                           "            #pragma shader_feature_local_fragment _ _WORLD_ALL_LAYERS\n", "the forward pass keywords")
     shader = surface_debug_keyword(shader)
+    shader = see_through_keyword(shader)
     shader = shader.replace("Hidden/Universal Render Pipeline/Terrain/Lit (Add Pass)", "Hidden/Safe Haven/Terrain/Add")
     shader = shader.replace("Hidden/Universal Render Pipeline/Terrain/Lit (Base Pass)", "Hidden/Safe Haven/Terrain/Base")
     shader = re.sub(r'\n\s*CustomEditor "[^"]+"\n', "\n", shader)  # Unity's terrain GUI hides the rock settings
@@ -798,7 +843,7 @@ def main():
     # Instancing is resolved once in the control vertex, before interpolation by the domain shader.
     passes = re.sub(r"    TerrainInstancing\([^;]+;\n", "", passes)
     anchor = passes.index("struct Varyings")
-    passes = passes[:anchor] + '#include "WorldTerrainDisplacement.hlsl"\n#include "Assets/_Project/Shaders/GroundLight.hlsl"\n#include "Assets/_Project/Shaders/SpecularAA.hlsl"\n\n' + passes[anchor:]
+    passes = passes[:anchor] + '#include "WorldTerrainDisplacement.hlsl"\n#include "Assets/_Project/Shaders/GroundLight.hlsl"\n#include "Assets/_Project/Shaders/SpecularAA.hlsl"\n' + SEE_THROUGH_DECLARATION + '\n' + passes[anchor:]
     anchor = passes.find("void InitializeInputData(")
     end = passes.find("\n}\n", anchor) + 3
     passes = passes[:end] + FUNCTIONS + passes[end:]
@@ -837,6 +882,8 @@ def main():
     passes = replace_once(passes, "    InitializeBakedGIData(IN, inputData);\n", GROUND_LIGHT, "the splatmap fragment's baked GI")
     passes = layer_sampling(passes)
     passes = single_pass_layers(passes)
+    passes = see_through(passes, "GBufferFragOutput SplatmapFragment(", "    ClipHoles(IN.uvMainAndLM.xy);\n", "the splatmap fragment's hole clip")
+    passes = see_through(passes, "half4 DepthOnlyFragment(", "    ClipHoles(IN.texcoord);\n", "the depth fragment's hole clip")
     with open(os.path.join(TARGET, "WorldTerrainLitPasses.hlsl"), "w", encoding="utf-8", newline="\n") as f:
         f.write(HEADER.format(name="TerrainLitPasses.hlsl") + passes)
     with open(os.path.join(SOURCE, "TerrainLitDepthNormalsPass.hlsl"), encoding="utf-8") as f:
@@ -858,6 +905,7 @@ def main():
     depth = replace_once(depth, "outNormalWS.a = smoothness;", "outNormalWS.a = saturate(smoothness * _SurfaceSmoothness);", "the depth-normals smoothness")
     depth = replace_once(depth, "ComputeMasks(masks, hasMask, IN.uvSplat01, IN.uvSplat23);",
                          "ComputeMasks(masks, hasMask, IN.uvSplat01, IN.uvSplat23, splatControl);", "the depth-normals masks")
+    depth = see_through(depth, "void DepthNormalOnlyFragment(", "        ClipHoles(IN.uvMainAndLM.xy);\n", "the depth-normals hole clip")
     with open(os.path.join(TARGET, "WorldTerrainDepthNormals.hlsl"), "w", encoding="utf-8", newline="\n") as f:
         f.write(HEADER.format(name="TerrainLitDepthNormalsPass.hlsl") + depth)
     for source_name, target_name, shader_name in (

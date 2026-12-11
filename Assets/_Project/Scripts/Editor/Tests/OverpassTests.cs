@@ -247,8 +247,17 @@ public class OverpassTests
         TestScenes.StartClean();
         TerrainData groundData = null, deckData = null;
         Material groundMaterial = null, deckMaterial = null;
+        ScatterPalette cover = null;
+        // The underside's material (an asset, made before step 4 on some machines) unmarked first: the build must mark it again.
+        var undersideAsset = AssetDatabase.LoadAssetAtPath<Material>(UndersidePath);
         try
         {
+            if (undersideAsset != null)
+            {
+                undersideAsset.SetFloat(OverpassBuilder.SeeThroughProperty, 0f);
+                undersideAsset.DisableKeyword(OverpassBuilder.SeeThroughKeyword);
+            }
+
             var origin = new Vector3(30000f, 0f, 30000f);
             const int Res = 129; // 64 m in half-metre cells, from 12 m before the line's start (the tile reaches past its ends)
             const float Before = 12f;
@@ -274,6 +283,13 @@ public class OverpassTests
             spline.Add(new BezierKnot((Unity.Mathematics.float3)(origin + new Vector3(0f, Bank, LineZ))));
             spline.Add(new BezierKnot((Unity.Mathematics.float3)(origin + new Vector3(LineLength, Bank, LineZ))));
             var overpass = go.AddComponent<OverpassFeature>();
+            var stone = AssetDatabase.LoadAssetAtPath<GameObject>(StonePath);
+            Assert.IsNotNull(stone, "the Haven's small stone is gone: pick another prefab on a Mesh Surface rock");
+            cover = ScriptableObject.CreateInstance<ScatterPalette>();
+            cover.entries.Add(new ScatterPalette.Entry { prefab = stone, scale = new Vector2(0.3f, 0.4f) }); // small: never over the walkway
+            var serializedOverpass = new SerializedObject(overpass);
+            serializedOverpass.FindProperty("edgeCover").objectReferenceValue = cover;
+            serializedOverpass.ApplyModifiedPropertiesWithoutUndo();
             var builder = (OverpassBuilder)FeatureBuilder.For(overpass);
             builder.Prepare(new WorldSampler(new System.Collections.Generic.List<HeightLayer>()));
             var context = new BuildContext();
@@ -309,13 +325,43 @@ public class OverpassTests
             Assert.IsFalse(deckMaterial.IsKeywordEnabled(TerrainSurface.AllLayersKeyword),
                 "no TerrainSurface binds this deck's layers, so it is drawn four layers a pass (with the one-pass mix it drew black)");
             Assert.IsTrue(groundMaterial.IsKeywordEnabled(TerrainSurface.AllLayersKeyword), "the ground keeps its one-pass mix");
+            Assert.IsTrue(FadesOverThePlayer(deckMaterial), "the deck fades over the player below it, as roofs do");
+            Assert.IsFalse(groundMaterial.IsKeywordEnabled(OverpassBuilder.SeeThroughKeyword), "the ground never does: no discard in it");
+            Transform underside = go.transform.Find(WorldFeature.GeneratedName + "/Underside");
+            Assert.IsNotNull(underside, "the builder made no underside");
+            Material rock = underside.GetComponent<MeshRenderer>().sharedMaterial;
+            Assert.AreEqual(MeshSurface.ShaderName, rock.shader.name);
+            Assert.IsTrue(FadesOverThePlayer(rock), "the rock under the deck fades with it (marked again by the build)");
+
+            // The cover laid on the deck: its Mesh Surface rock swapped for the twin that fades, kept as an override on the instance.
+            Transform generated = go.transform.Find(WorldFeature.GeneratedName);
+            GameObject[] stones = generated.Cast<Transform>().Select(child => child.gameObject)
+                .Where(child => PrefabUtility.GetCorrespondingObjectFromSource(child) == stone).ToArray();
+            Assert.Greater(stones.Length, 0, "the builder laid no cover");
+            foreach (GameObject piece in stones)
+            {
+                foreach (Renderer renderer in piece.GetComponentsInChildren<Renderer>(true))
+                {
+                    foreach (Material material in renderer.sharedMaterials)
+                    {
+                        Assert.IsTrue(material.shader.name != MeshSurface.ShaderName || FadesOverThePlayer(material),
+                            $"{piece.name}'s {material.name} fades over the player, as the deck it lies on");
+                    }
+                }
+
+                Assert.IsTrue(PrefabUtility.GetPropertyModifications(piece).Any(m => m.propertyPath.StartsWith("m_Materials")),
+                    $"{piece.name}'s twin is an override on the instance (or the prefab's own material comes back)");
+            }
 
             Rebuild(overpass, context);
             Assert.AreSame(deckMaterial, deck.materialTemplate, "built again, the deck keeps its copy: no second one made");
             Assert.IsFalse(deckMaterial.IsKeywordEnabled(TerrainSurface.AllLayersKeyword), "and it is still four layers a pass");
             groundMaterial.DisableKeyword(TerrainSurface.AllLayersKeyword);
             Rebuild(overpass, context);
-            Assert.AreSame(groundMaterial, deck.materialTemplate, "a ground drawn four layers a pass is the deck's own material as it is");
+            Assert.AreSame(deckMaterial, deck.materialTemplate,
+                "a ground drawn four layers a pass gives its deck the copy all the same: the deck fades over the player, the ground must not");
+            Assert.IsTrue(FadesOverThePlayer(deckMaterial), "and the copy still fades");
+            Assert.IsFalse(groundMaterial.IsKeywordEnabled(OverpassBuilder.SeeThroughKeyword), "and the ground still does not");
 
             // The line shortened to a point: nothing is crossed, so no deck is left standing with its holes and collider.
             spline.RemoveAt(1);
@@ -343,9 +389,21 @@ public class OverpassTests
                 }
             }
 
+            if (cover != null)
+            {
+                Object.DestroyImmediate(cover);
+            }
+
+            OverpassBuilder.MarkSeeThrough(undersideAsset); // as the build leaves it, whatever failed above
             Terrains.Invalidate();
         }
     }
+
+    private const string UndersidePath = "Assets/_Project/Art/Terrain/World/Cliff Rock/Overpass Underside.mat";
+    private const string StonePath = "Assets/_Project/Art/Vegetation/Misty Woods/Undergrowth/Small Stone.prefab";
+
+    private static bool FadesOverThePlayer(Material material) =>
+        material.GetFloat(OverpassBuilder.SeeThroughProperty) == 1f && material.IsKeywordEnabled(OverpassBuilder.SeeThroughKeyword);
 
     // 2026-12-11: the Scene view outline took an overpass for a path (a cast) and threw on every repaint while one was drawn or
     // selected (428 errors as the user drew one over a pond). An overpass is one width all along; a path keeps its own widths.
@@ -366,6 +424,123 @@ public class OverpassTests
             Object.DestroyImmediate(overpassObject);
             Object.DestroyImmediate(pathObject);
         }
+    }
+
+    // Step 4 (Docs/TerrainOverpasses_2026-12-11.md): the rocks laid on a deck fade over the player with it through a twin of their Mesh
+    // Surface material, a Material Variant that follows the original's every property; the rock everywhere else stays solid. Found
+    // again by the next build, not made twice, and the original's keywords follow it there. The side rocks' Layered Lit fades already:
+    // given back as it is. A rock of the test's own, so the twin is made here and not only found.
+    [Test]
+    public void TheRocksOnADeck_FadeThroughATwinOfTheirMaterial_AndTheSameRockElsewhereStaysSolid()
+    {
+        const string Folder = "Assets/__OverpassTwinTest";
+        AssetDatabase.DeleteAsset(Folder); // a run that died half way
+        AssetDatabase.CreateFolder("Assets", "__OverpassTwinTest");
+        var rock = new Material(Shader.Find(MeshSurface.ShaderName)) { name = "Overpass Twin Test Rock" };
+        rock.SetFloat("_HeightStrength", 0.37f);
+        AssetDatabase.CreateAsset(rock, Folder + "/" + rock.name + ".mat");
+        string twinPath = null;
+        var layered = new Material(Shader.Find("Safe Haven/Layered Lit"));
+        try
+        {
+            Material twin = OverpassBuilder.SeeThroughTwin(rock);
+            twinPath = AssetDatabase.GetAssetPath(twin);
+            Assert.AreNotSame(rock, twin);
+            Assert.IsTrue(EditorUtility.IsPersistent(twin), "saved, so a scene keeps it");
+            Assert.AreSame(rock, twin.parent, "a variant of the rock's own material");
+            Assert.IsTrue(twin.IsKeywordEnabled(OverpassBuilder.SeeThroughKeyword), "the twin fades");
+            Assert.IsFalse(rock.IsKeywordEnabled(OverpassBuilder.SeeThroughKeyword), "the rock everywhere else stays solid");
+            Assert.AreEqual(0.37f, twin.GetFloat("_HeightStrength"), 1e-5f, "and keeps its relief");
+
+            Assert.AreEqual(twinPath, AssetDatabase.GetAssetPath(OverpassBuilder.SeeThroughTwin(rock)),
+                "asked again (the next build): the same twin, found where it was saved");
+            string folder = System.IO.Path.GetDirectoryName(twinPath).Replace('\\', '/');
+            Assert.AreEqual(1, AssetDatabase.FindAssets("t:Material", new[] { folder })
+                    .Count(guid => AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(guid)).parent == rock),
+                "and never a second one made");
+
+            rock.EnableKeyword("_SEASON_SNOW"); // the rock made to take snow later: a variant's keywords are its own
+            rock.SetFloat("_SeasonSnow", 1f);
+            Material again = OverpassBuilder.SeeThroughTwin(rock);
+            Assert.IsTrue(again.IsKeywordEnabled("_SEASON_SNOW"), "the next build gives the twin the rock's new keyword");
+            Assert.IsTrue(again.IsKeywordEnabled(OverpassBuilder.SeeThroughKeyword), "and it still fades");
+
+            Assert.AreSame(layered, OverpassBuilder.SeeThroughTwin(layered), "Layered Lit fades already");
+        }
+        finally
+        {
+            Object.DestroyImmediate(layered);
+            if (!string.IsNullOrEmpty(twinPath))
+            {
+                AssetDatabase.DeleteAsset(twinPath);
+            }
+
+            AssetDatabase.DeleteAsset(Folder);
+        }
+    }
+
+    // Step 4: depth priming draws the colour only where the depth prepass wrote, so the colour, depth and depth-normals fragments of the
+    // deck and its rock must clip alike (or the stipple shows the sky); a clip in the shadow caster would hole the deck's shadow.
+    [Test]
+    public void TheDeckAndItsRock_ClipInColourDepthAndNormals_ButNeverInTheirShadows()
+    {
+        string passes = System.IO.File.ReadAllText("Assets/_Project/Shaders/Terrain/WorldTerrainLitPasses.hlsl");
+        string normals = System.IO.File.ReadAllText("Assets/_Project/Shaders/Terrain/WorldTerrainDepthNormals.hlsl");
+        ClipsAfterTheHoles(Body(passes, "void SplatmapFragment("), "the deck's colour (regenerate with AgentScripts/GenerateWorldTerrainShader.py)");
+        ClipsAfterTheHoles(Body(passes, "half4 DepthOnlyFragment("), "the deck's depth");
+        ClipsAfterTheHoles(Body(normals, "void DepthNormalOnlyFragment("), "the deck's depth and normals");
+        StringAssert.DoesNotContain("SeeThrough", Body(passes, "half4 ShadowPassFragment("), "the deck's shadow stays whole");
+
+        // The keyword in each terrain pass that clips (the rest of the ground keeps no discard), never in the shadow caster.
+        string terrain = System.IO.File.ReadAllText("Assets/_Project/Shaders/Terrain/WorldTerrainLit.shader");
+        foreach (string pass in new[] { "ForwardLit", "GBuffer", "DepthOnly", "DepthNormals" })
+        {
+            StringAssert.Contains(OverpassBuilder.SeeThroughKeyword, Pass(terrain, pass), $"the deck's {pass} has the keyword");
+        }
+
+        StringAssert.DoesNotContain(OverpassBuilder.SeeThroughKeyword, Pass(terrain, "ShadowCaster"), "the deck's shadow stays whole");
+
+        string mesh = System.IO.File.ReadAllText("Assets/_Project/Shaders/MeshSurface.shader");
+        foreach (string pass in new[] { "ForwardLit", "DepthOnly", "DepthNormals" })
+        {
+            string block = Pass(mesh, pass);
+            StringAssert.Contains("#pragma fragment Mesh", block, $"the rock's {pass} clips (MeshSurfaceSeeThrough.hlsl)");
+            StringAssert.Contains(OverpassBuilder.SeeThroughKeyword, block, $"the rock's {pass} has the keyword");
+        }
+
+        StringAssert.DoesNotContain(OverpassBuilder.SeeThroughKeyword, Pass(mesh, "ShadowCaster"), "the rock's shadow stays whole");
+        StringAssert.Contains("SeeThroughOverheadClip", System.IO.File.ReadAllText("Assets/_Project/Shaders/MeshSurfaceSeeThrough.hlsl"),
+            "the rock fades only over the player's head, as the deck does");
+    }
+
+    // The clip comes after the hole clip's #endif, behind the deck's keyword, and only over the player's head: a patch with no hole is
+    // drawn without _ALPHATEST_ON (inside that #if the walkway's solid middle stayed whole), and a player crossing the deck keeps the
+    // walkway behind them.
+    private static void ClipsAfterTheHoles(string body, string what)
+    {
+        int holes = body.IndexOf("ClipHoles(", System.StringComparison.Ordinal);
+        Assert.GreaterOrEqual(holes, 0, what + ": no hole clip");
+        int endif = body.IndexOf("#endif", holes, System.StringComparison.Ordinal);
+        int guard = body.IndexOf("#if defined(" + OverpassBuilder.SeeThroughKeyword + ")", System.StringComparison.Ordinal);
+        int clip = body.IndexOf("SeeThroughOverheadClip(", System.StringComparison.Ordinal);
+        Assert.Greater(guard, endif, what + ": the keyword's guard comes after the hole clip's #endif");
+        Assert.Greater(clip, guard, what + ": the overhead clip is behind the keyword");
+        Assert.Greater(body.IndexOf("#endif", clip, System.StringComparison.Ordinal), clip, what + ": and its guard is closed");
+    }
+
+    private static string Body(string text, string function)
+    {
+        text = text.Replace("\r\n", "\n"); // whatever line ends the checkout gave
+        int start = text.IndexOf(function, System.StringComparison.Ordinal);
+        Assert.GreaterOrEqual(start, 0, function + " is missing");
+        return text.Substring(start, text.IndexOf("\n}\n", start, System.StringComparison.Ordinal) - start);
+    }
+
+    private static string Pass(string shader, string name)
+    {
+        int start = shader.IndexOf($"Name \"{name}\"", System.StringComparison.Ordinal);
+        Assert.GreaterOrEqual(start, 0, name + " pass is missing");
+        return shader.Substring(start, shader.IndexOf("ENDHLSL", start, System.StringComparison.Ordinal) - start);
     }
 
     // The World Builder's build of one feature, again.

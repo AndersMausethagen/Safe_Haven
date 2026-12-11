@@ -97,4 +97,19 @@ void SeeThroughCanopyClip(float4 positionCS)
     }
 }
 
+// For what the player may stand on as well as under (an overpass deck, the rock on it): only what is over the player's head
+// stipples away. A deck overhead fades; the walkway between the camera and a player crossing it stays whole (the action
+// camera looks along it from 7 m back). The feet's height is the canopy's w (SeeThrough.cs).
+void SeeThroughOverheadClip(float4 positionCS)
+{
+    float amount = SeeThroughAmount(positionCS);
+    if (amount > 0.0)
+    {
+        float2 uv = positionCS.xy / _ScaledScreenParams.xy;
+        float3 positionWS = ComputeWorldSpacePosition(uv, positionCS.z, UNITY_MATRIX_I_VP);
+        amount *= smoothstep(_SeeThroughCanopy.w + 1.8, _SeeThroughCanopy.w + 2.4, positionWS.y);
+        clip(SeeThroughBayer(positionCS.xy) - amount);
+    }
+}
+
 #endif
