@@ -45,6 +45,9 @@ public static class WallMending
     private static void ResetForNewPlaySession()
     {
         ForgetGame();
+        // ForgetGame's ForgetNote too, written out here so EngineHazardTests sees each static reset in the hook.
+        nextDawnAt = double.PositiveInfinity;
+        dawnWork = 0f;
         nextNote = 0f;
         clock = null;
     }

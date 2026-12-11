@@ -20,27 +20,29 @@ public sealed class RaidLayoutGoldenTests
     // node landmarks, roads, short flags: Docs/WorldDesignReview_2026-11-17.md G1, G4, G5), as the Valley and the Marsh had since 11-17.
     // Seed 3 and the large map again the same day: their ravine's way down was smoothed (no rubble or bed dip on the slope) and made longer.
     // All re-pinned 2026-11-26: 5 caches instead of 12 and 7 camps instead of 9 (Docs/RaidLayoutAnalysis_2026-11-26.md R2, R4).
+    // All re-pinned 2026-12-11: a fourth rumour place, for the place the lost share (answer 21, ans/companions).
     private static readonly Dictionary<int, string> Normal = new Dictionary<int, string>
     {
-        { 1, "f634aaa2bbec2ead" },
-        { 2, "382429dd5524c2f8" },
-        { 3, "a79203d5651beaf8" },
-        { 4, "c06918d7b12aa5a0" },
-        { 5, "595a7ffed410e3e7" },
+        { 1, "b0b85d2bdac63a63" },
+        { 2, "95a248f1b0982e70" },
+        { 3, "ea6bbe0d053ff26f" },
+        { 4, "d8f032d2509d1ab1" },
+        { 5, "90ed79a05bbce5e2" },
     };
 
     private const int LargeSeed = 3;
-    private const string Large = "240a41c4b9de4aa2";
+    private const string Large = "55b13d62c2249372";
 
     /// <summary>
     /// The Woods' fingerprints before the world-design steps (pinned until 2026-11-19): its rules with every one of those settings put
-    /// back at its default must still plan these, so the new steps change nothing where they are off (RaidWorldDesignTests).
+    /// back at its default must still plan these, so the new steps change nothing where they are off (RaidWorldDesignTests). Seed 3
+    /// re-pinned 2026-11-19 with the smoothed, longer ravine way down; all three 2026-12-11 with the fourth rumour place (ans/companions).
     /// </summary>
     public static readonly IReadOnlyDictionary<int, string> BeforeWorldDesign = new Dictionary<int, string>
     {
-        { 1, "ad3ec333877f84fe" },
-        { 2, "1fd5904b03377ef1" },
-        { 3, "479a80ac8574a2ce" }, // re-pinned 2026-11-19 with the smoothed, longer ravine way down
+        { 1, "1fcd446a5dee2123" },
+        { 2, "bb8013488db8e305" },
+        { 3, "6b1d29ef5f56ee95" },
     };
 
     [Test]

@@ -290,6 +290,7 @@ public sealed class ConventionTests
         ["Crafting/CraftingStation.cs"] = "the queue of a station standing here, made on first look",
         ["Territory/Territory.cs"] = "the lands of the Haven one stands in: changed only off a visit, a guest's work goes to the host",
         ["Editor/Tests/CoopHomeTests.cs"] = "changes a guest's copy on purpose, to hear it cry out",
+        ["Editor/Tests/GatheringOverflowTests.cs"] = "reads the host's settlement itself (its portal's holding is no part of IHavenView), to see a guest's find was never held there",
     };
 
     [Test]

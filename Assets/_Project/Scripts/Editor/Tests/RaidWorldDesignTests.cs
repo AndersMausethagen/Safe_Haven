@@ -86,9 +86,20 @@ public sealed class RaidWorldDesignTests
         RaidLayoutRules copy = PlainWoods();
         try
         {
+            // Every seed's fingerprint first, all of them told at once, so a re-pin takes one run.
+            var wrong = new List<string>();
             foreach (KeyValuePair<int, string> before in RaidLayoutGoldenTests.BeforeWorldDesign)
             {
-                Assert.AreEqual(before.Value, RaidLayoutGoldenTests.Fingerprint(copy, Size, before.Key), $"seed {before.Key}");
+                string now = RaidLayoutGoldenTests.Fingerprint(copy, Size, before.Key);
+                if (now != before.Value)
+                {
+                    wrong.Add($"seed {before.Key}: {now} (was {before.Value})");
+                }
+            }
+
+            Assert.IsEmpty(wrong, string.Join("\n", wrong));
+            foreach (KeyValuePair<int, string> before in RaidLayoutGoldenTests.BeforeWorldDesign)
+            {
                 RaidLayoutPlan plan = RaidLayoutPlanner.Plan(copy, Size, before.Key);
                 Assert.AreEqual(1, Mathf.Max(1, plan.Regions.Count), $"seed {before.Key}: one district");
                 Assert.IsEmpty(plan.Flags);
