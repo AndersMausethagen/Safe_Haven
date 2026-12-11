@@ -663,6 +663,7 @@ public sealed partial class BuildPlacer : MonoBehaviour, IPlayerActivity
             moving.gameObject.SetActive(true);
             SetCarried(moving, false);
             Landed(moving.gameObject);
+            HomeAutosave.AfterBuilding();
 
             GameMessages.Post($"Moved the {moving.Definition.DisplayName}.");
             moving = null;
@@ -756,6 +757,8 @@ public sealed partial class BuildPlacer : MonoBehaviour, IPlayerActivity
         }
 
         Landed(placed);
+        // Paid for and standing (or laid out): saved soon at home, once placing is over (a run of walls saves once, after the last).
+        HomeAutosave.AfterBuilding();
 
         return placed;
     }

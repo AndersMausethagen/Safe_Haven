@@ -30,6 +30,10 @@ public sealed class StationLagProbe : MonoBehaviour
     private readonly StringBuilder log = new StringBuilder();
     private string journey;
 
+    /// <summary>True in a development build started to run this probe: nothing saves on its own meanwhile (HomeAutosave), or a save's
+    /// hitch would be in the numbers.</summary>
+    public static bool IsRunning => !Application.isEditor && Debug.isDebugBuild && Array.IndexOf(Environment.GetCommandLineArgs(), Argument) >= 0;
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void StartIfAsked()
     {

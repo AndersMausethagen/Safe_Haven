@@ -203,6 +203,55 @@ public sealed class SharedStateTests
             "the loot window closes), or list a copy that only reads in PlayerReads with why");
     }
 
+    // A method of a script: a declaration with an access modifier, a name and its parameters, then its body or an arrow. Each method is
+    // read from its own declaration to the next one's.
+    private static readonly Regex MethodDeclaration = new Regex(
+        @"\b(?:public|private|protected|internal)\b[^;{}()=]*?\b(\w+)\s*(?:<[^<>()]*>)?\s*\([^()]*\)\s*(?:\{|=>)");
+
+    private static readonly Regex WritesTheSaveItself = new Regex(@"\b(?:TrySave|TrySaveAsNew|TryOverwrite)\s*\(");
+    private static readonly Regex LeavesTheGame = new Regex(@"\bApplication\s*\.\s*Quit\s*\(|\bQuitTo\w*\s*\(");
+
+    // The same settle, for the Haven (review 2026-12-10): its people carry logs and stone to the chests, and what they hold is in no save
+    // (ResidentLife's load, and the logs a felled tree still owes). The save on setting out for a raid had them put it all away first
+    // (LeavingHome); the saves made as the game was left at home (Save and Quit, the window closed) didn't, and the Haven closed after
+    // them, so a quit lost those loads. Every save made on the way out of the game goes through SaveGameService.SaveOnTheWayOut, which
+    // settles first.
+    [Test]
+    public void ASaveOnTheWayOut_SettlesTheHavenFirst()
+    {
+        var byHand = new List<string>();
+        var throughTheWayOut = new List<string>();
+        foreach ((string path, string source) in ConventionTests.RuntimeScripts())
+        {
+            MatchCollection methods = MethodDeclaration.Matches(source);
+            for (int i = 0; i < methods.Count; i++)
+            {
+                string name = methods[i].Groups[1].Value;
+                int end = i + 1 < methods.Count ? methods[i + 1].Index : source.Length;
+                string body = source.Substring(methods[i].Index, end - methods[i].Index);
+                // A way out of the game: by its name (Save and Quit, the window's quit) or by what it does (to the menu, to the desktop).
+                if (!name.Contains("Quit") && !LeavesTheGame.IsMatch(body))
+                {
+                    continue;
+                }
+
+                string method = $"{Path.GetFileNameWithoutExtension(path)}.{name}";
+                if (WritesTheSaveItself.IsMatch(body))
+                {
+                    byHand.Add(method);
+                }
+                else if (body.Contains("SaveGameService.SaveOnTheWayOut("))
+                {
+                    throughTheWayOut.Add(method);
+                }
+            }
+        }
+
+        Assert.Greater(throughTheWayOut.Count, 0, "the ways out of the game that save were found (the pause menu's Save and Quit, the window's quit)");
+        CollectionAssert.IsEmpty(byHand, "a save made as the game is left goes through SaveGameService.SaveOnTheWayOut, so the Haven's people put " +
+            $"what they carry into the stores first ({throughTheWayOut.Count} do: {string.Join(", ", throughTheWayOut)})");
+    }
+
     // ----- A creature's body -----
 
     // Scripts whose agents are their own, never a creature's: a horse, a companion, a resident walking home, the Nøkken's stripped figure.

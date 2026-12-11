@@ -681,7 +681,7 @@ public sealed class PauseMenu : MonoBehaviour
     }
 
     private void Confirm(string message, string primaryLabel, Action primary, string secondaryLabel = null, Action secondary = null,
-        string thirdLabel = null, Action third = null)
+        string thirdLabel = null, Action third = null, string twinLabel = null, Action twin = null)
     {
         confirmMessage.text = message;
         confirmPrimaryLabel.text = primaryLabel;
@@ -711,18 +711,57 @@ public sealed class PauseMenu : MonoBehaviour
             confirmThirdLabel.text = thirdLabel ?? "";
         }
 
+        // The first choice's twin, right under it (quitting: Save and Quit to Desktop under Save and Quit to Main Menu), in the second
+        // button's look, made once.
+        if (twin != null && confirmTwinButton == null)
+        {
+            confirmTwinButton = Instantiate(confirmSecondaryButton, confirmSecondaryButton.transform.parent);
+            confirmTwinButton.name = "Confirm Twin";
+            confirmTwinButton.transform.SetSiblingIndex(confirmSecondaryButton.transform.GetSiblingIndex());
+            confirmTwinButton.onClick = new Button.ButtonClickedEvent();
+            confirmTwinButton.onClick.AddListener(() => confirmTwin?.Invoke());
+            confirmTwinLabel = confirmTwinButton.GetComponentInChildren<TMP_Text>();
+        }
+
+        confirmTwin = twin;
+        if (confirmTwinButton != null)
+        {
+            confirmTwinButton.gameObject.SetActive(twin != null);
+            confirmTwinLabel.text = twinLabel ?? "";
+        }
+
         ShowPage(confirmPage);
     }
 
     private Button confirmThirdButton;
     private TMP_Text confirmThirdLabel;
     private Action confirmThird;
+    private Button confirmTwinButton;
+    private TMP_Text confirmTwinLabel;
+    private Action confirmTwin;
 
+    // Both Save and Quits save through SaveOnTheWayOut: at home the Haven's people put what they carry into the stores first, as the Haven
+    // closes after this save (review 2026-12-10: logs on their way to the chests were in no save).
     private void SaveAndQuit()
     {
-        if (SaveGameService.TrySave(out string problem))
+        if (SaveGameService.SaveOnTheWayOut(true, out string problem))
         {
             QuitToMainMenu();
+        }
+        else
+        {
+            ShowMain();
+            statusLabel.text = $"<color={UIStyle.Current.DangerHex}>{problem}</color>";
+        }
+    }
+
+    // Saved, then out to the desktop (review 2026-12-10, coop-v2: the menu had only "Quit to Desktop without saving"). No picture for the
+    // Saved Games list: the game is gone before it would be written.
+    private void SaveAndQuitToDesktop()
+    {
+        if (SaveGameService.SaveOnTheWayOut(false, out string problem))
+        {
+            QuitToDesktop();
         }
         else
         {
@@ -764,10 +803,12 @@ public sealed class PauseMenu : MonoBehaviour
         // What leaving costs, said plainly, and buttons that say where they go (design review 2026-11-28). Where the game can be saved,
         // saving on the way out comes first (Diablo IV, Valheim, BG3), with the two ways to leave without it after.
         string saved = DescribeLastSave();
-        if (GameSession.ActiveRaid == null && SaveGameService.CheckPlayerSave() == null)
+        // The rule the window's own quit saves by (HomeAutosave), so closing the window and this menu offer the same.
+        if (SaveGameService.CanSaveOnTheWayOut)
         {
             Confirm($"Quit the game?\n<color={UIStyle.Current.MutedHex}>{saved}</color>", "Save and Quit to Main Menu", SaveAndQuit,
-                "Quit to Main Menu without saving", QuitToMainMenu, "Quit to Desktop without saving", QuitToDesktop);
+                "Quit to Main Menu without saving", QuitToMainMenu, "Quit to Desktop without saving", QuitToDesktop,
+                "Save and Quit to Desktop", SaveAndQuitToDesktop);
             return;
         }
 
@@ -804,6 +845,9 @@ public sealed class PauseMenu : MonoBehaviour
     private static void QuitToDesktop()
     {
         AbandonRaid();
+        // The way out is chosen here, saved first or not: the window's quit that follows doesn't save on its own (HomeAutosave), so
+        // "without saving" stays without, and a save just made isn't made twice.
+        HomeAutosave.QuitDecided();
 #if UNITY_EDITOR
         UnityEditor.EditorApplication.isPlaying = false;
 #else
@@ -817,6 +861,7 @@ public sealed class PauseMenu : MonoBehaviour
         confirmPrimaryButton.interactable = false;
         confirmSecondaryButton.interactable = false;
         confirmCancelButton.interactable = false;
+        SetExtraChoices(false);
         SceneTransition.Abandoned -= OnLeavingAbandoned;
         SceneTransition.Abandoned += OnLeavingAbandoned;
         Refresh();
@@ -835,6 +880,21 @@ public sealed class PauseMenu : MonoBehaviour
         confirmPrimaryButton.interactable = true;
         confirmSecondaryButton.interactable = true;
         confirmCancelButton.interactable = true;
+        SetExtraChoices(true);
         Refresh();
+    }
+
+    // The choices made in code (the third, the twin) go with the others while the way out is under way: a second press left twice.
+    private void SetExtraChoices(bool on)
+    {
+        if (confirmThirdButton != null)
+        {
+            confirmThirdButton.interactable = on;
+        }
+
+        if (confirmTwinButton != null)
+        {
+            confirmTwinButton.interactable = on;
+        }
     }
 }
