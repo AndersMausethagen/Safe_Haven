@@ -50,6 +50,8 @@ public static class DialogueVoices
     }
 
     private static readonly Dictionary<string, Found> found = new Dictionary<string, Found>();
+    // Recordings put on a line where it is written, by the line's id (PortalVoiceSettings › Clip).
+    private static readonly Dictionary<string, AudioClip> placed = new Dictionary<string, AudioClip>();
 
     public static string Harvest()
     {
@@ -70,10 +72,18 @@ public static class DialogueVoices
         foreach (Found line in found.Values.OrderBy(f => f.speaker).ThenBy(f => f.text))
         {
             string path = $"{ClipsFolder}/{Folder(line.speaker)}/{line.id}.wav";
-            if (!File.Exists(path))
+            // A recording put on the line where it is written (PortalVoiceSettings › Clip) wins over a generated one, as Hand Placed does.
+            placed.TryGetValue(line.id, out AudioClip own);
+            string ownPath = own != null ? AssetDatabase.GetAssetPath(own) : null;
+            if (string.IsNullOrEmpty(ownPath) && !File.Exists(path))
             {
                 missing++;
                 continue;
+            }
+
+            if (!string.IsNullOrEmpty(ownPath))
+            {
+                path = ownPath;
             }
 
             Import(path);
@@ -113,6 +123,7 @@ public static class DialogueVoices
     private static void Collect()
     {
         found.Clear();
+        placed.Clear();
         foreach (string guid in AssetDatabase.FindAssets("t:ResidentDefinition"))
         {
             var resident = AssetDatabase.LoadAssetAtPath<ResidentDefinition>(AssetDatabase.GUIDToAssetPath(guid));
@@ -145,6 +156,22 @@ public static class DialogueVoices
             if (!string.IsNullOrWhiteSpace(line.text))
             {
                 Add(line.speaker != null ? line.speaker.DisplayName : HomePortal.SpeakerName, line.text, "animal line", "BeastSettings");
+            }
+        }
+
+        // The portal's own lines on raids and its home-stay line (PortalVoiceSettings: RaidPortalVoice, PortalHomeVoice).
+        foreach (PortalVoiceLine line in PortalVoiceSettings.Current.Lines)
+        {
+            if (string.IsNullOrWhiteSpace(line.text))
+            {
+                continue;
+            }
+
+            Add(HomePortal.SpeakerName, line.text, line.moment == PortalMoment.HomeStay ? "portal home line" : "portal raid line", "PortalVoiceSettings");
+            string id = VoiceBank.Id(HomePortal.SpeakerName, GameInput.DefaultKeys(line.text));
+            if (line.clip != null && found.ContainsKey(id))
+            {
+                placed[id] = line.clip;
             }
         }
 

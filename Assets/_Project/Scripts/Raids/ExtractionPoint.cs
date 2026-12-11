@@ -93,6 +93,16 @@ public sealed class ExtractionPoint : MonoBehaviour, IInteractionCondition, IInt
     /// <summary>Every enabled extraction point in the scene.</summary>
     public static IReadOnlyList<ExtractionPoint> Active => active;
 
+    /// <summary>Raised when the player lights a stone (pays, starts its hold, sounds its alarm), with the stone. A boss encounter's arrival
+    /// stone too: <see cref="TurnsBack"/> tells it apart. Not raised for a portal stepped through.</summary>
+    public static event System.Action<ExtractionPoint> AnyLit;
+
+    /// <summary>Raised when a full hold opens the portal at a stone, with the stone: it waits there for the rest of the raid.</summary>
+    public static event System.Action<ExtractionPoint> AnyPortalOpened;
+
+    /// <summary>A boss encounter's arrival stone: leaving by it turns back rather than going home with the raid's haul.</summary>
+    public bool TurnsBack => turnsBack;
+
     public string DisplayName => displayName;
     public float AvailabilityChance => availabilityChance;
     public ItemDefinition CostItem => costItem;
@@ -334,6 +344,7 @@ public sealed class ExtractionPoint : MonoBehaviour, IInteractionCondition, IInt
         string press = string.IsNullOrEmpty(key) ? "Step through it" : $"Step through it ({key})";
         GameMessages.Post($"The portal at {displayName} stands open! {press} to go home, or stay: it waits for you. " +
                           "Bring anyone you freed into the circle to send them home first.", MessageKind.Gain);
+        AnyPortalOpened?.Invoke(this);
     }
 
     /// <summary>
@@ -518,6 +529,7 @@ public sealed class ExtractionPoint : MonoBehaviour, IInteractionCondition, IInt
         nextCallAt = Time.time;
         GameMessages.Post($"{displayName} is lit! Hold its circle for {Duration:0} seconds. The forest will come.", MessageKind.Warning);
         RaiseAlarm();
+        AnyLit?.Invoke(this);
     }
 
     // The portal at the stone's centre (RaidPacingSettings › Portal Look): a look only, no collider in the way.

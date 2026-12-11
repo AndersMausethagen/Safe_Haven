@@ -3578,6 +3578,34 @@ beside the script file); the clip in a voice's own folder is the *designer's* sa
 model; and LocalSpawn's raw recordings (`raw/` beside the clips) are not the game's and are not committed.
 `VoiceBankTests` checks how lines are found and that every line the bank lists has its recording.
 
+### The portal's voice on raids and during a long home stay (2026-12-10)
+
+Docs/PortalRaidLines_2026-12-10.md and DeepDive2_FirstTwoHours_2026-12-10.md question 3, as the user answered them:
+
+- **The lines are data**: `Resources/PortalVoiceSettings` (`PortalVoiceSettings`, made and filled by `AgentScripts/BuildPortalVoice.cs`).
+  Each row has an id, a `PortalMoment` (Arrival, Stage, Exit Lit, Portal Open, Overtime, Overtime Closing, Home Stay), an optional
+  raid (empty: every raid; a raid's own row wins), a stage number, Someone Freed (Portal Open), the words in italics and an optional
+  hand-placed clip. The timing numbers live there too: rest 2 raids, wait 10 s, gap 15 s, arrival 3 s, stage 2 s, closing at 30 s,
+  home after 15 min. A new biome gets its lines by adding rows. Without the asset nothing is said.
+- **Said like the portal's other lines** (`PortalLines.Say`): `DialogueBox.Bark` as "The Portal" with no model, so the subtitle strip
+  shows it and `VoicePlayer` finds the recording by the words. The harvest (`DialogueVoices.Collect`) reads the rows ("portal raid line",
+  "portal home line"); a row's own clip goes into the bank in place of a generated one at Add to the game.
+- **On a raid** (`RaidPortalVoice`, added by `RaidDirector.Awake`, ends with the raid): `RaidDirector.Began` (arrival, never on the
+  character's first visit: `RaidDirector.IsFirstVisit`), `StageChanged`, `OvertimeBegan`, `OvertimeWarned` (closing), and
+  `ExtractionPoint.AnyLit` (not a stone that `TurnsBack`) and `AnyPortalOpened` (the freed variant while a `RescuableTraveler`
+  follows). `PortalLineQueue` (plain C#) claims each moment once a raid, waits a line for talk and cinematics
+  (`DialogueBox.BarkWouldInterrupt`) and the 15 s gap, and drops it after the wait. Dropped lines are not heard. Nothing is said in
+  a boss encounter, with the player down or dead, or once the raid is decided.
+- **The rest rule**: `CharacterProgress.PortalHeard` (`PortalLinesHeard`) keeps each heard line's id with `JournalRecord.RaidsEver` as
+  it stood; a line rests while that is within Rest Raids. Saved by `SaveMapper` as `ProgressSaveData.portalHeard`; old saves: none heard.
+- **At home** (`PortalHomeVoice`, a persistent system like `AnimalTalk`): one line a home stay (a new `HomePortal` is a new stay),
+  after 15 minutes played and in focus, while `RaidRumours.RescueWaits` (a rumour that seeks someone can come up on an open raid the
+  portal goes to, at some hour) and nothing else is said, no fight is on and the player is up.
+- **One switch**: `GameOptions.PortalVoice` (Options › Audio › Other, "The Portal's Voice"), on by default, in PlayerPrefs. Off: no
+  voice, no subtitle; the feed's messages are unchanged. Co-op: each game speaks for its own player, nothing is sent.
+- **Log**: a `PortalLine` playtest row for each line said or not (resting, talking, player down, raid over, switched off).
+  `PortalVoiceTests` covers the choice of line, the rest rule and its save, the queue, the home rule and the switch.
+
 ## Journal
 
 The journal (J, `Journal/JournalWindow`, or the Escape menu's Journal) has five tabs: Backstory, Quests, Creatures, Mechanics and Raids. A dot marks a row not read, and each tab counts its own. `JournalContent` turns the game into `HavenShelf` lists and the window draws them with `HavenListPage`, with a wider reading column (and, for creatures, a bigger picture) than the Haven window's.

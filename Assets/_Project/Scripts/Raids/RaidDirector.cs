@@ -43,10 +43,18 @@ public sealed class RaidDirector : MonoBehaviour
     private bool running;
     private bool testRaid;
     private bool firstVisitChecked;
+    private bool firstVisit;
     private float calmUntil = -1f;
 
     /// <summary>The raid running in the loaded scene, or null outside raids.</summary>
     public static RaidDirector Current { get; private set; }
+
+    /// <summary>True when this run is the character's first in this raid (marked as the clock is about to start, cinematic or not; never
+    /// for a test raid). The portal's arrival line waits for the next visit (RaidPortalVoice).</summary>
+    public bool IsFirstVisit => firstVisit;
+
+    /// <summary>Raised once as the raid's clock starts (after a first visit's cinematic, and after the raid's name is posted).</summary>
+    public event Action Began;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetForNewPlaySession()
@@ -149,6 +157,9 @@ public sealed class RaidDirector : MonoBehaviour
     /// <summary>Raised as the portals open (overtime begins).</summary>
     public event Action OvertimeBegan;
 
+    /// <summary>Raised with each of overtime's warnings that the portals are closing: the seconds they close in (60, 30, 10).</summary>
+    public event Action<float> OvertimeWarned;
+
     /// <summary>Raised when Mist-touched changes (a stage, an overtime step).</summary>
     public event Action MistChanged;
 
@@ -225,6 +236,12 @@ public sealed class RaidDirector : MonoBehaviour
         {
             gameObject.AddComponent<RaidPlacesSeen>();
         }
+
+        // The portal's voice on raids (Docs/PortalRaidLines_2026-12-10.md): it ends with the raid.
+        if (!TryGetComponent(out RaidPortalVoice _))
+        {
+            gameObject.AddComponent<RaidPortalVoice>();
+        }
     }
 
     private void Start()
@@ -287,6 +304,7 @@ public sealed class RaidDirector : MonoBehaviour
         {
             // A boss encounter: no guards, tolls or elites; the boss waits beyond the gate (EncounterArena).
             GameMessages.Post(Session.Definition.Encounter.ArrivalLine, MessageKind.Warning);
+            Began?.Invoke();
             return;
         }
 
@@ -328,6 +346,7 @@ public sealed class RaidDirector : MonoBehaviour
         }
 
         GameMessages.Post($"{Session.Definition.DisplayName}: grab what you can and reach an extraction within {RaidStats.FormatTime(Session.TimeRemaining)}.");
+        Began?.Invoke();
     }
 
     /// <summary>
@@ -345,6 +364,7 @@ public sealed class RaidDirector : MonoBehaviour
         firstVisitChecked = true;
         RaidDefinition raid = Session.Definition;
         bool first = !testRaid && GameSession.Progress.MarkRaidVisited(raid.Id);
+        firstVisit = first;
         bool together = CoopSession.Current != null && CoopSession.Current.IsActive;
         if (!first || together || raid.FirstVisitCinematic == null)
         {
@@ -462,8 +482,10 @@ public sealed class RaidDirector : MonoBehaviour
 
             if (OvertimeLeft <= nextOvertimeWarning && nextOvertimeWarning > 0f)
             {
-                GameMessages.Post($"The portals close in {RaidStats.FormatTime(nextOvertimeWarning)}!", MessageKind.Warning);
+                float warned = nextOvertimeWarning;
+                GameMessages.Post($"The portals close in {RaidStats.FormatTime(warned)}!", MessageKind.Warning);
                 nextOvertimeWarning = nextOvertimeWarning > 30f ? 30f : nextOvertimeWarning > 10f ? 10f : 0f;
+                OvertimeWarned?.Invoke(warned);
             }
         }
 
