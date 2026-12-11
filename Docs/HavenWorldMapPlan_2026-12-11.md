@@ -1,0 +1,389 @@
+# The Haven world map: a bigger world, laid out like V Rising, ringed by forest (plan, 2026-12-11)
+
+The user (translated from Norwegian): "Make a plan for replacing the Safe Haven map with a terrain of this size, inspired by this
+map, but without the rocks along the edge. Instead the play area is surrounded by forest, with an invisible boundary that limits
+where the player can go. Is this something we can do? How big must the terrain be? Imagine the physical layout is more like picture
+2, V Rising's map: made for top-down, with cliffs and flat areas."
+
+Picture 1 is a painted 3:2 map. From bottom-left to top-right it shows Safe Haven Meadows, the Misty Woods, Troll Valley and the
+Frostpeak Mountains, ringed by cliffs. Picture 2 is V Rising's Vardoran. This is analysis only: nothing has been built.
+
+The tags below say where each fact comes from:
+- **[M]**: measured or read in the project (the file is named);
+- **[E]**: my estimate or arithmetic;
+- **[W]**: from the web (the number points to Sources).
+
+## Short answer
+
+**Can we do it? Yes.** The pipeline is closer to this than it looks:
+- the World Builder already builds features across several terrains and shares the heights at their seams;
+- the runtime ground lookups (`Terrains.SurfaceBelow` and friends) handle several terrains, and 46 scripts already loop over every
+  terrain;
+- the Haven generator already lays the land out as V Rising does: flat benches with cliffs between them, ramps, and roads in
+  valleys;
+- the prologue already uses the forest-wall edge the user asks for: a boundary of walls, a forest fringe and backdrop terrains left
+  out of the NavMesh.
+
+**What must change:**
+- the generator plans one square of rings round the portal. It must plan a rectangle of *lands* and write it out tile by tile;
+- about a dozen systems assume one terrain (§2);
+- the edge needs a forest-wall feature;
+- each new land needs its content: places, creatures, resources and art.
+
+**How big? Recommended: 3 × 2 km, six 1000 m tiles.**
+- Each tile has a 1025 heightmap, a 1024 alphamap and a 1024 detail map, as today's Haven tile does.
+- Today's Haven tile stays where it is, bottom-left as in picture 1, so its coordinates and saves keep working.
+- A forest band about 70 m deep runs inside the world's edge. The playable ground is about 5.3 km², 6× today's Haven.
+  That is about V Rising's size [E from W].
+- From the portal to the far corner takes about 5-7 min on a horse along the roads, or 9-12 min on foot [E].
+  So lit boundary stones should become travel points.
+
+**The biggest decision** is whether the new map is a bigger *home world*, with raids still behind the portal (recommended), or an
+*open world* that takes in the raid biomes (§4).
+
+**Main risks:**
+- **Players don't walk out today.** In 5 of 6 logged runs the player never left the meadows. A 6× world needs reasons to go out,
+  not only room.
+- **Scene size.** About 35,000 objects/km² today would be about 200k objects.
+- **GPU cost** of dense forest seen from above, at the boundary.
+- **Save migration** of today's Haven.
+
+## 1. What the game has today
+
+| Fact | Value | Where |
+|---|---|---|
+| Haven terrain | 1000 × 1000 m at (-500, -30, -500), centred on the portal; height 150 m; heightmap 1025, alphamap 1024 (5 control maps), detail 1024 (29 prototypes); 130,998 trees of 79 prototypes; 18 layers; basemap 1000, pixel error 5, tree distance 680, detail distance 80 | [M] given in the request; `Haven World Recipe.asset` |
+| Terrain data on disk | 43.8 MB (`Haven World Terrain.asset`); World Builder stash 11.5 MB; displacement masks 89 MB (raid maps: 22 MB) | [M] file sizes |
+| NavMesh | about 161k vertices, 15.0 MB on disk; NavMeshSurface tiles of 256 voxels × 0.167 m (42.7 m), built from physics colliders | [M] `SafeHaven/NavMesh-NavMesh 1.asset`, scene |
+| Scene | `SafeHaven.unity` 31.9 MB; about 35,000 objects | [M] file; `HavenWorldDesign.md` |
+| Generator | Prepare 21 s + Build 26 s + Finish (NavMesh) 24 s on 1 km², all on the main thread | [M] `ARCHITECTURE.md` › The Haven world |
+| World Builder | an edit's rebuild about 2.0 s warm; about 20 MB undo a build | [M] `WorldToolsReview_2026-12-09.md` §I, §J |
+| Layout | benches 7 m apart, cliff faces 3.5 m wide, 30 m ramps on paths, scrambles every 90-150 m, roads in valleys (0.9 step); a rim rising 28 m over 45 m at the edge | [M] recipe |
+| Content | 12 named regions, 27 places + 30-35 glades (a draw about every 130 m), longest dull walk 52-72 m; building in Haven Meadows (~170 m round the portal) | [M] `Resources/Atlases/SafeHaven.asset`, `HavenWorldDesign.md` |
+| Story gating | regions are remembered ring by ring: the near ring after raid 3, the outer ring after the Heartroot, the last at Act II's end | [M] `HavenRings.cs`, `HavenWorldStory_2026-11-26.md` |
+| Raids | separate scenes, generated per run on 200 m maps (400 m large); timer 720 s (+750 s large) | [M] `MistyWoods Layout.asset`, `MistyWoods.asset` |
+| Boundaries | Haven: a `Boundary` object of box walls; raids fit theirs (`RaidMap.FitBoundary`); prologue: walls + backdrop terrains with forest, out of the NavMesh (`AgentScripts/PrologueLook/Backdrop.cs`, `ForestEdge.cs`) | [M] |
+| Perf, far woods (5120×1440, RTX 4090) | GPU 14.0-14.8 ms; trees about 6 ms of it (33 M triangles), shadows 2.5-3 ms, tessellated ground 3.8 ms | [M] `PerformanceResearch_2026-11-30.md` |
+| Player log | 5 of 6 long runs never left the meadows; in the longest, 9 min of walking in 82 at home found 2 of 27 places | [M] `HavenWorldStory_2026-11-26.md` §1.2 |
+| The user on walking | "walking for several minutes is not fun" (2026-11-27), behind the horse's road bonus | [M] `HorseSettings.cs` tooltip |
+
+## 2. Can we do it? What each part needs
+
+The "Today" column is read in the project [M]. Numbers in the other columns are estimates [E] unless tagged.
+
+| Part | Today | What must change | Size |
+|---|---|---|---|
+| **Several tiles** | World Builder: `WithSeamNeighbours` builds both sides of a seam a feature crosses, and `ShareEdges` gives the seam one height. The prologue runs on 2 terrains + 3 backdrops. Overpass decks keep out of neighbour stitching (`groupingID + 1000`) | Keep every tile the same size and resolution, one grouping ID, one Y range (-30..120 m, or taller for Frostpeak, the same on all tiles). Lands must not follow tile lines: seams stay invisible | small |
+| **One-pass layer limit** | `TerrainSurface` draws at most **14 painted layers** in one pass (64 textures; the all-layers pass already uses all 64, Unity 6.7 plan). A tile painting more falls back to four a pass, up to 3× the ground cost | The limit is per tile, so tiles *raise* the world's total. Rule: a land paints at most about 8 layers, and a tile on a land border at most 14 of the two lands together. The planner counts them per tile and warns | small |
+| **Displacement masks** | One `Texture2DArray` per TerrainData (`TerrainDisplacementEditor`): Haven 89 MB | Share one material and mask array between tiles with the same layer list (one per land look), instead of 89 MB a tile | small |
+| **NavMesh** | One NavMeshSurface, baked by the generator (24 s/km²); terrain trees left out (`AI_NAVIGATION_IGNORE_TERRAIN_TREES`) | Keep **one** surface over the whole world. Separate surfaces don't connect without NavMesh Links [W9]. Rebuild only the changed area (`UpdateNavMeshDataAsync` with bounds [W10], as `NavMeshColliderCopies` already does). R: about 1 M vertices, about 90 MB, a full bake about 2.5 min [E] | small |
+| **Streaming and loading** | One scene, loaded whole (first load about 9 s on D3D11, dev build) | R: no distance streaming. Load all six tiles. Measure whether the scene file and load time call for one additive scene of generated content per tile, loaded behind the loading screen. L: streaming is advisable | medium (tile scenes) |
+| **Saves** | Entities are saved by id, with their position, per scene name (`SaveData.EntitySaveData`). Felled trees by index per terrain (`TerrainTreeMemory`). `ExplorationMap` keeps its bits only if the grid is the same size | Keep the scene name `SafeHaven` and the Haven tile's coordinates: old entities load as they are. `ExplorationMap` must save its origin and copy an old 1000 × 1000 grid into the new rectangle. Region names (`TerritoryState`) and place ids are kept or mapped. Trees felled in regenerated woods stand again (by design) | medium |
+| **World Builder build and undo** | An edit rebuilds only the terrains it touches | Per tile, unchanged: about 2 s and 20 MB. A feature across a seam builds both, about 4 s and 40 MB [E]. Regenerating everything: about 7 min (6 × 71 s) [E], so each tile must be regenerable alone | small |
+| **Memory** | About 44 MB terrain data + 15 MB NavMesh + 89 MB masks | R: about 0.6-0.9 GB of world data [E] (§3.5). Fine on a PC; measure it in the prototype | n/a |
+| **Editor terrain workflows** | Unity brushes paint across connected tiles (`HandEdits` respects the grouping ID). World Tools picks the terrain under the mouse, else `Terrains.Main` | Fix the fallbacks: `TerrainSurfaceWindow`, `GrassSetup`, `WaterSetup`. The Haven World Planner previews a rectangle, not a square | small |
+| **Code that assumes one terrain** | `Terrains.Main` in 20 places, 11 files. Runtime: `PlacedAmbience`, `MeadowFluff`, `HavenLand`, `HomePortal`, `WardBreachDirector`, `FrameBenchmark`. Editor: `HavenWorldGenerator`, `GrassSetup`, `TerrainSurfaceWindow`, `WaterSetup`, `WorldToolsWindow`. `GrassTerrainColour` is one global map ("the last enabled"). `SceneGroundLight` lays all terrains on one 1025 grid with no bounce (3 m cells at R). `TerrainMist`/`HavenLand` region maps are one terrain's | Each becomes "the tile under the point" or a world-wide map. The grass colour map and the ground light field go per tile, picked by the camera's tile, or become one world atlas | medium |
+| **Generator** | `HavenWorldPlan`: square, radial rings round the portal, one terrain | A rectangle of *lands* (§5), heights planned world-wide, written per tile. A keep mask for the Haven's middle. Regenerate per tile | large |
+
+## 3. How big must it be?
+
+### 3.1 Speeds and travel
+
+| Mover | Speed | Where |
+|---|---|---|
+| On foot, normal | **5.0 m/s** | [M] `PlayerMovementSettings.asset` moveSpeed |
+| Running (Shift) | 6.75 m/s for about 8 s from full (100 stamina, 12/s; regen 26/s after 0.9 s). Kept up in bursts: **about 6 m/s** | [M] settings; [E] average |
+| Horse (Wild Horse) | trot 6.0; canter 7.2 (free); gallop 8-10 for 7-11 s (10.8 stamina/s of 80-120) | [M] `Wild Horse.asset` |
+| Horse canter on a road | 7.2 × 1.15 (road ground) × 1.1 (road canter) = **9.1 m/s**, free | [M] `Resources/HorseSettings.asset`; [E] product |
+| Horse off-road | ground factor 0.68-0.92, so a canter of about 5-6.5 m/s | [M] same |
+| V Rising | on foot 4, horse 8-11 (game units, about m/s) | [W1] |
+
+### 3.2 What the top-down camera shows
+
+The exploration view [M]: pitch 50°, distance 14-28 m, vertical FOV 40°, starting at mid zoom. The combat view: pitch 58°, 12-20 m.
+The Keeper's view: 18-50 m at 50-64°, up to 100 m at 74° on the map step, kept within 210 m of the portal.
+The ground it covers [E: frustum geometry, flat ground]:
+
+| View | Camera height | Ground ahead of the player | Width (16:9) | Width (32:9, the user's 5120×1440) |
+|---|---|---|---|---|
+| Exploration, closest | 11 m | 10 m | 14-26 m | 28-52 m |
+| Exploration, middle (default) | 16 m | 14 m | 21-39 m | 42-78 m |
+| Exploration, furthest | 21 m | 19 m | 28-52 m | 56-104 m |
+| Keeper's view, map step | 96 m | 42 m | 117-145 m | 234-289 m |
+
+At the furthest zoom one screen is about **40 × 30 m of ground**. A cliff 7 m high is a third of the camera's height and reads at
+once. A tower 40 m off is outside the frame: landmarks must reach the player as sound, smoke, light or the minimap, as
+`HavenWorldStory` §2 (point 5) already says.
+
+### 3.3 How dense the things to find must be
+
+- **Today** [M]: a place or glade about every 130 m, about 70 draws/km², no walk longer than 90 m with nothing on it.
+- **What that feels like** [E]: at 5 m/s, 130 m is 26 s, or 4-5 screen depths. That is about right. V Rising's cells read the same:
+  every cell has a camp, a resource field, a lair, a ruin or a road.
+- **For the new lands** [E]: keep the 90 m dull-walk rule along roads. Allow about 40-50 draws/km² in the wild cells, fewer but
+  bigger: camps, lairs, a boss arena, bridges. At R, about 4.5 km² of new land needs **180-220 places and glades**.
+- **The content cost**: today's 15 place kinds would repeat. Each land needs about 8-12 kinds of its own, dressed with its own kit.
+
+### 3.4 V Rising for comparison
+
+| | V Rising (Vardoran) | Safe Haven today |
+|---|---|---|
+| World size | Stunlock never published one [W8]. Early access (4 regions, 2021) was said to be about 4.5 km² [W5][W6]. A guide's 36 km² is unsourced [W7]. **Derived** [E from W2, W3]: teleport positions run X 961-6300 and Y 61-7039 in TilePosition units, 320 to a chunk, and a chunk is 160 world units. That is a bounding box of about **2.7 × 3.5 km (9.3 km²)**, sea and void included, so perhaps 6-7 km² of land | 1 × 1 km (about 0.83 km² inside the rim) |
+| Speeds | foot 4, horse 8-11 [W1] | foot 5 (6 with runs), horse 9.1 on a road |
+| Crossing the long axis | 3.5 km: about 14.5 min on foot, 5.3-7.3 min on a horse in a straight line [E]. A guide says 12-15 min on a horse end to end without waygates [W7] | 1 km: about 3 min on foot |
+| Fast travel | waygates (22 in v1.1 [W2]); they refuse a player carrying resources [W11] | none at home; the portal goes to raids |
+| Regions | 9 (Farbane Woods, Dunley Farmlands, Silverlight Hills, ...), about 1-1.5 km across each [E from the map] | 12 small regions inside 1 km² |
+
+### 3.5 Three sizes
+
+The tile grid is aligned on today's tile: tile (i, j) has its corner at (-500 + 1000·i, -500 + 1000·j). The portal is at (0, 0),
+500 m from the south-west corner. All figures are [E], scaled from the measured tile in §1. They assume a 70 m forest band inside
+the edge and roads 1.3× the straight line.
+
+| | **S: 2 × 2 km** | **R: 3 × 2 km (recommended)** | **L: 4 × 3 km** |
+|---|---|---|---|
+| Tiles (1000 m: 1025 heights, 1024 paint, 1024 detail) | 4 (2 × 2) | 6 (3 × 2) | 12 (4 × 3) |
+| Shape | square; picture 1's four lands squeezed | 3:2, like picture 1 | 4:3, bigger than V Rising |
+| Playable ground | 3.5 km² | 5.3 km² | 11.0 km² |
+| Portal to the far corner, horse on roads / on foot | 4.8 / 8.8 min | 6.7 / 12.2 min | 10 / 18 min |
+| Portal to the far land's middle (horse / foot) | about 3.5 / 6.5 min | about 5.3 / 9.7 min (Frostpeak) | about 9 / 16 min |
+| Terrain trees (today's density) + forest band | about 0.5 M + 63k | about 0.8 M + 80k | about 1.6 M + 114k |
+| Terrain data / NavMesh | about 175 MB / 60 MB | about 260 MB / 90 MB | about 525 MB / 180 MB |
+| Displacement masks (one per land look) | 2-3 × 22-89 MB | 3-4 × 22-89 MB | 4-5 × 22-89 MB |
+| Scene objects at today's density | about 120k | about 180-210k | about 400k |
+| World data in memory [E] | 0.4-0.6 GB | 0.6-0.9 GB | 1.2-1.8 GB |
+| Loading | all at once | all at once; additive tile scenes if the prototype says so | streaming by distance |
+| Verdict | if there is no fast travel | **target**: about V Rising's land, built one land at a time | only with streaming, co-op checks and far more content |
+
+The tile size is 1000 m, not 1024 m, so today's tile keeps its place, size and resolution, and its middle stays as it is (§7). Its
+1025 heightmap could also split cleanly into four 500 m tiles of 513, if smaller tiles are ever wanted.
+
+## 4. The design decision: a bigger home, or an open world?
+
+| | **A. Bigger home world** | **B. Open world** | **C. Hybrid: A now, land gates later (recommended)** |
+|---|---|---|---|
+| What the map is | The Haven's land grows into picture 1's four lands: remembered ring by ring, held with boundary stones, with outposts and work sites | The raid biomes *are* the lands; you walk or ride into Troll Valley to raid it | A. Each land is the near, remembered side of a raid biome. The raid of that name is deep in the Mist, through the portal. Later, a lit land may get a raid gate at its far edge as a second way in |
+| Raid generation | unchanged (a 200-400 m map per run, fresh each time) | lost: the lands are fixed ground. Only spawns and sites could vary, so replay value drops | unchanged |
+| Portal | still the way to raids and the voice of the story | only a fast-travel point | unchanged; gates are optional |
+| Extraction | unchanged (Pillar C: risk and essence) | walking home replaces it. The essence rule ("at home it would be free") breaks | unchanged |
+| Saves | one bigger home scene | the whole world persists, every camp and boss | as A |
+| Co-op | as today: the host's world, a guest may be in another scene | everyone in one 6 km² scene. Creatures and the host's authority cover all of it, and network interest management is needed | as A |
+| Performance | home scenes are calm | raid combat density across the open world | as A |
+| Effort, risk | large, low risk | very large; most raid systems are reworked | large, low risk |
+
+**Recommendation: C, starting as A.**
+- It keeps everything that works: generated raids, the portal, extraction, essence and co-op.
+- It gives picture 1's geography a meaning. The lands open in the order `HavenRings` already uses: Misty Woods land as the near
+  ring, Troll Valley as the outer ring, Frostpeak last.
+- It fixes the logged problem, because each land holds what home needs (§8 risk 1).
+- A whole land can still become an open raid later, as an experiment, without touching the rest.
+
+## 5. V Rising's layout, for our top-down camera
+
+### 5.1 Cells, levels and ways between them
+
+- **Cells**: flat benches about 60-150 m across, at least two screens wide (§3.2), each with one use. This is the generator's
+  terrace model: `terraceStep` 7 m, `riserWidth` 3.5 m, `benchRoll` 0.3. Fights need a room; ramps and fords are choke points
+  (`HavenWorldDesign` rule 2).
+- **Levels per land** [E]:
+  - Haven Meadows: shelves of 3.6 m, as today.
+  - Misty Woods: 2-3 benches of 7 m.
+  - Troll Valley: plateaus 3-5 benches up, cut by gorges 2 benches (14 m) deep with the river at the bottom.
+  - Frostpeak: 6-9 benches (42-63 m) climbing to a summit plateau.
+  - Water runs from Frostpeak down to a lake near the Haven, as today's lake is the low point.
+- **Ways between cells**:
+  - ramps of 30 m on every road that climbs a step (13°, fine for horses and residents);
+  - scrambles every 90-150 m so no bench is cut off;
+  - **passes**: a road valley cut through a ridge between two lands;
+  - fords, and bridges as Overpass decks over Troll Valley's gorges. A deck measured +0.5 ms GPU top-down, so use 3-5 in the world.
+- **Land borders**: a cliff line or a river with 2-3 crossings, so each land reads as its own, as V Rising's regions do.
+- **Roads**: one trunk road from the Haven into each land, with branches, all painted as Road ground. A horse canters at 9.1 m/s
+  there, so the roads are the fast way.
+
+### 5.2 Picture 1 on the tile grid (north up)
+
+```
+ z=1500 +-------------------+-------------------+-------------------+
+        | (0,1) Misty Woods | (1,1) Troll Valley| (2,1) Frostpeak   |
+        | north: dense      | plateaus, gorges, | Mountains: snowy  |
+        | conifers, mist    | river, bridges    | benches, summit   |
+ z=500  +-------------------+-------------------+-------------------+
+        | (0,0) Safe Haven  | (1,0) Misty Woods | (2,0) Troll Valley|
+        | Meadows (today's  | south + the great | lowlands, pools,  |
+        | tile, portal *)   | lake              | river to the lake |
+ z=-500 +-------------------+-------------------+-------------------+
+      x=-500              500                1500                2500
+```
+
+| Land | Ring (opens) | Ground and trees | Cliff kit | Signature |
+|---|---|---|---|---|
+| Safe Haven Meadows | home | today's Haven look; the meadows stay | Haven Lake Crags | the settlement; fields, the pond |
+| Misty Woods | near ring (after raid 3) | Mossy Forest look, cedars, always in mist | Mossy Forest Crags | glades on benches, a lake with islands |
+| Troll Valley | outer ring (after the Heartroot) | stone, gravel, meadow grass (Raid Troll Valley look) | Troll Valley Wall Crags, columnar cliffs | gorges, bridges, pools |
+| Frostpeak Mountains | last (Act II's end) | **new**: snow, scree, ice; spruce | **new** (or snow on existing kits, to check) | stepped peaks, shrines, rare ore |
+
+Today's 12 regions become the sub-regions of Haven Meadows and the edge of the Misty Woods land. Their names and boundary stones
+are kept.
+
+### 5.3 Cliffs from what we have
+
+- **The terrain makes most cliffs**: the plan steps the land and the World Builder's cliffs sharpen it with Shaping Cut. Far from
+  paths the tessellated Cliff Rock layer is the face, as today.
+- **Rock pieces only where walked beside**: along cliffs within 30 m of a path, glade or place (`cliffRockNear`). Rock pieces are
+  the heaviest objects in the world, at 2.5 objects a metre.
+- **Kits by land**: Haven Lake Crags, Mossy Forest Crags, Troll Valley Wall Crags and the columnar cliffs. Frostpeak needs a kit or
+  a snow variant.
+- **Ravines** for gorges, **Walls** for ruins, and **Overpass** for bridges.
+
+### 5.4 Read from above (the rules already in `HavenWorldDesign`, kept)
+
+Height is a line, never a slope. No tree stands within 4.5 m of a cliff. A crown that hides a cliff or a path goes. Each land has
+its own ground, trees, water and mist.
+
+Checks per land, as the planner does today:
+- the share of ground that can be reached;
+- the longest dull walk;
+- dead ends;
+- a top-down screenshot at every place (visual care: close-ups and the game view of every seam).
+
+## 6. The forest boundary
+
+### 6.1 Its bands, from the playable ground outwards
+
+1. **Fringe** (10-25 m, walkable): meadow into shrubs, young birch, then spruce, with a lobed edge of bays and headlands. This is
+   the prologue's `ForestEdge` ecotone.
+2. **Thicket at the wall** (8-12 m): fallen trunks, root walls and bramble along the wall line, so the stop is *seen*. The player
+   never walks into air.
+3. **Deep forest** (from the wall to the terrain edge, about 55-85 m; the wall line wanders ±15 m about 70 m inside the edge):
+   dense canopy, the mist thicker deeper in. In the story's terms it is where the forest forgets: the Mist begins.
+4. **Backdrop skirt** (outside the tiles, about 150-250 m): for the action camera's horizon only. Low-resolution terrains or a canopy
+   mesh, with no colliders, no NavMesh and no shadows (the prologue's `Backdrop.cs`).
+
+Today's rim (28 m over 45 m) becomes bands 2-3 on the Haven tile's south and west edges, so the playable ground there stays the same.
+
+### 6.2 The invisible boundary
+
+| Who | How they are stopped |
+|---|---|
+| Player | A closed chain of tall box colliders (or a mesh strip) on a new *World Edge* layer, along the wall line. The `CharacterController` stops there, dodges and rolls included. Projectiles and the camera ignore the layer |
+| Horses (ridden too) | Ridden horses move with `NavMeshAgent.Move` (`HorseMotion`), so the NavMesh edge is their wall. NavMesh Modifier Volumes, *Not Walkable*, cover bands 2-4, as `DeepWaterMarks` does for deep water. They are needed because the NavMesh ignores terrain trees |
+| Hound, residents, creatures, game | NavMesh only. Spawn zones and resource points stay inside, as the planner already places them only on reachable ground |
+| Raven, world map | Flights and map clicks are clamped to the playable outline |
+| Cameras | Top-down: no clamp needed. The deep band (55-85 m) is deeper than the view reaches past the player: 19 m ahead, 52 m to the side on 32:9. Keeper's view: stays within its 210 m circle round the portal. Action camera: the skirt and fog close the horizon |
+| Feedback | No HUD marker (HUD rule). The thicket shows the edge. The portal speaks one line the first time, and `GameMessages` posts nothing more |
+
+### 6.3 How it looks from above
+
+At the wall, half the frame is canopy: lawn, shrubs, birch, then a dark spruce wall with mist in it. A few trails lead to places at
+the edge, such as the existing Farewell Stones, and end at a barricade of trunks. They never end at nothing. The world map paints
+the band dark, because the map is read off the NavMesh.
+
+### 6.4 What it costs [E]
+
+- **Trees**: R has a wall line of about 9.4 km. The deep band (60 m at a tree per 10 m²) is about 57k trees; the fringe and thicket
+  (20 m at one per 8 m²) about 24k. That is **about 80k instances**, about 10% of the world's trees, spread over the edge tiles.
+- **GPU**: only what is in view draws. At the wall the frame is like the measured **far woods** spot: GPU 14.0-14.8 ms at 5120×1440,
+  of which trees 6 ms and shadows 2.5-3 ms. That is the target to beat.
+- **Savings**:
+  - Trees more than about 40 m past the wall cast no shadows. A low sun throws a tree's shadow up to about 40 m.
+  - The wall itself uses the existing shadow proxies.
+  - The skirt uses impostor-first prototypes.
+  - LOD0 stays inside the top-down view (the 11-09 rule).
+
+## 7. Moving today's Haven over (nothing deleted)
+
+- **Kept as it is**:
+  - the Haven tile's place and data in the middle, about 250 m round the portal: the yard, shelves, knolls, stream, pond and
+    buildings;
+  - every object in 05 Gameplay and 06 Story & Events.
+  A *keep mask* in the new plan protects these, plus a stamp of about 20 m round each story or quest object further out. The plan
+  blends into its new ground over about 50 m.
+- **Planned again**: the Haven tile's outer ring (rim, edge woods) as part of the new lands. Today's 12 regions, 27 places and
+  their ids and names carry over, so `PlaceDiscovery`, `TerritoryState` and quests keep working. A place that must move keeps its id.
+- **Rebuilt from the plan**: the atlas (`BuildHavenAtlas.cs`), the mist map, `HavenLand`'s maps and the exploration map (old bits
+  copied in at the tile's offset).
+- **Tested**: on a copy of Hakon's journey save in isolated play. Never `sh_save` in a probe.
+
+## 8. Staged plan
+
+| # | Work | Effort [E] | Measure, and the gate to go on |
+|---|---|---|---|
+| 0 | The user answers §9 | - | - |
+| 1 | **Prototype, one tile.** A scratch scene, never the live Haven. One new 1000 m tile of Misty Woods land: cells on 3 levels, a road with ramps, one Overpass, a 300 m stretch of forest wall (all four bands). Then the seam with a copy of the Haven tile | 3-4 days | **Top-down first** (quiet PC, FrameBenchmark spots at a cell, a cliff edge, the wall and the seam). GPU at the wall must be no worse than the far woods (≤ 14.8 ms at 5120×1440). Then the action camera. Also: tile memory, load time, NavMesh bake time and size. Probes: the horse, hound and a resident never path past the wall. No step or crack at the seam in close-ups. A build across the seam ≤ 4 s, undo ≤ 40 MB |
+| 2 | **World plan for lands**: a rectangle; the lands painted on a small picture (1 px = 10 m) that the planner reads; a recipe section per land; the keep mask; the planner shows the whole world | 1-2 weeks | replans in ≤ 5 s; reachable share, dull walks and dead ends per land; layers per tile ≤ 14 |
+| 3 | **Multi-tile generator** and the single-terrain fixes (§2): per-tile output and regeneration, a shared displacement array per look, `Terrains.Main` call sites, grass colour and ground light per tile, `HavenLand`/mist per tile, exploration map origin, a 3:2 world map, one NavMeshSurface | 1-2 weeks | generate R; per tile ≤ 2 min; tests: no seam step (as `PrologueMeadowTests`), one-pass layers, saved positions |
+| 4 | **World Edge feature** in the World Builder: a closed spline gives walls, Not-Walkable volumes, the three bands, mist and the skirt | 3-5 days | targeted tests: player blocked; agents never beyond; raven clamped; top-down screenshots at the wall |
+| 5 | **Haven migration** (§7) | about 1 week | Hakon's save copy loads: buildings, found places, lit stones and residents in place; the exploration map is kept |
+| 6 | **Lands, in ring order**: Misty Woods land, then Troll Valley, then Frostpeak. Each with places, creatures by distance band, resources, one region arc, and its kit (Frostpeak's art is new: snow layers, kit, trees) | 2-3 weeks a land, plus art | per land: FrameBenchmark spots, the dull-walk rule, a reason to go (what home needs from it), a playtest log of walking |
+| 7 | **Travel**: the road web; travel between the portal and lit boundary stones | 3-5 days | in logs: the time from home to each land; walking share |
+| 8 | **Build pass** per land: load time, build size, a co-op visit (`HavenSync` over all tiles), the hitch count | 2-3 days each | load ≤ 2× today's, no new hitches ≥ 50 ms |
+
+In all, R takes **about 2-3 months** of work plus Frostpeak's art [E]. After step 1 a stop costs little, and the prototype tile
+stays useful.
+
+### Risks
+
+| Risk | What helps | What to measure |
+|---|---|---|
+| 1. A bigger world nobody walks (5 of 6 runs never left the meadows) | Lands open ring by ring; each land gives what home needs (stone, ore, a resident's work site); travel points; sound and smoke landmarks | walking time and lands entered (`PlaytestLogger`: `RegionEntered`, `PlaceFound`) |
+| 2. Scene size: about 200k objects, a scene file of about 190 MB [E]; editor and load times | Generated content in one additive scene per tile; rock pieces only near paths | the prototype's objects and MB a tile; scene open, save and load times |
+| 3. GPU at the forest wall and in dense woods | No shadows deep; shadow proxies; impostor skirt | FrameBenchmark at the wall, top-down then action |
+| 4. Systems that assume one terrain (§2) | Fix the list first (step 3), with a test per system | no errors and the same pictures at a seam |
+| 5. Too many layers on a land-border tile (more than 14 falls back to 3 passes) | Planner budget per tile | painted layers per tile |
+| 6. Save migration (exploration bits, region names, place ids, felled trees) | Ids and names kept, origin saved, a copied save tested | Hakon's save copy |
+| 7. Content volume (180-220 places at R) and Frostpeak art | Build lands in order; per-land place kinds; LocalSpawn kits | dull walks, repetition in screenshots |
+| 8. Co-op: a bigger world to send a guest; `HavenSync` watches only the active scene | Keep one active scene, or teach `HavenSync` the tile scenes | a co-op visit at each build pass |
+
+## 9. Open questions for the user (recommended answer first)
+
+1. **A bigger home world with raids behind the portal, or an open world?** Recommended: a bigger home world (C). The lands are the
+   remembered near side; the raids go deep into the Mist.
+2. **How big?** Recommended: 3 × 2 km in six 1000 m tiles, opened one land at a time.
+3. **Where does the Haven go?** Recommended: bottom-left, as in picture 1, on its own tile and coordinates (saves keep working).
+4. **May today's outer Haven (past about 250 m) be planned again into the new lands?** Recommended: yes, keeping the meadows, every
+   building and every story or quest object, and every region and place name.
+5. **Fast travel?** Recommended: between the portal and each lit boundary stone, free. The first trip to a land is on foot or on
+   horseback.
+6. **How does the edge tell you?** Recommended: a thicket you can see, and one line from the portal the first time. No HUD marker.
+7. **Do the Misty Woods, Troll Valley and Frostpeak raids stay too?** Recommended: yes. The land is the near side; the raid is deep in
+   the Mist.
+8. **Frostpeak's art (snow ground, cliff kit, spruce)?** Recommended: after the prototype and the Misty Woods land, made with LocalSpawn.
+
+## Sources
+
+**In the project:**
+- `Assets/_Project/Data/Player/PlayerMovementSettings.asset`, `PlayerStaminaSettings.asset`
+- `Assets/_Project/Data/Horses/Wild Horse.asset`, `Assets/_Project/Resources/HorseSettings.asset`
+- `Assets/_Project/Data/Camera/PlayerCameraSettings.asset`, `Assets/_Project/Resources/KeeperViewSettings.asset`
+- `Assets/_Project/Data/World/Safe Haven/Haven World Recipe.asset`, `Assets/_Project/Resources/Atlases/SafeHaven.asset`
+- `Assets/_Project/Data/Raids/MistyWoods.asset`, `Maps/MistyWoods Layout.asset`
+- `Assets/_Project/Scripts/Environment/Terrains.cs`, `TerrainSurface.cs`, `GrassTerrainColour.cs`
+- `Assets/_Project/Scripts/Editor/Level/World/WorldBuilder.cs`, `OverpassBuilder.cs`, `HandEdits.cs`
+- `Assets/_Project/Scripts/Editor/Environment/TerrainDisplacementEditor.cs`
+- `Assets/_Project/Scripts/Rendering/SceneGroundLight.cs`, `Environment/Atmosphere/ExplorationMap.cs`
+- `Assets/_Project/Scripts/Save/SaveData.cs`, `Gathering/TerrainTreeMemory.cs`, `Horses/HorseMotion.cs`, `Raids/Map/RaidMap.cs`
+- `AgentScripts/PrologueLook/Backdrop.cs`, `ForestEdge.cs`
+- `Docs/HavenWorldDesign.md`, `LevelDesign.md`, `HavenWorldStory_2026-11-26.md`, `PerformanceResearch_2026-11-30.md`,
+  `WorldToolsReview_2026-12-09.md`, `Unity67UpgradePlan_2026-12-10.md`, `Territory.md`
+- `Assets/_Project/Scripts/ARCHITECTURE.md` › Drawing a large world, The Haven world
+
+**On the web:**
+1. TheGamer, V Rising horse guide: "a speed of four" on foot, horses 8 to 11.
+   https://www.thegamer.com/v-rising-horse-guide-locations/
+2. Michaelangel007, vrising_cheat_sheet (v1.1): TilePosition = chunk × 320 + 160; boundary points 961-6300 × 61-7039; 22 waygates.
+   https://github.com/Michaelangel007/vrising_cheat_sheet
+3. odjit, KindredPortals README: "Chunks are 160x160 coordinate points / 32x32 tiles". https://github.com/odjit/KindredPortals
+4. Stunlock Studios, Dev Update 11, The World of Vardoran: four regions in early access.
+   https://blog.stunlock.com/v-rising-dev-update-11-the-world-of-vardoran/
+5. Steam discussion, 2021-12: "with 4,5km² V Rising is roughly as big as ONE standard island in Valheim" (a player's figure;
+   staff: "the size of the game is changing all the time").
+   https://steamcommunity.com/app/1604030/discussions/0/3192487812591024886/
+6. Steam discussion, 2022-05: the same 4.5 km² figure, unsourced. https://steamcommunity.com/app/1604030/discussions/0/5154944131321287563/
+7. vrisingguides.com, Map guide: 12-15 min end to end on a horse; 36 km² (unsourced, low confidence). https://vrisingguides.com/map
+8. ExitLag, V Rising map guide: no dependable official size. https://www.exitlag.com/blog/v-rising-map/
+9. Unity AI Navigation, Connecting NavMesh Surfaces: separate surfaces need a NavMesh Link.
+   https://docs.unity3d.com/Packages/com.unity.ai.navigation.components@1.0/manual/ConnectingSurfaces.html
+10. Unity Scripting API, `NavMeshBuilder.UpdateNavMeshDataAsync` (rebuilds the NavMesh inside the given bounds).
+    https://docs.unity3d.com/ScriptReference/AI.NavMeshBuilder.UpdateNavMeshDataAsync.html
+11. Game Voyagers, How to travel across the map in V Rising: waygates teleport "provided you carry no resources".
+    https://gamevoyagers.com/how-to-travel-across-the-map-in-v-rising/
