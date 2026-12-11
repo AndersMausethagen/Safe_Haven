@@ -128,10 +128,19 @@ float WorldCliffNoise(float3 p)
     float3 i = floor(p);
     float3 f = frac(p);
     f = f * f * (3.0 - 2.0 * f);
-    return lerp(lerp(lerp(WorldCliffHash(i), WorldCliffHash(i + float3(1, 0, 0)), f.x),
-                     lerp(WorldCliffHash(i + float3(0, 1, 0)), WorldCliffHash(i + float3(1, 1, 0)), f.x), f.y),
-                lerp(lerp(WorldCliffHash(i + float3(0, 0, 1)), WorldCliffHash(i + float3(1, 0, 1)), f.x),
-                     lerp(WorldCliffHash(i + float3(0, 1, 1)), WorldCliffHash(i + float3(1, 1, 1)), f.x), f.y), f.z);
+    // The eight corners' WorldCliffHash, four at a time (P1, Docs/TerrainShaderVariants_2026-12-10.md section 4): each axis has only two
+    // values, i and i + 1, so the hash's first steps run once per axis. Same operations in the same order as the scalar hash and the
+    // lerps: the same value.
+    float2 hx = frac(float2(i.x, i.x + 1) * 0.3183099 + 0.1) * 17.0;
+    float2 hy = frac(float2(i.y, i.y + 1) * 0.3183099 + 0.1) * 17.0;
+    float2 hz = frac(float2(i.z, i.z + 1) * 0.3183099 + 0.1) * 17.0;
+    float4 x = hx.xyxy, y = hy.xxyy;
+    float4 xy = x * y, sum = x + y;
+    float4 near = frac(xy * hz.x * (sum + hz.x)); // corners 000, 100, 010, 110
+    float4 far = frac(xy * hz.y * (sum + hz.y));  // the same at z + 1
+    float4 alongX = lerp(float4(near.xz, far.xz), float4(near.yw, far.yw), f.x);
+    float2 alongY = lerp(alongX.xz, alongX.yw, f.y);
+    return lerp(alongY.x, alongY.y, f.z);
 }
 
 // ---- Safe Haven: hiding the layers' repetition ----------------------------------------------------------------------
@@ -355,8 +364,13 @@ float WorldWetNoise(float2 p)
     float2 cell = floor(p);
     float2 f = frac(p);
     f = f * f * (3.0 - 2.0 * f);
-    return lerp(lerp(WorldWetHash(cell), WorldWetHash(cell + float2(1, 0)), f.x),
-                lerp(WorldWetHash(cell + float2(0, 1)), WorldWetHash(cell + float2(1, 1)), f.x), f.y);
+    // The four corners' WorldWetHash at once (P1): x and y each have two values, cell and cell + 1.
+    float4 x = frac(float2(cell.x, cell.x + 1) * 123.34).xyxy; // corners 00, 10, 01, 11
+    float4 y = frac(float2(cell.y, cell.y + 1) * 456.21).xxyy;
+    float4 d = x * (x + 45.32) + y * (y + 45.32);
+    float4 h = frac((x + d) * (y + d));
+    float2 alongX = lerp(h.xz, h.yw, f.x);
+    return lerp(alongX.x, alongX.y, f.y);
 }
 
 // How much a raindrop's ring leans the surface here: expanding rings, one to a cell, each with its own moment.
@@ -414,6 +428,32 @@ void WorldWetness(Varyings IN, inout InputData inputData, inout half3 albedo, in
     skySheen = puddle * lerp(0.1, 0.015, facing * facing);
 }
 
+// Frost and snow lie in the same patches with the same grain, and both give way to the same footprints (P4, P5 of
+// Docs/TerrainShaderVariants_2026-12-10.md): each patch and grain value is worked out once a pixel, by whichever asks first (-1: not
+// yet), and the footprint mask is the one the fragment read before either runs (WorldFootprintMask; 0 in the base pass, which draws
+// only far beyond the footprint field).
+static float worldGroundPatches = -1;
+static float worldGroundGrain = -1;
+static float worldFootprintMask = 0;
+
+float WorldGroundPatches(float2 xz)
+{
+    if (worldGroundPatches < 0)
+    {
+        worldGroundPatches = WorldWetNoise(xz * 0.21 + 63.1) * 0.6 + WorldWetNoise(xz * 0.9 + 11.7) * 0.3 + WorldWetNoise(xz * 3.7 + 5.3) * 0.1;
+    }
+    return worldGroundPatches;
+}
+
+float WorldGroundGrain(float2 xz)
+{
+    if (worldGroundGrain < 0)
+    {
+        worldGroundGrain = WorldWetNoise(xz * 23.0) * 0.6 + WorldWetNoise(xz * 61.0 + 7.1) * 0.4;
+    }
+    return worldGroundGrain;
+}
+
 // Frost on the ground in the cold of the year (Seasons sets _SafeHavenSeason.w: how much of the ground is frosted, 0-1;
 // x-z are the leaves' and grass's autumn, leaf fall and frost). Level ground frosts first, in patches that spread until
 // they nearly meet; slopes keep their colour longer, footprints break it, and a light frost lingers in shade (tree and
@@ -433,17 +473,17 @@ void WorldFrost(Varyings IN, inout half3 albedo, inout half smoothness)
     half sunlit = MainLightRealtimeShadow(TransformWorldToShadowCoord(IN.positionWS));
     amount *= 1.0 - 0.6 * sunlit * saturate(1.0 - _SafeHavenSeason.z);
     half level = smoothstep(0.5, 0.85, WorldGeometricNormal(IN).y);
-    float patches = WorldWetNoise(xz * 0.21 + 63.1) * 0.6 + WorldWetNoise(xz * 0.9 + 11.7) * 0.3 + WorldWetNoise(xz * 3.7 + 5.3) * 0.1;
+    float patches = WorldGroundPatches(xz);
     patches = saturate((patches - 0.5) * 2.2 + 0.5);
     half cover = smoothstep(0.0, 0.3, amount * 0.9 * lerp(0.45, 1.0, level) - (1.0 - patches) * 0.9);
-    cover *= 1.0 - saturate(WorldFootprintMask(xz) * 3.0);
+    cover *= 1.0 - saturate(worldFootprintMask * 3.0);
     if (cover <= 0.001)
     {
         return;
     }
 
     half ground = saturate(dot(albedo, half3(0.3, 0.59, 0.11)) * 2.4);
-    half grain = WorldWetNoise(xz * 23.0) * 0.6 + WorldWetNoise(xz * 61.0 + 7.1) * 0.4;
+    half grain = WorldGroundGrain(xz);
     half crystals = saturate(grain * 1.6 - 0.3);
     half3 frost = half3(0.62, 0.67, 0.74) * (0.5 + 0.6 * ground);
     albedo = lerp(albedo, frost, cover * (0.3 + 0.3 * crystals));
@@ -466,16 +506,16 @@ void WorldSnow(Varyings IN, inout InputData inputData, inout half3 albedo, inout
     float2 xz = IN.positionWS.xz;
     half3 geometric = WorldGeometricNormal(IN);
     half level = smoothstep(0.5, 0.85, geometric.y);
-    float patches = WorldWetNoise(xz * 0.21 + 63.1) * 0.6 + WorldWetNoise(xz * 0.9 + 11.7) * 0.3 + WorldWetNoise(xz * 3.7 + 5.3) * 0.1;
+    float patches = WorldGroundPatches(xz);
     half cover = smoothstep(0.0, 0.25, amount * 1.25 * lerp(0.45, 1.0, level) - (1.0 - patches) * 0.9);
-    cover *= 1.0 - saturate(WorldFootprintMask(xz) * 3.0);
+    cover *= 1.0 - saturate(worldFootprintMask * 3.0);
     if (cover <= 0.001)
     {
         return;
     }
 
     half ground = saturate(dot(albedo, half3(0.3, 0.59, 0.11)) * 2.4);
-    half grain = WorldWetNoise(xz * 23.0) * 0.6 + WorldWetNoise(xz * 61.0 + 7.1) * 0.4;
+    half grain = WorldGroundGrain(xz);
     half3 snow = half3(0.78, 0.82, 0.89) * (0.66 + 0.34 * ground) * (0.92 + 0.16 * grain);
     albedo = lerp(albedo, snow, cover * 0.9);
     smoothness = lerp(smoothness, 0.3, cover);
@@ -488,17 +528,19 @@ void WorldSnow(Varyings IN, inout InputData inputData, inout half3 albedo, inout
 """
 
 CALL = """
+    // The base pass draws only beyond the basemap distance (1,000 m): no displacement detail (it fades out by 35 m) and no footprint
+    // field (64 m at most) reach it, so it leaves both out (P7, Docs/TerrainShaderVariants_2026-12-10.md).
+#ifndef TERRAIN_SPLAT_BASEPASS
     inputData.normalWS = WorldSurfaceNormal(IN.uvMainAndLM.xy, IN.positionWS,
         WorldGeometricNormal(IN), inputData.normalWS);
     float footprintMask = WorldFootprintMask(IN.positionWS.xz);
+    worldFootprintMask = footprintMask;
     if (footprintMask > 0)
     {
         float response;
         WorldDisplacementHeightLOD(IN.uvMainAndLM.xy, _DisplacementMip, response);
         float compression = saturate(footprintMask * 4) * response * _FootprintSettings.y;
-        #ifdef TERRAIN_SPLAT_BASEPASS
-            half3 compressedAlbedo = SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, IN.uvMainAndLM.xy, 2).rgb;
-        #elif defined(_WORLD_ALL_LAYERS) && !defined(TERRAIN_SPLAT_ADDPASS)
+        #if defined(_WORLD_ALL_LAYERS) && !defined(TERRAIN_SPLAT_ADDPASS)
             half3 compressedAlbedo = worldBlurredAlbedo;
         #else
             half3 compressedAlbedo = SAMPLE_TEXTURE2D_LOD(_Splat0, sampler_Splat0, IN.uvSplat01.xy, 5).rgb * _DiffuseRemapScale0.rgb * splatControl.r;
@@ -509,6 +551,7 @@ CALL = """
         albedo = lerp(albedo, compressedAlbedo, saturate(compression));
         albedo *= 1 - saturate(footprintMask * response * _FootprintDarkening);
     }
+#endif
     occlusion = saturate(1 - (1 - occlusion) * _SurfaceOcclusion);
     smoothness = saturate(smoothness * _SurfaceSmoothness);
     // Lusher and drier patches over the ground (before the cliffs, which keep their rock's own colour).
@@ -578,7 +621,56 @@ def tessellate_shader(shader):
             '            #include "WorldTerrainDomain.hlsl"\n            '
         )
         return re.sub(r"[ \t]+$", "", body.replace("ENDHLSL", wrapper + "ENDHLSL"), flags=re.M)
-    return re.sub(r"HLSLPROGRAM.*?ENDHLSL", transform, shader, flags=re.S)
+    return runtime_branches(re.sub(r"HLSLPROGRAM.*?ENDHLSL", transform, shader, flags=re.S))
+
+
+# Stage 2 of Docs/TerrainShaderVariants_2026-12-10.md (G1, G2): fog, screen-space AO and light cookies as uniform branches in one
+# variant, not as variants (each cost a full 30-50 CPU-s compile). URP's own code reads them as bools when declared this way:
+# DistanceFog.hlsl (FOG_*_KEYWORD_DECLARED, as Fog.hlsl's own dynamic-fog option), AmbientOcclusion.hlsl and LightCookie.hlsl
+# (*_KEYWORD_DECLARED). No terrain or GroundLight code tests them with #if (_SCREEN_SPACE_IRRADIANCE must stay multi_compile: URP
+# tests it with #if). Every such variant binds what the all-on variant bound before (TerrainTextureBudgetTests).
+# (old, new, how many times old occurs: the soft-shadow line is in the forward and the GBuffer pass)
+RUNTIME_BRANCHES = (
+    ('#include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Fog.hlsl"',
+     "#pragma dynamic_branch _ FOG_LINEAR FOG_EXP FOG_EXP2", 1),
+    ("#pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION\n", "#pragma dynamic_branch_fragment _ _SCREEN_SPACE_OCCLUSION\n", 1),
+    ("#pragma multi_compile_fragment _ _LIGHT_COOKIES\n", "#pragma dynamic_branch_fragment _ _LIGHT_COOKIES\n", 1),
+    # Soft-shadow quality (stage 2, 2026-12-11): one variant for hard and every soft quality. Shadows.hlsl then filters with
+    # SampleShadowmapFilteredRuntimeQuality and the quality the pipeline sends (_MainLightShadowParams.y), the same body the
+    # static _SHADOWS_SOFT variant runs. Stripping the hard variants instead was unsafe: URP draws with them when shadows are off.
+    ("#pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH\n",
+     "#pragma dynamic_branch_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH\n", 2),
+)
+
+
+SURFACE_DEBUG_ANCHOR = "            #pragma shader_feature_local_fragment _TERRAIN_BLEND_HEIGHT\n"
+
+
+def surface_debug_keyword(shader):
+    """The Terrain Surface window's preview keyword, in the forward pass of the World and Add shaders (P6)."""
+    return replace_once(shader, SURFACE_DEBUG_ANCHOR,
+                        SURFACE_DEBUG_ANCHOR + "            #pragma shader_feature_local_fragment _ _WORLD_SURFACE_DEBUG\n",
+                        "the forward pass keywords")
+
+
+def runtime_branches(shader):
+    for old, new, times in RUNTIME_BRANCHES:
+        if shader.count(old) != times:
+            raise SystemExit(f"expected '{old.strip()}' {times} time(s) in each terrain shader, found {shader.count(old)}: update the generator")
+        shader = shader.replace(old, new)
+    return shader
+
+
+URP_SELECTION_PASS = '        UsePass "Universal Render Pipeline/Terrain/Lit/SceneSelectionPass"\n'
+
+
+def own_selection_pass(base, lit):
+    """The base pass borrowed URP's terrain selection pass by name, and that UsePass put all of URP's terrain shaders
+    (TerrainLit and its Add and Base passes, 18 MB) in every build (2026-12-11). It gets the World shader's own; URP's small
+    Basemap Gen stays, the World shader uses it."""
+    start = lit.index('        Pass\n        {\n            Name "SceneSelectionPass"')
+    end = lit.index("        }\n", lit.index("ENDHLSL", start)) + len("        }\n")
+    return replace_once(base, URP_SELECTION_PASS, lit[start:end], "the base pass's selection UsePass")
 
 
 LAYER_UVS = ("uvSplat01.xy", "uvSplat01.zw", "uvSplat23.xy", "uvSplat23.zw")
@@ -668,6 +760,7 @@ def main():
     shader = replace_once(shader, "            #pragma shader_feature_local_fragment _TERRAIN_BLEND_HEIGHT\n",
                           "            #pragma shader_feature_local_fragment _TERRAIN_BLEND_HEIGHT\n"
                           "            #pragma shader_feature_local_fragment _ _WORLD_ALL_LAYERS\n", "the forward pass keywords")
+    shader = surface_debug_keyword(shader)
     shader = shader.replace("Hidden/Universal Render Pipeline/Terrain/Lit (Add Pass)", "Hidden/Safe Haven/Terrain/Add")
     shader = shader.replace("Hidden/Universal Render Pipeline/Terrain/Lit (Base Pass)", "Hidden/Safe Haven/Terrain/Base")
     shader = re.sub(r'\n\s*CustomEditor "[^"]+"\n', "\n", shader)  # Unity's terrain GUI hides the rock settings
@@ -724,6 +817,8 @@ def main():
     debug_anchor = "    outColor = half4(ClampExposed(inputData.preExposureMultiplier * color.rgb), 1.0h);"
     assert debug_anchor in passes, "URP changed forward output: update the generator"
     passes = passes.replace(debug_anchor, debug_anchor + """
+    // The Terrain Surface window's preview (P6): only with its material keyword, which no game material has; never in the base pass.
+#if defined(_WORLD_SURFACE_DEBUG) && !defined(TERRAIN_SPLAT_BASEPASS)
     if (_SurfaceDebug > 0.5)
     {
         float footprintResponse;
@@ -737,6 +832,7 @@ def main():
             outColor.rgb = 0;
         #endif
     }
+#endif
 """)
     passes = replace_once(passes, "    InitializeBakedGIData(IN, inputData);\n", GROUND_LIGHT, "the splatmap fragment's baked GI")
     passes = layer_sampling(passes)
@@ -773,6 +869,10 @@ def main():
         extra = re.sub(r'Shader "[^"]+"', f'Shader "{shader_name}"', extra, count=1)
         extra = extra.replace("    Properties\n    {", "    Properties\n    {\n" + PROPERTIES, 1)
         extra = tessellate_shader(extra)
+        if target_name == "WorldTerrainAdd.shader":
+            extra = surface_debug_keyword(extra)
+        else:
+            extra = own_selection_pass(extra, shader)
         with open(os.path.join(TARGET, target_name), "w", encoding="utf-8", newline="\n") as f:
             f.write(HEADER.format(name=source_name) + extra)
     print("generated", TARGET)

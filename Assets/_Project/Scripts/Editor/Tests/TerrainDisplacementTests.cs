@@ -87,6 +87,8 @@ public sealed class TerrainDisplacementTests
         var readback = new Texture2D(256, 256, TextureFormat.RGBA32, false, true);
         RenderTexture previous = RenderTexture.active;
         Vector4 previousCamera = Shader.GetGlobalVector("_WorldSpaceCameraPos");
+        Vector4 previousLight = Shader.GetGlobalVector("_MainLightPosition");
+        Vector4 previousLightColour = Shader.GetGlobalVector("_MainLightColor");
         try
         {
             for (int i = 0; i < 9; i++)
@@ -135,10 +137,14 @@ public sealed class TerrainDisplacementTests
                     "Footprints must press real geometry even with authored displacement amplitude at zero.");
                 if (shaderName == "Safe Haven/Terrain (World)")
                 {
-                    material.SetFloat("_SurfaceDebug", 3);
+                    TerrainSurfaceWindow.SetSurfaceDebug(material, 3);
                     Assert.Greater(Render(0).Count(c => c.a > 128 && c.r > 200), 100,
                         "The fragment footprint lookup must use world positions, not global terrain UVs as patch-local positions.");
-                    material.SetFloat("_SurfaceDebug", 0);
+                    TerrainSurfaceWindow.SetSurfaceDebug(material, 0);
+                    // The number alone, as an older material holds it: without its keyword the preview is compiled out (P6).
+                    material.SetFloat(TerrainSurfaceWindow.SurfaceDebugProperty, 3);
+                    CollectionAssert.AreEqual(pressed, Render(0), "The surface preview must need its keyword, not only the number.");
+                    material.SetFloat(TerrainSurfaceWindow.SurfaceDebugProperty, 0);
                 }
                 for (int i = 0; i < 9; i++) layerData.SetPixel(i, 2, Color.clear);
                 layerData.Apply();
@@ -167,13 +173,27 @@ public sealed class TerrainDisplacementTests
             }
             if (checkNormals)
             {
-                material.SetFloat("_SurfaceDebug", 2);
+                TerrainSurfaceWindow.SetSurfaceDebug(material, 2);
                 material.SetFloat("_DisplacementNormalStrength", 0);
                 Color32[] oldNormals = Render(0.2f);
                 material.SetFloat("_DisplacementNormalStrength", 1);
                 Color32[] heightNormals = Render(0.2f);
                 int litChanges = oldNormals.Zip(heightNormals, (a, b) =>
                     a.a > 128 && b.a > 128 && Mathf.Abs(a.r - b.r) + Mathf.Abs(a.b - b.b) > 5 ? 1 : 0).Sum();
+                if (shaderName == "Hidden/Safe Haven/Terrain/Base")
+                {
+                    // The base pass draws only beyond the basemap distance (1,000 m), far past the 35-metre detail fade, so it compiles
+                    // the height normals (and the preview) out (P7, Docs/TerrainShaderVariants_2026-12-10.md); the World case is the control.
+                    Assert.Greater(oldNormals.Count(c => c.a > 128), 100, "The fixture must render visible terrain.");
+                    Assert.AreEqual(0, litChanges, "The base pass must not pay for height normals it can never show.");
+                    // The control: the same lit fixture answers a normal it does use, so the zero above is the pass, not a dark render.
+                    mesh.normals = Enumerable.Repeat(new Vector3(0.6f, 0.8f, 0), 4).ToArray();
+                    Color32[] tilted = Render(0.2f);
+                    Assert.Greater(heightNormals.Zip(tilted, (a, b) => a.a > 128 && b.a > 128
+                        && Mathf.Abs(a.r - b.r) + Mathf.Abs(a.g - b.g) + Mathf.Abs(a.b - b.b) > 5 ? 1 : 0).Sum(), 100,
+                        "The base pass must still light the ground by its normal.");
+                    return;
+                }
                 Assert.Greater(litChanges, 100, "Height slopes must change lighting normals without changing geometry.");
                 material.SetVector("_TerrainDetailQuality", new Vector4(1, 1, 1, 0));
                 CollectionAssert.AreEqual(oldNormals, Render(0.2f),
@@ -209,6 +229,9 @@ public sealed class TerrainDisplacementTests
                     commands.ClearRenderTarget(true, true, Color.clear);
                     commands.SetViewProjectionMatrices(view, projection);
                     commands.SetGlobalVector("_WorldSpaceCameraPos", far ? new Vector3(1, 1, -100) : eye);
+                    // A known sun, not whatever the last camera left behind, so lit colours compare.
+                    commands.SetGlobalVector("_MainLightPosition", new Vector4(-0.5f, 0.7f, 0.5f, 0));
+                    commands.SetGlobalVector("_MainLightColor", Color.white);
                     commands.DrawMesh(mesh, Matrix4x4.identity, material, 0, material.FindPass("ForwardLit"));
                     Graphics.ExecuteCommandBuffer(commands);
                 }
@@ -223,6 +246,8 @@ public sealed class TerrainDisplacementTests
         {
             RenderTexture.active = previous;
             Shader.SetGlobalVector("_WorldSpaceCameraPos", previousCamera);
+            Shader.SetGlobalVector("_MainLightPosition", previousLight);
+            Shader.SetGlobalVector("_MainLightColor", previousLightColour);
             Object.DestroyImmediate(material);
             Object.DestroyImmediate(masks);
             Object.DestroyImmediate(layerData);

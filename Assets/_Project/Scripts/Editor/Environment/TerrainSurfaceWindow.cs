@@ -177,6 +177,20 @@ public sealed class TerrainSurfaceWindow : EditorWindow
         EditorGUILayout.EndScrollView();
     }
 
+    internal const string SurfaceDebugProperty = "_SurfaceDebug";
+    internal const string SurfaceDebugKeyword = "_WORLD_SURFACE_DEBUG";
+
+    /// <summary>
+    /// The surface preview (0 Lit, 1 Height, 2 Normals, 3 Tracks) and its keyword together: the generated terrain shaders compile the
+    /// preview only with the keyword (P6, Docs/TerrainShaderVariants_2026-12-10.md), so no game material, and no build, carries it.
+    /// </summary>
+    internal static void SetSurfaceDebug(Material material, float value)
+    {
+        material.SetFloat(SurfaceDebugProperty, value);
+        if (value > 0.5f) material.EnableKeyword(SurfaceDebugKeyword);
+        else material.DisableKeyword(SurfaceDebugKeyword);
+    }
+
     private void Slider(Material material, string property, string label, float min, float max, bool integer = false)
     {
         EditorGUI.BeginChangeCheck();
@@ -185,7 +199,8 @@ public sealed class TerrainSurfaceWindow : EditorWindow
             : EditorGUILayout.Slider(label, current, min, max);
         if (!EditorGUI.EndChangeCheck()) return;
         Undo.RecordObject(material, "Tune Terrain Surface");
-        material.SetFloat(property, value);
+        if (property == SurfaceDebugProperty) SetSurfaceDebug(material, value);
+        else material.SetFloat(property, value);
         EditorUtility.SetDirty(material);
         terrain.GetComponent<TerrainSurface>().Apply();
         SceneView.RepaintAll();

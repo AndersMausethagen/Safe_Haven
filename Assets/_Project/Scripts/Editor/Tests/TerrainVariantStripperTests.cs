@@ -60,6 +60,32 @@ public sealed class TerrainVariantStripperTests
     }
 
     [Test]
+    public void TheRuntimeBranches_StayBranches_AndNoTerrainShaderBorrowsAUrpPass()
+    {
+        // Stage 2 (2026-12-11): these run as branches inside one variant. Back as variants, the soft-shadow set alone multiplies the lit
+        // passes by five; and a UsePass of URP's terrain shader put all of TerrainLit (18 MB) in every build.
+        string[] branches =
+        {
+            "FOG_LINEAR", "FOG_EXP", "FOG_EXP2", "_SCREEN_SPACE_OCCLUSION", "_LIGHT_COOKIES",
+            "_SHADOWS_SOFT", "_SHADOWS_SOFT_LOW", "_SHADOWS_SOFT_MEDIUM", "_SHADOWS_SOFT_HIGH",
+        };
+        foreach (string name in TerrainVariantStripper.Shaders)
+        {
+            Shader shader = Shader.Find(name);
+            Assert.IsNotNull(shader, name);
+            foreach (string keyword in branches)
+            {
+                UnityEngine.Rendering.LocalKeyword local = shader.keywordSpace.FindKeyword(keyword);
+                Assert.IsTrue(local.isValid, $"{name} no longer declares {keyword}");
+                Assert.IsTrue(local.isDynamic, $"{name} compiles {keyword} as variants again");
+            }
+
+            string source = System.IO.File.ReadAllText(UnityEditor.AssetDatabase.GetAssetPath(shader));
+            StringAssert.DoesNotContain("UsePass \"Universal Render Pipeline/", source, name);
+        }
+    }
+
+    [Test]
     public void TheRules_NeverTouchAnotherShader()
     {
         string[] others =

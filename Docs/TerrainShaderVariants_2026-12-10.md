@@ -154,6 +154,7 @@ This is not a lever.
 - There is no soft-shadow option in GraphicsOptions.
 - SeeThroughVariantStripper already makes the same bet.
 - Effect: ÷2.
+- **Built another way (§8):** stripping the hard variants turned out unsafe (URP draws with them when shadows are off), so the soft-shadow keywords became a runtime branch instead.
 
 **G1 (Gen): fog as a runtime branch**
 - In `tessellate_shader()` (Gen:547), which runs on all three shaders, replace the `#include_with_pragmas …/Fog.hlsl` line with `#pragma dynamic_branch _ FOG_LINEAR FOG_EXP FOG_EXP2`.
@@ -285,3 +286,64 @@ For P9, check the Unity 6.7 docs for the `use_dxc` syntax and its tessellation s
 4. Trim the warm-up entries after a check in the Play view.
 
 **Your decisions:** DX12-first or DX12-only, Lightmap Modes = Custom, and the stock terrain shaders.
+
+## 8. Stage 2: built (2026-12-11)
+
+The user approved stage 2 on 12-11 ("ja, bygg trinn 2 etter målingene"). It was built after the Unity 6.7 measurements. There has been no build since, so the counts in §6A are still unread.
+
+**Built:**
+- **G1, G2 and R2 (generator).** `runtime_branches()` in `tessellate_shader()` turns four keyword sets into `dynamic_branch` in all three shaders:
+  - fog: `_ FOG_LINEAR FOG_EXP FOG_EXP2`;
+  - `_SCREEN_SPACE_OCCLUSION` and `_LIGHT_COOKIES`, as `dynamic_branch_fragment`;
+  - soft-shadow quality, `_ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH`, as `dynamic_branch_fragment`, in the forward and GBuffer passes.
+
+  If URP's lines change, it stops instead of passing them on.
+- **R2 as a branch, not a strip rule.** A first version stripped the hard variants (rule S5). The review found it unsafe: URP draws with them when shadows are off (`m_StripShadowsOffVariants`, MainLightShadowCasterPass.cs:266, ShadowUtils.cs:822-828), and the warm-up list holds hard entries. S5 was removed. Instead, the soft-shadow keywords run as a branch:
+  - URP's Shadows.hlsl supports this (`SHADOWS_SOFT_DYNAMIC_BRANCH`).
+  - With `_SHADOWS_SOFT` it filters through `SampleShadowmapFilteredRuntimeQuality` with `_MainLightShadowParams.y` (lines 293 and 502-550). That is the body the static `_SHADOWS_SOFT` variant runs.
+  - The LOW, MEDIUM and HIGH qualities use the same runtime filter in place of URP's unrolled ones.
+- **The stock URP terrain shaders.** The base pass borrowed URP's selection pass with `UsePass "Universal Render Pipeline/Terrain/Lit/SceneSelectionPass"`. That put URP's TerrainLit (17.9 MB in the 12-11 build report) and its Add and Base passes in every build. Nothing else referenced them:
+  - no asset dependency, preload, always-included entry or warm-up entry;
+  - every build-scene terrain and the three raid terrain materials use the World shader.
+
+  `own_selection_pass()` now copies the World shader's own SceneSelectionPass into Base. URP's small Basemap Gen stays: the World shader uses it to bake basemaps.
+- **P1.** `WorldCliffNoise`, `WorldWetNoise` and `WorldRockNoise` compute the four or eight corners at once. Each axis has only two values, so the hash's first steps run once per axis. The operations and lerps run in the same order, so the values are the same.
+- **P3.** The four height taps of `WorldSurfaceNormal` run in one `[loop]`. The sum is still right − left and front − back.
+- **P4 and P5.** Frost and snow share `WorldGroundPatches`, `WorldGroundGrain` and `worldFootprintMask`, which the fragment reads once.
+- **P6.** The surface preview needs the material keyword `_WORLD_SURFACE_DEBUG`, a `shader_feature_local_fragment` in World and Add. `TerrainSurfaceWindow.SetSurfaceDebug` sets it, and so do the tests. No game material has it, so no build variant carries it.
+- **P7.** The base pass leaves out `WorldSurfaceNormal`, the footprint block and the preview:
+  - it draws only beyond `basemapDistance` (1,000 m, checked on the Haven terrain);
+  - the displacement detail fades out by 35 m;
+  - the footprint field is 64 m at most.
+
+**Not built:**
+- **P2.** Only the four-layer pass uses it, and the Haven draws through the all-layers pass. It also needs an indexed loop over the layer UVs, so measure it first.
+- **P8 and P9.** Both are optional, and P9 needs checks first.
+- **The base pass's DepthNormals still composes the height normal.** That pass defines no `TERRAIN_SPLAT_BASEPASS`, so P7 does not reach it. It only draws beyond 1,000 m, so the saving is small.
+- **Lightmap Modes = Custom.** Approved, but it is a separate step.
+
+**Checked:**
+- **Edit-mode A/B on the Haven.** A hidden probe camera rendered the same four shots before and after: top-down, action camera, close ground, and the horizon with fog. On pixels that are stable within each pair, the ground is unchanged:
+  - the signed mean difference is about 0;
+  - the changes sit on grass edges and tree shadows, which move with the wind between sessions.
+
+  No placeholder (cyan) pixels. No shader errors. Both shaders keep the existing `WorldRockHeightAt` warning.
+- **The same A/B with the weather on** (after the review, with R2 as a branch): three states, set as globals.
+  - Wet: `_SafeHavenWetness` 1, rain 0.6.
+  - Frost: `_SafeHavenSeason.w` 1.
+  - Snow: frost plus `_SafeHavenSnow` 0.6.
+
+  The signed mean difference is under 0.08 in every shot. The changes are leaves and their dappled shadows, which moved with the wind. The snow and frost patterns are identical in a full-size crop.
+- **Warm-up.** All 31 terrain entries in Warmup.shadervariants still name a real variant (each built as a `ShaderVariant`, none rejected).
+- **Tests:**
+  - TerrainVariantStripperTests 19/19. A new test fails if any of the nine branch keywords compiles as variants again, or if a terrain shader names a URP pass in a `UsePass`.
+  - TerrainDisplacementTests 24/24. The Base normals case asserts that the base pass draws no height normals. A control in the same case tilts the mesh normal under a known sun and needs the picture to change, so the zero is not a dark render. The footprint case renders `_SurfaceDebug` 3 without its keyword and needs the normal picture (P6).
+  - TerrainTextureBudgetTests 3/3, ShaderWarmupTests, TerrainPuddlesTests and ConventionTests all pass.
+
+**Owed:**
+- **The next build's log** (§6A). Look for:
+  - ForwardLit fp after stripping: World 12/24, Add 8/8, Base 4/4;
+  - the `[TerrainVariantStripper]` line;
+  - no URP TerrainLit in the build report's shaders.
+- **Pictures in the built player** (§6C).
+- **A frame-time A/B** on a quiet PC: P3's `[loop]` and the dynamic branches should be neutral, but nobody has measured them yet.

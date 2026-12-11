@@ -1254,6 +1254,15 @@ numbers in `Resources/RenderingSettings`. `WorldRendering` (an `IGameSystem`) ow
   SCGI allowed on DX11 turns its rule off for that build with a warning. All
   off: `TerrainVariantStripper.KeepAllVariants` or `SAFEHAVEN_KEEP_TERRAIN_VARIANTS=1`. The `[TerrainVariantStripper]` line after a
   build gives each rule's count and its guard's verdict.
+  **Stage 2** (2026-12-11, the same doc §8): the generator declares fog, screen-space AO, light cookies and the soft-shadow qualities
+  as `dynamic_branch` (uniform branches, no variants; `_SCREEN_SPACE_IRRADIANCE` stays multi_compile because URP tests it with `#if`).
+  Stripping the hard-shadow variants instead was tried and dropped: URP draws with them when shadows are off. The base pass has its
+  own SceneSelectionPass: its `UsePass` of URP's terrain shader had put all of URP TerrainLit (18 MB) in every build. It also makes
+  each variant cheaper: vectorised noise
+  hashes (same values), the height-normal taps in one loop, frost and snow sharing their noise and the footprint lookup, the surface
+  preview behind the `_WORLD_SURFACE_DEBUG` material keyword (set only by `TerrainSurfaceWindow.SetSurfaceDebug`), and the base pass
+  (beyond 1,000 m) without the height normals and footprints. Expected ForwardLit fragment variants: World 12/24, Add 8/8, Base 4/4
+  (DX11/DX12), to be read in the next build's log.
 - **Font warm-up.** The UI fonts are dynamic and their atlases are emptied for builds. `FontWarmup` gives every shipped font
   `FontWarmup.Characters` in one call per font behind the first loading screen. That reads the kerning table once, not once per new
   character mid-play (30-46 ms each). New game text outside the set fails FontWarmupTests: add the character there.

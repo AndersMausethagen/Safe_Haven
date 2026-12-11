@@ -206,10 +206,19 @@ float WorldRockNoise(float3 p)
     float3 i = floor(p);
     float3 f = frac(p);
     f = f * f * (3.0 - 2.0 * f);
-    return lerp(lerp(lerp(WorldRockHash(i), WorldRockHash(i + float3(1, 0, 0)), f.x),
-                     lerp(WorldRockHash(i + float3(0, 1, 0)), WorldRockHash(i + float3(1, 1, 0)), f.x), f.y),
-                lerp(lerp(WorldRockHash(i + float3(0, 0, 1)), WorldRockHash(i + float3(1, 0, 1)), f.x),
-                     lerp(WorldRockHash(i + float3(0, 1, 1)), WorldRockHash(i + float3(1, 1, 1)), f.x), f.y), f.z);
+    // The eight corners' WorldRockHash, four at a time (P1, Docs/TerrainShaderVariants_2026-12-10.md section 4): each axis has only two
+    // values, i and i + 1, so the hash's first steps run once per axis. Same operations in the same order as the scalar hash and the
+    // lerps: the same value.
+    float2 hx = frac(float2(i.x, i.x + 1) * 0.3183099 + 0.1) * 17.0;
+    float2 hy = frac(float2(i.y, i.y + 1) * 0.3183099 + 0.1) * 17.0;
+    float2 hz = frac(float2(i.z, i.z + 1) * 0.3183099 + 0.1) * 17.0;
+    float4 x = hx.xyxy, y = hy.xxyy;
+    float4 xy = x * y, sum = x + y;
+    float4 near = frac(xy * hz.x * (sum + hz.x)); // corners 000, 100, 010, 110
+    float4 far = frac(xy * hz.y * (sum + hz.y));  // the same at z + 1
+    float4 alongX = lerp(float4(near.xz, far.xz), float4(near.yw, far.yw), f.x);
+    float2 alongY = lerp(alongX.xz, alongX.yw, f.y);
+    return lerp(alongY.x, alongY.y, f.z);
 }
 
 // The layered rock's bed coordinate at a world point (its whole part names the bed, its fraction how far up it the point is): shared
@@ -355,11 +364,15 @@ float3 WorldSurfaceNormal(float2 uv, float3 positionWS, float3 baseNormalWS, flo
     float mip = WorldSurfaceMip(uv);
     float stepMetres = max(_DisplacementTerrainSize.z, 0.01) * exp2(mip);
     float2 delta = stepMetres / max(_DisplacementTerrainSize.xy, 0.01);
-    float left = WorldSurfaceOffsetLOD(uv - float2(delta.x, 0), mip, positionWS.xz - float2(stepMetres, 0));
-    float right = WorldSurfaceOffsetLOD(uv + float2(delta.x, 0), mip, positionWS.xz + float2(stepMetres, 0));
-    float back = WorldSurfaceOffsetLOD(uv - float2(0, delta.y), mip, positionWS.xz - float2(0, stepMetres));
-    float front = WorldSurfaceOffsetLOD(uv + float2(0, delta.y), mip, positionWS.xz + float2(0, stepMetres));
-    float2 gradient = float2(right - left, front - back) * amount / (2 * stepMetres);
+    // The four taps (left, right, back, front) in one loop: one copy of the tap's code instead of four (P3,
+    // Docs/TerrainShaderVariants_2026-12-10.md). The sum is right - left and front - back, as before.
+    float2 rise = 0;
+    [loop] for (int tap = 0; tap < 4; tap++)
+    {
+        float2 side = float2(tap == 1, tap == 3) - float2(tap == 0, tap == 2);
+        rise += side * WorldSurfaceOffsetLOD(uv + side * delta, mip, positionWS.xz + side * stepMetres);
+    }
+    float2 gradient = rise * amount / (2 * stepMetres);
     float3 displacedOS = normalize(baseOS - float3(gradient.x, 0, gradient.y) * max(baseOS.y, 0));
     float3 displacedWS = TransformObjectToWorldNormal(displacedOS);
     float3 axis = cross(baseNormalWS, displacedWS);
