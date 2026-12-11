@@ -330,7 +330,7 @@ the band dark, because the map is read off the NavMesh.
     NavMesh rebake refuses while the Haven is open beside one, and pickers in the Haven never offer the copies.
   - **Play caveat:** the game knows the Haven by the scene name `SafeHaven` (`HavenVisit`, `HorseHerd`, `FrameBenchmark` starts
     a new game in it). So 1.4 measures in the prototype with its own probe, not FrameBenchmark's route.
-- **1.2 A land tile beside the Haven. Tile and road built 2026-12-11; the overpass is next** (`HavenLandTile`, `LandTilePlan`,
+- **1.2 A land tile beside the Haven. Built 2026-12-11** (`HavenLandTile`, `LandTilePlan`,
   `LandTileRoute`; Safe Haven › World › Haven Prototype › Make Land Tile, with `Data/World/Lands/Misty Woods Land.asset`).
   - **The tile:** (1, 0), 1000 m east of the Haven's. Its terrain data, material, stash and mist map are its own, in the
     prototype's `Lands/Land Tile 1,0` folder. It is placed after the Haven's in the hierarchy, so the Haven stays
@@ -347,6 +347,11 @@ the band dark, because the map is read off the NavMesh.
   - **The road:** 1079 m from the Haven's path across the seam. It is routed on 5 m cells, with a cost that rises with slope and
     near cliffs (a line smoothed between points otherwise cut a corner over a cliff). The World Builder builds it as one path
     over both terrains.
+  - **The overpass:** a ravine 9 m deep crosses the road on a bench. It is placed where the road runs straightest and the
+    ground across is flattest, near 45 % of the road's length on the tile, at least 8 m from a cliff line. It bends more the
+    farther it runs from the road, so it reads as worn by water. The ravine is cut first. Then the road is split where it
+    meets unchanged ground, and an `OverpassFeature` carries it 14 m over the ravine: a deck of the road's own ground, with
+    the woods' rubble along its edges. The deck's data lies in the tile's folder, so a new make takes it away.
   - **Measured:**
     - the seam differs by 0.000 m, both after the road and after a second make;
     - a make takes 57 s;
@@ -355,7 +360,6 @@ the band dark, because the map is read off the NavMesh.
     - no object is left off the ground;
     - top-down, the road runs on across the seam.
   - **Not yet:**
-    - one overpass;
     - a grass colour map per tile (step 3; the Haven keeps the one map);
     - the Haven's save and regrowth parts on the tile (`TerrainMoss`, `SaveableEntity`, `TerrainTreeMemory`,
       `PlantedTrees`), so the game does not yet remember changes made there.

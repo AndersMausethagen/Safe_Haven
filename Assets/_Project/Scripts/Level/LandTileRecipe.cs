@@ -54,6 +54,17 @@ public sealed class LandTileRecipe : ScriptableObject
     [Tooltip("Metres either side of the tread kept free of trees: a crown spreads 4-6 m, so from above the road shows through the woods.")]
     [Min(0f)] public float roadClearing = 6f;
 
+    [Header("Overpass")]
+    [Tooltip("Where a ravine crosses the road under an overpass (a bridge deck), as a share of the road's length on this tile; " +
+             "the straightest, flattest place near it is taken. 0: no ravine.")]
+    [Range(0f, 0.9f)] public float overpassAt = 0.45f;
+    [Tooltip("How deep the ravine under the overpass is, in metres.")]
+    [Min(2f)] public float ravineDepth = 9f;
+    [Tooltip("Metres across the ravine's floor.")]
+    [Min(1f)] public float ravineFloor = 4f;
+    [Tooltip("How far the ravine runs either side of the road, in metres.")]
+    [Min(15f)] public float ravineReach = 70f;
+
     [Header("Forest")]
     [Tooltip("The raids' forest whose trees, undergrowth and rocks are painted as terrain trees.")]
     public RaidMapDefinition woods;

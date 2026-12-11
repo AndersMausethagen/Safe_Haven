@@ -81,6 +81,7 @@ public sealed class HavenLandTileTests
         // A road from the Haven's bench, over the seam, into the tile.
         recipe.roadFrom = new Vector2(60f, -10f);
         recipe.roadTo = new Vector2(260f, 30f);
+        recipe.overpassAt = 0f; // the overpass has a test of its own
     }
 
     [TearDown]
@@ -182,6 +183,49 @@ public sealed class HavenLandTileTests
             }
         }
     }
+
+    [Test]
+    public void ARavineCrossingTheRoad_IsBridgedByAnOverpass()
+    {
+        recipe.overpassAt = 0.5f;
+        recipe.cellSpacing = 400f; // one bench over the small tile: no cliff line for the ravine to keep clear of
+        recipe.ravineReach = 25f;
+        recipe.ravineDepth = 6f;
+        string report = HavenLandTile.Make(recipe);
+
+        GameObject features = GameObject.Find(HavenLandTile.FeaturesName(recipe.tile));
+        Assert.IsNotNull(features, report);
+        Assert.AreEqual(1, features.GetComponentsInChildren<RavineFeature>().Length, "one ravine: " + report);
+        OverpassFeature overpass = features.GetComponentInChildren<OverpassFeature>();
+        Assert.IsNotNull(overpass, "the ravine has an overpass: " + report);
+        Assert.AreEqual(2, features.GetComponentsInChildren<PathFeature>().Length, "the road stops at both banks: " + report);
+        Terrain deck = overpass.GetComponentsInChildren<Terrain>().SingleOrDefault(OverpassDeck.Is);
+        Assert.IsNotNull(deck, "the overpass has a deck: " + report);
+        StringAssert.StartsWith(Root + "/Lands/" + HavenLandTile.TileName(recipe.tile) + "/", AssetDatabase.GetAssetPath(deck.terrainData),
+            "the deck's data lies in the tile's folder, so a new make takes it away");
+
+        // The ravine lies under the deck: the ground at its middle well below the line between its ends.
+        var line = overpass.GetComponent<UnityEngine.Splines.SplineContainer>();
+        Vector3 from = line.transform.TransformPoint(line.Spline[0].Position), to = line.transform.TransformPoint(line.Spline[line.Spline.Count - 1].Position);
+        Vector3 middle = (from + to) * 0.5f;
+        Terrain tile = Object.FindObjectsByType<Terrain>(FindObjectsInactive.Include).Single(t => t.name == HavenLandTile.TileName(recipe.tile));
+        float ground = tile.SampleHeight(middle) + tile.GetPosition().y;
+        Assert.Less(ground, Mathf.Min(from.y, to.y) - 3f, $"the ground under the overpass's middle ({middle}): " + report);
+
+        // The road's two parts end at the overpass's ends.
+        PathFeature[] roads = features.GetComponentsInChildren<PathFeature>();
+        var ends = roads.SelectMany(road =>
+        {
+            var spline = road.GetComponent<UnityEngine.Splines.SplineContainer>();
+            return new[] { (Vector3)spline.transform.TransformPoint(spline.Spline[0].Position), (Vector3)spline.transform.TransformPoint(spline.Spline[spline.Spline.Count - 1].Position) };
+        }).ToList();
+        Assert.Less(ends.Min(end => Flat(end - from)), 0.5f, "a road part ends where the overpass starts");
+        Assert.Less(ends.Min(end => Flat(end - to)), 0.5f, "and the other starts where it ends");
+
+        AssertOneSeam(HavenLandTile.HavenTile(EditorSceneManager.GetActiveScene()), tile, "with an overpass");
+    }
+
+    private static float Flat(Vector3 offset) => new Vector2(offset.x, offset.z).magnitude;
 
     [Test]
     public void ATileWithNoHavenToItsWest_IsRefused_AndNothingIsMade()
