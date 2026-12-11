@@ -5,15 +5,15 @@
 // Eirik's Dummy impossible to lose (Sparring Dummy added, Destroy On Death off, a new save id).
 // It refuses (and writes nothing) in Play mode, when already applied, when the scene has unsaved changes, or when the story
 // isn't as expected. It saves only what it changed: the two new events, MorningCamp.asset and the prologue scene.
-// The lines marked DRAFT are new and wait for the user's approval and a recording.
+// The five new lines were approved by the user on 2026-12-11 ("replikkene til Eirik er greie, ta dem opp"); record them after the merge.
 if (UnityEditor.EditorApplication.isPlaying) return "refused: Play mode is on";
 const string Root = "Assets/_Project/Data/Prologue/";
 const string ScenePath = "Assets/_Project/Scenes/Prologue_MistyWoods.unity";
-const string DrillLine = "Good. Now me. When I wind up, raise your guard just before the blow."; // DRAFT: the voiced line less ", or roll through it"
-const string ParriedLine = "Good. Catch the blow and they stagger. That's when you strike."; // DRAFT: new
-const string AgainLine = "Down you go. Again: guard just as I swing, or roll through the blow."; // DRAFT: new (first fall)
-const string SecondGoLine = "Good. Catch it or roll through it, then strike back."; // DRAFT: new (the second go passed)
-const string EnoughLine = "Enough for one morning. It will come; keep your guard up on the road."; // DRAFT: new (the second fall)
+const string DrillLine = "Good. Now me. When I wind up, raise your guard just before the blow."; // APPROVED 12-11: the voiced line less ", or roll through it"
+const string ParriedLine = "Good. Catch the blow and they stagger. That's when you strike."; // APPROVED 12-11: new
+const string AgainLine = "Down you go. Again: guard just as I swing, or roll through the blow."; // APPROVED 12-11: new (first fall)
+const string SecondGoLine = "Good. Catch it or roll through it, then strike back."; // APPROVED 12-11: new (the second go passed)
+const string EnoughLine = "Enough for one morning. It will come; keep your guard up on the road."; // APPROVED 12-11: new (the second fall)
 
 var morning = UnityEditor.AssetDatabase.LoadAssetAtPath<QuestDefinition>(Root + "Quests/MorningCamp.asset");
 var met = UnityEditor.AssetDatabase.LoadAssetAtPath<GameEventDefinition>(Root + "Events/MetTheExpedition.asset");
