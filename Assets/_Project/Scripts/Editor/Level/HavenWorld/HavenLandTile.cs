@@ -304,9 +304,14 @@ public static class HavenLandTile
 
         // The road's line first, so the woods keep clear of it.
         List<Vector2> road = Route(recipe, plan, haven, corner, size);
-        Crossing crossing = FindCrossing(plan, road);
+        LandTileWall.Line wall = LandTileWall.For(recipe, new Vector2(corner.x, corner.z), size.x);
+        Crossing crossing = FindCrossing(plan, road, wall);
         int trees = Woods(plan, tile, road);
         report.Append($"woods {trees} trees and rocks; ");
+        if (wall != null)
+        {
+            report.Append(LandTileWall.Plant(wall, tile)).Append("; ");
+        }
 
         List<GameObject> grass = GrassSetup.EnsureAssets();
         int grown = GrassSetup.FillByGround(tile, grass, GrassSetup.DefaultFill(data), recipe.seed);
@@ -323,8 +328,17 @@ public static class HavenLandTile
         }
 
         report.Append($"grass {grown} cells; ");
-        report.Append(BuildRoad(recipe, road, crossing, tile, look)).Append("; ");
-        report.Append("mist: ").Append(Mist(plan, tile, haven, true)).Append("; ");
+        var features = new GameObject(FeaturesName(recipe.tile));
+        features.transform.SetParent(tile.transform.parent, false);
+        features.transform.SetSiblingIndex(tile.transform.GetSiblingIndex() + 1);
+        report.Append(BuildRoad(recipe, road, crossing, look, features.transform)).Append("; ");
+        if (wall != null)
+        {
+            report.Append(LandTileWall.Stops(wall, tile, features.transform)).Append("; ");
+            report.Append(LandTileWall.Skirt(wall, tile, features.transform, folder, name)).Append("; ");
+        }
+
+        report.Append("mist: ").Append(Mist(plan, tile, haven, true, wall)).Append("; ");
     }
 
     // ----- Ground -----
@@ -615,10 +629,11 @@ public static class HavenLandTile
     }
 
     /// <summary>
-    /// The road point nearest the recipe's share along the road on this tile where the road runs straightest and the ground across
-    /// it is flattest, away from cliff lines, with room for the ravine's reach inside the tile. Null for none.
+    /// The road point nearest the recipe's share along the road on this tile where the road runs straightest and the ground along
+    /// the ravine's own (bending) line is flattest, with the ravine's walls well clear of cliff lines and of the forest wall, its
+    /// reach inside the tile and road enough either side to find both banks. Null for none.
     /// </summary>
-    private static Crossing FindCrossing(LandTilePlan plan, List<Vector2> road)
+    private static Crossing FindCrossing(LandTilePlan plan, List<Vector2> road, LandTileWall.Line wall)
     {
         LandTileRecipe recipe = plan.Recipe;
         if (road == null || recipe.overpassAt <= 0f)
@@ -626,33 +641,49 @@ public static class HavenLandTile
             return null;
         }
 
-        float margin = recipe.ravineReach + 20f;
+        var travelled = new float[road.Count];
+        for (int i = 1; i < road.Count; i++)
+        {
+            travelled[i] = travelled[i - 1] + Vector2.Distance(road[i - 1], road[i]);
+        }
+
+        float margin = recipe.ravineReach + 20f, total = travelled[road.Count - 1];
         var inside = new Rect(plan.Origin.x + margin, plan.Origin.y + margin, plan.Size - 2f * margin, plan.Size - 2f * margin);
-        List<int> on = Enumerable.Range(1, Mathf.Max(0, road.Count - 2)).Where(i => inside.Contains(road[i])).ToList();
+        List<int> on = Enumerable.Range(1, Mathf.Max(0, road.Count - 2))
+            .Where(i => inside.Contains(road[i]) && travelled[i] >= WalkReach && total - travelled[i] >= WalkReach).ToList();
         if (on.Count == 0)
         {
             return null;
         }
 
+        // The ravine's walls run out to about half its floor and most of its depth from its middle line.
+        float halfWidth = recipe.ravineFloor * 0.5f + recipe.ravineDepth * 0.7f;
         int target = on[Mathf.Clamp(Mathf.RoundToInt(recipe.overpassAt * (on.Count - 1)), 0, on.Count - 1)];
-        int best = -1;
+        Crossing best = null;
         float bestScore = float.MaxValue;
         foreach (int i in on.Where(i => Mathf.Abs(i - target) <= 4))
         {
-            Vector2 along = (road[i + 1] - road[i - 1]).normalized, across = new Vector2(-along.y, along.x);
-            float low = float.MaxValue, high = float.MinValue, nearestCliff = float.MaxValue;
-            for (float d = -recipe.ravineReach; d <= recipe.ravineReach; d += 5f)
+            List<Vector2> line = RavineLine(road, i, recipe);
+            float low = float.MaxValue, high = float.MinValue;
+            bool clear = true;
+            for (int k = 1; k < line.Count && clear; k++)
             {
-                Vector2 point = road[i] + across * d;
-                float height = plan.Height(point);
-                low = Mathf.Min(low, height);
-                high = Mathf.Max(high, height);
-                nearestCliff = Mathf.Min(nearestCliff, plan.CliffDistance(point));
+                float length = Vector2.Distance(line[k - 1], line[k]);
+                for (float s = 0f; s <= length && clear; s += 2f)
+                {
+                    Vector2 point = Vector2.Lerp(line[k - 1], line[k], s / length);
+                    float height = plan.Height(point);
+                    low = Mathf.Min(low, height);
+                    high = Mathf.Max(high, height);
+                    // A ravine cutting a cliff line leaves a notch in it; one in the forest wall's bands breaks the wall.
+                    clear = plan.CliffDistance(point) >= 8f + halfWidth &&
+                            (wall == null || (!wall.Deep(point) && wall.Distance(point) >= wall.ClearEnd(point.x) + halfWidth + 10f));
+                }
             }
 
-            if (nearestCliff < 8f)
+            if (!clear)
             {
-                continue; // a ravine cutting a cliff line leaves a notch in it
+                continue;
             }
 
             float turn = Vector2.Angle(road[i] - road[i - 1], road[i + 1] - road[i]);
@@ -660,47 +691,44 @@ public static class HavenLandTile
             if (score < bestScore)
             {
                 bestScore = score;
-                best = i;
+                best = new Crossing { Index = i, Line = line };
             }
         }
 
-        if (best < 0)
-        {
-            return null;
-        }
+        return best;
+    }
 
-        // The ravine's line: across the road, bending a little either way, so it reads as worn by water, not cut.
-        Vector2 forward = (road[best + 1] - road[best - 1]).normalized, side = new Vector2(-forward.y, forward.x);
+    /// <summary>The ravine's line across the road at one of its points: straight where the road crosses (so the overpass's banks
+    /// face each other), bending more the farther it runs from it, so it reads as worn by water, not cut.</summary>
+    private static List<Vector2> RavineLine(List<Vector2> road, int at, LandTileRecipe recipe)
+    {
+        Vector2 forward = (road[at + 1] - road[at - 1]).normalized, side = new Vector2(-forward.y, forward.x);
         var line = new List<Vector2>();
         var random = new System.Random(recipe.seed + 300);
         for (int k = 0; k <= 6; k++)
         {
-            // Straight where the road crosses (the overpass's banks face each other), bending more the farther it runs from it.
             float d = Mathf.Lerp(-recipe.ravineReach, recipe.ravineReach, k / 6f);
             float bend = ((float)random.NextDouble() - 0.5f) * recipe.ravineReach * 0.6f * Mathf.Abs(k - 3) / 3f;
-            line.Add(road[best] + side * d + forward * bend);
+            line.Add(road[at] + side * d + forward * bend);
         }
 
-        return new Crossing { Index = best, Line = line };
+        return line;
     }
 
-    private static string BuildRoad(LandTileRecipe recipe, List<Vector2> line, Crossing crossing, Terrain tile, WorldLook look)
+    private static string BuildRoad(LandTileRecipe recipe, List<Vector2> line, Crossing crossing, WorldLook look, Transform features)
     {
         if (line == null || line.Count < 2)
         {
             return "no road";
         }
 
-        var features = new GameObject(FeaturesName(recipe.tile));
-        features.transform.SetParent(tile.transform.parent, false);
-        features.transform.SetSiblingIndex(tile.transform.GetSiblingIndex() + 1);
         var clock = System.Diagnostics.Stopwatch.StartNew();
         var report = new System.Text.StringBuilder();
         var parts = new List<List<Vector2>> { line };
         if (crossing == null && recipe.overpassAt > 0f)
         {
-            report.Append("no overpass: no road point near its share lies straight, 8 m from a cliff line and the ravine's reach " +
-                          "inside the tile; ");
+            report.Append("no overpass: no road point near its share has the ravine's walls 8 m from a cliff line and clear of the " +
+                          "forest wall, its reach inside the tile and road enough either side; ");
         }
 
         if (crossing != null)
@@ -708,21 +736,27 @@ public static class HavenLandTile
             // The ravine is cut first, then the road stops at its banks and an overpass carries it over: a road laid across a
             // ravine would follow the ground down into it.
             List<(Vector2 Point, int Segment, float Before)> back = Walk(line, crossing.Index, -1), ahead = Walk(line, crossing.Index, 1);
-            MakeRavine(features.transform, recipe, crossing, look);
+            GameObject ravine = MakeRavine(features, recipe, crossing, look);
             WorldBuilder.BuildChanged(false);
             report.Append($"ravine cut in {clock.Elapsed.TotalSeconds:F1} s; ");
             (Vector2 Point, int Segment)? west = Bank(back), east = Bank(ahead);
             if (west.HasValue && east.HasValue)
             {
-                List<Vector2> before = line.Take(west.Value.Segment).Append(west.Value.Point).ToList();
-                List<Vector2> after = new[] { east.Value.Point }.Concat(line.Skip(east.Value.Segment + 1)).ToList();
+                // A bank on a road point itself would give the part two knots in one place: the bank stands for it.
+                List<Vector2> before = line.Take(west.Value.Segment).Where(p => Vector2.Distance(p, west.Value.Point) > 0.3f)
+                    .Append(west.Value.Point).ToList();
+                List<Vector2> after = new[] { east.Value.Point }
+                    .Concat(line.Skip(east.Value.Segment + 1).Where(p => Vector2.Distance(p, east.Value.Point) > 0.3f)).ToList();
                 parts = new List<List<Vector2>> { before, after };
-                MakeOverpass(features.transform, recipe, west.Value.Point, east.Value.Point);
+                MakeOverpass(features, recipe, west.Value.Point, east.Value.Point);
                 report.Append($"overpass {Vector2.Distance(west.Value.Point, east.Value.Point):F0} m; ");
             }
             else
             {
-                report.Append("no bank found either side of the ravine within 60 m: the road runs through it; ");
+                // No ravine without its overpass: the last build takes its ground back, and the road runs on as one.
+                Object.DestroyImmediate(ravine);
+                report.Append($"no ravine: no bank found {(west.HasValue ? "east" : east.HasValue ? "west" : "either side")} of it within " +
+                              $"{WalkReach:F0} m; ");
             }
         }
 
@@ -731,7 +765,7 @@ public static class HavenLandTile
         {
             if (parts[p].Count >= 2)
             {
-                MakeRoad(features.transform, recipe, parts[p], parts.Count == 1 ? "Land Road" : $"Land Road {p + 1}");
+                MakeRoad(features, recipe, parts[p], parts.Count == 1 ? "Land Road" : $"Land Road {p + 1}");
             }
 
             for (int i = 1; i < parts[p].Count; i++)
@@ -766,7 +800,7 @@ public static class HavenLandTile
         }
     }
 
-    private static void MakeRavine(Transform parent, LandTileRecipe recipe, Crossing crossing, WorldLook look)
+    private static GameObject MakeRavine(Transform parent, LandTileRecipe recipe, Crossing crossing, WorldLook look)
     {
         var go = new GameObject("Land Ravine", typeof(UnityEngine.Splines.SplineContainer));
         go.transform.SetParent(parent, false);
@@ -786,6 +820,8 @@ public static class HavenLandTile
             spline.Add(new UnityEngine.Splines.BezierKnot(new Unity.Mathematics.float3(point.x, Ground(point), point.y)),
                 UnityEngine.Splines.TangentMode.AutoSmooth);
         }
+
+        return go;
     }
 
     private static void MakeOverpass(Transform parent, LandTileRecipe recipe, Vector2 from, Vector2 to)
@@ -821,7 +857,7 @@ public static class HavenLandTile
             for (float s = WalkStep; s <= segment && travelled + s <= WalkReach; s += WalkStep)
             {
                 Vector2 point = Vector2.Lerp(a, b, s / segment);
-                // The segment's far point (index): a road cut here keeps it on the far side.
+                // The segment's near point (index; i, or i - 1 walking back): a road cut here keeps the points beyond it.
                 walked.Add((point, direction < 0 ? i + direction + 1 : i, Ground(point)));
             }
 
@@ -832,7 +868,7 @@ public static class HavenLandTile
     }
 
     /// <summary>
-    /// Where a walk out of the ravine first reaches ground it left unchanged (within 0.3 m for 3 m on end), 1.5 m on: the overpass's
+    /// Where a walk out of the ravine first reaches ground it left unchanged (within 0.3 m for 3 samples on end), at the third of them: the overpass's
     /// end and the road's. Its segment: in a walk back along the road, the road keeps its points before it; ahead, after it.
     /// </summary>
     private static (Vector2 Point, int Segment)? Bank(List<(Vector2 Point, int Segment, float Before)> walk)
@@ -855,18 +891,25 @@ public static class HavenLandTile
 
             if (steady >= 3)
             {
-                int end = Mathf.Min(walk.Count - 1, i + Mathf.RoundToInt(1.5f / WalkStep));
-                return (walk[end].Point, walk[end].Segment);
+                return (walk[i + 2].Point, walk[i + 2].Segment); // 2 m past the edge, on ground the ravine left as it was
             }
         }
 
         return null;
     }
 
+    /// <summary>The ground's height at a point: a tile's, never an overpass deck's over it.</summary>
     private static float Ground(Vector2 point)
     {
-        Terrain under = Terrains.Under(new Vector3(point.x, 0f, point.y));
-        return under != null ? under.SampleHeight(new Vector3(point.x, 0f, point.y)) + under.GetPosition().y : 0f;
+        foreach (Terrain terrain in Terrain.activeTerrains)
+        {
+            if (!OverpassDeck.Is(terrain) && Area(terrain).Contains(point))
+            {
+                return terrain.SampleHeight(new Vector3(point.x, 0f, point.y)) + terrain.GetPosition().y;
+            }
+        }
+
+        return 0f;
     }
 
     private static float DistanceToSegment(Vector2 point, Vector2 a, Vector2 b)
@@ -883,7 +926,7 @@ public static class HavenLandTile
 
     // The Haven's mist settings, with a map of the tile's own: the woods' mist in patches, thinner in the glades (as the Haven's
     // woods), easing into the Haven's own map's amounts at the seam.
-    private static string Mist(LandTilePlan plan, Terrain tile, Terrain haven, bool besideHaven)
+    private static string Mist(LandTilePlan plan, Terrain tile, Terrain haven, bool besideHaven, LandTileWall.Line wall)
     {
         if (!haven.TryGetComponent(out TerrainMist havenMist))
         {
@@ -922,6 +965,11 @@ public static class HavenLandTile
                 if (seamColumn != null)
                 {
                     amount = Mathf.Lerp(seamColumn[y], amount, Mathf.SmoothStep(0f, 1f, offset.x / recipe.seamBlend));
+                }
+
+                if (wall != null)
+                {
+                    amount = Mathf.Max(amount, wall.Mist(point)); // thicker in the deep forest past the wall
                 }
 
                 byte grey = (byte)Mathf.RoundToInt(Mathf.Clamp01(amount) * 255f);

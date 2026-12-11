@@ -1329,7 +1329,10 @@ Reworked 2026-11-10 for a camera that looks down (the thinking: [the Haven world
   - its own terrain data, material, mist map and stash, after the Haven's in the hierarchy;
   - the Haven's rim opened once, as a hand edit the World Builder keeps;
   - woods and grass;
-  - a road routed by `LandTileRoute` (A* on slope, near-cliff cost) and built as a `PathFeature` across both terrains.
+  - a road routed by `LandTileRoute` (A* on slope, near-cliff cost) and built as a `PathFeature` across both terrains;
+  - a ravine bridged by an `OverpassFeature`;
+  - a stretch of forest wall (`LandTileWall`): fringe, thicket, deep forest, a skirt terrain, box colliders on the World Edge
+    layer and Not-Walkable volumes.
 
   `WorldPaint.Apply` paints a region by a share per cell, for eased seams.
 

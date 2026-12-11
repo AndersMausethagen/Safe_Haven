@@ -65,6 +65,24 @@ public sealed class LandTileRecipe : ScriptableObject
     [Tooltip("How far the ravine runs either side of the road, in metres.")]
     [Min(15f)] public float ravineReach = 70f;
 
+    [Header("Forest Wall")]
+    [Tooltip("Where a stretch of the forest wall starts along the tile's south edge, in world metres (x).")]
+    public float wallFrom = 650f;
+    [Tooltip("How long the stretch is, in metres (0: no wall).")]
+    [Min(0f)] public float wallLength = 300f;
+    [Tooltip("How far inside the tile's edge the wall line runs, in metres: the deep forest lies between it and the edge.")]
+    [Min(10f)] public float wallInset = 70f;
+    [Tooltip("How far the wall line wanders about its inset, either way, in metres.")]
+    [Min(0f)] public float wallWander = 15f;
+    [Tooltip("Metres of thicket (trunks, stumps, shrubs) on the playable side of the wall line.")]
+    [Min(2f)] public float thicketDepth = 10f;
+    [Tooltip("Metres of fringe (young cedars, shrubs) past the thicket, lobed from about half to one and a half times this.")]
+    [Min(0f)] public float fringeDepth = 18f;
+    [Tooltip("Metres between the deep forest's trees (3.2: about one tree per 10 m²).")]
+    [Min(1.5f)] public float deepSpacing = 3.2f;
+    [Tooltip("How far the skirt of forest reaches past the tile's edge, for the horizon (0: none).")]
+    [Min(0f)] public float skirtDepth = 200f;
+
     [Header("Forest")]
     [Tooltip("The raids' forest whose trees, undergrowth and rocks are painted as terrain trees.")]
     public RaidMapDefinition woods;

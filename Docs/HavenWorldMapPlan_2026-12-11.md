@@ -365,8 +365,22 @@ the band dark, because the map is read off the NavMesh.
       `PlantedTrees`), so the game does not yet remember changes made there.
 
     A make cannot be undone: the undo history is cleared after it.
-- **1.3 A 300 m stretch of forest wall** on that tile's south edge: the four bands, the box wall on a World Edge layer, and
-  Not-Walkable volumes.
+- **1.3 A 300 m stretch of forest wall. Built 2026-12-11** (`LandTileWall`, made with the tile; recipe fields under Forest
+  Wall). It runs on the tile's south edge from x 650 to 950. The wall line wanders ±15 m about 70 m inside the edge and turns
+  down to the edge at both ends, which closes the deep band; with the ends it is 416 m long.
+  - **Fringe:** young cedars, saplings, maples and shrubs, thick at the thicket and thinning out over a lobed 10-25 m. Before
+    it lies a strip of open ground: the woods give way 3-14 m before the fringe.
+  - **Thicket:** 10 m deep. Two rows of trunks lie along the line, with stumps, boulders and shrubs among them. There are 1,016
+    pieces.
+  - **Deep forest:** tall cedars about 3.2 m apart (one per 10 m²), with young ones under them (1,932). The mist map is thicker
+    in this band, 0.7 to 1 deeper in.
+  - **Skirt:** a terrain of its own past the edge, 380 × 200 m. It meets the tile's edge and rises into forested hills, with
+    5,562 trees. It has no collider, lies out of the NavMesh and casts no shadow.
+  - **Stops:** 28 box colliders, 30 m tall, on the new **World Edge** layer (layer 8), overlapping at the bends. 61 Not-Walkable
+    volumes cover the thicket, the deep band and the skirt.
+  - **Not yet:**
+    - projectiles and the camera do not yet ignore the World Edge layer (step 4);
+    - trees deep past the wall still cast shadows (to try if 1.4 measures too much).
 - **1.4 Measurements** as in the table above, top-down first, on a quiet PC.
 
 In all, R takes **about 2-3 months** of work plus Frostpeak's art [E]. After step 1 a stop costs little, and the prototype tile

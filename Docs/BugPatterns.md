@@ -909,6 +909,15 @@ one knot moves.
 - **A road line smoothed between its points cuts corners over a cliff.** The route test failed at slope 1.30. Guard: the
   route's cost rises near cliffs, not only on them (`LandTileRoute`).
 - **`RectInt.ClampToBounds` moves a rect hanging over an edge; it does not cut it.** Intersect the rect with the map yourself.
+- **A terrain tree's rotation turns the prefab's x axis to (cos r, -sin r).** The fallen trunks were turned by
+  `Atan2(dir.x, dir.z)` and stood across the forest wall, not along it. Guard: `Atan2(-dir.z, dir.x)` for a prefab lying
+  along its x axis. The wall test counts trunks lying within 45° of the wall.
+- **A test that compares a result with the value it was made from can never fail.** The overpass test checked that the
+  road's ends sat at the overpass's ends, but both came from the same bank points. Guard: test an outcome measured
+  independently, such as no road knot over the ravine or down on its floor, and one deck after a second make.
+- **A clearance check sampled on an idealised line misses the real shape.** The ravine's walls reach about 7 m either side
+  of its line, and its ends bend about 20 m. A cliff check along the straight line across the road missed both. Guard:
+  sample the line actually built, at its full width, against cliffs and the forest wall.
 - **The Haven tile has 18 ground layers, not the 16 the docs name.** The terrain's add pass draws every layer, but the
   displacement reads only the first 16. A check written as "more than 16 refuses" refused the real Haven. Guard: refuse
   only a paint that adds layers past 16.
