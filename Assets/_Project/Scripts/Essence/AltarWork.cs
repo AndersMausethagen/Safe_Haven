@@ -33,7 +33,10 @@ public sealed class AltarOffer
     public string Lore = "";
 }
 
-/// <summary>An offer's kind at the altar, read by its frame: a plain one, a great one, a cursed one, a relic's, not yet known.</summary>
+/// <summary>
+/// An offer's kind at the altar, read by its frame: a plain one, a great one, a cursed one, a relic's, not yet known, or empowering
+/// moved between two pieces (not a step of the piece's own levels).
+/// </summary>
 public enum AltarOfferKind
 {
     Plain = 0,
@@ -41,6 +44,7 @@ public enum AltarOfferKind
     Cursed = 2,
     Relic = 3,
     Unknown = 4,
+    Reforge = 5,
 }
 
 /// <summary>How much ceremony a working gets (Diablo IV: a short pulse for a step, the long reveal only for what matters).</summary>
@@ -159,14 +163,18 @@ public static class AltarWork
 
     // ----- Empowering -----
 
-    /// <summary>The gear in reach that can be empowered, with a level offered for each step.</summary>
+    /// <summary>
+    /// The gear in reach that can be empowered, with a level offered for each step, then the empowering it can take from a lower-tier
+    /// piece of its kind in reach or give to a higher-tier one (MoveOffer).
+    /// </summary>
     public static List<AltarSubject> Empowering(GameObject user)
     {
         var subjects = new List<AltarSubject>();
         EssenceSettings settings = EssenceSettings.Current;
         ResourceDefinition purified = SettlementSettings.Current.PurifiedEssence;
         var crafting = user != null ? user.GetComponent<PlayerCrafting>() : null;
-        foreach (Held held in Gear(user))
+        List<Held> gear = Gear(user);
+        foreach (Held held in gear)
         {
             ItemStack stack = held.Stack;
             if (!GearPower.CanEmpower(stack.Item))
@@ -197,7 +205,9 @@ public static class AltarWork
                         ? $"<color=#{Hex(UIStyle.Current.Muted)}>{ItemTooltipView.DescribeBonuses(GearPower.EmpowerBonuses(stack.Item, stack.Empower, settings))}</color>  →  <color=#{Hex(UIStyle.Current.Good)}>{ItemTooltipView.DescribeBonuses(bonuses)}</color>"
                         : level <= stack.Empower ? $"<color=#{Hex(UIStyle.Current.Good)}>{ItemTooltipView.DescribeBonuses(bonuses)}</color>"
                         : $"<color=#{Hex(UIStyle.Current.Muted)}>nothing</color>  →  <color=#{Hex(UIStyle.Current.Good)}>{ItemTooltipView.DescribeBonuses(bonuses)}</color>",
-                    Lore = "The essence is worked into what it was made from: the old work, made stronger.",
+                    // Said where the essence is put in, so a piece about to be outgrown is still worth it (items-3: players stopped
+                    // investing until the last tier). Two short lines at most: the lore's box is small.
+                    Lore = "The essence is worked into what it was made from. Later, its levels can move to better gear.",
                 };
                 offer.Problem = offer.Done ? "It already holds this." : level > stack.Empower + 1 ? $"Reach +{stack.Empower + 1} first." : Missing(user, offer.Cost);
                 ItemDefinition priced = stack.Item;
@@ -205,10 +215,95 @@ public static class AltarWork
                 subject.Offers.Add(offer);
             }
 
+            // After its own levels, so the pips and the first open step stay the levels'.
+            foreach (Held other in gear)
+            {
+                if (GearPower.CanReforge(other.Stack, stack))
+                {
+                    subject.Offers.Add(MoveOffer(user, other, held, crafting, purified, settings, true));
+                }
+                else if (GearPower.CanReforge(stack, other.Stack))
+                {
+                    subject.Offers.Add(MoveOffer(user, held, other, crafting, purified, settings, false));
+                }
+            }
+
             subjects.Add(subject);
         }
 
         return subjects;
+    }
+
+    // ----- Moving empowering (Docs/GameplaySystemsAnalysis_2026-12-10.md items-3, the user's answer 16) -----
+
+    /// <summary>
+    /// Moving <paramref name="from"/>'s empowering onto <paramref name="to"/>, a higher-tier piece of its kind, offered on either piece
+    /// (<paramref name="onTarget"/>: on the one that takes it). The new piece reaches the old one's level for the reforge share of what
+    /// those levels cost on it; the old piece goes back to +0. Each keeps its own enchantment: moving one would bypass the once rule and
+    /// the carving's knowledge and skill, and the decision moved only the levels.
+    /// </summary>
+    private static AltarOffer MoveOffer(GameObject user, Held from, Held to, PlayerCrafting crafting, ResourceDefinition purified,
+        EssenceSettings settings, bool onTarget)
+    {
+        ItemStack source = from.Stack;
+        ItemStack target = to.Stack;
+        int level = source.Empower;
+        // Each piece by its own name and where it is, not its item's (review): two copies of one item can differ in quality, enchantment
+        // and place, and levels moved onto the wrong one can't move sideways back (CanReforge only goes up a tier). Without the +N, which
+        // the row's title and the stage's before → after already say, so the place still fits on the row.
+        string sourceName = source.WithEmpower(0).DisplayName, targetName = target.WithEmpower(0).DisplayName;
+        RecipeDefinition recipe = crafting != null ? Repairs.RecipeFor(target.Item, crafting.Recipes) : null;
+        List<StatBonus> bonuses = GearPower.EmpowerBonuses(target.Item, level, settings);
+        string good = Hex(UIStyle.Current.Good), muted = Hex(UIStyle.Current.Muted);
+        string now = target.Empower > 0 ? ItemTooltipView.DescribeBonuses(GearPower.EmpowerBonuses(target.Item, target.Empower, settings)) : "nothing";
+        string terms = $"{Mathf.RoundToInt(settings.ReforgeShare * 100f)}% of what new levels cost. " +
+                       $"{(onTarget ? "The old piece" : "This piece")} goes back to +0. Enchantments stay where they are.";
+        // The other piece: the stage's title names the one that takes the levels, so its line under it says where that one is, or (on the
+        // new piece's own page) which piece gives them.
+        string other = onTarget ? $"From {sourceName} · {from.Place}" : to.Place;
+        var offer = new AltarOffer
+        {
+            Title = onTarget ? $"Take +{level}" : $"Move +{level}",
+            Detail = onTarget ? $"From {sourceName} · {from.Place}" : $"To {targetName} · {to.Place}",
+            Effect = $"<b>{targetName} +{level}</b>{Lines(bonuses)}\n\n<alpha=#AA>{terms}",
+            Verb = onTarget ? $"Take +{level}" : $"Move +{level}",
+            Cost = GearPower.ReforgeCost(target.Item, target.Empower, level, recipe, purified, settings),
+            // The piece the levels go to: on the old piece's page, its row and the stage show where they go.
+            Picture = onTarget ? null : target.Item.Icon,
+            Kind = AltarOfferKind.Reforge,
+            Moment = level >= settings.EmpowerLevels.Count ? AltarMoment.Milestone : AltarMoment.Large,
+            Name = $"{targetName} +{level}",
+            Summary = $"<color=#{muted}>{other}</color>\n<color=#{muted}>{now}</color>  →  <color=#{good}>{ItemTooltipView.DescribeBonuses(bonuses)}</color>",
+            Lore = $"<size=85%>{terms}</size>",
+        };
+        offer.Problem = Missing(user, offer.Cost);
+        offer.Apply = () => Move(user, from, source, to, target, offer.Cost, $"+{level} moved from {sourceName} to {targetName}.");
+        return offer;
+    }
+
+    // Both pieces as priced and named (ItemStack.SameKind: item, level, quality, maker, enchantment): the window reads the slots again
+    // only twice a second, and a piece swapped in meanwhile must not take or give levels at another piece's price (as Empower), nor
+    // another copy of the item take the levels its row didn't name.
+    private static void Move(GameObject user, Held from, ItemStack pricedSource, Held to, ItemStack pricedTarget, RepairCost cost, string said)
+    {
+        ItemStack source = from.Stack;
+        ItemStack target = to.Stack;
+        if (source.IsEmpty || target.IsEmpty || !source.SameKind(pricedSource) || !target.SameKind(pricedTarget)
+            || !GearPower.CanReforge(source, target) || !MaterialPool.For(user).TrySpend(cost.Resources, cost.Items))
+        {
+            return;
+        }
+
+        int level = source.Empower;
+        ItemDefinition fromItem = source.Item, toItem = target.Item;
+        to.Container.SetSlot(to.Slot, target.WithEmpower(level));
+        from.Container.SetSlot(from.Slot, source.WithEmpower(0));
+        // One working at the altar: Runecraft's practice once, at the new piece's tier.
+        Inscriptions.Practise(toItem.Tier, EssenceSettings.Current.EmpowerWork);
+        // The new piece is empowered to the level (an "empower an iron piece" step counts it); the row beside it says it was moved.
+        GameEvents.Raise(new GameEvent(GameEventKind.Empowered, toItem, level, user));
+        PlaytestLogger.Note(PlaytestLog.Reforged, toItem.name, level, fromItem.name);
+        Finished(user, said);
     }
 
     // The piece priced is the one worked: the window reads the slot again only twice a second, and a piece swapped into it meanwhile
@@ -574,7 +669,7 @@ public static class AltarWork
     // ----- Shared -----
 
     // What the player wears first: it is what they will want to work on.
-    private static IEnumerable<Held> Gear(GameObject user)
+    private static List<Held> Gear(GameObject user)
     {
         PlayerEquipment equipment = user != null ? user.GetComponent<PlayerEquipment>() : null;
         ItemInventory inventory = user != null ? user.GetComponent<ItemInventory>() : null;

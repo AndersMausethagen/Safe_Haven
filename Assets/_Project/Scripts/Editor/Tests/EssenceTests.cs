@@ -307,6 +307,273 @@ public sealed class EssenceTests
         Assert.AreEqual(EnchantTarget.None, EnchantmentDefinition.TargetOf(null));
     }
 
+    // ----- Moving empowering at the altar (Docs/GameplaySystemsAnalysis_2026-12-10.md items-3, the user's answer 16) -----
+
+    [Test]
+    public void Reforging_GoesOnlyUp_ToAPieceOfTheSameKind_ThatGains()
+    {
+        ItemDefinition copperHelm = Piece("copper helm", ArmorSlot.Head, 1);
+        ItemDefinition bronzeHelm = Piece("bronze helm", ArmorSlot.Head, 2);
+        ItemDefinition otherBronzeHelm = Piece("other bronze helm", ArmorSlot.Head, 2);
+        ItemDefinition ironHelm = Piece("iron helm", ArmorSlot.Head, 3);
+        ItemDefinition ironGloves = Piece("iron gloves", ArmorSlot.Hands, 3);
+        ItemDefinition axe = Tool("axe", ToolType.Axe, 1);
+        ItemDefinition ironAxe = Tool("iron axe", ToolType.Axe, 3);
+        ItemDefinition ironPick = Tool("iron pick", ToolType.Pickaxe, 3);
+        int checkedPairs = 0;
+        void Can(bool expected, ItemStack from, ItemStack to, string why)
+        {
+            Assert.AreEqual(expected, GearPower.CanReforge(from, to), why);
+            checkedPairs++;
+        }
+
+        Can(true, new ItemStack(copperHelm, 1, 1f, 3), new ItemStack(ironHelm, 1), "a +3 helm to a higher-tier helm");
+        Can(true, new ItemStack(copperHelm, 1, 1f, 3), new ItemStack(ironHelm, 1, 1f, 1), "to one that holds fewer levels");
+        Can(false, new ItemStack(copperHelm, 1, 1f, 2), new ItemStack(ironHelm, 1, 1f, 2), "nothing to gain");
+        Can(false, new ItemStack(ironHelm, 1, 1f, 3), new ItemStack(copperHelm, 1), "never down a tier");
+        Can(false, new ItemStack(bronzeHelm, 1, 1f, 3), new ItemStack(otherBronzeHelm, 1), "nor across the same tier");
+        Can(false, new ItemStack(copperHelm, 1), new ItemStack(ironHelm, 1), "a piece never empowered has nothing to move");
+        Can(false, new ItemStack(copperHelm, 1, 1f, 3), new ItemStack(ironGloves, 1), "a helm's levels don't go to gloves");
+        Can(true, new ItemStack(axe, 1, 1f, 2), new ItemStack(ironAxe, 1), "an axe to an axe");
+        Can(false, new ItemStack(axe, 1, 1f, 2), new ItemStack(ironPick, 1), "but not to a pickaxe");
+        Can(false, new ItemStack(copperHelm, 1, 1f, 3), ItemStack.Empty, "nor to nothing");
+        Assert.Greater(checkedPairs, 0);
+    }
+
+    [Test]
+    public void Reforging_CostsTheShareOfTheLevelsOnTheNewPiece_RoundedUpOnce()
+    {
+        // Levels of 6, 12 and 24 essence and 0.25, 0.5 and all of the recipe, 3 more essence a tier: a tier II piece's levels cost
+        // 9, 15 and 27 essence and 2, 4 and 8 of an 8-ingot recipe.
+        ResourceDefinition purified = Create<ResourceDefinition>("purified");
+        ItemDefinition iron = Create<ItemDefinition>("iron");
+        ItemDefinition helm = Piece("bronze helm", ArmorSlot.Head, 2);
+        RecipeDefinition recipe = Recipe(iron, 8);
+        EssenceSettings half = Rules(0.5f, 3);
+        int checkedCosts = 0;
+        void Costs(EssenceSettings settings, int from, int to, int essence, int ingots, string why)
+        {
+            RepairCost cost = GearPower.ReforgeCost(helm, from, to, recipe, purified, settings);
+            Assert.AreEqual(essence, cost.Resources.Where(part => part.Resource == purified).Sum(part => part.Amount), why + ": essence");
+            Assert.AreEqual(ingots, cost.Items.Where(part => part.Item == iron).Sum(part => part.Amount), why + ": ingots");
+            checkedCosts++;
+        }
+
+        Costs(half, 0, 1, 5, 1, "half of one level (9), rounded up");
+        // Rounded per level it would be 5 + 8 + 14 = 27: the sum is halved and rounded once.
+        Costs(half, 0, 3, 26, 7, "half of all three (51 and 14)");
+        Costs(half, 1, 3, 21, 6, "a piece already at +1 pays only for +2 and +3 (42 and 12)");
+        Assert.IsTrue(GearPower.ReforgeCost(helm, 3, 3, recipe, purified, half).IsFree, "no levels to take, no cost");
+
+        // The share is the settings' own: at all of it, moving costs what empowering those levels does.
+        EssenceSettings whole = Rules(1f, 3);
+        int essence = 0, ingots = 0;
+        for (int level = 1; level <= 3; level++)
+        {
+            RepairCost step = GearPower.EmpowerCost(helm, level, recipe, purified, whole);
+            essence += step.Resources.Sum(part => part.Amount);
+            ingots += step.Items.Sum(part => part.Amount);
+        }
+
+        Costs(whole, 0, 3, essence, ingots, "at a share of 1, the levels' own cost");
+        Assert.Greater(checkedCosts, 0);
+    }
+
+    [Test]
+    public void TheAltar_MovesEmpoweringUp_ForItsCost_AndLeavesEnchantmentsWhereTheyAre()
+    {
+        CharacterProgress saved = GameSession.Progress;
+        GameSession.UseProgressForTests(new CharacterProgress());
+        var player = new GameObject("A test's reforger");
+        try
+        {
+            ResourceDefinition purified = SettlementSettings.Current.PurifiedEssence;
+            Assert.IsNotNull(purified, "the altar's essence (Settlement Settings › Purified Essence)");
+            player.AddComponent<PlayerEquipment>();
+            ItemContainer bag = player.GetComponent<ItemInventory>().Container;
+            ResourceInventory resources = player.GetComponent<ResourceInventory>();
+            if (resources == null)
+            {
+                resources = player.AddComponent<ResourceInventory>();
+            }
+
+            ResourceStorage carried = resources.Storage;
+            carried.SetAmount(purified, 1000);
+            EnchantmentDefinition enchantment = Enchantment();
+            ItemDefinition oldHelm = Piece("copper helm", ArmorSlot.Head, 1);
+            ItemDefinition newHelm = Piece("iron helm", ArmorSlot.Head, 3);
+            ItemDefinition gloves = Piece("iron gloves", ArmorSlot.Hands, 3);
+            bag.SetSlot(0, new ItemStack(oldHelm, 1, 1f, 3, enchantment));
+            bag.SetSlot(1, new ItemStack(newHelm, 1));
+            bag.SetSlot(2, new ItemStack(gloves, 1));
+
+            List<AltarSubject> subjects = AltarWork.Empowering(player);
+            AltarOffer take = subjects.Single(subject => subject.Thing == newHelm).Offers.Single(offer => offer.Kind == AltarOfferKind.Reforge);
+            AltarOffer give = subjects.Single(subject => subject.Thing == oldHelm).Offers.Single(offer => offer.Kind == AltarOfferKind.Reforge);
+            Assert.IsFalse(subjects.Single(subject => subject.Thing == gloves).Offers.Exists(offer => offer.Kind == AltarOfferKind.Reforge),
+                "gloves take nothing from a helm");
+            int price = GearPower.ReforgeCost(newHelm, 0, 3, null, purified, EssenceSettings.Current).Resources.Sum(part => part.Amount);
+            Assert.Greater(price, 0, "moving costs essence");
+            Assert.AreEqual(price, take.Cost.Resources.Sum(part => part.Amount), "the share of the levels on the new piece");
+            Assert.AreEqual(price, give.Cost.Resources.Sum(part => part.Amount), "the same working from either piece");
+            Assert.IsNull(take.Problem, take.Problem);
+
+            take.Apply();
+            Assert.AreEqual(3, bag.GetSlot(1).Empower, "the new piece takes the levels");
+            Assert.AreEqual(0, bag.GetSlot(0).Empower, "the old piece loses them");
+            Assert.AreEqual(enchantment, bag.GetSlot(0).Enchantment, "its enchantment stays on it");
+            Assert.IsNull(bag.GetSlot(1).Enchantment, "and doesn't come along");
+            Assert.AreEqual(1000 - price, carried.GetAmount(purified), "paid from what is carried");
+
+            // The old piece's offer was priced before the move: done again from it, nothing moves and nothing is paid.
+            give.Apply();
+            Assert.AreEqual(3, bag.GetSlot(1).Empower);
+            Assert.AreEqual(0, bag.GetSlot(0).Empower);
+            Assert.AreEqual(1000 - price, carried.GetAmount(purified), "a stale offer pays nothing");
+            Assert.IsFalse(AltarWork.Empowering(player).Exists(subject => subject.Offers.Exists(offer => offer.Kind == AltarOfferKind.Reforge)),
+                "nothing left to move");
+        }
+        finally
+        {
+            Object.DestroyImmediate(player);
+            GameSession.UseProgressForTests(saved);
+        }
+    }
+
+    [Test]
+    public void TheAltar_NamesThePiecesLevelsMoveBetween_SoTwoCopiesOfOneItemReadApart()
+    {
+        CharacterProgress saved = GameSession.Progress;
+        GameSession.UseProgressForTests(new CharacterProgress());
+        var player = new GameObject("A test's reforger");
+        try
+        {
+            ResourceDefinition purified = SettlementSettings.Current.PurifiedEssence;
+            Assert.IsNotNull(purified, "the altar's essence (Settlement Settings › Purified Essence)");
+            player.AddComponent<PlayerEquipment>();
+            ItemInventory inventory = player.GetComponent<ItemInventory>();
+            ItemContainer bag = inventory.Container;
+            ItemContainer pocket = inventory.SafePocket;
+            Assert.IsNotNull(pocket, "the player's safe pocket");
+            ResourceInventory resources = player.GetComponent<ResourceInventory>();
+            if (resources == null)
+            {
+                resources = player.AddComponent<ResourceInventory>();
+            }
+
+            ResourceStorage carried = resources.Storage;
+            carried.SetAmount(purified, 1000);
+            ItemDefinition oldHelm = Piece("copper helm", ArmorSlot.Head, 1);
+            ItemDefinition newHelm = Piece("iron helm", ArmorSlot.Head, 3);
+            // Two old helms alike but for where they are, two new ones alike but for their make (review: every row read "To iron helm").
+            var fine = new ItemStack(newHelm, 1, 1f, 0, null, ItemQuality.Fine);
+            var plain = new ItemStack(newHelm, 1);
+            bag.SetSlot(0, new ItemStack(oldHelm, 1, 1f, 3));
+            bag.SetSlot(1, fine);
+            bag.SetSlot(2, plain);
+            pocket.SetSlot(0, new ItemStack(oldHelm, 1, 1f, 3));
+
+            List<AltarSubject> subjects = AltarWork.Empowering(player);
+            int pages = 0;
+            foreach (AltarSubject subject in subjects)
+            {
+                List<AltarOffer> moves = subject.Offers.Where(offer => offer.Kind == AltarOfferKind.Reforge).ToList();
+                string page = $"{subject.Title} ({subject.Detail})";
+                Assert.AreEqual(2, moves.Count, page + ": one row for each piece of the other tier");
+                Assert.AreNotEqual(moves[0].Title + " | " + moves[0].Detail, moves[1].Title + " | " + moves[1].Detail,
+                    page + ": two pieces, two rows that read apart");
+                Assert.AreNotEqual(moves[0].Name + " | " + moves[0].Summary, moves[1].Name + " | " + moves[1].Summary,
+                    page + ": and two stages that read apart");
+                pages++;
+            }
+
+            Assert.AreEqual(4, pages, "both old helms and both new ones");
+
+            // The row that names the fine copy, on the first old helm's page (worn first, then the bag, then the pocket).
+            Assert.AreEqual(oldHelm, subjects[0].Thing);
+            AltarOffer toFine = subjects[0].Offers.Single(offer => offer.Kind == AltarOfferKind.Reforge && offer.Detail.Contains(fine.DisplayName));
+            Assert.IsNull(toFine.Problem, toFine.Problem);
+
+            // The two new helms change places before it is done: the plain one in the fine one's slot doesn't take the levels.
+            bag.SetSlot(1, plain);
+            bag.SetSlot(2, fine);
+            toFine.Apply();
+            Assert.AreEqual(0, bag.GetSlot(1).Empower, "a copy the row didn't name takes nothing");
+            Assert.AreEqual(0, bag.GetSlot(2).Empower);
+            Assert.AreEqual(3, bag.GetSlot(0).Empower, "and the old helm keeps its levels");
+            Assert.AreEqual(1000, carried.GetAmount(purified), "and nothing is paid");
+
+            toFine = AltarWork.Empowering(player)[0].Offers.Single(offer => offer.Kind == AltarOfferKind.Reforge && offer.Detail.Contains(fine.DisplayName));
+            toFine.Apply();
+            Assert.AreEqual(ItemQuality.Fine, bag.GetSlot(2).Quality);
+            Assert.AreEqual(3, bag.GetSlot(2).Empower, "the fine copy takes the levels, as its row said");
+            Assert.AreEqual(0, bag.GetSlot(1).Empower, "not the plain one");
+            Assert.AreEqual(0, bag.GetSlot(0).Empower, "from the old helm whose page it was");
+            Assert.AreEqual(3, pocket.GetSlot(0).Empower, "the other old helm keeps its own");
+            Assert.Less(carried.GetAmount(purified), 1000, "paid for");
+        }
+        finally
+        {
+            Object.DestroyImmediate(player);
+            GameSession.UseProgressForTests(saved);
+        }
+    }
+
+    private ItemDefinition Piece(string name, ArmorSlot slot, int tier)
+    {
+        ItemDefinition item = Create<ItemDefinition>(name);
+        var data = new SerializedObject(item);
+        data.FindProperty("armorSlot").intValue = (int)slot;
+        data.FindProperty("tier").intValue = tier;
+        data.ApplyModifiedPropertiesWithoutUndo();
+        return item;
+    }
+
+    private ItemDefinition Tool(string name, ToolType tool, int tier)
+    {
+        ItemDefinition item = Create<ItemDefinition>(name);
+        var data = new SerializedObject(item);
+        data.FindProperty("toolType").intValue = (int)tool;
+        data.FindProperty("toolTier").intValue = tier;
+        data.FindProperty("tier").intValue = tier;
+        data.ApplyModifiedPropertiesWithoutUndo();
+        return item;
+    }
+
+    private RecipeDefinition Recipe(ItemDefinition ingredient, int amount)
+    {
+        var recipe = Create<RecipeDefinition>("recipe");
+        var data = new SerializedObject(recipe);
+        SerializedProperty cost = data.FindProperty("itemCost");
+        cost.arraySize = 1;
+        cost.GetArrayElementAtIndex(0).FindPropertyRelative("item").objectReferenceValue = ingredient;
+        cost.GetArrayElementAtIndex(0).FindPropertyRelative("amount").intValue = amount;
+        data.FindProperty("outputAmount").intValue = 1;
+        data.ApplyModifiedPropertiesWithoutUndo();
+        return recipe;
+    }
+
+    // Essence rules of the test's own, not the game's asset: levels of 6/12/24 essence and 0.25/0.5/1 of the recipe.
+    private EssenceSettings Rules(float reforgeShare, int purifiedPerTier)
+    {
+        var settings = Create<EssenceSettings>("essence rules");
+        var data = new SerializedObject(settings);
+        SerializedProperty levels = data.FindProperty("empowerLevels");
+        levels.arraySize = 3;
+        int[] essence = { 6, 12, 24 };
+        float[] share = { 0.25f, 0.5f, 1f };
+        for (int i = 0; i < 3; i++)
+        {
+            levels.GetArrayElementAtIndex(i).FindPropertyRelative("purified").intValue = essence[i];
+            levels.GetArrayElementAtIndex(i).FindPropertyRelative("materialShare").floatValue = share[i];
+        }
+
+        data.FindProperty("purifiedPerTier").intValue = purifiedPerTier;
+        data.FindProperty("reforgeShare").floatValue = reforgeShare;
+        data.ApplyModifiedPropertiesWithoutUndo();
+        return settings;
+    }
+
     private static ItemDefinition FirstGear()
     {
         foreach (string guid in AssetDatabase.FindAssets("t:ItemDefinition"))

@@ -47,6 +47,10 @@ public sealed class EssenceSettings : GameSettings<EssenceSettings>
     [SerializeField, Min(0f)] private float toolYield = 0.03f;
     [Tooltip("Each level of a tool adds this much Less Tool Wear.")]
     [SerializeField, Min(0f)] private float toolCare = 0.1f;
+    [Tooltip("Moving a piece's empowering onto a higher-tier piece of its kind at the altar costs this share of what those levels cost on " +
+             "the new piece, essence and materials, rounded up. The old piece goes back to +0; enchantments stay where they are " +
+             "(Docs/GameplaySystemsAnalysis_2026-12-10.md items-3, answer 16).")]
+    [SerializeField, Range(0f, 1f)] private float reforgeShare = 0.5f;
 
     [Header("Enchantments")]
     [SerializeField] private List<EnchantmentDefinition> enchantments = new List<EnchantmentDefinition>();
@@ -107,6 +111,7 @@ public sealed class EssenceSettings : GameSettings<EssenceSettings>
     public float WeaponDamage => weaponDamage;
     public float ToolYield => toolYield;
     public float ToolCare => toolCare;
+    public float ReforgeShare => reforgeShare;
     public IReadOnlyList<EnchantmentDefinition> Enchantments => enchantments;
     public ProficiencyDefinition EnchantingSkill => enchantingSkill;
     public ItemDefinition Inscription => inscription;

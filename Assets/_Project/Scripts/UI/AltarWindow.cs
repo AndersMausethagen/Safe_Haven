@@ -124,6 +124,11 @@ public sealed class AltarWindow : MonoBehaviour
             icon.raycastTarget = false;
             title = Label("Title", rect, 66f, 6f, width - 76f, 28f, 20f, style.Text);
             detail = Label("Detail", rect, 66f, 31f, width - 76f, 24f, 16f, style.Muted);
+            // A long line shrinks a little before it is cut: a moved level's row ends with where the other piece is
+            // ("To Fine Iron Helm · In the bag"), what tells two copies of one item apart.
+            detail.enableAutoSizing = true;
+            detail.fontSizeMin = 12f;
+            detail.fontSizeMax = 16f;
         }
 
         public void Bind(string shownTitle, string shownDetail, Sprite picture, bool selected, bool dim) =>
@@ -634,6 +639,8 @@ public sealed class AltarWindow : MonoBehaviour
         switch (kind)
         {
             case AltarOfferKind.Great: return style.AccentBright;
+            // Levels moved from another piece: lit like a choice, so it reads apart from the piece's own steps.
+            case AltarOfferKind.Reforge: return style.AccentBright;
             case AltarOfferKind.Cursed: return style.Danger;
             case AltarOfferKind.Relic: return new Color(0.55f, 0.72f, 0.52f);
             case AltarOfferKind.Unknown: return style.Inactive;
@@ -666,8 +673,8 @@ public sealed class AltarWindow : MonoBehaviour
         {
             foreach (AltarOffer step in steps)
             {
-                // A skill's choices are not ranks.
-                if (page == Page.Skills && step.Kind == AltarOfferKind.Great)
+                // A skill's choices are not ranks, nor levels moved from another piece its own levels.
+                if ((page == Page.Skills && step.Kind == AltarOfferKind.Great) || step.Kind == AltarOfferKind.Reforge)
                 {
                     continue;
                 }
