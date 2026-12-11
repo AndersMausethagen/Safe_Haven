@@ -50,6 +50,10 @@ MonoBehaviour:
   - kind: 2
     lines:
     - That many, and I'm still here. Don't tell the young ones. They'll want to try it.
+  - kind: 4
+    lines:
+    - I know the walk of every man I ever stood beside. I'd know yours now, mist or no mist.
+    - I swore to keep someone once, and didn't. I've sworn nothing since. One day I'll tell you.
   returningLines: []
   fightsWhenFreed: 1
   foundWithWeapon: {fileID: 11400000, guid: 5b62859d111deea49b045373b4d1ae83, type: 2}

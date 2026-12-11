@@ -31,6 +31,19 @@ MonoBehaviour:
   cliffGullies: 0.55
   talus: 0.8
   talusReach: 4.5
+  erosion: 0
+  erosionCell: 1
+  erosionSettings:
+    rain: 1.2
+    dropLife: 40
+    inertia: 0.08
+    capacity: 1
+    erode: 0.3
+    deposit: 0.3
+    evaporate: 0.02
+    width: 2
+    slump: 50
+    slumpPasses: 4
   rimHeight: 12.150001
   rimWidth: 12
   hillVariance: {x: 0.6, y: 1.9}
@@ -350,7 +363,7 @@ MonoBehaviour:
   sites:
   - kind: 10
     placement: 3
-    count: 2
+    count: 4
     separation: 45
     fromStart: 65
     offPath: {x: 4, y: 8}

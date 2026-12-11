@@ -1,0 +1,134 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5a0c37992c5de634e8a46c3e219d2cc0, type: 3}
+  m_Name: PortalVoiceSettings
+  m_EditorClassIdentifier: SafeHaven::PortalVoiceSettings
+  lines:
+  - id: arrive-woods
+    moment: 0
+    raid: {fileID: 11400000, guid: 4c3002f5090022648994d853c2583c8b, type: 2}
+    stage: 0
+    someoneFreed: 0
+    text: <i>Into the mist again, little one. Take what you need, and listen for me.</i>
+    clip: {fileID: 0}
+  - id: arrive-valley
+    moment: 0
+    raid: {fileID: 11400000, guid: cf0ccb14a6b57b643943133b2b29878a, type: 2}
+    stage: 0
+    someoneFreed: 0
+    text: '<i>The valley''s old road. Walk softly, little one: the trolls sleep lightly, and I am far away.</i>'
+    clip: {fileID: 0}
+  - id: arrive-marsh
+    moment: 0
+    raid: {fileID: 11400000, guid: 1db618a31f9ad294ba8fe8cc857a15f3, type: 2}
+    stage: 0
+    someoneFreed: 0
+    text: <i>The fen, little one. Lights walk on the water here, and none of them are mine.</i>
+    clip: {fileID: 0}
+  - id: stage1-woods
+    moment: 1
+    raid: {fileID: 11400000, guid: 4c3002f5090022648994d853c2583c8b, type: 2}
+    stage: 1
+    someoneFreed: 0
+    text: <i>The mist is waking, little one. It gives more now, and it will want more back.</i>
+    clip: {fileID: 0}
+  - id: stage1-valley
+    moment: 1
+    raid: {fileID: 11400000, guid: cf0ccb14a6b57b643943133b2b29878a, type: 2}
+    stage: 1
+    someoneFreed: 0
+    text: <i>Listen. Stones moving on the slopes. The valley knows you are here, little one.</i>
+    clip: {fileID: 0}
+  - id: stage1-marsh
+    moment: 1
+    raid: {fileID: 11400000, guid: 1db618a31f9ad294ba8fe8cc857a15f3, type: 2}
+    stage: 1
+    someoneFreed: 0
+    text: <i>The mist is dancing on the pools. That is the fen, looking for you.</i>
+    clip: {fileID: 0}
+  - id: stage2-woods
+    moment: 1
+    raid: {fileID: 11400000, guid: 4c3002f5090022648994d853c2583c8b, type: 2}
+    stage: 2
+    someoneFreed: 0
+    text: <i>Howling. Whatever was wandering is hunting now, little one, and it is hunting you.</i>
+    clip: {fileID: 0}
+  - id: stage2-valley
+    moment: 1
+    raid: {fileID: 11400000, guid: cf0ccb14a6b57b643943133b2b29878a, type: 2}
+    stage: 2
+    someoneFreed: 0
+    text: <i>Feel that, under your feet? The trolls are awake, and they are coming down the valley.</i>
+    clip: {fileID: 0}
+  - id: stage2-marsh
+    moment: 1
+    raid: {fileID: 11400000, guid: 1db618a31f9ad294ba8fe8cc857a15f3, type: 2}
+    stage: 2
+    someoneFreed: 0
+    text: <i>The peat is giving up its dead. What the fen drowned, it is sending after you, little one.</i>
+    clip: {fileID: 0}
+  - id: stage3
+    moment: 1
+    raid: {fileID: 0}
+    stage: 3
+    someoneFreed: 0
+    text: <i>Leave the rest, little one. Come home.</i>
+    clip: {fileID: 0}
+  - id: exit-lit
+    moment: 2
+    raid: {fileID: 0}
+    stage: 0
+    someoneFreed: 0
+    text: <i>I see your light, little one. Hold the circle. They will see it too.</i>
+    clip: {fileID: 0}
+  - id: portal-open
+    moment: 3
+    raid: {fileID: 0}
+    stage: 0
+    someoneFreed: 0
+    text: <i>I am here, little one. Step through when you choose. I will wait.</i>
+    clip: {fileID: 0}
+  - id: portal-open-freed
+    moment: 3
+    raid: {fileID: 0}
+    stage: 0
+    someoneFreed: 1
+    text: <i>I am here, little one. Bring them into my circle, and I will take them home first.</i>
+    clip: {fileID: 0}
+  - id: overtime
+    moment: 4
+    raid: {fileID: 0}
+    stage: 0
+    someoneFreed: 0
+    text: <i>Every stone is my door now. Stay if you must, little one, but I cannot hold them all for long.</i>
+    clip: {fileID: 0}
+  - id: overtime-closing
+    moment: 5
+    raid: {fileID: 0}
+    stage: 0
+    someoneFreed: 0
+    text: <i>My doors are closing. I can catch you, little one, but not what you carry.</i>
+    clip: {fileID: 0}
+  - id: home-wait
+    moment: 6
+    raid: {fileID: 0}
+    stage: 0
+    someoneFreed: 0
+    text: <i>I can open the way, little one. Someone still waits for you in the mist.</i>
+    clip: {fileID: 0}
+  restRaids: 2
+  waitSeconds: 10
+  gapSeconds: 15
+  arrivalDelay: 3
+  stageDelay: 2
+  closingWarning: 30
+  homeStayMinutes: 15

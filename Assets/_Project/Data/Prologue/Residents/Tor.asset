@@ -29,7 +29,11 @@ MonoBehaviour:
   model: {fileID: 8788668705461976432, guid: 16fd07cae11001b428f7eb54b6857a7b, type: 3}
   raidCompanion: {fileID: 11400000, guid: 6c180b1f8ba179e408e43704377c308a, type: 2}
   raidCalling: {fileID: 11400000, guid: 78380a3488c756f458069b8d2e9f163d, type: 2}
-  memoryLines: []
+  memoryLines:
+  - kind: 4
+    lines:
+    - Measure twice, have a cup, measure again. I've measured you. You'll do.
+    - A good joint takes the time it takes. Ours took a while. It'll hold now, whatever leans on it.
   returningLines: []
   fightsWhenFreed: 0
   foundWithWeapon: {fileID: 0}

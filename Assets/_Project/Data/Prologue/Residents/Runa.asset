@@ -50,6 +50,10 @@ MonoBehaviour:
   - kind: 1
     lines:
     - The forest doesn't hate us. It doesn't notice us. That's worse. Next time I pick the way.
+  - kind: 4
+    lines:
+    - You still leave a trail like a cart. I've stopped minding. It means I can always find you.
+    - There's something I owe you. Not silver. The truth. Soon, when I've the stomach for it.
   returningLines: []
   fightsWhenFreed: 0
   foundWithWeapon: {fileID: 0}

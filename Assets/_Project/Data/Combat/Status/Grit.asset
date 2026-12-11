@@ -17,7 +17,21 @@ MonoBehaviour:
   description: A fistful of dirt in your face. You stumble for a moment.
   color: {r: 0.55, g: 0.4, b: 0.25, a: 1}
   icon: {fileID: 21300000, guid: 4237744fe15fd564cb1c89fec880dc03, type: 3}
+  look: {fileID: 0}
   seconds: 3
   damagePerSecond: 0
   damageType: 0
   moveSpeed: 0.8
+  damageTaken: 1
+  stopsStrikes: 0
+  damageDealt: 1
+  consumedBy: 0
+  consumeDamage: 0
+  consumeLook: {fileID: 0}
+  consumeSound: {fileID: 0}
+  consumeLine: 
+  reactions: []
+  refreshes: 0
+  endsOnDodge: 0
+  restSeconds: 3.5
+  takesHoldLine: 

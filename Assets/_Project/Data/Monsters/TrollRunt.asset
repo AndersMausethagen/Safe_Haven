@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MonsterDefinition
   id: troll_runt
   displayName: Troll Runt
-  description: A scrawny young troll with quick hands and a sack. It snatches what it can from your pack and runs; it only fights when cornered.
+  description: A scrawny young troll with a good throwing arm. It keeps its distance and pelts you with dirt and clods; up close it only scratches.
   combatStats: {fileID: 11400000, guid: 356184f36b2d30c4a8ce0021ff055d04, type: 2}
   faction: 1
   lootTable: {fileID: 11400000, guid: 5b00d0b078e0ab34796ca03a0cfbaa0e, type: 2}
@@ -58,6 +58,7 @@ MonoBehaviour:
     fromPhase: 0
     untilPhase: 0
     belowHealth: 1
+    rematchOnly: 0
     hazardPrefab: {fileID: 0}
     hazardEvery: 0
     openAfter: 0
@@ -69,6 +70,7 @@ MonoBehaviour:
     comboFromTier: 2
     holdChance: 0.25
     breakAway: 3
+    breakAwayDelay: 0
     breakAwaySeconds: {x: 0.6, y: 1}
     holdSeconds: 0.45
     projectilePrefab: {fileID: 0}
@@ -90,6 +92,8 @@ MonoBehaviour:
     hasteBonus: 0
     toughness: 0
     alertsOthers: 0
+    onSpotted: 0
+    alarmRadius: 18
     foeStatus: {fileID: 0}
     foePull: 0
     announce: 
@@ -97,6 +101,9 @@ MonoBehaviour:
     summonCount: 2
     summonRadius: 3
     summonLimit: 4
+    bondPoiseShare: 0
+    bondToppleSeconds: 0
+    bondWithin: 12
     lobSeconds: 1.1
     lobScatter: 2
   - attack: {fileID: 11400000, guid: 9ba16da4827cadd4d9ee418971056178, type: 2}
@@ -118,6 +125,7 @@ MonoBehaviour:
     fromPhase: 0
     untilPhase: 0
     belowHealth: 1
+    rematchOnly: 0
     hazardPrefab: {fileID: 0}
     hazardEvery: 0
     openAfter: 0
@@ -128,6 +136,7 @@ MonoBehaviour:
     comboFromTier: 0
     holdChance: 0
     breakAway: 0
+    breakAwayDelay: 0
     breakAwaySeconds: {x: 0.8, y: 1.4}
     holdSeconds: 0.45
     projectilePrefab: {fileID: 4774033439812504928, guid: f88eca45a0f3397429ff4fa29af1b9ae, type: 3}
@@ -149,6 +158,8 @@ MonoBehaviour:
     hasteBonus: 0
     toughness: 0
     alertsOthers: 0
+    onSpotted: 0
+    alarmRadius: 18
     foeStatus: {fileID: 0}
     foePull: 0
     announce: 
@@ -156,8 +167,77 @@ MonoBehaviour:
     summonCount: 2
     summonRadius: 3
     summonLimit: 4
+    bondPoiseShare: 0
+    bondToppleSeconds: 0
+    bondWithin: 12
     lobSeconds: 1.1
     lobScatter: 2
+  - attack: {fileID: 11400000, guid: 956fe82e890744c47aeac68090a3045e, type: 2}
+    kind: 5
+    damage: 6
+    minimumRange: 4
+    maximumRange: 14
+    priority: 12
+    opener: 0
+    weight: 0
+    whenFoe: 0
+    heavy: 0
+    cooldown: 4
+    interruptible: 1
+    reelWhenBroken: 0
+    sound: {fileID: 0}
+    leadTarget: 0
+    fromTier: 2
+    fromPhase: 0
+    untilPhase: 0
+    belowHealth: 1
+    rematchOnly: 0
+    hazardPrefab: {fileID: 0}
+    hazardEvery: 0
+    openAfter: 0
+    toppleAfter: 0
+    followUps: []
+    comboChance: 0.5
+    comboGap: 0.2
+    comboFromTier: 0
+    holdChance: 0
+    breakAway: 0
+    breakAwayDelay: 0
+    breakAwaySeconds: {x: 0.8, y: 1.4}
+    holdSeconds: 0.45
+    projectilePrefab: {fileID: 4774033439812504928, guid: f88eca45a0f3397429ff4fa29af1b9ae, type: 3}
+    burstCount: 1
+    burstInterval: 0.2
+    projectileSpeed: 12
+    projectileRadius: 0.15
+    chargeSpeed: 12
+    chargeDistance: 8
+    exposedSeconds: 2
+    leapHeight: 0
+    buffRadius: 10
+    buffSeconds: 8
+    damageBonus: 0.05
+    packLeaderOnly: 0
+    selfOnly: 0
+    healShare: 0
+    speedBonus: 0
+    hasteBonus: 0
+    toughness: 0
+    alertsOthers: 0
+    onSpotted: 0
+    alarmRadius: 18
+    foeStatus: {fileID: 0}
+    foePull: 0
+    announce: 
+    summonPrefab: {fileID: 0}
+    summonCount: 2
+    summonRadius: 3
+    summonLimit: 4
+    bondPoiseShare: 0
+    bondToppleSeconds: 0
+    bondWithin: 12
+    lobSeconds: 1.1
+    lobScatter: 0
   movementTactic: 1
   temperament: 1
   preferredDistance: 7
@@ -172,14 +252,18 @@ MonoBehaviour:
   idleGrazeChance: 0
   idleSleepChance: 0.25
   idleSleepAttention: 0.3
+  swims: 0
   timid: 0
   boltSeconds: 7
-  thief: 1
+  thief: 0
   stealReach: 1.5
   escapeDistance: 40
   corneredSeconds: 4
+  ladenSpeed: 0.7
   canBeFinished: 0
   flankSpread: 0
+  flanksFromTier: 0
+  flankSound: {fileID: 0}
   breaksWalls: 0
   spottedPause: 0
   guardAfterBlows: 0
@@ -219,8 +303,8 @@ MonoBehaviour:
   sizeVariation: 0.1
   shadeVariation: 0.1
   portrait: {fileID: 21300000, guid: 6f2528cf750429d4497f5b092c32f144, type: 3}
-  journalLore: 'Troll mothers send the runts out to learn the trade: steal, run, don''t get caught. Most of them learn the last part the hard way.'
-  journalAdvice: 'It goes for your pack, not your throat: catch it before it gets away and you get your things back. One good blow ends it.'
+  journalLore: 'Too small to fight beside the big ones, the runts throw what comes to hand: dirt, clods, the odd stone. Most of them learn the hard way that a thrower can be caught.'
+  journalAdvice: 'It stays out of reach and pelts you: dirt that slows you for a moment, and from tier II a clod lobbed at where you stand. Step out of the ring, close in, and one good blow ends it.'
   journalHabitat: Anywhere trolls go, from the first tier
   journalKillsToKnow: 3
   deathSound: {fileID: 11400000, guid: 415a96cbaf087eb449e41c2d36dbc819, type: 2}

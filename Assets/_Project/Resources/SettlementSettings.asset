@@ -39,6 +39,10 @@ MonoBehaviour:
     speed: 1.4
     extraChance: 0.12
   lessonWork: 6
+  ownTradeOnArrival: 1
+  givenWorkByHand:
+  - {fileID: 11400000, guid: 272895da9ba7e784b8a97bcd2be637c8, type: 2}
+  ownTradeLine: '{0} takes up the {1}''s work.'
   residentWakeHour: 6.5
   residentWorkFromHour: 8
   residentMealFromHour: 12
@@ -285,6 +289,10 @@ MonoBehaviour:
   - light: 2.4
     reach: 1.7
     motes: 5.5
+  dormantLook:
+    light: 0.45
+    reach: 0.8
+    motes: 0.3
   portalTierLines:
   - The portal sleeps, cracked and dark.
   - 'The portal is awake: the way to the raids stands open.'

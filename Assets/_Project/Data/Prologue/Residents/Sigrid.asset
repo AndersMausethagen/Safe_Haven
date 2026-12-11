@@ -50,6 +50,7 @@ MonoBehaviour:
   - kind: 4
     lines:
     - I've served under worse than you. Don't let it go to your head.
+    - I led seven into those woods. Now you lead, and I follow. That's an order. My last.
   returningLines: []
   fightsWhenFreed: 0
   foundWithWeapon: {fileID: 0}

@@ -2978,6 +2978,9 @@ MonoBehaviour:
   blendDistance: 0
   weight: 0
   sharedProfile: {fileID: 11400000, guid: 41ae5d73011a3214f83b619b5ceafc5e, type: 2}
+  m_SceneObjectReference:
+    m_OverrideState: 0
+    m_Value: {fileID: 0}
 --- !u!4 &26094865
 Transform:
   m_ObjectHideFlags: 0
@@ -23226,6 +23229,7 @@ MonoBehaviour:
         - item: {fileID: 11400000, guid: 10c81a33462696a469286ca0416bb78e, type: 2}
           amount: 8
         equip: 1
+        onlyWhatIsMissing: 0
 --- !u!114 &210760150
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -25326,6 +25330,7 @@ MonoBehaviour:
         - item: {fileID: 11400000, guid: 14b1c5230b317074b8251810d5264494, type: 2}
           amount: 99
         equip: 1
+        onlyWhatIsMissing: 0
     - rid: 2623126109533504242
       type: {class: WhenQuest, ns: , asm: SafeHaven}
       data:
@@ -26596,6 +26601,10 @@ MonoBehaviour:
   order: 8
   seed: 121204
   freezeObjects: 0
+  stableSpots: 0
+  propSurface: 
+  knotIds:
+    values: []
   depth: 3.5
   floorWidth: 6.5
   wallRun: 1.4
@@ -37338,6 +37347,10 @@ MonoBehaviour:
   order: 30
   seed: 37499
   freezeObjects: 0
+  stableSpots: 0
+  propSurface: 
+  knotIds:
+    values: []
   layers:
   - name: Trees
     palette: {fileID: 11400000, guid: 7b4bf8ed389230540a3e136eccba7248, type: 2}
@@ -37656,6 +37669,9 @@ MonoBehaviour:
   blendDistance: 0
   weight: 0
   sharedProfile: {fileID: 11400000, guid: 2619a84e01ec6344d9aa515e4138d2b2, type: 2}
+  m_SceneObjectReference:
+    m_OverrideState: 0
+    m_Value: {fileID: 0}
 --- !u!1001 &349191265
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -38581,6 +38597,9 @@ MonoBehaviour:
   blendDistance: 0
   weight: 0
   sharedProfile: {fileID: 11400000, guid: 42f23ac355a85d9438f53297a78a0f64, type: 2}
+  m_SceneObjectReference:
+    m_OverrideState: 0
+    m_Value: {fileID: 0}
 --- !u!4 &358074020
 Transform:
   m_ObjectHideFlags: 0
@@ -39089,6 +39108,10 @@ MonoBehaviour:
   order: 10
   seed: 4580
   freezeObjects: 0
+  stableSpots: 0
+  propSurface: 
+  knotIds:
+    values: []
   width: 3
   softEdge: 1.6
   flatten: 0.85
@@ -41627,6 +41650,7 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 388486990}
+  serializedVersion: 2
   m_LocalRotation: {x: 0.46174863, y: -0, z: -0, w: 0.8870109}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
@@ -41660,7 +41684,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_text: Liv
-  m_isRightToLeft: 0
+  m_TextDirection: 0
   m_fontAsset: {fileID: 11400000, guid: 2e36a575c28e2b14da05954bc26038fb, type: 2}
   m_sharedMaterial: {fileID: -1336890024668442373, guid: 2e36a575c28e2b14da05954bc26038fb, type: 2}
   m_fontSharedMaterials: []
@@ -41714,6 +41738,7 @@ MonoBehaviour:
   checkPaddingRequired: 0
   m_isRichText: 1
   m_EmojiFallbackSupport: 1
+  m_EnableAdvancedText: 0
   m_parseCtrlCharacters: 1
   m_isOrthographic: 0
   m_isCullingEnabled: 0
@@ -46308,6 +46333,9 @@ MonoBehaviour:
   blendDistance: 25
   weight: 1
   sharedProfile: {fileID: 11400000, guid: a17929931ac589c43a14c5212204d4e9, type: 2}
+  m_SceneObjectReference:
+    m_OverrideState: 0
+    m_Value: {fileID: 0}
 --- !u!65 &434883054
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -50609,6 +50637,7 @@ MonoBehaviour:
         - item: {fileID: 11400000, guid: b1c908dc52f27d245ac297b292dc261b, type: 2}
           amount: 1
         equip: 1
+        onlyWhatIsMissing: 0
     - rid: 2623126109533504183
       type: {class: RaiseQuestEventNode, ns: , asm: SafeHaven}
       data:
@@ -52244,6 +52273,10 @@ MonoBehaviour:
   order: 30
   seed: 120412
   freezeObjects: 0
+  stableSpots: 0
+  propSurface: 
+  knotIds:
+    values: []
   layers:
   - name: Trees
     palette: {fileID: 11400000, guid: f33bf0c9f02d4f543a6d0589e8e3a7d5, type: 2}
@@ -56911,6 +56944,10 @@ MonoBehaviour:
   order: 20
   seed: 83952
   freezeObjects: 0
+  stableSpots: 0
+  propSurface: 
+  knotIds:
+    values: []
   width: 3
   depth: 0.8
   bankWidth: 3
@@ -58416,6 +58453,10 @@ MonoBehaviour:
   order: 30
   seed: 81205
   freezeObjects: 0
+  stableSpots: 0
+  propSurface: 
+  knotIds:
+    values: []
   layers:
   - name: Trees
     palette: {fileID: 11400000, guid: 4d0b1a533942b9c43ae556d9203db019, type: 2}
@@ -59498,6 +59539,10 @@ MonoBehaviour:
   order: 30
   seed: 33836
   freezeObjects: 0
+  stableSpots: 0
+  propSurface: 
+  knotIds:
+    values: []
   layers:
   - name: Trees
     palette: {fileID: 11400000, guid: f33bf0c9f02d4f543a6d0589e8e3a7d5, type: 2}
@@ -64207,6 +64252,10 @@ MonoBehaviour:
   order: 30
   seed: 38311
   freezeObjects: 0
+  stableSpots: 0
+  propSurface: 
+  knotIds:
+    values: []
   layers:
   - name: Trees
     palette: {fileID: 11400000, guid: f33bf0c9f02d4f543a6d0589e8e3a7d5, type: 2}
@@ -67382,6 +67431,7 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 628045893}
+  serializedVersion: 2
   m_LocalRotation: {x: 0.46174863, y: -0, z: -0, w: 0.8870109}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
@@ -67415,7 +67465,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_text: Runa
-  m_isRightToLeft: 0
+  m_TextDirection: 0
   m_fontAsset: {fileID: 11400000, guid: 2e36a575c28e2b14da05954bc26038fb, type: 2}
   m_sharedMaterial: {fileID: -1336890024668442373, guid: 2e36a575c28e2b14da05954bc26038fb, type: 2}
   m_fontSharedMaterials: []
@@ -67469,6 +67519,7 @@ MonoBehaviour:
   checkPaddingRequired: 0
   m_isRichText: 1
   m_EmojiFallbackSupport: 1
+  m_EnableAdvancedText: 0
   m_parseCtrlCharacters: 1
   m_isOrthographic: 0
   m_isCullingEnabled: 0
@@ -70726,6 +70777,10 @@ MonoBehaviour:
   order: 8
   seed: 67775
   freezeObjects: 0
+  stableSpots: 0
+  propSurface: 
+  knotIds:
+    values: []
   depth: 12
   floorWidth: 5
   wallRun: 2.5
@@ -74043,7 +74098,11 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 4474678388156085877, guid: 2ed04a7f37f319e4ba101d693a7c82f5, type: 3}
       propertyPath: id
-      value: 0aa1f17c39454c0fa7437d6b86074de1
+      value: 181db07f28f44725a2217767cc450e87
+      objectReference: {fileID: 0}
+    - target: {fileID: 4566827821570036251, guid: 2ed04a7f37f319e4ba101d693a7c82f5, type: 3}
+      propertyPath: destroyOnDeath
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 5208157976623143171, guid: 2ed04a7f37f319e4ba101d693a7c82f5, type: 3}
       propertyPath: m_LocalPosition.x
@@ -74095,7 +74154,10 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 5208157976623143171, guid: 2ed04a7f37f319e4ba101d693a7c82f5, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1319588431}
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 7786902580166360627, guid: 2ed04a7f37f319e4ba101d693a7c82f5, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 700459466}
   m_SourcePrefab: {fileID: 100100000, guid: 2ed04a7f37f319e4ba101d693a7c82f5, type: 3}
 --- !u!4 &700459463 stripped
 Transform:
@@ -74107,12 +74169,30 @@ MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 4566827821570036251, guid: 2ed04a7f37f319e4ba101d693a7c82f5, type: 3}
   m_PrefabInstance: {fileID: 700459462}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
+  m_GameObject: {fileID: 700459465}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 822fe7ba7a35a52488fac3657ca87c71, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Damageable
+--- !u!1 &700459465 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 7786902580166360627, guid: 2ed04a7f37f319e4ba101d693a7c82f5, type: 3}
+  m_PrefabInstance: {fileID: 700459462}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &700459466
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 700459465}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 017860b9c23f54245937f89edddfd6e9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SafeHaven::SparringDummy
+  tally: {fileID: 0}
 --- !u!1001 &700586738
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -76262,6 +76342,10 @@ MonoBehaviour:
   order: 30
   seed: 81204
   freezeObjects: 0
+  stableSpots: 0
+  propSurface: 
+  knotIds:
+    values: []
   layers:
   - name: Trees
     palette: {fileID: 11400000, guid: 4d0b1a533942b9c43ae556d9203db019, type: 2}
@@ -80247,6 +80331,7 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 758813919}
+  serializedVersion: 2
   m_LocalRotation: {x: 0.46174863, y: -0, z: -0, w: 0.8870109}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
@@ -80280,7 +80365,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_text: Sigrid
-  m_isRightToLeft: 0
+  m_TextDirection: 0
   m_fontAsset: {fileID: 11400000, guid: 2e36a575c28e2b14da05954bc26038fb, type: 2}
   m_sharedMaterial: {fileID: -1336890024668442373, guid: 2e36a575c28e2b14da05954bc26038fb, type: 2}
   m_fontSharedMaterials: []
@@ -80334,6 +80419,7 @@ MonoBehaviour:
   checkPaddingRequired: 0
   m_isRichText: 1
   m_EmojiFallbackSupport: 1
+  m_EnableAdvancedText: 0
   m_parseCtrlCharacters: 1
   m_isOrthographic: 0
   m_isCullingEnabled: 0
@@ -89035,6 +89121,9 @@ MonoBehaviour:
   blendDistance: 0
   weight: 1
   sharedProfile: {fileID: 11400000, guid: 10fc4df2da32a41aaa32d77bc913491c, type: 2}
+  m_SceneObjectReference:
+    m_OverrideState: 0
+    m_Value: {fileID: 0}
 --- !u!4 &832575519
 Transform:
   m_ObjectHideFlags: 0
@@ -92293,6 +92382,10 @@ MonoBehaviour:
   order: 5
   seed: 85634
   freezeObjects: 0
+  stableSpots: 0
+  propSurface: 
+  knotIds:
+    values: []
   rules: {fileID: 11400000, guid: c2090f88fc5568242a1de4e10f8f98a5, type: 2}
   edgeFade: 22
   strength: 0.5
@@ -94128,6 +94221,7 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 893153525}
+  serializedVersion: 2
   m_LocalRotation: {x: 0.46174863, y: -0, z: -0, w: 0.8870109}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
@@ -94161,7 +94255,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_text: Ingrid
-  m_isRightToLeft: 0
+  m_TextDirection: 0
   m_fontAsset: {fileID: 11400000, guid: 2e36a575c28e2b14da05954bc26038fb, type: 2}
   m_sharedMaterial: {fileID: -1336890024668442373, guid: 2e36a575c28e2b14da05954bc26038fb, type: 2}
   m_fontSharedMaterials: []
@@ -94215,6 +94309,7 @@ MonoBehaviour:
   checkPaddingRequired: 0
   m_isRichText: 1
   m_EmojiFallbackSupport: 1
+  m_EnableAdvancedText: 0
   m_parseCtrlCharacters: 1
   m_isOrthographic: 0
   m_isCullingEnabled: 0
@@ -102229,10 +102324,15 @@ MonoBehaviour:
   order: 0
   seed: 56140
   freezeObjects: 0
+  stableSpots: 0
+  propSurface: 
+  knotIds:
+    values: []
   height: 5
   highSide: 1
   shaping: 0
   plateau: 30
+  backSlope: 0
   faceDepth: 3.8
   raggedness: 0.2
   ledges: 4
@@ -104252,6 +104352,7 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 985677805}
+  serializedVersion: 2
   m_LocalRotation: {x: 0.46174863, y: -0, z: -0, w: 0.8870109}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
@@ -104285,7 +104386,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_text: Eirik
-  m_isRightToLeft: 0
+  m_TextDirection: 0
   m_fontAsset: {fileID: 11400000, guid: 2e36a575c28e2b14da05954bc26038fb, type: 2}
   m_sharedMaterial: {fileID: -1336890024668442373, guid: 2e36a575c28e2b14da05954bc26038fb, type: 2}
   m_fontSharedMaterials: []
@@ -104339,6 +104440,7 @@ MonoBehaviour:
   checkPaddingRequired: 0
   m_isRichText: 1
   m_EmojiFallbackSupport: 1
+  m_EnableAdvancedText: 0
   m_parseCtrlCharacters: 1
   m_isOrthographic: 0
   m_isCullingEnabled: 0
@@ -106961,6 +107063,9 @@ MonoBehaviour:
   blendDistance: 30
   weight: 1
   sharedProfile: {fileID: 11400000, guid: 745a0228724a8d94586fd98b10507dbb, type: 2}
+  m_SceneObjectReference:
+    m_OverrideState: 0
+    m_Value: {fileID: 0}
 --- !u!65 &1013387521
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -113285,6 +113390,7 @@ MonoBehaviour:
         - item: {fileID: 11400000, guid: 72b938c6326a48047b7cdff1fc5d65f8, type: 2}
           amount: 1
         equip: 1
+        onlyWhatIsMissing: 0
 --- !u!114 &1073500891
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -120198,6 +120304,7 @@ MonoBehaviour:
         - item: {fileID: 11400000, guid: 7a7fe539c225ffa48a608e7af98d39e4, type: 2}
           amount: 2
         equip: 0
+        onlyWhatIsMissing: 0
     - rid: 2623126109533504143
       type: {class: SayNode, ns: , asm: SafeHaven}
       data:
@@ -137368,6 +137475,10 @@ MonoBehaviour:
   order: 20
   seed: 88174
   freezeObjects: 0
+  stableSpots: 0
+  propSurface: 
+  knotIds:
+    values: []
   width: 5
   depth: 1
   bankWidth: 3
@@ -144964,6 +145075,7 @@ MonoBehaviour:
         - item: {fileID: 11400000, guid: bcd7051a7320c75458961c615a537ebd, type: 2}
           amount: 1
         equip: 1
+        onlyWhatIsMissing: 0
     - rid: 2623126109533504200
       type: {class: GiveItemsNode, ns: , asm: SafeHaven}
       data:
@@ -144973,6 +145085,7 @@ MonoBehaviour:
         - item: {fileID: 11400000, guid: 7e69e97c2a5edf149a174a57b97507dc, type: 2}
           amount: 1
         equip: 1
+        onlyWhatIsMissing: 0
     - rid: 2623126109533504201
       type: {class: GiveItemsNode, ns: , asm: SafeHaven}
       data:
@@ -144982,6 +145095,7 @@ MonoBehaviour:
         - item: {fileID: 11400000, guid: 1f5062e32eb995d41bf27c05e182ffba, type: 2}
           amount: 1
         equip: 1
+        onlyWhatIsMissing: 0
     - rid: 2623126109533504202
       type: {class: GiveItemsNode, ns: , asm: SafeHaven}
       data:
@@ -144991,6 +145105,7 @@ MonoBehaviour:
         - item: {fileID: 11400000, guid: 4ca32159a9749ec43b3e7cd7b16436b2, type: 2}
           amount: 1
         equip: 1
+        onlyWhatIsMissing: 0
     - rid: 2623126109533504203
       type: {class: GiveItemsNode, ns: , asm: SafeHaven}
       data:
@@ -145002,6 +145117,7 @@ MonoBehaviour:
         - item: {fileID: 11400000, guid: 14b1c5230b317074b8251810d5264494, type: 2}
           amount: 99
         equip: 1
+        onlyWhatIsMissing: 0
     - rid: 2623126109533504204
       type: {class: SayNode, ns: , asm: SafeHaven}
       data:
@@ -148243,10 +148359,15 @@ MonoBehaviour:
   order: 0
   seed: 48417
   freezeObjects: 0
+  stableSpots: 0
+  propSurface: 
+  knotIds:
+    values: []
   height: 6
   highSide: 0
   shaping: 0
   plateau: 10
+  backSlope: 0
   faceDepth: 2.2
   raggedness: 0.2
   ledges: 4
@@ -151690,6 +151811,9 @@ MonoBehaviour:
   blendDistance: 0
   weight: 0
   sharedProfile: {fileID: 11400000, guid: 7c94d3a80bcd84f45b3f85008252d170, type: 2}
+  m_SceneObjectReference:
+    m_OverrideState: 0
+    m_Value: {fileID: 0}
 --- !u!1001 &1398475198
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -160926,6 +161050,10 @@ MonoBehaviour:
   order: 5
   seed: 41718
   freezeObjects: 0
+  stableSpots: 0
+  propSurface: 
+  knotIds:
+    values: []
   rules: {fileID: 11400000, guid: 095b735cd15f3b44babacf5c554460cf, type: 2}
   edgeFade: 8
   strength: 1
@@ -164665,10 +164793,15 @@ MonoBehaviour:
   order: 0
   seed: 92965
   freezeObjects: 0
+  stableSpots: 0
+  propSurface: 
+  knotIds:
+    values: []
   height: 7
   highSide: 0
   shaping: 0
   plateau: 14
+  backSlope: 0
   faceDepth: 2
   raggedness: 0.6
   ledges: 0
@@ -166240,6 +166373,7 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1528673796}
+  serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 0, y: 0, z: 0}
@@ -168753,6 +168887,9 @@ MonoBehaviour:
   blendDistance: 0
   weight: 0
   sharedProfile: {fileID: 11400000, guid: a541fb930f6b5a3488aeac090866fc17, type: 2}
+  m_SceneObjectReference:
+    m_OverrideState: 0
+    m_Value: {fileID: 0}
 --- !u!4 &1551466493
 Transform:
   m_ObjectHideFlags: 0
@@ -180749,6 +180886,7 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1664224446}
+  serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
@@ -180782,7 +180920,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_text: 
-  m_isRightToLeft: 0
+  m_TextDirection: 0
   m_fontAsset: {fileID: 11400000, guid: 2e36a575c28e2b14da05954bc26038fb, type: 2}
   m_sharedMaterial: {fileID: -1336890024668442373, guid: 2e36a575c28e2b14da05954bc26038fb, type: 2}
   m_fontSharedMaterials: []
@@ -180836,6 +180974,7 @@ MonoBehaviour:
   checkPaddingRequired: 0
   m_isRichText: 1
   m_EmojiFallbackSupport: 1
+  m_EnableAdvancedText: 0
   m_parseCtrlCharacters: 1
   m_isOrthographic: 1
   m_isCullingEnabled: 0
@@ -182689,6 +182828,7 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1682344374}
+  serializedVersion: 2
   m_LocalRotation: {x: 0.46174863, y: -0, z: -0, w: 0.8870109}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
@@ -182722,7 +182862,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_text: Bjarne
-  m_isRightToLeft: 0
+  m_TextDirection: 0
   m_fontAsset: {fileID: 11400000, guid: 2e36a575c28e2b14da05954bc26038fb, type: 2}
   m_sharedMaterial: {fileID: -1336890024668442373, guid: 2e36a575c28e2b14da05954bc26038fb, type: 2}
   m_fontSharedMaterials: []
@@ -182776,6 +182916,7 @@ MonoBehaviour:
   checkPaddingRequired: 0
   m_isRichText: 1
   m_EmojiFallbackSupport: 1
+  m_EnableAdvancedText: 0
   m_parseCtrlCharacters: 1
   m_isOrthographic: 0
   m_isCullingEnabled: 0
@@ -197272,6 +197413,10 @@ MonoBehaviour:
   order: 30
   seed: 93060
   freezeObjects: 0
+  stableSpots: 0
+  propSurface: 
+  knotIds:
+    values: []
   layers:
   - name: Trees
     palette: {fileID: 11400000, guid: 7b4bf8ed389230540a3e136eccba7248, type: 2}
@@ -197854,6 +197999,7 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1824452558}
+  serializedVersion: 2
   m_LocalRotation: {x: 0.46174863, y: -0, z: -0, w: 0.8870109}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
@@ -197887,7 +198033,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_text: Tor
-  m_isRightToLeft: 0
+  m_TextDirection: 0
   m_fontAsset: {fileID: 11400000, guid: 2e36a575c28e2b14da05954bc26038fb, type: 2}
   m_sharedMaterial: {fileID: -1336890024668442373, guid: 2e36a575c28e2b14da05954bc26038fb, type: 2}
   m_fontSharedMaterials: []
@@ -197941,6 +198087,7 @@ MonoBehaviour:
   checkPaddingRequired: 0
   m_isRichText: 1
   m_EmojiFallbackSupport: 1
+  m_EnableAdvancedText: 0
   m_parseCtrlCharacters: 1
   m_isOrthographic: 0
   m_isCullingEnabled: 0
@@ -199476,6 +199623,10 @@ MonoBehaviour:
   order: 10
   seed: 52507
   freezeObjects: 0
+  stableSpots: 0
+  propSurface: 
+  knotIds:
+    values: []
   width: 2.2
   softEdge: 1.2
   flatten: 0.7
@@ -201084,6 +201235,9 @@ MonoBehaviour:
   blendDistance: 0
   weight: 0
   sharedProfile: {fileID: 11400000, guid: 7ae27e71a3db00f4cb6ab9cb1a227daa, type: 2}
+  m_SceneObjectReference:
+    m_OverrideState: 0
+    m_Value: {fileID: 0}
 --- !u!1001 &1848814543
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -214709,10 +214863,15 @@ MonoBehaviour:
   order: 0
   seed: 35710
   freezeObjects: 0
+  stableSpots: 0
+  propSurface: 
+  knotIds:
+    values: []
   height: 6
   highSide: 0
   shaping: 0
   plateau: 32
+  backSlope: 0
   faceDepth: 3
   raggedness: 0.25
   ledges: 3
@@ -217874,6 +218033,10 @@ MonoBehaviour:
   order: 30
   seed: 4466
   freezeObjects: 0
+  stableSpots: 0
+  propSurface: 
+  knotIds:
+    values: []
   layers:
   - name: Trees
     palette: {fileID: 11400000, guid: f33bf0c9f02d4f543a6d0589e8e3a7d5, type: 2}
@@ -220502,10 +220665,15 @@ MonoBehaviour:
   order: 0
   seed: 91144
   freezeObjects: 0
+  stableSpots: 0
+  propSurface: 
+  knotIds:
+    values: []
   height: 6
   highSide: 0
   shaping: 0
   plateau: 18
+  backSlope: 0
   faceDepth: 2
   raggedness: 0.6
   ledges: 2
@@ -223645,10 +223813,15 @@ MonoBehaviour:
   order: 0
   seed: 42320
   freezeObjects: 0
+  stableSpots: 0
+  propSurface: 
+  knotIds:
+    values: []
   height: 7
   highSide: 0
   shaping: 0
   plateau: 40
+  backSlope: 0
   faceDepth: 4.5
   raggedness: 0.2
   ledges: 4
@@ -226153,6 +226326,23 @@ MonoBehaviour:
   - rid: 2623126109533504128
   - rid: 2623126109533504129
   - rid: 2623126109533504130
+  - rid: 3697218060673876097
+  - rid: 3697218060673876098
+  - rid: 3697218060673876099
+  - rid: 3697218060673876100
+  - rid: 3697218060673876101
+  - rid: 3697218060673876102
+  - rid: 3697218060673876103
+  - rid: 3697218060673876104
+  - rid: 3697218060673876105
+  - rid: 3697218060673876106
+  - rid: 3697218060673876107
+  - rid: 3697218060673876108
+  - rid: 3697218060673876109
+  - rid: 3697218060673876110
+  - rid: 3697218060673876111
+  - rid: 3697218060673876112
+  - rid: 3697218060673876113
   links:
   - from: e29dd052c7ec495a9f901045c3b2f11e
     output: 0
@@ -226196,6 +226386,60 @@ MonoBehaviour:
   - from: 3ab001be42e541ea8719ffb16a9e2c83
     output: 0
     to: 82b5f98e05f749078500846bf3de656d
+  - from: 922f838db8444f82acc3197f86639ea4
+    output: 0
+    to: 93c1a91fec0b47a1be85ad2730847c35
+  - from: 922f838db8444f82acc3197f86639ea4
+    output: 0
+    to: a7ff3f01c13b4400b5886242a2758385
+  - from: bff15d05ea1244a290cac2c42938f66b
+    output: 0
+    to: 472f6733581c4647b36c2144aec9fceb
+  - from: 472f6733581c4647b36c2144aec9fceb
+    output: 1
+    to: 4ec1c6a47e0a4995a552155459b25030
+  - from: 472f6733581c4647b36c2144aec9fceb
+    output: 1
+    to: e30bb7d792374c669008265fd38afb0f
+  - from: 472f6733581c4647b36c2144aec9fceb
+    output: 1
+    to: 6527f0a64111457691ec1643c7c0eb0e
+  - from: 6527f0a64111457691ec1643c7c0eb0e
+    output: 0
+    to: 1efaeaf0e9f64bd498cdc6480df71160
+  - from: 1efaeaf0e9f64bd498cdc6480df71160
+    output: 2
+    to: b964c92fe51c4e4b8536ba6183e97be6
+  - from: 1efaeaf0e9f64bd498cdc6480df71160
+    output: 2
+    to: c7763d122864406297a10ce3e02f1060
+  - from: 1efaeaf0e9f64bd498cdc6480df71160
+    output: 1
+    to: 320195664126491abc21cb1d0af938be
+  - from: 320195664126491abc21cb1d0af938be
+    output: 0
+    to: afb09b84ab8648619c323fda70cd2c8e
+  - from: afb09b84ab8648619c323fda70cd2c8e
+    output: 0
+    to: 399ad78347ce4039a51158257afa9396
+  - from: 399ad78347ce4039a51158257afa9396
+    output: 2
+    to: b964c92fe51c4e4b8536ba6183e97be6
+  - from: 399ad78347ce4039a51158257afa9396
+    output: 2
+    to: b7e1d950aaec4a02a4ad9711d62ada58
+  - from: 399ad78347ce4039a51158257afa9396
+    output: 1
+    to: b964c92fe51c4e4b8536ba6183e97be6
+  - from: 399ad78347ce4039a51158257afa9396
+    output: 1
+    to: 856165ff3f874d7abbdabbdf2a553fe8
+  - from: b0c6845538b64721bb43772cca25427f
+    output: 0
+    to: 1518b6956ad94a8ab72d5c65992de970
+  - from: 1518b6956ad94a8ab72d5c65992de970
+    output: 1
+    to: 6527f0a64111457691ec1643c7c0eb0e
   logSteps: 0
   references:
     version: 2
@@ -226218,6 +226462,7 @@ MonoBehaviour:
         - item: {fileID: 11400000, guid: 96b6b0cd58def654da67410cc7063135, type: 2}
           amount: 1
         equip: 1
+        onlyWhatIsMissing: 1
     - rid: 2623126109533504114
       type: {class: WhenObjectHit, ns: , asm: SafeHaven}
       data:
@@ -226311,6 +226556,7 @@ MonoBehaviour:
         position: {x: 640, y: 230}
         companion: {fileID: 810501272}
         yieldAt: 0.25
+        endsAt: 0
     - rid: 2623126109533504127
       type: {class: SayNode, ns: , asm: SafeHaven}
       data:
@@ -226353,6 +226599,173 @@ MonoBehaviour:
         id: 3ab001be42e541ea8719ffb16a9e2c83
         position: {x: 1240, y: 60}
         seconds: 5
+    - rid: 3697218060673876097
+      type: {class: WhenQuestEvent, ns: , asm: SafeHaven}
+      data:
+        id: 922f838db8444f82acc3197f86639ea4
+        position: {x: 40, y: 1300}
+        once: 1
+        questEvent: {fileID: 11400000, guid: 367a938ebe0a9f847806fbc01218a5e2, type: 2}
+    - rid: 3697218060673876098
+      type: {class: SayNode, ns: , asm: SafeHaven}
+      data:
+        id: 93c1a91fec0b47a1be85ad2730847c35
+        position: {x: 340, y: 1300}
+        speaker:
+          player: 0
+          name: Eirik
+          model: {fileID: 810501267}
+          portrait: {fileID: 0}
+          voice: {fileID: 0}
+          voiceFrom: {fileID: 0}
+        line: 'Dummy first, then me. Watch my shoulders: the blow is coming when they drop.'
+        afterFightPause: 0
+        aside: 1
+    - rid: 3697218060673876099
+      type: {class: GiveItemsNode, ns: , asm: SafeHaven}
+      data:
+        id: a7ff3f01c13b4400b5886242a2758385
+        position: {x: 340, y: 1470}
+        items:
+        - item: {fileID: 11400000, guid: 96b6b0cd58def654da67410cc7063135, type: 2}
+          amount: 1
+        equip: 1
+        onlyWhatIsMissing: 1
+    - rid: 3697218060673876100
+      type: {class: CheckQuestStepNode, ns: , asm: SafeHaven}
+      data:
+        id: 472f6733581c4647b36c2144aec9fceb
+        position: {x: 340, y: 1640}
+        quest: {fileID: 11400000, guid: 3514f440e604ac048bb77179757dee9b, type: 2}
+        step: 3
+    - rid: 3697218060673876101
+      type: {class: RaiseQuestEventNode, ns: , asm: SafeHaven}
+      data:
+        id: 4ec1c6a47e0a4995a552155459b25030
+        position: {x: 640, y: 1640}
+        questEvent: {fileID: 11400000, guid: 3c2954402ffb4254b9ae313380960224, type: 2}
+    - rid: 3697218060673876102
+      type: {class: SayNode, ns: , asm: SafeHaven}
+      data:
+        id: e30bb7d792374c669008265fd38afb0f
+        position: {x: 640, y: 1810}
+        speaker:
+          player: 0
+          name: Eirik
+          model: {fileID: 810501267}
+          portrait: {fileID: 0}
+          voice: {fileID: 0}
+          voiceFrom: {fileID: 0}
+        line: Good. Now me. When I wind up, raise your guard just before the blow.
+        afterFightPause: 0
+        aside: 1
+    - rid: 3697218060673876103
+      type: {class: WaitNode, ns: , asm: SafeHaven}
+      data:
+        id: 6527f0a64111457691ec1643c7c0eb0e
+        position: {x: 640, y: 1980}
+        seconds: 3
+    - rid: 3697218060673876104
+      type: {class: SparNode, ns: , asm: SafeHaven}
+      data:
+        id: 1efaeaf0e9f64bd498cdc6480df71160
+        position: {x: 940, y: 1980}
+        companion: {fileID: 810501272}
+        yieldAt: 0.25
+        endsAt: 1
+    - rid: 3697218060673876105
+      type: {class: RaiseQuestEventNode, ns: , asm: SafeHaven}
+      data:
+        id: b964c92fe51c4e4b8536ba6183e97be6
+        position: {x: 1240, y: 1810}
+        questEvent: {fileID: 11400000, guid: 81163230f26601f49a00d79ec16cbae4, type: 2}
+    - rid: 3697218060673876106
+      type: {class: SayNode, ns: , asm: SafeHaven}
+      data:
+        id: c7763d122864406297a10ce3e02f1060
+        position: {x: 1240, y: 1980}
+        speaker:
+          player: 0
+          name: Eirik
+          model: {fileID: 810501267}
+          portrait: {fileID: 0}
+          voice: {fileID: 0}
+          voiceFrom: {fileID: 0}
+        line: Good. Catch the blow and they stagger. That's when you strike.
+        afterFightPause: 0
+        aside: 1
+    - rid: 3697218060673876107
+      type: {class: SayNode, ns: , asm: SafeHaven}
+      data:
+        id: 320195664126491abc21cb1d0af938be
+        position: {x: 1240, y: 2150}
+        speaker:
+          player: 0
+          name: Eirik
+          model: {fileID: 810501267}
+          portrait: {fileID: 0}
+          voice: {fileID: 0}
+          voiceFrom: {fileID: 0}
+        line: 'Down you go. Again: guard just as I swing, or roll through the blow.'
+        afterFightPause: 0
+        aside: 1
+    - rid: 3697218060673876108
+      type: {class: WaitNode, ns: , asm: SafeHaven}
+      data:
+        id: afb09b84ab8648619c323fda70cd2c8e
+        position: {x: 1540, y: 2150}
+        seconds: 5
+    - rid: 3697218060673876109
+      type: {class: SparNode, ns: , asm: SafeHaven}
+      data:
+        id: 399ad78347ce4039a51158257afa9396
+        position: {x: 1840, y: 2150}
+        companion: {fileID: 810501272}
+        yieldAt: 0.25
+        endsAt: 2
+    - rid: 3697218060673876110
+      type: {class: SayNode, ns: , asm: SafeHaven}
+      data:
+        id: b7e1d950aaec4a02a4ad9711d62ada58
+        position: {x: 2140, y: 2150}
+        speaker:
+          player: 0
+          name: Eirik
+          model: {fileID: 810501267}
+          portrait: {fileID: 0}
+          voice: {fileID: 0}
+          voiceFrom: {fileID: 0}
+        line: Good. Catch it or roll through it, then strike back.
+        afterFightPause: 0
+        aside: 1
+    - rid: 3697218060673876111
+      type: {class: SayNode, ns: , asm: SafeHaven}
+      data:
+        id: 856165ff3f874d7abbdabbdf2a553fe8
+        position: {x: 2140, y: 2320}
+        speaker:
+          player: 0
+          name: Eirik
+          model: {fileID: 810501267}
+          portrait: {fileID: 0}
+          voice: {fileID: 0}
+          voiceFrom: {fileID: 0}
+        line: Enough for one morning. It will come; keep your guard up on the road.
+        afterFightPause: 0
+        aside: 1
+    - rid: 3697218060673876112
+      type: {class: WhenSceneStarts, ns: , asm: SafeHaven}
+      data:
+        id: b0c6845538b64721bb43772cca25427f
+        position: {x: 40, y: 2320}
+        once: 0
+    - rid: 3697218060673876113
+      type: {class: CheckQuestStepNode, ns: , asm: SafeHaven}
+      data:
+        id: 1518b6956ad94a8ab72d5c65992de970
+        position: {x: 340, y: 2320}
+        quest: {fileID: 11400000, guid: 3514f440e604ac048bb77179757dee9b, type: 2}
+        step: 4
 --- !u!114 &2104720187
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -227053,6 +227466,10 @@ MonoBehaviour:
   order: 10
   seed: 16792
   freezeObjects: 0
+  stableSpots: 0
+  propSurface: 
+  knotIds:
+    values: []
   width: 3.4
   softEdge: 0.9
   flatten: 0.85
@@ -229987,6 +230404,9 @@ MonoBehaviour:
   blendDistance: 0
   weight: 0
   sharedProfile: {fileID: 11400000, guid: fc528361a2b66504bb3908a206e27a2f, type: 2}
+  m_SceneObjectReference:
+    m_OverrideState: 0
+    m_Value: {fileID: 0}
 --- !u!1001 &2138934566
 PrefabInstance:
   m_ObjectHideFlags: 0

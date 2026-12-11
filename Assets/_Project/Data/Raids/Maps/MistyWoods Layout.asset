@@ -31,6 +31,19 @@ MonoBehaviour:
   cliffGullies: 0.5
   talus: 0.5
   talusReach: 4.5
+  erosion: 0
+  erosionCell: 1
+  erosionSettings:
+    rain: 1.2
+    dropLife: 40
+    inertia: 0.08
+    capacity: 1
+    erode: 0.3
+    deposit: 0.3
+    evaporate: 0.02
+    width: 2
+    slump: 50
+    slumpPasses: 4
   rimHeight: 9
   rimWidth: 12
   hillVariance: {x: 0.6, y: 1.9}
@@ -430,7 +443,7 @@ MonoBehaviour:
   sites:
   - kind: 10
     placement: 3
-    count: 3
+    count: 4
     separation: 45
     fromStart: 65
     offPath: {x: 12, y: 20}
@@ -510,13 +523,25 @@ MonoBehaviour:
     bridgePrefab: {fileID: 0}
     bridgeLength: 14
     bridgeDeck: 2
+    bridgeLanding: {x: 2, y: 2}
+    bridgeWidth: 2.4
     bossBridge: {fileID: 0}
     bridgeToll: {fileID: 0}
     wallCrags: 0
     wallCragReach: 25
     wallCragSlope: 38
     wallBlocks: 0.1
+    wallCragKit: {fileID: 0}
     maxCrossings: 0
+    waterfalls: {x: 0, y: 0}
+    ledgeRoutes: {x: 0, y: 0}
+    ledgeRampSlope: 18
+    ledgeLookout: 9
+    headFall: 0
+    fordStones: []
+    skylineTrolls: {x: 0, y: 0}
+    skylineTrollPrefabs: []
+    skylineTrollHeight: {x: 8, y: 12}
   fen:
     enabled: 0
     aboveWater: 0.6

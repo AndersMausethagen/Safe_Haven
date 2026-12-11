@@ -1438,7 +1438,28 @@ MonoBehaviour:
       workHours: {x: 18, y: 21.5}
       workAt: {x: 1.5, y: -1.5}
       creature: {fileID: 0}
+  - placeId: haven.authored.raven_stair
+    thoughts:
+    - The falls step down below you, one after another. It is loud up here.
+    - The Old Quarry lies open to the east, and the burners' camp to the south.
+    stages:
+    - note: The cairn at the top of the stair.
+      gate: 0
+      quest: {fileID: 0}
+      dressing: {fileID: 6570838499332300780, guid: b0783d50d74367140a8b80475ae901ea, type: 3}
+      offset: {x: 0, y: 0}
+      turn: 0
+      thoughts: []
+      smokeRise: 0
+      smokeAt: {x: 0, y: 1.2, z: 0}
+      clearsMist: 0
+      hidesEarlier: 0
+      worker: {fileID: 0}
+      workHours: {x: 14, y: 18}
+      workAt: {x: 1.5, y: -1.5}
+      creature: {fileID: 0}
   smoke: {fileID: 2100000, guid: e0dc5fdfe4f83b44294848291dbc9ed2, type: 2}
+  workersBringYieldsHome: 1
   lookoutReveal: 110
   lookoutSees: 180
   lookoutInsight: 30

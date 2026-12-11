@@ -29,7 +29,11 @@ MonoBehaviour:
   model: {fileID: 8547817121170689845, guid: bfe50e41c99770f4d875f8e1ec6301cc, type: 3}
   raidCompanion: {fileID: 11400000, guid: 149c4654a5c05c043b6c62a458d4bd55, type: 2}
   raidCalling: {fileID: 11400000, guid: d984699a770a0024d8b6e0b7a4c9b3e7, type: 2}
-  memoryLines: []
+  memoryLines:
+  - kind: 4
+    lines:
+    - I've started writing you down. Where you go, how you come back. Somebody has to.
+    - Runes are promises the woods remember. I've written one down for you. I won't say what I wrote. You'll know when it keeps.
   returningLines: []
   fightsWhenFreed: 0
   foundWithWeapon: {fileID: 0}

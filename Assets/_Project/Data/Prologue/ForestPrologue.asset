@@ -188,3 +188,42 @@ MonoBehaviour:
   recoverySeconds: 2
   endingCinematic: {fileID: 11400000, guid: 468c4ed3de124374fa17b8c85ad6970b, type: 2}
   loadHomeDuringCinematic: 1
+  roadKit:
+  - item: {fileID: 11400000, guid: b1c908dc52f27d245ac297b292dc261b, type: 2}
+    amount: 1
+  weaponChoices:
+  - items:
+    - item: {fileID: 11400000, guid: bcd7051a7320c75458961c615a537ebd, type: 2}
+      amount: 1
+  - items:
+    - item: {fileID: 11400000, guid: 7e69e97c2a5edf149a174a57b97507dc, type: 2}
+      amount: 1
+  - items:
+    - item: {fileID: 11400000, guid: 1f5062e32eb995d41bf27c05e182ffba, type: 2}
+      amount: 1
+  - items:
+    - item: {fileID: 11400000, guid: 4ca32159a9749ec43b3e7cd7b16436b2, type: 2}
+      amount: 1
+  - items:
+    - item: {fileID: 11400000, guid: 99887c135c70abc40aae37cfc66809b9, type: 2}
+      amount: 1
+    - item: {fileID: 11400000, guid: 14b1c5230b317074b8251810d5264494, type: 2}
+      amount: 99
+  weaponChosenEvent: {fileID: 11400000, guid: 99f43a387e2b30a408b5faf35fc3f1f9, type: 2}
+  weaponQuestion: Take what suits you.
+  motives:
+  - raises: {fileID: 11400000, guid: 052e1548b0a161348bb7cf591b4333f7, type: 2}
+    label: For the coin
+    picture: {fileID: 0}
+    icon: Coin
+  - raises: {fileID: 11400000, guid: f1a0301acf429304ba7ad3d189da48bb, type: 2}
+    label: Someone I know went in there
+    picture: {fileID: 0}
+    icon: Bond
+  - raises: {fileID: 11400000, guid: 1426971087cd5fb408c55293cb5e4e12, type: 2}
+    label: To see if the stories are true
+    picture: {fileID: 0}
+    icon: Eye
+  motiveQuestion: Why are you here?
+  walkPicture: {fileID: 0}
+  havenPicture: {fileID: 0}

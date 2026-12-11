@@ -63,7 +63,7 @@ MonoBehaviour:
     enemyDensity: 1.15
     loot: 1.25
     dropsUpToTier: 0
-    briefing: Runts and the tusse rob the bridges; small trolls and the trollkjerring hold the lairs. Iron lies in the scree, and the seters still hold what the dairymaids left.
+    briefing: The tusse robs travellers at the bridges, and runts throw dirt from the banks; small trolls and the trollkjerring hold the lairs. Iron lies in the scree, and the seters still hold what the dairymaids left.
     eliteCount: {x: 1, y: 2}
     eliteAffixes: 1
     hunterEliteChance: 0
@@ -1075,6 +1075,7 @@ MonoBehaviour:
         - {fileID: 11400000, guid: b5a869589c28b3d478863625a1a2e5d8, type: 2}
         - {fileID: 11400000, guid: d9d07323ef5b89f448ff2fe5309c35c9, type: 2}
         count: 2
+        recoveryTakesSlots: 0
     - rid: 2623125911485546601
       type: {class: TerrainEventsSystem, ns: , asm: SafeHaven}
       data:

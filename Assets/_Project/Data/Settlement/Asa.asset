@@ -29,7 +29,11 @@ MonoBehaviour:
   model: {fileID: 4704275745086199601, guid: eece4adebb5d1a04d820228f6b254479, type: 3}
   raidCompanion: {fileID: 11400000, guid: bfeda7cc0c77ea24dac614548220c4eb, type: 2}
   raidCalling: {fileID: 11400000, guid: ad80895804dc54a4d96d22e3ad14cf7d, type: 2}
-  memoryLines: []
+  memoryLines:
+  - kind: 4
+    lines:
+    - I brought the seed and little else. I'd share it with you. From me, that's no small thing.
+    - I walked home once, and my village wasn't at the end of the road. I've stopped looking. This is the end of the road.
   returningLines: []
   fightsWhenFreed: 0
   foundWithWeapon: {fileID: 0}

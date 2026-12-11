@@ -267,6 +267,10 @@ MonoBehaviour:
   strideMeasuredScale: 0
   swingsLikeThePlayer: 0
   strikeClips:
+  - state: Strike Lunge
+    windupEnd: 0.15
+    contact: 0.233
+    length: 0.933
   - state: Strike Overhead
     windupEnd: 0.217
     contact: 0.333

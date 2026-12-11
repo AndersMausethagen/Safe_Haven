@@ -302,3 +302,10 @@ MonoBehaviour:
     radius: 20
     clearing: 16
     region: 
+  - id: haven.authored.raven_stair
+    name: The Raven Stair
+    kind: Lookout Cairn
+    at: {x: -140.5, y: 286.4}
+    radius: 18
+    clearing: 8
+    region: Ravenwood

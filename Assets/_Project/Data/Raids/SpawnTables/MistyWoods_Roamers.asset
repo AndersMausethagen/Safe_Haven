@@ -19,99 +19,116 @@ MonoBehaviour:
     minPerGroup: 0
     fromTier: 0
     toTier: 0
+    alone: 0
   - prefab: {fileID: 4584692032328657812, guid: 64cf9de042e1bc142907212054f70f50, type: 3}
     weight: 2
     maxPerGroup: 0
     minPerGroup: 0
     fromTier: 0
     toTier: 0
+    alone: 0
   - prefab: {fileID: 4830014356063024607, guid: a8600aa8041d7044c9a3afddd7102a7b, type: 3}
     weight: 2
     maxPerGroup: 0
     minPerGroup: 0
     fromTier: 0
     toTier: 0
+    alone: 0
   - prefab: {fileID: 6267209934607442583, guid: bb37a42ef72f5274d807155e3d054529, type: 3}
     weight: 1
     maxPerGroup: 0
     minPerGroup: 0
     fromTier: 0
     toTier: 0
+    alone: 0
   - prefab: {fileID: 4999243170976522981, guid: 07a704aacccfef242886f2875ff4fcdf, type: 3}
     weight: 1
     maxPerGroup: 0
     minPerGroup: 0
     fromTier: 2
     toTier: 0
+    alone: 0
   - prefab: {fileID: 5318185529198269020, guid: d281dc652b3e50445a465365ff40b433, type: 3}
     weight: 1
     maxPerGroup: 0
     minPerGroup: 0
     fromTier: 2
     toTier: 0
+    alone: 0
   - prefab: {fileID: 6176781864247096722, guid: a8ac1434006f7a44fb55b3c510633858, type: 3}
     weight: 1
     maxPerGroup: 0
     minPerGroup: 0
     fromTier: 0
     toTier: 0
+    alone: 0
   - prefab: {fileID: 8653230728158633359, guid: a661dc05d2e43f943a476376f636ef9a, type: 3}
     weight: 1
     maxPerGroup: 0
     minPerGroup: 0
     fromTier: 2
     toTier: 0
+    alone: 0
   - prefab: {fileID: 9066855856663566298, guid: 6e4b724e33048b246a0b54c712d80b6f, type: 3}
     weight: 1
     maxPerGroup: 0
     minPerGroup: 0
     fromTier: 3
     toTier: 0
+    alone: 0
   - prefab: {fileID: 9066855856663566298, guid: 97081eb09fb8f7849ae5c54b28b63420, type: 3}
     weight: 1
     maxPerGroup: 0
     minPerGroup: 0
     fromTier: 3
     toTier: 0
+    alone: 0
   - prefab: {fileID: 6267209934607442583, guid: 76a470aa63338604b9110596e079afc3, type: 3}
     weight: 1
     maxPerGroup: 1
     minPerGroup: 0
     fromTier: 0
     toTier: 0
+    alone: 0
   - prefab: {fileID: 3643037256157110189, guid: 19eccf1f7288cf14cba8e4fbb26eb7f8, type: 3}
     weight: 0.5
     maxPerGroup: 1
     minPerGroup: 0
     fromTier: 2
     toTier: 0
+    alone: 0
   - prefab: {fileID: 9066855856663566298, guid: 9bb9b3bba4b4e0541b99c1424291cef6, type: 3}
     weight: 0.25
     maxPerGroup: 1
     minPerGroup: 0
     fromTier: 3
     toTier: 0
+    alone: 0
   - prefab: {fileID: 4999243170976522981, guid: a4dba3031b93dc0418dd8cbc097e32a3, type: 3}
     weight: 0.35
     maxPerGroup: 1
     minPerGroup: 0
     fromTier: 2
     toTier: 0
+    alone: 0
   - prefab: {fileID: 3643037256157110189, guid: d94956478a8532d4bbe4d3da4f3f3bd5, type: 3}
     weight: 0.5
     maxPerGroup: 1
     minPerGroup: 0
     fromTier: 1
     toTier: 0
+    alone: 0
   - prefab: {fileID: 6267209934607442583, guid: 3c524ee8a21d0aa48b70eb5f371bba06, type: 3}
     weight: 0.6
-    maxPerGroup: 3
+    maxPerGroup: 1
     minPerGroup: 0
     fromTier: 1
     toTier: 0
+    alone: 0
   - prefab: {fileID: 4999243170976522981, guid: 092ba77896b28b34c8fbe53045290d78, type: 3}
     weight: 1
     maxPerGroup: 1
     minPerGroup: 0
     fromTier: 1
     toTier: 1
+    alone: 0

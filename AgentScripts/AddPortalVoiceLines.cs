@@ -1,3 +1,4 @@
+#error Retired 2026-12-11: run once; Assets/_Project/Resources/PortalVoiceSettings.asset is the source of truth now (AgentScripts/RETIRED.md). Make small targeted edits to it.
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
