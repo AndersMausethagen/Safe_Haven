@@ -48,6 +48,9 @@ public sealed class MonsterAttacks
     /// <summary>The stage of a boss's fight: what it knows so far.</summary>
     public int Phase { get; set; }
 
+    /// <summary>A boss's rematch (it has fallen in this Haven before): its Rematch Only moves are used too (BossEncounter sets it).</summary>
+    public bool Rematch { get; set; }
+
     public MonsterAttacks(Transform self, MonsterDefinition definition, Combatant combatant, MonsterMovement movement, LayerMask targetLayers)
     {
         this.self = self;
@@ -148,7 +151,7 @@ public sealed class MonsterAttacks
 
         MonsterAttack candidate = definition.Attacks[index];
         float inReach = Mathf.Max(candidate.minimumRange, Mathf.Min(candidate.maximumRange, candidate.minimumRange + 0.1f));
-        return candidate.IsAvailable(inReach, Time.time, readyAt[index], isLeader, RaidTier, Phase, HealthShare);
+        return candidate.IsAvailable(inReach, Time.time, readyAt[index], isLeader, RaidTier, Phase, HealthShare, Rematch);
     }
 
     /// <summary>The attack of the current strike. Its Hit Delay is the wind-up before the hit.</summary>
@@ -229,13 +232,13 @@ public sealed class MonsterAttacks
         float now = Time.time;
         IReadOnlyList<MonsterAttack> actions = definition.Attacks;
         if (heldChoice >= 0 && heldChoice < actions.Count && now < choiceHeldUntil && actions[heldChoice] != null
-            && actions[heldChoice].IsAvailable(distance, now, readyAt[heldChoice], isLeader, RaidTier, Phase, HealthShare)
+            && actions[heldChoice].IsAvailable(distance, now, readyAt[heldChoice], isLeader, RaidTier, Phase, HealthShare, Rematch)
             && !WeightlessReadyAbove(actions[heldChoice].priority, distance, now, isLeader))
         {
             return heldChoice;
         }
 
-        int chosen = SelectAttack(actions, readyAt, distance, now, isLeader, RaidTier, Phase, HealthShare, lastActionIndex, foe, Random.value);
+        int chosen = SelectAttack(actions, readyAt, distance, now, isLeader, RaidTier, Phase, HealthShare, lastActionIndex, foe, Random.value, Rematch);
         heldChoice = chosen >= 0 && actions[chosen].weight > 0f ? chosen : -1;
         choiceHeldUntil = now + ChoiceHoldSeconds;
         return chosen;
@@ -249,7 +252,7 @@ public sealed class MonsterAttacks
         {
             MonsterAttack candidate = actions[i];
             if (candidate != null && candidate.weight <= 0f && candidate.priority > priority
-                && candidate.IsAvailable(distance, now, readyAt[i], isLeader, RaidTier, Phase, HealthShare))
+                && candidate.IsAvailable(distance, now, readyAt[i], isLeader, RaidTier, Phase, HealthShare, Rematch))
             {
                 return true;
             }
@@ -260,19 +263,19 @@ public sealed class MonsterAttacks
 
     /// <summary>The strike that reaches <paramref name="distance"/>, spent or not, or -1: what it wheels round into when it answers a
     /// backstab. The blow it was knocked out of has just gone on cooldown, and that mustn't leave it with nothing to answer with.</summary>
-    public int ChooseAnswer(float distance) => SelectAnswer(definition.Attacks, distance, Phase, RaidTier);
+    public int ChooseAnswer(float distance) => SelectAnswer(definition.Attacks, distance, Phase, RaidTier, Rematch);
 
     /// <summary>
     /// <see cref="ChooseAnswer"/>, pure for tests: the highest-priority strike of this stage that reaches, ready or not. Never an opener: a
     /// stage's set piece comes once, and its high priority would otherwise make it the answer to every backstab after it.
     /// </summary>
-    public static int SelectAnswer(IReadOnlyList<MonsterAttack> actions, float distance, int phase, int tier)
+    public static int SelectAnswer(IReadOnlyList<MonsterAttack> actions, float distance, int phase, int tier, bool rematch = false)
     {
         int chosen = -1;
         for (int i = 0; i < actions.Count; i++)
         {
             MonsterAttack candidate = actions[i];
-            if (candidate != null && candidate.Strikes && !candidate.opener && candidate.InPhase(phase) && candidate.KnownAt(tier)
+            if (candidate != null && candidate.Strikes && !candidate.opener && candidate.InPhase(phase) && candidate.KnownAt(tier) && candidate.InFight(rematch)
                 && distance >= candidate.minimumRange && distance <= candidate.maximumRange
                 && (chosen < 0 || candidate.priority > actions[chosen].priority))
             {
@@ -292,14 +295,14 @@ public sealed class MonsterAttacks
     /// weight (<see cref="ChoiceWeight"/>: the one used last counts half, one matching what the foe does counts more). Pure, for tests.
     /// </summary>
     public static int SelectAttack(IReadOnlyList<MonsterAttack> attacks, float[] cooldowns, float distance, float now, bool isLeader, int tier = 0, int phase = 0, float health = 1f,
-        int last = -1, FoeDoing foe = FoeDoing.None, float roll = 0f)
+        int last = -1, FoeDoing foe = FoeDoing.None, float roll = 0f, bool rematch = false)
     {
         int chosen = -1;
         int weightlessTop = int.MinValue;
         for (int i = 0; i < attacks.Count; i++)
         {
             MonsterAttack candidate = attacks[i];
-            if (candidate == null || !candidate.IsAvailable(distance, now, cooldowns[i], isLeader, tier, phase, health))
+            if (candidate == null || !candidate.IsAvailable(distance, now, cooldowns[i], isLeader, tier, phase, health, rematch))
             {
                 continue;
             }
@@ -323,14 +326,14 @@ public sealed class MonsterAttacks
         float total = 0f;
         for (int i = 0; i < attacks.Count; i++)
         {
-            total += BandWeight(attacks, cooldowns, i, distance, now, isLeader, tier, phase, health, weightlessTop, last, foe);
+            total += BandWeight(attacks, cooldowns, i, distance, now, isLeader, tier, phase, health, weightlessTop, last, foe, rematch);
         }
 
         float pick = Mathf.Clamp01(roll) * total;
         int fallback = chosen;
         for (int i = 0; i < attacks.Count; i++)
         {
-            float weight = BandWeight(attacks, cooldowns, i, distance, now, isLeader, tier, phase, health, weightlessTop, last, foe);
+            float weight = BandWeight(attacks, cooldowns, i, distance, now, isLeader, tier, phase, health, weightlessTop, last, foe, rematch);
             if (weight <= 0f)
             {
                 continue;
@@ -360,11 +363,11 @@ public sealed class MonsterAttacks
     }
 
     private static float BandWeight(IReadOnlyList<MonsterAttack> attacks, float[] cooldowns, int i, float distance, float now, bool isLeader, int tier, int phase,
-        float health, int weightlessTop, int last, FoeDoing foe)
+        float health, int weightlessTop, int last, FoeDoing foe, bool rematch)
     {
         MonsterAttack candidate = attacks[i];
         if (candidate == null || candidate.weight <= 0f || candidate.priority < weightlessTop
-            || !candidate.IsAvailable(distance, now, cooldowns[i], isLeader, tier, phase, health))
+            || !candidate.IsAvailable(distance, now, cooldowns[i], isLeader, tier, phase, health, rematch))
         {
             return 0f;
         }
@@ -375,7 +378,7 @@ public sealed class MonsterAttacks
     /// <summary>True when one of its actions that strikes (not a howl) reaches <paramref name="distance"/>, so it can hold its ground.</summary>
     public bool AnyStrikeReaches(float distance, bool isLeader)
     {
-        return HoldsGround(definition.Attacks, readyAt, distance, Time.time, RaidTier, Phase, HealthShare, isLeader);
+        return HoldsGround(definition.Attacks, readyAt, distance, Time.time, RaidTier, Phase, HealthShare, isLeader, Rematch);
     }
 
     /// <summary>
@@ -385,7 +388,7 @@ public sealed class MonsterAttacks
     /// cooldown, such as a Mistwing's dive, has nothing to walk up with, so it keeps its distance until that is ready.
     /// </summary>
     public static bool HoldsGround(IReadOnlyList<MonsterAttack> attacks, float[] cooldowns, float distance, float now, int tier, int phase = 0,
-        float health = 1f, bool isLeader = true)
+        float health = 1f, bool isLeader = true, bool rematch = false)
     {
         float everyday = 0f;
         bool any = false, charges = false;
@@ -395,6 +398,7 @@ public sealed class MonsterAttacks
             // What it can't use at all yet, or any more (as IsAvailable: its phase, its tier, Below Health, the pack leader's own), is no
             // reason to stand.
             if (candidate == null || !candidate.Strikes || !candidate.InPhase(phase) || !candidate.KnownAt(tier) || !candidate.WhenHurt(health)
+                || !candidate.InFight(rematch)
                 || (candidate.packLeaderOnly && !isLeader))
             {
                 continue;

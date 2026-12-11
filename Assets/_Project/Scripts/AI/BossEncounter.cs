@@ -301,6 +301,14 @@ public sealed class BossEncounter : MonoBehaviour
             return;
         }
 
+        // Fallen here before: a rematch, with its new moves (the user, 2026-12-10). Settled now, before the fight, so the first win
+        // (recorded as it dies) can't change the fight it ends. A friend's copy chooses nothing (the host's game does), but keeps the
+        // same answer for when it is taken back as this game's own (the host left).
+        if (ai != null)
+        {
+            ai.SetRematch(definition.IsRematchIn(GameSession.Here));
+        }
+
         // Told first, so a boss encounter's arena can take it and hold it before it decides how it starts.
         Raise(Appeared, this);
         System.Collections.IEnumerator starting;

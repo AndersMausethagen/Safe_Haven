@@ -149,34 +149,82 @@ public sealed class CharacterProgress
     }
 
     private readonly HashSet<string> encounterGates = new HashSet<string>();
-    private readonly Dictionary<string, DateTime> encounterKills = new Dictionary<string, DateTime>();
+    // Each boss encounter's boss this character has brought down, by raid id: when, and the in-game hours since (EncounterKill).
+    private readonly Dictionary<string, EncounterKill> encounterKills = new Dictionary<string, EncounterKill>();
+
+    /// <summary>
+    /// The most in-game hours a kill is counted back to (about eleven years of days): every wait is long over by then. Also what a kill
+    /// that can't be timed is given (a save's real-time stamp ahead of the clock): it holds nothing shut.
+    /// </summary>
+    public const float KillLongAgo = 100000f;
+
+    /// <summary>
+    /// A boss encounter's boss brought down: when (UTC, the record) and the in-game hours since, counted as the day's own clock counts time
+    /// away (DayNightCycle.HoursAwaySince: game time, still while paused, at the day's pace) from Stamp in Run on. A rematch waits on these
+    /// hours (the user, 2026-12-10: "24 game hours"), so it is the same wherever the player is: at home, on a raid, in a friend's Haven.
+    /// </summary>
+    private sealed class EncounterKill
+    {
+        public DateTime At;
+        public float HoursThen;
+        public string Run;
+        public double Stamp;
+
+        public float HoursSince => Math.Min(KillLongAgo, HoursThen + DayNightCycle.HoursAwaySince(Run, Stamp));
+
+        /// <summary>Counts on from now, in this run of the game, from <paramref name="hoursSince"/>.</summary>
+        public void Restart(float hoursSince)
+        {
+            HoursThen = float.IsNaN(hoursSince) ? KillLongAgo : Math.Max(0f, Math.Min(KillLongAgo, hoursSince));
+            Run = DayNightCycle.Run;
+            Stamp = DayNightCycle.AwayStamp;
+        }
+    }
 
     /// <summary>Boss encounters (by raid id) whose gate this character has reached: later tries start at its rest stone.</summary>
     public IEnumerable<string> EncounterGates => encounterGates;
 
-    /// <summary>When this character last brought down each boss encounter's boss (by raid id, UTC): rematches wait a day after.</summary>
-    public IReadOnlyDictionary<string, DateTime> EncounterKills => encounterKills;
+    /// <summary>Each boss encounter (by raid id) whose boss this character has brought down: when (UTC) and the in-game hours since.</summary>
+    public IEnumerable<(string raid, DateTime at, float hoursSince)> EncounterKills
+    {
+        get
+        {
+            foreach (KeyValuePair<string, EncounterKill> kill in encounterKills)
+            {
+                yield return (kill.Key, kill.Value.At, kill.Value.HoursSince);
+            }
+        }
+    }
 
     public bool HasReachedGate(string raidId) => !string.IsNullOrEmpty(raidId) && encounterGates.Contains(raidId);
 
     /// <summary>True the first time this character reaches the encounter's gate.</summary>
     public bool MarkGateReached(string raidId) => !string.IsNullOrEmpty(raidId) && encounterGates.Add(raidId);
 
+    /// <summary>When (UTC) this character last brought down the encounter's boss, or null: the record. Rematches wait on
+    /// <see cref="HoursSinceKill"/>.</summary>
     public DateTime? LastKill(string raidId) =>
-        !string.IsNullOrEmpty(raidId) && encounterKills.TryGetValue(raidId, out DateTime at) ? at : (DateTime?)null;
+        !string.IsNullOrEmpty(raidId) && encounterKills.TryGetValue(raidId, out EncounterKill kill) ? kill.At : (DateTime?)null;
+
+    /// <summary>In-game hours since this character last brought down the encounter's boss (a rematch waits on them), or null before any.</summary>
+    public float? HoursSinceKill(string raidId) =>
+        !string.IsNullOrEmpty(raidId) && encounterKills.TryGetValue(raidId, out EncounterKill kill) ? kill.HoursSince : (float?)null;
 
     /// <summary>How many different bosses this character has beaten (their encounters won).</summary>
     public int BossesBeaten => encounterKills.Count;
 
+    /// <summary>The encounter's boss is down, at <paramref name="utc"/>: its in-game hours begin at 0 now.</summary>
     public void RecordKill(string raidId, DateTime utc)
     {
         if (!string.IsNullOrEmpty(raidId))
         {
-            encounterKills[raidId] = utc;
+            var kill = new EncounterKill { At = utc };
+            kill.Restart(0f);
+            encounterKills[raidId] = kill;
         }
     }
 
-    public void RestoreEncounters(IEnumerable<string> gates, IEnumerable<KeyValuePair<string, DateTime>> kills)
+    public void RestoreEncounters(IEnumerable<string> gates, IEnumerable<(string raid, DateTime at, float hoursSince)> kills)
     {
         encounterGates.Clear();
         encounterKills.Clear();
@@ -187,13 +235,27 @@ public sealed class CharacterProgress
 
         if (kills != null)
         {
-            foreach (KeyValuePair<string, DateTime> kill in kills)
+            foreach ((string raid, DateTime at, float hoursSince) in kills)
             {
-                if (!string.IsNullOrEmpty(kill.Key))
+                if (!string.IsNullOrEmpty(raid))
                 {
-                    encounterKills[kill.Key] = kill.Value;
+                    var kill = new EncounterKill { At = at };
+                    kill.Restart(hoursSince);
+                    encounterKills[raid] = kill;
                 }
             }
+        }
+    }
+
+    /// <summary>
+    /// Counts each kill's in-game hours on from now in this run, keeping those so far: on loading a game, whose world is new (so is
+    /// DayNightCycle.Run), or they would never count on and a rematch would wait for ever (GameSession.LoadGame, as the fall's grace).
+    /// </summary>
+    public void RestartKillClocks()
+    {
+        foreach (EncounterKill kill in encounterKills.Values)
+        {
+            kill.Restart(kill.HoursSince);
         }
     }
 

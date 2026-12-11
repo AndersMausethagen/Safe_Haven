@@ -21,8 +21,9 @@ public sealed class BossEncounterDefinition : ScriptableObject
     [SerializeField] private QuestCondition opensWhen;
     [Tooltip("The tier of the first fight, whatever the raid offers. Once the boss has fallen, rematches come at the raid's own tiers.")]
     [SerializeField, Range(1, Tiers.Max)] private int firstTier = 1;
-    [Tooltip("Hours of real time after a kill before the boss can be fought again (the user: \"only ever 24 hours after a completed " +
-             "kill, so the player can't spam it\"). 0: at once.")]
+    [Tooltip("In-game hours after a kill before the boss can be fought again (the user: \"only ever 24 hours after a completed kill, so " +
+             "the player can't spam it\"; 2026-12-10: game hours, not real ones). They pass as the day's clock does, at home, on raids and in " +
+             "a friend's Haven: 24 make a whole day (about 24 minutes of play). 0: at once.")]
     [SerializeField, Min(0f)] private float rematchHours = 24f;
 
     [Header("The gate")]
@@ -116,20 +117,18 @@ public sealed class BossEncounterDefinition : ScriptableObject
     public bool IsBeatenIn(IHavenView haven) => boss != null && haven != null && haven.IsBossDefeated(boss.Id);
 
     /// <summary>
-    /// How long until a rematch, from the last kill (UTC) and now (UTC): zero when the boss can be fought, as it can before any kill,
-    /// and never more than Rematch Hours, so a kill stamped ahead of now (a clock set back) can't hold it shut for longer.
+    /// In-game hours until a rematch, from the in-game hours since the last kill (CharacterProgress.HoursSinceKill): zero when the boss can
+    /// be fought, as it can before any kill (null), and never more than Rematch Hours.
     /// </summary>
-    public TimeSpan RematchWait(DateTime? lastKill, DateTime now)
+    public float RematchHoursLeft(float? hoursSinceKill)
     {
-        if (lastKill == null || rematchHours <= 0f)
+        if (hoursSinceKill == null || rematchHours <= 0f)
         {
-            return TimeSpan.Zero;
+            return 0f;
         }
 
-        // From the time since the kill, not the kill plus the hours: a stamp near the end of time can't overflow the date.
-        TimeSpan longest = TimeSpan.FromHours(rematchHours);
-        TimeSpan wait = longest - (now - lastKill.Value);
-        return wait <= TimeSpan.Zero ? TimeSpan.Zero : wait > longest ? longest : wait;
+        float since = float.IsNaN(hoursSinceKill.Value) ? rematchHours : Mathf.Max(0f, hoursSinceKill.Value);
+        return Mathf.Clamp(rematchHours - since, 0f, rematchHours);
     }
 
     /// <summary>
@@ -179,17 +178,17 @@ public sealed class BossEncounterDefinition : ScriptableObject
         return chosen;
     }
 
-    /// <summary>"18 h 20 min", "40 min": a wait in words.</summary>
-    public static string Describe(TimeSpan wait)
+    /// <summary>"22 in-game hours", "1 in-game hour", "less than an in-game hour": a wait of in-game hours in words, whole hours rounded
+    /// up (an in-game minute is about a second of play, too short to name).</summary>
+    public static string DescribeHours(float hours)
     {
-        int hours = (int)wait.TotalHours;
-        int minutes = Mathf.Max(1, (int)Math.Ceiling(wait.TotalMinutes - hours * 60));
-        if (minutes == 60)
+        if (float.IsNaN(hours) || hours <= 0f)
         {
-            hours++;
-            minutes = 0;
+            return "no time";
         }
 
-        return hours > 0 ? (minutes > 0 ? $"{hours} h {minutes} min" : $"{hours} h") : $"{minutes} min";
+        // A hair over a whole hour (a float's error) is still that hour.
+        int whole = Mathf.CeilToInt(hours - 0.01f);
+        return hours < 0.99f ? "less than an in-game hour" : whole == 1 ? "1 in-game hour" : $"{whole} in-game hours";
     }
 }

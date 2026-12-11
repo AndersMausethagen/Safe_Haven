@@ -33,6 +33,24 @@ public sealed class DayNightCycle : MonoBehaviour, ISaveable, ISharedState
     /// was made in another run: from disk, or a friend's game, there is no knowing how long it was.</summary>
     public static float SecondsAwaySince(string run, double stamp) => run == Run ? Mathf.Max(0f, (float)(AwayStamp - stamp)) : 0f;
 
+    // A whole day in 24 minutes (DayNightProfile's default), until a clock has run.
+    private const float UsualHoursPerSecond = 24f / (24f * 60f);
+
+    // The day's pace on the clock that ran last (the Haven's, at home): in-game hours in a second of game time.
+    private static float hoursPerSecond = UsualHoursPerSecond;
+
+    /// <summary>
+    /// In-game hours since <paramref name="stamp"/> (an <see cref="AwayStamp"/> kept with <paramref name="run"/>) at the pace of the day
+    /// that ran last (the Haven's at home, where 24 of them make a day), or 0 when it was made in another run, as
+    /// <see cref="SecondsAwaySince"/>: a wait in game hours that counts wherever the player is, on a raid or in a friend's Haven, as the
+    /// Haven's own clock counts the time away (a boss's rematch: CharacterProgress.HoursSinceKill).
+    /// </summary>
+    public static float HoursAwaySince(string run, double stamp) => SecondsAwaySince(run, stamp) * hoursPerSecond;
+
+    // Entering Play doesn't reload scripts in this project: the pace starts as a new run of the game's does.
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetForNewPlaySession() => hoursPerSecond = UsualHoursPerSecond;
+
     [SerializeField] private DayNightProfile profile;
     [Tooltip("The scene's directional light: the sun by day, the moon by night.")]
     [SerializeField] private Light sun;
@@ -246,7 +264,8 @@ public sealed class DayNightCycle : MonoBehaviour, ISaveable, ISharedState
         }
         else if (Application.isPlaying && clockRuns && profile != null)
         {
-            hour = Mathf.Repeat(hour + Time.deltaTime * ClockSpeed * 24f / (profile.DayLengthMinutes * 60f), 24f);
+            hoursPerSecond = 24f / (profile.DayLengthMinutes * 60f);
+            hour = Mathf.Repeat(hour + Time.deltaTime * ClockSpeed * hoursPerSecond, 24f);
         }
 
         Apply(); // after WeatherSystem.Update, so clouds and lightning are this frame's

@@ -734,27 +734,42 @@ public static class JournalContent
 
         var seen = new HashSet<string>();
         var moves = new List<string>();
-        void Add(AttackDefinition attack)
+        var rematchMoves = new List<string>();
+        void Add(AttackDefinition attack, List<string> into)
         {
             // The shared plain strike has no name worth writing down.
             if (attack != null && attack.DisplayName != PlainStrike && seen.Add(attack.DisplayName))
             {
-                moves.Add(attack.DisplayName);
+                into.Add(attack.DisplayName);
             }
         }
 
-        Add(creature.Attack);
+        Add(creature.Attack, moves);
         foreach (MonsterAttack action in creature.Attacks)
         {
-            if (action != null)
+            if (action != null && !action.rematchOnly)
             {
-                Add(action.attack);
+                Add(action.attack, moves);
+            }
+        }
+
+        // A boss's new moves for a rematch (Monster Attack › Rematch Only), apart, as it doesn't use them the first time.
+        foreach (MonsterAttack action in creature.Attacks)
+        {
+            if (action != null && action.rematchOnly)
+            {
+                Add(action.attack, rematchMoves);
             }
         }
 
         if (moves.Count > 0)
         {
             text.Append("Attacks: ").Append(string.Join(", ", moves)).Append('\n');
+        }
+
+        if (rematchMoves.Count > 0)
+        {
+            text.Append("In a rematch also: ").Append(string.Join(", ", rematchMoves)).Append('\n');
         }
 
         if (creature.ShieldArc > 0f)

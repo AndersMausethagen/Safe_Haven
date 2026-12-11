@@ -51,6 +51,209 @@ public sealed class BossTests
         Object.DestroyImmediate(later.attack);
     }
 
+    // The user, 2026-12-10: each boss gets one or two new moves for rematches (Monster Attack › Rematch Only): never in the first fight.
+    [Test]
+    public void ARematchOnlyMove_IsUsedOnlyInARematch()
+    {
+        var newMove = new MonsterAttack { attack = ScriptableObject.CreateInstance<AttackDefinition>(), maximumRange = 5f, rematchOnly = true };
+        var attacks = new[] { newMove };
+        try
+        {
+            Assert.AreEqual(-1, MonsterAttacks.SelectAttack(attacks, new float[1], 2f, 0f, false), "the first fight: never");
+            Assert.AreEqual(0, MonsterAttacks.SelectAttack(attacks, new float[1], 2f, 0f, false, rematch: true), "a rematch: in the fight");
+            Assert.AreEqual(-1, MonsterAttacks.SelectAnswer(attacks, 2f, 0, 0), "nor the answer to a backstab, the first time");
+            Assert.AreEqual(0, MonsterAttacks.SelectAnswer(attacks, 2f, 0, 0, rematch: true));
+            Assert.IsFalse(MonsterAttacks.HoldsGround(attacks, new float[1], 2f, 0f, 0), "nor a reason to stand, the first time");
+            Assert.IsTrue(MonsterAttacks.HoldsGround(attacks, new float[1], 2f, 0f, 0, rematch: true));
+            newMove.rematchOnly = false;
+            Assert.AreEqual(0, MonsterAttacks.SelectAttack(attacks, new float[1], 2f, 0f, false), "an everyday move: every fight");
+        }
+        finally
+        {
+            Object.DestroyImmediate(newMove.attack);
+        }
+    }
+
+    [Test]
+    public void AFight_IsARematch_OnceItsBossHasFallenInThatHaven()
+    {
+        var brukam = AssetDatabase.LoadAssetAtPath<BossDefinition>("Assets/_Project/Data/Monsters/Boss Brukam.asset");
+        var haven = new SettlementState();
+        Assert.IsFalse(brukam.IsRematchIn(haven), "the first fight");
+        Assert.IsTrue(haven.MarkBossDefeated(brukam.Id));
+        Assert.IsTrue(brukam.IsRematchIn(haven), "fallen here before: a rematch");
+        Assert.IsFalse(Boss.IsRematchIn(haven), "another boss's first fight is still its first");
+        Assert.IsFalse(brukam.IsRematchIn(new SettlementState()), "a Haven where it hasn't fallen");
+        Assert.IsFalse(brukam.IsRematchIn(null));
+    }
+
+    // Each boss fought in a boss encounter has one or two new moves for its rematches (counted by attack: a move brought earlier may take
+    // more than one entry), each one its fight can reach and not a stage's set piece; and only bosses have them (nothing else has rematches).
+    [Test]
+    public void EveryEncounterBoss_HasOneOrTwoNewMovesForRematches_AndOnlyBossesHaveThem()
+    {
+        System.Collections.Generic.HashSet<BossDefinition> encounterBosses = EncounterBosses();
+        var problems = new System.Collections.Generic.List<string>();
+        var bossBodies = new System.Collections.Generic.HashSet<MonsterDefinition>();
+        int checkedBosses = 0;
+        foreach (string guid in AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/_Project/Prefabs/Enemies" }))
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(guid));
+            BossEncounter boss = prefab != null ? prefab.GetComponent<BossEncounter>() : null;
+            MonsterAI ai = prefab != null ? prefab.GetComponent<MonsterAI>() : null;
+            if (boss == null || boss.Definition == null || ai == null || ai.Definition == null)
+            {
+                continue;
+            }
+
+            bossBodies.Add(ai.Definition);
+            if (!encounterBosses.Contains(boss.Definition))
+            {
+                continue;
+            }
+
+            checkedBosses++;
+            int stages = boss.Definition.Phases.Length;
+            var newMoves = new System.Collections.Generic.HashSet<AttackDefinition>();
+            foreach (MonsterAttack move in ai.Definition.Attacks)
+            {
+                if (move == null || !move.rematchOnly)
+                {
+                    continue;
+                }
+
+                if (move.attack == null)
+                {
+                    problems.Add($"{prefab.name}: a rematch move with no attack");
+                    continue;
+                }
+
+                newMoves.Add(move.attack);
+                if (move.opener)
+                {
+                    problems.Add($"{prefab.name}'s {move.attack.name}: a stage's set piece, not a new move to fight with");
+                }
+
+                bool reached = false;
+                for (int stage = 0; stage <= stages; stage++)
+                {
+                    reached |= move.InPhase(stage);
+                }
+
+                if (!reached)
+                {
+                    problems.Add($"{prefab.name}'s {move.attack.name}: no stage of its fight uses it (From Phase {move.fromPhase}, Until Phase {move.untilPhase})");
+                }
+            }
+
+            if (newMoves.Count < 1 || newMoves.Count > 2)
+            {
+                problems.Add($"{prefab.name}: {newMoves.Count} new moves for rematches (the user: one or two; Monster Attack › Rematch Only)");
+            }
+        }
+
+        foreach (string guid in AssetDatabase.FindAssets("t:MonsterDefinition"))
+        {
+            var monster = AssetDatabase.LoadAssetAtPath<MonsterDefinition>(AssetDatabase.GUIDToAssetPath(guid));
+            if (monster == null || bossBodies.Contains(monster))
+            {
+                continue;
+            }
+
+            foreach (MonsterAttack move in monster.Attacks)
+            {
+                if (move != null && move.rematchOnly)
+                {
+                    problems.Add($"{monster.name}: a Rematch Only move, but it is no boss's body, so it never fights a rematch");
+                }
+            }
+        }
+
+        Assert.Greater(checkedBosses, 0, "the encounters' bosses were found");
+        Assert.IsEmpty(problems, string.Join("\n", problems));
+    }
+
+    // A rematch move plays on its body as the everyday ones do. A humanoid boss lands a strike on its clip's contact only when that clip is
+    // measured on its driver (Safe Haven › Tools › Fit Monster Strikes); unmeasured, the blow lands at the Hit Delay, and a charge
+    // (MonsterAnimationDriver.PlanRunUp) skates the whole run with its feet still (combat animation analysis 2026-12-03, B6). A new move
+    // can bring a clip the boss never played before: the Brukam's Troll Charge plays Strike Lunge.
+    [Test]
+    public void EveryEncounterBoss_HasItsRematchMovesStrikeClipsMeasured()
+    {
+        System.Collections.Generic.HashSet<BossDefinition> encounterBosses = EncounterBosses();
+        System.Collections.Generic.Dictionary<string, MonsterStrikeClip[]> measurable = MonsterStrikeFit.Measure();
+        var problems = new System.Collections.Generic.List<string>();
+        int measuredBodies = 0;
+        foreach (string guid in AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/_Project/Prefabs/Enemies" }))
+        {
+            string path = AssetDatabase.GUIDToAssetPath(guid);
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            BossEncounter boss = prefab != null ? prefab.GetComponent<BossEncounter>() : null;
+            MonsterAI ai = prefab != null ? prefab.GetComponent<MonsterAI>() : null;
+            if (boss == null || ai == null || ai.Definition == null || !encounterBosses.Contains(boss.Definition)
+                || !measurable.TryGetValue(path, out MonsterStrikeClip[] wanted))
+            {
+                continue;
+            }
+
+            measuredBodies++;
+            var driver = prefab.GetComponentInChildren<MonsterAnimationDriver>(true);
+            foreach (MonsterAttack move in ai.Definition.Attacks)
+            {
+                if (move == null || !move.rematchOnly)
+                {
+                    continue;
+                }
+
+                var strikes = new System.Collections.Generic.List<AttackDefinition> { move.attack };
+                if (move.followUps != null)
+                {
+                    strikes.AddRange(move.followUps);
+                }
+
+                foreach (AttackDefinition strike in strikes)
+                {
+                    if (strike != null && HasClip(wanted, strike.AnimationState) && !HasClip(driver.StrikeClips, strike.AnimationState))
+                    {
+                        problems.Add($"{prefab.name}'s {strike.name}: its {strike.AnimationState} isn't measured on the body");
+                    }
+                }
+            }
+        }
+
+        Assert.Greater(measuredBodies, 0, "the encounters' bosses' bodies whose strike clips were measured");
+        Assert.IsEmpty(problems, "run Safe Haven › Tools › Fit Monster Strikes\n" + string.Join("\n", problems));
+    }
+
+    // The bosses fought in a boss encounter (RaidDefinition › Encounter): the only fights that have rematches.
+    private static System.Collections.Generic.HashSet<BossDefinition> EncounterBosses()
+    {
+        var encounterBosses = new System.Collections.Generic.HashSet<BossDefinition>();
+        foreach (string guid in AssetDatabase.FindAssets("t:RaidDefinition"))
+        {
+            var raid = AssetDatabase.LoadAssetAtPath<RaidDefinition>(AssetDatabase.GUIDToAssetPath(guid));
+            if (raid != null && raid.IsEncounter && raid.Encounter.Boss != null)
+            {
+                encounterBosses.Add(raid.Encounter.Boss);
+            }
+        }
+
+        return encounterBosses;
+    }
+
+    private static bool HasClip(System.Collections.Generic.IReadOnlyList<MonsterStrikeClip> clips, string state)
+    {
+        for (int i = 0; i < clips.Count; i++)
+        {
+            if (clips[i].state == state)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static RaidDefinition Valley => AssetDatabase.LoadAssetAtPath<RaidDefinition>("Assets/_Project/Data/Raids/TrollValley.asset");
 
     [Test]

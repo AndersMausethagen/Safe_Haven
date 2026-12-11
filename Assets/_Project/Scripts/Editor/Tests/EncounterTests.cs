@@ -7,8 +7,8 @@ using UnityEngine;
 using Object = UnityEngine.Object;
 
 /// <summary>
-/// Boss encounters (Docs/BossEncounterResearch_2026-11-17.md, option C, with the user's decisions): a rematch waits a day after a
-/// kill (and never longer), the first fight is at the encounter's own tier, every encounter has its boss and that tier, the ways
+/// Boss encounters (Docs/BossEncounterResearch_2026-11-17.md, option C, with the user's decisions): a rematch waits an in-game day
+/// after a kill (and never longer; game hours since 2026-12-10, an older save's real hours carried over), the first fight is at the encounter's own tier, every encounter has its boss and that tier, the ways
 /// home an arena holds shut or closes behave, the launcher refuses a rematch too soon, and what a character has done in encounters
 /// survives a save. Co-op: the arena and When Boss know the boss by its definition, so a friend's copy of the host's stands in for
 /// the one placed (removed on a friend's game).
@@ -68,26 +68,44 @@ public sealed class EncounterTests
         return raid;
     }
 
+    // The user, 2026-12-10: the rematch waits 24 GAME hours (the day's clock), not real ones.
     [Test]
-    public void ARematch_WaitsADayAfterAKill_AndNotBeforeAnyKill()
+    public void ARematch_WaitsAnInGameDayAfterAKill_AndNotBeforeAnyKill()
     {
         BossEncounterDefinition encounter = Encounter();
-        var kill = new DateTime(2026, 11, 17, 12, 0, 0, DateTimeKind.Utc);
-        Assert.AreEqual(TimeSpan.Zero, encounter.RematchWait(null, kill), "a boss never brought down can be fought");
-        Assert.AreEqual(24.0, encounter.RematchWait(kill, kill).TotalHours, 1e-6);
-        Assert.AreEqual(6.0, encounter.RematchWait(kill, kill.AddHours(18)).TotalHours, 1e-6);
-        Assert.AreEqual(TimeSpan.Zero, encounter.RematchWait(kill, kill.AddHours(24)));
-        Assert.AreEqual(TimeSpan.Zero, encounter.RematchWait(kill, kill.AddDays(3)));
-        Assert.AreEqual(TimeSpan.Zero, Encounter(0f).RematchWait(kill, kill), "Rematch Hours 0: at once");
+        Assert.AreEqual(0f, encounter.RematchHoursLeft(null), "a boss never brought down can be fought");
+        Assert.AreEqual(24f, encounter.RematchHoursLeft(0f), 1e-4f);
+        Assert.AreEqual(6f, encounter.RematchHoursLeft(18f), 1e-4f);
+        Assert.AreEqual(0f, encounter.RematchHoursLeft(24f));
+        Assert.AreEqual(0f, encounter.RematchHoursLeft(72f));
+        Assert.AreEqual(0f, Encounter(0f).RematchHoursLeft(0f), "Rematch Hours 0: at once");
     }
 
     [Test]
-    public void AWait_IsSaidInHoursAndMinutes()
+    public void AWait_IsSaidInWholeInGameHours_RoundedUp()
     {
-        Assert.AreEqual("18 h 20 min", BossEncounterDefinition.Describe(TimeSpan.FromMinutes(18 * 60 + 20)));
-        Assert.AreEqual("40 min", BossEncounterDefinition.Describe(TimeSpan.FromMinutes(40)));
-        Assert.AreEqual("1 min", BossEncounterDefinition.Describe(TimeSpan.FromSeconds(5)));
-        Assert.AreEqual("2 h", BossEncounterDefinition.Describe(TimeSpan.FromMinutes(119.5)));
+        Assert.AreEqual("22 in-game hours", BossEncounterDefinition.DescribeHours(22f));
+        Assert.AreEqual("19 in-game hours", BossEncounterDefinition.DescribeHours(18.3f));
+        Assert.AreEqual("1 in-game hour", BossEncounterDefinition.DescribeHours(1f));
+        Assert.AreEqual("less than an in-game hour", BossEncounterDefinition.DescribeHours(0.4f));
+    }
+
+    [Test]
+    public void TheWait_CountsInGameHours_OnTheDaysOwnClock()
+    {
+        // The clock all time away is counted on (DayNightCycle: game time, still while paused), at the day's pace: twice the seconds,
+        // twice the hours; and nothing from a stamp of another run (loaded from disk), as the day itself counts.
+        double now = DayNightCycle.AwayStamp;
+        float minute = DayNightCycle.HoursAwaySince(DayNightCycle.Run, now - 60.0);
+        Assert.Greater(minute, 0f, "a minute of play passes in-game time");
+        Assert.AreEqual(2f * minute, DayNightCycle.HoursAwaySince(DayNightCycle.Run, now - 120.0), 1e-4f);
+        Assert.AreEqual(0f, DayNightCycle.HoursAwaySince(new string('0', 32), now - 60.0));
+
+        // A kill just made has had no in-game hours yet: its rematch waits the whole of them.
+        var progress = new CharacterProgress();
+        progress.RecordKill("brukams_bridge", DateTime.UtcNow);
+        Assert.AreEqual(0f, progress.HoursSinceKill("brukams_bridge").Value, 0.05f);
+        Assert.AreEqual(24f, Encounter().RematchHoursLeft(progress.HoursSinceKill("brukams_bridge")), 0.05f);
     }
 
     [Test]
@@ -102,14 +120,25 @@ public sealed class EncounterTests
     }
 
     [Test]
-    public void TheLauncher_RefusesARematchTooSoon_AndAllowsItADayLater()
+    public void TheLauncher_RefusesARematchTooSoon_AndAllowsItAnInGameDayLater()
     {
         RaidDefinition raid = Raid(Encounter(), 2);
-        var now = new DateTime(2026, 11, 17, 12, 0, 0, DateTimeKind.Utc);
-        Assert.IsNull(RaidLauncher.CheckRematch(raid, now), "never fought: open");
-        GameSession.Progress.RecordKill(raid.Id, now.AddHours(-2));
-        StringAssert.Contains("22 h", RaidLauncher.CheckRematch(raid, now));
-        Assert.IsNull(RaidLauncher.CheckRematch(raid, now.AddHours(22.01)));
+        var progress = new CharacterProgress();
+        Assert.IsNull(RaidLauncher.CheckRematch(raid, progress), "never fought: open");
+        progress.RestoreEncounters(null, new[] { (raid.Id, DateTime.UtcNow, 2f) });
+        StringAssert.Contains("22 in-game hours", RaidLauncher.CheckRematch(raid, progress));
+        progress.RestoreEncounters(null, new[] { (raid.Id, DateTime.UtcNow, 24.01f) });
+        Assert.IsNull(RaidLauncher.CheckRematch(raid, progress));
+
+        // Real time no longer counts: a kill a real week ago with two in-game hours since still waits, the other way round it doesn't.
+        progress.RestoreEncounters(null, new[] { (raid.Id, DateTime.UtcNow.AddDays(-7), 2f) });
+        StringAssert.Contains("22 in-game hours", RaidLauncher.CheckRematch(raid, progress), "a real week, two in-game hours: still waiting");
+        progress.RestoreEncounters(null, new[] { (raid.Id, DateTime.UtcNow, 30f) });
+        Assert.IsNull(RaidLauncher.CheckRematch(raid, progress), "a real moment, thirty in-game hours: open");
+
+        // The launch asks this character's own (GameSession.Progress).
+        GameSession.Progress.RecordKill(raid.Id, DateTime.UtcNow);
+        StringAssert.Contains("24 in-game hours", RaidLauncher.CheckRematch(raid, GameSession.Progress), "a kill just now waits the whole day");
     }
 
     [Test]
@@ -142,17 +171,46 @@ public sealed class EncounterTests
         var kill = new DateTime(2026, 11, 17, 9, 30, 0, DateTimeKind.Utc);
         Assert.IsTrue(progress.MarkGateReached("brukams_bridge"));
         Assert.IsFalse(progress.MarkGateReached("brukams_bridge"), "only the first time is new");
-        progress.RecordKill("brukams_bridge", kill);
+        progress.RestoreEncounters(new List<string>(progress.EncounterGates), new[] { ("brukams_bridge", kill, 7.5f) });
 
-        SaveData data = SaveMapper.ToSaveData(null, new StashStorage(), "SafeHaven", null, DateTime.UtcNow, null, new QuestLog(), new SettlementState(), null, progress);
-        data = JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(data));
-        CharacterProgress loaded = SaveMapper.FromSaveData(data, Resources.Load<ContentDatabase>(ContentDatabase.ResourceName)).Progress;
+        CharacterProgress loaded = SaveMapper.FromSaveData(RoundTrip(progress), Resources.Load<ContentDatabase>(ContentDatabase.ResourceName)).Progress;
 
         Assert.IsTrue(loaded.HasReachedGate("brukams_bridge"));
         Assert.IsFalse(loaded.HasReachedGate("the_heartroot"));
         Assert.AreEqual(kill, loaded.LastKill("brukams_bridge"));
         Assert.AreEqual(DateTimeKind.Utc, loaded.LastKill("brukams_bridge").Value.Kind);
+        Assert.AreEqual(7.5f, loaded.HoursSinceKill("brukams_bridge").Value, 0.05f, "the in-game hours since, which the rematch waits on");
         Assert.IsNull(loaded.LastKill("the_heartroot"));
+        Assert.IsNull(loaded.HoursSinceKill("the_heartroot"));
+        Assert.AreEqual(1, loaded.BossesBeaten);
+    }
+
+    private static SaveData RoundTrip(CharacterProgress progress)
+    {
+        SaveData data = SaveMapper.ToSaveData(null, new StashStorage(), "SafeHaven", null, DateTime.UtcNow, null, new QuestLog(), new SettlementState(), null, progress);
+        return JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(data));
+    }
+
+    [Test]
+    public void LoadingAGame_CountsTheKillsHoursOnInItsOwnWorld()
+    {
+        // A loaded game has a world of its own, so DayNightCycle.Run is new: a kill still stamped with the run it was read in would never
+        // count on, and its rematch would wait for ever (as the fall's grace: GameSession.LoadGame begins both again).
+        var progress = new CharacterProgress();
+        progress.RestoreEncounters(null, new[] { ("brukams_bridge", DateTime.UtcNow, 5f) });
+        LoadedGame game = SaveMapper.FromSaveData(RoundTrip(progress), Resources.Load<ContentDatabase>(ContentDatabase.ResourceName));
+        GameSession.LoadGame(game);
+
+        var kills = (System.Collections.IDictionary)typeof(CharacterProgress).GetField("encounterKills", Private).GetValue(GameSession.Progress);
+        int counted = 0;
+        foreach (object kill in kills.Values)
+        {
+            Assert.AreEqual(DayNightCycle.Run, kill.GetType().GetField("Run").GetValue(kill), "counted on in the loaded game's own run");
+            counted++;
+        }
+
+        Assert.AreEqual(1, counted);
+        Assert.AreEqual(5f, GameSession.Progress.HoursSinceKill("brukams_bridge").Value, 0.05f, "with the hours it had");
     }
 
     [Test]
@@ -201,28 +259,51 @@ public sealed class EncounterTests
     }
 
     [Test]
-    public void ARematch_NeverWaitsLongerThanItsHours_HoweverFarAheadTheKill()
+    public void ARematch_NeverWaitsLongerThanItsHours_WhateverItIsGiven()
     {
         BossEncounterDefinition encounter = Encounter();
-        var now = new DateTime(2026, 11, 17, 12, 0, 0, DateTimeKind.Utc);
-        Assert.AreEqual(24.0, encounter.RematchWait(now.AddDays(3), now).TotalHours, 1e-6, "a kill stamped ahead of now (a clock set back)");
-        Assert.AreEqual(24.0, encounter.RematchWait(DateTime.MaxValue, now).TotalHours, 1e-6, "and no overflow at the end of time");
+        Assert.AreEqual(24f, encounter.RematchHoursLeft(-5f), 1e-4f, "hours since below none: the whole wait, no more");
+        Assert.AreEqual(0f, encounter.RematchHoursLeft(float.NaN), "hours that can't be read hold nothing shut");
+
+        var progress = new CharacterProgress();
+        progress.RestoreEncounters(null, new[] { ("nan", DateTime.UtcNow, float.NaN), ("below", DateTime.UtcNow, -3f), ("far", DateTime.UtcNow, 1e12f) });
+        Assert.AreEqual(CharacterProgress.KillLongAgo, progress.HoursSinceKill("nan").Value, 1f);
+        Assert.AreEqual(0f, progress.HoursSinceKill("below").Value, 0.05f);
+        Assert.AreEqual(CharacterProgress.KillLongAgo, progress.HoursSinceKill("far").Value, 1f, "no overflow at the end of time");
+        Assert.AreEqual(3, progress.BossesBeaten, "none is lost");
     }
 
     [Test]
-    public void AKillStampedAheadOfNow_IsDroppedOnLoading()
+    public void AnOldSavesKills_WaitOnTheRealHoursSince_TakenAsInGameHours_AndNoneIsLost()
     {
+        // Before 2026-12-10 rematches waited on real time, and a save kept only when each kill was (Encounter Kills In Game Hours off).
+        var now = new DateTime(2026, 12, 10, 12, 0, 0, DateTimeKind.Utc);
+        var saved = new ProgressSaveData();
+        saved.encounterKills.Add(new StampSaveData { id = "behind", utcTicks = now.AddHours(-5).Ticks, gameHours = 99f });
+        saved.encounterKills.Add(new StampSaveData { id = "ahead", utcTicks = now.AddHours(5).Ticks });
+        saved.encounterKills.Add(new StampSaveData { id = "untimed", utcTicks = 0 });
+
+        List<(string raid, DateTime at, float hoursSince)> kills = SaveMapper.EncounterKillsOf(saved, now);
+        Assert.AreEqual(2, kills.Count, "an untimed one is dropped, as it always was; the others are kept");
+        (string raid, DateTime at, float hoursSince) behind = kills.Find(kill => kill.raid == "behind");
+        Assert.AreEqual(5f, behind.hoursSince, 1e-3f, "the real hours since, as in-game hours: never a longer wait than before");
+        Assert.AreEqual(now.AddHours(-5), behind.at);
+        (string raid, DateTime at, float hoursSince) ahead = kills.Find(kill => kill.raid == "ahead");
+        Assert.AreEqual("ahead", ahead.raid, "a kill stamped ahead of now (a clock set back) is still a boss beaten");
+        Assert.AreEqual(0f, Encounter().RematchHoursLeft(ahead.hoursSince), "and holds nothing shut, as before");
+
+        saved.encounterKillsInGameHours = true;
+        Assert.AreEqual(99f, SaveMapper.EncounterKillsOf(saved, now).Find(kill => kill.raid == "behind").hoursSince, "a newer save's own in-game hours");
+
+        // The whole way, from disk: an older save of a kill three real hours ago waits 21 in-game hours.
         var progress = new CharacterProgress();
-        DateTime now = DateTime.UtcNow;
-        progress.RecordKill("ahead", now.AddHours(5));
-        progress.RecordKill("behind", now.AddHours(-5));
-
-        SaveData data = SaveMapper.ToSaveData(null, new StashStorage(), "SafeHaven", null, DateTime.UtcNow, null, new QuestLog(), new SettlementState(), null, progress);
-        data = JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(data));
+        progress.RecordKill("brukams_bridge", DateTime.UtcNow);
+        SaveData data = RoundTrip(progress);
+        data.progress.encounterKillsInGameHours = false;
+        data.progress.encounterKills[0].utcTicks = DateTime.UtcNow.AddHours(-3).Ticks;
+        data.progress.encounterKills[0].gameHours = 0f;
         CharacterProgress loaded = SaveMapper.FromSaveData(data, Resources.Load<ContentDatabase>(ContentDatabase.ResourceName)).Progress;
-
-        Assert.IsNull(loaded.LastKill("ahead"), "it would hold the rematch shut by a wait no kill earned");
-        Assert.AreEqual(now.AddHours(-5), loaded.LastKill("behind"));
+        Assert.AreEqual(3f, loaded.HoursSinceKill("brukams_bridge").Value, 0.05f);
     }
 
     [Test]
