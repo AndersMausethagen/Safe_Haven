@@ -56,7 +56,12 @@ public static class GameOptions
     public static readonly GameOption AimSkillsFirst = GameOption.Toggle("AimSkillsFirst", "Aim Skills First",
         "Hold a skill's key to see where it will land, and let go to cast it. Skills around you still cast at once. Off: every skill casts as the key is pressed.", true);
 
-    public static readonly IReadOnlyList<GameOption> Gameplay = new[] { DamageNumbers, AutoGather, AutoDrink, ToggleSneak, ToggleRun, FocusTarget, PoiseBars, EnemyCard, EnemyOutlines, QuickLoot, Blood, MinimapDistance, Hud, HudWidth, AimSkillsFirst };
+    // The user (2026-12-10, answer 20 of Docs/GameplaySystemsAnalysis_2026-12-10.md, items-8): a finer make shares its item's row,
+    // with a chip per make (RecipeChoices). Off: every make has its own row, as the lists were before.
+    public static readonly GameOption RecipeChips = GameOption.Toggle("RecipeChips", "Recipe Material Chips",
+        "Crafting lists show one row per item, with a chip for each wood or material it can be made with. Off: every make has its own row.", true);
+
+    public static readonly IReadOnlyList<GameOption> Gameplay = new[] { DamageNumbers, AutoGather, AutoDrink, ToggleSneak, ToggleRun, FocusTarget, PoiseBars, EnemyCard, EnemyOutlines, QuickLoot, Blood, MinimapDistance, Hud, HudWidth, AimSkillsFirst, RecipeChips };
 
     /// <summary>The minimap's reach in metres for each Minimap Distance (0 for Hidden).</summary>
     public static readonly float[] MinimapReaches = { 0f, 30f, 50f, 75f, 110f };
