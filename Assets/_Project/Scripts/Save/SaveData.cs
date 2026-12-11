@@ -596,6 +596,19 @@ public sealed class PlayerSaveData
     public List<string> skillBar;
     /// <summary>Crafts by hand under way when saved, already paid (HandCraftQueue). Null when there were none, and in older saves.</summary>
     public HandCraftSaveData handCrafts;
+    /// <summary>The meals at work when saved, with their time left (the user, 2026-12-10). Tonics, the sauna and Well Rested are for
+    /// the session and never written. Missing in older saves, which then load with no meal at work.</summary>
+    public List<MealSaveData> meals;
+}
+
+/// <summary>A meal at work (PlayerBoons) as saved: the dish's item id, the seconds its boon has left and the seconds it still holds
+/// hunger. Its bonuses and name are the item's, read again on loading.</summary>
+[Serializable]
+public sealed class MealSaveData
+{
+    public string item;
+    public float secondsLeft;
+    public float hungerHeldLeft;
 }
 
 /// <summary>The hand-craft queue as saved: each craft in order (the first under way), and how far the first has come.</summary>

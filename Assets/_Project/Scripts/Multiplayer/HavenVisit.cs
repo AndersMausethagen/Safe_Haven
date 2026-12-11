@@ -187,6 +187,11 @@ public static class HavenVisit
 
     private static SaveData Clone(SaveData data) => JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(data));
 
+    // The boons at work now, for the way there and back: TryPlay rebuilds the character from a save, which keeps only the meals, so the
+    // rest (a tonic, the sauna's warmth) go along in memory, as through the portal (review 2026-12-10). Null without a player.
+    private static System.Collections.Generic.List<BoonRecord> LiveBoons() =>
+        Player.Current != null && Player.Current.Boons != null ? Player.Current.Boons.Capture() : null;
+
     // ---- Going and coming back
 
     /// <summary>Takes this player into the host's world. False (with the reason) when they can't go now.</summary>
@@ -206,7 +211,7 @@ public static class HavenVisit
 
         SaveData ownGame = SaveGameService.Capture();
         HostName = hostName ?? string.Empty;
-        if (!SaveGameService.TryPlay(Combine(hostWorld, ownGame), content, $"Visiting {HostPossessive} Haven", out problem))
+        if (!SaveGameService.TryPlay(Combine(hostWorld, ownGame), content, $"Visiting {HostPossessive} Haven", out problem, LiveBoons()))
         {
             HostName = string.Empty;
             return false;
@@ -253,9 +258,11 @@ public static class HavenVisit
 
         KeepOwnHaven();
         SaveData back = home;
+        System.Collections.Generic.List<BoonRecord> carried = null;
         if (Player.Current != null && Player.Current.Persistence != null)
         {
             back = KeepHome(home, SaveGameService.Capture());
+            carried = LiveBoons();
         }
 
         Forget();
@@ -270,7 +277,7 @@ public static class HavenVisit
             back.hasPlayerPose = false;
         }
 
-        if (!SaveGameService.TryPlay(back, content, "Heading home", out string problem))
+        if (!SaveGameService.TryPlay(back, content, "Heading home", out string problem, carried))
         {
             Debug.LogWarning($"Co-op: couldn't head home ({problem}). The journey is saved on disk as it was.");
         }

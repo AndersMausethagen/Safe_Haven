@@ -164,7 +164,14 @@ public static class ActiveEffects
         if (id.StartsWith("festival-")) return "The festival in the Haven";
         if (id.StartsWith("technique.")) return "One of your techniques";
         if (id.StartsWith("event_")) return "Something that happened on the raid";
-        if (id.StartsWith("place_")) return "A place you rested at";
+        // No time is shown for one that lasts until a raid ends (the sauna's on a raid), so the words say it; at home they say what its
+        // clock is for.
+        if (id.StartsWith("place_"))
+        {
+            return boon.UntilRaidEnds ? "A place you rested at; it lasts until a raid ends"
+                : boon.LastsNextRaid ? "A place you rested at; set out before it ends and it lasts the raid" : "A place you rested at";
+        }
+
         if (id == "offering") return "An offering at the stones";
         return boon.IsMeal ? "A meal" : boon.IsTonic ? "A tonic" : "A blessing";
     }

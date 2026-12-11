@@ -66,7 +66,8 @@ public sealed class PlayerSnapshot
     private ItemDefinition[] keptItems;
     private ItemDefinition[] skillBarItems;
     private Condition condition = Condition.None;
-    // Meals and other boons at work. Kept through the portal; a failed raid and a save file leave them behind.
+    // Meals and other boons at work. Kept through the portal; a failed raid leaves them behind, and a save file keeps only the meals
+    // (SaveMapper; the user, 2026-12-10); a co-op visit's reload adds the rest back from memory (WithSessionBoons).
     private readonly List<BoonRecord> boons = new List<BoonRecord>();
     // True for WhatWasWorn: applying it adds to the player the next scene has, and replaces nothing but the worn gear.
     private bool addsToPlayer;
@@ -101,6 +102,44 @@ public sealed class PlayerSnapshot
     public IReadOnlyList<ItemDefinition> QuickBar => quickItems;
     /// <summary>What is marked to keep in the bag (KeptItems), or null when it wasn't captured.</summary>
     public IReadOnlyList<ItemDefinition> KeptItems => keptItems;
+    /// <summary>The boons at work (PlayerBoons): meals, tonics, the sauna's, Well Rested.</summary>
+    public IReadOnlyList<BoonRecord> Boons => boons;
+
+    /// <summary>Sets the boons at work to <paramref name="kept"/> (the meals a save file kept). Returns this snapshot.</summary>
+    public PlayerSnapshot WithBoons(IEnumerable<BoonRecord> kept)
+    {
+        boons.Clear();
+        if (kept != null)
+        {
+            boons.AddRange(kept);
+        }
+
+        return this;
+    }
+
+    /// <summary>
+    /// Adds the boons of <paramref name="live"/> that a save doesn't keep (<see cref="BoonRecord.KeptInSave"/>: tonics, the sauna's
+    /// warmth) and that aren't here already, for a reload that is no quit: a co-op visit's way there and back rebuilds the character
+    /// from a save (HavenVisit), and these go along in memory as they do through the portal (review 2026-12-10). Nothing is written to
+    /// a file. Returns this snapshot.
+    /// </summary>
+    public PlayerSnapshot WithSessionBoons(IEnumerable<BoonRecord> live)
+    {
+        if (live == null)
+        {
+            return this;
+        }
+
+        foreach (BoonRecord boon in live)
+        {
+            if (!boon.KeptInSave && !boons.Exists(other => other.Id == boon.Id))
+            {
+                boons.Add(boon);
+            }
+        }
+
+        return this;
+    }
 
     /// <summary>Sets what is marked to keep (read from a save file). Returns this snapshot.</summary>
     public PlayerSnapshot WithKeptItems(IEnumerable<ItemDefinition> items)

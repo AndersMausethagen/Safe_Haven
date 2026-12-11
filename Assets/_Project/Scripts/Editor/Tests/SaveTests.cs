@@ -434,6 +434,169 @@ public sealed class SaveTests
         Assert.IsNotEmpty(error);
     }
 
+    // Answer 22 (Docs/GameplaySystemsAnalysis_2026-12-10.md, survival-6): a meal keeps its time left through a save and quit, as Valheim
+    // keeps food; a tonic, the sauna's warmth and Well Rested are for the session. Through the real path: the boons on a player, the
+    // snapshot, the file's JSON, the load, and the player the loaded snapshot is applied to.
+    [Test]
+    public void AMeal_KeepsItsTimeLeftThroughASave_OtherBoonsAreForTheSession()
+    {
+        ContentDatabase content = ContentDatabase.Current;
+        (ItemDefinition meal, ItemDefinition tonic) = MealAndTonic(content);
+        var player = new GameObject("Saver");
+        var home = new GameObject("Loaded");
+        try
+        {
+            var boons = player.AddComponent<PlayerBoons>();
+            var warmth = new List<StatBonus> { new StatBonus(StatType.MaxHealth, 20f) };
+            Assert.IsTrue(boons.Add(meal.Id, meal.DisplayName, meal.BoonBonuses, 1234f, true, holdsHunger: 600f));
+            Assert.IsTrue(boons.Add(tonic.Id, tonic.DisplayName, tonic.BoonBonuses, 300f, false, isTonic: true));
+            // The sauna's warmth as it is at home: on its clock, to last the raid set out with (BoonSource).
+            Assert.IsTrue(boons.Add("place_Warmed Through", "Warmed Through", warmth, 600f, false, lastsNextRaid: true));
+            Assert.IsTrue(boons.Add(HavenReadiness.RestedId, HavenReadiness.RestedName, warmth, 3600f, false));
+            boons.Tick(34f);
+            Assert.AreEqual(4, boons.Count, "all four at work when saved");
+
+            SaveData data = SaveMapper.ToSaveData(PlayerSnapshot.Capture(player), null, "SafeHaven", null, DateTime.UtcNow);
+            LoadedGame loaded = SaveMapper.FromSaveData(JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(data)), content);
+            Assert.IsEmpty(loaded.MissingContent);
+
+            var restored = home.AddComponent<PlayerBoons>();
+            loaded.Player.ApplyTo(home);
+            List<BoonRecord> back = restored.Capture();
+            Assert.AreEqual(1, back.Count, "only the meal comes back: the tonic, the sauna's warmth and Well Rested were for the session");
+            Assert.AreEqual(meal.Id, back[0].Id);
+            Assert.IsTrue(back[0].IsMeal, "still a meal, so it holds a meal slot");
+            Assert.AreEqual(1200f, back[0].SecondsLeft, 0.01f, "with the time it had left");
+            Assert.AreEqual(566f, back[0].HungerHeldLeft, 0.01f, "and the hunger it still holds");
+            Assert.Greater(back[0].Bonuses.Count, 0, "its dish's bonuses");
+            Assert.AreEqual(meal.BoonBonuses.Count, back[0].Bonuses.Count);
+        }
+        finally
+        {
+            Object.DestroyImmediate(player);
+            Object.DestroyImmediate(home);
+        }
+    }
+
+    // A co-op visit's way to a friend's Haven and back rebuilds the character from a save (HavenVisit.Begin/End → SaveGameService.TryPlay),
+    // which keeps only the meals: before the review of 2026-12-10 a sit in the sauna and a tonic were lost on the way, though the sauna
+    // promised the raid. A visit is no quit, so what the save doesn't keep goes along in memory (ForPlay): every boon once, with its time,
+    // and nothing more is written to the file. A save loaded from disk still brings back only the meal.
+    [Test]
+    public void AVisitsReload_CarriesWhatASaveDoesntKeep_InMemory()
+    {
+        ContentDatabase content = ContentDatabase.Current;
+        (ItemDefinition meal, ItemDefinition tonic) = MealAndTonic(content);
+        var player = new GameObject("Guest");
+        var there = new GameObject("In A Friend's Haven");
+        try
+        {
+            var boons = player.AddComponent<PlayerBoons>();
+            var warmth = new List<StatBonus> { new StatBonus(StatType.MaxHealth, 20f) };
+            Assert.IsTrue(boons.Add(meal.Id, meal.DisplayName, meal.BoonBonuses, 1234f, true, holdsHunger: 600f));
+            Assert.IsTrue(boons.Add(tonic.Id, tonic.DisplayName, tonic.BoonBonuses, 300f, false, isTonic: true));
+            Assert.IsTrue(boons.Add("place_Warmed Through", "Warmed Through", warmth, 600f, false, lastsNextRaid: true));
+            boons.Tick(34f);
+            List<BoonRecord> live = boons.Capture();
+            Assert.AreEqual(3, live.Count, "all three at work on the way");
+
+            SaveData data = SaveMapper.ToSaveData(PlayerSnapshot.Capture(player), null, "SafeHaven", null, DateTime.UtcNow);
+            Assert.AreEqual(1, data.player.meals.Count, "the file still keeps only the meal");
+            SaveData sent = JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(data));
+
+            var arrived = there.AddComponent<PlayerBoons>();
+            SaveGameService.ForPlay(sent, content, live).Player.ApplyTo(there);
+            List<BoonRecord> back = arrived.Capture();
+            Assert.AreEqual(3, back.Count, "the meal from the save, the tonic and the sauna's warmth from memory: none lost, none twice");
+            int checkedBoons = 0;
+            foreach (BoonRecord before in live)
+            {
+                BoonRecord after = back.Find(boon => boon.Id == before.Id);
+                Assert.AreEqual(before.Id, after.Id, $"{before.Name} came along");
+                Assert.AreEqual(before.SecondsLeft, after.SecondsLeft, 0.01f, $"{before.Name} with its time left");
+                Assert.AreEqual(before.LastsNextRaid, after.LastsNextRaid, $"{before.Name} lasts a raid as it did");
+                checkedBoons++;
+            }
+
+            Assert.AreEqual(3, checkedBoons);
+            Assert.IsTrue(back.Find(boon => boon.Id == "place_Warmed Through").LastsNextRaid, "the sauna's warmth still lasts the raid set out with");
+
+            Assert.AreEqual(1, SaveGameService.ForPlay(sent, content, null).Player.Boons.Count, "a save loaded from disk: only the meal");
+        }
+        finally
+        {
+            Object.DestroyImmediate(player);
+            Object.DestroyImmediate(there);
+        }
+    }
+
+    // A meal and a tonic of another family from the content (or the tonic would take the meal's place: BoonFamily).
+    private static (ItemDefinition meal, ItemDefinition tonic) MealAndTonic(ContentDatabase content)
+    {
+        ItemDefinition meal = null;
+        ItemDefinition tonic = null;
+        int looked = 0;
+        foreach (ItemDefinition item in content.Items)
+        {
+            looked++;
+            if (item != null && meal == null && item.IsMeal)
+            {
+                meal = item;
+            }
+        }
+
+        Assert.Greater(looked, 0, "the content's items were looked through");
+        Assert.IsNotNull(meal, "a meal in the content");
+        foreach (ItemDefinition item in content.Items)
+        {
+            if (item != null && item.IsTonic && item.HasBoon && BoonFamily.Of(item.BoonBonuses) != BoonFamily.Of(meal.BoonBonuses))
+            {
+                tonic = item;
+                break;
+            }
+        }
+
+        Assert.IsNotNull(tonic, "a tonic of another family in the content");
+        return (meal, tonic);
+    }
+
+    // A save from before meals were kept has none: it loads with no meal at work and nothing missing. A saved dish that is gone is
+    // reported, and one that is no longer a meal is let go.
+    [Test]
+    public void AnOlderSave_LoadsWithNoMeal_AndAGoneDishIsReported()
+    {
+        ContentDatabase content = ContentDatabase.Current;
+        SaveData old = JsonUtility.FromJson<SaveData>("{\"version\":1,\"scene\":\"SafeHaven\",\"player\":{\"bag\":[],\"hasNeeds\":true,\"hunger\":40.0,\"thirst\":60.0}}");
+        LoadedGame loaded = SaveMapper.FromSaveData(old, content);
+        Assert.IsEmpty(loaded.MissingContent);
+        Assert.AreEqual(0, loaded.Player.Boons.Count, "no meal at work");
+
+        var none = new SaveData { version = SaveMapper.CurrentVersion, scene = "SafeHaven" };
+        none.player.meals = null;
+        Assert.AreEqual(0, SaveMapper.FromSaveData(none, content).Player.Boons.Count, "no list at all loads as none");
+
+        ItemDefinition notAMeal = null;
+        foreach (ItemDefinition item in content.Items)
+        {
+            if (item != null && item.HasBoon && !item.IsMeal)
+            {
+                notAMeal = item;
+                break;
+            }
+        }
+
+        Assert.IsNotNull(notAMeal, "a tonic or coating in the content");
+        var odd = new SaveData { version = SaveMapper.CurrentVersion, scene = "SafeHaven" };
+        odd.player.meals = new List<MealSaveData>
+        {
+            new MealSaveData { item = "dish_long_gone", secondsLeft = 100f },
+            new MealSaveData { item = notAMeal.Id, secondsLeft = 100f },
+        };
+        LoadedGame oddLoaded = SaveMapper.FromSaveData(odd, content);
+        CollectionAssert.AreEqual(new[] { "item 'dish_long_gone'" }, oddLoaded.MissingContent);
+        Assert.AreEqual(0, oddLoaded.Player.Boons.Count, "neither becomes a meal at work");
+    }
+
     private ItemDefinition Item(Lookup lookup, string id)
     {
         ItemDefinition item = Create<ItemDefinition>(id);

@@ -489,7 +489,9 @@ public static class SaveGameService
     /// Plays a save held in memory (co-op: a friend's Haven, or coming home from one) as a loaded save is played, without
     /// changing which journey saving writes to. False, with a reason for the player, when it can't be played now.
     /// </summary>
-    public static bool TryPlay(SaveData data, IContentLookup content, string caption, out string problem)
+    /// <param name="sessionBoons">The player's boons at work now (HavenVisit's way there and back): those a save doesn't keep go along
+    /// in memory (<see cref="ForPlay"/>). Null for none.</param>
+    public static bool TryPlay(SaveData data, IContentLookup content, string caption, out string problem, IReadOnlyList<BoonRecord> sessionBoons = null)
     {
         problem = loading || SceneTransition.IsBusy ? "The game is already loading." : GameSession.ActiveRaid != null ? RaidRefusal : null;
         if (problem != null)
@@ -505,9 +507,22 @@ public static class SaveGameService
 
         // At once, unlike a save loaded (TryLoad): the visit's own state (HavenVisit.IsVisiting, its home) is set as this returns, and
         // must agree with the game in place.
-        GameSession.LoadGame(SaveMapper.FromSaveData(data, content));
+        GameSession.LoadGame(ForPlay(data, content, sessionBoons));
         Go(data.scene, null, caption, null);
         return true;
+    }
+
+    /// <summary>
+    /// The game <see cref="TryPlay"/> loads: <paramref name="data"/> read as a save is, with the boons of <paramref name="sessionBoons"/>
+    /// a save doesn't keep (tonics, the sauna's warmth) added in memory. A visit is no quit, so they go along as through the portal
+    /// (review 2026-12-10: a sit in the sauna was lost on the way to a friend's Haven and back, though it promised the raid). Public
+    /// for tests.
+    /// </summary>
+    public static LoadedGame ForPlay(SaveData data, IContentLookup content, IReadOnlyList<BoonRecord> sessionBoons)
+    {
+        LoadedGame game = SaveMapper.FromSaveData(data, content);
+        game.Player?.WithSessionBoons(sessionBoons);
+        return game;
     }
 
     /// <summary>Gives a save a new name. The name is trimmed; an empty one is refused.</summary>

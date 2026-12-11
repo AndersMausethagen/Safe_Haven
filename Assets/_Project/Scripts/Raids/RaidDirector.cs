@@ -600,7 +600,14 @@ public sealed class RaidDirector : MonoBehaviour
         turnedBack = true;
         running = false;
         LiftMist();
+        // Well Rested is given again at the next launch, and the sauna's warmth goes home with the clock it had when this raid set out
+        // (PlayerBoons.CallOffRaid): nothing is lost here, and nothing lasts at home until some later raid ends.
         HavenReadiness.EndRest(player);
+        if (player != null && player.TryGetComponent(out PlayerBoons calledOff))
+        {
+            calledOff.CallOffRaid();
+        }
+
         // The oaths as any end of a raid: the sagas' boon off, what the doves took into the stash.
         MeadHallSagas.End(player);
         if (TryGetComponent(out RaidOathPowers oaths))
@@ -732,6 +739,12 @@ public sealed class RaidDirector : MonoBehaviour
         // The mist lets go first, and the rest that was for this raid ends, so the bag and the body copied for home are the player's own.
         LiftMist();
         HavenReadiness.EndRest(player);
+        // The sauna's warmth lasted until a raid ended, as Well Rested does (the user, 2026-12-10): this one, before the copy for home.
+        if (player != null && player.TryGetComponent(out PlayerBoons boons))
+        {
+            boons.EndUntilRaidEnds();
+        }
+
         // The Hall's sagas were for this raid: ended before the body is copied for home, or the boon would go along.
         MeadHallSagas.End(player);
         // Crafts under way, loot still in a window: into the bag before it is copied for home (one finishing on the way, or a take after
