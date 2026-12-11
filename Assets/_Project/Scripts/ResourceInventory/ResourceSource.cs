@@ -4,8 +4,10 @@ using UnityEngine;
 /// <summary>
 /// Something that yields materials and essences: a tree, an ore deposit, a destructible. It holds a drop table, rolls it
 /// and hands the drops over: items to the recipient's bag (within its slots and carry weight), essences to the essence
-/// bars. What doesn't fit is left behind and reported. Items raise ItemObtained (through ItemInventory.Give) and essences
-/// ResourceGathered, which is what gather quests count.
+/// bars. What doesn't fit is never lost (LootGrant.GiveFound, items-4): at home it goes to the stash, and on a raid (or with the
+/// chests full too) it drops at the gatherer's feet to pick up later; in a friend's Haven it waits at the guest's own portal at home;
+/// the feed says where. Items raise ItemObtained (through
+/// ItemInventory.Give) and essences ResourceGathered, which is what gather quests count.
 /// On an object that also has an Interactable, completing the interaction grants the drops to whoever did the work.
 /// Anything else (a destructible's death handler) calls GrantTo itself.
 /// </summary>
@@ -102,10 +104,8 @@ public sealed class ResourceSource : MonoBehaviour
             return false;
         }
 
-        var leftBehind = new List<string>();
         float yield = YieldNow;
-        Give(bag, recipient, drops.Roll(RaidTier, yield), drops.RollResources(RaidTier, yield), leftBehind);
-        ReportLeftBehind(leftBehind);
+        Give(bag, recipient, drops.Roll(RaidTier, yield), drops.RollResources(RaidTier, yield));
         AfterHarvest(recipient);
         return true;
     }
@@ -166,9 +166,7 @@ public sealed class ResourceSource : MonoBehaviour
             return false;
         }
 
-        var leftBehind = new List<string>();
-        Give(bag, recipient, Scaled(items, YieldNow), new List<ResourceAmount>(), leftBehind);
-        ReportLeftBehind(leftBehind);
+        Give(bag, recipient, Scaled(items, YieldNow), new List<ResourceAmount>());
         AfterHarvest(recipient);
         return true;
     }
@@ -182,10 +180,8 @@ public sealed class ResourceSource : MonoBehaviour
             return false;
         }
 
-        var leftBehind = new List<string>();
         float yield = YieldNow;
-        Give(recipient.GetComponentInParent<ItemInventory>(), recipient, extra.Roll(RaidTier, yield), extra.RollResources(RaidTier, yield), leftBehind);
-        ReportLeftBehind(leftBehind);
+        Give(recipient.GetComponentInParent<ItemInventory>(), recipient, extra.Roll(RaidTier, yield), extra.RollResources(RaidTier, yield));
         return true;
     }
 
@@ -213,45 +209,23 @@ public sealed class ResourceSource : MonoBehaviour
             resources.Add(new ResourceAmount(resource, amount));
         }
 
-        var leftBehind = new List<string>();
-        Give(bag, recipient, items, resources, leftBehind);
-        ReportLeftBehind(leftBehind);
+        Give(bag, recipient, items, resources);
         return true;
     }
 
-    private static void Give(ItemInventory bag, GameObject recipient, List<ItemAmount> items, List<ResourceAmount> resources, List<string> leftBehind)
+    // Into the bag and the bars; what they can't take goes to the stash at home, else onto the ground at the gatherer's feet, and the
+    // feed says where (LootGrant.GiveFound). Before (items-4) it was deleted with a "left behind" line: 307 units on raids in one run,
+    // 102 at home beside the chests.
+    private static void Give(ItemInventory bag, GameObject recipient, List<ItemAmount> items, List<ResourceAmount> resources)
     {
-        if (items.Count > 0)
+        var overflow = new LootGrant.Overflow();
+        LootGrant.GiveFound(bag, items, overflow);
+        if (resources.Count > 0)
         {
-            if (bag != null)
-            {
-                ItemGrantResult result = bag.Give(items, ArrivalCause.Found);
-                if (result.HasOverflow)
-                {
-                    leftBehind.Add(AmountText.Describe(result.Overflow));
-                    LootGrant.LeftBehind(recipient, result.Overflow);
-                }
-            }
-            else
-            {
-                leftBehind.Add(AmountText.Describe(items));
-            }
+            LootGrant.GiveFoundResources(recipient, resources, overflow);
         }
 
-        List<ResourceAmount> overflow = LootGrant.GiveResources(recipient, resources);
-        if (overflow.Count > 0)
-        {
-            leftBehind.Add(AmountText.Describe(overflow));
-            LootGrant.LeftBehind(recipient, overflow);
-        }
-    }
-
-    private static void ReportLeftBehind(List<string> leftBehind)
-    {
-        if (leftBehind.Count > 0)
-        {
-            GameMessages.Post($"Can't carry more: {string.Join(", ", leftBehind)} left behind.", MessageKind.Warning);
-        }
+        overflow.Report(recipient);
     }
 
     private void OnInteractionCompleted()

@@ -295,25 +295,18 @@ public sealed class EliteCreature : MonoBehaviour
             return;
         }
 
+        // What the bag can't take drops at the killer's feet (LootGrant.GiveFound, items-4), not lost.
+        var overflow = new LootGrant.Overflow();
         var bag = killer.GetComponentInParent<ItemInventory>();
         if (bag != null)
         {
             List<ItemAmount> items = EliteLoot(difficulty).Roll(difficulty.tier, 1f);
             items.RemoveAll(drop => !difficulty.Allows(drop.Item));
-            ItemGrantResult result = bag.Give(items, ArrivalCause.Found);
-            if (result.HasOverflow)
-            {
-                GameMessages.Post("Bag full, left behind: " + AmountText.Describe(result.Overflow), MessageKind.Warning);
-                LootGrant.LeftBehind(killer, result.Overflow);
-            }
+            LootGrant.GiveFound(bag, items, overflow);
         }
 
-        List<ResourceAmount> overflow = LootGrant.GiveResources(killer, EliteLoot(difficulty).RollResources(difficulty.tier, 1f));
-        if (overflow.Count > 0)
-        {
-            GameMessages.Post("Can't carry more: " + AmountText.Describe(overflow) + " left behind.", MessageKind.Warning);
-            LootGrant.LeftBehind(killer, overflow);
-        }
+        LootGrant.GiveFoundResources(killer, EliteLoot(difficulty).RollResources(difficulty.tier, 1f), overflow);
+        overflow.Report(killer);
 
         GameMessages.Post($"{Title} slain.", MessageKind.Gain);
         if (difficulty.eliteRelicChance > 0f && UnityEngine.Random.value < difficulty.eliteRelicChance)

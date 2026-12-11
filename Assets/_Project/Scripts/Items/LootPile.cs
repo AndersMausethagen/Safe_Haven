@@ -4,8 +4,8 @@ using UnityEngine;
 /// <summary>
 /// Loot with no thing of its own in the world to stay on (the user, 2026-11-28: a Haven place's find and a raid event's reward open the
 /// loot window too): what was found, shown in LootWindow where it was found. Nothing is lost by closing it: what is left then goes to
-/// the bag (at home the stash when the bag is full, else on the ground at the player's feet), and resources the bars can't hold are
-/// left behind as any loot that doesn't fit (LootGrant). Plain C#, made and shown by <see cref="Show"/>.
+/// the bag (at home the stash when the bag is full, else on the ground at the player's feet), and resources the bars can't hold go to
+/// the stash at home, else are left behind and said (LootGrant.GiveFoundResources). Plain C#, made and shown by <see cref="Show"/>.
 /// </summary>
 public sealed class LootPile : ILootSource
 {
@@ -176,10 +176,12 @@ public sealed class LootPile : ILootSource
             GameMessages.Post("No room in your bag: the rest is on the ground at your feet.", MessageKind.Warning);
         }
 
+        // Essences the bars can't hold: into the stash at home, else left behind, said in the feed (they went unsaid before: items-4).
         if (resources.Count > 0)
         {
-            List<ResourceAmount> left = LootGrant.GiveResources(looter, resources);
-            LootGrant.LeftBehind(looter, left);
+            var overflow = new LootGrant.Overflow();
+            LootGrant.GiveFoundResources(looter, resources, overflow);
+            overflow.Report(looter);
             resources.Clear();
         }
     }

@@ -23,6 +23,9 @@ public sealed class DroppedItem : MonoBehaviour, ISaveable, IInteractionName, II
     private const float WaterReach = 1.5f;
     private const float ThrowSeconds = 0.3f;
     private const float ThrowArc = 0.5f;
+    // How far from where something falls a like stack lying there still takes it (Heap): a drop lands Reach ahead (1.1 m) or at the feet,
+    // scattered 0.45 m, so a player working one node finds the last fall within this.
+    private const float HeapReach = 2.5f;
 
     [Serializable]
     private struct Saved
@@ -151,6 +154,103 @@ public sealed class DroppedItem : MonoBehaviour, ISaveable, IInteractionName, II
         dropped.ThrowFrom(user.position + Vector3.up * HandHeight);
         AudioManager.Play(AudioManager.Sounds?.ItemDropped, dropped.transform.position);
         return dropped;
+    }
+
+    /// <summary>
+    /// What falls for want of room (ItemDelivery: a full bag's find, a reward, a refund): onto a like stack that fell near here and still
+    /// lies, as far as it holds (<see cref="Heap"/>), and the rest as <see cref="Drop"/>. A full bag gathering a vein left a sack for
+    /// every swing (items-4). Never for a stack put down on purpose (DropByChoice), which keeps its own hour, and never in a Haven shared
+    /// with friends, where each fall is a drop of its own (<see cref="Heap"/> says why).
+    /// </summary>
+    public static void Fall(Transform user, ItemStack stack, ArrivalCause? newlyHad)
+    {
+        if (user == null || stack.IsEmpty)
+        {
+            return;
+        }
+
+        int heaped = Heap(all, user.position, stack, newlyHad);
+        if (heaped < stack.Count)
+        {
+            Drop(user, stack.WithCount(stack.Count - heaped), newlyHad);
+        }
+    }
+
+    /// <summary>
+    /// Adds as much of <paramref name="stack"/> as fits onto the stacks among <paramref name="lying"/> within reach of <paramref name="at"/>
+    /// that hold the same and came the same way: fallen rather than tossed (a tossed stack goes after its hour, and would take a find with
+    /// it), had for the same cause (a refund on a find would be counted as one when picked up), and only in this game (a friend's shared
+    /// drop is claimed through the host). Never in a Haven shared with friends (<see cref="Place.InASharedHaven"/>): every drop there is
+    /// kept in step between the games (HavenSync, whoever changed it last wins), so a heap racing a friend's pickup within a look could
+    /// double the sack or delete it; each fall is a drop of its own there. Returns how many went.
+    /// </summary>
+    public static int Heap(IReadOnlyList<DroppedItem> lying, Vector3 at, ItemStack stack, ArrivalCause? newlyHad)
+    {
+        if (lying == null || stack.IsEmpty || Place.InASharedHaven)
+        {
+            return 0;
+        }
+
+        if (newlyHad.HasValue && !ArrivalCauses.IsNewlyHad(newlyHad.Value))
+        {
+            newlyHad = null;
+        }
+
+        int heaped = 0;
+        float most = HeapReach * HeapReach;
+        for (int i = 0; i < lying.Count && heaped < stack.Count; i++)
+        {
+            DroppedItem drop = lying[i];
+            if (drop == null || drop.tossed || !string.IsNullOrEmpty(drop.ShareId) || drop.unclaimed != newlyHad || drop.Stack.IsEmpty
+                || drop.Stack.Item != stack.Item || (drop.transform.position - at).sqrMagnitude > most)
+            {
+                continue;
+            }
+
+            int added = drop.Held.AddStack(stack.WithCount(stack.Count - heaped));
+            if (added > 0)
+            {
+                heaped += added;
+                AudioManager.Play(AudioManager.Sounds?.ItemDropped, drop.transform.position);
+            }
+        }
+
+        return heaped;
+    }
+
+    /// <summary>
+    /// What among <paramref name="lying"/> fell for want of room and was never picked up: newly had and not yet counted (a find or a reward
+    /// the full bag let fall), by item. A stack put down on purpose is not among it. At a raid's end it is left behind (RaidDirector: the
+    /// summary counts it, as loot that didn't fit was counted when it was deleted).
+    /// </summary>
+    public static List<ItemAmount> NeverPickedUp(IEnumerable<DroppedItem> lying)
+    {
+        var left = new List<ItemAmount>();
+        if (lying == null)
+        {
+            return left;
+        }
+
+        foreach (DroppedItem drop in lying)
+        {
+            if (drop == null || !drop.unclaimed.HasValue || drop.Stack.IsEmpty)
+            {
+                continue;
+            }
+
+            ItemStack stack = drop.Stack;
+            int at = left.FindIndex(entry => entry.Item == stack.Item);
+            if (at >= 0)
+            {
+                left[at] = new ItemAmount(stack.Item, left[at].Amount + stack.Count);
+            }
+            else
+            {
+                left.Add(new ItemAmount(stack.Item, stack.Count));
+            }
+        }
+
+        return left;
     }
 
     /// <summary>Moves what fits into a bag, and returns how many went. Raises nothing: dropping an item and picking it up again must not

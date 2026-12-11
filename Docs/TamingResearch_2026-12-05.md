@@ -10,6 +10,8 @@ to get animals back"): sections 4, 5.1 and 5.2, with these departures from the t
   at 60** and **Faithful at 90** (it is never left behind; its bags are lost on a fall, as a tied horse's are). Herds of 3-5 with a lead
   stallion, an eye for a horse at Horsemanship 1/10/20, Paddock grazing, and lost horses found again through a rumour all as written.
   On a raid a beaten horse runs off wounded (it drops its load, keeps its saddle) instead of dying.
+  Only food a player put down on purpose lures a wild horse (2026-12-10, `HorseMotion.NearestLure`): what fell for want of room (a full
+  bag's find, a reward or load set down at the portal) is the player's, and a horse no longer eats it.
 - **Raven:** Keen Eye at 25, Watch at 50, Dive at 75 as written; the shiny-trinket fetch and seeing through the veil at 100 are not built.
   It is drawn as the flocks are (a dark bird sheet), not a 3D model yet.
 - **Hound:** Fetch hands a body's loot to the player when it is back at their feet (no pack of its own); Track leads to the nearest quest
