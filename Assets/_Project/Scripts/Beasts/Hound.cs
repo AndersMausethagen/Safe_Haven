@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.UI;
@@ -40,7 +39,6 @@ public sealed class Hound : MonoBehaviour, IInteractionVerb
     private Vector3 bodyScale = Vector3.one;
     private readonly LeaseKey floor = new LeaseKey("a hound's health floor: never killed (Hound)");
     private static readonly LeaseKey PuppetHold = new LeaseKey("a hound drawn for the host's game (Hound.BecomePuppet)");
-    private readonly HashSet<MonsterAI> warned = new HashSet<MonsterAI>();
 
     private Transform leader;
     private Damageable target;
@@ -571,20 +569,21 @@ public sealed class Hound : MonoBehaviour, IInteractionVerb
         return corners[corners.Length - 1];
     }
 
-    // A growl toward each creature near that hasn't noticed anyone yet, once (HorseSentinel's rule).
+    // A growl toward each creature near that hasn't noticed anyone yet, once (HorseSentinel's rule), unless another of the player's
+    // animals warned of it first (MinimapSightings.FirstToWarn: one warning per creature).
     private void Warn()
     {
         float reach = settings.WarnReach * settings.WarnReach;
         foreach (MonsterAI creature in MonsterAI.Active)
         {
-            if (creature == null || warned.Contains(creature) || !HorseSentinel.Unnoticing(creature.CurrentState)
+            if (creature == null || !HorseSentinel.Unnoticing(creature.CurrentState)
                 || (creature.transform.position - transform.position).sqrMagnitude > reach
-                || !creature.TryGetComponent(out Combatant side) || side.Faction != Faction.Enemy)
+                || !creature.TryGetComponent(out Combatant side) || side.Faction != Faction.Enemy
+                || !MinimapSightings.FirstToWarn(this, creature))
             {
                 continue;
             }
 
-            warned.Add(creature);
             MinimapSightings.Show(creature, settings.WarnSeconds);
             if (settings.Growl != null)
             {

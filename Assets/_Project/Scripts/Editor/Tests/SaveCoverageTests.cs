@@ -26,6 +26,8 @@ public sealed class SaveCoverageTests
         ["Settlement.Territory.holds"] = "TerritoryTests.TheLands_SurviveASave",
         ["Settlement.history"] = "HavenHistoryTests.TheHistory_IsSavedWithTheHome",
         ["Settlement.chronicle"] = "HavenMilestoneTests.TheChronicle_KeepsItsMilestones_OldestFirst_AndIsSavedWithTheHome",
+        // Lines with a place (a Vector3) the probe's filler doesn't give.
+        ["Settlement.homeLog"] = "HavenLogTests.TheHomeLog_IsSavedWithTheHaven_NewestFirst_WithWhereAndWhen",
         ["Progress.Journal.pins"] = "JournalTests.MapPins_StopAtTheMost_AndSurviveASave",
         // Traders by their real ids, with stock of real items: the probe's filler gives neither.
         ["Settlement.Trade.traders"] = "TradeTests.TheTraders_SurviveASave",

@@ -78,12 +78,13 @@ public static class HavenMilestones
     /// <paramref name="line"/> as the banner and the chronicle show them, <paramref name="said"/> what people say of it ("A Smithy of our own",
     /// null for nothing), <paramref name="picture"/> its chronicle picture (<see cref="PictureOf"/>), <paramref name="extra"/> what it
     /// opened that the unlocks can't see (the ward's reach), shown first, and <paramref name="key"/> what it is the first of: a key already
-    /// in the chronicle marks nothing (a kind raised again, a second house reaching a tier).
+    /// in the chronicle marks nothing (a kind raised again, a second house reaching a tier). It is written into the home log too
+    /// (HavenLog.LineOf), unless the caller <paramref name="logged"/> its own line there (a building raised, an oath sworn).
     /// </summary>
     public static void Mark(MilestoneSize size, string kicker, string title, string line, string said, string picture,
-        IEnumerable<HavenUnlocks.Opened> extra = null, string key = null)
+        IEnumerable<HavenUnlocks.Opened> extra = null, string key = null, bool logged = false)
     {
-        if (!Records(title, line, picture, key))
+        if (!Records(title, line, picture, key, logged))
         {
             return;
         }
@@ -208,15 +209,22 @@ public static class HavenMilestones
     public static string RankWithTier(string format, string rank, string tierLine) =>
         string.IsNullOrEmpty(format) ? tierLine : string.Format(format, rank, tierLine);
 
-    // In one's own Haven, in Play, and the first of its key: recorded in the chronicle at once. False: nothing to mark.
-    private static bool Records(string title, string line, string picture, string key)
+    // In one's own Haven, in Play, and the first of its key: recorded in the chronicle at once, and in the home log unless the caller
+    // logged its own line there (a building raised, an oath sworn). False: nothing to mark.
+    private static bool Records(string title, string line, string picture, string key, bool logged = false)
     {
         if (!Application.isPlaying || !Place.AtHome || HavenVisit.IsVisiting || GameSession.Home.HasMoment(key))
         {
             return false;
         }
 
-        GameSession.Home.RecordMoment(new HavenMoment { Day = GameSession.Home.DaysPassed, Title = title, Line = line, Picture = picture, Key = key });
+        var moment = new HavenMoment { Day = GameSession.Home.DaysPassed, Title = title, Line = line, Picture = picture, Key = key };
+        GameSession.Home.RecordMoment(moment);
+        if (!logged)
+        {
+            HavenLog.Note(HavenLog.LineOf(moment), HavenLog.MilestoneIcon, ownHaven: true);
+        }
+
         return true;
     }
 

@@ -36,8 +36,6 @@ public sealed class PlayerRaven : MonoBehaviour
     private string visitedOuting = "";
     private float nextWatch;
     private float nextSweep;
-    private readonly Dictionary<MonsterAI, float> warned = new Dictionary<MonsterAI, float>();
-    private readonly List<MonsterAI> forget = new List<MonsterAI>();
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetForNewPlaySession() => current = null;
@@ -98,7 +96,6 @@ public sealed class PlayerRaven : MonoBehaviour
         current.visitedOuting = "";
         current.countedBand = false;
         current.bandSize = 0;
-        current.warned.Clear();
     }
 
     /// <summary>The outing a share counts for now (RavenRules.OutingKey).</summary>
@@ -457,20 +454,6 @@ public sealed class PlayerRaven : MonoBehaviour
         }
 
         nextWatch = Time.time + WatchEvery;
-        forget.Clear();
-        foreach (KeyValuePair<MonsterAI, float> once in warned)
-        {
-            if (once.Key == null || Time.time - once.Value > WatchForget)
-            {
-                forget.Add(once.Key);
-            }
-        }
-
-        foreach (MonsterAI gone in forget)
-        {
-            warned.Remove(gone);
-        }
-
         Camera view = Camera.main;
         Damageable body = player.GetComponent<Damageable>();
         if (view == null || body == null)
@@ -480,18 +463,20 @@ public sealed class PlayerRaven : MonoBehaviour
 
         foreach (MonsterAI creature in MonsterAI.Active)
         {
-            if (creature == null || creature.CurrentState != MonsterAI.State.Chasing || !ReferenceEquals(creature.Target, body) || warned.ContainsKey(creature))
+            if (creature == null || creature.CurrentState != MonsterAI.State.Chasing || !ReferenceEquals(creature.Target, body))
             {
                 continue;
             }
 
+            // Once a minute at most for each, and not while another of the player's animals has just warned of it (one warning per
+            // creature: MinimapSightings.FirstToWarn).
             Vector3 offset = creature.transform.position - player.transform.position;
-            if (offset.sqrMagnitude > settings.WatchReach * settings.WatchReach || !RavenRules.IsBehind(offset, view.transform.forward, settings.WatchAngle))
+            if (offset.sqrMagnitude > settings.WatchReach * settings.WatchReach || !RavenRules.IsBehind(offset, view.transform.forward, settings.WatchAngle)
+                || !MinimapSightings.FirstToWarn(this, creature, WatchForget))
             {
                 continue;
             }
 
-            warned[creature] = Time.time;
             MinimapSightings.Show(creature, 8f);
             if (settings.Caw != null)
             {

@@ -931,7 +931,9 @@ public sealed class Construction : MonoBehaviour, ISaveable, ISharedState, IStat
         string title = first ? $"The {Definition.DisplayName} stands" : $"The {Definition.DisplayName} at Tier {Tiers.ToRoman(Level)}";
         string said = first ? $"A {Definition.DisplayName} of our own" : $"The {Definition.DisplayName} made better";
         string key = first ? "raised:" + Definition.name : $"tier:{Definition.name}:{Level}";
-        HavenMilestones.Mark(MilestoneSize.Minor, null, title, Definition.Description, said, HavenMilestones.BuildingPicture(Definition), key: key);
+        // Logged: the home log has its "was raised" line already (Finish).
+        HavenMilestones.Mark(MilestoneSize.Minor, null, title, Definition.Description, said, HavenMilestones.BuildingPicture(Definition), key: key,
+            logged: true);
     }
 
     // Another of this kind, finished (not a scaffold or a plan), standing at this level or above.

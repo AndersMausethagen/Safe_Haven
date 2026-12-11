@@ -48,6 +48,13 @@ public sealed class HavenWindow : MonoBehaviour
     private static readonly Tab[] Tabs = { Tab.Overview, Tab.Stores, Tab.Buildings, Tab.People, Tab.Lands, Tab.Raids, Tab.Chronicle };
     private static Tab lastTab = Tab.Overview;
 
+    // A tab's name on screen. What the base does for raids reads "Readiness" (the user's answer 20, 2026-12-10;
+    // Docs/GameplaySystemsAnalysis_2026-12-10.md coop-12): the journal's Raids tab is the raids behind you. Words only: Tab.Raids keeps its id.
+    private static string TabName(Tab tab) => tab == Tab.Raids ? "Readiness" : tab.ToString();
+
+    /// <summary>The tabs' names as the player reads them, in order (tests: no two windows name different things alike).</summary>
+    public static IReadOnlyList<string> TabNames => System.Array.ConvertAll(Tabs, TabName);
+
     private sealed class TabView
     {
         public Tab Tab;
@@ -330,7 +337,7 @@ public sealed class HavenWindow : MonoBehaviour
             bool on = view.Tab == shown;
             int wanted = view.Tab == Tab.Buildings ? WantingAttention(buildings) : view.Tab == Tab.People ? WantingAttention(residents)
                 : view.Tab == Tab.Lands ? WantingAttention(lands) : 0;
-            view.Label.text = wanted > 0 ? $"{view.Tab}  <color={UIStyle.Hex(style.Warning)}>{wanted}</color>" : view.Tab.ToString();
+            view.Label.text = wanted > 0 ? $"{TabName(view.Tab)}  <color={UIStyle.Hex(style.Warning)}>{wanted}</color>" : TabName(view.Tab);
             // Framed tabs (CodeUI.AddTab): the one shown in bright gold, bold, in its gold rim.
             view.Label.color = on ? style.AccentBright : style.Text;
             view.Label.fontStyle = on ? FontStyles.Bold : FontStyles.Normal;
@@ -554,7 +561,7 @@ public sealed class HavenWindow : MonoBehaviour
         storesPage.UseTiles();
         buildingsPage = new HavenListPage(body, "Buildings", Width, PageHeight, 2, "Nothing to show yet.", RunAction);
         peoplePage = new HavenListPage(body, "People", Width, PageHeight, 1, "Nobody has come home yet.", RunAction, detailIconSize: 150f);
-        raidsPage = new HavenListPage(body, "Raids", Width, PageHeight, 1, "", RunAction);
+        raidsPage = new HavenListPage(body, TabName(Tab.Raids), Width, PageHeight, 1, "", RunAction);
         landsPage = new HavenListPage(body, "Lands", Width, PageHeight, 1, "No regions are known yet.", RunAction);
         chroniclePage = new HavenListPage(body, "Chronicle", Width, PageHeight, 1,
             "Nothing written yet. The Haven's milestones are kept here: the buildings raised, the ranks, the portal's tiers.", RunAction);
@@ -570,7 +577,7 @@ public sealed class HavenWindow : MonoBehaviour
         for (int i = 0; i < Tabs.Length; i++)
         {
             Tab tab = Tabs[i];
-            Button button = AddTab(tab.ToString(), panel, Margin + i * (TabWidth + 8f), 8f, TabWidth, 44f, style, out TMP_Text label, out Image underline);
+            Button button = AddTab(TabName(tab), panel, Margin + i * (TabWidth + 8f), 8f, TabWidth, 44f, style, out TMP_Text label, out Image underline);
             button.onClick.AddListener(() => Show(tab));
             tabViews.Add(new TabView { Tab = tab, Label = label, Underline = underline });
         }

@@ -6,11 +6,17 @@ using UnityEngine;
 /// they are back from a raid, on one card (HomecomingCard), about two seconds after arriving: orders ready to collect at the stations,
 /// what their people made while they were gone, what is now within reach (the portal's next tier or a tracked level that everything
 /// home now covers) and asks they can answer. The raid pays off the moment you are home. Only after a raid's return, never in a
-/// friend's Haven; when there is nothing to say, nothing shows, and the workers' line is told as before.
+/// friend's Haven; when there is nothing to say, nothing shows, and the workers' line is told as before. What the card tells of the time
+/// away (orders ready, what the people made, a gift, a visitor, a happening, the grove) also goes into the home log (HavenLog; the user's
+/// answer 20, 2026-12-10), so it can be read again once the card has gone; its advice (within reach, a stronger blade, asks you can
+/// answer) stays on the card, and the people's news was written there as it was told (PeopleNews).
 /// </summary>
 public static class Homecoming
 {
     public const int MostLines = 8;
+
+    /// <summary>The picture of the homecoming's lines in the home log.</summary>
+    public const string LogIcon = "Return";
 
     /// <summary>True from a raid's end until the Haven has told its homecoming.</summary>
     public static bool Pending { get; private set; }
@@ -106,7 +112,9 @@ public static class Homecoming
             return false;
         }
 
-        List<string> lines = Compose(Player.Current, GameSession.Home);
+        // What happened while away, of what the card says (for the home log), as against its advice.
+        var happened = new List<string>();
+        List<string> lines = Compose(Player.Current, GameSession.Home, happened);
         // What happened among the people while away (PeopleNews: ranks, inspired mornings, marks, friends made), two lines at most.
         int at = System.Math.Min(lines.Count, 1);
         foreach (string news in PeopleNews.TakeAway(2))
@@ -127,6 +135,7 @@ public static class Homecoming
             : null;
         if (gift != null)
         {
+            happened.Add(gift);
             lines.Insert(0, gift);
             if (lines.Count > MostLines)
             {
@@ -139,6 +148,7 @@ public static class Homecoming
         string foretold = HavenHappenings.Foretell(journal);
         if (foretold != null)
         {
+            happened.Add(foretold);
             lines.Insert(System.Math.Min(1, lines.Count), foretold);
             if (lines.Count > MostLines)
             {
@@ -150,6 +160,7 @@ public static class Homecoming
         string visit = AwayGifts.Visit(gifts, GameSession.Stash, GameSession.Home, journal.HasNoticed, mark => journal.NoteNoticed(mark));
         if (visit != null)
         {
+            happened.Add(visit);
             lines.Insert(0, visit);
             if (lines.Count > MostLines)
             {
@@ -161,6 +172,7 @@ public static class Homecoming
         string grove = BriarWard.GrowSeeds(GameSession.Home, GameSession.Stash);
         if (grove != null && lines.Count < MostLines)
         {
+            happened.Add(grove);
             lines.Add(grove);
         }
 
@@ -170,12 +182,30 @@ public static class Homecoming
         }
 
         GameSession.Home.MadeByWorkers.Clear();
+        Log(lines, happened);
         HomecomingCard.Show(lines);
         return true;
     }
 
-    /// <summary>The card's lines, in order: ready to collect, made by your people, now within reach, asks you can answer.</summary>
-    public static List<string> Compose(Player player, SettlementState home)
+    /// <summary>
+    /// The card's lines of what happened while away, written into the home log (HavenLog) in the card's order, its first line on top:
+    /// those of <paramref name="lines"/> that are in <paramref name="happened"/>, only as the card shows them (one cut for room is not
+    /// logged either).
+    /// </summary>
+    public static void Log(IReadOnlyList<string> lines, ICollection<string> happened)
+    {
+        for (int i = lines.Count - 1; i >= 0; i--)
+        {
+            if (happened.Contains(lines[i]))
+            {
+                HavenLog.Note(lines[i], LogIcon, ownHaven: true);
+            }
+        }
+    }
+
+    /// <summary>The card's lines, in order: ready to collect, made by your people, now within reach, asks you can answer. The first two
+    /// (what happened while away) are also added to <paramref name="happened"/> when given (the home log).</summary>
+    public static List<string> Compose(Player player, SettlementState home, List<string> happened = null)
     {
         var lines = new List<string>();
         if (home == null)
@@ -188,6 +218,7 @@ public static class Homecoming
             if (queue.Output is IDisplayName made && queue.OutputAmount > 0)
             {
                 lines.Add($"Ready at the {StationName(queue.StationId)}: {queue.OutputAmount} {made.DisplayName}.");
+                happened?.Add(lines[lines.Count - 1]);
             }
         }
 
@@ -200,6 +231,7 @@ public static class Homecoming
             }
 
             lines.Add($"Your people made {string.Join(", ", made)}.");
+            happened?.Add(lines[lines.Count - 1]);
         }
 
         // Within reach: a target everything home now covers (WantedAtHome's targets with nothing wanted).

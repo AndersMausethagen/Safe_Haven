@@ -271,7 +271,7 @@ public static class GameSession
         HavenMilestones.ForgetGame();
         WorkerProduction.ForgetGame();
         StoreFlows.ForgetGame();
-        HavenLog.ForgetGame();
+        // The home log (HavenLog) is the settlement's, saved with it: it goes with the settlement above.
         KeeperView.ForgetGame();
         HavenTidings.ForgetGame();
         HorseNameWindow.ForgetGame();

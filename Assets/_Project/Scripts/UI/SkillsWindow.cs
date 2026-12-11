@@ -298,7 +298,7 @@ public sealed partial class SkillsWindow : MonoBehaviour
     }
 
     private static string Offer(PerkDefinition perk, UIStyle style) => perk == null ? "-"
-        : perk.IsTechnique ? $"<b>{perk.DisplayName}</b> <size=80%><color={style.AccentHex}>TECHNIQUE</color></size>"
+        : perk.IsTechnique ? $"<b>{perk.DisplayName}</b> <size=80%><color={style.AccentHex}>{PerkDefinition.TechniqueTag.ToUpperInvariant()}</color></size>"
         : $"<b>{perk.DisplayName}</b> <color={style.GoodHex}>{perk.DescribeBonuses()}</color>";
 
     private void HideNext()
@@ -693,8 +693,8 @@ public sealed partial class SkillsWindow : MonoBehaviour
         if (perk.IsTechnique || perk.GrantsSkill != null)
         {
             // A technique is a new thing to do, not a number: its words are the point, so they read in full colour. A perk that teaches
-            // a skill for the bar says so.
-            string tag = $"<size=75%><color={(open ? style.AccentHex : style.MutedHex)}>{(perk.GrantsSkill != null ? "SKILL" : "TECHNIQUE")}</color></size>";
+            // a skill for the bar says so; a technique is tagged a feat (not "Technique": the bar's weapon skills are Techniques).
+            string tag = $"<size=75%><color={(open ? style.AccentHex : style.MutedHex)}>{(perk.GrantsSkill != null ? "SKILL" : PerkDefinition.TechniqueTag.ToUpperInvariant())}</color></size>";
             card.Text.text = $"<b>{name}</b>  {tag}\n<size=88%><color={(open ? style.TextHex : style.MutedHex)}>{perk.Description}</color></size>";
             return;
         }

@@ -80,7 +80,7 @@ public static class PeopleDay
             string news = Inspirations.News(inspired);
             if (!string.IsNullOrEmpty(news))
             {
-                PeopleNews.Tell(news, MessageKind.Gain);
+                PeopleNews.Tell(news, MessageKind.Gain, "Spark");
             }
 
             if (inspired.Inspiration == Inspiration.Story)

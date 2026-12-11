@@ -83,7 +83,7 @@ public static class HavenReadiness
         }
     }
 
-    /// <summary>The Raids tab of the Haven window.</summary>
+    /// <summary>The Readiness tab of the Haven window (Tab.Raids; "Raids" until 2026-12-10).</summary>
     public static List<HavenShelf> Read()
     {
         var reach = new HavenShelf("Reach");

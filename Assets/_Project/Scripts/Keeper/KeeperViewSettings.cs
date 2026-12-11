@@ -103,6 +103,16 @@ public sealed class KeeperViewSettings : GameSettings<KeeperViewSettings>
     [Tooltip("Controller: metres on the ground round the middle of the screen in which a person or building is picked.")]
     [SerializeField, Min(0f)] private float padSnapRadius = 4f;
 
+    [Header("The home log (HavenLog: the keeper's log, the Chronicle's Lately, the journal's At home)")]
+    [Tooltip("Lines the home log keeps, saved with the Haven, the oldest going first. Every home feed writes into it (the keeper's lines, " +
+             "the people's news, the homecoming, the milestones), so a few days of a busy Haven: 40 was the keeper's log alone.")]
+    [SerializeField, Min(10)] private int logLines = 60;
+    [Tooltip("Haven days the Chronicle's Lately shelf shows of the home log, today among them.")]
+    [SerializeField, Min(1)] private int latelyDays = 3;
+
+    public int LogLines => logLines;
+    public int LatelyDays => latelyDays;
+
     [Header("Hearing")]
     [Tooltip("Metres over the ground at the middle of the view that sounds are heard from while the view is open.")]
     [SerializeField, Min(0f)] private float earHeight = 7f;

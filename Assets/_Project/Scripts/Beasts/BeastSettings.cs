@@ -97,6 +97,12 @@ public sealed class BeastSettings : GameSettings<BeastSettings>
     [SerializeField, Min(5f)] private float warnReach = 25f;
     [SerializeField, Min(1f)] private float warnSeconds = 10f;
 
+    [Header("Warnings: all the player's animals")]
+    [Tooltip("One warning per creature (the user's answer 20, 2026-12-10): whichever of the player's animals notices a creature first warns " +
+             "of it (the hound's growl, a horse's snort, the raven's \"behind you\"), and the others stay quiet about it. Off: each animal " +
+             "warns of it once on its own, so a wolf the hound and the horse both see is told twice.")]
+    [SerializeField] private bool oneWarningPerCreature = true;
+
     [Header("The hound: what its bond opens")]
     [Tooltip("Fetch (the Hound key): it brings back what lies on a body near where the player points, within Fetch Reach of them.")]
     [SerializeField, Range(0f, 100f)] private float fetchBond = 25f;
@@ -209,6 +215,7 @@ public sealed class BeastSettings : GameSettings<BeastSettings>
     public float GetUpHealth => getUpHealth;
     public float WarnReach => warnReach;
     public float WarnSeconds => warnSeconds;
+    public bool OneWarningPerCreature => oneWarningPerCreature;
     public float FetchBond => fetchBond;
     public float FetchReach => fetchReach;
     public float FetchAim => fetchAim;
