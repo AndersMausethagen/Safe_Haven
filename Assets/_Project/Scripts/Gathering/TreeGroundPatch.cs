@@ -70,18 +70,5 @@ public static class TreeGroundPatch
         Object.Destroy(patch);
     }
 
-    private static float GroundHeight(Vector3 point, float fallback)
-    {
-        foreach (Terrain terrain in Terrain.activeTerrains)
-        {
-            Vector3 corner = terrain.GetPosition();
-            Vector3 size = terrain.terrainData.size;
-            if (point.x >= corner.x && point.x <= corner.x + size.x && point.z >= corner.z && point.z <= corner.z + size.z)
-            {
-                return terrain.SampleHeight(point) + corner.y;
-            }
-        }
-
-        return fallback;
-    }
+    private static float GroundHeight(Vector3 point, float fallback) => Terrains.GroundHeight(point, fallback);
 }

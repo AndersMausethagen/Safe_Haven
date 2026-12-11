@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -105,24 +104,12 @@ public sealed class HoofPrints : MonoBehaviour
         }
     }
 
+    // The ground under the hoof (a deck over a valley is the ground on it, the valley under it); false with no terrain there.
     private static bool TryGround(Vector3 at, out float ground)
     {
-        IReadOnlyList<Terrain> terrains = Terrains.Active;
-        for (int i = 0; i < terrains.Count; i++)
+        if (Terrains.SurfaceBelow(at, out _, out ground))
         {
-            Terrain terrain = terrains[i];
-            if (terrain == null || terrain.terrainData == null)
-            {
-                continue;
-            }
-
-            Vector3 local = at - terrain.transform.position;
-            Vector3 size = terrain.terrainData.size;
-            if (local.x >= 0f && local.z >= 0f && local.x <= size.x && local.z <= size.z)
-            {
-                ground = terrain.SampleHeight(at) + terrain.transform.position.y;
-                return true;
-            }
+            return true;
         }
 
         ground = 0f;

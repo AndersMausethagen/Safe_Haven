@@ -141,15 +141,9 @@ public sealed class PathPiece : MonoBehaviour
 
     private static bool GroundAt(Vector3 point, out float height)
     {
-        foreach (Terrain terrain in Terrain.activeTerrains)
+        if (Terrains.SurfaceBelow(point, out _, out height))
         {
-            Vector3 local = point - terrain.transform.position;
-            Vector3 size = terrain.terrainData.size;
-            if (local.x >= 0f && local.z >= 0f && local.x <= size.x && local.z <= size.z)
-            {
-                height = terrain.SampleHeight(point) + terrain.transform.position.y;
-                return true;
-            }
+            return true;
         }
 
         height = 0f;

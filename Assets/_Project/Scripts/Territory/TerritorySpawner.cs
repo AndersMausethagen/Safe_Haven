@@ -32,11 +32,7 @@ public static class TerritorySpawner
             }
 
             Vector3 wanted = new Vector3(region.stoneAt.x, 0f, region.stoneAt.y);
-            Terrain terrain = Terrain.activeTerrain;
-            if (terrain != null)
-            {
-                wanted.y = terrain.SampleHeight(wanted) + terrain.transform.position.y;
-            }
+            wanted.y = Terrains.GroundSeenFromAbove(wanted.x, wanted.z, wanted.y);
 
             if (NavMesh.SamplePosition(wanted, out NavMeshHit hit, 8f, NavMesh.AllAreas))
             {

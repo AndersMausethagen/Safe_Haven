@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -92,25 +91,6 @@ public static class HorseGround
         return (terrain.SampleHeight(next) - terrain.SampleHeight(point)) / ahead;
     }
 
-    private static Terrain TerrainAt(Vector3 point)
-    {
-        IReadOnlyList<Terrain> terrains = Terrains.Active;
-        for (int i = 0; i < terrains.Count; i++)
-        {
-            Terrain terrain = terrains[i];
-            if (terrain == null || terrain.terrainData == null)
-            {
-                continue;
-            }
-
-            Vector3 corner = terrain.transform.position;
-            Vector3 size = terrain.terrainData.size;
-            if (point.x >= corner.x && point.x <= corner.x + size.x && point.z >= corner.z && point.z <= corner.z + size.z)
-            {
-                return terrain;
-            }
-        }
-
-        return null;
-    }
+    // The terrain under the horse, or null (a deck over a valley is the ground on it, the valley under it).
+    private static Terrain TerrainAt(Vector3 point) => Terrains.At(point);
 }

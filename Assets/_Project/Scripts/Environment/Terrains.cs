@@ -1,51 +1,216 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>The terrain under a point, for scenes made of several terrains (Terrain.activeTerrain is just one of them).</summary>
+/// <summary>
+/// The terrain under a point, for scenes made of several terrains (Terrain.activeTerrain is just one of them), and for terrain over
+/// terrain: a small tile stacked over a valley at deck height, with holes cut to its path (Docs/TerrainOverpasses_2026-12-11.md). A
+/// TerrainData has one height per (x, z), so where two terrains overlap the ground under a point is the highest surface at or below
+/// it that is not in a hole there (<see cref="SurfaceBelow"/>). Where only one terrain holds the point, every answer is the one the
+/// rectangle test gave before.
+/// </summary>
 public static class Terrains
 {
+    /// <summary>
+    /// How far above the point a surface still counts as the ground under it: feet, hooves and marks sit a little below the drawn
+    /// surface (displacement, footprints, rounding). A deck clears the ground under it by far more than this.
+    /// </summary>
+    public const float Reach = 1.5f;
+
+    // One loaded terrain as it stood when the frame's list was gathered: terrains never move in play, and these reads are native calls.
+    private struct Tile
+    {
+        public Terrain Terrain;
+        public TerrainData Data;
+        public Vector3 Origin, Size;
+        public int HolesResolution;
+    }
+
     private static readonly List<Terrain> active = new List<Terrain>();
+    private static readonly List<Tile> tiles = new List<Tile>();
     private static int activeFrame = -1;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetForNewPlaySession()
     {
         active.Clear();
+        tiles.Clear();
         activeFrame = -1;
     }
 
     /// <summary>The loaded terrains, as Terrain.activeTerrains, without its new array on every call (birds, hooves and
-    /// water ask many times a frame). Gathered once a frame; an entry can be a terrain destroyed since, so check for null.</summary>
+    /// water ask many times a frame). Gathered once a frame in play, on every call in edit mode; an entry can be a terrain destroyed
+    /// since, so check for null.</summary>
     public static IReadOnlyList<Terrain> Active
     {
         get
         {
-            if (activeFrame != Time.frameCount)
-            {
-                activeFrame = Time.frameCount;
-                Terrain.GetActiveTerrains(active);
-            }
-
+            Gather();
             return active;
         }
     }
 
-    /// <summary>The terrain whose area holds <paramref name="point"/>, or the active terrain when none does.</summary>
+    private static void Gather()
+    {
+        bool stale = activeFrame != Time.frameCount;
+#if UNITY_EDITOR
+        // Time.frameCount stays 0 out of play, so a list cached there would never change (scenes opened, terrains added or removed).
+        stale |= !Application.isPlaying;
+#endif
+        if (!stale)
+        {
+            return;
+        }
+
+        activeFrame = Time.frameCount;
+        Terrain.GetActiveTerrains(active);
+        tiles.Clear();
+        for (int i = 0; i < active.Count; i++)
+        {
+            Terrain terrain = active[i];
+            TerrainData data = terrain != null ? terrain.terrainData : null;
+            if (data != null)
+            {
+                tiles.Add(new Tile
+                {
+                    Terrain = terrain, Data = data, Origin = terrain.GetPosition(), Size = data.size, HolesResolution = data.holesResolution,
+                });
+            }
+        }
+    }
+
+    /// <summary>
+    /// The terrain whose surface is the ground under <paramref name="point"/> (<see cref="SurfaceBelow"/>); where every terrain holding
+    /// it has a hole there, the first whose area holds it; the active terrain when none does.
+    /// </summary>
     public static Terrain Under(Vector3 point)
     {
-        IReadOnlyList<Terrain> terrains = Active;
-        for (int i = 0; i < terrains.Count; i++)
+        if (SurfaceBelow(point, out Terrain terrain, out _))
         {
-            Terrain terrain = terrains[i];
-            if (terrain == null || terrain.terrainData == null) continue;
-            Vector3 origin = terrain.transform.position;
-            Vector3 size = terrain.terrainData.size;
-            if (point.x >= origin.x && point.x <= origin.x + size.x && point.z >= origin.z && point.z <= origin.z + size.z)
+            return terrain;
+        }
+
+        Terrain area = FirstHolding(point);
+        return area != null ? area : Terrain.activeTerrain;
+    }
+
+    /// <summary>As <see cref="Under"/>, but null when no terrain's area holds the point (no fallback to the active terrain).</summary>
+    public static Terrain At(Vector3 point) => SurfaceBelow(point, out Terrain terrain, out _) ? terrain : FirstHolding(point);
+
+    /// <summary>The height of the ground under <paramref name="point"/> (<see cref="SurfaceBelow"/>), or <paramref name="fallback"/>.</summary>
+    public static float GroundHeight(Vector3 point, float fallback) => SurfaceBelow(point, out _, out float height) ? height : fallback;
+
+    /// <summary>
+    /// The height of the ground seen from above at world (<paramref name="x"/>, <paramref name="z"/>), for callers with no height of
+    /// their own (map points, overlay rings): the top surface, a deck where one crosses. Or <paramref name="fallback"/>.
+    /// </summary>
+    public static float GroundSeenFromAbove(float x, float z, float fallback) => GroundHeight(new Vector3(x, Sky, z), fallback);
+
+    // Above any ground: every surface is "at or below" it.
+    private const float Sky = 100000f;
+
+    /// <summary>
+    /// The ground under <paramref name="point"/>: of the terrains whose area holds it and that have no hole there, the highest surface
+    /// at or below the point (up to <see cref="Reach"/> above it); when every such surface is higher (a point under the ground), the
+    /// lowest of them. False when no terrain holds the point, or every one that does has a hole there.
+    /// </summary>
+    public static bool SurfaceBelow(Vector3 point, out Terrain terrain, out float height)
+    {
+        Gather();
+        var pick = SurfacePick.Start;
+        for (int i = 0; i < tiles.Count; i++)
+        {
+            Tile tile = tiles[i];
+            if (!Holds(tile, point, out Vector2 uv) || tile.Terrain == null)
             {
-                return terrain;
+                continue;
+            }
+
+            float surface = tile.Terrain.SampleHeight(point) + tile.Origin.y;
+            pick.Consider(i, surface, InHole(tile, uv), point.y);
+        }
+
+        if (pick.Chosen < 0)
+        {
+            terrain = null;
+            height = point.y;
+            return false;
+        }
+
+        terrain = tiles[pick.Chosen].Terrain;
+        height = pick.ChosenHeight;
+        return true;
+    }
+
+    private static Terrain FirstHolding(Vector3 point)
+    {
+        Gather();
+        for (int i = 0; i < tiles.Count; i++)
+        {
+            if (Holds(tiles[i], point, out _) && tiles[i].Terrain != null)
+            {
+                return tiles[i].Terrain;
             }
         }
 
-        return Terrain.activeTerrain;
+        return null;
+    }
+
+    // Whether the terrain's area holds the point in x-z, and where (0-1 across the terrain).
+    private static bool Holds(in Tile tile, Vector3 point, out Vector2 uv)
+    {
+        uv = new Vector2(tile.Size.x > 0 ? (point.x - tile.Origin.x) / tile.Size.x : -1, tile.Size.z > 0 ? (point.z - tile.Origin.z) / tile.Size.z : -1);
+        return uv.x >= 0 && uv.x <= 1 && uv.y >= 0 && uv.y <= 1;
+    }
+
+    // A hole there (the Holes brush; TerrainData keeps the mask on the CPU, so this costs no read-back). A terrain without holes answers false.
+    private static bool InHole(in Tile tile, Vector2 uv)
+    {
+        int resolution = tile.HolesResolution;
+        if (resolution <= 0)
+        {
+            return false;
+        }
+
+        int x = Mathf.Clamp((int)(uv.x * resolution), 0, resolution - 1);
+        int z = Mathf.Clamp((int)(uv.y * resolution), 0, resolution - 1);
+        return tile.Data.IsHole(x, z);
+    }
+
+    /// <summary>
+    /// Picks the ground among the surfaces that hold a point, one at a time and without allocating: the highest at or below the point
+    /// (up to <see cref="Reach"/> above), else the lowest above it; surfaces in a hole never count.
+    /// </summary>
+    internal struct SurfacePick
+    {
+        public int Below, Above;
+        public float BelowHeight, AboveHeight;
+
+        public static SurfacePick Start => new SurfacePick { Below = -1, Above = -1 };
+
+        public int Chosen => Below >= 0 ? Below : Above;
+
+        public float ChosenHeight => Below >= 0 ? BelowHeight : AboveHeight;
+
+        public void Consider(int index, float height, bool hole, float pointY)
+        {
+            if (hole)
+            {
+                return;
+            }
+
+            if (height <= pointY + Reach)
+            {
+                if (Below < 0 || height > BelowHeight)
+                {
+                    Below = index;
+                    BelowHeight = height;
+                }
+            }
+            else if (Above < 0 || height < AboveHeight)
+            {
+                Above = index;
+                AboveHeight = height;
+            }
+        }
     }
 }

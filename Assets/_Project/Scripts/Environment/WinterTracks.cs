@@ -122,7 +122,6 @@ public sealed class WinterTracks : MonoBehaviour
 
     private static void Lay(List<(Vector3 at, Vector3 forward)> trail, Vector3 near, float within, Queue<(Vector3, Vector3)> into)
     {
-        Terrain terrain = Terrain.activeTerrain;
         foreach ((Vector3 at, Vector3 forward) in trail)
         {
             Vector3 point = at;
@@ -131,11 +130,8 @@ public sealed class WinterTracks : MonoBehaviour
                 continue;
             }
 
-            if (terrain != null)
-            {
-                point.y = terrain.SampleHeight(point) + terrain.transform.position.y;
-            }
-
+            // The ground under the recorded step (a deck over a valley is the ground on it, the valley under it).
+            point.y = Terrains.GroundHeight(point, point.y);
             into.Enqueue((point, forward));
         }
     }

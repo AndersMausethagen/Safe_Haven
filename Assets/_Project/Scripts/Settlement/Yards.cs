@@ -418,14 +418,10 @@ public sealed class Yards : MonoBehaviour
         return false;
     }
 
+    // Yard spots come as x and z: the ground seen from above there, the terrain under it in a scene of several.
     private static Vector3 Ground(Vector3 point)
     {
-        Terrain terrain = Terrain.activeTerrain;
-        if (terrain != null)
-        {
-            point.y = terrain.SampleHeight(point) + terrain.transform.position.y;
-        }
-
+        point.y = Terrains.GroundSeenFromAbove(point.x, point.z, point.y);
         return point;
     }
 

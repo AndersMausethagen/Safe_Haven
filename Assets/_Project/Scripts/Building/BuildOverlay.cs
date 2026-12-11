@@ -466,14 +466,10 @@ public sealed class BuildOverlay : MonoBehaviour
         }
     }
 
+    // The overlay's points come as x and z: the ground the top-down camera sees there, the terrain under it in a scene of several.
     private static Vector3 Ground(Vector3 point)
     {
-        Terrain terrain = Terrain.activeTerrain;
-        if (terrain != null)
-        {
-            point.y = terrain.SampleHeight(point) + terrain.transform.position.y;
-        }
-
+        point.y = Terrains.GroundSeenFromAbove(point.x, point.z, point.y);
         return point + Vector3.up * RingLift;
     }
 

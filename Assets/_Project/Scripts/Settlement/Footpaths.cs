@@ -162,8 +162,7 @@ public sealed class Footpaths : MonoBehaviour
             DecalProjector decal = Decal(used++, material);
             int x = cell % Cells, z = cell / Cells;
             Vector3 at = origin + new Vector3((x + 0.5f) * CellSize, 0f, (z + 0.5f) * CellSize);
-            Terrain terrain = Terrain.activeTerrain;
-            at.y = terrain != null ? terrain.SampleHeight(at) + terrain.transform.position.y : transform.position.y;
+            at.y = Terrains.GroundSeenFromAbove(at.x, at.z, transform.position.y);
             decal.transform.position = at + Vector3.up * 0.6f;
             // A turn of its own from where it lies, so the patches don't line up into a grid.
             decal.transform.rotation = Quaternion.LookRotation(Vector3.down, Quaternion.Euler(0f, (cell * 73) % 360, 0f) * Vector3.forward);

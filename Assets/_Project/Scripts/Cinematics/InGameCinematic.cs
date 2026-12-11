@@ -306,20 +306,7 @@ public sealed class InGameCinematic : MonoBehaviour
         return new CameraShot.Anchor(steadyAt, steadyYaw);
     }
 
-    private static float GroundUnder(Vector3 point)
-    {
-        foreach (Terrain terrain in Terrain.activeTerrains)
-        {
-            Vector3 local = point - terrain.transform.position;
-            Vector3 size = terrain.terrainData.size;
-            if (local.x >= 0f && local.z >= 0f && local.x <= size.x && local.z <= size.z)
-            {
-                return terrain.SampleHeight(point) + terrain.transform.position.y;
-            }
-        }
-
-        return float.NegativeInfinity;
-    }
+    private static float GroundUnder(Vector3 point) => Terrains.GroundHeight(point, float.NegativeInfinity);
 
     /// <summary>
     /// Which way the player's view faces, about up (0 north): what Game View shots are framed in. The player camera's own orbit,

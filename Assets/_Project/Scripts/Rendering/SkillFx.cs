@@ -288,10 +288,9 @@ public sealed class SkillFx : MonoBehaviour
             }
         }
 
-        Terrain terrain = Terrain.activeTerrain;
-        if (!found && terrain != null)
+        if (!found)
         {
-            point.y = terrain.SampleHeight(point) + terrain.transform.position.y;
+            point.y = Terrains.GroundHeight(point, point.y);
         }
 
         point.y += GroundLift;

@@ -463,25 +463,8 @@ public static class GroundImpacts
         return false;
     }
 
-    private static Terrain TerrainAt(Vector3 point)
-    {
-        foreach (Terrain terrain in Terrain.activeTerrains)
-        {
-            if (terrain == null || terrain.terrainData == null)
-            {
-                continue;
-            }
-
-            Vector3 local = point - terrain.transform.position;
-            Vector3 size = terrain.terrainData.size;
-            if (local.x >= 0 && local.z >= 0 && local.x <= size.x && local.z <= size.z)
-            {
-                return terrain;
-            }
-        }
-
-        return null;
-    }
+    // The terrain under the impact, or null (Terrains.At: height-aware, and no new array a call as Terrain.activeTerrains made).
+    private static Terrain TerrainAt(Vector3 point) => Terrains.At(point);
 
     private static string DominantLayer(Terrain terrain, Vector3 point)
     {

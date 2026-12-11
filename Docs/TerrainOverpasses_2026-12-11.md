@@ -89,6 +89,37 @@ Build option 1 as a World Tools feature, "Overpass", in this order:
 
 Option 2 stays the route for thick arches and overhangs (rock meshes), which a heightmap tile cannot shape.
 
+## Step 1: built (2026-12-11)
+
+The user approved option 1 ("ja, bygg Overpass etter målingene").
+
+**`Terrains.SurfaceBelow(point, out terrain, out height)`.** Of the terrains whose area holds the point and that have no hole there, it picks the highest surface at or below the point. It still counts a surface up to `Terrains.Reach` (1.5 m) above the point, because feet and marks sit a little into the ground. If every surface is above the point, it picks the lowest one.
+- The choice is a small struct, `Terrains.SurfacePick`, which `TerrainsTests` checks with plain numbers: the deck and the valley, holes, sunk feet, a point under the ground, the order of the terrains, and a single terrain.
+- The holes come from `TerrainData.IsHole` (a CPU read, about 35 ns).
+- Each terrain's position, size and data are read once a frame with the terrain list.
+- `At`, `Under`, `GroundHeight` and `GroundSeenFromAbove` (for callers with only x and z) build on it.
+
+**Callers moved.** Each of these was a rectangle test or `Terrain.activeTerrain`. Several also made a new `Terrain.activeTerrains` array per call.
+- Ground marks, ground impacts, horse ground and hoof prints.
+- Winter tracks, skill effects' ground and decal rings.
+- Deep water (NavMesh), placement (build overlay, yards, module dressing, path pieces), tree ground patches.
+- The Haven atlas's ground (`HavenPlaceVerbs.Ground`), story nodes, the in-game cinematic's ground and the territory spawner.
+
+The callers that kept their own lookup are the height-field maps, which see one height per cell, as planned. A few others also kept theirs: ambience, the meadow fluff, the ward-breach road, the home portal, the frame benchmark and Haven land.
+
+**An old bug, fixed.** `Terrains.Active` cached its list by `Time.frameCount`, which stays 0 out of Play. In edit mode it never refreshed, so tools saw the terrains of whatever scene asked first. Edit mode now gathers the list on every call.
+
+**Checked.**
+- **A throwaway additive scene in the Editor,** never saved. It held a 200 m valley at 2 m and a 64 m deck tile at 12 m, with holes everywhere but an 8 m path along x. All seven cases were right: on the path, under it, over a hole (which also tests the x/z order of the holes), near both edges, beside the deck, and a bird high over the path. The Haven scene stayed clean.
+- **Cost in edit mode,** where the list is gathered every call: about 0.5 µs on the Haven, against 49 ns for one `SampleHeight`. In play the list is cached per frame. That cost was not measured in play.
+- **Tests:** TerrainsTests 6/6, GroundMarksTests, HorseTests, InGameCinematicTests, HavenPlaceScenesTests and ConventionTests all pass.
+
+**Next (steps 2-4).**
+- The World Tools "Overpass" verb.
+- Pictures in both cameras.
+- The stripper's hole-guard test with a stacked tile, and a perf row.
+- Later, the raid crossing rule and the SeeThrough fade for decks.
+
 Sources: [Unity worldbuilding update, Q3 2024](https://discussions.unity.com/t/new-worldbuilding-update-q3-2024-info-revealed-at-unite/1519292),
 [Digger documentation](https://ofux.github.io/Digger-Documentation),
 [Unity manual: Paint Holes](https://docs.unity3d.com/Manual/terrain-PaintHoles.html).

@@ -336,8 +336,13 @@ down close behind the player (`BeginCloseUp`), and while a float is out it leans
 Any `WaterSurface` can be **Drinkable** (a World Builder river always is): it makes a `WaterSource` reached across
 its whole edge (`WaterShore`) while playing. **Oval** makes a disc mesh's outline the oval, not its bounding box.
 
-Scenes can have several terrains: `Terrains.Under(point)` is the one holding a point (`Terrain.activeTerrain` is only one of
-them), and the World Builder gives terrains that touch one height along their shared edge (`WorldBuilder.ShareEdges`). A terrain
+Scenes can have several terrains, even one over another (a deck tile over a valley, Docs/TerrainOverpasses_2026-12-11.md):
+`Terrains.SurfaceBelow(point)` is the ground under a point, the highest surface at or a little above it (`Terrains.Reach`) that has
+no hole there. `Terrains.At`, `Under`, `GroundHeight` and `GroundSeenFromAbove` (for x-z-only points: maps, overlay rings, yard
+spots) build on it, and the hot callers use it: footprints, hoof prints, ground impacts and marks, decal rings, deep water, placement,
+paths, cinematics. Use it, not `Terrain.activeTerrain` (only one of them) or a rectangle test. `Terrains.Active` is gathered once
+a frame in play and on every call in edit mode, where `Time.frameCount` stays 0. The World Builder gives terrains that touch one
+height along their shared edge (`WorldBuilder.ShareEdges`). A terrain
 may sit below y = 0 once the builder has made room for a river bed: compare terrains in world heights.
 
 ### Hearthline: one style for all the UI

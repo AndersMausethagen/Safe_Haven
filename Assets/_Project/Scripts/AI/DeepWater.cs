@@ -147,24 +147,7 @@ public static class DeepWater
         }
     }
 
-    // The terrain under a point (raids and the Haven lie on one), or -infinity off every terrain.
-    private static float GroundAt(Vector3 point)
-    {
-        foreach (Terrain terrain in Terrain.activeTerrains)
-        {
-            if (terrain == null || terrain.terrainData == null)
-            {
-                continue;
-            }
-
-            Vector3 corner = terrain.transform.position;
-            Vector3 size = terrain.terrainData.size;
-            if (point.x >= corner.x && point.x <= corner.x + size.x && point.z >= corner.z && point.z <= corner.z + size.z)
-            {
-                return terrain.SampleHeight(point) + corner.y;
-            }
-        }
-
-        return float.NegativeInfinity;
-    }
+    // The ground under a point (Terrains.SurfaceBelow: a deck over a valley is the ground on it, the valley under it), or -infinity
+    // off every terrain.
+    private static float GroundAt(Vector3 point) => Terrains.GroundHeight(point, float.NegativeInfinity);
 }

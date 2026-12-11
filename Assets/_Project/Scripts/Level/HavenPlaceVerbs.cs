@@ -328,28 +328,8 @@ public sealed class HavenPlaceVerbs : ScriptableObject
         }
     }
 
-    /// <summary>The ground at a point of the atlas (world x and z): the terrain's height, or 0 with none under it.</summary>
-    public static Vector3 Ground(Vector2 at)
-    {
-        var point = new Vector3(at.x, 0f, at.y);
-        foreach (Terrain terrain in Terrains.Active)
-        {
-            if (terrain == null || terrain.terrainData == null)
-            {
-                continue;
-            }
-
-            Vector3 corner = terrain.GetPosition();
-            Vector3 size = terrain.terrainData.size;
-            if (point.x >= corner.x && point.x <= corner.x + size.x && point.z >= corner.z && point.z <= corner.z + size.z)
-            {
-                point.y = terrain.SampleHeight(point) + corner.y;
-                break;
-            }
-        }
-
-        return point;
-    }
+    /// <summary>The ground at a point of the atlas (world x and z): the terrain's height as seen from above, or 0 with none under it.</summary>
+    public static Vector3 Ground(Vector2 at) => new Vector3(at.x, Terrains.GroundSeenFromAbove(at.x, at.y, 0f), at.y);
 
     /// <summary>The compass word for a direction on the ground ("north", "south-west").</summary>
     public static string Compass(Vector2 from, Vector2 to)

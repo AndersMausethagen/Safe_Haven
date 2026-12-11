@@ -266,17 +266,7 @@ public sealed class MoveObjectNode : StoryNode
             return point;
         }
 
-        foreach (Terrain terrain in Terrain.activeTerrains)
-        {
-            Vector3 local = point - terrain.transform.position;
-            Vector3 size = terrain.terrainData.size;
-            if (local.x >= 0f && local.z >= 0f && local.x <= size.x && local.z <= size.z)
-            {
-                point.y = terrain.SampleHeight(point) + terrain.transform.position.y;
-                return point;
-            }
-        }
-
+        point.y = Terrains.GroundHeight(point, point.y);
         return point;
     }
 

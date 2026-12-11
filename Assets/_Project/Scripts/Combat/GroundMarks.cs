@@ -114,28 +114,8 @@ public static class GroundMarks
         Shader.SetGlobalVector(GroundScaleId, scale);
     }
 
-    private static Terrain TerrainUnder(Vector3 at)
-    {
-        // Terrains.Active: cached per frame (Terrain.activeTerrains makes a new array each call).
-        System.Collections.Generic.IReadOnlyList<Terrain> terrains = Terrains.Active;
-        for (int i = 0; i < terrains.Count; i++)
-        {
-            Terrain terrain = terrains[i];
-            if (terrain == null || terrain.terrainData == null)
-            {
-                continue;
-            }
-
-            Vector3 corner = terrain.GetPosition();
-            Vector3 size = terrain.terrainData.size;
-            if (at.x >= corner.x && at.x <= corner.x + size.x && at.z >= corner.z && at.z <= corner.z + size.z)
-            {
-                return terrain;
-            }
-        }
-
-        return null;
-    }
+    // The terrain under the mark, or null (a deck over a valley is the ground on it, the valley under it).
+    private static Terrain TerrainUnder(Vector3 at) => Terrains.At(at);
 
     /// <summary>Whether marks are projected onto the ground (the material is set and the pipeline draws a depth texture).</summary>
     public static bool Projected(CombatFeelSettings feel) =>

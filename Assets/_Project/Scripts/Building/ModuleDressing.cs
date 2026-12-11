@@ -111,9 +111,5 @@ public static class ModuleDressing
         piece.SetPositionAndRotation(at, outward);
     }
 
-    private static float GroundAt(Vector3 point, float fallback)
-    {
-        Terrain terrain = Terrain.activeTerrain;
-        return terrain != null ? terrain.SampleHeight(point) + terrain.transform.position.y : fallback;
-    }
+    private static float GroundAt(Vector3 point, float fallback) => Terrains.GroundHeight(point, fallback);
 }
