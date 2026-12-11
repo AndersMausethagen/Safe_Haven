@@ -103,6 +103,12 @@ public sealed class BeastSettings : GameSettings<BeastSettings>
              "warns of it once on its own, so a wolf the hound and the horse both see is told twice.")]
     [SerializeField] private bool oneWarningPerCreature = true;
 
+    [Header("The hound: the raid's end")]
+    [Tooltip("On (the user's rule, 2026-12-10): it follows the companion's rule. Up when the raid ends, it finds its way home, however the " +
+             "raid ended and wherever it is; a lost hound found again comes home once the player gets out with it following, however far " +
+             "behind. Off: the old way, home only when brought out (up and near the player at an extraction). Faithful: always home.")]
+    [SerializeField] private bool houndFindsItsWayHome = true;
+
     [Header("The hound: what its bond opens")]
     [Tooltip("Fetch (the Hound key): it brings back what lies on a body near where the player points, within Fetch Reach of them.")]
     [SerializeField, Range(0f, 100f)] private float fetchBond = 25f;
@@ -226,6 +232,8 @@ public sealed class BeastSettings : GameSettings<BeastSettings>
     public float HoldStagger => holdStagger;
     public float HoldCooldown => holdCooldown;
     public float HoundFaithfulBond => houndFaithfulBond;
+    /// <summary>The hound follows the companion's rule at the raid's end (HoundRules.ComesHome, FoundComesHome); off, the old rule.</summary>
+    public bool HoundFindsItsWayHome => houndFindsItsWayHome;
     public float HoundBondPerRaid => houndBondPerRaid;
     public float HoundBondPerFetch => houndBondPerFetch;
     public float HoundBondPerPat => houndBondPerPat;

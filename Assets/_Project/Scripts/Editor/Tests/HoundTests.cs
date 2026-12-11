@@ -99,14 +99,59 @@ public sealed class HoundTests
     }
 
     [Test]
-    public void TheRaidsEnd_BringsItHome_OnlyUpAndNearAtAnExtraction_UnlessFaithful()
+    public void TheRaidsEnd_BringsItHome_WheneverItIsUp_AsACompanion_AndAlwaysWhenFaithful()
     {
+        // The user, 2026-12-10 (answer 21): the hound follows the companion's rule, a fall or a quit included.
+        Assert.IsTrue(Settings.HoundFindsItsWayHome, "the game's hound follows the companion's rule");
         float bond = Settings.HoundFaithfulBond - 1f;
-        Assert.IsTrue(HoundRules.ComesHome(true, true, true, bond, Settings));
-        Assert.IsFalse(HoundRules.ComesHome(true, false, true, bond, Settings), "down when the raid ends: lost");
-        Assert.IsFalse(HoundRules.ComesHome(true, true, false, bond, Settings), "far from the player: lost");
-        Assert.IsFalse(HoundRules.ComesHome(false, true, true, bond, Settings), "a failed raid: lost");
-        Assert.IsTrue(HoundRules.ComesHome(false, false, false, Settings.HoundFaithfulBond, Settings), "a faithful hound always finds its way");
+        int ends = 0;
+        foreach (bool extracted in new[] { true, false })
+        {
+            foreach (bool near in new[] { true, false })
+            {
+                string how = $"extracted {extracted}, near {near}";
+                Assert.IsTrue(HoundRules.ComesHome(extracted, true, near, bond, Settings), "up when the raid ends: home, " + how);
+                Assert.IsFalse(HoundRules.ComesHome(extracted, false, near, bond, Settings), "down when the raid ends: lost, " + how);
+                Assert.IsTrue(HoundRules.ComesHome(extracted, false, near, Settings.HoundFaithfulBond, Settings), "faithful: always, " + how);
+                ends++;
+            }
+        }
+
+        Assert.Greater(ends, 0);
+    }
+
+    [Test]
+    public void AFoundHound_ComesHomeAsAFoundCompanion_FollowingAndUpWhenThePlayerGetsOut_HoweverFarBehind()
+    {
+        Assert.IsTrue(HoundRules.FoundComesHome(true, true, true, true, Settings));
+        Assert.IsTrue(HoundRules.FoundComesHome(true, true, true, false, Settings), "far behind, still following: home");
+        Assert.IsFalse(HoundRules.FoundComesHome(false, true, true, true, Settings), "a failed raid: still out there");
+        Assert.IsFalse(HoundRules.FoundComesHome(true, true, false, true, Settings), "down: still out there");
+        Assert.IsFalse(HoundRules.FoundComesHome(true, false, true, true, Settings), "never called: left where it stood");
+    }
+
+    [Test]
+    public void TheOldRule_IsStillThere_HomeOnlyUpAndNearAtAnExtraction()
+    {
+        BeastSettings old = Object.Instantiate(Settings);
+        try
+        {
+            var data = new SerializedObject(old);
+            data.FindProperty("houndFindsItsWayHome").boolValue = false;
+            data.ApplyModifiedPropertiesWithoutUndo();
+            float bond = old.HoundFaithfulBond - 1f;
+            Assert.IsTrue(HoundRules.ComesHome(true, true, true, bond, old));
+            Assert.IsFalse(HoundRules.ComesHome(true, false, true, bond, old), "down when the raid ends: lost");
+            Assert.IsFalse(HoundRules.ComesHome(true, true, false, bond, old), "far from the player: lost");
+            Assert.IsFalse(HoundRules.ComesHome(false, true, true, bond, old), "a failed raid: lost");
+            Assert.IsTrue(HoundRules.ComesHome(false, false, false, old.HoundFaithfulBond, old), "a faithful hound always finds its way");
+            Assert.IsTrue(HoundRules.FoundComesHome(true, true, true, true, old));
+            Assert.IsFalse(HoundRules.FoundComesHome(true, true, true, false, old), "a found one far behind: left out there");
+        }
+        finally
+        {
+            Object.DestroyImmediate(old);
+        }
     }
 
     [Test]

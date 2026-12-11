@@ -12,8 +12,9 @@ using UnityEngine.InputSystem;
 /// its bond (HoundRules).</item>
 /// <item><b>A pup.</b> A wolf den found on a raid (rumour Wolf Den, while the Haven has no hound) holds a pup: taken and brought to an exit,
 /// it is the Haven's, and grows up over Raids To Grow raids at home.</item>
-/// <item><b>The raid's end.</b> Up and near at an extraction (faithful: always) it comes home, fonder; otherwise it is lost to the ledger
-/// (FoundBeasts) until a rumour finds it.</item>
+/// <item><b>The raid's end.</b> As a companion (the user, 2026-12-10): up when the raid ends, however it ended (a fall, a quit) and
+/// wherever it is, it comes home, fonder (faithful: even down); down, it is lost to the ledger (FoundBeasts) until a rumour finds it.
+/// HoundRules.ComesHome, with BeastSettings › Hound Finds Its Way Home off the old rule: up and near at an extraction.</item>
 /// </list>
 /// Lives for the whole game, made by itself; the hound's record is the Haven's (SettlementState.Hound).
 /// </summary>
@@ -448,7 +449,10 @@ public sealed class PlayerHound : MonoBehaviour
             {
                 PlaytestLogger.Note(PlaytestLog.BeastLost, "hound", 0, hound.name);
                 FoundBeasts.LoseHound(hound);
-                Say(report, $"{hound.name} stayed behind in the forest. Word of it may come on a later raid.");
+                // Down is what loses it now (HoundRules.ComesHome): the report says so, so the player knows what to guard next time.
+                Say(report, along.IsDown
+                    ? $"{hound.name} was down when the raid ended, and stayed behind. Word of it may come on a later raid."
+                    : $"{hound.name} stayed behind in the forest. Word of it may come on a later raid.");
             }
         }
         else if (hound.owned)

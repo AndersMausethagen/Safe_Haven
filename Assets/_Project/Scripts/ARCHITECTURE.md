@@ -2408,6 +2408,12 @@ and lost animals got back. Scripts in `Beasts/`, numbers in `Resources/BeastSett
   the player in their own Haven and, grown, on their raids (never in co-op or a friend's Haven), reads the Hound key (`GameInput.Hound`, O:
   tap Hold/Fetch, hold Track; `PlayerHound.Order` from the pad's wheel), and settles the raid's end from `RaidDirector.Finish` after
   `FoundBeasts` (`HoundRules.ComesHome`, `AfterRaid` growing a pup; lost: `FoundBeasts.LoseHound` puts the record on the ledger as JSON).
+  Since 2026-12-10 the hound follows the companion's rule: up when the raid ends, home, a fall or a quit included; a found one comes home
+  following the player out, however far behind (`HoundRules.FoundComesHome`); BeastSettings › Hound Finds Its Way Home off is the old
+  rule. Rumours of the lost (`RaidRumourDefinition.Recovers`) come on top of a run's count (`RaidRumoursSystem` › Recovery Takes Slots
+  off) and never take one of the run's own map spots: all the lost stand together at a spot the run's own leave, else beside the run's
+  own spot farthest from the arrival, never left out (`RaidRumours.WhereTheyStand`, `RaidSpots.TryFindBeside`); a found horse and a found
+  hound can both stand in one raid.
   `Hound` is its own small state machine (Follow, Fight, Fetch, Track, Down, Waiting), not a MonsterAI, so nothing counts it as a creature
   met or a kill; it plays the Wolf controller's Speed/Attack/Resting. It holds a health floor of 1 (monsters let a broken Damageable go).
   Fetch takes a `LootableRemains` with `TakeAll(player)` when it is back at their feet, so what a body grants on opening is the player's.
