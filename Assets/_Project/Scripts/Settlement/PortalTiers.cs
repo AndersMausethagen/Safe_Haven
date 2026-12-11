@@ -36,6 +36,17 @@ public static class PortalTiers
         return settlement != null && settlement.PortalRepaired && settlement.WardLevel < levels.Count ? levels[settlement.WardLevel] : null;
     }
 
+    /// <summary>
+    /// True when the portal's next tier could be raised now: nothing it waits for is missing and <paramref name="player"/> has its
+    /// materials at hand (the bag, and the stash at home), as the portal's own Raise entry asks. A rank reached then waits for the raise,
+    /// so the two share one ceremony (HavenMilestones.MarkRank).
+    /// </summary>
+    public static bool WithinReach(IHavenView settlement, UnityEngine.GameObject player)
+    {
+        SettlementSettings.WardLevel next = Next(settlement);
+        return next != null && player != null && Missing(next, settlement).Length == 0 && MaterialPool.For(player).CanAfford(next.cost, next.items);
+    }
+
     /// <summary>What still has to happen before a ward level can be raised, beyond its materials, for the player:
     /// "Needs a Smithy at Tier II and Yrsa living here." Empty when nothing is missing.</summary>
     /// <summary>

@@ -69,7 +69,7 @@ public sealed class KeeperCustomsCard
         shownKey = key;
         intro.text = offered.Count > 0
             ? "The Haven has grown, and its people would settle how they live. Choose one: it is kept for good."
-            : "No custom to choose now. Another is settled at the next rank.";
+            : settings.OfferCustomsAtRankUp ? "No custom to choose now. Another is settled at the next rank." : "No custom to choose now.";
         while (rows.Count < offered.Count)
         {
             rows.Add(new KitButton(root, Pad, HeadHeight + rows.Count * (RowHeight + 8f), Width - Pad * 2f, RowHeight, Choose, KitButtonShape.Row));

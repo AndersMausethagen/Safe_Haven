@@ -159,10 +159,11 @@ public sealed class KeeperReadiness
         {
             var names = kept.ConvertAll(c => c.DisplayName);
             var effects = kept.ConvertAll(c => $"{c.DisplayName}: {c.Gives}; {c.Costs}.");
+            // No promise of a next one while ranks offer none (Offer Customs At Rank Up off: the oath is the rank's one pick).
+            string next = owed > 0 ? (HavenVisit.IsVisiting ? "A custom waits for this Haven's keeper to choose." : "A custom waits to be chosen: its alert opens the choice.")
+                : haven.OfferCustomsAtRankUp ? "Another is settled at the next rank." : "";
             Set(used++, "Flag", "Customs", owed > 0 ? (names.Count > 0 ? $"{KeeperReadouts.Names(names)}, one to choose" : "One to choose") : KeeperReadouts.Names(names),
-                "The Haven's customs", (effects.Count > 0 ? string.Join("\n", effects) + "\n" : "") +
-                (owed > 0 ? (HavenVisit.IsVisiting ? "A custom waits for this Haven's keeper to choose." : "A custom waits to be chosen: its alert opens the choice.")
-                    : "Another is settled at the next rank."));
+                "The Haven's customs", string.Join("\n", effects) + (effects.Count > 0 && next.Length > 0 ? "\n" : "") + next);
         }
 
         if (PlanShort(out string plan, out string lacks))

@@ -69,6 +69,15 @@ public sealed class HavenSettings : GameSettings<HavenSettings>
         "{0}. Feels like the forest took a step back today.",
         "{0}! Drinks are on the keeper, I say.",
     };
+    [Tooltip("A rank and a portal tier coming in the same homecoming share one ceremony card (the user's answer 6, 2026-12-10; in play " +
+             "they came a minute apart): a rank reached while the portal's next tier is within reach waits for the raise and rides on its " +
+             "ceremony, and a rank reached while a tier's ceremony is up joins it. Off: each has its own, as before.")]
+    [SerializeField] private bool oneCeremonyForRankAndTier = true;
+    [Tooltip("Seconds of play a rank waits for the portal to be raised before it has its own ceremony. It stops waiting sooner once the " +
+             "tier is no longer within reach (its materials spent, say), or when a new homecoming begins. 0: a rank never waits.")]
+    [SerializeField, Min(0f)] private float rankWaitsForTierSeconds = 150f;
+    [Tooltip("The banner's line when a rank and a portal tier share one ceremony: {0} is the rank's name, {1} the tier's line.")]
+    [SerializeField] private string rankWithTierLine = "Safe Haven is a {0} now. {1}";
     [Tooltip("The people lost with the player. The Haven window shows who is home and who is still out there.")]
     [SerializeField] private List<ResidentDefinition> expedition = new List<ResidentDefinition>();
     [Header("Well Rested")]
@@ -105,6 +114,10 @@ public sealed class HavenSettings : GameSettings<HavenSettings>
     [Header("Customs")]
     [Tooltip("The customs the Haven can settle (HavenCustoms; Docs/KeepersViewResearch_2026-11-30.md Step 7), each a trade. Offered in turn.")]
     [SerializeField] private List<HavenCustomDefinition> customs = new List<HavenCustomDefinition>();
+    [Tooltip("Whether reaching a rank from Customs From Rank owes a new custom, offered in the Keeper's view. Off (the user's answer 6, " +
+             "2026-12-10): the rank's oath is its one pick, and no new custom is offered; customs a Haven has already settled keep working " +
+             "as before. On: one owed at each rank, as built on 2026-11-30.")]
+    [SerializeField] private bool offerCustomsAtRankUp;
     [Tooltip("The first rank (0 is the camp) at which a custom is settled; one more at each rank after it.")]
     [SerializeField, Min(1)] private int customsFromRank = 2;
     [Tooltip("How many customs are offered to choose between at a time.")]
@@ -126,12 +139,16 @@ public sealed class HavenSettings : GameSettings<HavenSettings>
     public SoundDefinition RankSound => rankSound;
     public SoundDefinition PortalRaisedSound => portalRaisedSound != null ? portalRaisedSound : rankSound;
     public float CelebrationSeconds => celebrationSeconds;
+    public bool OneCeremonyForRankAndTier => oneCeremonyForRankAndTier;
+    public float RankWaitsForTierSeconds => rankWaitsForTierSeconds;
+    public string RankWithTierLine => rankWithTierLine;
     public EmoteDefinition CelebrationEmote => celebrationEmote;
     public IReadOnlyList<string> MilestoneRemarks => milestoneRemarks;
     public IReadOnlyList<Rank> Ranks => ranks;
     public ResidentDefinition Appraiser => appraiser;
     public IReadOnlyList<AppraisalLines> Appraisal => appraisal;
     public IReadOnlyList<HavenCustomDefinition> Customs => customs;
+    public bool OfferCustomsAtRankUp => offerCustomsAtRankUp;
     public int CustomsFromRank => customsFromRank;
     public int CustomsOffered => customsOffered;
     public IReadOnlyList<ResidentDefinition> Expedition => expedition;

@@ -85,13 +85,12 @@ public sealed class HomePortalMenu
             page.Add(new MenuAction("Listen", "It has more to tell", true, portal.SayNext) { Icon = "Book" });
         }
 
-        // A rank's oath waiting to be sworn (HavenOaths): its card, from here.
-        int oathRank = sleeping || HavenVisit.IsVisiting ? -1 : HavenOaths.Waiting(settlement, HavenSettings.Current);
-        if (oathRank >= 0)
+        // A rank's oath waiting to be sworn (HavenOaths): its card, from here; under the raise while a rank's ceremony waits for it.
+        bool rankWaiting = HavenMilestones.RankWaiting;
+        MenuAction oath = sleeping || HavenVisit.IsVisiting ? null : OathRow(settlement, HavenSettings.Current, rankWaiting);
+        if (oath != null && !rankWaiting)
         {
-            HavenSettings.Rank swearing = HavenSettings.Current.Ranks[oathRank];
-            page.Add(new MenuAction($"Swear the {swearing.name}'s oath", $"{swearing.oaths[0].DisplayName} or {swearing.oaths[1].DisplayName}", true,
-                HavenOathWindow.Show, closesMenu: true) { Icon = "Flag", Status = "Now" });
+            page.Add(oath);
         }
 
         int level = settlement.WardLevel;
@@ -107,6 +106,11 @@ public sealed class HomePortalMenu
             bool open = needs.Length == 0;
             page.Add(new MenuAction($"Raise the portal to {PortalTiers.Title(tier + 1)}", detail, affordable && open, () => StrengthenWard(user))
                 { Icon = "Barding", Status = !open ? "Needs more" : affordable ? "" : "Not enough" });
+        }
+
+        if (oath != null && rankWaiting)
+        {
+            page.Add(oath);
         }
 
         if (breach != null && breach.IsPending)
@@ -132,6 +136,28 @@ public sealed class HomePortalMenu
 
         page.Add(new MenuAction("How is Safe Haven doing?", $"Rank, renown and what to do next ({GameInput.KeyLabel(GameInput.Haven)})", true, OpenHaven) { Group = "Haven" });
         return page;
+    }
+
+    /// <summary>
+    /// The portal's row for the oath waiting (HavenOaths.Waiting; null when none waits): its card, from here. While a rank's ceremony
+    /// waits for the portal's raise (<paramref name="rankWaiting"/>: HavenMilestones.RankWaiting; the user's answer 6) it is greyed and
+    /// goes under the raise: sworn then, the oath's banner would come between the rank's and the raise's, three ceremonies where one was
+    /// meant. The oath card opens by itself after that one ceremony (HavenProgress). Plain, for tests.
+    /// </summary>
+    public static MenuAction OathRow(IHavenView settlement, HavenSettings settings, bool rankWaiting)
+    {
+        int rank = HavenOaths.Waiting(settlement, settings);
+        if (rank < 0)
+        {
+            return null;
+        }
+
+        HavenSettings.Rank swearing = settings.Ranks[rank];
+        string label = $"Swear the {swearing.name}'s oath";
+        string pair = $"{swearing.oaths[0].DisplayName} or {swearing.oaths[1].DisplayName}";
+        return rankWaiting
+            ? new MenuAction(label, $"{pair}, after the portal's raise", false, null) { Icon = "Flag", Status = "Soon" }
+            : new MenuAction(label, pair, true, HavenOathWindow.Show, closesMenu: true) { Icon = "Flag", Status = "Now" };
     }
 
     // Co-op through the portal: it hears other portals in other clearings, and can call friends here or carry the player to
@@ -291,9 +317,9 @@ public sealed class HomePortalMenu
         string opens = settings.WardLevels[level].opens;
         float reach = settings.WardRadiusAt(GameSession.Here.WardLevel);
         string tier = PortalTiers.Title(PortalTiers.Current);
-        HavenMilestones.Mark(MilestoneSize.Great, "THE PORTAL GROWS STRONGER", PortalTiers.Name(PortalTiers.Current),
-            PortalTiers.Line(PortalTiers.Current), $"The portal stands {PortalTiers.Name(PortalTiers.Current)}", "portal",
-            new[] { HavenProgress.WardReach() }, "portal:" + PortalTiers.Current);
+        // A great milestone; a rank waiting for this raise shares its ceremony (answer 6).
+        HavenMilestones.MarkTier("THE PORTAL GROWS STRONGER", PortalTiers.Name(PortalTiers.Current), PortalTiers.Line(PortalTiers.Current),
+            $"The portal stands {PortalTiers.Name(PortalTiers.Current)}", new[] { HavenProgress.WardReach() }, "portal:" + PortalTiers.Current);
         return HavenDecisions.Outcome.Made($"The portal glows brighter: it stands at {tier}. The ward now reaches {reach:0} m.{(string.IsNullOrEmpty(opens) ? "" : " " + opens)}");
     }
 

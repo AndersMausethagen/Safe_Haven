@@ -1,11 +1,13 @@
 using System.Linq;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 
 /// <summary>
 /// The Haven's customs and the keeper's log (Docs/KeepersViewResearch_2026-11-30.md Steps 7 and 8, the light versions): a custom is
 /// earned at each rank from the first one set, offered a few at a time in turn, kept for good and saved; each custom in the data is a
-/// trade (it gives something and costs something); customs move breakfasts and spirits; the log keeps the newest few dozen.
+/// trade (it gives something and costs something); customs move breakfasts and spirits; the log keeps the newest few dozen. Since the
+/// user's answer 6 (2026-12-10) ranks offer customs only with Offer Customs At Rank Up on; customs settled before keep working.
 /// </summary>
 public sealed class HavenCustomsTests
 {
@@ -40,28 +42,87 @@ public sealed class HavenCustomsTests
         Assert.AreEqual(settings.Customs.Count, settings.Customs.Select(c => c.Id).Distinct().Count(), "ids are unique");
     }
 
+    // The shipped Haven settings with ranks offering customs or not (Offer Customs At Rank Up), the rest as they are. The caller destroys it.
+    private static HavenSettings Offering(bool on)
+    {
+        HavenSettings copy = Object.Instantiate(HavenSettings.Current);
+        var serialized = new SerializedObject(copy);
+        SerializedProperty offer = serialized.FindProperty("offerCustomsAtRankUp");
+        Assert.IsNotNull(offer, "the switch is a serialized field");
+        offer.boolValue = on;
+        serialized.ApplyModifiedPropertiesWithoutUndo();
+        Assert.AreEqual(on, copy.OfferCustomsAtRankUp);
+        return copy;
+    }
+
     [Test]
     public void TheOffer_TurnsThroughTheList_AndAChoiceIsKeptAndSaved()
     {
-        HavenSettings settings = HavenSettings.Current;
-        var home = new SettlementState();
-        Assert.IsEmpty(HavenCustoms.Offered(home, settings), "the camp owes none");
+        // As built on 2026-11-30, with ranks offering customs (the switch on; off by default since answer 6).
+        HavenSettings settings = Offering(true);
+        try
+        {
+            var home = new SettlementState();
+            Assert.IsEmpty(HavenCustoms.Offered(home, settings), "the camp owes none");
 
-        home.ReachHavenRank(settings.CustomsFromRank);
-        Assert.IsFalse(HavenCustoms.Offered(home, settings).Any(c => c.HungerShare != 0f), "before the Kitchen, no custom that moves breakfasts");
-        home.NoteBuilt(HomeLifeSettings.Current.MealsFrom, 1);
-        var first = HavenCustoms.Offered(home, settings);
-        Assert.AreEqual(settings.CustomsOffered, first.Count);
-        home.AddCustom(first[0].Id);
-        Assert.AreEqual(0, HavenCustoms.Owed(home, settings), "one a rank");
+            home.ReachHavenRank(settings.CustomsFromRank);
+            Assert.IsFalse(HavenCustoms.Offered(home, settings).Any(c => c.HungerShare != 0f), "before the Kitchen, no custom that moves breakfasts");
+            home.NoteBuilt(HomeLifeSettings.Current.MealsFrom, 1);
+            var first = HavenCustoms.Offered(home, settings);
+            Assert.AreEqual(settings.CustomsOffered, first.Count);
+            home.AddCustom(first[0].Id);
+            Assert.AreEqual(0, HavenCustoms.Owed(home, settings), "one a rank");
 
-        home.ReachHavenRank(settings.CustomsFromRank + 1);
-        var second = HavenCustoms.Offered(home, settings);
-        CollectionAssert.DoesNotContain(second, first[0], "a custom kept isn't offered again");
-        Assert.IsTrue(second.Except(first).Any(), "the next offer reaches further down the list");
+            home.ReachHavenRank(settings.CustomsFromRank + 1);
+            var second = HavenCustoms.Offered(home, settings);
+            CollectionAssert.DoesNotContain(second, first[0], "a custom kept isn't offered again");
+            Assert.IsTrue(second.Except(first).Any(), "the next offer reaches further down the list");
 
-        SettlementState back = SaveMapper.SettlementFrom(JsonUtility.FromJson<SettlementSaveData>(JsonUtility.ToJson(SaveMapper.ToData(home))), Content);
-        CollectionAssert.AreEqual(home.Customs, back.Customs);
+            SettlementState back = SaveMapper.SettlementFrom(JsonUtility.FromJson<SettlementSaveData>(JsonUtility.ToJson(SaveMapper.ToData(home))), Content);
+            CollectionAssert.AreEqual(home.Customs, back.Customs);
+        }
+        finally
+        {
+            Object.DestroyImmediate(settings);
+        }
+    }
+
+    [Test]
+    public void WhileRanksOfferNoCustoms_NoneIsOwedOrOffered_AndThoseSettledBeforeStillWork()
+    {
+        // The user's answer 6 (2026-12-10): the oath is the rank's one pick. The same Haven, the switch the only difference.
+        HavenSettings off = Offering(false), on = Offering(true);
+        try
+        {
+            var home = new SettlementState();
+            // The Kitchen stands, so every custom could be offered.
+            home.NoteBuilt(HomeLifeSettings.Current.MealsFrom, 1);
+            int ranksChecked = 0;
+            for (int rank = off.CustomsFromRank; rank < off.Ranks.Count; rank++)
+            {
+                home.ReachHavenRank(rank);
+                Assert.Greater(HavenCustoms.Owed(home, on), 0, $"rank {rank} owes a custom while ranks offer them");
+                Assert.AreEqual(0, HavenCustoms.Owed(home, off), $"rank {rank} owes none while they don't");
+                Assert.IsEmpty(HavenCustoms.Offered(home, off), $"rank {rank}: nothing offered, so no alert, card or choice");
+                ranksChecked++;
+            }
+
+            Assert.Greater(ranksChecked, 0, "the ranks from Customs From Rank were checked");
+
+            // A custom settled in an older save: kept through a save, still the Haven's, still moving breakfasts.
+            HavenCustomDefinition hungrier = off.Customs.First(c => c.HungerShare > 0f);
+            float plain = ResidentMeals.DailyHunger(home, HomeLifeSettings.Current);
+            home.AddCustom(hungrier.Id);
+            SettlementState back = SaveMapper.SettlementFrom(JsonUtility.FromJson<SettlementSaveData>(JsonUtility.ToJson(SaveMapper.ToData(home))), Content);
+            CollectionAssert.AreEqual(new[] { hungrier.Id }, back.Customs, "kept through a save");
+            CollectionAssert.AreEqual(new[] { hungrier }, HavenCustoms.Chosen(back, off), "still the Haven's custom");
+            Assert.Greater(ResidentMeals.DailyHunger(back, HomeLifeSettings.Current), plain, "and still moving breakfasts");
+        }
+        finally
+        {
+            Object.DestroyImmediate(off);
+            Object.DestroyImmediate(on);
+        }
     }
 
     [Test]

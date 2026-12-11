@@ -268,6 +268,7 @@ public static class GameSession
         QuestTimers.ForgetGame();
         ResidentBuilders.ForgetGame();
         Homecoming.ForgetGame();
+        HavenMilestones.ForgetGame();
         WorkerProduction.ForgetGame();
         StoreFlows.ForgetGame();
         HavenLog.ForgetGame();

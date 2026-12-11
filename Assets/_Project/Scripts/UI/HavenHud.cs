@@ -57,9 +57,13 @@ public sealed class HavenHud : MonoBehaviour
         public int Most;
         public int Merged = 1;
         public System.Action Fanfare;
+        // A portal tier's (HavenMilestones.MarkTier): a rank coming while it is up or waiting joins it (JoinTier).
+        public bool Tier;
     }
 
     private readonly List<Waiting> milestonesWaiting = new List<Waiting>();
+    // The milestone shown last (its banner may still be up).
+    private Waiting showing;
     private float openedAt = -100f;
     private float openedFor;
     private CanvasGroup group;
@@ -132,6 +136,10 @@ public sealed class HavenHud : MonoBehaviour
         bannerKicker.characterSpacing = 12f;
         bannerTitle = Label(plate, "Title", new Vector2(0.5f, 0.5f), new Vector2(1000f, 76f), new Vector2(0f, 8f), 60f, Gold, TextAlignmentOptions.Center, true);
         bannerLine = Label(plate, "Line", new Vector2(0.5f, 0f), new Vector2(1000f, 34f), new Vector2(0f, 34f), 24f, Body);
+        // A rank and a portal tier sharing one ceremony say both on this line (JoinTier): a long one shrinks to fit, never runs off.
+        bannerLine.enableAutoSizing = true;
+        bannerLine.fontSizeMin = 16f;
+        bannerLine.fontSizeMax = 24f;
         foreach (float y in new[] { 0f, 1f })
         {
             RectTransform line = Rect("Line", plate, new Vector2(0.5f, y), new Vector2(460f, 1f), Vector2.zero);
@@ -177,11 +185,12 @@ public sealed class HavenHud : MonoBehaviour
     /// pictures of what it opened under it. One at a time: a second waits until the first has gone.
     /// </summary>
     public void ShowMilestone(MilestoneSize size, string kicker, string title, string line, List<HavenUnlocks.Opened> things, int most,
-        System.Action fanfare = null)
+        System.Action fanfare = null, bool tier = false)
     {
         var next = new Waiting
         {
             Size = size, Kicker = kicker, Title = title, Line = line, Things = new List<HavenUnlocks.Opened>(things), Most = most, Fanfare = fanfare,
+            Tier = tier,
         };
         if (Time.unscaledTime - openedAt < openedFor || Time.unscaledTime - bannerAt < BannerSeconds)
         {
@@ -210,8 +219,43 @@ public sealed class HavenHud : MonoBehaviour
         Show(next);
     }
 
+    /// <summary>
+    /// One ceremony for a rank and a portal tier (the user's answer 6, 2026-12-10): a rank reached while a portal tier's ceremony waits,
+    /// or while its banner is still up, joins it instead of following with a banner of its own. <paramref name="line"/> makes the shared
+    /// line from the tier's; <paramref name="opened"/> is the rank's pictures (counted when it was reached), put first, its own ward's reach
+    /// (rank -1) taking the place of the tier's older one (HavenMilestones.SharedCard). False when no tier's ceremony is up or waiting: the
+    /// rank has its own.
+    /// </summary>
+    public bool JoinTier(System.Func<string, string> line, List<HavenUnlocks.Opened> opened)
+    {
+        Waiting tier = milestonesWaiting.Find(waiting => waiting.Tier);
+        // Up, with a second left to read the new line (the banner fades over its last).
+        bool up = tier == null && showing != null && showing.Tier && Time.unscaledTime - bannerAt < BannerSeconds - 1f;
+        tier ??= up ? showing : null;
+        if (tier == null)
+        {
+            return false;
+        }
+
+        // One rank a tier: a second one so soon has its own.
+        tier.Tier = false;
+        tier.Line = line(tier.Line);
+        tier.Things = HavenMilestones.SharedCard(opened, tier.Things, tierCountedLast: false);
+        if (up)
+        {
+            bannerLine.text = tier.Line;
+            // The pictures again with the rank's, without fading out and in a second time.
+            float age = Time.unscaledTime - openedAt;
+            Fill("", tier.Things, tier.Most);
+            openedAt = Time.unscaledTime - Mathf.Clamp(age, 0f, 0.95f);
+        }
+
+        return true;
+    }
+
     private void Show(Waiting milestone)
     {
+        showing = milestone;
         milestone.Fanfare?.Invoke();
         if (milestone.Size != MilestoneSize.Minor)
         {
