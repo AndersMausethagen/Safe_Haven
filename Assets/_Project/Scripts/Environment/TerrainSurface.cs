@@ -20,6 +20,7 @@ public sealed class TerrainSurface : MonoBehaviour
     private readonly Vector4[] displacementData = new Vector4[DisplacementLayers * 3];
     private Texture2D warnedUnreadable;
     private const int DisplacementLayers = 16; // the width of TerrainDisplacementEditor's layer texture
+    internal const int MaxLayers = DisplacementLayers; // ground layers a terrain may hold: a 17th gets no relief and a fifth control map
     private int boundLayers = -1;
     private bool[] unslotted; // layers the one-pass mix gave no slot (they had no paint), null when every layer is drawn
     internal const int MaxSinglePassLayers = 14; // WORLD_SLOTS in WorldTerrainAllLayers.hlsl

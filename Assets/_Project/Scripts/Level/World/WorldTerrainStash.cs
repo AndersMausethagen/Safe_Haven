@@ -376,6 +376,60 @@ public sealed class WorldTerrainStash : ScriptableObject, ISerializationCallback
 
     public static byte ToByte(float weight) => (byte)Mathf.Clamp(Mathf.RoundToInt(weight * 255f), 0, 255);
 
+    /// <summary>Moves the kept weights with the terrain's control channels after its layers were re-slotted
+    /// (TerrainLayerSlots.Compact): channel s takes the old channel <paramref name="source"/>[s], and old channels no slot names
+    /// are dropped. Relayer cuts by index, which would hand a moved layer's weights to whatever took its old index.</summary>
+    public void RemapAlphaLayers(int[] source)
+    {
+        if (source == null)
+        {
+            throw new ArgumentNullException(nameof(source));
+        }
+
+        int layers = source.Length;
+        if (alphaLayers > 0 && alphaCells.Count > 0)
+        {
+            var newBase = new List<byte>(alphaCells.Count * layers);
+            var newLast = new List<byte>(alphaCells.Count * layers);
+            for (int i = 0; i < alphaCells.Count; i++)
+            {
+                for (int s = 0; s < layers; s++)
+                {
+                    int old = source[s];
+                    bool kept = old >= 0 && old < alphaLayers;
+                    newBase.Add(kept ? alphaBase[i * alphaLayers + old] : (byte)0);
+                    newLast.Add(kept ? alphaLast[i * alphaLayers + old] : (byte)0);
+                }
+            }
+
+            alphaBase = newBase;
+            alphaLast = newLast;
+        }
+
+        alphaLayers = layers;
+    }
+
+    /// <summary>Which control channels hold any kept weight: ground under a feature's paint (base) or what features last left.
+    /// A channel the terrain shows as empty may still be one a moved feature gives back.</summary>
+    public bool[] AlphaLayersInUse()
+    {
+        var used = new bool[alphaLayers];
+        if (alphaLayers == 0)
+        {
+            return used;
+        }
+
+        for (int i = 0; i < alphaBase.Count; i++)
+        {
+            if (alphaBase[i] > 0 || alphaLast[i] > 0)
+            {
+                used[i % alphaLayers] = true;
+            }
+        }
+
+        return used;
+    }
+
     private void Relayer(int layers)
     {
         if (alphaLayers > 0 && alphaCells.Count > 0)

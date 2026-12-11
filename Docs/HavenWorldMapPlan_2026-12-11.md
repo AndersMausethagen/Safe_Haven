@@ -310,7 +310,7 @@ the band dark, because the map is read off the NavMesh.
 |---|---|---|---|
 | 0 | The user answers §9 | - | - |
 | 1 | **Prototype, one tile.** A scratch scene, never the live Haven. One new 1000 m tile of Misty Woods land: cells on 3 levels, a road with ramps, one Overpass, a 300 m stretch of forest wall (all four bands). Then the seam with a copy of the Haven tile | 3-4 days | **Top-down first** (quiet PC, FrameBenchmark spots at a cell, a cliff edge, the wall and the seam). GPU at the wall must be no worse than the far woods (≤ 14.8 ms at 5120×1440). Then the action camera. Also: tile memory, load time, NavMesh bake time and size. Probes: the horse, hound and a resident never path past the wall. No step or crack at the seam in close-ups. A build across the seam ≤ 4 s, undo ≤ 40 MB |
-| 2 | **World plan for lands**: a rectangle; the lands painted on a small picture (1 px = 10 m) that the planner reads; a recipe section per land; the keep mask; the planner shows the whole world | 1-2 weeks | replans in ≤ 5 s; reachable share, dull walks and dead ends per land; layers per tile ≤ 14 |
+| 2 | **World plan for lands**: a rectangle; the lands painted on a small picture (1 px = 10 m) that the planner reads; a recipe section per land; the keep mask; the planner shows the whole world | 1-2 weeks | replans in ≤ 5 s; reachable share, dull walks and dead ends per land; painted layers per tile ≤ 14 and all layers ≤ 16 (the user, 12-11) |
 | 3 | **Multi-tile generator** and the single-terrain fixes (§2): per-tile output and regeneration, a shared displacement array per look, `Terrains.Main` call sites, grass colour and ground light per tile, `HavenLand`/mist per tile, exploration map origin, a 3:2 world map, one NavMeshSurface | 1-2 weeks | generate R; per tile ≤ 2 min; tests: no seam step (as `PrologueMeadowTests`), one-pass layers, saved positions |
 | 4 | **World Edge feature** in the World Builder: a closed spline gives walls, Not-Walkable volumes, the three bands, mist and the skirt | 3-5 days | targeted tests: player blocked; agents never beyond; raven clamped; top-down screenshots at the wall |
 | 5 | **Haven migration** (§7) | about 1 week | Hakon's save copy loads: buildings, found places, lit stones and residents in place; the exploration map is kept |
@@ -409,6 +409,16 @@ the band dark, because the map is read off the NavMesh.
     displacement after the road; the editor's watch on layers only knew terrains seen before.
   - **Still to measure:** GPU top-down at a cell, a cliff edge, the wall and the seam (the editor's Play mode, the far woods as the
     reference: a dev build only on request), the action camera, the seam close-ups, scene load time.
+- **1.5 The loop test** (added 2026-12-11; the user agreed to every recommended answer in
+  [WorldAndRaidsResearch_2026-12-11.md](WorldAndRaidsResearch_2026-12-11.md) §7). Run it in the prototype before step 2, so the lands are
+  designed around it:
+  - **Traces** from the prototype land's elites, camps and places open the Misty Woods raid at tier I. The first one is certain,
+    and there is a pity counter.
+  - **A Trace's origin** picks the raid's tale (rumour, set piece).
+  - **Raids give a little less of the basic goods**, as one tunable number.
+  - **One playtest with logging**: walking share, lands entered, the time from home to a Trace to a raid.
+  - **Ways** (the raid options exploring teaches, within a budget the ward sets) follow once Traces work. Until then the ward's
+    gate stays, so nothing is taken away before its replacement exists.
 
 In all, R takes **about 2-3 months** of work plus Frostpeak's art [E]. After step 1 a stop costs little, and the prototype tile
 stays useful.
@@ -421,7 +431,7 @@ stays useful.
 | 2. Scene size: about 200k objects, a scene file of about 190 MB [E]; editor and load times | Generated content in one additive scene per tile; rock pieces only near paths | the prototype's objects and MB a tile; scene open, save and load times |
 | 3. GPU at the forest wall and in dense woods | No shadows deep; shadow proxies; impostor skirt | FrameBenchmark at the wall, top-down then action |
 | 4. Systems that assume one terrain (§2) | Fix the list first (step 3), with a test per system | no errors and the same pictures at a seam |
-| 5. Too many layers on a land-border tile (more than 14 falls back to 3 passes) | Planner budget per tile | painted layers per tile |
+| 5. Too many layers on a land-border tile (more than 14 painted falls back to 3 passes; more than 16 in all leaves the rest flat) | Planner budget per tile; `TerrainLayerSlots` caps every terrain at 16 | painted and total layers per tile |
 | 6. Save migration (exploration bits, region names, place ids, felled trees) | Ids and names kept, origin saved, a copied save tested | Hakon's save copy |
 | 7. Content volume (180-220 places at R) and Frostpeak art | Build lands in order; per-land place kinds; LocalSpawn kits | dull walks, repetition in screenshots |
 | 8. Co-op: a bigger world to send a guest; `HavenSync` watches only the active scene | Keep one active scene, or teach `HavenSync` the tile scenes | a co-op visit at each build pass |

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 
@@ -60,22 +61,21 @@ public static class WorldPaint
     public static void Apply(Terrain terrain, TerrainPaintRules rules, RectInt cells, System.Func<Vector2, float> amount)
     {
         TerrainData data = terrain.terrainData;
-        var layers = new List<TerrainLayer>(data.terrainLayers);
-        foreach (TerrainPaintRules.Rule rule in rules.Rules)
-        {
-            if (rule.layer != null && !layers.Contains(rule.layer))
-            {
-                layers.Add(rule.layer);
-            }
-        }
-
         var undo = new List<Object> { data };
         undo.AddRange(data.alphamapTextures);
         Undo.RegisterCompleteObjectUndo(undo.ToArray(), "Auto-Paint Terrain");
-        if (layers.Count != data.terrainLayers.Length)
+        // At most 16 ground layers (TerrainLayerSlots): a rule whose ground finds no slot paints nothing (its index stays -1).
+        var wanted = new HashSet<TerrainLayer>(rules.Rules.Select(rule => rule.layer).Where(layer => layer != null));
+        foreach (TerrainLayer layer in wanted)
         {
-            data.terrainLayers = layers.ToArray();
+            if (TerrainLayerSlots.Ensure(data, layer, wanted) < 0)
+            {
+                Debug.LogWarning($"Auto-Paint: {terrain.name} already paints {TerrainLayerSlots.Max} ground layers, the most a terrain holds; " +
+                                 $"{layer.name} is left out.", terrain);
+            }
         }
+
+        var layers = new List<TerrainLayer>(data.terrainLayers);
 
         int resolution = data.alphamapResolution;
         int count = data.alphamapLayers;

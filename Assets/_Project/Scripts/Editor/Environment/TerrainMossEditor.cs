@@ -242,12 +242,16 @@ public static class TerrainMossTools
 
     private static void AddLayer(TerrainData data, TerrainLayer layer)
     {
-        TerrainLayer[] layers = data.terrainLayers;
-        if (System.Array.IndexOf(layers, layer) >= 0) return;
+        if (System.Array.IndexOf(data.terrainLayers, layer) >= 0) return;
+        int slot = TerrainLayerSlots.Slot(data, layer); // at most 16 ground layers; a full terrain gives an unpainted slot
+        if (slot < 0)
+        {
+            Debug.LogWarning($"Terrain Moss: {data.name} already paints all {TerrainLayerSlots.Max} of its ground layers; {layer.name} can't be added.", data);
+            return;
+        }
+
         Undo.RecordObject(data, "Add moss terrain layer");
-        System.Array.Resize(ref layers, layers.Length + 1);
-        layers[layers.Length - 1] = layer;
-        data.terrainLayers = layers;
+        TerrainLayerSlots.Put(data, layer, slot);
         EditorUtility.SetDirty(data);
     }
 

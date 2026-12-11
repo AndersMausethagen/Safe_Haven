@@ -94,14 +94,17 @@ public static class GroundLayerPainter
 
         if (!data.terrainLayers.Contains(layer))
         {
-            if (data.terrainLayers.Length >= 16)
+            // At most 16 ground layers (TerrainLayerSlots): on a full terrain the new ground takes an unpainted layer's slot.
+            int slot = TerrainLayerSlots.Slot(data, layer);
+            if (slot < 0)
             {
-                EditorUtility.DisplayDialog("Paint ground", "This terrain already has 16 ground layers, the most the tessellated terrain can blend. Remove one first.", "OK");
+                EditorUtility.DisplayDialog("Paint ground", $"This terrain already paints all {TerrainLayerSlots.Max} of its ground layers, the most " +
+                                            "a terrain may hold before the game slows. Fold one ground's paint into a neighbour first.", "OK");
                 return;
             }
 
             Undo.RegisterCompleteObjectUndo(data, "Add Ground Layer");
-            data.terrainLayers = data.terrainLayers.Append(layer).ToArray();
+            TerrainLayerSlots.Put(data, layer, slot);
             EditorUtility.SetDirty(data);
             RefreshDisplacement(terrain);
         }

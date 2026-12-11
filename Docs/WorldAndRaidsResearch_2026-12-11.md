@@ -219,6 +219,12 @@ Home plus raids only, with a Hades- or Path of Exile-style map of raid nodes as 
 
 ## 7. Open questions for the user (recommended answer first)
 
+**Answered 2026-12-11.** The user: "I agree with the recommended. Not sure if raids should give less resources, but let's try
+lowering it a little bit. We can always tune that later." So:
+- every answer below is the recommended one;
+- for question 6, raids give **a little** less of the basic goods. It is one tunable number, not a rework of the raid loot.
+Map-plan step 1.5 (the loop test) comes next.
+
 1. **Which direction?** Recommended: **A**, "the land finds the way; the raid opens the land". Others: B (raid gates out in the
    lands), C (drop the big world), or keep things as they are.
 2. **Does tier I need a Trace?** Recommended: **yes, but common and certain the first time.** Rarity is kept for special and dark

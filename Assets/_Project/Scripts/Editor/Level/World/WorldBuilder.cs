@@ -2026,24 +2026,37 @@ public static class WorldBuilder
     private static void AddMissingLayers(Terrain terrain, List<FeatureBuilder> builders)
     {
         TerrainData data = terrain.terrainData;
-        var layers = new List<TerrainLayer>(data.terrainLayers);
-        int before = layers.Count;
-        foreach (TerrainLayer layer in builders.SelectMany(b => b.PaintLayers).Distinct())
+        int before = data.terrainLayers.Length;
+        // Only the grounds of features over this terrain: a seam neighbour's grounds would take its slots for nothing.
+        Rect here = FlatRect(terrain);
+        var needed = new HashSet<TerrainLayer>(builders.Where(b => FlatRect(b.Feature.WorldBounds()).Overlaps(here))
+                                                       .SelectMany(b => b.PaintLayers).Where(l => l != null));
+        bool recorded = false;
+        foreach (TerrainLayer layer in needed)
         {
-            if (!layers.Contains(layer))
+            if (data.terrainLayers.Contains(layer))
             {
-                layers.Add(layer);
+                continue;
+            }
+
+            if (!recorded)
+            {
+                RecordBeforeChange(data);
+                recorded = true;
+            }
+
+            // At most 16 ground layers (TerrainLayerSlots): on a full terrain a new ground takes an unpainted one's slot, and a
+            // ground that finds none is left out, so the features' paint of it is skipped (PaintLayer.Paint ignores -1).
+            if (TerrainLayerSlots.Ensure(data, layer, needed) < 0)
+            {
+                Debug.LogWarning($"World Builder: {terrain.name} already paints {TerrainLayerSlots.Max} ground layers, the most a terrain " +
+                                 $"holds; {layer.name} was not added and its paint is skipped. Paint a ground it already has instead.", terrain);
             }
         }
 
-        if (layers.Count != before)
+        if (data.terrainLayers.Length > 4 && before <= 4)
         {
-            RecordBeforeChange(data);
-            data.terrainLayers = layers.ToArray();
-            if (layers.Count > 4 && before <= 4)
-            {
-                Debug.LogWarning($"World Builder: {terrain.name} now has {layers.Count} ground layers; the terrain draws in two passes above 4.");
-            }
+            Debug.LogWarning($"World Builder: {terrain.name} now has {data.terrainLayers.Length} ground layers; the terrain draws in two passes above 4.");
         }
     }
 

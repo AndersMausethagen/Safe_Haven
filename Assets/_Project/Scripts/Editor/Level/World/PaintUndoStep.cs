@@ -187,8 +187,9 @@ public sealed class PaintUndoStep : ScriptableObject
         }
         else
         {
-            // Layers were added or taken off since (a build that added one, undone or redone; layers only ever go on the
-            // end): the first ones are this step's, and one it didn't have held nothing (a later step writes over it).
+            // Layers were added or taken off since (a build that added one, undone or redone; layers go on the end, or a full
+            // terrain's new ground takes an unpainted slot whose channel held nothing: TerrainLayerSlots): the first ones are
+            // this step's, and one it didn't have held nothing (a later step writes over it).
             int shared = Mathf.Min(now, layers);
             for (int cell = 0; cell < rect.width * rect.height; cell++)
             {

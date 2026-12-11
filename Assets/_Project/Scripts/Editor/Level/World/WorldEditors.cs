@@ -1355,16 +1355,15 @@ public sealed class WorldTerrainEditor : Editor
         if (rules != null)
         {
             // The rules' grounds join the terrain's layers, so the rules (and the brush) can paint them.
-            var layers = data.terrainLayers.ToList();
-            foreach (TerrainPaintRules.Rule rule in rules.Rules)
+            var wanted = new System.Collections.Generic.HashSet<TerrainLayer>(rules.Rules.Select(rule => rule.layer).Where(layer => layer != null));
+            foreach (TerrainLayer layer in wanted)
             {
-                if (rule.layer != null && !layers.Contains(rule.layer) && layers.Count < 16)
+                if (TerrainLayerSlots.Ensure(data, layer, wanted) < 0) // at most 16; a full terrain gives an unpainted slot or none
                 {
-                    layers.Add(rule.layer);
+                    Debug.LogWarning($"World Terrain Look: {terrain.name} already paints {TerrainLayerSlots.Max} ground layers, the most a " +
+                                     $"terrain holds; {layer.name} is left out, so its rule paints nothing.", terrain);
                 }
             }
-
-            data.terrainLayers = layers.ToArray();
         }
 
         terrain.basemapDistance = Mathf.Max(terrain.basemapDistance, 1000f);

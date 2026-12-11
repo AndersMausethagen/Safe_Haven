@@ -920,7 +920,14 @@ one knot moves.
   sample the line actually built, at its full width, against cliffs and the forest wall.
 - **The Haven tile has 18 ground layers, not the 16 the docs name.** The terrain's add pass draws every layer, but the
   displacement reads only the first 16. A check written as "more than 16 refuses" refused the real Haven. Guard: refuse
-  only a paint that adds layers past 16.
+  only a paint that adds layers past 16. (2026-12-11: the user set the cap at 16. The Haven and the prologue forest were
+  compacted to 16 with their paint kept; see the next point.)
+- **A tool that appends without a cap grows a terrain past it.** The World Builder (`AddMissingLayers`) and Auto-Paint
+  (`WorldPaint.Apply`) appended every ground a feature or rule named. The painters stopped at 16, but these tools did not. The
+  Haven reached 18 layers and the prologue forest 20. Four painted grounds sat past slot 16 and drew flat, because relief
+  covers only the first 16: the Haven's Cedar Litter and Cedar Soil, and the prologue's Muddy Bank and Cart Track. Guard:
+  every tool adds layers through `TerrainLayerSlots.Ensure`. On a full terrain it reuses an unpainted slot, so no paint
+  moves. A test checks every terrain in the project.
 - **An unnamed layer can still be in use.** The forest wall named "the first user layer with no name" World Edge: layer 8,
   where the player's Starter Assets prefabs stand. The player then stood on the wall's layer. Guard: never pick a layer by its
   empty name; name one in Project Settings that no prefab or scene uses (`m_Layer: N` in no file), and find it by name. A test

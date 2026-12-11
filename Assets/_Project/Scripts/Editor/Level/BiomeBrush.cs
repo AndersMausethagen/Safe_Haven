@@ -721,21 +721,29 @@ public sealed class BiomeBrush : EditorWindow
         return world;
     }
 
+    private static TerrainData refusedData; // the last ground a full terrain refused, and until when (EnsureLayer)
+    private static TerrainLayer refusedGround;
+    private static double refusedUntil;
+
     /// <summary>The ground layer's index on the terrain, added when missing (-1 when the terrain is full).</summary>
     public static int EnsureLayer(TerrainData data, TerrainLayer ground)
     {
         int index = System.Array.IndexOf(data.terrainLayers, ground);
         if (index >= 0) return index;
-        if (data.terrainLayers.Length >= 16)
+        // Called every dab: a refusal is remembered for a few seconds, so a stroke doesn't re-read every control map each dab.
+        if (refusedData == data && refusedGround == ground && EditorApplication.timeSinceStartup < refusedUntil) return -1;
+        index = TerrainLayerSlots.Slot(data, ground); // on a full terrain, an unpainted layer's slot
+        if (index < 0)
         {
-            Debug.LogWarning($"Biome Brush: the terrain already has 16 ground layers; {ground.name} can't be added.");
+            Debug.LogWarning($"Biome Brush: the terrain already paints all {TerrainLayerSlots.Max} of its ground layers; {ground.name} can't be added.");
+            (refusedData, refusedGround, refusedUntil) = (data, ground, EditorApplication.timeSinceStartup + 3.0);
             return -1;
         }
 
         Undo.RegisterCompleteObjectUndo(data, "Add Ground Layer");
-        data.terrainLayers = data.terrainLayers.Append(ground).ToArray();
+        TerrainLayerSlots.Put(data, ground, index);
         EditorUtility.SetDirty(data);
-        return data.terrainLayers.Length - 1;
+        return index;
     }
 
     /// <summary>The plant's detail index on the terrain, added when missing.</summary>
