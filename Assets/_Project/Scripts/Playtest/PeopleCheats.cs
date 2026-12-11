@@ -94,6 +94,25 @@ public static class PeopleCheats
         return Cheats.Done("People: bond", $"Everyone's bond +{amount:0.#}.");
     }
 
+    /// <summary>Each one says the lines of the bond ranks they hold again, one a talk (PeopleBond.OweHeldRankLinesAgain): to hear them on
+    /// a save from before rank lines, where held ranks count as said.</summary>
+    public static string RankLinesAgain()
+    {
+        SettlementState home = Home;
+        if (home == null)
+        {
+            return NotHome;
+        }
+
+        int owed = 0;
+        foreach (ResidentRecord record in home.Residents)
+        {
+            owed += PeopleBond.OweHeldRankLinesAgain(record);
+        }
+
+        return Cheats.Done("People: rank lines", $"{owed} rank lines to hear again: talk to them.");
+    }
+
     /// <summary>Everyone's own quest counts as done and the bond reaches the oath: a calling's stand opens (CompanionCallings).</summary>
     public static string OathEach()
     {

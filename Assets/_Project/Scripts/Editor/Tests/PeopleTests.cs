@@ -647,6 +647,109 @@ public sealed class PeopleTests
         Assert.AreEqual(ranks.Count, yrsa.Talents.PicksOwed, "a jump past two ranks owes both");
     }
 
+    // Bond rank lines (Docs/BondRankUpLines_2026-12-10.md): a save from before them holds ranks with no line deed. Those count as said on
+    // load, or an old save would suddenly owe lines for ranks held long ago, and say the old rank's line first on reaching the next one
+    // (review of 2026-12-10); a waiting Rose In Rank memory becomes the held rank's line; a rank reached since keeps its owed line.
+    [Test]
+    public void AnOldSavesHeldRanks_OweNoLine_ButARankReachedSince_KeepsItsLineThroughASave()
+    {
+        IReadOnlyList<CompanionBondRank> ranks = SettlementSettings.Current.BondRanks;
+        IReadOnlyList<CompanionMemoryLines> general = SettlementSettings.Current.MemoryLines;
+        Assert.Greater(ranks.Count, 1, "Trusted and Sworn");
+        Assert.IsTrue(People.RankLineEachRank, "the shipped rule: a line for each rank");
+        SettlementState home = Home("Tor", "Gunnar", "Bjarne", "Yrsa");
+        // As an old save holds them, no line deed: Tor every rank, Gunnar only the first, Bjarne the first with the raid that rose into it
+        // not yet talked of.
+        home.Find(Person("Tor")).Bond = ranks.Max(rank => rank.raids);
+        home.Find(Person("Gunnar")).Bond = ranks[0].raids;
+        home.Find(Person("Bjarne")).Bond = ranks[0].raids;
+        home.Find(Person("Bjarne")).Memory = CompanionMemory.RoseInRank;
+        ResidentRecord yrsa = home.Find(Person("Yrsa"));
+        Assert.IsTrue(PeopleBond.Grow(yrsa, ranks[0].raids, "gift"));
+        Assert.IsTrue(PeopleBond.OwesRankLine(yrsa, ranks[0]), "reached now: owed");
+
+        var content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
+        SettlementState back = SaveMapper.SettlementFrom(JsonUtility.FromJson<SettlementSaveData>(JsonUtility.ToJson(SaveMapper.ToData(home))), content);
+        ResidentRecord tor = back.Find(Person("Tor"));
+        int checkedRanks = 0;
+        foreach (CompanionBondRank rank in ranks)
+        {
+            Assert.AreEqual(rank, CompanionBond.RankFor(Mathf.FloorToInt(tor.Bond), new[] { rank }), $"{rank.name} is held");
+            Assert.AreEqual(PeopleBond.RankLineSaid, tor.DeedOf(PeopleBond.RankLineDeed(rank)), $"{rank.name}, held before rank lines: counted as said");
+            Assert.IsFalse(PeopleBond.OwesRankLine(tor, rank), $"{rank.name}: no line owed");
+            checkedRanks++;
+        }
+
+        Assert.Greater(checkedRanks, 1);
+        Assert.IsNull(PeopleBond.TakeRankLine(tor, general), "nothing to say of ranks held before");
+
+        // Gunnar reaches the next rank: its line only, not the old rank's first.
+        ResidentRecord gunnar = back.Find(Person("Gunnar"));
+        Assert.AreEqual(PeopleBond.RankLineSaid, gunnar.DeedOf(PeopleBond.RankLineDeed(ranks[0])), "the old rank, counted as said on load");
+        Assert.IsTrue(PeopleBond.Grow(gunnar, ranks[1].raids - gunnar.Bond, "wish met"));
+        Assert.IsFalse(PeopleBond.OwesRankLine(gunnar, ranks[0]), "the old rank owes nothing on reaching the next");
+        string sworn = CompanionBond.RankLineFor(1, gunnar.Resident.Id, gunnar.Resident.MemoryLines, general);
+        Assert.IsNotNull(sworn, "the shipped general Rose In Rank line");
+        Assert.AreEqual(sworn, PeopleBond.TakeRankLine(gunnar, general));
+        Assert.IsNull(PeopleBond.TakeRankLine(gunnar, general), "one line for one rank reached");
+
+        // Bjarne's waiting memory is the held rank's line now, owed and said once.
+        ResidentRecord bjarne = back.Find(Person("Bjarne"));
+        Assert.AreEqual(CompanionMemory.None, bjarne.Memory, "the memory became the rank's line");
+        Assert.IsTrue(PeopleBond.OwesRankLine(bjarne, ranks[0]));
+        Assert.AreEqual(CompanionBond.RankLineFor(0, bjarne.Resident.Id, bjarne.Resident.MemoryLines, general), PeopleBond.TakeRankLine(bjarne, general));
+        Assert.IsNull(PeopleBond.TakeRankLine(bjarne, general));
+
+        Assert.IsTrue(PeopleBond.OwesRankLine(back.Find(Person("Yrsa")), ranks[0]), "a rank reached since is still owed after a save");
+        Assert.IsFalse(PeopleBond.OwesRankLine(back.Find(Person("Yrsa")), ranks[1]), "and only the rank reached");
+    }
+
+    // Review of 2026-12-10: someone who reached a rank before rank lines and was then lost, or found again and is climbing back, held no
+    // rank on load, so nothing counted its line as said, and they said it again on reaching it (the user's answer 5: once per person).
+    // The pick owed at that rank, kept through the forest, says it was reached.
+    [Test]
+    public void ARankReachedBeforeRankLines_FoundAgainOrStillLost_SaysNoLineThroughASave()
+    {
+        IReadOnlyList<CompanionBondRank> ranks = SettlementSettings.Current.BondRanks;
+        Assert.Greater(ranks.Count, 0, "Trusted");
+        Assert.IsTrue(People.RankLineEachRank, "the shipped rule: a line for each rank");
+        Assert.IsTrue(People.PicksAtBondRanks, "the evidence: a pick owed at each rank reached");
+        ResidentDefinition torDef = Person("Tor"), yrsaDef = Person("Yrsa");
+        SettlementState home = Home("Tor", "Yrsa");
+        // As an old save holds them: each reached the first rank before rank lines (its pick owed, no line deed); Tor was lost and found
+        // again, a stranger below it now, and Yrsa is still lost.
+        foreach (ResidentDefinition who in new[] { torDef, yrsaDef })
+        {
+            ResidentRecord record = home.Find(who);
+            record.Bond = ranks[0].raids;
+            Assert.Greater(PeopleBond.OweReachedRanks(record), 0, $"{who.name}: the pick of the rank reached");
+            Assert.AreEqual(0, record.DeedOf(PeopleBond.RankLineDeed(ranks[0])), "no line deed, as before rank lines");
+            home.LoseResident(who, "probe");
+        }
+
+        Assert.IsTrue(home.FindAgain(torDef));
+        Assert.IsNull(PeopleBond.Rank(home.Find(torDef)), "found again: below the rank");
+
+        var content = Resources.Load<ContentDatabase>(ContentDatabase.ResourceName);
+        SettlementState back = SaveMapper.SettlementFrom(JsonUtility.FromJson<SettlementSaveData>(JsonUtility.ToJson(SaveMapper.ToData(home))), content);
+        Assert.AreEqual(PeopleBond.RankLineSaid, back.Find(torDef).DeedOf(PeopleBond.RankLineDeed(ranks[0])), "at home: counted as said on load");
+        FallenRecord lost = back.Fallen.First(one => one.Resident == yrsaDef);
+        Assert.AreEqual(PeopleBond.RankLineSaid, lost.Deeds[PeopleBond.RankLineDeed(ranks[0])], "in the forest: counted as said on load");
+        Assert.IsTrue(back.FindAgain(yrsaDef));
+
+        int checkedPeople = 0;
+        foreach (ResidentDefinition who in new[] { torDef, yrsaDef })
+        {
+            ResidentRecord record = back.Find(who);
+            Assert.IsTrue(PeopleBond.Grow(record, ranks[0].raids, "back to it"), $"{who.name} climbs back to the rank");
+            Assert.IsFalse(PeopleBond.OwesRankLine(record, ranks[0]), $"{who.name}: said before, never again");
+            Assert.IsNull(PeopleBond.TakeRankLine(record, SettlementSettings.Current.MemoryLines), who.name);
+            checkedPeople++;
+        }
+
+        Assert.AreEqual(2, checkedPeople);
+    }
+
     [Test]
     public void AnOldSavesRank_IsNeverSlowerThanItWas()
     {

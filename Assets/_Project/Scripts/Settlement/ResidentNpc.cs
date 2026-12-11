@@ -622,17 +622,32 @@ public sealed class ResidentNpc : MonoBehaviour, IConversationTopics, IQuestPers
             return null;
         }
 
-        ResidentRecord record = GameSession.Here.Find(resident);
-        if (record == null)
+        return Remembered(GameSession.Here.Find(resident), SettlementSettings.Current);
+    }
+
+    /// <summary>
+    /// What <paramref name="record"/> says first when spoken to at home, each thing once, one a talk: a stranger's line when found again,
+    /// then a bond rank's own line (PeopleBond.TakeRankLine: before any raid memory, the user's answer 2 of 2026-12-10), then a memory
+    /// come back, then the last raid's memory. Null with nothing to say. In one's own Haven only (the caller's check).
+    /// </summary>
+    public static string Remembered(ResidentRecord record, SettlementSettings settings)
+    {
+        ResidentDefinition resident = record?.Resident;
+        if (resident == null || settings == null)
         {
             return null;
         }
 
-        SettlementSettings settings = SettlementSettings.Current;
         if (record.IsStranger)
         {
             record.IsStranger = false;
             return settings.StrangerLines.Length > 0 ? settings.StrangerLines[CompanionBond.StableIndex(resident.Id, settings.StrangerLines.Length)] : null;
+        }
+
+        string rankLine = PeopleBond.TakeRankLine(record, settings.MemoryLines);
+        if (rankLine != null)
+        {
+            return rankLine;
         }
 
         if (record.ComingBack != CompanionMemory.None)
@@ -653,6 +668,8 @@ public sealed class ResidentNpc : MonoBehaviour, IConversationTopics, IQuestPers
             return null;
         }
 
+        // A Rose In Rank memory is only left with Rank Line Each Rank off (an old save's is turned into the rank's line on load:
+        // PeopleBond.SettleRankLinesOnLoad), so it is said the old way here.
         string line = CompanionBond.LineFor(record.Memory, resident.Id, resident.MemoryLines, settings.MemoryLines);
         record.Memory = CompanionMemory.None;
         return line;

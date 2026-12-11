@@ -219,3 +219,26 @@ wait until then.
 ### Your answers (2026-12-10)
 
 The lines are approved for voicing. 1: Lines 0 (Trusted) and 1 (Sworn) in the existing Rose In Rank entry, the rank picks the line. 2: the rank line is said whatever raised the bond, once per rank, at the next talk. 3: Hild walled one piece of ground to see whether stone could hold it still, and it held. 4: Gunnar's reason stays unsaid. 5: each line once per person. 6: scenes pay with existing recipes and decorations where one fits; new ones are named to you with the scene drafts.
+
+## Built: the code (2026-12-10, branch ans/rankup)
+
+The lines themselves still have to be typed into the data (the Fills above). Until they are, everyone without their own line says a
+general Rose In Rank line at each rank.
+
+- **Owed.** A rank reached, whatever raised the bond, owes its line once, as a deed per rank (`rankline:Trusted`, `rankline:Sworn`:
+  1 owed, 2 said) set in `PeopleBond.Grow`, beside the pick. A bond that jumps two ranks owes both.
+- **Said.** At the next talk, after a found-again stranger's first line and before any memory coming back or the raid's memory
+  (`ResidentNpc.Remembered`). One a talk, lowest rank first. The line is the person's Rose In Rank Lines at the rank's place in Bond
+  Ranks (0 Trusted, 1 Sworn), else the general line with its stable pick (`CompanionBond.RankLineFor`).
+- **A raid that crosses a rank** no longer spends the raid's memory on the rank: the line comes first, then what else the raid left
+  (a hard fight, a close call), at the talk after.
+- **Once a person.** The deed goes through the forest with them. Found again, they say no line they said before. A line still owed
+  when the forest took them is said once they have climbed back to that rank.
+- **Old saves** (on load, `PeopleBond.SettleRankLinesOnLoad`). A Rose In Rank memory waiting in an old save becomes the held rank's
+  line, owed, and the memory goes, so a rise to Sworn before that talk says Trusted's line, then Sworn's, each once. Any other rank
+  reached with no line deed counts as said (`PeopleBond.CountReachedRankLinesSaid`), so nobody suddenly owes lines for ranks reached
+  long ago. Reached means held now, or its passion pick was owed once (`pick:<rank>`, kept through the forest), so someone lost, or
+  found again and climbing back, doesn't say a line they said the old way. With Picks At Bond Ranks off there is no such evidence for
+  a rank not held. To hear the lines on such a save: F1 › People › Rank lines again.
+- **The old way** stays behind People Settings › Rank Line Each Rank (on): off, a rank line comes only after a raid that crossed it with
+  nothing bigger, one stable pick.

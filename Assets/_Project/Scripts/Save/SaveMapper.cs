@@ -710,6 +710,9 @@ public static class SaveMapper
                 restored.Bond = entry.bond >= 0f ? entry.bond : entry.raidsAlong;
                 // Ranks already held owe their picks (after the deeds above, which say which were paid).
                 PeopleBond.OweReachedRanks(restored);
+                // But not their lines: a Rose In Rank memory waiting from before rank lines (2026-12-10) becomes the held rank's line, owed;
+                // any other rank reached with no line deed (held, or its pick owed) was reached before rank lines, and counts as said.
+                PeopleBond.SettleRankLinesOnLoad(restored);
                 restored.KitWeapon = KitFrom(entry.kitWeapon, content, missing);
                 restored.KitBody = KitFrom(entry.kitBody, content, missing);
             }
@@ -750,6 +753,9 @@ public static class SaveMapper
                 {
                     lost.Deeds[key] = value;
                 }
+
+                // A rank they reached before rank lines (its pick owed, no line deed) counts as said: found again, they don't say it twice.
+                PeopleBond.CountReachedRankLinesSaid(lost);
             }
         }
 

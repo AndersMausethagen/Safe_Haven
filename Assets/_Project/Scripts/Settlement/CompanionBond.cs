@@ -129,6 +129,32 @@ public static class CompanionBond
         return Pick(memory, personId, own) ?? Pick(memory, personId, general);
     }
 
+    /// <summary>
+    /// What they say on reaching the bond rank at <paramref name="rankIndex"/> in Bond Ranks (0 Trusted, 1 Sworn): their own Rose In Rank
+    /// line at that place, as the rank picks it (Docs/BondRankUpLines_2026-12-10.md, the user's answer 1), else the general Rose In Rank
+    /// line, kept to one per person as LineFor keeps it. Null with neither.
+    /// </summary>
+    public static string RankLineFor(int rankIndex, string personId, IReadOnlyList<CompanionMemoryLines> own, IReadOnlyList<CompanionMemoryLines> general)
+    {
+        if (own != null && rankIndex >= 0)
+        {
+            foreach (CompanionMemoryLines entry in own)
+            {
+                if (entry != null && entry.kind == CompanionMemory.RoseInRank && entry.lines != null && entry.lines.Length > 0)
+                {
+                    if (rankIndex < entry.lines.Length && !string.IsNullOrWhiteSpace(entry.lines[rankIndex]))
+                    {
+                        return entry.lines[rankIndex];
+                    }
+
+                    break;
+                }
+            }
+        }
+
+        return Pick(CompanionMemory.RoseInRank, personId, general);
+    }
+
     /// <summary>The same index for the same person every time. Not GetHashCode: it changes between runs, and they should keep to their words.</summary>
     public static int StableIndex(string personId, int count)
     {

@@ -2171,8 +2171,13 @@ public sealed class SettlementState : IHavenView
         record.TimesHelpedUp += timesHelpedUp;
         // A raid along is the bond's biggest step (PeopleBond: lessons, asks, gifts and more grow it too); its rank owes a passion pick.
         bool rose = PeopleBond.Grow(record, PeopleSettings.Current.BondRaid, "raid along");
-        record.Memory = CompanionBond.Remember(extracted, bossesBeaten, timesHelpedUp, rose, secondsLeft, kills);
-        Keep(record, record.Memory);
+        CompanionMemory biggest = CompanionBond.Remember(extracted, bossesBeaten, timesHelpedUp, rose, secondsLeft, kills);
+        // A rank reached owes its own line, said first at the next talk (PeopleBond.TakeRankLine), so the raid keeps the next thing worth
+        // saying for the talk after it. With Rank Line Each Rank off, the rank is the raid's memory, as before.
+        record.Memory = rose && PeopleSettings.Current.RankLineEachRank
+            ? CompanionBond.Remember(extracted, bossesBeaten, timesHelpedUp, false, secondsLeft, kills)
+            : biggest;
+        Keep(record, biggest);
         // One at a time, and not over one they haven't had the chance to say.
         if (record.ComingBack == CompanionMemory.None && CompanionBond.MemoryComesBack(record.RaidsAlong, memoryReturnsEvery, record.Forgotten.Count))
         {

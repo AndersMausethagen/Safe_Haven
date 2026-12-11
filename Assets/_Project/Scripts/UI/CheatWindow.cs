@@ -759,6 +759,7 @@ public sealed class CheatWindow : MonoBehaviour
             ("Bond", "Bond +3", "Bond +3 for each: to Trusted.", () => PeopleCheats.BondEach(3f)),
             ("Bond", "Bond +8", "Bond +8 for each: to Sworn, both calling picks.", () => PeopleCheats.BondEach(8f)),
             ("Star", "Oathbound", "Each one's stand opens.", PeopleCheats.OathEach),
+            ("Bond", "Rank lines again", "Each says the lines of the ranks they hold again.", PeopleCheats.RankLinesAgain),
             ("Book", "A small scene", "A small scene as soon as may be.", PeopleCheats.SceneSoon),
             ("Bond", "Friends & rivals", "Friends become Friends, frictions Rivals.", PeopleCheats.Extremes),
             ("Heart", "Heal marks", "Heal every hard mark.", PeopleCheats.HealEveryMark),
