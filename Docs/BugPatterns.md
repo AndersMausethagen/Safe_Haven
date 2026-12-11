@@ -798,3 +798,18 @@ one knot moves.
   set from a probe took effect in the Editor, but ProjectSettings/*.asset were not written until the project was saved, so
   git (and a build machine) never saw them. Guard: after changing a project setting from code, `git diff ProjectSettings/`
   and confirm the line is there.
+
+## Overpass step 2 (2026-12-11): a value read too early, a value compared with what was given
+
+- **An `[ExecuteAlways]` script that reads another component in `OnEnable` sees it half-awake after a script reload.**
+  The order of `OnEnable` after a domain reload is not fixed: `DayNightCycle` sometimes ran before `WeatherSystem` had
+  begun, read its zeroed state as "no fog" and set fog density 0 instead of 0.006, so the Haven came back dirty after some
+  recompiles and not others. Guard: a component another one reads answers with what it will open with before it begins
+  (`WeatherSystem.Current` gives the opening weather), the edit-mode reader applies once more in
+  `EditorApplication.delayCall` (after the reload has finished), and
+  `WeatherTests.Weather_BeforeItBegins_IsTheWeatherItOpensWith` reads a weather that has not begun.
+- **Compare with what Unity keeps, not with what you gave it.** Unity 6.7 stores `RenderSettings.ambientProbe` in its
+  own form, so the probe read back never equals the one set; the "only when the change shows" check compared with the
+  value it set and relit the whole GPU Resident Drawer every frame. Guard: keep the value read back after setting it
+  (`appliedProbe = RenderSettings.ambientProbe`), and
+  `WeatherTests.Cycle_SetsTheAmbientProbeOnlyWhenTheChangeShows` fails if a second unchanged frame sets it again.

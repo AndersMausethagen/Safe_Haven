@@ -35,6 +35,7 @@ public sealed class WeatherSystem : MonoBehaviour
     private WeatherDefinition weather;
     private WeatherState from = WeatherState.Clear;
     private WeatherState current = WeatherState.Clear;
+    private bool begun;
     private float blend = 1f;
     private float transition;
     private float timeLeft;
@@ -51,8 +52,10 @@ public sealed class WeatherSystem : MonoBehaviour
     /// <summary>The weather being blended to (or that has arrived).</summary>
     public WeatherDefinition Weather => weather;
 
-    /// <summary>The blended weather right now.</summary>
-    public WeatherState Current => current;
+    /// <summary>The blended weather right now; before this has begun (a scene opening or scripts reloading enable the day-night
+    /// cycle first, sometimes), the weather it will open with: never a stand-in clear sky that a moment later changes the scene's
+    /// fog (the Haven was left with unsaved changes after every script reload).</summary>
+    public WeatherState Current => begun ? current : Opening != null ? Opening.State : WeatherState.Clear;
 
     /// <summary>How wet the ground is, 0 dry to 1 soaked with full puddles. Lags behind the rain.</summary>
     public float Wetness => wetness;
@@ -317,9 +320,13 @@ public sealed class WeatherSystem : MonoBehaviour
 
     private void Begin() => Begin(null);
 
+    // The weather a fresh start opens with: the scene's own start weather, else its climate's.
+    private WeatherDefinition Opening => startWeather != null ? startWeather : climate != null ? climate.Start : null;
+
     private void Begin(WeatherDefinition opening)
     {
-        weather = opening != null ? opening : startWeather != null ? startWeather : climate != null ? climate.Start : null;
+        begun = true;
+        weather = opening != null ? opening : Opening;
         current = from = weather != null ? weather.State : WeatherState.Clear;
         blend = 1f;
         flash = 0f;

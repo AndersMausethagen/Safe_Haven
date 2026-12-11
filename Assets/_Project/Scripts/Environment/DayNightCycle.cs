@@ -214,7 +214,27 @@ public sealed class DayNightCycle : MonoBehaviour, ISaveable, ISharedState
         hour = startHour;
         ambientSet = false;
         Apply();
+#if UNITY_EDITOR
+        // A script reload enables this before every object it reads is loaded (the weather's climate among them), so its first fog
+        // can be a clear sky's; once everything is in, the editor applies again (the Haven was left with its fog changed, unsaved).
+        if (!Application.isPlaying)
+        {
+            UnityEditor.EditorApplication.delayCall -= ApplyOnceLoaded;
+            UnityEditor.EditorApplication.delayCall += ApplyOnceLoaded;
+        }
+#endif
     }
+
+#if UNITY_EDITOR
+    private void ApplyOnceLoaded()
+    {
+        if (this != null && isActiveAndEnabled && !Application.isPlaying)
+        {
+            ambientSet = false;
+            Apply();
+        }
+    }
+#endif
 
     private void OnValidate()
     {
@@ -285,7 +305,9 @@ public sealed class DayNightCycle : MonoBehaviour, ISaveable, ISharedState
         }
 
         State = state;
-        bool hasWeather = weather != null && weather.isActiveAndEnabled;
+        // Switched on in the scene counts, though its own OnEnable may not have run yet (the order objects enable in after a
+        // script reload is not fixed): reading a clear sky first and the weather after left the Haven's fog changed, unsaved.
+        bool hasWeather = weather != null && weather.enabled && weather.gameObject.activeInHierarchy;
         WeatherState sky = hasWeather ? weather.Current : WeatherState.Clear;
         float flash = hasWeather ? weather.LightningFlash * (0.6f + 0.4f * Mathf.PerlinNoise(Time.time * 30f, 0f)) : 0f;
 
@@ -316,7 +338,10 @@ public sealed class DayNightCycle : MonoBehaviour, ISaveable, ISharedState
             RenderSettings.ambientGroundColor = appliedGround = ambientGround;
             // Shaders light from the ambient probe, which Unity only rebuilds when lighting is baked or updated; setting
             // the colours alone would leave the scene in its baked (daytime) ambient light.
-            RenderSettings.ambientProbe = appliedProbe = Trilight(ambientSky, ambientEquator, ambientGround);
+            RenderSettings.ambientProbe = Trilight(ambientSky, ambientEquator, ambientGround);
+            // What Unity keeps, not what it was given: 6.7 hands back a slightly different probe, so comparing with our own set it again
+            // every frame (and the GPU Resident Drawer re-lit every instance each time).
+            appliedProbe = RenderSettings.ambientProbe;
             ambientSet = true;
         }
 

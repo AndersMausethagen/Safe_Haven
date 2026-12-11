@@ -254,6 +254,25 @@ public sealed class WeatherTests
         Assert.AreEqual(calmTrees, Shader.GetGlobalFloat("_SafeHavenTreeWind"), 1e-3f, "wind back to normal without weather");
     }
 
+    // After a script reload the day-night cycle may enable before the weather: it reads the weather it will open with, not a
+    // stand-in clear sky (whose fog share of 1 left the Haven's fog density changed and the scene unsaved after every reload).
+    [Test]
+    public void Weather_BeforeItBegins_IsTheWeatherItOpensWith()
+    {
+        var go = new GameObject("weather (not begun)");
+        created.Add(go);
+        go.SetActive(false); // its OnEnable has not run, as for a scene object a moment into a reload
+        WeatherSystem system = go.AddComponent<WeatherSystem>();
+        WeatherDefinition foglessClear = Asset<WeatherDefinition>();
+        foglessClear.Configure("Fogless Clear", 1f, 0f, 0f, 0f, 0f, new Color(0.6f, 0.65f, 0.7f, 0f), 0f, 5f, 5f);
+        Wire(system, ("startWeather", foglessClear));
+
+        Assert.AreEqual(0f, system.Current.Fog, 1e-5f, "before it begins: the opening weather's fog");
+        go.SetActive(true);
+        Assert.AreEqual(0f, system.Current.Fog, 1e-5f, "and the same once it has");
+        Assert.AreSame(foglessClear, system.Weather);
+    }
+
     [Test]
     public void Weather_StormsFlashLightning()
     {
