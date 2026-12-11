@@ -60,6 +60,10 @@ public static class ContentAudit
         "ResidentDefinition.foundWithWeapon", "ResidentDefinition.foundWithArmour",
         // A person's heirloom, given once they are Oathbound (CompanionCallings.KeepOath), and what a Skinner's knack adds to a body (LootOnDeath).
         "CompanionCalling.heirloom", "CompanionCalling.knack.items",
+        // Begin at the Haven: the road's kit still worn at the stones, and the spare arms Sigrid offers (PrologueDefinition).
+        "PrologueDefinition.roadKit", "PrologueDefinition.weaponChoices[].items",
+        // The oaths' gifts: the Barrow's horn put in the bag as a raid begins, the Briar Ward's seeds grown into the stash (BriarWard).
+        "OathSettings.ancestorHorn", "OathSettings.briarSeed",
     };
 
     private static readonly string[] ItemUses =
@@ -118,6 +122,8 @@ public static class ContentAudit
         "HavenTidingDefinition.needsItem", "HavenTidingSettings.nightTakes",
         // The animals' gear, named so its use can be found (the ring worn, the harness buckled on): made by its recipe below.
         "BeastSettings.ravenEyeRing", "BeastSettings.houndHarness",
+        // The goods a raid gives a little less of (RaidPacingSettings: the user's 2026-12-11 answer): named, neither made nor spent.
+        "RaidPacingSettings.basicGoods",
     };
 
     private static readonly string[] RecipeTeachers =
@@ -143,6 +149,8 @@ public static class ContentAudit
         // A tiding comes only once this stands (HavenTidings: the wild ride needs a stable).
         "HavenTidingDefinition.needsBuilding",
         "RecipeBook.buildings", "SettlementSettings.residentGatheringPlace", "SettlementSettings.wardLevels[].requires",
+        // The building an oath opens (HavenOaths): a gate on one known from the start, as Requires is; it teaches nothing.
+        "HavenOathDefinition.building",
         // Where the Haven's asks are posted (the Notice Board): needs it standing, teaches nothing.
         "HavenRequestSettings.postedAt",
         // The Haven as a town (2026-11-15): the station an extension serves, and what a yard's role needs standing inside it.
@@ -161,7 +169,8 @@ public static class ContentAudit
         "WardBreachSettings.bracedWalls[]", "WardBreachSettings.mortaredWalls[]",
     };
 
-    private static readonly string[] MonsterAsks = { "QuestDefinition.objectives", "JournalSettings.", "RaidDefinition.knownEnemies" };
+    // A saga's bane (SagaDefinition: the creatures it is sung of) names them as a quest does: they must be met somewhere.
+    private static readonly string[] MonsterAsks = { "QuestDefinition.objectives", "JournalSettings.", "RaidDefinition.knownEnemies", "SagaDefinition.creatures" };
     // Wildlife.senses: scenery game borrows a huntable kind's senses (2026-11-16), which neither asks for that creature nor makes it.
     // LostOneSettings: the bodies the Lost Ones walk in (by rank, and the fallback), which neither asks for a creature nor makes one
     // anywhere but in a raid a Lost One walks.

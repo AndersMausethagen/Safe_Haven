@@ -7,6 +7,7 @@ using UnityEngine;
 /// on each oath building's prefab (AgentScripts/BuildHavenOaths.cs), next to an Interactable that doesn't deactivate.
 /// </summary>
 [RequireComponent(typeof(Interactable))]
+[InAFriendsHaven(HavenUse.Anyone, "a page to read: what the host swore and how it stands; it has nothing to choose")]
 public sealed class OathBuilding : MonoBehaviour
 {
     [Tooltip("The oath this building stands for.")]

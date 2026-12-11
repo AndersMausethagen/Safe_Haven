@@ -45,8 +45,10 @@ public static class SafeHavenBuild
                 + string.Join("\n- ", problems));
         }
 
+        // A prototype never ships (Assets/_Project/Prototypes is not in git): the loop test puts one on the list only while it plays
+        // (HavenPrototypePlay), and an editor that quit mid-Play could leave it there.
         EditorBuildSettingsScene[] enabledScenes = Array.FindAll(
-            EditorBuildSettings.scenes, scene => scene.enabled);
+            EditorBuildSettings.scenes, scene => scene.enabled && !scene.path.StartsWith(HavenPrototypeScene.PrototypesRoot, StringComparison.Ordinal));
         string[] scenes = Array.ConvertAll(enabledScenes, scene => scene.path);
 
         if (scenes.Length == 0)

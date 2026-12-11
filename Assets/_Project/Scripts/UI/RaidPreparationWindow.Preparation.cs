@@ -342,7 +342,7 @@ public sealed partial class RaidPreparationWindow
             dim.a = 0.5f;
             button.Label.text = Tiers.ToRoman(tier.tier);
             button.Label.color = shown ? Tiers.ColorOf(tier.tier) : fixedTier ? dim
-                : RaidLauncher.TierOpen(tier, plan.Player) ? style.Text : dim;
+                : RaidLauncher.TierOpen(raid, tier, plan.Player) ? style.Text : dim;
             button.Button.interactable = shown || !fixedTier;
             button.Mark.SetActive(shown);
             var rect = (RectTransform)button.Button.transform;
@@ -539,8 +539,34 @@ public sealed partial class RaidPreparationWindow
         row.Icon.sprite = item.Icon;
         row.Icon.enabled = item.Icon != null;
         row.Name.text = count > 1 ? $"{item.DisplayName}  <color={UIStyle.Hex(UIStyle.Current.Muted)}>×{count}</color>" : item.DisplayName;
-        row.Effect.text = item.RaidModifier.DescribeEffects();
+        row.Effect.text = item.IsRaidTrace ? DescribeTrace(item.RaidTrace, TaleCanComeUp(item.RaidTrace)) : item.RaidModifier.DescribeEffects();
         ShowPicked(row);
+    }
+
+    // Whether the Trace's tale would come up on this run, asked as the briefing's rumours ask (a tale skips only the usual draw's gates:
+    // a den for a hound-keeper, say, still stays away).
+    private bool TaleCanComeUp(RaidTrace trace)
+    {
+        if (trace.Tale == null)
+        {
+            return false;
+        }
+
+        PlayerCrafting crafting = plan.Player != null ? plan.Player.GetComponent<PlayerCrafting>() : null;
+        return trace.Tale.CanComeUp(plan.TimeOfDay, GameSession.Here, crafting, RaidRumours.QuestsUnderWay(GameSession.Quests), asTale: true);
+    }
+
+    // A Trace's row (RaidTraces): the tier it opens, the tale where it was found (only when it will come up), and a darker Trace's rule.
+    private static string DescribeTrace(RaidTrace trace, bool taleComesUp)
+    {
+        string muted = UIStyle.Hex(UIStyle.Current.Muted);
+        string text = $"Trace  <color={muted}>opens tier {Tiers.ToRoman(trace.Tier)}</color>";
+        if (taleComesUp && trace.Tale.Site != null)
+        {
+            text += $"  ·  {trace.Tale.Site.DisplayName}";
+        }
+
+        return trace.Darkness != null ? text + "  ·  " + trace.Darkness.DescribeEffects() : text;
     }
 
     // An Omen: free, taken on for the raid (RaidOmens).
@@ -559,7 +585,7 @@ public sealed partial class RaidPreparationWindow
     {
         UIStyle style = UIStyle.Current;
         bool omen = row.Omen != null;
-        bool on = omen ? plan.HasOmen(row.Omen) : plan.IsPicked(row.Item);
+        bool on = omen ? plan.HasOmen(row.Omen) : row.Item != null && row.Item.IsRaidTrace ? plan.Trace == row.Item : plan.IsPicked(row.Item);
         row.Mark.SetActive(on);
         row.State.text = omen ? (on ? "Taken" : "Take on") : on ? "Using" : "Use";
         row.State.color = on ? style.Good : style.Text;

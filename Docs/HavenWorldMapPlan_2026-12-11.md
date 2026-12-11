@@ -419,6 +419,48 @@ the band dark, because the map is read off the NavMesh.
   - **One playtest with logging**: walking share, lands entered, the time from home to a Trace to a raid.
   - **Ways** (the raid options exploring teaches, within a budget the ward sets) follow once Traces work. Until then the ward's
     gate stays, so nothing is taken away before its replacement exists.
+  - **Built 2026-12-12** (code in ARCHITECTURE.md "Traces"; tests `RaidTracesTests`, 10):
+    - Two Traces for Misty Woods tier I (`Data/Items/Traces`):
+      - **Moss from the Old Barrow**, a place's find. It is certain, taken once per character, and its tale is Barrow Hoard.
+      - **Fang from the Old Den**, dropped by the den's wolves. The elite's chance is 0.5 with the pity counter (sure on the 4th
+        kill without one); a plain wolf's is 0.08. Its tale is Wolf Den.
+    - In the prototype scene (not in git), under "Land Loop Test": the rules, where to look and the land's log over tile 1,0.
+      The barrow is at (565, -150) and the den at (945, -262), 3-4 wolves with one elite, west of the ravine.
+    - Raids give 0.85 of the basic goods (oak wood, grey stone, sticks, small rocks, nettle fibre), and a harvest that gave some
+      keeps at least one. The number is RaidPacingSettings › Raid Basic Goods.
+    - The live Haven is unchanged: its scene has no rules, so no raid asks for a Trace there.
+  - **Play-checked 2026-12-12** (Play Loop Test, isolated saves; the real saves' and the build list's checksums were the same
+    before and after):
+    - The portal refused tier I without a Trace, with the "where to look" line. The moss went to the bag through the loot window.
+    - The camp stood 3-4 wolves on the NavMesh as the player came near. The elite had its ring and title and paid no raid prize.
+    - Over 11 clearings, the elite left a fang 7 times (missed 0→1→2, then the 50% roll). The plain wolves left one 4 times in
+      about 30 kills, near their 8%.
+    - The planner listed both Traces first ("opens tier I · The Open Hoard / A Wolf Den") and opened the tier. Choosing the fang
+      made Wolf Den the tale.
+    - The launch took the fang only, and the raid stood all three rumours, the tale's site included.
+    - Extracting came home to the prototype. The cleared camp stayed empty (15 minutes not yet passed). The log held LandEntered,
+      LandLeft (192 s), LandCampCleared, TraceFound, TraceUsed and RaidFinished.
+    - Found and fixed in the check: a return from a raid logged the land as entered "first" again (`LandTileLog` now keeps the
+      session's lands).
+    - From a 13-point review, fixed:
+      - a Trace's darkness reaching friends and the briefing;
+      - the loop test's backup kept in `Library/`, so a quit or crash can't leave the prototype on the build list;
+      - saves isolated again after a reload during Play (the prologue preview too);
+      - the content audit's new field, plus six older unsorted fields (prologue, oaths, sagas);
+      - a Trace's row naming a tale that won't come up;
+      - false "camp cleared" rows;
+      - the camp's refill not holding across raids;
+      - the planner's default tier;
+      - the pity tooltip;
+      - TraceUsed logged only for a launch that went;
+      - the planner rebuilding on every click.
+  - **Not yet / unverified:**
+    - Co-op: the camp answers to the host only. Only the host's kills give Traces, and a friend's copy of the elite shows no ring.
+    - The camp's state and the lands entered are not saved, only kept for the session.
+    - The icons are TrollMoss and WolfFang's.
+    - The den does not read as a den from above (logs and a dark column; art work).
+    - The pity-forced drop has been seen only in the test, not in play.
+    - A human playtest.
 
 In all, R takes **about 2-3 months** of work plus Frostpeak's art [E]. After step 1 a stop costs little, and the prototype tile
 stays useful.

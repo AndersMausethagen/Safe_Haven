@@ -54,6 +54,14 @@ public sealed class RaidPacingSettings : GameSettings<RaidPacingSettings>
     [SerializeField, Min(1f)] private float fullFromSeconds = 540f;
     [SerializeField, Range(0f, 1f)] private float leastShare = 0.5f;
 
+    [Header("Basic goods from raids")]
+    [Tooltip("What a raid's gathering gives of the Basic Goods below, against their full yield: the lands beside the Haven are their steady " +
+             "source now (Docs/WorldAndRaidsResearch_2026-12-11.md §7, question 6). The user, 2026-12-11: \"Not sure if raids should give " +
+             "less resources, but let's try lowering it a little bit. We can always tune that later.\" 1: as before.")]
+    [SerializeField, Range(0f, 1f)] private float raidBasicGoods = 0.85f;
+    [Tooltip("The basic goods: what the lands give in bulk (wood, stone, fibre). A tier's materials, essences and finds are not among them.")]
+    [SerializeField] private List<ItemDefinition> basicGoods = new List<ItemDefinition>();
+
     public float OvertimeSeconds => overtimeSeconds;
     public float MistStepSeconds => mistStepSeconds;
     public IReadOnlyList<StatBonus> MistStepPenalties => mistStepPenalties;
@@ -63,6 +71,35 @@ public sealed class RaidPacingSettings : GameSettings<RaidPacingSettings>
     public int VeinsEach => veinsEach;
     public float VeinYield => veinYield;
     public int VeinGuards => veinGuards;
+    public float RaidBasicGoods => raidBasicGoods;
+    public IReadOnlyList<ItemDefinition> BasicGoods => basicGoods;
+
+    /// <summary>
+    /// What a raid's gathering gives of <paramref name="items"/>: the basic goods at Raid Basic Goods of their amount, rounded by chance
+    /// (<paramref name="roll"/>, a number in [0, 1) for each), so 0.85 of 3 logs is sometimes 2; everything else as it is. A harvest that
+    /// gave some keeps at least one: a swing that yields nothing reads as broken, and most yields are 2 or more, where the cut still bites.
+    /// </summary>
+    public List<ItemAmount> FewerBasicGoods(List<ItemAmount> items, System.Func<float> roll)
+    {
+        if (items == null || items.Count == 0 || raidBasicGoods >= 1f || basicGoods.Count == 0)
+        {
+            return items;
+        }
+
+        var kept = new List<ItemAmount>(items.Count);
+        foreach (ItemAmount item in items)
+        {
+            int amount = item.Item != null && basicGoods.Contains(item.Item) && item.Amount > 1
+                ? Mathf.Max(1, RaidParameters.ScaleAmount(item.Amount, raidBasicGoods, roll()))
+                : item.Amount;
+            if (amount > 0)
+            {
+                kept.Add(new ItemAmount(item.Item, amount));
+            }
+        }
+
+        return kept;
+    }
 
     /// <summary>The vein node at <paramref name="tier"/>, or null.</summary>
     public GameObject VeinNodeAt(int tier) => veinNodeByTier.Count == 0 ? null : veinNodeByTier[Mathf.Clamp(tier - 1, 0, veinNodeByTier.Count - 1)];

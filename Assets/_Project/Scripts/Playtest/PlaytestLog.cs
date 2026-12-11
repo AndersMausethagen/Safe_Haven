@@ -105,6 +105,16 @@ public static class PlaytestLog
     public const string PlaceFound = "PlaceFound";
     /// <summary>A region of the Haven's land walked into (subject its name).</summary>
     public const string RegionEntered = "RegionEntered";
+    /// <summary>A land beside the Haven walked into (subject the land, detail first or again), or left (LandLeft: amount the seconds in
+    /// it): map-plan step 1.5's walking share and lands entered.</summary>
+    public const string LandEntered = "LandEntered";
+    public const string LandLeft = "LandLeft";
+    /// <summary>A land's camp cleared (subject its name, detail its object).</summary>
+    public const string LandCampCleared = "LandCampCleared";
+    /// <summary>A Trace found (subject the item, amount the tier, detail where: a find, an elite, a camp's creature).</summary>
+    public const string TraceFound = "TraceFound";
+    /// <summary>A Trace used to open a raid (subject the item, amount the tier, detail the raid).</summary>
+    public const string TraceUsed = "TraceUsed";
     /// <summary>A lookout looked out from (subject its place, amount the places it marked, detail first or again).</summary>
     public const string LookoutUsed = "LookoutUsed";
     /// <summary>A thing left at a place taken (subject the place, amount how many, detail the item).</summary>

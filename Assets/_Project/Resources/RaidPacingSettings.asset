@@ -24,7 +24,7 @@ MonoBehaviour:
   portalLook: {fileID: 4255096957276469750, guid: 83e508b71ba177149a0f08689ff8aea4, type: 3}
   portalScale: 0.8
   portalLift: 0.25
-  toolWearPerBonus: 0.08
+  toolPointsPerBonus: 8
   veinNodeByTier:
   - {fileID: 8046387889879202812, guid: 262f869a4b8db6440b65cd5554060fce, type: 3}
   - {fileID: 297312215928108013, guid: 7b176e5facb909c44a2893050cbcc64a, type: 3}
@@ -35,3 +35,10 @@ MonoBehaviour:
   reducedBelowSeconds: 240
   fullFromSeconds: 540
   leastShare: 0.5
+  raidBasicGoods: 0.85
+  basicGoods:
+  - {fileID: 11400000, guid: 8ae2883815327b74fa7975309c803f92, type: 2}
+  - {fileID: 11400000, guid: b5567f7d75200bd46befbd1dab298f36, type: 2}
+  - {fileID: 11400000, guid: e8bb5d2fbded52b42a179a47cce32d53, type: 2}
+  - {fileID: 11400000, guid: 9f085f39a2da68c45b58d2db986835f4, type: 2}
+  - {fileID: 11400000, guid: 3790e5e25892e2a49adf1a7cb473a699, type: 2}

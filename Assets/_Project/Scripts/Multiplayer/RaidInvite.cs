@@ -33,6 +33,8 @@ public sealed class RaidInvite
     /// <summary>The host's run's extra rumours (RaidSession.ExtraRumours: buildings, jobs, tidings), so a friend's game picks the same
     /// rumours; -1 from a host that sent none (counted at the friend's then).</summary>
     public int extraRumours = -1;
+    /// <summary>The rumours the host's Trace brings (RaidSession.Tales), so a friend's game puts the same tale on the map.</summary>
+    public List<string> tales = new List<string>();
 
     public static RaidInvite Of(RaidSession session, float extraSeconds, float extractionCut, int foretoldEvents)
     {
@@ -49,6 +51,7 @@ public sealed class RaidInvite
             totalSeconds = session.TotalSeconds,
             extraRumours = session.ExtraRumours,
             questsUnderWay = new List<string>(session.QuestsUnderWay ?? RaidRumours.QuestsUnderWay(GameSession.Quests)),
+            tales = new List<string>(session.Tales ?? Array.Empty<string>()),
         };
         foreach (RaidModifierDefinition modifier in session.Modifiers)
         {
@@ -99,6 +102,13 @@ public sealed class RaidInvite
             if (modifier != null && modifiers.Contains(modifier.Id) && !found.Contains(modifier))
             {
                 found.Add(modifier);
+            }
+
+            // A Trace's darkness, which only the Trace carries (RaidTrace): the friend's run must be as dark as the host's.
+            RaidModifierDefinition darkness = item != null && item.IsRaidTrace ? item.RaidTrace.Darkness : null;
+            if (darkness != null && modifiers.Contains(darkness.Id) && !found.Contains(darkness))
+            {
+                found.Add(darkness);
             }
         }
 

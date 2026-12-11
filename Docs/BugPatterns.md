@@ -939,3 +939,21 @@ one knot moves.
 - **A stop at the line leaves a safe strip.** The NavMesh ended 10 m before the invisible wall (the thicket was Not-Walkable),
   so the player could stand where nothing could reach them. Guard: the NavMesh must run up to the player's stop (bake and
   sample near it); mark Not-Walkable only what lies wholly past it.
+
+## Loop test (2026-12-12): a guard that dies with the editor, a reward that cannot come
+
+- **A restore kept where a crash wipes it.** The loop test widens the build list for Play and kept the list as it was in
+  `SessionState`, which is wiped when Unity quits or crashes. Quit mid-Play and the prototype would stay on the list, and the
+  next build would ship a second copy of the Haven. Guard: a backup that must outlive the editor goes in a file under
+  `Library/`; restore it on stop, on quit, when Play didn't start, and on the next load; and the build drops prototypes itself.
+- **Statics that a reload during Play resets.** Isolated saves were set once, as Play began. A recompile during Play makes
+  new statics, and the save service falls back to the real folder. Guard: an `[InitializeOnLoad]` class that set a static
+  for Play sets it again in its static constructor when `isPlaying` and still armed (`HavenPrototypePlay`, `ProloguePreview`).
+- **A field the content audit does not know stops the build.** A new item list on a settings asset (`basicGoods`) must be
+  sorted in `ContentAudit` (sources, uses or neither), or `ContentAuditTests` and `SafeHavenBuild` fail.
+- **A reward named that the rules will skip.** A Trace's row named its tale, but the tale still obeys gates such as
+  "no hound kept", so the player could pay for a tale that would not come. Guard: a row that promises a rumour asks the
+  same `CanComeUp` the run will ask.
+- **Only the item list is searched for modifiers.** A friend's game finds the run's modifiers through rune items, Omens and
+  Fates. A Trace's darkness is on none of them, so friends would have played a lighter raid than the host (round 16's one
+  fact with two owners). Guard: every new carrier of a modifier is added to `RaidInvite.ModifiersFrom`, with a test.

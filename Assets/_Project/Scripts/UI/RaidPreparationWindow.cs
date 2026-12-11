@@ -360,18 +360,21 @@ public sealed partial class RaidPreparationWindow : MonoBehaviour
         dirty = false;
         var counts = new Dictionary<ItemDefinition, int>();
         var order = new List<ItemDefinition>();
+        // The destination's Traces first, where it asks for one (RaidTraces: the way in), then the runes.
+        int traces = 0;
         ItemContainer bag = inventory != null ? inventory.Container : null;
         for (int i = 0; bag != null && i < bag.SlotCount; i++)
         {
             ItemStack stack = bag.GetSlot(i);
-            if (stack.IsEmpty || !stack.Item.IsRaidModifier)
+            bool trace = !stack.IsEmpty && plan.OffersTrace(stack.Item);
+            if (stack.IsEmpty || (!stack.Item.IsRaidModifier && !trace))
             {
                 continue;
             }
 
             if (!counts.ContainsKey(stack.Item))
             {
-                order.Add(stack.Item);
+                order.Insert(trace ? traces++ : order.Count, stack.Item);
                 counts[stack.Item] = 0;
             }
 
@@ -433,7 +436,16 @@ public sealed partial class RaidPreparationWindow : MonoBehaviour
 
     private void Toggle(ItemDefinition item)
     {
-        plan.Toggle(item);
+        // A Trace is chosen, one at a time, and its tier with it; a rune is used or not.
+        if (item != null && item.IsRaidTrace)
+        {
+            plan.ChooseTrace(item);
+        }
+        else
+        {
+            plan.Toggle(item);
+        }
+
         foreach (ModifierRow row in modifierRows)
         {
             ShowPicked(row);
@@ -445,7 +457,14 @@ public sealed partial class RaidPreparationWindow : MonoBehaviour
     // A click changes the plan, and the window shows the plan again.
     private void Change(System.Action change)
     {
+        RaidDefinition before = plan.Destination;
         change();
+        // Another destination offers its own Traces (RaidPlan.OffersTrace): the list follows on the next frame.
+        if (plan.Destination != before)
+        {
+            dirty = true;
+        }
+
         Refresh();
     }
 

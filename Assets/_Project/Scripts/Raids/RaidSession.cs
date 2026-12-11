@@ -36,6 +36,10 @@ public sealed class RaidSession
     /// </summary>
     public IReadOnlyList<string> QuestsUnderWay { get; set; }
 
+    /// <summary>The ids of the rumours the run's Trace brings (RaidTrace.Tale: where it was found sets the raid's tale), on top of the run's
+    /// own; the host's, from its invite, in co-op. Empty for a run opened without one.</summary>
+    public IReadOnlyList<string> Tales { get; set; } = Array.Empty<string>();
+
     /// <summary>How many bosses fell on this raid, for what those who went along remember.</summary>
     public int BossesBeaten { get; set; }
 

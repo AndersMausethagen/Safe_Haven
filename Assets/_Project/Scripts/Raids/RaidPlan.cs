@@ -16,6 +16,9 @@ public sealed class RaidPlan
     // the run's (bug round 16: a follower saw the elites and Enemy Power without the host's Omen).
     private readonly List<RaidModifierDefinition> hostsRules = new List<RaidModifierDefinition>();
     private readonly List<ResidentDefinition> companions = new List<ResidentDefinition>();
+    // The Trace chosen (RaidTraces.Pick falls back to a plain one), and a followed host's tales.
+    private ItemDefinition chosenTrace;
+    private IReadOnlyList<string> hostsTales = System.Array.Empty<string>();
     private readonly System.Action<RaidDefinition, int, bool> layOutAhead;
     // The portal's destinations as planning began (RaidPortal.Destinations builds a new list on every read).
     private IReadOnlyList<RaidDefinition> destinations = System.Array.Empty<RaidDefinition>();
@@ -104,6 +107,8 @@ public sealed class RaidPlan
         picked.Clear();
         omens.Clear();
         hostsRules.Clear();
+        chosenTrace = null;
+        hostsTales = System.Array.Empty<string>();
         destinationIndex = 0;
         Difficulty = null;
         Sparks = 0;
@@ -128,9 +133,12 @@ public sealed class RaidPlan
         picked.Clear();
         omens.Clear();
         hostsRules.Clear();
+        chosenTrace = null;
+        hostsTales = System.Array.Empty<string>();
         if (Following)
         {
             hostsRules.AddRange(invite.ModifiersFrom(ContentDatabase.Current));
+            hostsTales = invite.tales ?? new List<string>();
         }
 
         destinationIndex = 0;
@@ -164,6 +172,7 @@ public sealed class RaidPlan
 
         destinationIndex = index;
         Difficulty = null;
+        chosenTrace = null;
         // Its own seed: every other destination planned, briefed and launched on the first one's.
         Seed = PinnedSeed(Destination);
         Large = LargeByDefault(Destination);
@@ -252,6 +261,85 @@ public sealed class RaidPlan
 
     public bool IsPicked(ItemDefinition item) => item != null && picked.Contains(item);
 
+    private ItemContainer Bag => Player != null && Player.TryGetComponent(out ItemInventory bag) ? bag.Container : null;
+
+    /// <summary>Where the lands find the ways (RaidTraceRules), the Trace the launch will use for the tier: the one chosen, else a plain
+    /// one (RaidTraces.Pick). Null when none is asked or the bag holds none for the tier.</summary>
+    public ItemDefinition Trace => !Following && RaidTraces.Asked(Destination) ? RaidTraces.Pick(Bag, Destination, Difficulty, chosenTrace) : null;
+
+    /// <summary>The open tier nearest <paramref name="from"/>: the nearest below it first, then the nearest above. Null when none is
+    /// open.</summary>
+    public RaidDifficulty NearestOpen(RaidDefinition raid, RaidDifficulty from)
+    {
+        IReadOnlyList<RaidDifficulty> tiers = raid.Difficulties;
+        int at = -1;
+        for (int i = 0; i < tiers.Count; i++)
+        {
+            if (tiers[i] == from)
+            {
+                at = i;
+                break;
+            }
+        }
+
+        for (int i = (at < 0 ? tiers.Count : at) - 1; i >= 0; i--)
+        {
+            if (tiers[i] != null && RaidLauncher.TierOpen(raid, tiers[i], Player))
+            {
+                return tiers[i];
+            }
+        }
+
+        for (int i = at + 1; i < tiers.Count && at >= 0; i++)
+        {
+            if (tiers[i] != null && RaidLauncher.TierOpen(raid, tiers[i], Player))
+            {
+                return tiers[i];
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Whether the briefing offers this Trace: one of the destination's, where it asks for one (any tier: choosing it picks its
+    /// tier).</summary>
+    public bool OffersTrace(ItemDefinition item) =>
+        !Following && item != null && item.IsRaidTrace && item.RaidTrace.Raid == Destination && RaidTraces.Asked(Destination);
+
+    /// <summary>Chooses this Trace for the run, and its tier with it.</summary>
+    public void ChooseTrace(ItemDefinition item)
+    {
+        if (!OffersTrace(item))
+        {
+            return;
+        }
+
+        chosenTrace = item;
+        foreach (RaidDifficulty tier in Destination.Difficulties)
+        {
+            if (tier != null && tier.tier == item.RaidTrace.Tier)
+            {
+                Difficulty = tier;
+                break;
+            }
+        }
+    }
+
+    /// <summary>The ids of the rumours the run's Trace brings (RaidTrace.Tale), for the briefing: the host's when following.</summary>
+    public IReadOnlyList<string> Tales
+    {
+        get
+        {
+            if (Following)
+            {
+                return hostsTales;
+            }
+
+            ItemDefinition trace = Trace;
+            return trace != null && trace.RaidTrace.Tale != null ? new[] { trace.RaidTrace.Tale.Id } : System.Array.Empty<string>();
+        }
+    }
+
     /// <summary>Forgets runes no longer in the bag (used up or put away while planning).</summary>
     public void ForgetMissing(ICollection<ItemDefinition> inBag) => picked.RemoveWhere(item => !inBag.Contains(item));
 
@@ -272,6 +360,12 @@ public sealed class RaidPlan
         if (raid != null && Difficulty == null)
         {
             Difficulty = raid.DifficultyFor(GearScore.Of(Player));
+            // Where the lands find the ways: when the bag holds no Trace for the gear's tier, the nearest open tier below it, else
+            // the nearest above (a Trace for tier III should not send gear made for tier II there unasked).
+            if (RaidTraces.Asked(raid) && RaidLauncher.CheckTrace(raid, Difficulty, Player) != null)
+            {
+                Difficulty = NearestOpen(raid, Difficulty) ?? Difficulty;
+            }
         }
 
         // A boss encounter's first fight is at its own tier, whatever is picked.
@@ -319,6 +413,7 @@ public sealed class RaidPlan
         return RaidLauncher.CheckLaunch(Destination)
             ?? RaidLauncher.CheckWard(Difficulty)
             ?? RaidLauncher.CheckGear(Difficulty, Player)
+            ?? RaidLauncher.CheckTrace(Destination, Difficulty, Player)
             ?? RaidLauncher.CheckSparks(Player, Sparks);
     }
 
@@ -338,6 +433,14 @@ public sealed class RaidPlan
         if (raid != null && !raid.IsEncounter)
         {
             modifiers.AddRange(omens);
+        }
+
+        // The Trace the launch will take brings its darkness along (RaidLauncher.TryLaunch), so the briefing shows it.
+        ItemDefinition trace = Following ? null : Trace;
+        RaidModifierDefinition darkness = trace != null ? trace.RaidTrace.Darkness : null;
+        if (darkness != null && !modifiers.Contains(darkness))
+        {
+            modifiers.Add(darkness);
         }
 
         if (Following)
@@ -370,7 +473,7 @@ public sealed class RaidPlan
             return false;
         }
 
-        return RaidLauncher.TryLaunch(Destination, Player, picked, out problem, Sparks, Seed, Difficulty, Companion, Large, omens);
+        return RaidLauncher.TryLaunch(Destination, Player, picked, out problem, Sparks, Seed, Difficulty, Companion, Large, omens, Trace);
     }
 
     // The briefing is pinned to the turn (Docs/SystemDesignReview_2026-11-17.md K2): reopening the planner showed a new seed each time,

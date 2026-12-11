@@ -105,7 +105,7 @@ public sealed class ResourceSource : MonoBehaviour
         }
 
         float yield = YieldNow;
-        Give(bag, recipient, drops.Roll(RaidTier, yield), drops.RollResources(RaidTier, yield));
+        Give(bag, recipient, InARaid(drops.Roll(RaidTier, yield)), drops.RollResources(RaidTier, yield));
         AfterHarvest(recipient);
         return true;
     }
@@ -144,6 +144,11 @@ public sealed class ResourceSource : MonoBehaviour
         return scaled;
     }
 
+    // A raid's gathering gives a little less of the basic goods (RaidPacingSettings › Raid Basic Goods): the lands are their steady source.
+    // The lucky extra of a good swing (GrantBonus) stays whole: it is the gatherer's skill.
+    private static List<ItemAmount> InARaid(List<ItemAmount> items) =>
+        RaidDirector.Current != null ? RaidPacingSettings.Current.FewerBasicGoods(items, () => Random.value) : items;
+
     private static float ToolYield(StatSheet stats, GatheringNodeDefinition node)
     {
         switch (node != null ? node.GatherTool : ToolType.None)
@@ -166,7 +171,7 @@ public sealed class ResourceSource : MonoBehaviour
             return false;
         }
 
-        Give(bag, recipient, Scaled(items, YieldNow), new List<ResourceAmount>());
+        Give(bag, recipient, InARaid(Scaled(items, YieldNow)), new List<ResourceAmount>());
         AfterHarvest(recipient);
         return true;
     }
@@ -181,7 +186,7 @@ public sealed class ResourceSource : MonoBehaviour
         }
 
         float yield = YieldNow;
-        Give(recipient.GetComponentInParent<ItemInventory>(), recipient, extra.Roll(RaidTier, yield), extra.RollResources(RaidTier, yield));
+        Give(recipient.GetComponentInParent<ItemInventory>(), recipient, InARaid(extra.Roll(RaidTier, yield)), extra.RollResources(RaidTier, yield));
         return true;
     }
 

@@ -214,7 +214,7 @@ public sealed partial class RaidPreparationWindow
         int extraRumours = HavenReadiness.ExtraRumours + GameSession.Here.JobBonus(job => job.ExtraRumours)
             + (HavenVisit.IsVisiting ? 0 : GameSession.Home.TidingRumours);
         foreach (RaidRumourDefinition rumour in RaidRumours.For(raid, plan.Seed, GameSession.Here, crafting, plan.Large ? raid.LargeRaid.widthScale : 1f,
-                     extraRumours))
+                     extraRumours, tales: plan.Tales))
         {
             RaidEventDefinition site = rumour.Site;
             string name = site != null ? site.DisplayName : "A rumour";

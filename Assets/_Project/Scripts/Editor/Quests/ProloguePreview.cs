@@ -16,6 +16,11 @@ public static class ProloguePreview
     static ProloguePreview()
     {
         EditorApplication.playModeStateChanged += OnPlayModeChanged;
+        // Scripts reloaded during the preview's Play (a recompile): the statics are new, and the saves would go to the real folder.
+        if (EditorApplication.isPlaying && SessionState.GetBool(Armed, false))
+        {
+            IsolateSaves();
+        }
     }
 
     /// <summary>The Haven on the same throwaway saves, for trying its people out without touching the real save.</summary>

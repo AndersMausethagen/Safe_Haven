@@ -38,6 +38,10 @@ public sealed class EliteCreature : MonoBehaviour
     /// <summary>"Frenzied Forest-Bitten Wolf".</summary>
     public string Title { get; private set; }
 
+    /// <summary>Whether its kill pays the raid's elite prize (the tier's elite loot, a relic, an inscription, lore). Off for an elite of the
+    /// lands beside the Haven (LandCamp): the lands give Traces, and the tier's materials stay the raids' (WorldAndRaidsResearch §4.4).</summary>
+    public bool PaysRaidPrize { get; set; } = true;
+
     /// <summary>Each frame, for behaviours that act over time.</summary>
     public event Action<float> Ticked;
 
@@ -271,6 +275,12 @@ public sealed class EliteCreature : MonoBehaviour
         Combatant taker = LootOnDeath.TakerOf(credited);
         if (difficulty == null || taker == null || !Player.IsPlayer(taker.gameObject))
         {
+            return;
+        }
+
+        if (!PaysRaidPrize)
+        {
+            GameMessages.Post($"{Title} slain.", MessageKind.Gain);
             return;
         }
 

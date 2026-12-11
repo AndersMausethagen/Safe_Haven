@@ -362,8 +362,10 @@ public sealed partial class RaidPreparationWindow
         return entry;
     }
 
-    private static string DescribeTierNeeds(RaidDifficulty tier) =>
-        (RaidLauncher.CheckWard(tier) is string ward ? ward + " " : "") + (tier.minimumGearScore > 0
+    // What the tier asks: the ward, a Trace where the lands find the ways (RaidTraces), the gear.
+    private string DescribeTierNeeds(RaidDifficulty tier) =>
+        (RaidLauncher.CheckWard(tier) is string ward ? ward + " " : "")
+        + (RaidLauncher.CheckTrace(plan.Destination, tier, plan.Player) is string trace ? trace + " " : "") + (tier.minimumGearScore > 0
             ? $"Needs a gear score of {tier.minimumGearScore}. {tier.recommendedGearScore} is recommended."
             : $"Open to anyone. A gear score of {tier.recommendedGearScore} is recommended.");
 

@@ -160,10 +160,13 @@ public sealed class RaidRumourDefinition : ScriptableObject
     /// <summary>
     /// Whether it can come up for this hour and this state of the game. <paramref name="questsUnderWay"/> are the ids of the quests under
     /// way (<see cref="RaidRumours.QuestsUnderWay"/>); null: none is, so a rumour that waits on a quest doesn't come up.
+    /// <paramref name="asTale"/>: brought by a Trace (RaidTrace.Tale), which is the run's reason, so the hour, the extractions and the
+    /// building it waits for don't hold it back; what makes it pointless still does (the one sought home, the plans known, a hound kept).
     /// </summary>
-    public bool CanComeUp(RaidTimeOfDay timeOfDay, IHavenView settlement, PlayerCrafting crafting, IReadOnlyList<string> questsUnderWay = null)
+    public bool CanComeUp(RaidTimeOfDay timeOfDay, IHavenView settlement, PlayerCrafting crafting, IReadOnlyList<string> questsUnderWay = null,
+        bool asTale = false)
     {
-        if (site == null || weight <= 0f || settlement.SuccessfulExtractions < afterExtractions)
+        if (site == null || (!asTale && (weight <= 0f || settlement.SuccessfulExtractions < afterExtractions)))
         {
             return false;
         }
@@ -173,7 +176,7 @@ public sealed class RaidRumourDefinition : ScriptableObject
             return false;
         }
 
-        if (hour == RumourHour.Dark && (timeOfDay == null || !timeOfDay.IsDark))
+        if (!asTale && hour == RumourHour.Dark && (timeOfDay == null || !timeOfDay.IsDark))
         {
             return false;
         }
@@ -218,7 +221,7 @@ public sealed class RaidRumourDefinition : ScriptableObject
             return false;
         }
 
-        if (needsBuilding != null && settlement.BuiltTier(needsBuilding) < needsTier)
+        if (!asTale && needsBuilding != null && settlement.BuiltTier(needsBuilding) < needsTier)
         {
             return false;
         }
@@ -236,10 +239,12 @@ public static class RaidRumours
     /// <paramref name="fromBuildings"/> is everything home adds (RaidSession.ExtraRumours: buildings, residents' jobs and tidings,
     /// counted at launch, the host's in co-op); left out, the buildings and jobs of <paramref name="settlement"/> now.
     /// <paramref name="questsUnderWay"/> are the ids of the quests under way that a rumour may wait on (RaidSession.QuestsUnderWay: the
-    /// host's, in co-op, so a friend's game picks the same); left out, this player's own, now.
+    /// host's, in co-op, so a friend's game picks the same); left out, this player's own, now. <paramref name="tales"/> are the ids of the
+    /// rumours the run's Trace brings (RaidSession.Tales): from the raid's pool, on top of the run's own, so the run's picks stay as they
+    /// would be without them.
     /// </summary>
     public static List<RaidRumourDefinition> For(RaidDefinition raid, int seed, IHavenView settlement, PlayerCrafting crafting, float rumourScale = 1f,
-        int? fromBuildings = null, IReadOnlyList<string> questsUnderWay = null)
+        int? fromBuildings = null, IReadOnlyList<string> questsUnderWay = null, IReadOnlyList<string> tales = null)
     {
         var picked = new List<RaidRumourDefinition>();
         RaidRumoursSystem system = raid != null ? raid.GetSystem<RaidRumoursSystem>() : null;
@@ -301,6 +306,19 @@ public static class RaidRumours
             picked.Add(candidates[index]);
             candidates.RemoveAt(index);
             weights.RemoveAt(index);
+        }
+
+        // A Trace's tale, on top (the run's own picks are drawn without it, so every game on the run draws the same).
+        if (tales != null && tales.Count > 0)
+        {
+            foreach (RaidRumourDefinition rumour in system.Pool)
+            {
+                if (rumour != null && Contains(tales, rumour.Id) && !picked.Contains(rumour) && !recovering.Contains(rumour)
+                    && rumour.CanComeUp(hour, settlement, crafting, questsUnderWay, asTale: true))
+                {
+                    picked.Add(rumour);
+                }
+            }
         }
 
         picked.AddRange(recovering);

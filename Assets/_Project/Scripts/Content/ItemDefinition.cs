@@ -212,6 +212,9 @@ public sealed class ItemDefinition : ScriptableObject, IStackDefinition
     [Header("Raid")]
     [Tooltip("Makes this item a raid modifier: picked at the raid portal and used up when the raid starts. Empty for other items.")]
     [SerializeField] private RaidModifierDefinition raidModifier;
+    [Tooltip("Makes this item a Trace (its Raid set): something of a place the portal can follow. Where the home scene's Raid Trace Rules " +
+             "ask for one, its raid opens at its tier only with it in the bag, and it is used up when the raid starts.")]
+    [SerializeField] private RaidTrace raidTrace = new RaidTrace();
 
     [Header("Worker Gear")]
     [Tooltip("Makes this item a resident's worker gear (given to them in conversation, one at a time): weight they carry more on a trip " +
@@ -369,4 +372,7 @@ public sealed class ItemDefinition : ScriptableObject, IStackDefinition
     public bool HasDurability => IsEquippable;
     public RaidModifierDefinition RaidModifier => raidModifier;
     public bool IsRaidModifier => raidModifier != null;
+    public RaidTrace RaidTrace => raidTrace;
+    /// <summary>A Trace: it opens a raid at a tier where the home scene asks for one (RaidTraces).</summary>
+    public bool IsRaidTrace => raidTrace != null && raidTrace.Raid != null;
 }

@@ -158,6 +158,7 @@ public sealed class LootOnDeath : MonoBehaviour
             }
 
             LeaveOutKnownPlans(items);
+            AddExtras(items);
             LootGrant.GiveFound(inventory, items, overflow);
         }
 
@@ -214,6 +215,15 @@ public sealed class LootOnDeath : MonoBehaviour
         }
     }
 
+    // What else the creature carries (IKillLootExtra: a land creature's Trace), rolled once as the kill is settled.
+    private void AddExtras(List<ItemAmount> items)
+    {
+        foreach (IKillLootExtra extra in GetComponents<IKillLootExtra>())
+        {
+            extra.AddTo(items);
+        }
+    }
+
     private void LearnRecipes(Combatant taker)
     {
         var crafting = taker.GetComponentInParent<PlayerCrafting>();
@@ -244,6 +254,7 @@ public sealed class LootOnDeath : MonoBehaviour
         }
 
         LeaveOutKnownPlans(items);
+        AddExtras(items);
         List<ResourceAmount> rolled = Drops.RollResources(tier, multiplier);
         if (WithholdsEssence || atHome)
         {

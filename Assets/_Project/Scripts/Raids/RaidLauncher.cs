@@ -106,9 +106,13 @@ public static class RaidLauncher
             : $"Tier {Tiers.ToRoman(difficulty.tier)} needs a gear score of at least {difficulty.minimumGearScore}. Yours is {score}.";
     }
 
-    /// <summary>Whether <paramref name="player"/> may set out at this tier now: gear and ward both (the briefing's tier buttons ask this,
-    /// as the launch does: they kept a copy of the gear rule).</summary>
-    public static bool TierOpen(RaidDifficulty difficulty, GameObject player) => CheckGear(difficulty, player) == null && CheckWard(difficulty) == null;
+    /// <summary>Whether <paramref name="player"/> may set out at this tier of <paramref name="raid"/> now: gear, ward and, where the lands
+    /// find the ways, a Trace (the briefing's tier buttons ask this, as the launch does: they kept a copy of the gear rule).</summary>
+    public static bool TierOpen(RaidDefinition raid, RaidDifficulty difficulty, GameObject player) =>
+        CheckGear(difficulty, player) == null && CheckWard(difficulty) == null && CheckTrace(raid, difficulty, player) == null;
+
+    /// <summary>Why the portal can't find this tier without a Trace (RaidTraceRules: only where the lands find the ways), or null.</summary>
+    public static string CheckTrace(RaidDefinition raid, RaidDifficulty difficulty, GameObject player) => RaidTraces.Check(raid, difficulty, player);
 
     /// <summary>Why the portal can't yet hold the way open to a tier, or null when it can.</summary>
     public static string CheckWard(RaidDifficulty difficulty)
@@ -173,7 +177,7 @@ public static class RaidLauncher
 
     public static bool TryLaunch(RaidDefinition raid, GameObject player, IEnumerable<ItemDefinition> modifierItems, out string problem,
         int sparks = 0, int? seed = null, RaidDifficulty difficulty = null, ResidentDefinition companion = null, bool large = false,
-        IEnumerable<RaidModifierDefinition> omens = null)
+        IEnumerable<RaidModifierDefinition> omens = null, ItemDefinition trace = null)
     {
         problem = CheckLaunch(raid);
         difficulty ??= raid != null ? raid.LowestDifficulty : null;
@@ -197,6 +201,14 @@ public static class RaidLauncher
         }
 
         problem ??= CheckSparks(player, sparks);
+        // Where the lands find the ways (RaidTraceRules), the Trace for the tier: the one chosen, else a plain one (RaidTraces.Pick).
+        ItemDefinition traceUsed = null;
+        if (problem == null && RaidTraces.Asked(raid))
+        {
+            traceUsed = RaidTraces.Pick(inventory.Container, raid, difficulty, trace);
+            problem = traceUsed == null ? CheckTrace(raid, difficulty, player) : null;
+        }
+
         if (problem != null)
         {
             return false;
@@ -245,6 +257,23 @@ public static class RaidLauncher
             modifiers.Add(item.RaidModifier);
         }
 
+        // The Trace is paid as a rune is, and given back with them if the way doesn't open. Where it was found sets the run's tale.
+        var tales = new List<string>();
+        if (traceUsed != null && inventory.Container.Remove(traceUsed, 1) > 0)
+        {
+            modifierStacks.Add(new ItemStack(traceUsed, 1));
+            RaidTrace spec = traceUsed.RaidTrace;
+            if (spec.Darkness != null && !modifiers.Contains(spec.Darkness))
+            {
+                modifiers.Add(spec.Darkness);
+            }
+
+            if (spec.Tale != null)
+            {
+                tales.Add(spec.Tale.Id);
+            }
+        }
+
         // The Omens taken on cost nothing: only those on offer (RaidOmens).
         if (omens != null)
         {
@@ -284,7 +313,7 @@ public static class RaidLauncher
         try
         {
             session = Go(raid, modifiers, player, runSeed, difficulty, sparks, isLarge, extra, cut, foretold, CanGoAlong(companion) ? companion : null, 0f,
-                RaidRumours.QuestsUnderWay(GameSession.Quests), GiveBackWhatWasPaid);
+                RaidRumours.QuestsUnderWay(GameSession.Quests), GiveBackWhatWasPaid, tales);
         }
         catch
         {
@@ -301,6 +330,12 @@ public static class RaidLauncher
         if (session == null)
         {
             return false;
+        }
+
+        // Noted once the way has opened, so a launch that gave the Trace back is not counted as one spent.
+        if (traceUsed != null)
+        {
+            PlaytestLogger.Note(PlaytestLog.TraceUsed, traceUsed.Id, difficulty != null ? difficulty.tier : 0, raid.Id);
         }
 
         Launched?.Invoke(RaidInvite.Of(session, extra, cut, foretold));
@@ -341,7 +376,7 @@ public static class RaidLauncher
         // Their own rematch still waiting: they may help, but the boss drops nothing for them (BossLootWithheld).
         bool withheld = CheckRematch(raid, GameSession.Progress) != null && !Cheats.NoRequirements;
         RaidSession followed = Go(raid, invite.ModifiersFrom(content), player, invite.seed, difficulty, invite.sparks, invite.large && raid.CanBeLarge,
-            invite.extraSeconds, invite.extractionCut, invite.foretoldEvents, null, elapsed, invite.questsUnderWay);
+            invite.extraSeconds, invite.extractionCut, invite.foretoldEvents, null, elapsed, invite.questsUnderWay, tales: invite.tales);
         if (followed != null)
         {
             followed.BossLootWithheld = withheld;
@@ -362,6 +397,8 @@ public static class RaidLauncher
         // events added), so both clocks end together.
         RaidSession session = Build(raid, invite.ModifiersFrom(content), loadout, returnScene, invite.seed, invite.DifficultyIn(raid), invite.sparks,
             invite.large && raid.CanBeLarge, invite.extraSeconds, invite.extractionCut, invite.foretoldEvents, null, 0f, invite.questsUnderWay, lengthShare: 1f);
+        // The host's Trace's tale, so a friend's game puts the same rumour on the map.
+        session.Tales = invite.tales ?? new List<string>();
         if (invite.totalSeconds > 0f)
         {
             session.AddTime(invite.totalSeconds - session.TotalSeconds);
@@ -408,7 +445,7 @@ public static class RaidLauncher
     // Saves, builds the run and loads its scene: the part a launch and a follow share.
     private static RaidSession Go(RaidDefinition raid, List<RaidModifierDefinition> modifiers, GameObject player, int runSeed, RaidDifficulty difficulty,
         int sparks, bool large, float extraSeconds, float extractionCut, int foretoldEvents, ResidentDefinition companion, float elapsed,
-        IReadOnlyList<string> questsUnderWay, Action giveBackIfItFails = null)
+        IReadOnlyList<string> questsUnderWay, Action giveBackIfItFails = null, IReadOnlyList<string> tales = null)
     {
         // Crafts under way and loot still in a window settle before the save and the kit copied for the raid (not when the scene unloads).
         PlayerHandover.Settle(player);
@@ -451,6 +488,7 @@ public static class RaidLauncher
         PlayerSnapshot loadout = PlayerSnapshot.Capture(player);
         RaidSession session = Build(raid, modifiers, loadout, SceneManager.GetActiveScene().name, runSeed, difficulty, sparks, large,
             extraSeconds, extractionCut, foretoldEvents, companion, elapsed, questsUnderWay);
+        session.Tales = tales ?? Array.Empty<string>();
         session.GearScoreAtEntry = GearScore.Of(player);
         // A tiding's rumours (the ravens on the portal stone: HavenTidings), told on this raid and so spent; kept for a raid that
         // has none to tell (a boss's encounter: review 2026-12-01).
