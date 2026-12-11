@@ -481,10 +481,15 @@ public sealed class PlayerSnapshot
     /// <summary>
     /// The same knowledge, condition and safe pocket with an empty bag and no resources. AfterFailedRaid builds on it.
     /// </summary>
-    public PlayerSnapshot WithoutBelongings()
+    /// <param name="keepPocket">False empties the safe pocket too: the kit set aside for the prologue's road (JourneyRoad).</param>
+    public PlayerSnapshot WithoutBelongings(bool keepPocket = true)
     {
         var stripped = new PlayerSnapshot();
-        stripped.pocket.AddRange(pocket);
+        if (keepPocket)
+        {
+            stripped.pocket.AddRange(pocket);
+        }
+
         stripped.discovered.AddRange(discovered);
         stripped.knownRecipes.AddRange(knownRecipes);
         stripped.knownBuildings.AddRange(knownBuildings);

@@ -671,6 +671,10 @@ public sealed class CharacterProgress
     /// (Docs/PortalRaidLines_2026-12-10.md). Saved.</summary>
     public PortalLinesHeard PortalHeard { get; } = new PortalLinesHeard();
 
+    /// <summary>The prologue's road, when this character joined a friend before walking it (JourneyRoad): owed, and their kit set
+    /// aside while they walk it. Saved.</summary>
+    public JourneyRoad Road { get; } = new JourneyRoad();
+
     public IReadOnlyDictionary<string, int> Creatures => creatures;
 
     public bool HasMet(string creatureId) => creatureId != null && creatures.ContainsKey(creatureId);

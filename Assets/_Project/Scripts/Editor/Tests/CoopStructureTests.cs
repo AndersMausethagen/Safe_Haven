@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
@@ -8,7 +9,9 @@ using NUnit.Framework;
 /// <item>every message goes out through CoopLink, which holds what a guest says before it is let in and sends it as it is (a horse's
 /// hello sent straight through the NetworkManager was dropped unheard);</item>
 /// <item>"a friend here, and how" is asked of NetworkPlayerAvatar.Is/Friends (seven copies of it disagreed on downed, drawn and dead);</item>
-/// <item>what goes home with a friend is FriendBelongings' (horses were let go of, carts never, and only in the loaded scene).</item>
+/// <item>what goes home with a friend is FriendBelongings' (horses were let go of, carts never, and only in the loaded scene);</item>
+/// <item>a friend's lobby is entered only through CoopSession.WalkThrough, which marks its answer as waited for (a join given up on
+/// the main menu connected late and took whatever game was being played by then into the friend's Haven).</item>
 /// </list>
 /// </summary>
 public sealed class CoopStructureTests
@@ -75,5 +78,34 @@ public sealed class CoopStructureTests
         Assert.AreEqual("", FriendBelongings.OwnerOf(null));
         Assert.AreEqual("ann", FriendBelongings.OwnerOf(new Dictionary<string, string> { ["transport"] = "{\"owner\":\"ann\"}" }), "a cart set down from Ann's kit");
         Assert.AreEqual("bob", FriendBelongings.OwnerOf(new Dictionary<string, string> { ["horse"] = "{\"owner\":\"bob\"}" }), "a horse Bob tamed");
+    }
+
+    // CoopSession lets go of a lobby's answer nobody waits for (OnSteamHostFound): one entered anywhere but WalkThrough would never join.
+    [Test]
+    public void AFriendsLobby_IsEnteredOnlyThroughWalkThrough()
+    {
+        var elsewhere = new List<string>();
+        int entered = 0;
+        foreach ((string file, string source) in Scripts())
+        {
+            foreach (Match declared in Regex.Matches(source, @"\bSteamLobby\s+(\w+)\s*[;=]"))
+            {
+                foreach (Match enter in Regex.Matches(source, $@"\b{declared.Groups[1].Value}\s*\??\.\s*Enter\s*\("))
+                {
+                    entered++;
+                    string before = source.Substring(0, enter.Index);
+                    int walk = before.LastIndexOf("void WalkThrough(", StringComparison.Ordinal);
+                    // Inside WalkThrough's own body (no method of the class closes between), after it marks the answer as waited for.
+                    string body = walk >= 0 ? before.Substring(walk) : "";
+                    if (file != "Multiplayer/CoopSession.cs" || walk < 0 || Regex.IsMatch(body, @"\n    \}") || !body.Contains("walkingThrough = true;"))
+                    {
+                        elsewhere.Add(file);
+                    }
+                }
+            }
+        }
+
+        Assert.Greater(entered, 0, "the guard no longer finds CoopSession's own way into a lobby");
+        CollectionAssert.IsEmpty(elsewhere, "enter a friend's lobby with CoopSession.WalkThrough: its answer is let go unless it is waited for");
     }
 }

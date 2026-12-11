@@ -452,6 +452,24 @@ public sealed class ProgressSaveData
     /// <summary>The portal's raid lines heard (CharacterProgress.PortalHeard): the line's id, and in amount the raid it was heard on.
     /// Missing in older saves: none heard yet.</summary>
     public List<AmountSaveData> portalHeard = new List<AmountSaveData>();
+
+    /// <summary>The prologue's road still owed (CharacterProgress.Road: joined a friend before walking it). Missing in older saves:
+    /// nothing owed, every older journey walked its road first.</summary>
+    public RoadSaveData road = new RoadSaveData();
+}
+
+/// <summary>The prologue's road as saved (JourneyRoad): owed, begun, and the kit set aside for it, slot records without places.</summary>
+[Serializable]
+public sealed class RoadSaveData
+{
+    public bool owed;
+    public bool walking;
+    public List<SlotSaveData> worn = new List<SlotSaveData>();
+    public List<SlotSaveData> carried = new List<SlotSaveData>();
+    public List<AmountSaveData> essences = new List<AmountSaveData>();
+    /// <summary>What they knew as the road began (recipes, building plans, found resources, skills, the bars), written as a player's own
+    /// is: the next scene's player starts without it, so it is taught again at the arrival. Missing in older saves: nothing to teach.</summary>
+    public PlayerSaveData known;
 }
 
 /// <summary>A character's Lost as saved (LostOneRoster).</summary>

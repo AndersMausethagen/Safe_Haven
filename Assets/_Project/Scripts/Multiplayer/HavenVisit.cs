@@ -25,6 +25,9 @@ public static class HavenVisit
 
     private static SaveData home;
 
+    // A journey brought from the main menu to a friend's invite (Bring): there is no game being played to keep as home, so this is it.
+    private static SaveData brought;
+
     /// <summary>True while this player is a guest in a friend's Haven.</summary>
     public static bool IsVisiting { get; private set; }
 
@@ -194,10 +197,19 @@ public static class HavenVisit
 
     // ---- Going and coming back
 
+    /// <summary>
+    /// Joining from the main menu, where no game is being played (a character made to join at once, or a journey that has only visited
+    /// so far): <paramref name="journey"/> is what this player brings into the friend's Haven and goes back to. Null forgets it.
+    /// </summary>
+    public static void Bring(SaveData journey) => brought = journey;
+
     /// <summary>Takes this player into the host's world. False (with the reason) when they can't go now.</summary>
     public static bool Begin(SaveData hostWorld, string hostName, IContentLookup content, out string problem)
     {
-        problem = SaveGameService.CheckSave();
+        // Brought from the main menu only while there is still no game here: a game played since is the one to bring.
+        SaveData fromMenu = Player.Current == null ? brought : null;
+        brought = null;
+        problem = fromMenu != null ? SaveGameService.CheckLoad() : SaveGameService.CheckSave();
         if (problem != null)
         {
             return false;
@@ -210,9 +222,14 @@ public static class HavenVisit
         }
 
         // What this player's own people hold (logs, a worked place's yield) goes into their own stores before their game is kept: their
-        // scene closes only after the host's world is in place, and what it put away then went into the host's stores.
-        SaveGameService.EmptyHandsAtHome();
-        SaveData ownGame = SaveGameService.Capture();
+        // scene closes only after the host's world is in place, and what it put away then went into the host's stores. A journey brought
+        // from the main menu has no home scene up, so nothing is held.
+        if (fromMenu == null)
+        {
+            SaveGameService.EmptyHandsAtHome();
+        }
+
+        SaveData ownGame = fromMenu ?? SaveGameService.Capture();
         HostName = hostName ?? string.Empty;
         if (!SaveGameService.TryPlay(Combine(hostWorld, ownGame), content, $"Visiting {HostPossessive} Haven", out problem, LiveBoons()))
         {
@@ -274,6 +291,41 @@ public static class HavenVisit
             return;
         }
 
+        // A journey that has only visited (joined before walking its road, JourneyRoad) goes back to the main menu, saved, rather than
+        // straight onto its road: the next invite takes it back to a friend from there, and Continue starts the road.
+        string menu = MenuScene();
+        if (menu != null && JourneyRoad.IsVisitingOnly(back))
+        {
+            if (!SaveGameService.TryWriteHeld(back, out string unsaved))
+            {
+                Debug.LogWarning($"Co-op: couldn't save the journey on leaving ({unsaved}).");
+            }
+
+            // However it fails, refused now or broken off on the way: onto the road, as with no menu named. Broken off, the friend's
+            // Haven stood on with the visit already forgotten, and a save there wrote the friend's whole world into this journey.
+            SceneLoader.Load(menu, "Back to the main menu", ifItFails: () => SceneTransition.WhenReady(() => HeadHome(back, content)));
+            return;
+        }
+
+        HeadHome(back, content);
+    }
+
+    /// <summary>
+    /// True while visiting with a journey whose visit ends at the main menu (one that has only visited, JourneyRoad): nothing it could
+    /// bring into another friend's Haven is left once it has gone, so an invite waits for the menu (CoopSession).
+    /// </summary>
+    public static bool EndsAtTheMenu => IsVisiting && JourneyRoad.HoldsQuests && MenuScene() != null;
+
+    // Where a visiting-only journey goes when the visit ends (MultiplayerSettings › Visiting Only Ends At), or null: straight onto the road.
+    private static string MenuScene()
+    {
+        string menu = MultiplayerSettings.Current != null ? MultiplayerSettings.Current.VisitingOnlyEndsAt : null;
+        return !string.IsNullOrEmpty(menu) && Application.CanStreamedLevelBeLoaded(menu) ? menu : null;
+    }
+
+    // Into this player's own game as it is now: their Haven, or the road a visiting-only journey still owes.
+    private static void HeadHome(SaveData back, IContentLookup content)
+    {
         if (!Application.CanStreamedLevelBeLoaded(back.scene))
         {
             back.scene = HavenScene;
@@ -435,6 +487,7 @@ public static class HavenVisit
         IsVisiting = false;
         HostName = string.Empty;
         home = null;
+        brought = null;
         ownHaven = null;
         MayBuild = false;
         MayCraft = false;

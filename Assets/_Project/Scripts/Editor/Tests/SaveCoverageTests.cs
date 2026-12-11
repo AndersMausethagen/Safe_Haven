@@ -62,6 +62,12 @@ public sealed class SaveCoverageTests
         ["Progress.loadouts"] = "LoadoutTests.SavedKits_SurviveASave",
         // Stacks of real items the probe can't invent.
         ["Progress.LostOnes.records[0].Carried"] = "LostOneTests.TheRoster_SurvivesASave (what it carries, wear and all)",
+        // The kit set aside for the prologue's road (JourneyRoad): stacks of real items and real essences.
+        ["Progress.Road.worn"] = "JourneyRoadTests.TheRoad_SurvivesASave_KitAndAll",
+        ["Progress.Road.carried"] = "JourneyRoadTests.TheRoad_SurvivesASave_KitAndAll",
+        ["Progress.Road.essences"] = "JourneyRoadTests.TheRoad_SurvivesASave_KitAndAll",
+        // What they knew as the road began: real recipes, plans, skills and bars, written as a player's own is.
+        ["Progress.Road.knowledge"] = "JourneyRoadTests.TheRoad_SurvivesASave_KitAndAll (what they knew)",
         // Real items the night took, kept only for known items; and "id|x|z|day" pins the probe's strings aren't.
         ["Settlement.takenByNight"] = "HavenTidingsTests.TheNight_TakesOnlyCommonGoods_BoundedAndKeptForTheRaid",
         ["Settlement.tidingPins"] = "HavenTidingsTests.TheirStateIsSaved",

@@ -109,6 +109,9 @@ public sealed class PrologueDirector : MonoBehaviour
         ready = true;
         if (!GameSession.Quests.HasHappened(definition.StartedEvent))
         {
+            // Joined a friend before walking the road: what was earned meanwhile waits at the road's end (PrologueHomecoming), and the
+            // road is walked with its own kit, as made (JourneyRoad).
+            GameSession.Progress.Road.SetAsideFor(Player.Current.gameObject);
             // First, and on at once: the room it gives is what the rest goes into.
             if (!GiveStartingItem(definition.StartingBackpack)) return;
             if (definition.StartingBackpack != null && Player.Current.Equipment != null)

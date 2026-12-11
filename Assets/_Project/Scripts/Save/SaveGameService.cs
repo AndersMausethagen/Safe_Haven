@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -776,6 +777,100 @@ public static class SaveGameService
             prepare?.Invoke();
         });
         return true;
+    }
+
+    /// <summary>
+    /// A new journey made to join a friend at once (the main menu's invite: JourneyRoad), before its road is walked: the character
+    /// made on the character creation screen, wearing <paramref name="kit"/> (the road's own kit as it comes home), its road owed and
+    /// to start at <paramref name="roadScene"/> when it is first played alone. Written as a save of its own at once, so the character is
+    /// kept whether or not the join goes through; nothing is loaded (CoopSession.JoinFromMenu takes it to the friend).
+    /// </summary>
+    public static bool TryStartJourneyToVisit(string roadScene, CharacterAppearance look, IEnumerable<ItemDefinition> kit, out SaveData journey,
+        out string problem)
+    {
+        journey = null;
+        problem = loading || SceneTransition.IsBusy ? "The game is already loading." : Player.Current != null ? "A game is being played."
+            : !CanLoad(roadScene) ? $"The scene '{roadScene}' isn't in the build." : null;
+        if (problem != null)
+        {
+            return false;
+        }
+
+        ForgetWaitingSave();
+        GameSession.StartNewGame(look);
+        GameSession.Progress.Road.Owe();
+        SaveData data = SaveMapper.ToSaveData(JourneyRoad.WornKit(kit), GameSession.Stash, roadScene, null, DateTime.UtcNow, GameSession.World,
+            GameSession.Quests, GameSession.HereItself, GameSession.Playtest, GameSession.Progress);
+        data.appearance = GameSession.Appearance.Clone();
+        CurrentSlot = null;
+        CurrentName = null;
+        if (!TryWriteHeld(data, out problem))
+        {
+            return false;
+        }
+
+        journey = data;
+        return true;
+    }
+
+    /// <summary>
+    /// A journey that has only visited so far (JourneyRoad.IsVisitingOnly), read to take to a friend's invite from the main menu: it
+    /// becomes the journey being played (saving writes to it) without its road being loaded. False, with a reason, when it can't.
+    /// </summary>
+    public static bool TryBringJourney(string slot, IContentLookup content, out SaveData journey, out string problem)
+    {
+        journey = null;
+        problem = CheckLoad() ?? (Player.Current != null ? "A game is being played." : null);
+        if (problem != null || !TryReadSave(slot, out SaveData data, out problem))
+        {
+            return false;
+        }
+
+        if (!JourneyRoad.IsVisitingOnly(data))
+        {
+            problem = "That journey has walked its road: continue it, and join from your Haven.";
+            return false;
+        }
+
+        ForgetWaitingSave();
+        GameSession.LoadGame(SaveMapper.FromSaveData(data, content));
+        CurrentSlot = slot;
+        CurrentName = SaveSlotInfo.NameFor(slot, data);
+        journey = data;
+        return true;
+    }
+
+    /// <summary>
+    /// Writes a game held in memory, not the one in the scene (no player is captured): a journey made from the main menu, or one that
+    /// has only visited, on its way back to the menu (HavenVisit.End). It goes to the journey's own save, or a new one.
+    /// </summary>
+    public static bool TryWriteHeld(SaveData data, out string problem)
+    {
+        problem = null;
+        if (data == null)
+        {
+            problem = "There is nothing to save.";
+            return false;
+        }
+
+        string slot = CurrentSlot ?? Storage.NewSlot(DateTime.Now);
+        string name = CurrentName ?? NextName();
+        data.displayName = name;
+        data.savedAtUtc = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture);
+        data.raidUnderWay = null;
+        try
+        {
+            Storage.Write(slot, data);
+            CurrentSlot = slot;
+            CurrentName = name;
+            return true;
+        }
+        catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException)
+        {
+            Debug.LogException(exception);
+            problem = "The game couldn't be saved: " + exception.Message;
+            return false;
+        }
     }
 
     // Goes to the scene; <paramref name="swapIn"/> puts the game being gone to in place once the load can no longer break off.

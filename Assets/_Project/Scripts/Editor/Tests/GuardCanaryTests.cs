@@ -17,6 +17,7 @@ public sealed class GuardCanaryTests
         var state = new SharedStateTests();
         var convention = new ConventionTests();
         var engine = new EngineHazardTests();
+        var coop = new CoopStructureTests();
 
         yield return ("where the player is, built by hand", state.WhereThePlayerIs_IsAskedOfPlace,
             "public class Planted { bool F() => GameSession.ActiveRaid != null && HavenVisit.IsVisiting; }");
@@ -60,6 +61,9 @@ public sealed class GuardCanaryTests
             "public class Planted { void F(UnityEngine.Renderer renderer) { var copies = renderer.materials; } }");
         yield return ("a subscription to a longer-lived system never undone", engine.EverySubscriptionToALongerLivedSystem_IsUndone,
             "public class Planted { void OnEnable() { QuestManager.Current.Changed += OnChanged; } void OnChanged() { } }");
+
+        yield return ("a friend's lobby entered past WalkThrough", coop.AFriendsLobby_IsEnteredOnlyThroughWalkThrough,
+            "public class Planted { SteamLobby lobby; void F() { lobby.Enter(1); } }");
     }
 
     [Test]

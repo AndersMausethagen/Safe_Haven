@@ -198,7 +198,9 @@ public sealed class QuestManager : MonoBehaviour, IGameSystem
         }
     }
 
-    private bool CanBegin(QuestDefinition quest) => Log.StatusOf(quest) == QuestStatus.NotStarted && Log.PrerequisitesMet(quest) && !Log.IsClosed(quest);
+    // Not while the journey has only visited friends (JourneyRoad): nothing waits either, the road's own events start its story.
+    private bool CanBegin(QuestDefinition quest) => Log.StatusOf(quest) == QuestStatus.NotStarted && Log.PrerequisitesMet(quest) && !Log.IsClosed(quest)
+        && !JourneyRoad.HoldsQuests;
 
     // Starts it now if nothing is in the way, or else keeps it until something isn't.
     private void Begin(QuestDefinition quest)
@@ -327,6 +329,10 @@ public sealed class QuestManager : MonoBehaviour, IGameSystem
         else if (!Log.PrerequisitesMet(quest))
         {
             reason = NotYetReason(quest);
+        }
+        else if (JourneyRoad.HoldsQuests)
+        {
+            reason = "That waits until you have reached your own Haven.";
         }
 
         return reason == null && Log.TryStart(quest);
