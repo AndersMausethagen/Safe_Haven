@@ -234,3 +234,115 @@ Phase 0 → 1 (built in one batch, one Play check) → 2 and 3 as prototypes wit
   0.07 ms CPU / 0.04 ms GPU top-down, and 0.83 ms CPU / 0.30 ms GPU in the action camera. In the Haven only three See-Through
   materials on static meshes drew it (36 renderers), and turning them off saved 0.02 ms. The rest is skinned and
   wind-animated meshes, which need their motion vectors under DLSS. With Bilinear or FSR 1 the pass does not run.
+
+## Measured in the development build (2026-12-11: M1, M5, DX11/DX12, Surface Cache GI, DirectStorage)
+
+Development build of 2026-12-11 (Unity 6000.7.0f1, URP 17.7), `FrameBenchmark` through `AgentScripts/RunBenchmark.ps1`.
+- **Machine:** RTX 4090, 5120x1440, the player's own options (Custom preset, DLSS at 100% = DLAA, Volumetric Fog High, View
+  Distance High).
+- **Pacing:** forced for every run (no VSync, no cap, every frame drawn).
+- **Quiet PC:** no other game running, LocalSpawn paused.
+- **Results:** `Build/BenchResults/<mode>-<api>-<camera>[-rt][-ds][-tag]-<time>/` (txt, Player log, captures).
+
+**The build.**
+- **Time:** 204 min from cold. D3D11 and D3D12 compile separately, and the terrain shaders alone take about 6 h of CPU
+  (Docs/TerrainShaderVariants_2026-12-10.md). A warm rebuild (the DirectStorage copy) took 5.9 min.
+- **One shader error:** a Terrain (World) ForwardLit variant ran out of memory in FXC (`INSTANCING_ON`, D3D11). No scene
+  draws terrain instanced, so the variant is never used. Terrain stripping stage 1 removes it.
+- **Size:** `sharedassets0.assets.resS` is 4.45 GB, past 4 GiB. Every run loaded it without trouble.
+
+**Unity 6.7 against 6.6: about the same on the GPU, less on the CPU.**
+- **How it was compared:** the 6.6 development build of 2026-12-01 was run the same afternoon, with the same save, the same
+  places and the same options.
+- **Read the GPU time per drawn frame, not the frame time.** That build's benchmark predates forcing the pacing, so the
+  player's 30 fps limit (`renderFrameInterval` 2) drew only every other frame, and its frame times read 5-6 ms.
+
+| GPU ms per frame | 6.6 | 6.7 |
+|---|---|---|
+| Grown Haven (trees mode, the user's save) | 11.7 | 12.0 |
+| Haven: portal / ring / far, day | 10.0 / 9.2 / 11.4 | 8.6 / 8.5 / 11.7 |
+| Raid trees (Misty Woods, spot 4) | 12.0 | 11.8 |
+| Raid by day, clear, spots 1-4 | 8.2-9.3 | 8.2-9.0 |
+
+- **Caveat:** in the 6.6 build the terrain shader went over D3D11's 64 textures ("uses 65 texture parameters", fixed since,
+  `TerrainTextureBudgetTests`). Its terrain was cheaper there: turning the ground off saves 0.4 ms in 6.6 against 2.0 ms in
+  6.7. So 6.7 does the same total with more terrain work.
+- **Where the trees spot went from 8.1 ms (2026-11-30) to 12 ms:** the save, not the engine. The same 6.6 build measures 11.7
+  ms GPU with the newer save, which has more trees and buildings in the Haven.
+- **Main thread:** about 20% less in the Haven (6.7-8.2 ms against 8.7-10.8 ms on 2026-11-30) and about 30% less in the
+  Keeper's view (6.1-6.8 ms against 8.5-10.2 ms).
+
+**Direct3D 11 against Direct3D 12 (top-down). The decision stands: D3D11 stays the default.**
+
+| Median (max) / worst p95, ms | D3D11 | D3D12 | D3D12 + Surface Cache GI |
+|---|---|---|---|
+| Haven, 16 places | 9.9 (13.0) / 13.4 | 12.5 (15.0) / 15.1 | 32.4 (36.7) / 42.0 |
+| Grown Haven (trees) | 12.0 / 12.2 | 14.0 / 14.2 | 14.7 / 15.8 |
+| Raid trees | 11.8 / 12.2 | 13.3 / 13.6 | 14.1 / 14.3 |
+| Raid by day | 7.8 (11.4) / 12.1 | 9.5 (13.0) / 16.3 | 9.9 (14.7) / 17.3 |
+| Render thread, Haven | 2.6 | 1.9 | 17.7 |
+
+- **D3D12 costs 1.5-2.5 ms more GPU** and saves a little on the render thread. Unity's own staff describe the same: split
+  graphics jobs win on the CPU, and the GPU is slower (forum, "Why is DX12 so much slower than DX11?").
+- **Surface Cache GI is not usable yet.** `RayTracingAccelerationStructure.Build` takes 25.5 ms of the render thread every
+  frame in the Haven (profiler capture, forest place): the acceleration structure is rebuilt whole each frame for about
+  28,000 renderers. Its own markers cost only about 0.15 ms. In raids it adds about 0.4 ms, but with 1 s hitches.
+  Worth another look only with fewer renderers in the structure and no per-frame rebuild.
+
+**Direct3D 12 crashes at launch: an engine bug, reported to Unity (2026-12-11 13:29).**
+- **How often:** 3 of 10 D3D12 launches crashed in the first 20 s, during the shader warm-up
+  (`ShaderVariantCollection.WarmUpProgressively`); none of the D3D11 launches did. One more D3D12 run crashed on quit, in
+  Mono's cleanup, after its results were written.
+- **Where:** the stack, named with the player PDB that ships with the Editor, was the same in all three:
+  `ConstantBuffersD3D12::ResizeConstantBuffers` < `GfxDeviceWorker::RunCommand`, on the render thread.
+- **Ruled out:**
+  - Video memory: no device-removed or out-of-memory message, and the budget is 23 GB.
+  - One bad `dx12_pso_cache_lib.bin`: the same cache file crashed once and loaded the next time.
+- **Report:** sent with `unity bug`: three logs (user name, PC name and LAN IP removed) and one dump, no project.
+- **Open:** whether `-force-d3d12-disable-pso-disk-cache` or `GraphicsStateCollection` warm-up avoids it.
+
+**Loading (M1).** Warm, 3 runs each:
+
+| | D3D11 | D3D11 + DirectStorage | D3D12 | D3D12 + DirectStorage |
+|---|---|---|---|---|
+| Haven load | 8.2-8.5 s | 8.1 s | 8.3-8.7 s | 8.2-8.7 s |
+| Launch to Haven ready | 18.9-20.2 s | 18.7 s | 19.0-19.8 s | 19.1-19.8 s |
+| Raid load | 3.9 s | 3.8-3.9 s | 4.0 s | 4.0 s |
+
+- **Cold:** the first launch after the build took 35.8 s to the Haven on D3D11. On D3D12 it took 53.0 s: the warm-up gave up
+  at 216 of 664 variants, and one 1.2 s hitch followed. Warm, the warm-up takes 0.25 s on D3D11 and 0.55 s on D3D12.
+- **DirectStorage works on D3D11 too** (`dstoragecore.dll` loads), but it **gains nothing here**: the same times within
+  0.3 s, from a fast NVMe drive with the files in the OS cache. Not worth turning on.
+- **The DirectStorage build wrote `enable-directstorage=False` into boot.config** although `PlayerSettings.enableDirectStorage`
+  was true during the build. The A/B ran after editing the copy's boot.config by hand. Not chased, since it gains nothing.
+- **ECS:** `LocalWorld` costs 0.11-0.13 ms a frame.
+- **GPU Resident Drawer coverage:** 43.3% in the Haven (12,203 drawn; 15,940 left out for missing DOTS instancing, nearly
+  all Mesh Surface) and 71.9% in raids.
+
+**The action camera in the Haven is the heaviest view.**
+
+| Place | Frame, median | GPU | Render thread | Draw calls | Triangles |
+|---|---|---|---|---|---|
+| Portal | 17.7 ms | 17.7 ms | 13.5 ms | 24k (top-down: 1.1k) | 16 M |
+| Far | 29 ms | 29 ms | 22 ms | 98k (top-down: 9.7k) | 110 M (top-down: 33 M) |
+
+- **The far place, from its profiler capture:**
+  - SRP Batcher draws take 9.6 ms of the render thread.
+  - Other draws take 8.4 ms, and main-light shadows 1.5 ms.
+  - The main thread spends 12 ms in the render loop and waits 10.8 ms for the GPU.
+- **This meets the 2026-12-10 condition for another look at Mesh Surface on the GPU Resident Drawer** (draw submission on
+  top). It still needs a run that turns things off one at a time in the action camera before anything changes: trees mode
+  with `-sh-camera action` (terrain trees, grass and ground off, and LOD rows), and Mesh Surface with DOTS instancing,
+  measured here and not by the portal.
+- **Raids in the action camera** are fine: 12-16 ms, render thread 6.6 ms.
+
+**Smaller findings.**
+- **Dawn** (2:00 to 10:00 in 90 s): one 106 ms hitch at 6:00. No profiler marker explains it; to look at.
+- **Keeper's view:** two hitches of 62 and 83 ms while switching height. Otherwise 6.7-8.5 ms.
+
+**Next.**
+1. NVIDIA Smooth Motion off and on, measured with PresentMon on D3D11 and D3D12, once the user has switched it on in the
+   NVIDIA app. It is frame generation in the driver and works on D3D11, so frame generation is no reason to switch to D3D12.
+   Unity 6.7 has DLSS super resolution only, no frame generation.
+2. A newer NVIDIA driver (610.88 is from July), then a short D3D12 crash count and A/B.
+3. The action-camera run that turns things off one at a time (above).
