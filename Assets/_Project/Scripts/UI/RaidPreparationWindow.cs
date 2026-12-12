@@ -367,22 +367,26 @@ public sealed partial class RaidPreparationWindow : MonoBehaviour
         // The destination's Traces first, where it asks for one (RaidTraces: the way in), then the runes.
         int traces = 0;
         ItemContainer bag = inventory != null ? inventory.Container : null;
-        for (int i = 0; bag != null && i < bag.SlotCount; i++)
+        // Traces in the chests too, as the launch looks for them there; runes are used from the bag.
+        foreach (ItemContainer store in RaidTraces.StoresOf(inventory != null ? inventory.gameObject : null))
         {
-            ItemStack stack = bag.GetSlot(i);
-            bool trace = !stack.IsEmpty && plan.OffersTrace(stack.Item);
-            if (stack.IsEmpty || (!stack.Item.IsRaidModifier && !trace))
+            for (int i = 0; store != null && i < store.SlotCount; i++)
             {
-                continue;
-            }
+                ItemStack stack = store.GetSlot(i);
+                bool trace = !stack.IsEmpty && plan.OffersTrace(stack.Item);
+                if (stack.IsEmpty || (!trace && (!stack.Item.IsRaidModifier || store != bag)))
+                {
+                    continue;
+                }
 
-            if (!counts.ContainsKey(stack.Item))
-            {
-                order.Insert(trace ? traces++ : order.Count, stack.Item);
-                counts[stack.Item] = 0;
-            }
+                if (!counts.ContainsKey(stack.Item))
+                {
+                    order.Insert(trace ? traces++ : order.Count, stack.Item);
+                    counts[stack.Item] = 0;
+                }
 
-            counts[stack.Item] += stack.Count;
+                counts[stack.Item] += stack.Count;
+            }
         }
 
         plan.ForgetMissing(counts.Keys);

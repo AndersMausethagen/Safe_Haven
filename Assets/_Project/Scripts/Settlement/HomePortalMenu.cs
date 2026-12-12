@@ -100,7 +100,7 @@ public sealed class HomePortalMenu
             bool affordable = MaterialPool.For(user).CanAfford(next.cost, next.items, out string missing);
             // Beyond its materials a tier asks one or two things (decision 8.4): those show in place of the cost until they stand.
             string needs = PortalTiers.Missing(next, settlement);
-            string opens = string.IsNullOrEmpty(next.opens) ? "" : $". {next.opens}";
+            string opens = PortalTiers.Opens(next) is { Length: > 0 } said ? $". {said}" : "";
             // What is missing shows as its state on the right ("Not enough"), so the line keeps to what it costs and gives.
             string detail = needs.Length > 0 ? needs : $"{PortalTiers.CostText(next)}  →  ward {settings.WardRadiusAt(level + 1):0} m{opens}";
             bool open = needs.Length == 0;
@@ -314,7 +314,7 @@ public sealed class HomePortalMenu
 
         GameSession.Home.RaiseWardLevel();
         GameEvents.Raise(new GameEvent(GameEventKind.PortalRaised, null, PortalTiers.Of(GameSession.Home)));
-        string opens = settings.WardLevels[level].opens;
+        string opens = PortalTiers.Opens(settings.WardLevels[level]);
         float reach = settings.WardRadiusAt(GameSession.Here.WardLevel);
         string tier = PortalTiers.Title(PortalTiers.Current);
         // A great milestone; a rank waiting for this raise shares its ceremony (answer 6).

@@ -75,15 +75,20 @@ public sealed class RaidTracesTests
         bag.Add(tierTwo, 1);
         bag.Add(marshes, 1);
 
-        Assert.AreSame(withTale, RaidTraces.Pick(bag, woods, tierI, null), "the only tier I Trace of the woods");
-        bag.Add(plain, 2);
-        Assert.AreSame(plain, RaidTraces.Pick(bag, woods, tierI, null), "a plain one first, so a tale is spent only when chosen");
-        Assert.AreSame(withTale, RaidTraces.Pick(bag, woods, tierI, withTale), "the chosen one");
-        Assert.AreSame(plain, RaidTraces.Pick(bag, woods, tierI, tierTwo), "a tier II Trace chosen doesn't open tier I");
-        CollectionAssert.AreEquivalent(new[] { withTale, plain }, RaidTraces.InBag(bag, woods, 1));
-        CollectionAssert.AreEqual(new[] { tierTwo }, RaidTraces.InBag(bag, woods, 2));
-        Assert.IsNull(RaidTraces.Pick(bag, woods, new RaidDifficulty { tier = 3 }, null), "none for tier III");
-        Assert.IsNull(RaidTraces.Pick(bag, Make<RaidDefinition>(), tierI, null), "another raid's Traces open nothing");
+        var chest = new ItemContainer(6, 1);
+        ItemContainer[] stores = { bag, chest };
+
+        Assert.IsNull(RaidTraces.Pick(stores, woods, tierI, null), "the last one left has a tale: never spent unasked");
+        Assert.AreSame(withTale, RaidTraces.Pick(stores, woods, tierI, withTale), "the chosen one");
+        Assert.IsFalse(RaidTraces.HoldsPlain(stores, woods, 1), "a tale doesn't count as the way's own, so its source stays there");
+        chest.Add(plain, 2);
+        Assert.AreSame(plain, RaidTraces.Pick(stores, woods, tierI, null), "a plain one, from the chest as well");
+        Assert.IsTrue(RaidTraces.HoldsPlain(stores, woods, 1));
+        Assert.AreSame(plain, RaidTraces.Pick(stores, woods, tierI, tierTwo), "a tier II Trace chosen doesn't open tier I");
+        CollectionAssert.AreEqual(new[] { withTale, plain }, RaidTraces.Held(stores, woods, 1), "the bag's first");
+        CollectionAssert.AreEqual(new[] { tierTwo }, RaidTraces.Held(stores, woods, 2));
+        Assert.IsNull(RaidTraces.Pick(stores, woods, new RaidDifficulty { tier = 3 }, null), "none for tier III");
+        Assert.IsNull(RaidTraces.Pick(stores, Make<RaidDefinition>(), tierI, null), "another raid's Traces open nothing");
         Assert.IsFalse(Plain("rock").IsRaidTrace);
     }
 
@@ -126,6 +131,91 @@ public sealed class RaidTracesTests
         Assert.IsFalse(RaidTraces.Asked(woods, rules, true), "requirements turned off");
         Assert.AreEqual("East of the Haven.", rules.WhereToLook(woods));
         StringAssert.Contains("East of the Haven.", RaidTraces.Missing(woods, new RaidDifficulty { tier = 1 }, rules.WhereToLook(woods)));
+    }
+
+    private RaidTraceRules Rules(RaidDefinition raid, bool waysReplaceTheWard, int imprintTier = 0, QuestDefinition until = null)
+    {
+        var holder = new GameObject("A test's trace rules") { hideFlags = HideFlags.HideAndDontSave };
+        made.Add(holder);
+        var rules = holder.AddComponent<RaidTraceRules>();
+        var serialized = new SerializedObject(rules);
+        serialized.FindProperty("waysReplaceTheWard").boolValue = waysReplaceTheWard;
+        SerializedProperty raids = serialized.FindProperty("raids");
+        raids.arraySize = 1;
+        raids.GetArrayElementAtIndex(0).FindPropertyRelative("raid").objectReferenceValue = raid;
+        SerializedProperty imprints = raids.GetArrayElementAtIndex(0).FindPropertyRelative("imprints");
+        imprints.arraySize = imprintTier > 0 ? 1 : 0;
+        if (imprintTier > 0)
+        {
+            imprints.GetArrayElementAtIndex(0).FindPropertyRelative("tier").intValue = imprintTier;
+            imprints.GetArrayElementAtIndex(0).FindPropertyRelative("until").objectReferenceValue = until;
+        }
+
+        serialized.ApplyModifiedPropertiesWithoutUndo();
+        return rules;
+    }
+
+    // The progression plan (2026-12-12): a fall on the story's first way never sends the player to look for the way again, but the way has
+    // to have been found once, and the gift ends with the story.
+    [Test]
+    public void AWayFollowedOnce_IsRemembered_UntilItsQuestIsDone()
+    {
+        var woods = Make<RaidDefinition>();
+        var quest = Make<QuestDefinition>();
+        quest.name = "a_tests_rescue";
+        RaidTraceRules rules = Rules(woods, false, 1, quest);
+        var progress = new CharacterProgress();
+        var quests = new QuestLog();
+        Assert.IsNull(rules.ImprintOf(woods, 1, progress, quests), "never found: no way is remembered");
+        RaidTraces.NoteFollowed(progress, woods, 2);
+        Assert.IsNull(rules.ImprintOf(woods, 1, progress, quests), "another tier's way is not this one");
+        RaidTraces.NoteFollowed(progress, woods, 1);
+        Assert.IsNotNull(rules.ImprintOf(woods, 1, progress, quests), "followed once: the portal holds on to it");
+        Assert.IsNull(rules.ImprintOf(woods, 2, progress, quests), "tier II has no such gift");
+        quests.Restore(quest, QuestStatus.Completed, null);
+        Assert.IsNull(rules.ImprintOf(woods, 1, progress, quests), "the story told: a Trace each time");
+    }
+
+    [Test]
+    public void TheWaysAnswerForTheWard_OnlyWhereTheRulesSayIt_AndNeverForARematch()
+    {
+        var bridge = AssetDatabase.LoadAssetAtPath<RaidDefinition>("Assets/_Project/Data/Raids/BrukamsBridge.asset");
+        var valley = AssetDatabase.LoadAssetAtPath<RaidDefinition>("Assets/_Project/Data/Raids/TrollValley.asset");
+        var marsh = AssetDatabase.LoadAssetAtPath<RaidDefinition>("Assets/_Project/Data/Raids/MossMarsh.asset");
+        Assert.Greater(valley.Difficulties[0].wardLevelNeeded, 0, "the valley asks for the ward today, or this proves nothing");
+        RaidTraceRules beside = Rules(valley, false);
+        Assert.IsFalse(beside.TakesOverTheWard(valley, false), "the ward stands until the rules say the ways answer for it");
+        RaidTraceRules instead = Rules(valley, true);
+        Assert.IsTrue(instead.TakesOverTheWard(valley, false));
+        Assert.IsFalse(instead.TakesOverTheWard(marsh, false), "a raid with no source listed keeps its ward");
+        Assert.IsTrue(instead.TakesOverTheWard(bridge, false), "Brukam's first fight: his story is the door");
+        Assert.IsFalse(instead.TakesOverTheWard(bridge, true), "a rematch asks for the ward");
+    }
+
+    [Test]
+    public void TheNearestPieceThatClosesAGap_IsAdvised_NotTheFinest()
+    {
+        var worn = new GearSet();
+        ItemDefinition small = Boots("small", 2);
+        ItemDefinition right = Boots("right", 5);
+        ItemDefinition fine = Boots("fine", 30);
+        Assert.AreEqual(5, GearAdvice.Gain(right, worn));
+        Assert.AreSame(right, GearAdvice.Best(new[] { fine, small, right }, worn, 4, out bool enough));
+        Assert.IsTrue(enough);
+        Assert.AreSame(fine, GearAdvice.Best(new[] { small, fine, right }, worn, 60, out enough), "none is enough: the one that helps most");
+        Assert.IsFalse(enough);
+        worn.Slots.SetSlot((int)GearSlot.Feet, new ItemStack(fine, 1));
+        Assert.IsNull(GearAdvice.Best(new[] { small, right }, worn, 1, out _), "nothing better than what is worn");
+    }
+
+    private ItemDefinition Boots(string id, int score)
+    {
+        ItemDefinition item = Plain(id);
+        var serialized = new SerializedObject(item);
+        serialized.FindProperty("armorSlot").intValue = (int)ArmorSlot.Feet;
+        serialized.FindProperty("gearScoreOverride").intValue = score;
+        serialized.ApplyModifiedPropertiesWithoutUndo();
+        return item;
     }
 
     [Test]

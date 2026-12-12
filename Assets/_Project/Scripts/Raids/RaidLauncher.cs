@@ -109,17 +109,26 @@ public static class RaidLauncher
     /// <summary>Whether <paramref name="player"/> may set out at this tier of <paramref name="raid"/> now: gear, ward and, where the lands
     /// find the ways, a Trace (the briefing's tier buttons ask this, as the launch does: they kept a copy of the gear rule).</summary>
     public static bool TierOpen(RaidDefinition raid, RaidDifficulty difficulty, GameObject player) =>
-        CheckGear(difficulty, player) == null && CheckWard(difficulty) == null && CheckTrace(raid, difficulty, player) == null;
+        CheckGear(difficulty, player) == null && CheckWard(raid, difficulty) == null && CheckTrace(raid, difficulty, player) == null;
 
     /// <summary>Why the portal can't find this tier without a Trace (RaidTraceRules: only where the lands find the ways), or null.</summary>
     public static string CheckTrace(RaidDefinition raid, RaidDifficulty difficulty, GameObject player) => RaidTraces.Check(raid, difficulty, player);
 
-    /// <summary>Why the portal can't yet hold the way open to a tier, or null when it can.</summary>
-    public static string CheckWard(RaidDifficulty difficulty)
+    /// <summary>Why the portal can't yet hold the way open to a tier of <paramref name="raid"/>, or null when it can. Where the lands' ways
+    /// take over the ward's gate (RaidTraceRules › Ways Replace The Ward) it never says no to a raid they answer for.</summary>
+    public static string CheckWard(RaidDefinition raid, RaidDifficulty difficulty)
     {
-        return difficulty == null || Cheats.NoRequirements || GameSession.Here.WardLevel >= difficulty.wardLevelNeeded
+        return difficulty == null || Cheats.NoRequirements || WardHolds(raid, difficulty, GameSession.Here)
             ? null
             : $"The ward isn't strong enough to hold the way open to tier {Tiers.ToRoman(difficulty.tier)}. Strengthen it at the portal.";
+    }
+
+    /// <summary>Whether the ward of <paramref name="haven"/> is no hindrance to the tier: high enough, or the ways answer in its place.</summary>
+    public static bool WardHolds(RaidDefinition raid, RaidDifficulty difficulty, IHavenView haven)
+    {
+        RaidTraceRules rules = RaidTraceRules.Current;
+        bool beaten = raid != null && raid.IsEncounter && raid.Encounter.IsBeatenIn(haven);
+        return haven.WardLevel >= difficulty.wardLevelNeeded || (rules != null && rules.TakesOverTheWard(raid, beaten));
     }
 
     /// <summary>Share off the extraction time, from what has been done to the portal.</summary>
@@ -192,7 +201,7 @@ public static class RaidLauncher
             omens = null;
         }
 
-        problem ??= CheckWard(difficulty);
+        problem ??= CheckWard(raid, difficulty);
         problem ??= CheckGear(difficulty, player);
         ItemInventory inventory = player != null ? player.GetComponent<ItemInventory>() : null;
         if (problem == null && inventory == null)
@@ -201,12 +210,13 @@ public static class RaidLauncher
         }
 
         problem ??= CheckSparks(player, sparks);
-        // Where the lands find the ways (RaidTraceRules), the Trace for the tier: the one chosen, else a plain one (RaidTraces.Pick).
+        // Where the lands find the ways (RaidTraceRules), the Trace for the tier: the one chosen, else a plain one (RaidTraces.Pick), from
+        // the bag or the chests. Without one, the way the portal remembers, if it does: nothing is paid then.
         ItemDefinition traceUsed = null;
         if (problem == null && RaidTraces.Asked(raid))
         {
-            traceUsed = RaidTraces.Pick(inventory.Container, raid, difficulty, trace);
-            problem = traceUsed == null ? CheckTrace(raid, difficulty, player) : null;
+            traceUsed = RaidTraces.Pick(RaidTraces.StoresOf(player), raid, difficulty, trace);
+            problem = traceUsed == null ? CheckTrace(raid, difficulty, player) ?? RaidTraces.Undecided(raid, difficulty, player, trace) : null;
         }
 
         if (problem != null)
@@ -259,9 +269,10 @@ public static class RaidLauncher
 
         // The Trace is paid as a rune is, and given back with them if the way doesn't open. Where it was found sets the run's tale.
         var tales = new List<string>();
-        if (traceUsed != null && inventory.Container.Remove(traceUsed, 1) > 0)
+        MaterialPool.Payment tracePaid = null;
+        if (traceUsed != null && MaterialPool.For(player).TrySpend(null, new[] { new ItemAmount(traceUsed, 1) }, out tracePaid))
         {
-            modifierStacks.Add(new ItemStack(traceUsed, 1));
+            RaidTraces.NoteFollowed(GameSession.Progress, raid, difficulty.tier);
             RaidTrace spec = traceUsed.RaidTrace;
             if (spec.Darkness != null && !modifiers.Contains(spec.Darkness))
             {
@@ -296,6 +307,7 @@ public static class RaidLauncher
 
             givenBack = true;
             MaterialPool.For(player).GiveBack(sparksPaid, player.transform);
+            MaterialPool.For(player).GiveBack(tracePaid, player.transform);
             foreach (ItemStack stack in modifierStacks)
             {
                 ItemDelivery.Give(inventory, stack, ArrivalCause.Refunded, toStash: true, player.transform);

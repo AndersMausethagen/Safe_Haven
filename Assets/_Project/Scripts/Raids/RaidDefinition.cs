@@ -252,7 +252,7 @@ public sealed class RaidDefinition : ScriptableObject
         RaidDifficulty best = LowestDifficulty;
         foreach (RaidDifficulty difficulty in difficulties)
         {
-            if (gearScore >= difficulty.recommendedGearScore && RaidLauncher.CheckWard(difficulty) == null)
+            if (gearScore >= difficulty.recommendedGearScore && RaidLauncher.CheckWard(this, difficulty) == null)
             {
                 best = difficulty;
             }

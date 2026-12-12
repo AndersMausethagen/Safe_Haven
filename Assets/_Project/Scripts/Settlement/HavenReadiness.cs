@@ -115,7 +115,7 @@ public static class HavenReadiness
         entry.Details.Add(new HavenDetail("From the ward", $"{RaidStats.FormatTime(WardSeconds)}"));
         if (level < settings.WardLevels.Count)
         {
-            string opens = settings.WardLevels[level].opens;
+            string opens = PortalTiers.Opens(settings.WardLevels[level]);
             entry.Details.Add(new HavenDetail("Next", $"Strengthen the ward at the portal: {RaidStats.FormatTime(settings.WardLevels[level].raidSeconds)} more.{(string.IsNullOrEmpty(opens) ? "" : " " + opens)}"));
         }
 

@@ -146,7 +146,6 @@ public sealed class HavenUnlocks
             return;
         }
 
-        int ward = GameSession.Here.WardLevel;
         foreach (RaidDefinition raid in portal.Destinations)
         {
             if (raid == null)
@@ -156,7 +155,7 @@ public sealed class HavenUnlocks
 
             foreach (RaidDifficulty difficulty in raid.Difficulties)
             {
-                if (difficulty != null && ward >= difficulty.wardLevelNeeded)
+                if (difficulty != null && RaidLauncher.WardHolds(raid, difficulty, GameSession.Here))
                 {
                     open[$"raid:{raid.name}:{difficulty.tier}"] = new Opened($"{raid.DisplayName} {Tiers.ToRoman(difficulty.tier)}",
                         raid.PlaceArtwork, RaidRank, painting: true);

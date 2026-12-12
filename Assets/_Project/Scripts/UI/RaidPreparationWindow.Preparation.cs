@@ -323,6 +323,21 @@ public sealed partial class RaidPreparationWindow
             y = Stack(noModifiers, y, 26f);
         }
 
+        // The portal remembers the way and spends no Trace (RaidTraceRules.Imprint): said apart from what is held, or a run with none in
+        // the bag looked like a mistake.
+        RaidTraceRules.Imprint remembered = plan.Remembered;
+        if (remembered != null)
+        {
+            modifiersNote.gameObject.SetActive(false);
+            noModifiers.gameObject.SetActive(true);
+            noModifiers.text = HearthKit.InlineIcon("Info") + "  The stones remember the way";
+            noModifiersDetail = $"The portal still holds on to the Trace you followed there. It asks for no other until \"{remembered.until.DisplayName}\" is done.";
+            if (haveRunes)
+            {
+                Stack(noModifiers, y - HeadingHeight + 2f, 26f);
+            }
+        }
+
         modifierView.gameObject.SetActive(any);
         if (any)
         {

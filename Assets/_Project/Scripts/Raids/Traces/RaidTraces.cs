@@ -15,35 +15,60 @@ public static class RaidTraces
     public static bool Asked(RaidDefinition raid, RaidTraceRules rules, bool noRequirements) =>
         raid != null && !raid.IsEncounter && !noRequirements && rules != null && rules.Asks(raid);
 
-    /// <summary>The kinds of Trace in <paramref name="bag"/> that open <paramref name="raid"/> at <paramref name="tier"/>, each once, in
-    /// the bag's order.</summary>
-    public static List<ItemDefinition> InBag(ItemContainer bag, RaidDefinition raid, int tier)
+    /// <summary>Where a player's Traces are looked for: the bag, and the chests at home (a Trace put away was no way in).</summary>
+    public static List<ItemContainer> StoresOf(GameObject player)
+    {
+        var stores = new List<ItemContainer>();
+        if (player != null && player.TryGetComponent(out ItemInventory inventory) && inventory.Container != null)
+        {
+            stores.Add(inventory.Container);
+        }
+
+        // Where the way is paid from too (MaterialPool.For): one's own chests.
+        if (Place.AtHome && GameSession.Stash != null)
+        {
+            stores.Add(GameSession.Stash.Items);
+        }
+
+        return stores;
+    }
+
+    /// <summary>The kinds of Trace in <paramref name="stores"/> that open <paramref name="raid"/> at <paramref name="tier"/>, each once, in
+    /// the stores' order.</summary>
+    public static List<ItemDefinition> Held(IEnumerable<ItemContainer> stores, RaidDefinition raid, int tier)
     {
         var found = new List<ItemDefinition>();
-        for (int i = 0; bag != null && i < bag.SlotCount; i++)
+        foreach (ItemContainer store in stores)
         {
-            ItemStack stack = bag.GetSlot(i);
-            if (!stack.IsEmpty && stack.Item.IsRaidTrace && stack.Item.RaidTrace.Opens(raid, tier) && !found.Contains(stack.Item))
+            for (int i = 0; store != null && i < store.SlotCount; i++)
             {
-                found.Add(stack.Item);
+                ItemStack stack = store.GetSlot(i);
+                if (!stack.IsEmpty && stack.Item.IsRaidTrace && stack.Item.RaidTrace.Opens(raid, tier) && !found.Contains(stack.Item))
+                {
+                    found.Add(stack.Item);
+                }
             }
         }
 
         return found;
     }
 
+    /// <summary>Whether <paramref name="stores"/> hold a plain Trace for the raid's tier.</summary>
+    public static bool HoldsPlain(IEnumerable<ItemContainer> stores, RaidDefinition raid, int tier) =>
+        Held(stores, raid, tier).Exists(trace => trace.RaidTrace.IsPlain);
+
     /// <summary>
-    /// The Trace a launch uses: <paramref name="wanted"/> when it opens the tier and is in the bag; else a plain one first, so a Trace
-    /// with a tale is spent only when chosen; else the first. Null when the bag holds none for the tier.
+    /// The Trace a launch uses: <paramref name="wanted"/> when it opens the tier and is held; else a plain one. Null when there is neither:
+    /// a Trace with a tale is spent only when chosen, never because it was the last one left (<see cref="Undecided"/> says so).
     /// </summary>
-    public static ItemDefinition Pick(ItemContainer bag, RaidDefinition raid, RaidDifficulty difficulty, ItemDefinition wanted)
+    public static ItemDefinition Pick(IEnumerable<ItemContainer> stores, RaidDefinition raid, RaidDifficulty difficulty, ItemDefinition wanted)
     {
         if (difficulty == null)
         {
             return null;
         }
 
-        List<ItemDefinition> found = InBag(bag, raid, difficulty.tier);
+        List<ItemDefinition> found = Held(stores, raid, difficulty.tier);
         if (wanted != null && found.Contains(wanted))
         {
             return wanted;
@@ -57,7 +82,43 @@ public static class RaidTraces
             }
         }
 
-        return found.Count > 0 ? found[0] : null;
+        return null;
+    }
+
+    // ----- The way the portal remembers -----
+
+    /// <summary>Kept once a Trace has been followed to a raid's tier (among the character's used stones).</summary>
+    private static string FollowedKey(RaidDefinition raid, int tier) => $"trace:followed:{raid.Id}:{tier}";
+
+    public static bool HasFollowed(CharacterProgress progress, RaidDefinition raid, int tier) =>
+        progress != null && raid != null && progress.HasUsedStone(FollowedKey(raid, tier));
+
+    public static void NoteFollowed(CharacterProgress progress, RaidDefinition raid, int tier)
+    {
+        if (progress != null && raid != null)
+        {
+            progress.MarkStoneUsed(FollowedKey(raid, tier));
+        }
+    }
+
+    /// <summary>The way the portal remembers to this tier by itself now (RaidTraceRules.Imprint), or null.</summary>
+    public static RaidTraceRules.Imprint Remembered(RaidDefinition raid, RaidDifficulty difficulty) =>
+        difficulty != null && Asked(raid) ? RaidTraceRules.Current.ImprintOf(raid, difficulty.tier, GameSession.Progress, GameSession.Quests) : null;
+
+    /// <summary>Why a run that could set out waits for a choice, or null: only Traces with a tale are held for the tier, none is
+    /// <paramref name="wanted"/> and the portal remembers no way there.</summary>
+    public static string Undecided(RaidDefinition raid, RaidDifficulty difficulty, GameObject player, ItemDefinition wanted)
+    {
+        if (!Asked(raid) || difficulty == null || Remembered(raid, difficulty) != null)
+        {
+            return null;
+        }
+
+        List<ItemContainer> stores = StoresOf(player);
+        List<ItemDefinition> found = Held(stores, raid, difficulty.tier);
+        return found.Count == 0 || Pick(stores, raid, difficulty, wanted) != null ? null
+            : found.Count == 1 ? $"{found[0].DisplayName} leads to a tale of its own. Choose it to follow it, or find a plain Trace."
+            : "These Traces each lead to a tale of their own. Choose the one to follow, or find a plain Trace.";
     }
 
     /// <summary>Why the tier can't be opened for want of a Trace, in words for the player, or null when it can (or none is asked).</summary>
@@ -68,8 +129,7 @@ public static class RaidTraces
             return null;
         }
 
-        ItemInventory inventory = player != null ? player.GetComponent<ItemInventory>() : null;
-        return inventory != null && InBag(inventory.Container, raid, difficulty.tier).Count > 0
+        return Held(StoresOf(player), raid, difficulty.tier).Count > 0 || Remembered(raid, difficulty) != null
             ? null
             : Missing(raid, difficulty, RaidTraceRules.Current != null ? RaidTraceRules.Current.WhereToLook(raid) : null);
     }

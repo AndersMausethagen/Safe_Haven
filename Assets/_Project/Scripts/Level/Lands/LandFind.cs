@@ -4,6 +4,8 @@ using UnityEngine;
 /// A thing left at a place in a land beside the Haven, taken once by each character (map-plan step 1.5): the first Trace of a land is
 /// certain, found at a place the portal points to (Docs/WorldAndRaidsResearch_2026-12-11.md §4.1), as the Haven's own place finds are
 /// (PlaceFind, kept by CharacterProgress' used stones). It glitters while it is there and opens the loot window when taken.
+/// With Renews it is a way's known source instead (the progression plan, 2026-12-12): there whenever the character holds no plain Trace
+/// like it, so a tier found once can always be found again, without a fight, a wait or luck.
 /// </summary>
 [RequireComponent(typeof(Interactable))]
 [InAFriendsHaven(HavenUse.Anyone, "the visitor's own find, once, as a place's find")]
@@ -17,12 +19,16 @@ public sealed class LandFind : MonoBehaviour, IInteractionName, IInteractionVerb
     [Tooltip("What is taken.")]
     [SerializeField] private ItemDefinition item;
     [SerializeField, Min(1)] private int amount = 1;
+    [Tooltip("On: a Trace's known source. It is there whenever the character holds no plain Trace for its raid and tier (bag and chests), and " +
+             "gone while they do. Off: taken once by each character.")]
+    [SerializeField] private bool renews;
     [Tooltip("What the player says on taking it (a bark), or empty.")]
     [SerializeField, TextArea] private string takenLine;
 
     private Interactable interactable;
     private ParticleSystem glints;
     private float nextLook;
+    private bool shown = true;
 
     public string InteractionName => title;
     public string Verb => verb;
@@ -31,8 +37,13 @@ public sealed class LandFind : MonoBehaviour, IInteractionName, IInteractionVerb
     /// <summary>The key its taking is kept by (CharacterProgress' used stones).</summary>
     public string Key => $"SafeHaven:land:{id}";
 
-    /// <summary>Whether this character has taken it.</summary>
-    public bool IsTaken => GameSession.Progress != null && GameSession.Progress.HasUsedStone(Key);
+    /// <summary>Whether this character has taken it; a source that renews: whether they still hold what it gives.</summary>
+    public bool IsTaken => Renews
+        ? Player.Current != null && RaidTraces.HoldsPlain(RaidTraces.StoresOf(Player.Current.gameObject), item.RaidTrace.Raid, item.RaidTrace.Tier)
+        : GameSession.Progress != null && GameSession.Progress.HasUsedStone(Key);
+
+    /// <summary>A Trace's known source: only a plain Trace renews (a tale is worth seeking again where it was found).</summary>
+    public bool Renews => renews && item != null && item.IsRaidTrace && item.RaidTrace.IsPlain;
 
     private void Awake()
     {
@@ -41,7 +52,7 @@ public sealed class LandFind : MonoBehaviour, IInteractionName, IInteractionVerb
 
     private void Start()
     {
-        if (IsTaken || item == null)
+        if (item == null || (IsTaken && !Renews))
         {
             gameObject.SetActive(false);
             return;
@@ -49,6 +60,12 @@ public sealed class LandFind : MonoBehaviour, IInteractionName, IInteractionVerb
 
         interactable.Configure(InteractionAnimation.GatherLow, 1.2f, 2.5f, true);
         interactable.Completed.AddListener(OnTaken);
+        Glint();
+        Look();
+    }
+
+    private void Glint()
+    {
         glints = LootableRemains.Sparkles(transform, BodyLootSettings.Current);
         if (glints != null)
         {
@@ -62,10 +79,44 @@ public sealed class LandFind : MonoBehaviour, IInteractionName, IInteractionVerb
         if (Time.time >= nextLook)
         {
             nextLook = Time.time + 2f;
-            if (IsTaken)
-            {
-                gameObject.SetActive(false);
-            }
+            Look();
+        }
+    }
+
+    // There or not, as it is taken now. One that renews only hides (it has to look again); the other is done with.
+    private void Look()
+    {
+        bool there = !IsTaken;
+        if (there == shown)
+        {
+            return;
+        }
+
+        shown = there;
+        if (!Renews)
+        {
+            gameObject.SetActive(false);
+            return;
+        }
+
+        foreach (Renderer part in GetComponentsInChildren<Renderer>(true))
+        {
+            part.enabled = there;
+        }
+
+        foreach (Collider part in GetComponentsInChildren<Collider>(true))
+        {
+            part.enabled = there;
+        }
+
+        if (there && glints == null)
+        {
+            Glint();
+        }
+        else if (!there && glints != null)
+        {
+            Destroy(glints.gameObject);
+            glints = null;
         }
     }
 
@@ -78,7 +129,7 @@ public sealed class LandFind : MonoBehaviour, IInteractionName, IInteractionVerb
     private void OnTaken()
     {
         Player player = Player.Current;
-        if (player == null || item == null || GameSession.Progress == null || !GameSession.Progress.MarkStoneUsed(Key))
+        if (player == null || item == null || GameSession.Progress == null || IsTaken || (!GameSession.Progress.MarkStoneUsed(Key) && !Renews))
         {
             return;
         }

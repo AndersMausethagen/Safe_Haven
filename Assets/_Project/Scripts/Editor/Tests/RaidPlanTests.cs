@@ -75,6 +75,7 @@ public sealed class RaidPlanTests
         {
             // Each turn has its own run: turn the days until one goes by daylight.
             GameSession.Home.PassDay();
+            GameSession.Here.Territory.AdvanceTurn(TerritorySettings.Current, 0f, () => 1f, out _);
             plan.Begin(portal, null);
         }
         while (plan.TimeOfDay.IsDark && ++tries < 200);

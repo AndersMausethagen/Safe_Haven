@@ -38,7 +38,9 @@ public sealed class HavenProgressionTests
                 bool brings = level.extraStorage > 0 || level.raidSeconds > 0f || level.extraRumours > 0 || level.comfort > 0 || level.extraLogs > 0 || level.teachesRecipes.Count > 0
                     || level.beds > 0 || level.purifyYield > 0f || level.extraMealSlots > 0 || level.extraGame > 0 || level.extraLight > 0f
                     // Better gear, not faster: the Smithy's last fire since its gear moved a tier earlier (2026-11-29).
-                    || level.fineChance > 0f;
+                    || level.fineChance > 0f
+                    // An oath's own building: its oath reads the tier (the Briar Ward's seeds, the Dovecote's doves).
+                    || HavenOaths.All(HavenSettings.Current).Any(oath => oath.Building == building);
                 Assert.IsTrue(opensRecipe || opensBuilding || brings, $"{building.DisplayName} tier {tier} ({level.title}) only makes it faster");
             }
         }
@@ -119,7 +121,7 @@ public sealed class HavenProgressionTests
     {
         RaidDefinition raid = AssetDatabase.LoadAssetAtPath<RaidDefinition>("Assets/_Project/Data/Raids/MistyWoods.asset");
         Assert.GreaterOrEqual(SettlementSettings.Current.WardLevels.Count, raid.Difficulties.Max(tier => tier.wardLevelNeeded), "a tier asks for a ward level that doesn't exist");
-        Assert.IsNull(RaidLauncher.CheckWard(raid.Difficulties[0]), "the first tier is open to anyone");
+        Assert.IsNull(RaidLauncher.CheckWard(raid, raid.Difficulties[0]), "the first tier is open to anyone");
         foreach (RaidDifficulty tier in raid.Difficulties.Skip(1))
         {
             Assert.AreEqual(tier.tier - 1, tier.wardLevelNeeded);

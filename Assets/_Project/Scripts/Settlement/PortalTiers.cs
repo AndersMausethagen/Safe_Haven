@@ -29,6 +29,15 @@ public static class PortalTiers
 
     public static string Line(int tier) => SettlementSettings.Current.PortalTierLine(tier);
 
+    /// <summary>What raising to <paramref name="level"/> opens, in words: its raids, or where the lands' ways answer for those (RaidTraceRules
+    /// › Ways Replace The Ward) the time it gives every raid. Empty when it says nothing.</summary>
+    public static string Opens(SettlementSettings.WardLevel level)
+    {
+        bool byWays = RaidTraceRules.Current != null && RaidTraceRules.Current.WaysReplaceTheWard;
+        return level == null ? "" : !byWays ? level.opens ?? ""
+            : level.raidSeconds > 0f ? $"Every raid lasts {RaidStats.FormatTime(level.raidSeconds)} longer." : "";
+    }
+
     /// <summary>The ward level that raises the portal past this tier, or null (not repaired yet, or the last tier).</summary>
     public static SettlementSettings.WardLevel Next(IHavenView settlement)
     {

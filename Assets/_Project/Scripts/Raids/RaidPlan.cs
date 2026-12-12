@@ -287,11 +287,14 @@ public sealed class RaidPlan
 
     public bool IsPicked(ItemDefinition item) => item != null && picked.Contains(item);
 
-    private ItemContainer Bag => Player != null && Player.TryGetComponent(out ItemInventory bag) ? bag.Container : null;
-
     /// <summary>Where the lands find the ways (RaidTraceRules), the Trace the launch will use for the tier: the one chosen, else a plain
-    /// one (RaidTraces.Pick). Null when none is asked or the bag holds none for the tier.</summary>
-    public ItemDefinition Trace => !Following && RaidTraces.Asked(Destination) ? RaidTraces.Pick(Bag, Destination, Difficulty, chosenTrace) : null;
+    /// one (RaidTraces.Pick), from the bag or the chests. Null when none is asked, or none is held for the tier but one with a tale
+    /// nobody has chosen.</summary>
+    public ItemDefinition Trace => !Following && RaidTraces.Asked(Destination)
+        ? RaidTraces.Pick(RaidTraces.StoresOf(Player), Destination, Difficulty, chosenTrace) : null;
+
+    /// <summary>The way the portal remembers to the tier, when it is what the launch will follow (no Trace is spent); else null.</summary>
+    public RaidTraceRules.Imprint Remembered => !Following && Trace == null ? RaidTraces.Remembered(Destination, Difficulty) : null;
 
     /// <summary>The open tier nearest <paramref name="from"/>: the nearest below it first, then the nearest above. Null when none is
     /// open.</summary>
@@ -437,10 +440,19 @@ public sealed class RaidPlan
         }
 
         return RaidLauncher.CheckLaunch(Destination)
-            ?? RaidLauncher.CheckWard(Difficulty)
-            ?? RaidLauncher.CheckGear(Difficulty, Player)
+            ?? RaidLauncher.CheckWard(Destination, Difficulty)
+            ?? GearProblem()
             ?? RaidLauncher.CheckTrace(Destination, Difficulty, Player)
+            ?? RaidTraces.Undecided(Destination, Difficulty, Player, chosenTrace)
             ?? RaidLauncher.CheckSparks(Player, Sparks);
+    }
+
+    // What the gear lacks, and the nearest way to it (GearAdvice): "needs 15, yours is 14" alone sent nobody anywhere.
+    private string GearProblem()
+    {
+        string problem = RaidLauncher.CheckGear(Difficulty, Player);
+        string advice = problem != null ? GearAdvice.For(Player, Difficulty.minimumGearScore) : null;
+        return string.IsNullOrEmpty(advice) ? problem : $"{problem} {advice}";
     }
 
     /// <summary>The hour the run will have.</summary>
