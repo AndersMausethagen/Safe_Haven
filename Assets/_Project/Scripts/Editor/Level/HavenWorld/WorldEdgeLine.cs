@@ -12,7 +12,7 @@ public sealed class WorldEdgeLine
     private const float Step = 10f;        // metres between its points
     private const float Deepest = 200f;    // metres in from the edge the wall is looked for
     private const float CornerReach = 24f; // metres before and after a corner that are rounded off
-    private const float Bucket = 40f;
+    private const float Bucket = 60f;     // more than the forest wall clears in from the line (HavenWorldTiles.ClearReach)
 
     private readonly Vector2[] points;
     private readonly WorldOutline outline;

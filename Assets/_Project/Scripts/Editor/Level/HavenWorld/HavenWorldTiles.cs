@@ -265,8 +265,9 @@ public static partial class HavenWorldTiles
                 Progress("The ways and the water", 0.85f);
                 report.AppendLine(LayWaysAndWater(map, haven, scene));
                 report.AppendLine(StandPlaces(map, haven, scene));
-                report.AppendLine(LayEdge(map, edge, haven));
             }
+
+            report.AppendLine(LayEdge(map, edge, haven)); // RemoveWays took the old one, also where only a tile is tried
 
             // Last: the colour the grass takes, with the ways' paint in it and nothing growing under the new water.
             Progress("The ground's colours", 0.92f);

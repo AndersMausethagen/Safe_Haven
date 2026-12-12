@@ -3,9 +3,9 @@ using UnityEngine;
 
 /// <summary>
 /// The edge of the Haven's world (Docs/HavenWorldMapPlan_2026-12-11.md §6, step 4): a line in the thicket before the deep forest that the
-/// player never crosses, however they move (a dodge, a blink, a blow). It is kept by the line itself, each frame after they have moved and
-/// before the camera follows, not by invisible walls: arrows, the pointer, the camera and what is thrown meet nothing that isn't there.
-/// Whoever is stopped slides along it, as along a wall. Horses, creatures and people keep to the NavMesh, which ends there too. The portal
+/// player never crosses, however they move (a dodge, a blink, a blow). It is kept by the line itself: their own steps end at it (PlayerMovement
+/// asks Hold), and whatever else moved them is put right before the camera follows. There are no invisible walls: arrows, the pointer, the camera and what is thrown meet nothing that isn't there.
+/// Whoever is stopped slides along it, as along a wall. Horses, creatures and people keep to the NavMesh, which ends there too (a ridden horse off it asks Allows). The portal
 /// says once what lies beyond. Laid by HavenWorldTiles; a scene without one has no such edge.
 /// </summary>
 [DefaultExecutionOrder(-150)] // after every mover's Update, before the cameras and the poses of the body
@@ -22,6 +22,7 @@ public sealed class WorldEdge : MonoBehaviour
 
     private WorldOutline outline;
     private float nextWord;
+    private bool pressed;
 
     public static WorldEdge Current { get; private set; }
 
@@ -59,10 +60,45 @@ public sealed class WorldEdge : MonoBehaviour
         return new Vector3(kept.x, point.y, kept.y);
     }
 
+    /// <summary>Whether a point lies inside the world's edge; anywhere in a scene without one.</summary>
+    public static bool Allows(Vector3 point) => Current == null || Current.Outline.Contains(new Vector2(point.x, point.z));
+
+    /// <summary>The player's own step from <paramref name="at"/>, ended at the edge and turned along it, so that their legs stand where
+    /// they press into it. The whole step in a scene without an edge.</summary>
+    public static Vector3 Hold(Vector3 at, Vector3 step)
+    {
+        if (Allows(at + step))
+        {
+            return step;
+        }
+
+        Vector3 kept = Keep(at + step) - at;
+        if ((kept - step).sqrMagnitude < 0.0000001f || kept.sqrMagnitude > Far * Far)
+        {
+            return step; // on the line itself, or far outside already: LateUpdate's
+        }
+
+        Current.pressed = true;
+        return kept;
+    }
+
     private void LateUpdate()
     {
         Player player = Player.Current;
-        if (player == null || Outline.Contains(new Vector2(player.transform.position.x, player.transform.position.z)))
+        bool told = pressed;
+        pressed = false;
+        // Seated (a horse, a boat) they go where the seat goes.
+        if (player == null || (player.TryGetComponent(out PlayerMovement movement) && movement.IsSeated))
+        {
+            return;
+        }
+
+        if (told)
+        {
+            Tell(player);
+        }
+
+        if (Allows(player.transform.position))
         {
             return;
         }
@@ -84,19 +120,32 @@ public sealed class WorldEdge : MonoBehaviour
             return;
         }
 
-        // In the saddle the horse keeps to the NavMesh, and the rider goes with it.
-        if (player.TryGetComponent(out PlayerRiding riding) && riding.IsRiding)
-        {
-            return;
-        }
-
-        if (player.TryGetComponent(out CharacterController body) && body.enabled)
+        bool walks = player.TryGetComponent(out CharacterController body) && body.enabled;
+        if (walks)
         {
             body.Move(kept - at);
+            at = player.transform.position;
+            kept = Keep(at);
         }
-        else
+
+        // A slope too steep to be pushed up, or no body to push: set down on the line.
+        if (!walks || new Vector2(kept.x - at.x, kept.z - at.z).sqrMagnitude > 0.04f)
         {
+            if (walks && Terrains.LandHeight(kept, out float land))
+            {
+                kept.y = Mathf.Max(kept.y, land);
+            }
+
+            if (walks)
+            {
+                body.enabled = false; // it would hold its own position
+            }
+
             player.transform.position = kept;
+            if (walks)
+            {
+                body.enabled = true;
+            }
         }
 
         Tell(player);

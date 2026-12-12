@@ -816,6 +816,7 @@ public sealed class HorseMotion : MonoBehaviour
         if (NavMesh.Raycast(agent.nextPosition, agent.nextPosition + step + forward * CrossLook, out NavMeshHit _, agent.areaMask)
             && NavMesh.SamplePosition(transform.position + forward * CrossGapLook, out NavMeshHit beyond, CrossGapLook * 0.6f, agent.areaMask)
             && Vector3.Dot(beyond.position - transform.position, forward) > 0.5f
+            && WorldEdge.Allows(transform.position + forward * CrossGapLook) // out of the world there is no far side: it keeps to the NavMesh, along the edge
             && CanCrossTo(transform.position, forward, step.magnitude + CrossLook))
         {
             agent.enabled = false;
@@ -890,6 +891,12 @@ public sealed class HorseMotion : MonoBehaviour
         Vector3 forward = length > 0.0001f ? step / length : transform.forward;
         // Never far off it: past the most a gap is, it goes no further that way (it can turn back).
         bool tooFar = crossedMetres >= MostCrossed && !NavMesh.SamplePosition(at + step, out NavMeshHit _, 2f, agent.areaMask);
+        if (!WorldEdge.Allows(at + step))
+        {
+            EndCrossing(); // the world's edge: onto the NavMesh beside it, where it slides along
+            return;
+        }
+
         if (tooFar || !CanCrossTo(at, forward, length) || !GroundAt(at + step, at.y, out float ground))
         {
             Velocity = Vector3.zero;

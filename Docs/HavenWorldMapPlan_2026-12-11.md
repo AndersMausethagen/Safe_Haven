@@ -776,6 +776,26 @@ and saved positions. The user asked for more rivers and lakes (12-12), so water 
   - **One-pass layers:** `HavenWorldMapTests` holds every tile to 14 painted layers, for five seeds.
   - **Still to measure:** frame time, load time and memory in a Windows build at 5120 x 1440. Builds are made when the user asks.
 
+**Step 4, the forest edge. Built and seen in Play 2026-12-12, in the prototype.**
+- **The line** is worked out from the plan (`HavenWorldMap.WallInset`, 70 m in, 45 m on the Haven's tile, wandering 15 m), not drawn as
+  a spline: it follows the map when the map changes. It is 9,587 m long and closed. `WorldEdgeLine` measures from it.
+- **The bands** (`HavenWorldTiles.Edge`): an open strip, a lobed fringe of young trees, a thicket of trunks, stumps and shrubs, and deep
+  forest with mist to the world's edge. About 52,000 deep trees, 19,000 things in the thicket, 12,000 in the fringe. On the Haven's
+  own tile only the thicket is laid, in the old woods of its rim.
+- **The player** is stopped by the line itself (`WorldEdge`), 7 m into the thicket, **not by box colliders as 6.2 says**: about 70 physics
+  queries in the game ask every layer and would have hit 900 invisible walls. Their own steps end at the line and turn along it;
+  a blink, a blow or an old save that lands outside is put right before the camera follows.
+- **The NavMesh** ends there too: 1,607 Not-Walkable volumes, and not one triangle past the line. Of 530 legs along the ways the same
+  519 are whole as before. A ridden horse that walks off the NavMesh over a gap asks `WorldEdge.Allows`.
+- **The portal** says one line the first time (`PortalMoment.WorldEdge`). It has no recording yet.
+- **No skirt** was built: in the action camera the deep forest and its mist hide the world's end at all the 13 places looked at.
+- **Nothing planned lies outside it**; making the world says so, or names what does. A test holds the real map to it.
+- **Review:** the wall first cleared 6-7% of the woods in the middle of the tiles (the depth was known only to 40 m, the strip could
+  ask for 49 m). Fixed and counted again: 18.6 against 18.7 trees per 100 m2.
+- **Seen in Play:** stopped, sliding and set back at five places; a tamed horse at three; the line said; the map's dark band.
+- **Still to measure:** the wall's frame time in a build, against the far woods. In the editor, with other work on the GPU: 14-18 ms.
+- **Not checked:** arrows and loot that land just past the line, creatures that leap off the NavMesh.
+
 In all, R takes **about 2-3 months** of work plus Frostpeak's art [E]. After step 1 a stop costs little, and the prototype tile
 stays useful.
 

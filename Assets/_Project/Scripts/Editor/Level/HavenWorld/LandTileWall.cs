@@ -369,9 +369,11 @@ public static class LandTileWall
         return (index.ToArray(), weight.ToArray());
     }
 
-    internal static int Choose((int[] Index, float[] Weight) set, System.Random random)
+    internal static int Choose((int[] Index, float[] Weight) set, System.Random random) => Choose(set, (float)random.NextDouble());
+
+    internal static int Choose((int[] Index, float[] Weight) set, float share)
     {
-        float total = set.Weight.Sum(), pick = (float)random.NextDouble() * total;
+        float total = set.Weight.Sum(), pick = share * total;
         for (int i = 0; i < set.Index.Length; i++)
         {
             pick -= set.Weight[i];

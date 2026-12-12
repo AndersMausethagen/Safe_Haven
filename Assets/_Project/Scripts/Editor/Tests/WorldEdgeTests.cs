@@ -105,12 +105,69 @@ public class WorldEdgeTests
     {
         var recipe = AssetDatabase.LoadAssetAtPath<HavenWorldMapRecipe>(HavenWorldTiles.MapPath);
         HavenWorldMap map = HavenWorldMap.Make(recipe, HavenWorldPlan.Make(recipe.haven));
-        var stop = new WorldOutline(WorldEdgeLine.Of(map).Inside(recipe.thicketDepth * 0.7f));
+        WorldEdgeLine edge = WorldEdgeLine.Of(map);
+        List<Vector2> line = HavenWorldTiles.StopLine(map, edge);
+        var stop = new WorldOutline(line);
         var planned = map.Places.Select(p => (p.Rule.name, p.At)).Concat(map.Stones.Select(s => ("a stone", s.at)))
             .Concat(map.Sources.Select(s => ("a source", s.At))).Concat(map.Signs.Select(s => ("a sign", s.At)))
             .Concat(map.Glades.Select(g => ("a glade", g.Centre))).Concat(map.Ways.SelectMany(way => way).Select(p => ("a way", p))).ToList();
         Assert.Greater(planned.Count, 100);
         CollectionAssert.IsEmpty(planned.Where(thing => !stop.Contains(thing.Item2)).Select(thing => $"{thing.Item1} at {thing.Item2}").Take(20));
+
+        // Nor does the wall touch the woods away from it: only a strip along the line is cleared for it.
+        // And the NavMesh volumes leave no hole behind the line.
+        List<Rect> columns = HavenWorldTiles.DeepColumns(map.Bounds, line);
+        var bald = new List<Vector2>();
+        var holes = new List<string>();
+        for (float x = map.Bounds.xMin + 3f; x < map.Bounds.xMax; x += 11f)
+        {
+            for (float y = map.Bounds.yMin + 3f; y < map.Bounds.yMax; y += 11f)
+            {
+                var point = new Vector2(x, y);
+                stop.Nearest(point, out float off);
+                if (stop.Contains(point))
+                {
+                    if (off > 60f && !HavenWorldTiles.KeepsItsWoods(map, edge, point))
+                    {
+                        bald.Add(point);
+                    }
+                }
+                else if (off > HavenWorldTiles.VolumeDepth - 1f && !columns.Exists(column => column.Contains(point)))
+                {
+                    holes.Add($"{point}: {off:F0} m");
+                }
+            }
+        }
+
+        CollectionAssert.IsEmpty(bald.Take(10), $"{bald.Count} points of the inner woods cleared");
+        CollectionAssert.IsEmpty(holes.Take(10), $"{holes.Count} points in no volume");
+    }
+
+    [Test]
+    public void TheEdge_EndsTheStepsThatGoPastIt_AndNoOthers()
+    {
+        var holder = new GameObject("World Edge") { hideFlags = HideFlags.HideAndDontSave };
+        try
+        {
+            holder.SetActive(false);
+            WorldEdge edge = holder.AddComponent<WorldEdge>();
+            edge.Lay(new[] { new Vector2(0f, 0f), new Vector2(100f, 0f), new Vector2(100f, 100f), new Vector2(0f, 100f) });
+            typeof(WorldEdge).GetProperty(nameof(WorldEdge.Current)).SetValue(null, edge);
+
+            var step = new Vector3(0.1f, -0.02f, -0.1f);
+            Assert.AreEqual(step, WorldEdge.Hold(new Vector3(50f, 3f, 50f), step), "away from the edge");
+            Vector3 held = WorldEdge.Hold(new Vector3(50f, 3f, 0.04f), step);
+            Assert.AreEqual(0.1f, held.x, 0.001f, "along the edge it goes on");
+            Assert.AreEqual(-0.04f, held.z, 0.001f, "it ends at the edge");
+            Assert.AreEqual(-0.02f, held.y, 0.001f, "it still falls to the ground");
+            Assert.IsTrue(WorldEdge.Allows(new Vector3(50f, 0f, 1f)));
+            Assert.IsFalse(WorldEdge.Allows(new Vector3(50f, 0f, -1f)));
+        }
+        finally
+        {
+            typeof(WorldEdge).GetProperty(nameof(WorldEdge.Current)).SetValue(null, null);
+            Object.DestroyImmediate(holder);
+        }
     }
 
     [Test]

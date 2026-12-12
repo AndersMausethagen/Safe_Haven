@@ -1423,6 +1423,14 @@ Reworked 2026-11-10 for a camera that looks down (the thinking: [the Haven world
     Nothing on the Haven's own tile before step 5.
   - **The Haven's east and north rims** are opened once each (`HavenLandTile.OpenRim`, here with a paint callback that paints the
     land just across the seam), marked by a text file.
+  - **The world's edge** (`.Edge`, map plan step 4; tests `WorldEdgeTests`). `WorldEdgeLine` is the closed wall line from the plan, with the
+    depth of any point from it. Along it each tile gets a strip, a fringe, a thicket and deep forest (`PlantEdge`; every random number is
+    drawn before a tile is asked, so both sides of a seam plant the same wall), and the Haven's tile the thicket alone. `LayEdge` lays
+    `WorldEdge` on `StopLine` and Not-Walkable volumes from there outwards.
+  - **`WorldEdge`** (runtime, `Level/World`) keeps the player inside by the line, with no colliders (some 70 queries ask every layer).
+    `PlayerMovement` asks `Hold` for each step, LateUpdate puts right what else moved them, seats are left alone. `Allows` and `Keep` do
+    nothing in a scene without an edge: whatever moves something off the NavMesh there must ask one of them (a ridden horse's
+    crossing and the raven do).
   - **Ways and water:** a `PathFeature` for each way that reaches past the Haven's tile, and under "World Water" a `LakeFeature` or
     `RiverFeature` for each lake, river and stream. The World Builder builds them together, once, without undo
     (`WorldBuilder.WithoutUndo`: whole-terrain records of six 1 km terrains overflowed Unity's undo stack). Paths build first, so a

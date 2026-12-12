@@ -496,7 +496,7 @@ public sealed class PlayerMovement : MonoBehaviour
         Vector3 velocity = horizontalVelocity;
         velocity.y = verticalVelocity;
         Vector3 before = transform.position;
-        characterController.Move(velocity * Time.deltaTime);
+        characterController.Move(WorldEdge.Hold(before, velocity * Time.deltaTime));
         IsGrounded = characterController.isGrounded;
         if (Time.deltaTime > 0f)
         {
