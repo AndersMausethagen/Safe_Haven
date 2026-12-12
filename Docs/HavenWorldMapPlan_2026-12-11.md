@@ -725,8 +725,20 @@ and saved positions. The user asked for more rivers and lakes (12-12), so water 
     - *Mist:* each of the four mists drawn has its own map of where mist lies (only one tile's could be drawn before), and a mist
       no longer fades out along a side where another tile's joins (a clear stripe lay along every seam).
     - *The Haven's look* (`HavenLand`: forgotten ground, tints) eases out over the last 45 m toward a side where another land begins.
-  - **Left:** ground light outside the Haven's tile, moss, and the prototype made again with a look at seams, grass and mist.
-- **3.6 The exploration map:** its origin at the world's south-west corner, and a 3:2 map.
+    - *Ground light:* the field keeps the size it has in the Haven (1000 m, 2 m a texel) and follows the player. It moves in steps of
+      500 m when the player is within 200 m of an edge the world goes on beyond, and fades to open ground over the last 60 m there. By
+      the portal it is exactly the Haven's tile, so the Haven looks as it did. A move is worked out on two threads and drawn and handed
+      over a little each frame.
+    - *Moss on the stones* (`TerrainMoss`): **not on the new tiles.** Its surface is one sheet of 128 x 128 cells over the whole
+      terrain, 8 m a cell on a kilometre, which can't follow rough ground. The lands' moss is painted ground.
+  - **Left:** the prototype made again with a look at seams, grass, mist and the moved field.
+- **3.6 The exploration map. Built 2026-12-12 (code and tests; not seen in the prototype yet).**
+  - It lies over all the world's terrains from their south-west corner, in cells of 2 m over 3 x 2 km (the Haven alone keeps its size).
+    A save from the Haven's own map keeps what it knew, where it lies.
+  - Insight for explored ground is counted by area, so a finer or coarser cell gives the same.
+  - The painted map is 1536 x 1024 for the 3:2 world, read terrain by terrain and a row of paint at a time.
+  - The whole world is too dense in one picture, so the world map can be looked at closer: the wheel or the right stick goes to
+    the pointer, the middle button drags (`WorldMapView`).
 - **3.7 One NavMeshSurface** over all tiles, with its bake time and size measured.
 - **3.8 Measures and tests:**
   - Memory, load time and frame time, top-down first, on a quiet PC and never in the LocalSpawn GPU window.

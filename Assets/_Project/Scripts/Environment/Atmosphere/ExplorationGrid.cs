@@ -176,6 +176,40 @@ public sealed class ExplorationGrid
         return true;
     }
 
+    /// <summary>
+    /// Restores what <see cref="ToBits"/> wrote for another grid (<paramref name="width"/> x <paramref name="height"/> cells of
+    /// <paramref name="cell"/> metres from <paramref name="corner"/>): the ground it knew is known here where it lies, as when a Haven's map
+    /// has become one part of a larger world's. What lies outside it stays as it is. Returns false when the bits don't fit that size.
+    /// </summary>
+    public bool FromBitsOf(string saved, Vector2 corner, float cell, int width, int height)
+    {
+        if (cell <= 0f || width <= 0 || height <= 0)
+        {
+            return false;
+        }
+
+        // Half a cell short, so rounding never makes it one cell larger than it was.
+        var other = new ExplorationGrid(new Rect(corner.x, corner.y, (width - 0.5f) * cell, (height - 0.5f) * cell), cell);
+        if (other.Width != width || other.Height != height || !other.FromBits(saved))
+        {
+            return false;
+        }
+
+        for (int y = 0; y < Height; y++)
+        {
+            for (int x = 0; x < Width; x++)
+            {
+                var centre = new Vector2(Area.xMin + (x + 0.5f) * CellSize, Area.yMin + (y + 0.5f) * CellSize);
+                if (other.At(centre) >= 1f)
+                {
+                    Cells[y * Width + x] = 255;
+                }
+            }
+        }
+
+        return true;
+    }
+
     private bool TryCell(Vector2 worldXZ, out int x, out int y)
     {
         x = Mathf.FloorToInt((worldXZ.x - Area.xMin) / CellSize);

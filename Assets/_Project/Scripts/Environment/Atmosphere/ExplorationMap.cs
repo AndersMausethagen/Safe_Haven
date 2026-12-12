@@ -24,12 +24,21 @@ public sealed class ExplorationMap : MonoBehaviour, ISaveable, ISharedState
              "not a ring).")]
     [SerializeField, Range(0f, 1f)] private float revealSoftness = 0.7f;
 
+    /// <summary>The most cells a map has: a world of tiles gets larger cells instead (2 m over 3 x 2 km), as the whole picture goes to the
+    /// graphics card while ground is clearing.</summary>
+    public const int MostCells = 2000000;
+
     [Serializable]
     private struct SavedState
     {
         public int width;
         public int height;
         public string bits;
+        // Where the grid lay and its cells' size; 0 in saves from before the world of tiles, whose grid had this one's south-west corner
+        // and cells of Cell Size.
+        public float cell;
+        public float x;
+        public float z;
     }
 
     private ExplorationGrid grid;
@@ -126,7 +135,7 @@ public sealed class ExplorationMap : MonoBehaviour, ISaveable, ISharedState
     private void Build()
     {
         Rect area = AreaFromTerrain();
-        grid = new ExplorationGrid(area, cellSize);
+        grid = new ExplorationGrid(area, CellFor(area, cellSize));
         shown = new byte[grid.Cells.Length];
         fading.Clear();
         texture = new Texture2D(grid.Width, grid.Height, TextureFormat.R8, false, true)
@@ -137,6 +146,19 @@ public sealed class ExplorationMap : MonoBehaviour, ISaveable, ISharedState
             hideFlags = HideFlags.DontSave,
         };
         dirty = true;
+    }
+
+    /// <summary>The side of a cell over <paramref name="area"/>: <paramref name="wanted"/>, wider by half a metre at a time until the map has no more than
+    /// <see cref="MostCells"/>. Pure, for tests.</summary>
+    public static float CellFor(Rect area, float wanted)
+    {
+        float cell = Mathf.Max(0.1f, wanted);
+        while (area.width / cell * (area.height / cell) > MostCells)
+        {
+            cell = Mathf.Floor(cell * 2f) * 0.5f + 0.5f;
+        }
+
+        return cell;
     }
 
     private void OnEnable()
@@ -177,7 +199,9 @@ public sealed class ExplorationMap : MonoBehaviour, ISaveable, ISharedState
 
         if (grid.NewlyExplored > 0)
         {
-            int explored = grid.NewlyExplored;
+            // Counted in cells of Cell Size, so the same ground gives the same experience where a large world's cells are larger.
+            float share = grid.CellSize / Mathf.Max(0.1f, cellSize);
+            int explored = Mathf.RoundToInt(grid.NewlyExplored * share * share);
             grid.NewlyExplored = 0;
             Explored?.Invoke(explored);
         }
@@ -219,7 +243,10 @@ public sealed class ExplorationMap : MonoBehaviour, ISaveable, ISharedState
             return null;
         }
 
-        return JsonUtility.ToJson(new SavedState { width = grid.Width, height = grid.Height, bits = grid.ToBits() });
+        return JsonUtility.ToJson(new SavedState
+        {
+            width = grid.Width, height = grid.Height, bits = grid.ToBits(), cell = grid.CellSize, x = grid.Area.xMin, z = grid.Area.yMin,
+        });
     }
 
     public void RestoreState(string state)
@@ -230,7 +257,13 @@ public sealed class ExplorationMap : MonoBehaviour, ISaveable, ISharedState
         }
 
         SavedState saved = JsonUtility.FromJson<SavedState>(state);
-        if (saved.width == grid.Width && saved.height == grid.Height && grid.FromBits(saved.bits))
+        bool old = saved.cell <= 0f;
+        Vector2 corner = old ? grid.Area.min : new Vector2(saved.x, saved.z);
+        float cell = old ? cellSize : saved.cell;
+        bool same = saved.width == grid.Width && saved.height == grid.Height && Mathf.Approximately(cell, grid.CellSize)
+            && (corner - grid.Area.min).sqrMagnitude < 0.01f;
+        // A Haven's own map from before its world grew, or the other way round: what was seen is known where it lies.
+        if (same ? grid.FromBits(saved.bits) : grid.FromBitsOf(saved.bits, corner, cell, saved.width, saved.height))
         {
             // Loaded ground shows as it was left, at once.
             Array.Copy(grid.Cells, shown, shown.Length);

@@ -12,6 +12,7 @@ Shader "Safe Haven/UI/World Map"
         _Grain ("Grain (R tooth, G smudge, B slow, A fibres)", 2D) = "gray" {}
         _Borders ("Region Borders (A)", 2D) = "black" {}
         _BordersRect ("Borders UV (offset xy, scale zw)", Vector) = (0, 0, 1, 1)
+        _View ("Part Of The World Shown (offset xy, scale zw)", Vector) = (0, 0, 1, 1)
         _Aspect ("Map Width / Height", Float) = 1
         _PaperTiles ("Paper Tiles (per map height)", Float) = 1.3
         _GrainTiles ("Grain Tiles (per map height)", Float) = 5
@@ -68,6 +69,7 @@ Shader "Safe Haven/UI/World Map"
             sampler2D _Grain;
             sampler2D _Borders;
             float4 _BordersRect;
+            float4 _View;
             float _Aspect;
             float _PaperTiles;
             float _GrainTiles;
@@ -108,14 +110,16 @@ Shader "Safe Haven/UI/World Map"
 
             fixed4 frag(v2f input) : SV_Target
             {
-                float2 uv = input.texcoord;
-                float2 sheet = uv * float2(_Aspect, 1);
+                // The sheet's own place on the screen, and the world's place on it: the paper's grain goes with the ground as it is dragged.
+                float2 onSheet = input.texcoord;
+                float2 uv = _View.xy + onSheet * _View.zw;
+                float2 sheet = (onSheet + _View.xy / _View.zw) * float2(_Aspect, 1);
                 float4 grain = tex2D(_Grain, sheet * _GrainTiles);
                 float4 slow = tex2D(_Grain, sheet * _GrainTiles * 0.21 + 0.37);
                 fixed3 paper = tex2D(_Paper, sheet * _PaperTiles).rgb;
 
                 // The sheet: a deckled edge, and age gathering towards it.
-                float2 toEdge = min(uv, 1 - uv) * float2(_Aspect, 1);
+                float2 toEdge = min(onSheet, 1 - onSheet) * float2(_Aspect, 1);
                 float edge = min(toEdge.x, toEdge.y) + (slow.b - 0.5) * 0.018 + (grain.a - 0.5) * 0.004;
                 float alpha = smoothstep(0.0, 0.004, edge);
                 float age = smoothstep(0.14, 0.0, edge);

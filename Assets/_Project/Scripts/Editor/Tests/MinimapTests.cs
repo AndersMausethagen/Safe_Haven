@@ -54,6 +54,19 @@ public sealed class MinimapTests
     }
 
     [Test]
+    public void ALargerWorldsPicture_HasTheWorldsProportions()
+    {
+        Assert.AreEqual(new Vector2Int(512, 512), MinimapMap.SizeFor(new Rect(-500f, -500f, 1000f, 1000f), 512));
+        Assert.AreEqual(new Vector2Int(1536, 1024), MinimapMap.SizeFor(new Rect(-500f, -500f, 3000f, 2000f), 512));
+        // 8 m by 4 m in cells of 1 m: a triangle in the far half of the long side lands there.
+        var area = new Rect(0f, 0f, 8f, 4f);
+        Vector3[] corners = { new Vector3(5f, 0f, 1f), new Vector3(8f, 0f, 1f), new Vector3(5f, 0f, 4f) };
+        bool[] cells = MinimapMap.Fill(area, new Vector2Int(8, 4), corners, new[] { 0, 1, 2 });
+        Assert.IsTrue(cells[1 * 8 + 5]);
+        Assert.IsFalse(cells[1 * 8 + 1], "not in the near half");
+    }
+
+    [Test]
     public void ATriangleWoundTheOtherWay_FillsTheSame()
     {
         var area = new Rect(0f, 0f, 10f, 10f);

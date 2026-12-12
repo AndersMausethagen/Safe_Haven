@@ -54,6 +54,35 @@ public sealed class ExplorationGridTests
         Assert.AreEqual(1f, grid.At(new Vector2(5.5f, 0.5f)), 1e-3f, "and doesn't lower what was seen");
     }
 
+    // The Haven's map when its world grows to 3 x 2 km (Docs/HavenWorldMapPlan_2026-12-11.md 3.6): the ground known stays known.
+    [Test]
+    public void AHavensMap_IsKnownWhereItLies_InALargerWorlds()
+    {
+        var haven = new ExplorationGrid(new Rect(-500f, -500f, 1000f, 1000f), 1f);
+        haven.Reveal(new Vector2(120f, -80f), 40f, 0.4f);
+        var world = new Rect(-500f, -500f, 3000f, 2000f);
+        float cell = ExplorationMap.CellFor(world, 1f);
+        Assert.AreEqual(1f, ExplorationMap.CellFor(haven.Area, 1f), "one terrain keeps its cells, and its saves");
+        Assert.AreEqual(2f, cell);
+        var grown = new ExplorationGrid(world, cell);
+        Assert.AreEqual(1500, grown.Width);
+        Assert.AreEqual(1000, grown.Height, "three by two, as the world is");
+        Assert.IsTrue(grown.FromBitsOf(haven.ToBits(), haven.Area.min, 1f, haven.Width, haven.Height));
+        Assert.AreEqual(1f, grown.At(new Vector2(120f, -80f)));
+        Assert.AreEqual(0f, grown.At(new Vector2(200f, -80f)), "and nothing more");
+        Assert.AreEqual(0f, grown.At(new Vector2(1500f, 900f)));
+        Assert.IsFalse(grown.FromBitsOf(haven.ToBits(), haven.Area.min, 1f, 400, 400), "bits of another size");
+        Assert.AreEqual(2f, ExplorationMap.CellFor(world, 1.5f), "the Haven scene's cells are 1.5 m");
+        foreach (float side in new[] { 1.5f, 0.7f })
+        {
+            var old = new ExplorationGrid(haven.Area, side);
+            old.Reveal(new Vector2(120f, -80f), 20f, 0f);
+            var taken = new ExplorationGrid(world, cell);
+            Assert.IsTrue(taken.FromBitsOf(old.ToBits(), old.Area.min, side, old.Width, old.Height), $"a save in cells of {side} m");
+            Assert.AreEqual(1f, taken.At(new Vector2(120f, -80f)));
+        }
+    }
+
     [Test]
     public void Bits_RoundTrip_AndRejectOtherSizes()
     {

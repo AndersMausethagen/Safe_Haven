@@ -91,7 +91,13 @@ public sealed class FieldGround
             maxZ = Mathf.Max(maxZ, piece.Position.z + piece.Size.z);
         }
 
-        float side = Mathf.Max(maxX - minX, maxZ - minZ);
+        return Over(pieces, resolution, new Rect(minX, minZ, Mathf.Max(maxX - minX, maxZ - minZ), Mathf.Max(maxX - minX, maxZ - minZ)));
+    }
+
+    /// <summary>The ground in one square of a world (GroundLightWindow), from the terrains that reach into it: as <see cref="Across"/>.</summary>
+    public static FieldGround Over(IReadOnlyList<Piece> pieces, int resolution, Rect square)
+    {
+        float minX = square.xMin, minZ = square.yMin, side = square.width;
         var world = new float[resolution, resolution];
         float lowest = float.MaxValue, highest = float.MinValue;
         for (int z = 0; z < resolution; z++)

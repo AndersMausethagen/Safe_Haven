@@ -6,7 +6,8 @@ using UnityEngine.UI;
 
 /// <summary>Shows the whole painted and explored world map, with where the player's quests are and who has quests for them, each
 /// in the colour of its quest's rank. Where the scene has a WorldAtlas (the Haven) its regions are drawn with their borders and
-/// names, and the named places the player has found (PlaceDiscovery) with theirs. M opens and closes it; Escape also returns to play.</summary>
+/// names, and the named places the player has found (PlaceDiscovery) with theirs. The wheel looks closer (WorldMapView). M opens and closes
+/// it; Escape also returns to play.</summary>
 public sealed class WorldMapHud : MonoBehaviour
 {
     private static readonly int ExploredId = Shader.PropertyToID("_Explored");
@@ -15,12 +16,17 @@ public sealed class WorldMapHud : MonoBehaviour
     private static readonly int BordersId = Shader.PropertyToID("_Borders");
     private static readonly int BordersRectId = Shader.PropertyToID("_BordersRect");
     private static readonly int AspectId = Shader.PropertyToID("_Aspect");
+    private static readonly int ViewId = Shader.PropertyToID("_View");
     private const float LabelCrowd = 60f;
     private const float LabelWide = 300f;
 
     private const string UsedOnARaidKey = "WorldMap.UsedOnARaid";
 
     private Rect area;
+    // The part of it shown: the wheel (a pad's right stick) looks closer where the pointer is, the middle button drags it.
+    private WorldMapView view;
+    private RectMask2D mask;
+    private Vector2? draggedFrom;
     private RectTransform canvasRect;
     private RectTransform mapRect;
     private readonly System.Collections.Generic.List<Image> areas = new System.Collections.Generic.List<Image>();
@@ -162,7 +168,7 @@ public sealed class WorldMapHud : MonoBehaviour
 
         string mapKey = GameInput.KeyLabel(GameInput.WorldMap);
         // What each mark is, the legend down the right side says in pictures (it was this line's first half); the keys stay here.
-        help.text = (GameSession.Progress.Beasts.raven.tamed ? "Click: send your raven there  •  " : "") + "Right-click: pin  •  "
+        help.text = (GameSession.Progress.Beasts.raven.tamed ? "Click: send your raven there  •  " : "") + "Right-click: pin  •  Wheel: look closer  •  "
             + (string.IsNullOrEmpty(mapKey) ? "" : mapKey + " or ") + GameInput.Keys("{key:Back} to return");
     }
 
@@ -198,6 +204,7 @@ public sealed class WorldMapHud : MonoBehaviour
     private void Build(Rect worldArea, MinimapSettings settings)
     {
         area = worldArea;
+        view = new WorldMapView(area, Player.Current != null ? Flat(Player.Current.transform.position) : area.center);
         canvasRect = (RectTransform)transform;
         CanvasGroup group = GetComponent<CanvasGroup>();
         group.blocksRaycasts = true;
@@ -236,6 +243,9 @@ public sealed class WorldMapHud : MonoBehaviour
         mapImage = mapRect.gameObject.AddComponent<RawImage>();
         mapImage.color = Color.white;
         mapImage.raycastTarget = false;
+        // What lies outside a closer look is cut off at the sheet's edge; the whole world's marks may reach over it, as they always did.
+        mask = mapRect.gameObject.AddComponent<RectMask2D>();
+        mask.enabled = false;
         regionsLayer = Rect("Regions", mapRect, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
         stonesLayer = Rect("Stones", mapRect, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
         placesLayer = Rect("Places", mapRect, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
@@ -340,6 +350,7 @@ public sealed class WorldMapHud : MonoBehaviour
         mapRect.sizeDelta = new Vector2(width, height);
         mapRect.anchoredPosition = new Vector2(Mathf.Min(0f, canvasSize.x * 0.5f - LegendRoom - width * 0.5f), 0f);
         material.SetFloat(AspectId, width / Mathf.Max(1f, height));
+        LookCloser();
         if (pinNote != null && pinNote.Holds)
         {
             if (Mouse.current != null && (Mouse.current.leftButton.wasPressedThisFrame || Mouse.current.rightButton.wasPressedThisFrame))
@@ -390,10 +401,7 @@ public sealed class WorldMapHud : MonoBehaviour
             return;
         }
 
-        Vector2 uv = new Vector2(
-            Mathf.Clamp01((player.transform.position.x - area.xMin) / area.width),
-            Mathf.Clamp01((player.transform.position.z - area.yMin) / area.height));
-        playerMarker.rectTransform.anchoredPosition = new Vector2((uv.x - 0.5f) * width, (uv.y - 0.5f) * height);
+        playerMarker.rectTransform.anchoredPosition = OnSheet(Flat(player.transform.position), width, height);
         playerMarker.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -player.transform.eulerAngles.y);
         playerMarker.gameObject.SetActive(true);
     }
@@ -541,10 +549,8 @@ public sealed class WorldMapHud : MonoBehaviour
         area.gameObject.SetActive(true);
         area.transform.SetSiblingIndex(0);
         var rectTransform = (RectTransform)area.transform;
-        rectTransform.anchoredPosition = new Vector2(
-            (Mathf.Clamp01((centre.x - this.area.xMin) / this.area.width) - 0.5f) * width,
-            (Mathf.Clamp01((centre.z - this.area.yMin) / this.area.height) - 0.5f) * height);
-        rectTransform.sizeDelta = new Vector2(2f * radius / this.area.width * width, 2f * radius / this.area.height * height);
+        rectTransform.anchoredPosition = OnMap(Flat(centre), width, height);
+        rectTransform.sizeDelta = new Vector2(2f * radius / view.Shown.width * width, 2f * radius / view.Shown.height * height);
         area.color = new Color(colour.r, colour.g, colour.b, 0.6f);
     }
 
@@ -601,9 +607,7 @@ public sealed class WorldMapHud : MonoBehaviour
 
         QuestMark mark = questMarks[index];
         mark.Root.gameObject.SetActive(true);
-        mark.Root.anchoredPosition = new Vector2(
-            (Mathf.Clamp01((position.x - area.xMin) / area.width) - 0.5f) * width,
-            (Mathf.Clamp01((position.z - area.yMin) / area.height) - 0.5f) * height);
+        mark.Root.anchoredPosition = OnSheet(Flat(position), width, height);
         mark.Icon.sprite = sprite;
         mark.Icon.color = colour;
         mark.Label.color = colour;
@@ -812,14 +816,14 @@ public sealed class WorldMapHud : MonoBehaviour
         }
 
         Vector2 size = mapRect.rect.size;
-        float u = local.x / Mathf.Max(1f, size.x) + 0.5f;
-        float v = local.y / Mathf.Max(1f, size.y) + 0.5f;
-        if (u < 0f || u > 1f || v < 0f || v > 1f)
+        var at = new Vector2(local.x / Mathf.Max(1f, size.x) + 0.5f, local.y / Mathf.Max(1f, size.y) + 0.5f);
+        if (at.x < 0f || at.x > 1f || at.y < 0f || at.y > 1f)
         {
             return false;
         }
 
-        float x = area.xMin + u * area.width, z = area.yMin + v * area.height;
+        Vector2 ground = view.Under(at);
+        float x = ground.x, z = ground.y;
         world = RavenFlight.Ground(new Vector3(x, Terrains.GroundSeenFromAbove(x, z, 0f), z)); // the top surface: a deck, not the valley under it
         return true;
     }
@@ -893,8 +897,7 @@ public sealed class WorldMapHud : MonoBehaviour
         }
 
         Vector3 at = raven.transform.position;
-        ravenMark.rectTransform.anchoredPosition = new Vector2((Mathf.Clamp01((at.x - area.xMin) / area.width) - 0.5f) * width,
-            (Mathf.Clamp01((at.z - area.yMin) / area.height) - 0.5f) * height);
+        ravenMark.rectTransform.anchoredPosition = OnSheet(Flat(at), width, height);
         ravenMark.gameObject.SetActive(true);
     }
 
@@ -955,7 +958,7 @@ public sealed class WorldMapHud : MonoBehaviour
     {
         bool shift = Keyboard.current != null && (Keyboard.current.leftShiftKey.isPressed || Keyboard.current.rightShiftKey.isPressed);
         if (!shift || Mouse.current == null || !Mouse.current.leftButton.wasPressedThisFrame || legend == null || pinNote == null
-            || !pinNote.CanType || !legend.Shows(WorldMapLegend.Layer.Pins)
+            || !pinNote.CanType || !legend.Shows(WorldMapLegend.Layer.Pins) || !TryGetWorldPoint(Mouse.current.position.ReadValue(), out _)
             || !RectTransformUtility.ScreenPointToLocalPointInRectangle(mapRect, Mouse.current.position.ReadValue(), null, out Vector2 local))
         {
             return false;
@@ -1069,9 +1072,76 @@ public sealed class WorldMapHud : MonoBehaviour
         }
     }
 
-    private Vector2 OnMap(Vector2 world, float width, float height) => new Vector2(
-        (Mathf.Clamp01((world.x - area.xMin) / area.width) - 0.5f) * width,
-        (Mathf.Clamp01((world.y - area.yMin) / area.height) - 0.5f) * height);
+    private static Vector2 Flat(Vector3 position) => new Vector2(position.x, position.z);
+
+    // Where a place of the world lies: kept to the world's edge, and off the sheet (cut off there) outside a closer look.
+    private Vector2 OnMap(Vector2 world, float width, float height)
+    {
+        Vector2 at = view.On(new Vector2(Mathf.Clamp(world.x, area.xMin, area.xMax), Mathf.Clamp(world.y, area.yMin, area.yMax)));
+        return new Vector2((at.x - 0.5f) * width, (at.y - 0.5f) * height);
+    }
+
+    // Who and what is followed (the player, the raven, a quest's goal): kept on the sheet, at its edge towards where it is.
+    private const float EdgeRoom = 18f;
+    private const float EdgeRoomBelow = 42f;
+
+    private Vector2 OnSheet(Vector2 world, float width, float height)
+    {
+        Vector2 at = view.On(world);
+        var place = new Vector2((Mathf.Clamp01(at.x) - 0.5f) * width, (Mathf.Clamp01(at.y) - 0.5f) * height);
+        if (!view.IsClose)
+        {
+            return place;
+        }
+
+        // Closer, the sheet's edge cuts what lies over it: the mark and the words under it stay whole.
+        return new Vector2(Mathf.Clamp(place.x, EdgeRoom - width * 0.5f, width * 0.5f - EdgeRoom),
+                           Mathf.Clamp(place.y, EdgeRoomBelow - height * 0.5f, height * 0.5f - EdgeRoom));
+    }
+
+    // The wheel, a notch at a time, towards the pointer; the middle button drags. Not while a note is typed at its pin.
+    private void LookCloser()
+    {
+        Mouse mouse = Mouse.current;
+        Vector2 size = mapRect.rect.size;
+        if (mouse != null && (pinNote == null || !pinNote.Holds) && size.x > 1f && size.y > 1f
+            && RectTransformUtility.ScreenPointToLocalPointInRectangle(mapRect, mouse.position.ReadValue(), null, out Vector2 local))
+        {
+            var at = new Vector2(local.x / size.x + 0.5f, local.y / size.y + 0.5f);
+            bool over = at.x >= 0f && at.x <= 1f && at.y >= 0f && at.y <= 1f;
+            float wheel = mouse.scroll.ReadValue().y;
+            if (over && Mathf.Abs(wheel) > 0.01f)
+            {
+                // A pad's stick writes parts of a notch of 120 every frame (PadCursor); a mouse gives whole notches, as 120 or as 1.
+                bool parts = PadCursor.IsActive || Mathf.Abs(wheel) > 5f;
+                view.Zoom(Mathf.Clamp(parts ? wheel / 120f : wheel, -2f, 2f), at);
+            }
+
+            bool held = mouse.middleButton.isPressed;
+            if (held && draggedFrom.HasValue)
+            {
+                view.Drag(at - draggedFrom.Value);
+            }
+
+            draggedFrom = held && (over || draggedFrom.HasValue) ? at : null;
+        }
+        else
+        {
+            draggedFrom = null;
+        }
+
+        // Held still while a note is typed at its pin.
+        if (pinNote == null || !pinNote.Holds)
+        {
+            view.Tick(Time.unscaledDeltaTime);
+        }
+
+        material.SetVector(ViewId, view.Share);
+        if (mask.enabled != view.IsClose)
+        {
+            mask.enabled = view.IsClose;
+        }
+    }
 
     // Escape (a pad's B) ends a note being typed, its words as they were, not the map.
     private void OnCancel(InputAction.CallbackContext context)

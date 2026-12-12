@@ -275,6 +275,12 @@ public static partial class HavenWorldTiles
             }
 
             report.AppendLine($"ground colours in {colourClock.Elapsed.TotalSeconds:F0} s");
+            // The ground light field of the Haven's own scene follows the player over the tiles.
+            foreach (SceneGroundLight light in scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<SceneGroundLight>(true)))
+            {
+                light.Follows = true;
+                EditorUtility.SetDirty(light);
+            }
         }
         catch (Exception failure)
         {

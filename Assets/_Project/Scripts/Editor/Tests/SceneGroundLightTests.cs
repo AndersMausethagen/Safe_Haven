@@ -85,6 +85,59 @@ public sealed class SceneGroundLightTests
     }
 
     [Test]
+    // A world of 3 x 2 tiles, the Haven's in the south-west corner (Docs/HavenWorldMapPlan_2026-12-11.md).
+    public void OverTheWorld_TheSquareFollowsWithoutSwingingBackAndForth()
+    {
+        var world = new Rect(-500f, -500f, 3000f, 2000f);
+        Rect home = GroundLightWindow.Round(world, 1000f, new Vector2(30f, -20f));
+        Assert.AreEqual(new Rect(-500f, -500f, 1000f, 1000f), home, "by the portal: the Haven's own tile");
+        Assert.IsFalse(GroundLightWindow.Outgrown(world, home, new Vector2(-490f, -490f)), "the world's own edge asks for nothing");
+        Assert.IsFalse(GroundLightWindow.Outgrown(world, home, new Vector2(290f, 0f)));
+        Assert.IsTrue(GroundLightWindow.Outgrown(world, home, new Vector2(310f, 0f)), "nearing the next tile");
+        Assert.IsTrue(GroundLightWindow.Outgrown(world, home, new Vector2(2000f, 900f)), "or far out in the world at once (a Way)");
+
+        // Every walk in a straight line: wherever the square moves, the new one holds the player well inside and stays when they turn back.
+        for (float x = -500f; x <= 2500f; x += 10f)
+        {
+            for (float z = -500f; z <= 1500f; z += 50f)
+            {
+                var at = new Vector2(x, z);
+                Rect square = GroundLightWindow.Round(world, 1000f, at);
+                Assert.IsFalse(GroundLightWindow.Outgrown(world, square, at), $"the square for {at} is not outgrown as it is made");
+                Assert.IsTrue(square.xMin >= world.xMin && square.yMin >= world.yMin && square.xMax <= world.xMax && square.yMax <= world.yMax,
+                    $"and lies in the world ({square})");
+            }
+        }
+    }
+
+    [Test]
+    public void AtAnOpenEdge_TheFieldEndsInOpenGround()
+    {
+        // A pit's shade and a roof over everything: the field darkens all of it, but not its eastern edge, where the world goes on.
+        const int size = 32;
+        var recipe = new GroundLightField.Recipe
+        {
+            Size = size, Cell = 1f, Ground = new float[size * size], Cover = new float[size * size], CoverSize = size, CoverSide = size, CoverStrength = 1f,
+            OpenEdges = new Vector4(0f, 0f, 8f, 0f), MostThreads = 1, Water = new float[size * size], WaterNear = Enumerable.Repeat(1f, size * size).ToArray(),
+        };
+        for (int i = 0; i < recipe.Cover.Length; i++)
+        {
+            recipe.Cover[i] = 5f;
+        }
+
+        GroundLightField.FadeWater(recipe);
+        GroundLightField.Result result = GroundLightField.Build(recipe);
+        int middle = 16 * size;
+        Assert.AreEqual(0, result.Ground[middle + 31].b, "no water in the last cell, which is drawn on past the field");
+        Assert.AreNotEqual(0, result.Ground[middle].b, "water to the world's own edge");
+        Assert.Less(result.Ground[middle + 29].a, 100, "its nearness eased out before that");
+        Assert.Less(result.Ground[middle + 16].r, 160, "under the roof: dark");
+        Assert.AreEqual(result.Ground[middle + 16].r, result.Ground[middle + 2].r, "as dark at the world's own edge");
+        Assert.Greater(result.Ground[middle + 31].r, 250, "open ground where the world goes on past the field");
+        Assert.That(result.Ground[middle + 27].r, Is.InRange(result.Ground[middle + 16].r + 1, 250), "eased between");
+    }
+
+    [Test]
     public void TheHavenCarriesItsField() => CarriesItsField("Assets/_Project/Scenes/SafeHaven.unity", true);
 
     [Test]
@@ -100,7 +153,7 @@ public sealed class SceneGroundLightTests
         {
             SceneGroundLight[] found = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<SceneGroundLight>(true)).ToArray();
             Assert.AreEqual(1, found.Length, "one per scene");
-            int terrains = scene.GetRootGameObjects().Sum(r => r.GetComponentsInChildren<Terrain>(true).Length);
+            int terrains = scene.GetRootGameObjects().Sum(r => r.GetComponentsInChildren<Terrain>(true).Count(t => !OverpassDeck.Is(t)));
             Assert.Greater(terrains, 0);
             Assert.AreEqual(terrains, found[0].Terrains().Count(t => t.gameObject.scene == scene), "every terrain it lies over");
             Assert.IsTrue(found[0].Look.Enabled);

@@ -34,6 +34,11 @@ public sealed class SkyOcclusionMap : MonoBehaviour
     private Rect pinnedArea;
     private float pinnedFloor;
     private float pinnedTop;
+    // The square being drawn to take its place (StartNext).
+    private RenderTexture next;
+    private Rect nextArea;
+    private float nextFloor;
+    private float nextTop;
     private readonly List<Renderer> hidden = new List<Renderer>();
     private readonly List<Renderer> parts = new List<Renderer>();
     // What moves, as the scans in FindMoving last found it: a burst of patches (a building moved: its ground then and now; a row of
@@ -54,6 +59,9 @@ public sealed class SkyOcclusionMap : MonoBehaviour
     /// <summary>The square the pinned map covers (x, z in metres), and its texels a side.</summary>
     public Rect PinnedArea => pinnedArea;
     public int PinnedResolution => pinned != null ? pinned.width : 0;
+
+    /// <summary>The square being drawn to take the pinned one's place (<see cref="StartNext"/>); null when none is.</summary>
+    public RenderTexture Next => next;
 
     public void Initialise(RenderingSettings rules)
     {
@@ -116,18 +124,97 @@ public sealed class SkyOcclusionMap : MonoBehaviour
 
         Unpin();
         resolution = Mathf.Clamp(resolution, 64, 2048);
-        pinned = new RenderTexture(resolution, resolution, GraphicsFormat.R16_SFloat, GraphicsFormat.None)
-        {
-            name = "Sky Occlusion (whole map)", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave,
-        };
-        pinned.Create();
+        pinned = Square(resolution);
         pinnedArea = area;
         pinnedFloor = floor;
         pinnedTop = top;
         RenderTexture drawn = Redraw(new RectInt(0, 0, resolution, resolution), true);
-        Shader.SetGlobalTexture(MapId, pinned);
-        Shader.SetGlobalVector(RectId, new Vector4(area.xMin, area.yMin, 1f / area.width, active ? strength : 0f));
+        BindPinned();
         return drawn;
+    }
+
+    private static RenderTexture Square(int resolution)
+    {
+        var made = new RenderTexture(resolution, resolution, GraphicsFormat.R16_SFloat, GraphicsFormat.None)
+        {
+            name = "Sky Occlusion (whole map)", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave,
+        };
+        made.Create();
+        return made;
+    }
+
+    private void BindPinned()
+    {
+        Shader.SetGlobalTexture(MapId, pinned);
+        Shader.SetGlobalVector(RectId, new Vector4(pinnedArea.xMin, pinnedArea.yMin, 1f / pinnedArea.width, active ? strength : 0f));
+    }
+
+    /// <summary>
+    /// Begins another square of the same size in texels, to take the pinned one's place while the game goes on (a world larger than one
+    /// square: GroundLightMap.Move). It is drawn a block at a time (<see cref="DrawNext"/>) and shown all at once (<see cref="TakeNext"/>);
+    /// until then everything reads the one that is pinned.
+    /// </summary>
+    public bool StartNext(Rect area, float floor, float top)
+    {
+        DropNext();
+        if (pinned == null || !CanDraw)
+        {
+            return false;
+        }
+
+        next = Square(pinned.width);
+        nextArea = area;
+        nextFloor = floor;
+        nextTop = top;
+        return true;
+    }
+
+    /// <summary>Draws a block of the next square's texels. <paramref name="rescan"/>: what moves is looked for anew (the first block).</summary>
+    public void DrawNext(RectInt texels, bool rescan)
+    {
+        if (next == null || !CanDraw)
+        {
+            return;
+        }
+
+        RenderTexture block = DrawBlock(next, nextArea, nextFloor, nextTop, texels, rescan);
+        if (block != null)
+        {
+            RenderTexture.ReleaseTemporary(block);
+        }
+    }
+
+    /// <summary>The next square becomes the pinned one.</summary>
+    public void TakeNext()
+    {
+        if (next == null)
+        {
+            return;
+        }
+
+        RenderTexture was = pinned;
+        pinned = next;
+        pinnedArea = nextArea;
+        pinnedFloor = nextFloor;
+        pinnedTop = nextTop;
+        next = null;
+        BindPinned();
+        if (was != null)
+        {
+            was.Release();
+            Destroy(was);
+        }
+    }
+
+    /// <summary>The next square given up.</summary>
+    public void DropNext()
+    {
+        if (next != null)
+        {
+            next.Release();
+            Destroy(next);
+            next = null;
+        }
     }
 
     /// <summary>
@@ -138,29 +225,30 @@ public sealed class SkyOcclusionMap : MonoBehaviour
     /// </summary>
     public RenderTexture Redraw(RectInt texels, bool rescan = false)
     {
-        if (pinned == null || !CanDraw)
-        {
-            return null;
-        }
+        return pinned != null && CanDraw ? DrawBlock(pinned, pinnedArea, pinnedFloor, pinnedTop, texels, rescan) : null;
+    }
 
-        texels.ClampToBounds(new RectInt(0, 0, pinned.width, pinned.height));
+    // Draws a block of a square's texels into it, and returns the block (a temporary texture).
+    private RenderTexture DrawBlock(RenderTexture into, Rect square, float floor, float top, RectInt texels, bool rescan)
+    {
+        texels.ClampToBounds(new RectInt(0, 0, into.width, into.height));
         if (texels.width <= 0 || texels.height <= 0)
         {
             return null;
         }
 
-        float texel = pinnedArea.width / pinned.width;
+        float texel = square.width / into.width;
         var block = RenderTexture.GetTemporary(new RenderTextureDescriptor(texels.width, texels.height, GraphicsFormat.R16_SFloat,
             GraphicsFormat.D24_UNorm_S8_UInt) { msaaSamples = 1 });
         block.filterMode = FilterMode.Point;
         float halfHeight = texels.height * texel * 0.5f;
-        var centre = new Vector3(pinnedArea.xMin + (texels.x + texels.width * 0.5f) * texel, pinnedTop,
-                                 pinnedArea.yMin + (texels.y + texels.height * 0.5f) * texel);
+        var centre = new Vector3(square.xMin + (texels.x + texels.width * 0.5f) * texel, top,
+                                 square.yMin + (texels.y + texels.height * 0.5f) * texel);
         above.targetTexture = block;
         above.orthographicSize = halfHeight;
         above.aspect = texels.width / (float)texels.height;
         above.nearClipPlane = 0.5f;
-        above.farClipPlane = Mathf.Max(10f, pinnedTop - pinnedFloor + 5f);
+        above.farClipPlane = Mathf.Max(10f, top - floor + 5f);
         above.transform.SetPositionAndRotation(centre, Down);
         float reach = Mathf.Sqrt(texels.width * texels.width + texels.height * texels.height) * texel * 0.5f;
         if (rescan || Time.unscaledTime - movingFoundAt > MovingKeptSeconds)
@@ -168,9 +256,9 @@ public sealed class SkyOcclusionMap : MonoBehaviour
             FindMoving();
         }
 
-        DrawOnce(halfHeight, Mathf.Sqrt(reach * reach + (pinnedTop - pinnedFloor) * (pinnedTop - pinnedFloor)));
+        DrawOnce(halfHeight, Mathf.Sqrt(reach * reach + (top - floor) * (top - floor)));
         FollowView();
-        Graphics.CopyTexture(block, 0, 0, 0, 0, texels.width, texels.height, pinned, 0, 0, texels.x, texels.y);
+        Graphics.CopyTexture(block, 0, 0, 0, 0, texels.width, texels.height, into, 0, 0, texels.x, texels.y);
         return block;
     }
 
@@ -377,6 +465,7 @@ public sealed class SkyOcclusionMap : MonoBehaviour
     {
         moving.Clear();
         movingFoundAt = float.NegativeInfinity;
+        DropNext();
         if (pinned == null)
         {
             return;
@@ -394,6 +483,7 @@ public sealed class SkyOcclusionMap : MonoBehaviour
     private void OnDestroy()
     {
         Off();
+        DropNext();
         if (pinned != null)
         {
             pinned.Release();

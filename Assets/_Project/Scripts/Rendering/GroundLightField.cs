@@ -76,6 +76,11 @@ public static class GroundLightField
         public float BounceSpread = 6f;
         /// <summary>Metres towards the light that something can still cast its shade from.</summary>
         public float SunReach = 60f;
+        /// <summary>Metres over which the field fades to open ground at its edges (GroundLightWindow.OpenEdges), where the world goes on
+        /// past it. 0: not at all.</summary>
+        public Vector4 OpenEdges;
+        /// <summary>The most threads the work takes: 0 as many as there are (behind a loading screen), a few while the game goes on.</summary>
+        public int MostThreads;
     }
 
     /// <summary>A built field, ready for GroundLightMap's texture.</summary>
@@ -101,8 +106,27 @@ public static class GroundLightField
         public string Timings = "";
     }
 
+    private static readonly ParallelOptions EveryThread = new ParallelOptions();
+    // How many threads the build running on this one may take (Recipe.MostThreads).
+    [ThreadStatic] private static ParallelOptions threads;
+
+    private static ParallelOptions Threads => threads ?? EveryThread;
+
     /// <summary>Builds the whole field. Plain arithmetic: safe on a worker thread.</summary>
     public static Result Build(Recipe recipe)
+    {
+        threads = recipe != null && recipe.MostThreads > 0 ? new ParallelOptions { MaxDegreeOfParallelism = recipe.MostThreads } : null;
+        try
+        {
+            return BuildField(recipe);
+        }
+        finally
+        {
+            threads = null;
+        }
+    }
+
+    private static Result BuildField(Recipe recipe)
     {
         if (recipe == null || recipe.Size <= 0 || recipe.Ground == null || recipe.Ground.Length != recipe.Size * recipe.Size)
         {
@@ -141,7 +165,7 @@ public static class GroundLightField
         clock.Restart();
         float[] tops = Tops(recipe);
         var cover = new float[count];
-        Parallel.For(0, size, z =>
+        Parallel.For(0, size, Threads, z =>
         {
             for (int x = 0; x < size; x++)
             {
@@ -210,10 +234,15 @@ public static class GroundLightField
         HeightRange(recipe.Ground, recipe.Water, out float lowest, out float highest);
         result.LowestHeight = lowest;
         result.HighestHeight = highest;
+        bool fades = recipe.OpenEdges != Vector4.zero;
+        float side = size * recipe.Cell;
         for (int i = 0; i < count; i++)
         {
-            result.Light[i] = new Color32(Root(red, i), Root(green, i), Root(blue, i), Byte(relief != null ? relief[i] : 1f));
-            result.Ground[i] = GroundTexel(Byte(cover[i]), recipe.Ground[i], recipe.Water, recipe.WaterNear, i, lowest, highest);
+            float share = fades
+                ? GroundLightWindow.Share((i % size + 0.5f) * recipe.Cell, (i / size + 0.5f) * recipe.Cell, side, recipe.OpenEdges) : 1f;
+            result.Light[i] = new Color32(Root(red, i, share), Root(green, i, share), Root(blue, i, share),
+                Byte(relief != null ? Mathf.Lerp(1f, relief[i], share) : 1f));
+            result.Ground[i] = GroundTexel(Byte(Mathf.Lerp(1f, cover[i], share)), recipe.Ground[i], recipe.Water, recipe.WaterNear, i, lowest, highest);
         }
 
         result.Relief = relief;
@@ -259,7 +288,7 @@ public static class GroundLightField
             }
         }
 
-        Parallel.For(0, size, z =>
+        Parallel.For(0, size, Threads, z =>
         {
             for (int x = 0; x < size; x++)
             {
@@ -456,7 +485,7 @@ public static class GroundLightField
             highest = Mathf.Max(highest, top);
         }
 
-        Parallel.For(0, size, z =>
+        Parallel.For(0, size, Threads, z =>
         {
             for (int x = 0; x < size; x++)
             {
@@ -501,13 +530,13 @@ public static class GroundLightField
             return;
         }
 
-        Parallel.For(0, size, z =>
+        Parallel.For(0, size, Threads, z =>
         {
             var line = new float[size];
             Array.Copy(grid, z * size, line, 0, size);
             BlurLine(line, grid, z * size, 1, size, radius);
         });
-        Parallel.For(0, size, x =>
+        Parallel.For(0, size, Threads, x =>
         {
             var line = new float[size];
             for (int z = 0; z < size; z++)
@@ -614,6 +643,36 @@ public static class GroundLightField
     /// (it only ever lies under deep water or high above it, where no band is drawn).</summary>
     public const float WaterReach = 8f;
 
+    /// <summary>
+    /// The water's nearness eased out toward the field's open edges, and no water in their last cells: the shaders draw the last cell
+    /// on past the field, and a river that crosses the edge would go on wetting the ground there. Once, as the ground is laid out.
+    /// </summary>
+    public static void FadeWater(Recipe recipe)
+    {
+        if (recipe.Water == null || recipe.OpenEdges == Vector4.zero)
+        {
+            return;
+        }
+
+        int size = recipe.Size;
+        float side = size * recipe.Cell;
+        for (int i = 0; i < size * size; i++)
+        {
+            float x = (i % size + 0.5f) * recipe.Cell, z = (i / size + 0.5f) * recipe.Cell;
+            if (recipe.WaterNear != null)
+            {
+                recipe.WaterNear[i] *= GroundLightWindow.Share(x, z, side, recipe.OpenEdges);
+            }
+
+            Vector4 open = recipe.OpenEdges;
+            if ((open.x > 0f && x < recipe.Cell) || (open.y > 0f && z < recipe.Cell)
+                || (open.z > 0f && x > side - recipe.Cell) || (open.w > 0f && z > side - recipe.Cell))
+            {
+                recipe.Water[i] = float.NaN;
+            }
+        }
+    }
+
     /// <summary>A water surface as slice 1's blue: metres from the cell's ground as its green reads back, 1-255 over ± <see cref="WaterReach"/>,
     /// 0 kept for "no water near" (it reads as the farthest below, so a band filtered toward it fades out).</summary>
     public static byte WaterByte(float level, byte ground, float lowest, float highest) =>
@@ -647,7 +706,7 @@ public static class GroundLightField
 
         int coarse = (size + every - 1) / every;
         var shrunk = new float[coarse * coarse];
-        Parallel.For(0, coarse, cz =>
+        Parallel.For(0, coarse, Threads, cz =>
         {
             for (int cx = 0; cx < coarse; cx++)
             {
@@ -674,7 +733,7 @@ public static class GroundLightField
     public static float[] Grow(float[] coarseGrid, int coarse, int size, int every)
     {
         var grown = new float[size * size];
-        Parallel.For(0, size, z =>
+        Parallel.For(0, size, Threads, z =>
         {
             float cz = (z + 0.5f) / every - 0.5f;
             for (int x = 0; x < size; x++)
@@ -686,7 +745,8 @@ public static class GroundLightField
     }
 
     // Thrown-back light is mostly dim: its square root keeps more steps in the dark (the shader squares it).
-    private static byte Root(float[] channel, int i) => channel == null ? (byte)0 : Byte(Mathf.Sqrt(Mathf.Max(0f, channel[i])));
+    private static byte Root(float[] channel, int i, float share) =>
+        channel == null ? (byte)0 : Byte(Mathf.Sqrt(Mathf.Max(0f, channel[i] * share)));
 
     // The highest of the ground and whatever stands on it, per cell: the cover texels inside each cell.
     private static float[] Tops(Recipe recipe)
@@ -701,7 +761,7 @@ public static class GroundLightField
         float texelsPerMetre = recipe.CoverSize / recipe.CoverSide;
         float perCell = recipe.Cell * texelsPerMetre;
         int reachTexels = Mathf.Max(1, Mathf.CeilToInt(perCell));
-        Parallel.For(0, size, z =>
+        Parallel.For(0, size, Threads, z =>
         {
             for (int x = 0; x < size; x++)
             {

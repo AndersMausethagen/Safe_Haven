@@ -58,6 +58,18 @@ public sealed class GrassTerrainColour : MonoBehaviour
     /// <summary>The last enabled terrain with a colour map: the one the shaders' picture lies over, with whatever joins it.</summary>
     public static GrassTerrainColour Current { get; private set; }
 
+    /// <summary>The picture the shaders read and the ground it lies over (x, z in metres): one terrain's map, or every joined one's.</summary>
+    public static bool TryPicture(out Texture picture, out Rect area)
+    {
+        picture = shown;
+        area = shownArea;
+        return picture != null && area.width > 0f;
+    }
+
+    // What Bind last handed the shaders.
+    private static Texture shown;
+    private static Rect shownArea;
+
     private Texture Shown => painting != null ? painting : colourMap;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -120,6 +132,7 @@ public sealed class GrassTerrainColour : MonoBehaviour
         {
             Shader.SetGlobalFloat(OnId, 0f);
             Release();
+            shown = null;
             return;
         }
 
@@ -134,6 +147,8 @@ public sealed class GrassTerrainColour : MonoBehaviour
             Release();
         }
 
+        shown = map;
+        shownArea = area;
         Shader.SetGlobalTexture(MapId, map);
         Shader.SetGlobalVector(RectId, new Vector4(area.xMin, area.yMin, 1f / area.width, 1f / area.height));
         Shader.SetGlobalFloat(OnId, 1f);

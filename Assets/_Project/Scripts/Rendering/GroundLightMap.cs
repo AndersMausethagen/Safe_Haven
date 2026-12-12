@@ -18,7 +18,8 @@ using UnityEngine.Rendering;
 /// shade on the ground (for the terrain, water and mist, which don't read the sky map), the land's own shade (relief), and light
 /// thrown back from sunlit ground (bounce). The arithmetic is GroundLightField's, on a worker thread.</item>
 /// </list>
-/// The Haven, the prologue and painted maps keep the sky map round the player and never bind a field. Made by WorldRendering;
+/// A painted scene's field is SceneGroundLight's to ask for; over a world larger than one field it lies over a square round the player
+/// and moves with them (<see cref="Move"/>). Made by WorldRendering;
 /// numbers in RenderingSettings, each raid's in RaidDefinition › Look › Ground Light.
 /// </summary>
 public sealed class GroundLightMap : MonoBehaviour, ISceneSetup
@@ -88,6 +89,17 @@ public sealed class GroundLightMap : MonoBehaviour, ISceneSetup
     // A scene whose hours turn (SceneGroundLight): the night's lift follows the clock, from the ground's mean light the field found.
     private bool living;
     private float fieldMean = 1f;
+    // What that mean is on its way to after the field has moved over other ground (MeanStep a second, so the night never jumps), and
+    // the lift as last bound.
+    private float meanSought = 1f;
+    private const float MeanStep = 0.01f;
+    private float boundLift = 1f;
+    // Where the field fades to open ground (GroundLightWindow.OpenEdges), for patches drawn again there.
+    private Vector4 fieldEdges;
+    /// <summary>The blocks a side the next square's cover is drawn in, one a frame, while the game goes on (Move).</summary>
+    private const int MoveBlocks = 4;
+    /// <summary>The most worker threads a field being worked out in play may take.</summary>
+    private const int MoveThreads = 2;
     // The thrown-back light's tint × strength and the sunflecks, as bound; in a scene whose hours turn the bounce follows the
     // Haven Sun Bounce option (GameOptions), checked with the night's lift.
     private Vector4 bounceBound;
@@ -108,6 +120,8 @@ public sealed class GroundLightMap : MonoBehaviour, ISceneSetup
     private bool redrawing;
     // The block of the cover map being read back now, released with the readback or by Clear.
     private RenderTexture reading;
+    // The next square's field while it is handed over (Move), destroyed by Clear when a new scene ends that.
+    private Texture2DArray made;
     // Readbacks land here and are reused: the map's own half floats, and the heights a worker thread turns them into (or the
     // fallback reads straight into).
     private ushort[] halves = Array.Empty<ushort>();
@@ -121,6 +135,12 @@ public sealed class GroundLightMap : MonoBehaviour, ISceneSetup
 
     /// <summary>True while a field is bound (a generated raid with Look › Ground Light on).</summary>
     public bool HasField => field != null;
+
+    /// <summary>True once a field is bound and everything placed as the scene loaded is in it: from then on it can move.</summary>
+    public bool CanMove => field != null && enabled && !redrawing;
+
+    /// <summary>The square the bound field lies over (x, z in metres).</summary>
+    public Rect FieldArea => fieldArea;
 
     /// <summary>The late setup step <see cref="Build"/> adds: after every other.</summary>
     public int SetupOrder => int.MaxValue;
@@ -153,6 +173,12 @@ public sealed class GroundLightMap : MonoBehaviour, ISceneSetup
         {
             RenderTexture.ReleaseTemporary(reading);
             reading = null;
+        }
+
+        if (made != null)
+        {
+            Destroy(made);
+            made = null;
         }
 
         dirty.Clear();
@@ -205,9 +231,10 @@ public sealed class GroundLightMap : MonoBehaviour, ISceneSetup
     /// </summary>
     public IEnumerator Build(Terrain mapTerrain, Color32[] groundColours, Func<Vector2, bool> water, Func<Vector2, Vector2> shoreAt = null,
         RaidGroundLight lookOverride = null, bool livingHours = false, FieldGround across = null, IReadOnlyList<Terrain> alsoOver = null,
-        Vector2Int colourSize = default)
+        Vector2Int colourSize = default, Vector4 openEdges = default)
     {
         Clear();
+        fieldEdges = openEdges;
         living = livingHours;
         if (settings == null || !settings.GroundLight || cover == null || !cover.CanDraw || mapTerrain == null || mapTerrain.terrainData == null)
         {
@@ -288,8 +315,6 @@ public sealed class GroundLightMap : MonoBehaviour, ISceneSetup
             step.Restart();
             int size = Resolution(side, settings.GroundLightCell, 1024);
             float cell = side / size;
-            int heightResolution = ground.Resolution;
-            float[,] terrainHeights = ground.Heights;
             // The ground's colours come at the paint's size (a raid's), or at their own (a painted scene's colour map, read back).
             int colourWidth = colourSize.x > 0 ? colourSize.x : data.alphamapWidth;
             int colourHeight = colourSize.y > 0 ? colourSize.y : data.alphamapHeight;
@@ -309,8 +334,9 @@ public sealed class GroundLightMap : MonoBehaviour, ISceneSetup
                 TowardLight = toward,
                 CoverStrength = cover.Strength,
                 Relief = look.Relief,
-                // The paint's colours are one terrain's: no bounce over several.
-                Bounce = look.Bounce > 0f && across == null && groundColours != null && groundColours.Length == colourWidth * colourHeight,
+                // No colours, no bounce (the prologue's terrains: SceneGroundLight).
+                Bounce = look.Bounce > 0f && groundColours != null && groundColours.Length == colourWidth * colourHeight,
+                OpenEdges = openEdges,
                 Dim = dim,
                 NightLiftMost = settings.NightLiftMost,
                 ReliefDirections = settings.ReliefDirections,
@@ -335,16 +361,7 @@ public sealed class GroundLightMap : MonoBehaviour, ISceneSetup
                     GroundLightField.HalvesToFloats(raw, coverHeights, texels);
                 }
 
-                recipe.Ground = GroundHeights(terrainHeights, heightResolution, size, cell, dataSize, origin.y);
-                if (shoreAt != null)
-                {
-                    recipe.Water = WaterLevels(shoreAt, size, cell, origin.y, out recipe.WaterNear);
-                }
-                if (recipe.Bounce)
-                {
-                    recipe.Albedo = GroundAlbedo(groundColours, colourWidth, colourHeight, size, cell, dataSize, water);
-                }
-
+                LayOut(recipe, ground, shoreAt, groundColours, colourWidth, colourHeight, water);
                 return GroundLightField.Build(recipe);
             });
             while (!work.IsCompleted)
@@ -393,6 +410,180 @@ public sealed class GroundLightMap : MonoBehaviour, ISceneSetup
             if (mine == generation && cover.Pinned && !drawnAgainLater)
             {
                 enabled = true;
+            }
+        }
+    }
+
+    // The recipe's ground, water and colours on the field's cells (a worker thread).
+    private static void LayOut(GroundLightField.Recipe recipe, FieldGround ground, Func<Vector2, Vector2> shoreAt, Color32[] colours,
+        int colourWidth, int colourHeight, Func<Vector2, bool> water)
+    {
+        recipe.Ground = GroundHeights(ground.Heights, ground.Resolution, recipe.Size, recipe.Cell, ground.Size, ground.Origin.y);
+        if (shoreAt != null)
+        {
+            recipe.Water = WaterLevels(shoreAt, recipe.Size, recipe.Cell, ground.Origin.y, out recipe.WaterNear);
+            GroundLightField.FadeWater(recipe);
+        }
+
+        if (recipe.Bounce)
+        {
+            recipe.Albedo = GroundAlbedo(colours, colourWidth, colourHeight, recipe.Size, recipe.Cell, ground.Size, water);
+        }
+    }
+
+    /// <summary>
+    /// Works the field and its cover map out over another square of the same size while the game goes on, and shows both at once when they
+    /// are done: for a world larger than one field (SceneGroundLight), as the player nears the bound one's edge. Spread out so no frame
+    /// pays for it: the cover a block a frame, its readback when the graphics card has it, the arithmetic on a few worker threads, the
+    /// upload over three frames. What changes meanwhile (a felled tree, a building) waits and is drawn on the new one. Only in a scene
+    /// whose hours turn. Run it with StartCoroutine on this component, so a new scene (Clear) ends it.
+    /// </summary>
+    public IEnumerator Move(FieldGround ground, Color32[] colours, Vector2Int colourSize, Func<Vector2, bool> water,
+        Func<Vector2, Vector2> shoreAt, RaidGroundLight look, Vector4 openEdges)
+    {
+        if (!CanMove || !living || ground == null || look == null)
+        {
+            yield break;
+        }
+
+        redrawing = true;
+        int mine = generation;
+        try
+        {
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            int startedAt = Time.frameCount;
+            float side = fieldArea.width;
+            var map = new Rect(ground.Origin.x, ground.Origin.z, side, side);
+            float margin = side * MarginShare;
+            var area = new Rect(map.xMin - margin, map.yMin - margin, side + 2f * margin, side + 2f * margin);
+            if (!cover.StartNext(area, ground.Lowest - 10f, ground.Highest + 150f))
+            {
+                yield break;
+            }
+
+            int coverSize = cover.PinnedResolution;
+            int block = coverSize / MoveBlocks;
+            long worstBlock = 0;
+            for (int i = 0; i < MoveBlocks * MoveBlocks; i++)
+            {
+                var step = System.Diagnostics.Stopwatch.StartNew();
+                cover.DrawNext(new RectInt(i % MoveBlocks * block, i / MoveBlocks * block, block, block), i == 0);
+                worstBlock = Math.Max(worstBlock, step.ElapsedMilliseconds);
+                yield return null;
+                if (mine != generation || cover.Next == null)
+                {
+                    yield break;
+                }
+            }
+
+            bool read = false;
+            IEnumerator readBack = ReadBack(cover.Next, ok => read = ok);
+            while (Advance(readBack))
+            {
+                yield return null;
+            }
+
+            if (mine != generation || !read)
+            {
+                yield break;
+            }
+
+            var recipe = new GroundLightField.Recipe
+            {
+                Size = fieldSize,
+                Cell = side / fieldSize,
+                Cover = heights,
+                CoverSize = coverSize,
+                CoverCorner = new Vector2(-margin, -margin),
+                CoverSide = area.width,
+                CoverStrength = cover.Strength,
+                Relief = look.Relief,
+                Bounce = look.Bounce > 0f && colours != null && colours.Length == colourSize.x * colourSize.y,
+                NightLiftMost = settings.NightLiftMost,
+                ReliefDirections = settings.ReliefDirections,
+                ReliefNearest = settings.ReliefReach.x,
+                ReliefFarthest = settings.ReliefReach.y,
+                BounceSpread = settings.BounceSpread,
+                OpenEdges = openEdges,
+                MostThreads = MoveThreads,
+            };
+            if (recipe.Bounce)
+            {
+                DayLights(out recipe.DayLights, out recipe.DayWeights);
+            }
+
+            ushort[] raw = halves;
+            float[] coverHeights = heights;
+            bool convert = readHalves;
+            Task<GroundLightField.Result> work = Task.Run(() =>
+            {
+                if (convert)
+                {
+                    GroundLightField.HalvesToFloats(raw, coverHeights, coverSize * coverSize);
+                }
+
+                LayOut(recipe, ground, shoreAt, colours, colourSize.x, colourSize.y, water);
+                return GroundLightField.Build(recipe);
+            });
+            while (!work.IsCompleted)
+            {
+                yield return null;
+            }
+
+            if (mine != generation || field == null)
+            {
+                yield break;
+            }
+
+            if (work.IsFaulted || work.Result == null)
+            {
+                Debug.LogError($"Ground light: the field could not be moved ({work.Exception?.GetBaseException().Message}); it stays where it was.", this);
+                yield break;
+            }
+
+            GroundLightField.Result result = work.Result;
+            made = NewField(fieldSize);
+            try
+            {
+                made.SetPixels32(result.Light, 0);
+                yield return null;
+                made.SetPixels32(result.Ground, 1);
+                yield return null;
+                if (mine != generation || field == null || cover.Next == null)
+                {
+                    yield break;
+                }
+
+                made.Apply(false, true);
+                cover.TakeNext();
+                fieldArea = map;
+                fieldEdges = openEdges;
+                fieldGround = recipe.Ground;
+                fieldWater = recipe.Water;
+                fieldNear = recipe.WaterNear;
+                fieldLowest = result.LowestHeight;
+                fieldHighest = result.HighestHeight;
+                meanSought = result.MeanGround;
+                Bind(made, boundLift);
+                made = null;
+                Debug.Log($"Ground light moved to {map.xMin:0}, {map.yMin:0} in {clock.ElapsedMilliseconds} ms over {Time.frameCount - startedAt} " +
+                          $"frames (the slowest block of cover {worstBlock} ms on the main thread; {result.Timings}).", this);
+            }
+            finally
+            {
+                if (made != null && mine == generation)
+                {
+                    Destroy(made);
+                    made = null;
+                }
+            }
+        }
+        finally
+        {
+            if (mine == generation)
+            {
+                cover.DropNext();
+                redrawing = false;
             }
         }
     }
@@ -520,14 +711,22 @@ public sealed class GroundLightMap : MonoBehaviour, ISceneSetup
     // Binds a built field: its two slices in a new texture (the bound one is unreadable once uploaded), and its night's lift.
     private void Show(GroundLightField.Result result)
     {
-        fieldMean = result.MeanGround;
-        var made = new Texture2DArray(fieldSize, fieldSize, 2, TextureFormat.RGBA32, false, true)
-        {
-            name = "Ground Light", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, hideFlags = HideFlags.HideAndDontSave,
-        };
+        fieldMean = meanSought = result.MeanGround;
+        Texture2DArray made = NewField(fieldSize);
         made.SetPixels32(result.Light, 0);
         made.SetPixels32(result.Ground, 1);
         made.Apply(false, true);
+        Bind(made, result.Lift);
+    }
+
+    private static Texture2DArray NewField(int size) => new Texture2DArray(size, size, 2, TextureFormat.RGBA32, false, true)
+    {
+        name = "Ground Light", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, hideFlags = HideFlags.HideAndDontSave,
+    };
+
+    // A finished field in the bound one's place, over the field's square and heights as they now are.
+    private void Bind(Texture2DArray made, float lift)
+    {
         if (field != null)
         {
             Destroy(field);
@@ -536,8 +735,9 @@ public sealed class GroundLightMap : MonoBehaviour, ISceneSetup
         field = made;
         Shader.SetGlobalTexture(FieldId, field);
         Shader.SetGlobalFloat(CanopySunId, living ? settings.LivingCanopySunShade : settings.RaidCanopySunShade);
-        Shader.SetGlobalVector(RectId, new Vector4(fieldArea.xMin, fieldArea.yMin, 1f / fieldArea.width, result.Lift));
-        Shader.SetGlobalVector(HeightsId, new Vector4(result.LowestHeight, result.HighestHeight - result.LowestHeight, 1f, GroundLightField.WaterReach));
+        boundLift = lift;
+        Shader.SetGlobalVector(RectId, new Vector4(fieldArea.xMin, fieldArea.yMin, 1f / fieldArea.width, lift));
+        Shader.SetGlobalVector(HeightsId, new Vector4(fieldLowest, fieldHighest - fieldLowest, 1f, GroundLightField.WaterReach));
         BindHeightmap();
     }
 
@@ -906,6 +1106,8 @@ public sealed class GroundLightMap : MonoBehaviour, ISceneSetup
             float lowest = fieldLowest, highest = fieldHighest;
             int size = fieldSize;
             float strength = coverStrength;
+            Vector4 edges = fieldEdges;
+            float fieldSide = fieldArea.width;
             int blockWidth = texels.width, blockHeight = texels.height;
             ushort[] raw = halves;
             float[] coverHeights = heights;
@@ -925,6 +1127,7 @@ public sealed class GroundLightMap : MonoBehaviour, ISceneSetup
                         int cx = x0 + x, cz = z0 + z;
                         float factor = GroundLightField.CoverAt(coverHeights, blockWidth, blockHeight, corner, texelsPerMetre,
                             (cx + 0.5f) * cell, (cz + 0.5f) * cell, groundHeights[cz * size + cx], strength);
+                        factor = Mathf.Lerp(1f, factor, GroundLightWindow.Share((cx + 0.5f) * cell, (cz + 0.5f) * cell, fieldSide, edges));
                         // Slice 1's height, water and its nearness (green, blue, alpha) as the whole field wrote them: only the cover's shade is redrawn.
                         int index = cz * size + cx;
                         pixels[z * width + x] = GroundLightField.GroundTexel(GroundLightField.Byte(factor), groundHeights[index], waterLevels,
@@ -1053,8 +1256,9 @@ public sealed class GroundLightMap : MonoBehaviour, ISceneSetup
 
         DayNightState state = cycle.Profile.Evaluate(cycle.Hour);
         float dim = GroundLightField.LiftShare(state.Night, state.IsMoon ? 0f : state.Daylight, settings.LiftBelowSun);
-        Shader.SetGlobalVector(RectId, new Vector4(fieldArea.xMin, fieldArea.yMin, 1f / fieldArea.width,
-            GroundLightField.LiftAt(fieldMean, settings.NightLiftMost, dim)));
+        fieldMean = Mathf.MoveTowards(fieldMean, meanSought, MeanStep);
+        boundLift = GroundLightField.LiftAt(fieldMean, settings.NightLiftMost, dim);
+        Shader.SetGlobalVector(RectId, new Vector4(fieldArea.xMin, fieldArea.yMin, 1f / fieldArea.width, boundLift));
         BindBounce();
     }
 

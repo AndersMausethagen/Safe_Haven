@@ -1228,6 +1228,10 @@ numbers in `Resources/RenderingSettings`. `WorldRendering` (an `IGameSystem`) ow
   `GroundLightAir`/`GroundLightAirAbove` (one cover tap, never above 1, the land's shade fading out over 20 m above the ground in
   the mist). Screen-space decals (URP's Decal Shader Graph) don't read it. Without a field (`_GroundLightRect.w` 0: the Haven,
   the prologue, painted maps) every function returns what it did before. Rendering Settings › Ground Light switches it all off.
+  **In a world larger than one field** (2026-12-12, map plan step 3.5) `SceneGroundLight.Follows` keeps the field's size and moves it after
+  the player: `GroundLightWindow` (plain C#) says where, in steps of 500 m from the world's corner, and which edges are open (the
+  field fades to open ground there). `GroundLightMap.Move` draws the cover a block a frame (`SkyOcclusionMap.StartNext`), builds
+  on two threads, uploads over three frames and then swaps, so the old field stands until the new one is whole.
 - **Weather on surfaces.** `Shaders/SurfaceWetness.hlsl` soaks whatever has "Weather Settles On It" (the old snow toggle) plus trees
   and grass; the terrain's puddles are its own (`GenerateWorldTerrainShader.py`). Include SurfaceWetness before SeasonSnow, and in
   ASE shaders after URP's Lighting.hlsl (it needs `_Time`). Characters (URP Lit) soak per character instead (`CharacterWetness`,
@@ -3820,6 +3824,11 @@ Bodies come from CC0 models in `Art/Enemies/Downloaded` (`CREDITS.md` says whose
 - **`Shaders/Minimap.shader`** does the rest: the round shape, scrolling and turning, the ward's edge, and `ExplorationMap.Texture` as the fog of war. Moving the map is a few material values.
 - **Markers** are read four times a second and placed every frame, from the lists the game already keeps (`BuildingObject.Active`, `Transport.All`, `DroppedItem.All`, `ExtractionPoint.Active`, `Companion.Active`, `QuestWaypoint.Active`, `WardBreachDirector`). What hasn't been explored isn't marked. Quests and breach lanes stay pinned to the rim when out of reach.
 - **`MinimapHud.Project`** is the one place a world offset becomes a spot on the map; the shader does the same turn the other way round. Up is where the camera looks.
+- **A world of several terrains** (2026-12-12, map plan step 3.6): `ExplorationMap` lies over all of them from the south-west corner.
+  `CellFor` widens its cell only as far as `MostCells` asks (2 m over 3 x 2 km), and the save carries cell and corner, so a map saved
+  over another area or cell is laid in where it belongs (`ExplorationGrid.FromBitsOf`). `MinimapMap.SizeFor` gives the painted picture
+  the world's proportions. `WorldMapView` (plain C#, `WorldMapViewTests`) is the part of the world the M map shows: the wheel or a
+  pad's right stick looks closer at the pointer, the middle button drags. Everything on the sheet is placed through it.
 - **M** (`GameInput.WorldMap`) opens the full explored world map, and M or Esc closes it. It shows at once, reusing the minimap's painted ground (`MinimapHud.PaintedMap`) instead of painting its own. The corner minimap keeps its close-range markers and hides while the world map is open. It is drawn as a cartographer's sheet (`Shaders/WorldMap.shader`): tan parchment with a deckled, aged edge; the regions' borders and the land's big shapes sketched in charcoal everywhere; and where the player has been (`ExplorationMap`) the painted ground shows through as watercolour washes with a finer charcoal line, a ragged edge and a tide line. Names and found places are written in charcoal and ink, the player in red. The paper and grain are `Tools/UI/map_parchment.py` (Art/UI/Map), referenced by `MinimapSettings`; the look's numbers are the shader's properties.
   Sizes: `Resources/MinimapSettings`. Its reach is the player's Minimap Distance (Options › Gameplay, `GameOptions.MinimapReaches`: hidden, 30, 50, 75 or 110 m, 50 by default); the mouse wheel over the map steps it, and the camera ignores the wheel there (`MinimapHud.TakesWheel`).
 - **Regions and named places (the Haven):** `WorldAtlas` (`Resources/Atlases/<scene name>`, so a scene without one has none: raids
