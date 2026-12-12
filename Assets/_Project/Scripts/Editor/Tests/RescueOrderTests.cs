@@ -69,6 +69,66 @@ public sealed class RescueOrderTests
         Assert.IsFalse(tor.CanComeUp(day, settlement, null, underWay), "nobody is sought who has come home");
     }
 
+    // Two side quests under way took both of a run's places from the next person (the urgent were taken from the pool's end, 2026-12-12).
+    [Test]
+    public void WhoeverIsSought_IsOut_WhateverElseIsUnderWay()
+    {
+        List<RaidRumourDefinition> pool = Woods.GetSystem<RaidRumoursSystem>().Pool.Where(rumour => rumour != null).ToList();
+        string[] others = pool.Where(rumour => rumour.Urgent && rumour.Seeks == null && rumour.WhileQuest != null).Select(rumour => rumour.WhileQuest.Id).ToArray();
+        Assert.Greater(others.Length, 2, "more quests with a rumour of their own than a run has places");
+        var settlement = new SettlementState();
+        for (int raid = 0; raid < 10; raid++)
+        {
+            settlement.RecordExtraction();
+        }
+
+        settlement.AddResident(Person("Ingrid"));
+        int sought = 0;
+        for (RaidRumourDefinition next; (next = pool.Find(r => r.Seeks != null && r.AfterHome != null && settlement.HasResident(r.AfterHome) && !settlement.HasResident(r.Seeks))) != null; sought++)
+        {
+            string[] underWay = others.Append(next.WhileQuest.Id).ToArray();
+            int could = 0;
+            for (int seed = 1; seed <= 40; seed++)
+            {
+                if (next.CanComeUp(RaidTimeOfDay.For(Woods, seed), settlement, null, underWay))
+                {
+                    could++;
+                    CollectionAssert.Contains(RaidRumours.For(Woods, seed, settlement, null, 1f, 0, underWay), next, $"{next.Seeks.name}, seed {seed}");
+                }
+            }
+
+            Assert.Greater(could, 0, next.Seeks.name + " can come up at all");
+            settlement.AddResident(next.Seeks);
+        }
+
+        Assert.Greater(sought, 5, "the whole order was walked");
+    }
+
+    // One quest left alone doesn't keep another's rumour away for good: the places are drawn for.
+    [Test]
+    public void EveryQuestsRumour_GetsItsTurn()
+    {
+        List<RaidRumourDefinition> waiting = Woods.GetSystem<RaidRumoursSystem>().Pool
+            .Where(rumour => rumour != null && rumour.Urgent && rumour.Seeks == null && rumour.WhileQuest != null).ToList();
+        string[] underWay = waiting.Select(rumour => rumour.WhileQuest.Id).ToArray();
+        var settlement = new SettlementState();
+        for (int raid = 0; raid < 10; raid++)
+        {
+            settlement.RecordExtraction();
+        }
+
+        var came = new HashSet<RaidRumourDefinition>();
+        var could = new HashSet<RaidRumourDefinition>();
+        for (int seed = 1; seed <= 300; seed++)
+        {
+            could.UnionWith(waiting.Where(rumour => rumour.CanComeUp(RaidTimeOfDay.For(Woods, seed), settlement, null, underWay)));
+            came.UnionWith(RaidRumours.For(Woods, seed, settlement, null, 1f, 0, underWay));
+        }
+
+        Assert.Greater(could.Count, 2);
+        CollectionAssert.IsSubsetOf(could, came);
+    }
+
     // A rescue starts the person's first quest, which opens their workplace (ResidentQuests, BuildingGate). A second trade's workplace
     // (Gunnar's Dock) waits for the quest of his that introduces it.
     [Test]

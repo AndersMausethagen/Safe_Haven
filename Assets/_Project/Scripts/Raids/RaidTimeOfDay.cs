@@ -46,6 +46,23 @@ public sealed class RaidTimeOfDay
         return index >= 0 ? times[index] : null;
     }
 
+    /// <summary>The raid's first dark hour after sundown (dusk, where it has one), or null when it is never dark there.</summary>
+    public static RaidTimeOfDay DuskOf(RaidDefinition raid)
+    {
+        RaidTimeOfDay dusk = null;
+        foreach (RaidTimeOfDay time in raid != null ? raid.TimesOfDay : Array.Empty<RaidTimeOfDay>())
+        {
+            if (time != null && time.chance > 0f && time.IsDark && (dusk == null || SinceNoon(time) < SinceNoon(dusk)))
+            {
+                dusk = time;
+            }
+        }
+
+        return dusk;
+    }
+
+    private static float SinceNoon(RaidTimeOfDay time) => Mathf.Repeat(time.hour - 12f, 24f);
+
     /// <summary>Weighted pick by chance from a seed; -1 when nothing can be picked. Same seed, same pick.</summary>
     public static int Pick(IReadOnlyList<RaidTimeOfDay> times, int seed)
     {

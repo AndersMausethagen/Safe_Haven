@@ -1,5 +1,7 @@
 using System.Linq;
 using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
 
 /// <summary>
 /// Every quest can be started and done, and nothing waits for what can never come (QuestAudit, QuestChecklist). The first
@@ -20,6 +22,27 @@ public sealed class QuestAuditTests
     public void EveryQuest_HasNothingMissing()
     {
         CollectionAssert.IsEmpty(QuestAudit.Missing(), "the quest's checklist in the Content Editor says what is missing, with a fix where there is one");
+    }
+
+    // "Cut a Wayfinder Rune at the Cauldron" while only the Workshop made it (2026-12-12).
+    [Test]
+    public void AStepThatNamesTheWrongStation_IsMissingSomething()
+    {
+        QuestDefinition quest = Object.Instantiate(AssetDatabase.LoadAssetAtPath<QuestDefinition>("Assets/_Project/Data/Quests/TheRuneScholar.asset"));
+        try
+        {
+            int step = quest.Objectives.Select((objective, index) => (objective, index)).First(each => each.objective.Type == ObjectiveType.CraftItem).index;
+            int Wrong() => QuestChecklist.For(quest).Count(check => check.Status == QuestCheck.State.Missing && check.Text.Contains("it is made at the"));
+            Assert.AreEqual(0, Wrong(), "as it is");
+            var so = new SerializedObject(quest);
+            so.FindProperty("objectives").GetArrayElementAtIndex(step).FindPropertyRelative("description").stringValue = "Cut a Wayfinder Rune at the Smithy";
+            so.ApplyModifiedPropertiesWithoutUndo();
+            Assert.AreEqual(1, Wrong());
+        }
+        finally
+        {
+            Object.DestroyImmediate(quest);
+        }
     }
 
     [Test]

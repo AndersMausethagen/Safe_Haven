@@ -23,8 +23,10 @@ MonoBehaviour:
   announceCompletion: 1
   showTimerInHud: 0
   prerequisites:
-  - {fileID: 11400000, guid: b95103f99c217d3489eb46bd97d706d8, type: 2}
+  - {fileID: 11400000, guid: 449fc8864f45d83459f6ef5d2c3d8ea8, type: 2}
   startedFirst: []
+  bondWith: {fileID: 0}
+  bondAtLeast: 0
   start: 2
   startEvent: {fileID: 0}
   startWhen:
@@ -52,12 +54,15 @@ MonoBehaviour:
     greatOnly: 0
     onlySource: 0
     source: 2
+    otherPerson: {fileID: 0}
+    mark: {fileID: 0}
   closedBy: {fileID: 0}
   startDelay: 0
   startsInAFight: 0
   startsWithoutWaiting: 1
   onStarted: []
   objectivesInOrder: 1
+  formerStepCount: 0
   objectives:
   - type: 18
     description: Raise the Woodcutter's Lodge to Tier II ({key:Haven})
@@ -83,6 +88,8 @@ MonoBehaviour:
     greatOnly: 0
     onlySource: 0
     source: 2
+    otherPerson: {fileID: 0}
+    mark: {fileID: 0}
   - type: 7
     description: 'Build a Wainwright''s Yard (build menu: {key:Build})'
     amount: 1
@@ -107,6 +114,8 @@ MonoBehaviour:
     greatOnly: 0
     onlySource: 0
     source: 2
+    otherPerson: {fileID: 0}
+    mark: {fileID: 0}
   - type: 4
     description: Make a Wheelbarrow at the Wainwright's Yard
     amount: 1
@@ -131,6 +140,8 @@ MonoBehaviour:
     greatOnly: 0
     onlySource: 0
     source: 2
+    otherPerson: {fileID: 0}
+    mark: {fileID: 0}
   unlocksBuildings:
   - {fileID: 11400000, guid: e26a3ab6b257d3942925a533c5c2ebda, type: 2}
   unlocksModules:
@@ -140,11 +151,17 @@ MonoBehaviour:
   rewardItems:
   - item: {fileID: 11400000, guid: 8c6f621e5beff16449d36ccc6e4168e4, type: 2}
     amount: 1
+  takesOnTurnIn: []
   rewardResources: []
   rewardRecipes: []
+  rewardSkills: []
+  teachesAtStart: []
   rewardEnchantments: []
   rewardWorkFor: {fileID: 0}
   rewardWork: 0
+  rewardPassion: 0
+  rewardMark: {fileID: 0}
+  rewardOath: 0
   experience: 0
   completionEvent: {fileID: 0}
   onCompleted: []

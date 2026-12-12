@@ -332,8 +332,8 @@ public static class RaidReportText
         return advice;
     }
 
-    // "A Wheelbarrow would have carried it. Bring Tor home: the Carpenter knows how."
-    private static string CarrierAdvice(HavenAnswer carrier)
+    /// <summary>"A Wheelbarrow would have carried it. Bring Tor home: the Carpenter knows how." Empty without a carrier.</summary>
+    internal static string CarrierAdvice(HavenAnswer carrier)
     {
         if (carrier == null || carrier.Carrier == null)
         {

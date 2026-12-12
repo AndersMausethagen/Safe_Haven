@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::QuestDefinition
   id: thealchemist
   displayName: The Alchemist
-  description: 'Ingrid brought two things home: a healer''s hands and the old ways of cleansing cursed things. Speak to her, give her the Alchemist''s work and build the Purification Altar she showed you ({key:Build}): 6 Rough Stone Blocks and 4 Life Orbs. The Workshop knocks Grey Stone into rough blocks (3 make 2), and the rootbound stones in the meadows still hold orbs.'
+  description: 'Ingrid brought two things home: a healer''s hands and the old ways of cleansing cursed things. Speak to her, give her the Alchemist''s work and build the Purification Altar she showed you ({key:Build}): 6 Rough Stone Blocks and 4 Life Orbs. The Workshop knocks Grey Stone into rough blocks (3 make 2), or fetch the ones the masons left at the Old Quarry, north of the portal. The rootbound stones in the meadows still hold orbs.'
   chain: Ingrid
   journalNotes: Ingrid knows the old ways of cleansing cursed things and is cagey about where she learned them. Give her the Alchemist's work (talk to her, or the H window) and raise the altar. Cursed Essence is useless raw; the altar is where it starts to pay. Tell her when it stands.
   rank: 4
@@ -25,6 +25,8 @@ MonoBehaviour:
   prerequisites:
   - {fileID: 11400000, guid: f7e615034e347bc438f7fdf1f08bd615, type: 2}
   startedFirst: []
+  bondWith: {fileID: 0}
+  bondAtLeast: 0
   start: 2
   startEvent: {fileID: 0}
   startWhen:
@@ -60,6 +62,7 @@ MonoBehaviour:
   startsWithoutWaiting: 1
   onStarted: []
   objectivesInOrder: 1
+  formerStepCount: 0
   objectives:
   - type: 9
     description: Speak to Ingrid
@@ -171,6 +174,7 @@ MonoBehaviour:
   turnInToGiver: 1
   turnInTo: Ingrid
   rewardItems: []
+  takesOnTurnIn: []
   rewardResources:
   - resource: {fileID: 11400000, guid: c0e409a7cd38400498ff1c7037737b96, type: 2}
     amount: 4
@@ -183,6 +187,7 @@ MonoBehaviour:
   rewardWork: 0
   rewardPassion: 0
   rewardMark: {fileID: 0}
+  rewardOath: 0
   experience: 0
   completionEvent: {fileID: 0}
   onCompleted: []

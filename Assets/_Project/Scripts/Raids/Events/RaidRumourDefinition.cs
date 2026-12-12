@@ -154,6 +154,8 @@ public sealed class RaidRumourDefinition : ScriptableObject
     public RaidSetPieceDefinition SetPiece => setPiece;
     public float Weight => weight;
     public bool Urgent => urgent;
+    /// <summary>It is only there at dusk or by night (Hour).</summary>
+    public bool OnlyInTheDark => hour == RumourHour.Dark;
     public ResidentDefinition Seeks => seeks;
     public ResidentDefinition AfterHome => afterHome;
 
@@ -285,28 +287,14 @@ public static class RaidRumours
         // (review 2026-12-01: a friend counted their own Haven's jobs and none of the host's tidings, and heard other rumours).
         int extra = fromBuildings ?? HavenReadiness.ExtraRumours + settlement.JobBonus(job => job.ExtraRumours);
         int wanted = Mathf.RoundToInt(system.Count * rumourScale) + extra;
-        for (int i = candidates.Count - 1; i >= 0 && picked.Count < wanted; i--)
-        {
-            if (candidates[i].Urgent)
-            {
-                picked.Add(candidates[i]);
-                candidates.RemoveAt(i);
-                weights.RemoveAt(i);
-            }
-        }
-
-        while (picked.Count < wanted && candidates.Count > 0)
-        {
-            int index = RaidLayout.PickWeighted(random, weights);
-            if (index < 0)
-            {
-                break;
-            }
-
-            picked.Add(candidates[index]);
-            candidates.RemoveAt(index);
-            weights.RemoveAt(index);
-        }
+        // Whoever is to be brought home comes before every other, then the urgent, then the rest. The urgent ones took the places in
+        // the pool's order, so two side quests under way kept the next person off every raid until they were done, and one quest's
+        // rumour kept another's away (2026-12-12). Now they draw for the places too, so each comes up in turn.
+        // With Recovery Takes Slots those lost are among the candidates, ahead of everyone, as they were.
+        Draw(random, candidates, weights, picked, wanted, rumour => rumour.Urgent && rumour.Recovers);
+        Draw(random, candidates, weights, picked, wanted, rumour => rumour.Urgent && rumour.Seeks != null);
+        Draw(random, candidates, weights, picked, wanted, rumour => rumour.Urgent);
+        Draw(random, candidates, weights, picked, wanted, _ => true);
 
         // A Trace's tale, on top (the run's own picks are drawn without it, so every game on the run draws the same).
         if (tales != null && tales.Count > 0)
@@ -323,6 +311,59 @@ public static class RaidRumours
 
         picked.AddRange(recovering);
         return picked;
+    }
+
+    // Moves candidates `which` allows into `picked`, drawn by their weights, until the run has its count.
+    private static void Draw(System.Random random, List<RaidRumourDefinition> candidates, List<float> weights, List<RaidRumourDefinition> picked,
+        int wanted, Predicate<RaidRumourDefinition> which)
+    {
+        var chances = new List<float>(weights.Count);
+        for (int i = 0; i < candidates.Count; i++)
+        {
+            chances.Add(which(candidates[i]) ? weights[i] : 0f);
+        }
+
+        while (picked.Count < wanted)
+        {
+            int index = RaidLayout.PickWeighted(random, chances);
+            if (index < 0)
+            {
+                return;
+            }
+
+            picked.Add(candidates[index]);
+            candidates.RemoveAt(index);
+            weights.RemoveAt(index);
+            chances.RemoveAt(index);
+        }
+    }
+
+    /// <summary>
+    /// The urgent rumour of <paramref name="raid"/> that could come up now but for the light: whoever is sought, or a quest's, seen only
+    /// after dark (Runa's marks). Null when none waits for the dark, or the raid has no dark hour. The planner offers to wait for dusk
+    /// then (RaidPlan.WaitForDark): fewer than half the runs are dark, so the next person could stay away for many (2026-12-12).
+    /// </summary>
+    public static RaidRumourDefinition WaitsForDark(RaidDefinition raid, IHavenView settlement, IReadOnlyList<string> questsUnderWay = null)
+    {
+        RaidRumoursSystem system = raid != null ? raid.GetSystem<RaidRumoursSystem>() : null;
+        RaidTimeOfDay dusk = RaidTimeOfDay.DuskOf(raid);
+        if (system == null || !system.Enabled || dusk == null)
+        {
+            return null;
+        }
+
+        questsUnderWay ??= QuestsUnderWay(GameSession.Quests);
+        RaidRumourDefinition waiting = null;
+        foreach (RaidRumourDefinition rumour in system.Pool)
+        {
+            if (rumour != null && rumour.Urgent && rumour.OnlyInTheDark && rumour.CanComeUp(dusk, settlement, null, questsUnderWay)
+                && (waiting == null || (waiting.Seeks == null && rumour.Seeks != null)))
+            {
+                waiting = rumour;
+            }
+        }
+
+        return waiting;
     }
 
     /// <summary>

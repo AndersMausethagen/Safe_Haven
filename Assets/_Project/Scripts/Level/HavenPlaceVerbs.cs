@@ -57,6 +57,9 @@ public sealed class HavenPlaceVerbs : ScriptableObject
                  "by its Quest Target.")]
         public ItemDefinition item;
         [Min(1)] public int amount = 1;
+        [Tooltip("What it gave before Item was changed. A save that took that has taken this, and a yield of it at the same place counts " +
+                 "from the taking. Empty: it always gave Item.")]
+        public ItemDefinition formerItem;
         [Tooltip("Said as it is taken.")]
         [TextArea(1, 3)] public string taken = "";
         [Tooltip("Metres from the place's centre (x, z), so it sits by the props rather than in them.")]

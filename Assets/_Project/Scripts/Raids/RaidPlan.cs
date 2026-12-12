@@ -114,7 +114,8 @@ public sealed class RaidPlan
         Sparks = 0;
         Companion = null;
         Large = false;
-        Seed = PinnedSeed(Destination);
+        WaitForDark = false;
+        Seed = PinnedSeed(Destination, false);
         Large = LargeByDefault(Destination);
         Settle();
         layOutAhead(Destination, Seed, Large);
@@ -144,6 +145,7 @@ public sealed class RaidPlan
         destinationIndex = 0;
         Companion = null;
         Sparks = invite != null ? invite.sparks : 0;
+        WaitForDark = false;
         Seed = invite != null ? invite.seed : 0;
         Difficulty = invite != null && raid != null ? invite.DifficultyIn(raid) : null;
         Large = invite != null && invite.large && raid != null && raid.CanBeLarge;
@@ -174,7 +176,8 @@ public sealed class RaidPlan
         Difficulty = null;
         chosenTrace = null;
         // Its own seed: every other destination planned, briefed and launched on the first one's.
-        Seed = PinnedSeed(Destination);
+        WaitForDark = false;
+        Seed = PinnedSeed(Destination, false);
         Large = LargeByDefault(Destination);
         layOutAhead(Destination, Seed, Large);
     }
@@ -195,6 +198,29 @@ public sealed class RaidPlan
         }
 
         Large = !Large;
+        layOutAhead(Destination, Seed, Large);
+    }
+
+    /// <summary>True while the run waits for dusk (<see cref="ToggleWaitForDark"/>).</summary>
+    public bool WaitForDark { get; private set; }
+
+    /// <summary>Who or what is sought here and only seen after dark, whatever this run's hour is; null when nothing is.</summary>
+    public RaidRumourDefinition SoughtInTheDark => Following || IsClosed ? null : RaidRumours.WaitsForDark(Destination, GameSession.Here);
+
+    /// <summary>The run can be put off until dusk: it would go by daylight, and something sought shows only after dark.</summary>
+    public bool CanWaitForDark => WaitForDark || (TimeOfDay != null && !TimeOfDay.IsDark && SoughtInTheDark != null);
+
+    /// <summary>Waits for dusk, or goes at the run's own hour after all: another run, pinned to the turn like the first.</summary>
+    public void ToggleWaitForDark()
+    {
+        if (Following || !CanWaitForDark)
+        {
+            return;
+        }
+
+        WaitForDark = !WaitForDark;
+        Seed = PinnedSeed(Destination, WaitForDark);
+        Large = LargeByDefault(Destination);
         layOutAhead(Destination, Seed, Large);
     }
 
@@ -484,28 +510,42 @@ public sealed class RaidPlan
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetPinned() => Pinned.Clear();
 
-    private static int PinnedSeed(RaidDefinition raid)
+    private static int PinnedSeed(RaidDefinition raid, bool atDusk)
     {
         if (raid == null)
         {
-            return FreshSeed(null);
+            return FreshSeed(null, false);
         }
 
         int turn = Territory.TurnNow;
-        if (Pinned.TryGetValue(raid.Id, out (int turn, int seed) pinned) && pinned.turn == turn)
+        string key = atDusk ? raid.Id + ":dusk" : raid.Id;
+        if (Pinned.TryGetValue(key, out (int turn, int seed) pinned) && pinned.turn == turn)
         {
             return pinned.seed;
         }
 
-        int seed = FreshSeed(raid);
-        Pinned[raid.Id] = (turn, seed);
+        int seed = FreshSeed(raid, atDusk);
+        Pinned[key] = (turn, seed);
+        return seed;
+    }
+
+    // At any hour, or one that goes at dusk.
+    private static int NewSeed(RaidDefinition raid, bool atDusk)
+    {
+        int seed = RaidSession.NewSeed();
+        RaidTimeOfDay dusk = atDusk ? RaidTimeOfDay.DuskOf(raid) : null;
+        for (int tries = 0; dusk != null && RaidTimeOfDay.For(raid, seed) != dusk && tries < 2000; tries++)
+        {
+            seed = RaidSession.NewSeed();
+        }
+
         return seed;
     }
 
     // A run unlike the last one: a different mood or shape, where the raid has more than one.
-    private static int FreshSeed(RaidDefinition raid)
+    private static int FreshSeed(RaidDefinition raid, bool atDusk)
     {
-        int seed = RaidSession.NewSeed();
+        int seed = NewSeed(raid, atDusk);
         if (raid == null || raid.LayoutRules == null || RaidLauncher.LastRun.raid != raid.Id)
         {
             return seed;
@@ -519,7 +559,7 @@ public sealed class RaidPlan
                 return seed;
             }
 
-            seed = RaidSession.NewSeed();
+            seed = NewSeed(raid, atDusk);
         }
 
         return seed;

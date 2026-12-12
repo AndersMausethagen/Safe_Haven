@@ -57,6 +57,48 @@ public sealed class RaidPlanTests
         return portal;
     }
 
+    // Runa's marks show only after dark, and fewer than half the runs are dark (2026-12-12).
+    [Test]
+    public void WhoeverShowsOnlyAfterDark_CanBeWaitedForUntilDusk()
+    {
+        RaidRumourDefinition marks = null;
+        foreach (RaidRumourDefinition rumour in mistyWoods.GetSystem<RaidRumoursSystem>().Pool)
+        {
+            marks = rumour != null && rumour.Seeks != null && rumour.OnlyInTheDark ? rumour : marks;
+        }
+
+        Assert.IsNotNull(marks, "someone is found only after dark");
+        RaidPlan plan = NewPlan();
+        RaidPortal portal = Portal(mistyWoods);
+        int tries = 0;
+        do
+        {
+            // Each turn has its own run: turn the days until one goes by daylight.
+            GameSession.Home.PassDay();
+            plan.Begin(portal, null);
+        }
+        while (plan.TimeOfDay.IsDark && ++tries < 200);
+        Assert.IsFalse(plan.TimeOfDay.IsDark);
+        int byDay = plan.Seed;
+        Assert.IsFalse(plan.CanWaitForDark, "nobody is sought in the dark");
+        plan.ToggleWaitForDark();
+        Assert.AreEqual(byDay, plan.Seed);
+
+        GameSession.Home.AddResident(marks.AfterHome);
+        GameSession.Home.RecordExtraction();
+        GameSession.Quests.Restore(marks.WhileQuest, QuestStatus.Active, new int[0]);
+        Assert.AreEqual(marks, plan.SoughtInTheDark);
+        Assert.IsTrue(plan.CanWaitForDark);
+        plan.ToggleWaitForDark();
+        Assert.IsTrue(plan.TimeOfDay.IsDark);
+        CollectionAssert.Contains(RaidRumours.For(mistyWoods, plan.Seed, GameSession.Home, null), marks, "and they are out there");
+        int atDusk = plan.Seed;
+        plan.ToggleWaitForDark();
+        Assert.AreEqual(byDay, plan.Seed, "the same run by day as before: no fishing for another");
+        plan.ToggleWaitForDark();
+        Assert.AreEqual(atDusk, plan.Seed);
+    }
+
     [Test]
     public void EachRuneKindIsUsedAtMostOnce()
     {

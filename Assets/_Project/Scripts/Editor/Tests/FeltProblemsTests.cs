@@ -132,10 +132,29 @@ public sealed class FeltProblemsTests
         Assert.AreEqual(Person("Tor"), carrier.Person);
         Assert.AreEqual(Building("WainwrightsYard"), carrier.Building);
 
-        HomeAndAtWork(Person("Tor"));
+        // Home, with the job: what is missing is the quest that opens the Yard, and before it the one under way (it said "Give Tor the
+        // Carpenter job" to players whose Tor had it, 2026-12-12).
+        settlement.AddResident(Person("Tor"));
+        settlement.Find(Person("Tor")).Job = carrier.Job;
+        QuestDefinition lodge = ResidentQuests.FirstQuest(Person("Tor"));
+        ResidentQuests.StartFirst(Person("Tor"), player, false);
+        Assert.AreEqual($"Tor knows how: finish {lodge.DisplayName} first.", HavenAnswers.CarrierFor(crafting, Content, settlement).HowTo());
+        GameSession.Quests.Restore(lodge, QuestStatus.Completed, new int[0]);
+        Assert.AreEqual("Ask Tor about Heavy Loads.", HavenAnswers.CarrierFor(crafting, Content, settlement).HowTo());
+
+        // The Yard is known: what it asks for, then itself, then where the barrow is made.
+        QuestDefinition loads = AssetDatabase.LoadAssetAtPath<QuestDefinition>("Assets/_Project/Data/Quests/HeavyLoads.asset");
+        Assert.IsTrue(GameSession.Quests.TryStart(loads), "Heavy Loads waits for the Lodge alone, beside Raise the Walls");
+        ResidentNpc.TeachWhatTheyKnow(Person("Tor"), player, false);
+        BuildingRequirement need = Building("WainwrightsYard").Requires.First();
+        settlement.NoteBuilt(need.building, 1);
+        Assert.AreEqual($"Raise the {need.building.DisplayName} to Tier II.", HavenAnswers.CarrierFor(crafting, Content, settlement).HowTo());
+        settlement.NoteBuilt(need.building, need.tier);
+        Assert.AreEqual("Build the Wainwright's Yard.", HavenAnswers.CarrierFor(crafting, Content, settlement).HowTo());
+        settlement.NoteBuilt(Building("WainwrightsYard"), 1);
         carrier = HavenAnswers.CarrierFor(crafting, Content, settlement);
-        Assert.IsNull(carrier.Person, "the player knows the Yard now: nobody to fetch");
         Assert.AreEqual("", carrier.HowTo());
+        Assert.AreEqual("A Wheelbarrow from the Wainwright's Yard would have carried it.", RaidReportText.CarrierAdvice(carrier));
     }
 
     [Test]

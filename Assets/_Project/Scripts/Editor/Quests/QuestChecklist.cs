@@ -228,6 +228,10 @@ public static class QuestChecklist
             {
                 checks.Add(new QuestCheck(QuestCheck.State.Missing, $"{line} — no recipe makes {objective.Item.DisplayName}."));
             }
+            else if (WrongStation(objective) is string station)
+            {
+                checks.Add(new QuestCheck(QuestCheck.State.Missing, $"{line} — it is made at the {station}. Change the words, or the recipe's Station."));
+            }
             else if (objective.DeedKind.HasValue)
             {
                 checks.Add(TargetCheck(objective, line + "."));
@@ -280,6 +284,37 @@ public static class QuestChecklist
 
         QuestDefinition rescue = all.FirstOrDefault(q => q != null && q.Objectives.Any(o => o != null && o.Type == ObjectiveType.RescuePerson && o.Person == objective.Person));
         return rescue == null || rescue == quest || Before(quest).Contains(rescue) ? null : rescue;
+    }
+
+    // Where the thing is really made, when the objective's words send the player to another station ("Cut a Wayfinder Rune at the
+    // Cauldron" while its recipe was the Workshop's, 2026-12-12). Null when they agree, or the words name no station.
+    private static string WrongStation(QuestObjective objective)
+    {
+        if (objective.Type != ObjectiveType.CraftItem || objective.GatherTarget == null)
+        {
+            return null;
+        }
+
+        string words = objective.Describe();
+        List<string> madeAt = ResourceCatalogTools.LoadAll<RecipeDefinition>()
+            .FindAll(recipe => recipe != null && (recipe.Output == objective.GatherTarget || recipe.OutputResource == objective.GatherTarget))
+            .ConvertAll(recipe => recipe.Station.DisplayName());
+        if (madeAt.Count == 0 || madeAt.Exists(Named))
+        {
+            return null;
+        }
+
+        foreach (CraftingStationType type in Enum.GetValues(typeof(CraftingStationType)))
+        {
+            if (type != CraftingStationType.None && Named(type.DisplayName()))
+            {
+                return madeAt[0];
+            }
+        }
+
+        return null;
+
+        bool Named(string station) => words.IndexOf("at the " + station, StringComparison.OrdinalIgnoreCase) >= 0;
     }
 
     // Known from the start, or taught by a job or an item (blueprints).

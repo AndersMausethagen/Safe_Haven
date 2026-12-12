@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 /// <summary>
@@ -122,8 +123,9 @@ public static class WantedAtHome
         return now;
     }
 
-    /// <summary>The targets being gathered for: the portal's next tier, then each tracked building level not yet reached.</summary>
-    public static List<Target> Targets(IHavenView settlement, CharacterProgress progress, ContentDatabase content)
+    /// <summary>The targets being gathered for: the portal's next tier, then what the quests under way ask to have built or raised
+    /// (<paramref name="quests"/>; at most <see cref="MostAsked"/>), then each tracked building level not yet reached, recipe and plan.</summary>
+    public static List<Target> Targets(IHavenView settlement, CharacterProgress progress, ContentDatabase content, QuestLog quests = null)
     {
         var targets = new List<Target>();
         SettlementSettings.WardLevel ward = PortalTiers.Next(settlement);
@@ -135,6 +137,7 @@ public static class WantedAtHome
             targets.Add(portal);
         }
 
+        AddAsked(targets, settlement, progress, quests);
         if (progress == null || content == null)
         {
             return targets;
@@ -197,6 +200,48 @@ public static class WantedAtHome
         }
 
         return targets;
+    }
+
+    /// <summary>Building steps of quests counted at once: the player's own goals stay in sight.</summary>
+    public const int MostAsked = 3;
+
+    // What quests under way still ask to be built or raised, so a raid says what they need before it is missed at home (Yrsa's kitchen
+    // takes 4 Tin Bars: the rescue analysis, 2026-12-12). One already tracked or planned is counted there.
+    private static void AddAsked(List<Target> targets, IHavenView settlement, CharacterProgress progress, QuestLog quests)
+    {
+        if (quests == null)
+        {
+            return;
+        }
+
+        int added = 0;
+        var asked = new HashSet<string>();
+        foreach (QuestLog.Entry entry in quests.Entries)
+        {
+            for (int i = 0; entry.Status == QuestStatus.Active && i < entry.Counts.Length && added < MostAsked; i++)
+            {
+                QuestObjective step = entry.Quest.Objectives[i];
+                bool raises = step.Type == ObjectiveType.UpgradeBuilding;
+                BuildingDefinition building = raises || step.Type == ObjectiveType.BuildStructure ? step.Building : null;
+                BuildingLevel level = raises && building != null ? building.UpgradeTo(step.Tier) : null;
+                string key = BuildingKey(building, raises ? step.Tier : 1);
+                if (building == null || (raises && level == null) || entry.IsObjectiveDone(i) || (progress != null && progress.IsTracked(key))
+                    || (!raises && settlement is SettlementState keeping && keeping.Plans.Contains(building)) || !asked.Add(key))
+                {
+                    continue;
+                }
+
+                var target = new Target { Kind = TargetKind.Level, Name = raises ? $"{building.DisplayName} {Tiers.ToRoman(step.Tier)}" : $"the {building.DisplayName}" };
+                for (int left = step.Amount - entry.Counts[i]; left > 0; left--)
+                {
+                    target.Items.AddRange(raises ? level.cost : building.ConstructionItems);
+                    target.Resources.AddRange(raises ? level.essence : building.ConstructionCost);
+                }
+
+                targets.Add(target);
+                added++;
+            }
+        }
     }
 
     /// <summary>What the targets still want, given what is home (<paramref name="home"/>: the bag and the stash), each material once
@@ -263,7 +308,7 @@ public static class WantedAtHome
             return new List<Want>();
         }
 
-        return Compute(Targets(GameSession.Home, GameSession.Progress, ContentDatabase.Current), Home(player));
+        return Compute(Targets(GameSession.Home, GameSession.Progress, ContentDatabase.Current, GameSession.Quests), Home(player));
     }
 
     /// <summary>
@@ -413,7 +458,7 @@ public static class WantedAtHome
             return whole;
         }
 
-        List<Target> targets = Targets(GameSession.Home, GameSession.Progress, ContentDatabase.Current);
+        List<Target> targets = Targets(GameSession.Home, GameSession.Progress, ContentDatabase.Current, GameSession.Quests);
         List<Dictionary<Object, int>> shares = Allot(targets, Home(player));
         for (int i = 0; i < targets.Count; i++)
         {
@@ -452,7 +497,7 @@ public static class WantedAtHome
             return closer;
         }
 
-        List<Target> targets = Targets(GameSession.Home, GameSession.Progress, ContentDatabase.Current);
+        List<Target> targets = Targets(GameSession.Home, GameSession.Progress, ContentDatabase.Current, GameSession.Quests);
         List<Dictionary<Object, int>> shares = Allot(targets, Home(player));
         for (int i = 0; i < targets.Count; i++)
         {

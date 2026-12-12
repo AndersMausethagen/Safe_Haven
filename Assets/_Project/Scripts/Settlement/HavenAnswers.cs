@@ -19,12 +19,22 @@ public sealed class HavenAnswer
     public BuildingDefinition Building { get; set; }
     /// <summary>For a load left behind: what would have carried it (a barrow, a cart).</summary>
     public ItemDefinition Carrier { get; set; }
-    /// <summary>When building (1) or raising (2 and up) a known building teaches it: the tier to reach. 0 otherwise.</summary>
+    /// <summary>When building (1) or raising (2 and up) a known building is what is missing: the tier to reach. 0 otherwise.</summary>
     public int Tier { get; set; }
+    /// <summary>They are home, and this quest comes next on the way to the building they would show (BuildingGate.NextToward).</summary>
+    public QuestDefinition Quest { get; set; }
+    /// <summary>Quest is under way: to be finished, not asked about.</summary>
+    public bool QuestUnderWay { get; set; }
 
     /// <summary>"Bring Bjarne home: the Smith knows how." Empty when nothing is to be done but use what is known.</summary>
     public string HowTo()
     {
+        if (Person != null && Quest != null)
+        {
+            return !QuestUnderWay && Theirs(Quest) ? $"Ask {Person.DisplayName} about {Quest.DisplayName}."
+                : $"{Person.DisplayName} knows how: {(QuestUnderWay ? "finish" : "do")} {Quest.DisplayName} first.";
+        }
+
         if (Person != null && Job != null)
         {
             return PersonIsHome ? $"Give {Person.DisplayName} the {Job.DisplayName} job." : $"Bring {Person.DisplayName} home: the {Job.DisplayName} knows how.";
@@ -37,6 +47,9 @@ public sealed class HavenAnswer
 
         return Building == null || Tier <= 0 ? "" : Tier == 1 ? $"Build the {Building.DisplayName}." : $"Raise the {Building.DisplayName} to Tier {Tiers.ToRoman(Tier)}.";
     }
+
+    private bool Theirs(QuestDefinition quest) =>
+        Person.QuestLine.Any(offer => offer != null && offer.Quest == quest) || Person.SideQuests.Any(offer => offer != null && offer.Quest == quest);
 }
 
 /// <summary>Something brought home that nobody at home can use yet, and who could.</summary>
@@ -202,7 +215,7 @@ public static class HavenAnswers
         {
             if (crafting.IsKnown(recipe) && StationKnown(recipe.Station, crafting, settlement))
             {
-                return new HavenAnswer { Carrier = recipe.Output, Building = StationBuilding(recipe.Station, crafting) };
+                return ToMakeIt(recipe.Output, StationBuilding(recipe.Station, crafting), settlement);
             }
 
             cheapest = cheapest ?? recipe;
@@ -227,6 +240,31 @@ public static class HavenAnswers
         HavenAnswer answer = answers.Count > 0 ? answers[0] : new HavenAnswer();
         answer.Carrier = cheapest.Output;
         answer.Building = station;
+        return answer;
+    }
+
+    // What is left before a carrier the player knows can be made: a building its workplace asks for, then the workplace, then nothing
+    // (they are told where it is made). "Give Tor the Carpenter job" was said to players whose Tor had it (2026-12-12).
+    private static HavenAnswer ToMakeIt(ItemDefinition carrier, BuildingDefinition station, IHavenView settlement)
+    {
+        var answer = new HavenAnswer { Carrier = carrier, Building = station };
+        if (station == null || settlement.BuiltTier(station) > 0)
+        {
+            return answer;
+        }
+
+        answer.Tier = 1;
+        foreach (BuildingRequirement need in station.Requires)
+        {
+            int built = need.building != null ? settlement.BuiltTier(need.building) : need.tier;
+            if (built < need.tier)
+            {
+                answer.Building = need.building;
+                answer.Tier = built + 1;
+                break;
+            }
+        }
+
         return answer;
     }
 
@@ -264,7 +302,15 @@ public static class HavenAnswers
                 && (building != null ? j.TeachesBuildings.Contains(building) : j.TeachesRecipes.Contains(recipe))) : null;
             if (job != null && !answers.Any(a => a.Person == person) && !settlement.IsFallen(person))
             {
-                answers.Add(new HavenAnswer { Person = person, Job = job, PersonIsHome = settlement.Find(person) != null, Building = building });
+                var answer = new HavenAnswer { Person = person, Job = job, PersonIsHome = settlement.Find(person) != null, Building = building };
+                if (answer.PersonIsHome && building != null)
+                {
+                    // Home, they show every building of theirs but one a quest introduces: that quest is what is missing, not the job.
+                    answer.Quest = BuildingGate.NextToward(building, out bool underWay);
+                    answer.QuestUnderWay = underWay;
+                }
+
+                answers.Add(answer);
             }
         }
 

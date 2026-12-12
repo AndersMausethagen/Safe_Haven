@@ -74,6 +74,14 @@ of a raid taught only the raid's player, after their state had been taken home, 
   and sites of their own: a hunter's pit, a burned farmstead, a cookfire that draws wolves, a dry-stone wall round nothing.
 - The Woodcutter's Lodge quest gives Tor work; Raise the Walls, A Growing Home (now a Storage Shed and a Hut) and Heavy Loads
   (Wainwright's Yard and a Wheelbarrow) follow it.
+- Heavy Loads waits for the Lodge quest alone since 2026-12-12 (the rescue analysis): Tor offers it beside Raise the Walls, so a
+  player who feels the weight first need not finish the palisades first. The raid summary names the next step that is really
+  missing ("Ask Tor about Heavy Loads.", "Raise the Woodcutter's Lodge to Tier II.", "Build the Wainwright's Yard.").
+- Who is sought comes before every other rumour of a run (2026-12-12): two side quests under way took both places and kept the
+  next person off every raid. Runa's marks show only after dark, so while someone waits for the dark the planner offers to go at
+  dusk (`RaidPlan.WaitForDark`); it is a choice, never forced.
+- The quarry's stone (Cut Stone) is Rough Stone Blocks, which the altar takes; the Wayfinder Rune is cut at the Cauldron, as Liv
+  says. A quest step naming a station its recipe isn't made at fails the quest audit (`QuestChecklist`).
 - The portal has a line for each rescue. Its old moment at the Hamlet rank, Bjarne's hammer "past the troll country", is
   Sigrid's horn now, since she is found last.
 - Not done: tier I weapons stay at the Workshop (moving them to the Smithy would change the base tiers); Hild's rank-free

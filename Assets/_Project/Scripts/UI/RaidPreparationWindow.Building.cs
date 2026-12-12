@@ -174,6 +174,12 @@ public sealed partial class RaidPreparationWindow
         sizeName = sizeButton.GetComponentInChildren<TMP_Text>();
         sizeDetail = Label("Detail", sizeRowRect, 164f, 0f, ColumnWidth - 164f, 46f, 16f, style.Muted);
 
+        duskHeading = Heading("Hour", part, RightColumn, 0f, ColumnWidth, style);
+        duskRowRect = At("Hour Row", part, RightColumn, 0f, ColumnWidth, 46f);
+        AddButton("Change", duskRowRect, 0f, 0f, 150f, UIRole.Kind.Button, () => Change(plan.ToggleWaitForDark), out Button duskButton);
+        duskName = duskButton.GetComponentInChildren<TMP_Text>();
+        duskDetail = Label("Detail", duskRowRect, 164f, 0f, ColumnWidth - 164f, 46f, 16f, style.Muted);
+
         companionHeading = Heading("Companion", part, RightColumn, 0f, ColumnWidth, style);
         companionRowRect = At("Companion", part, RightColumn, 0f, ColumnWidth, 46f);
         companionRow = companionRowRect.gameObject;

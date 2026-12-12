@@ -132,7 +132,7 @@ public static class RaidReportFacts
         int leftBehind = Count(report.ItemsLeftBehind) + Count(report.ResourcesLeftBehind);
         if (leftBehind > 0)
         {
-            facts.Add(new ReportFact { Group = AtHome, Icon = "Bags", Title = $"Left behind: {leftBehind} you couldn't carry", Line = CarrierWords(report.Carrier), Tone = FactTone.Bad });
+            facts.Add(new ReportFact { Group = AtHome, Icon = "Bags", Title = $"Left behind: {leftBehind} you couldn't carry", Line = RaidReportText.CarrierAdvice(report.Carrier), Tone = FactTone.Bad });
         }
 
         foreach (UnusedFind find in report.NoUseYet)
@@ -255,17 +255,6 @@ public static class RaidReportFacts
         }
 
         return total;
-    }
-
-    private static string CarrierWords(HavenAnswer carrier)
-    {
-        if (carrier == null || carrier.Carrier == null)
-        {
-            return "";
-        }
-
-        string how = carrier.HowTo();
-        return how.Length > 0 ? $"A {carrier.Carrier.DisplayName} would have carried it. {how}" : $"A {carrier.Carrier.DisplayName} would have carried it.";
     }
 
     private static string CompanionWords(RaidReport report)

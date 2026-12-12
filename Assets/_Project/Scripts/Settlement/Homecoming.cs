@@ -236,7 +236,7 @@ public static class Homecoming
 
         // Within reach: a target everything home now covers (WantedAtHome's targets with nothing wanted).
         // Home shared out among them (WantedAtHome.Allot): two that want the same ore aren't both within reach of it.
-        List<WantedAtHome.Target> targets = WantedAtHome.Targets(home, GameSession.Progress, ContentDatabase.Current);
+        List<WantedAtHome.Target> targets = WantedAtHome.Targets(home, GameSession.Progress, ContentDatabase.Current, GameSession.Quests);
         MaterialPool pool = MaterialPool.For(player.gameObject);
         List<Dictionary<Object, int>> shares = WantedAtHome.Allot(targets, pool);
         for (int i = 0; i < targets.Count; i++)

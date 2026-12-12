@@ -185,8 +185,9 @@ MonoBehaviour:
   - placeId: haven.old_quarry.0
     name: Cut stone
     verb: Take
-    item: {fileID: 11400000, guid: 59d371b7b63e8e24bb946051d808bc9b, type: 2}
+    item: {fileID: 11400000, guid: 56d5b46db28b77247a5a7a09b087ff4b, type: 2}
     amount: 6
+    formerItem: {fileID: 11400000, guid: 59d371b7b63e8e24bb946051d808bc9b, type: 2}
     taken: Squared blocks, cut and never carried home. They'll do for the altar.
     offset: {x: 3, y: -7}
     marker: {fileID: 8491787878828813412, guid: 2b081355250a38947ac96f5b8c5c7f50, type: 3}
@@ -205,6 +206,7 @@ MonoBehaviour:
     verb: Take
     item: {fileID: 11400000, guid: 3b6626518ea9eb040b7d45591fac015b, type: 2}
     amount: 4
+    formerItem: {fileID: 0}
     taken: Granite, dressed on every face. Whoever cut this meant to build something that would last.
     offset: {x: 3, y: -7}
     marker: {fileID: 8491787878828813412, guid: 2b081355250a38947ac96f5b8c5c7f50, type: 3}
@@ -223,6 +225,7 @@ MonoBehaviour:
     verb: Light
     item: {fileID: 11400000, guid: d4d2a84b7c6083a4dba750243db7aae9, type: 2}
     amount: 8
+    formerItem: {fileID: 0}
     taken: 'The turf catches. Under it the last burn is done: good black charcoal. The clamp smokes again.'
     offset: {x: 3, y: 2}
     marker: {fileID: 4899282080346734712, guid: bafb3edecdb6e914ea72803630ecb389, type: 3}
@@ -241,6 +244,7 @@ MonoBehaviour:
     verb: Take
     item: {fileID: 11400000, guid: d4d2a84b7c6083a4dba750243db7aae9, type: 2}
     amount: 5
+    formerItem: {fileID: 0}
     taken: Still warm. The clamp will have more in a day or two.
     offset: {x: 6, y: 0.5}
     marker: {fileID: 6981668497946017043, guid: 6248fb1c4436a624ba51d40dc5f81593, type: 3}
@@ -259,6 +263,7 @@ MonoBehaviour:
     verb: Drive the wedges
     item: {fileID: 0}
     amount: 1
+    formerItem: {fileID: 0}
     taken: The wedges bite, and the stone splits clean along the masons' line. The word they stopped in the middle of still waits for its end, but the stone is ready.
     offset: {x: 9.5, y: 3}
     marker: {fileID: 1987186056636952893, guid: 9c63895aedf974b41ac19d55902cc357, type: 3}
@@ -277,6 +282,7 @@ MonoBehaviour:
     verb: Take
     item: {fileID: 11400000, guid: 59d371b7b63e8e24bb946051d808bc9b, type: 2}
     amount: 3
+    formerItem: {fileID: 0}
     taken: Squared and stacked. The quarry will have more in a few days.
     offset: {x: -10, y: -1.5}
     marker: {fileID: 231233657689741705, guid: 58a01be98be75814faad36567695cb27, type: 3}
@@ -295,6 +301,7 @@ MonoBehaviour:
     verb: Split
     item: {fileID: 11400000, guid: 4c7e3b0b4de138843be249872ebf3393, type: 2}
     amount: 3
+    formerItem: {fileID: 0}
     taken: The wedges open the speckled seam the old masons found. It gives a little more each time the quarry is worked.
     offset: {x: -12.5, y: 2.5}
     marker: {fileID: 231233657689741705, guid: 58a01be98be75814faad36567695cb27, type: 3}
@@ -313,6 +320,7 @@ MonoBehaviour:
     verb: Lift
     item: {fileID: 11400000, guid: 17b016991a7aa4846a121d6027443bf2, type: 2}
     amount: 1
+    formerItem: {fileID: 0}
     taken: Under the cracked hearthstone, a pouch of seed sealed in wax. They meant to sow again.
     offset: {x: -7.5, y: -5.5}
     marker: {fileID: 231233657689741705, guid: 58a01be98be75814faad36567695cb27, type: 3}
@@ -331,6 +339,7 @@ MonoBehaviour:
     verb: Look
     item: {fileID: 0}
     amount: 1
+    formerItem: {fileID: 0}
     taken: A pail from the farm, dropped where the fence runs out, a child's sling still knotted to its handle. They went this way.
     offset: {x: 27, y: -7.5}
     marker: {fileID: 6636398860116550178, guid: 51ca6153c8697d84398f230f8cb78295, type: 3}
@@ -349,6 +358,7 @@ MonoBehaviour:
     verb: Take
     item: {fileID: 11400000, guid: 17b016991a7aa4846a121d6027443bf2, type: 2}
     amount: 1
+    formerItem: {fileID: 0}
     taken: Asa's field gives back the family's seed. More in a few days.
     offset: {x: -12, y: 2.5}
     marker: {fileID: 6636398860116550178, guid: 51ca6153c8697d84398f230f8cb78295, type: 3}
@@ -367,6 +377,7 @@ MonoBehaviour:
     verb: Take
     item: {fileID: 11400000, guid: 4df650debd4ce21459e04a0c92ffa207, type: 2}
     amount: 2
+    formerItem: {fileID: 0}
     taken: Rotten mostly. The weights are good, and the cord will twist into something.
     offset: {x: -5.5, y: 2}
     marker: {fileID: 0}
@@ -385,6 +396,7 @@ MonoBehaviour:
     verb: Light
     item: {fileID: 0}
     amount: 1
+    formerItem: {fileID: 0}
     taken: The flame takes. Out on the water, toward the Island Stones, nothing answers, and that is how it should be.
     offset: {x: -5.5, y: -1.5}
     marker: {fileID: 2291401759501754958, guid: 9656fa983d6378f499d619188c8f9c27, type: 3}
@@ -403,6 +415,7 @@ MonoBehaviour:
     verb: Take
     item: {fileID: 11400000, guid: 1deba4cfdd0cc854ba9f9d3fa96aacd9, type: 2}
     amount: 2
+    formerItem: {fileID: 0}
     taken: Fish from the racks. The rest will have more in a day or two.
     offset: {x: -6, y: -1}
     marker: {fileID: 5195330831412958856, guid: 3d48ccf9ae3e04b4c8f9bec524e6fe0b, type: 3}
@@ -421,6 +434,7 @@ MonoBehaviour:
     verb: Set the ember, and read
     item: {fileID: 0}
     amount: 1
+    formerItem: {fileID: 0}
     taken: 'The ember takes in the cold ring. Something like breath goes through the stones, and frost fills the cuts: keep the fire, and the wood keeps faith. Let it go cold, and it takes back what it gave.'
     offset: {x: 5, y: -3}
     marker: {fileID: 1987186056636952893, guid: 9c63895aedf974b41ac19d55902cc357, type: 3}
@@ -439,6 +453,7 @@ MonoBehaviour:
     verb: Read
     item: {fileID: 0}
     amount: 1
+    formerItem: {fileID: 0}
     taken: 'Scratched into the stone by the door: seven strokes, a wolf''s head, then nothing.'
     offset: {x: 4, y: 2}
     marker: {fileID: 6205942061878126552, guid: 1d47d031ba81f524784f8df59c15347c, type: 3}
@@ -457,6 +472,7 @@ MonoBehaviour:
     verb: Add a stone
     item: {fileID: 0}
     amount: 1
+    formerItem: {fileID: 0}
     taken: One more stone on the cairn. The way remembers itself a little.
     offset: {x: 3, y: -2}
     marker: {fileID: 5599622994095362584, guid: b670b983db86e784c96b2642a11d6a46, type: 3}
@@ -475,6 +491,7 @@ MonoBehaviour:
     verb: Add a stone
     item: {fileID: 0}
     amount: 1
+    formerItem: {fileID: 0}
     taken: One more stone on the cairn. From here the old way runs on to the next lit stone.
     offset: {x: 3, y: -2}
     marker: {fileID: 5599622994095362584, guid: b670b983db86e784c96b2642a11d6a46, type: 3}
@@ -493,6 +510,7 @@ MonoBehaviour:
     verb: Lay new planks
     item: {fileID: 0}
     amount: 1
+    formerItem: {fileID: 0}
     taken: Board by board, the way across is dry again.
     offset: {x: 2, y: -2}
     marker: {fileID: 6231777615466203854, guid: f8379ecb10a71ca45a5b23df5efdf906, type: 3}
@@ -511,6 +529,7 @@ MonoBehaviour:
     verb: Read
     item: {fileID: 0}
     amount: 1
+    formerItem: {fileID: 0}
     taken: 'Names, a whole village of them, cut deep, and the same words under each: we go north to find the door. The last name is cut shallow, as if in a hurry.'
     offset: {x: 3, y: 2}
     marker: {fileID: 1987186056636952893, guid: 9c63895aedf974b41ac19d55902cc357, type: 3}
@@ -529,6 +548,7 @@ MonoBehaviour:
     verb: Look into the tarn
     item: {fileID: 0}
     amount: 1
+    formerItem: {fileID: 0}
     taken: A man in grey at this shrine, a hundred winters gone, with a lantern and no fire behind him. The winter's mist had taken his wife and child, and he asked the tarn for a door to them. It gave him the wrong one. The hunger came through, and the hearth below went cold. He is looking still.
     offset: {x: 0, y: -3}
     marker: {fileID: 7115005062286561332, guid: 8ea1636a9e145c14daea56dafda6919e, type: 3}
@@ -547,6 +567,7 @@ MonoBehaviour:
     verb: Cut their marks
     item: {fileID: 0}
     amount: 1
+    formerItem: {fileID: 0}
     taken: 'No names: the tarn never gave them. A small horse, and a bear beside it, the way she would have drawn him.'
     offset: {x: 4, y: 0}
     marker: {fileID: 1987186056636952893, guid: 9c63895aedf974b41ac19d55902cc357, type: 3}
@@ -565,6 +586,7 @@ MonoBehaviour:
     verb: Take
     item: {fileID: 11400000, guid: c9c58cc9c8a25eb4787a64e96598e266, type: 2}
     amount: 1
+    formerItem: {fileID: 0}
     taken: Liv's rune, cut fresh and left in the ring for whoever lights the next stone.
     offset: {x: 3, y: -1}
     marker: {fileID: 0}
@@ -583,6 +605,7 @@ MonoBehaviour:
     verb: Mend the hurdle
     item: {fileID: 0}
     amount: 1
+    formerItem: {fileID: 0}
     taken: The hurdle stands again. The animals will leave them be.
     offset: {x: -2.1, y: 0}
     marker: {fileID: 1162556612447548530, guid: 218a65df27c7de24aa30219b3f2e2b37, type: 3}
@@ -601,6 +624,7 @@ MonoBehaviour:
     verb: Cut the expedition's names
     item: {fileID: 0}
     amount: 1
+    formerItem: {fileID: 0}
     taken: 'Sigrid''s name, and the six who came home with her, under theirs. Shallow, as theirs was last: there wasn''t time either.'
     offset: {x: 4.5, y: 0.5}
     marker: {fileID: 1987186056636952893, guid: 9c63895aedf974b41ac19d55902cc357, type: 3}
@@ -619,6 +643,7 @@ MonoBehaviour:
     verb: Clear the spring
     item: {fileID: 0}
     amount: 1
+    formerItem: {fileID: 0}
     taken: Silt, leaves, a fallen stone. Under them the water still comes, cold, and finds its basin.
     offset: {x: 0, y: -1.2}
     marker: {fileID: 5599622994095362584, guid: b670b983db86e784c96b2642a11d6a46, type: 3}
@@ -637,6 +662,7 @@ MonoBehaviour:
     verb: Take
     item: {fileID: 11400000, guid: 7e57bf86766de2341bd9c47b5830cf76, type: 2}
     amount: 2
+    formerItem: {fileID: 0}
     taken: From the healer's bed. It grows back by the water.
     offset: {x: -4, y: 0}
     marker: {fileID: 6636398860116550178, guid: 51ca6153c8697d84398f230f8cb78295, type: 3}
@@ -655,6 +681,7 @@ MonoBehaviour:
     verb: Take
     item: {fileID: 11400000, guid: adbd13d5f52aca34985ee5e749a9b54b, type: 2}
     amount: 1
+    formerItem: {fileID: 0}
     taken: 'Wedged in the cairn, where the wind never stops: a stave rimed with frost that doesn''t melt in your hand.'
     offset: {x: 1.6, y: 1.2}
     marker: {fileID: 1987186056636952893, guid: 9c63895aedf974b41ac19d55902cc357, type: 3}
@@ -673,6 +700,7 @@ MonoBehaviour:
     verb: Take
     item: {fileID: 11400000, guid: 08f5a55bd75f82047be9befd8aa991ad, type: 2}
     amount: 1
+    formerItem: {fileID: 0}
     taken: 'Bound with black thread at the foot of the stones, where the ravens gather: three carved bones.'
     offset: {x: -1.4, y: 1.5}
     marker: {fileID: 1987186056636952893, guid: 9c63895aedf974b41ac19d55902cc357, type: 3}
@@ -691,6 +719,7 @@ MonoBehaviour:
     verb: Take
     item: {fileID: 11400000, guid: 703b74df38883b04cbe09c95db72a49a, type: 2}
     amount: 1
+    formerItem: {fileID: 0}
     taken: 'Driven into the old cedar''s bark, above claw marks a bear made long ago: a fang carved with runes.'
     offset: {x: 1.8, y: -1.1}
     marker: {fileID: 1987186056636952893, guid: 9c63895aedf974b41ac19d55902cc357, type: 3}

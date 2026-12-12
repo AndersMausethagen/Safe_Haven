@@ -29,6 +29,27 @@ public sealed partial class RaidPreparationWindow
         return Stack(sizeRowRect, y, 46f, SectionGap);
     }
 
+    // Only while something sought here shows after dark and the run would go by day (RaidPlan.CanWaitForDark).
+    private float DrawDusk(float y)
+    {
+        bool can = plan.CanWaitForDark;
+        duskHeading.gameObject.SetActive(can);
+        duskRowRect.gameObject.SetActive(can);
+        if (!can)
+        {
+            return y;
+        }
+
+        y = Stack(duskHeading, y, HeadingHeight);
+        duskName.text = plan.WaitForDark ? "Go by day" : "Wait for dusk";
+        duskDetail.text = plan.WaitForDark ? "You set out at dusk" : $"{Sought(plan.SoughtInTheDark)} can only be found after dark";
+        return Stack(duskRowRect, y, 46f, SectionGap);
+    }
+
+    // Who, or what, a rumour leads to.
+    private static string Sought(RaidRumourDefinition rumour) =>
+        rumour == null ? "What you seek" : rumour.Seeks != null ? rumour.Seeks.DisplayName : rumour.Site != null ? rumour.Site.DisplayName : "What you seek";
+
     private float DrawCompanion(float y)
     {
         bool any = plan.Companions.Count > 0;
@@ -282,7 +303,7 @@ public sealed partial class RaidPreparationWindow
             DrawSparks();
         }
 
-        y = DrawSize(raid, y);
+        y = DrawDusk(DrawSize(raid, y));
         y = DrawCompanion(y);
         // A boss encounter takes no runes (RaidLauncher drops them): none are offered.
         bool runes = !raid.IsEncounter;

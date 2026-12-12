@@ -47,7 +47,7 @@ public sealed class PlaceFind : MonoBehaviour, IInteractionName, IInteractionVer
     {
         if (find.everyDays <= 0)
         {
-            return used(OnceKey(place, find)) ? 0 : 1;
+            return used(OnceKey(place, find)) || (find.formerItem != null && used(TakenKey(place.id, find.formerItem.Id))) ? 0 : 1;
         }
 
         int span = Mathf.Max(0, daysAtHome) / find.everyDays, waiting = 0;
@@ -335,7 +335,8 @@ public sealed class PlaceFind : MonoBehaviour, IInteractionName, IInteractionVer
         {
             foreach (HavenPlaceVerbs.Find yield in HavenPlaceVerbs.Current.Finds)
             {
-                if (yield != null && yield.everyDays > 0 && yield.placeId == place.id && yield.item == find.item)
+                if (yield != null && yield.everyDays > 0 && yield.placeId == place.id
+                    && (yield.item == find.item || yield.item == find.formerItem))
                 {
                     MarkTaken(place, yield, days);
                 }

@@ -92,14 +92,14 @@ MonoBehaviour:
     waitingText: A Storage Shed and a Hut.
     askText: 
     thanksText: 
+  questLineDone: 
+  sideQuests:
   - quest: {fileID: 11400000, guid: 8de8a5d687692334d85f5fe6c7d944c3, type: 2}
     text: Ore weighs more than any pack. Raise my lodge a tier and I'll draw you a yard for carts. Barrows first.
     acceptText: Show me carts.
     waitingText: My lodge at Tier II, then the Wainwright's Yard, then a barrow from it.
-    askText: 
+    askText: I can't carry it all home.
     thanksText: 
-  questLineDone: 
-  sideQuests:
   - quest: {fileID: 11400000, guid: d24516d183974e244b5c643e63b34347, type: 2}
     text: There's a causeway sinking in the Drowning Fen, south, and good boards going to waste under it. Eight hardwood planks and it carries a cart again.
     acceptText: I'll bring the planks.

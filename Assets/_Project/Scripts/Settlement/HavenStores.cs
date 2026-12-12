@@ -55,7 +55,7 @@ public static class HavenStores
         MaterialPool pool = TrackedCosts.Pool(player);
         // Everything gathered for is flagged (the portal's next tier, tracked levels, plans, tracked recipes), as the briefing lists it.
         var wanted = GameSession.Progress != null
-            ? TrackedCosts.Wanted(WantedAtHome.Targets(GameSession.Home, GameSession.Progress, ContentDatabase.Current))
+            ? TrackedCosts.Wanted(WantedAtHome.Targets(GameSession.Home, GameSession.Progress, ContentDatabase.Current, GameSession.Quests))
             : null;
         return Read(GameSession.Stash, GameSession.Here.Workshops, cargo, wanted, material =>
             material is ItemDefinition item ? pool.Have(item) : material is ResourceDefinition resource ? pool.Have(resource) : 0);

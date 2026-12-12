@@ -41,6 +41,43 @@ public sealed class HavenPlaceScenesTests
         Assert.IsNotNull(verbs.Smoke, "the smoke has something to be drawn with");
     }
 
+    // "They'll do for the altar" was said of Fine Stone Blocks, which the altar doesn't take (2026-12-12).
+    [Test]
+    public void TheMasonsStone_IsWhatTheAltarTakes()
+    {
+        QuestDefinition cutStone = AssetDatabase.LoadAssetAtPath<QuestDefinition>("Assets/_Project/Data/Quests/CutStone.asset");
+        BuildingDefinition altar = AssetDatabase.LoadAssetAtPath<BuildingDefinition>("Assets/_Project/Data/Buildings/PurificationAltar.asset");
+        HavenPlaceVerbs.Find stack = HavenPlaceVerbs.Current.Finds.FirstOrDefault(find => find.questTarget != null
+            && cutStone.Objectives.Any(step => step.Type == ObjectiveType.UseObject && step.Target == find.questTarget));
+        Assert.IsNotNull(stack, "the quest's stack lies somewhere");
+        ItemAmount cost = altar.ConstructionItems.FirstOrDefault(amount => amount.Item == stack.item);
+        Assert.IsNotNull(cost.Item, $"the altar doesn't take {stack.item.DisplayName}");
+        Assert.GreaterOrEqual(stack.amount, cost.Amount, "enough for the whole altar");
+    }
+
+    [Test]
+    public void AFindWhoseItemChanged_StaysTaken_InASaveThatTookTheOldOne()
+    {
+        var place = new WorldAtlas.Place { id = "test.place" };
+        var now = ScriptableObject.CreateInstance<ItemDefinition>();
+        var before = ScriptableObject.CreateInstance<ItemDefinition>();
+        now.name = "Now";
+        before.name = "Before";
+        try
+        {
+            var find = new HavenPlaceVerbs.Find { placeId = place.id, item = now, formerItem = before };
+            string old = PlaceFind.TakenKey(place.id, before.Id);
+            Assert.AreEqual(1, PlaceFind.Waiting(place, find, 0, key => false));
+            Assert.AreEqual(0, PlaceFind.Waiting(place, find, 0, key => key == old), "taken before the item changed: not there again");
+            Assert.AreEqual(0, PlaceFind.Waiting(place, find, 0, key => key == PlaceFind.KeyOf(place, find, 0)));
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(now);
+            UnityEngine.Object.DestroyImmediate(before);
+        }
+    }
+
     [Test]
     public void AYield_IsOncePerSpan_AndComesBack()
     {

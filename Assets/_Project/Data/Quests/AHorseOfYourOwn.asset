@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::QuestDefinition
   id: ahorseofyourown
   displayName: A Horse of Your Own
-  description: The old places lie far out past the meadows, a long walk on foot, and a loaded cart drags at your arms. A wild horse grazes near the Haven. Make a Lasso by hand (4 Nettle Cord, 1 Rough Hide) and bring 4 Barley (grown on a Farm Plot, or found in caches and barrels in the woods). Get close without it bolting, rope it, hold on through the struggle, ride it until it gives in, and feed it barley.
+  description: The old places lie far out past the meadows, a long walk on foot, and a loaded cart drags at your arms. A wild horse grazes near the Haven. Make a Lasso by hand (4 Nettle Cord, 1 Rough Hide) and bring 4 Barley (it grows wild near the portal in summer and autumn; caches and barrels in the woods hold some, and a Farm Plot grows it). Get close without it bolting, rope it, hold on through the struggle, ride it until it gives in, and feed it barley.
   chain: 
   journalNotes: 'Wild horses are shy: come at them low and slow. A lasso holds one long enough to climb on; barley, fed a few times, makes it yours. A Stable keeps it, and two in one can foal.'
   rank: 1
@@ -25,6 +25,8 @@ MonoBehaviour:
   prerequisites:
   - {fileID: 11400000, guid: 3c76010d130fc6a4e9f113f148b849ef, type: 2}
   startedFirst: []
+  bondWith: {fileID: 0}
+  bondAtLeast: 0
   start: 1
   startEvent: {fileID: 11400000, guid: 84982ddea87b5c347a9942d18f748b2f, type: 2}
   startWhen:
@@ -89,7 +91,7 @@ MonoBehaviour:
     otherPerson: {fileID: 0}
     mark: {fileID: 0}
   - type: 0
-    description: Have 4 Barley (a Farm Plot grows it; caches and barrels hold some)
+    description: Have 4 Barley (wild near the portal in summer and autumn; in caches and barrels; or from a Farm Plot)
     amount: 4
     item: {fileID: 11400000, guid: 05a3b8e12c05cb548b40065962d3b860, type: 2}
     resource: {fileID: 0}
@@ -147,6 +149,7 @@ MonoBehaviour:
   rewardItems:
   - item: {fileID: 11400000, guid: 27fde3f1b72a3684f98c0af7230e1848, type: 2}
     amount: 1
+  takesOnTurnIn: []
   rewardResources: []
   rewardRecipes: []
   rewardSkills: []
@@ -156,6 +159,7 @@ MonoBehaviour:
   rewardWork: 0
   rewardPassion: 0
   rewardMark: {fileID: 0}
+  rewardOath: 0
   experience: 0
   completionEvent: {fileID: 0}
   onCompleted: []

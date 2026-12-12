@@ -59,6 +59,36 @@ public sealed class WantedAtHomeTests
         Assert.IsFalse(progress.ToggleTracked("building:c:2", WantedAtHome.MostTracked), "tracked again: untracked");
     }
 
+    // Yrsa's kitchen takes Tin Bars, and tin runs out on bronze first: the quest that asks for it says so from its start (2026-12-12).
+    [Test]
+    public void WhatAQuestAsksBuilt_IsWanted_UntilItIsBuilt()
+    {
+        QuestDefinition quest = AssetDatabase.LoadAssetAtPath<QuestDefinition>("Assets/_Project/Data/Quests/HeavyLoads.asset");
+        int build = -1, raise = -1;
+        for (int i = 0; i < quest.Objectives.Count; i++)
+        {
+            build = quest.Objectives[i].Type == ObjectiveType.BuildStructure ? i : build;
+            raise = quest.Objectives[i].Type == ObjectiveType.UpgradeBuilding ? i : raise;
+        }
+
+        Assert.IsTrue(build >= 0 && raise >= 0);
+        var log = new QuestLog();
+        var progress = new CharacterProgress();
+        int without = WantedAtHome.Targets(new SettlementState(), progress, Content, log).Count;
+        log.Restore(quest, QuestStatus.Active, new int[quest.Objectives.Count]);
+        List<WantedAtHome.Target> targets = WantedAtHome.Targets(new SettlementState(), progress, Content, log);
+        Assert.AreEqual(without + 2, targets.Count, "what it has built and what it has raised");
+        BuildingDefinition yard = quest.Objectives[build].Building;
+        WantedAtHome.Target wanted = targets.Find(target => target.Name.Contains(yard.DisplayName));
+        CollectionAssert.AreEqual(yard.ConstructionItems, wanted.Items);
+
+        var done = new int[quest.Objectives.Count];
+        done[raise] = quest.Objectives[raise].Amount;
+        done[build] = quest.Objectives[build].Amount;
+        log.Restore(quest, QuestStatus.Active, done);
+        Assert.AreEqual(without, WantedAtHome.Targets(new SettlementState(), progress, Content, log).Count, "built: no longer wanted");
+    }
+
     // UI gap F1: a recipe tracked in the journal is gathered for like a building level, so the briefing, pickups and results count it.
     [Test]
     public void ATrackedRecipe_IsWanted_LessWhatIsHome_AndLetGoItIsNot()

@@ -211,6 +211,10 @@ public sealed partial class RaidPreparationWindow : MonoBehaviour
     private RectTransform sizeRowRect;
     private TMP_Text sizeName;
     private TMP_Text sizeDetail;
+    private TMP_Text duskHeading;
+    private RectTransform duskRowRect;
+    private TMP_Text duskName;
+    private TMP_Text duskDetail;
     private TMP_Text companionHeading;
     private GameObject companionRow;
     private RectTransform companionRowRect;

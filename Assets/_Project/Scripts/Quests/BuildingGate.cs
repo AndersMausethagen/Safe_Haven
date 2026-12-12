@@ -44,6 +44,54 @@ public static class BuildingGate
         return false;
     }
 
+    /// <summary>
+    /// The quest to turn to for <paramref name="building"/> while it waits for one: the quest that introduces it, or the first before it
+    /// that isn't done. <paramref name="underWay"/>: that one has started. Null when the building may be learned now.
+    /// </summary>
+    public static QuestDefinition NextToward(BuildingDefinition building, out bool underWay, QuestLog log = null)
+    {
+        underWay = false;
+        log ??= Log;
+        IReadOnlyList<QuestDefinition> quests = IntroducedBy(building);
+        if (log == null || quests.Count == 0 || MayLearn(building, log))
+        {
+            return null;
+        }
+
+        QuestDefinition next = quests[0];
+        var seen = new HashSet<QuestDefinition>();
+        while (seen.Add(next))
+        {
+            QuestDefinition before = FirstNotDone(next, log);
+            if (before == null)
+            {
+                break;
+            }
+
+            next = before;
+            if (log.StatusOf(next) != QuestStatus.NotStarted)
+            {
+                underWay = true;
+                break;
+            }
+        }
+
+        return next;
+    }
+
+    private static QuestDefinition FirstNotDone(QuestDefinition quest, QuestLog log)
+    {
+        foreach (QuestDefinition before in quest.Prerequisites)
+        {
+            if (before != null && log.StatusOf(before) != QuestStatus.Completed)
+            {
+                return before;
+            }
+        }
+
+        return null;
+    }
+
     /// <summary>The buildings of <paramref name="buildings"/> that may be learned now (<see cref="MayLearn"/>).</summary>
     public static List<BuildingDefinition> Open(IEnumerable<BuildingDefinition> buildings, QuestLog log = null)
     {

@@ -209,6 +209,21 @@ public sealed partial class RaidPreparationWindow
             });
         }
 
+        // Whoever is to be brought home goes first (the rescue analysis, 2026-12-12): who, not what they were found by. One seen only after
+        // dark is shown dim on a run by day, with what to do about it (Wait for dusk).
+        int rescues = 0;
+        void AddRescue(ResidentDefinition who, string badge, bool dim, string body) => eventFaces.Insert(rescues++, new CardFace
+        {
+            Name = who.DisplayName, Picture = who.Portrait, Icon = "Heart", Badge = badge, Dim = dim, Rim = dim ? (Color?)null : style.Good,
+            TipTitle = who.DisplayName, TipColour = style.Accent, TipBody = body, TipIcon = who.Portrait,
+        });
+
+        RaidRumourDefinition afterDark = plan.TimeOfDay != null && !plan.TimeOfDay.IsDark ? plan.SoughtInTheDark : null;
+        if (afterDark != null && afterDark.Seeks != null)
+        {
+            AddRescue(afterDark.Seeks, "After dark", true, afterDark.BriefingFor(GameSession.Here) + "\n\nNot on a run by day: wait for dusk.");
+        }
+
         PlayerCrafting crafting = plan.Player != null ? plan.Player.GetComponent<PlayerCrafting>() : null;
         // Counted as the launch will (RaidLauncher.Build and Go): buildings, jobs and a tiding's rumours, so the briefing names the raid's.
         int extraRumours = HavenReadiness.ExtraRumours + GameSession.Here.JobBonus(job => job.ExtraRumours)
@@ -220,6 +235,13 @@ public sealed partial class RaidPreparationWindow
             string name = site != null ? site.DisplayName : "A rumour";
             // A late one says when: an hourglass and its stage (RaidRumourDefinition › Appears At Stage).
             string when = rumour.AppearsWhen(raid);
+            if (rumour.Seeks != null)
+            {
+                AddRescue(rumour.Seeks, when != null ? "Rescue, later" : "Rescue", false,
+                    rumour.BriefingFor(GameSession.Here) + (when != null ? $"\n\nThey call out {when}." : ""));
+                continue;
+            }
+
             eventFaces.Add(new CardFace
             {
                 Name = name, Painting = site != null ? site.Artwork : null, Icon = when != null ? "Hourglass" : "Eye", Badge = when != null ? "Later" : null,
