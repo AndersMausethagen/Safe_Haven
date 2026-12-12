@@ -796,11 +796,12 @@ public static class RingWork
     public static bool IsDone(int standing, bool regrows) => standing == 0 && !regrows;
 
     // A sapling still growing (planted by the forester, or by hand) is left standing.
-    private static bool Growing(TerrainTreeFelling felling, int index) => PlantedTrees.Current != null && PlantedTrees.Current.IsGrowing(felling, index);
+    private static bool Growing(TerrainTreeFelling felling, int index) =>
+        felling != null && felling.TryGetComponent(out PlantedTrees planted) && planted.IsGrowing(felling, index);
 
     /// <summary>A sapling where a tree came down (the forester), if the Haven plants and the ground takes one. False when it didn't.</summary>
     public static bool Replant(Vector3 foot, WorkerSettings settings) =>
-        settings.Sapling != null && PlantedTrees.Current != null && PlantedTrees.Current.TryPlant(foot, settings.Sapling, out _);
+        settings.Sapling != null && PlantedTrees.TryPlantAt(foot, settings.Sapling, out _);
 
     /// <summary>The ring done: saplings where they didn't take before, now that the trees round them are down.</summary>
     public static void ReplantLeft(RingOrder ring, WorkerSettings settings)

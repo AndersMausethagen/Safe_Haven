@@ -10,6 +10,7 @@ using UnityEngine;
 /// seconds the sizes are worked out from the in-game day (SettlementState.DaysPassed and the hour) and the few that have
 /// grown are set, with no distance checks. Saved with the Haven (ISaveable): where each stands, what it becomes, when it
 /// was planted. One that comes down is gone (plant another). On the terrain beside its SaveableEntity and TerrainTreeMemory.
+/// In a world of several lands each terrain keeps its own: CanPlantAt and TryPlantAt find the one under a spot.
 /// <para>Planted mid-play (by the player, a resident replanting a ring, or a friend's game), a sapling first stands as an object of its
 /// own (the prototype's look and trunk, nothing else), and joins the terrain behind the loading screen the next time the place
 /// loads: a tree added to the terrain in play rebuilt all its trees in every camera (Add).</para>
@@ -51,11 +52,58 @@ public sealed class PlantedTrees : MonoBehaviour, ISaveable
     private int baseCount = -1;
     private float nextTick;
 
-    /// <summary>The planted trees of the loaded home, or null away from home.</summary>
-    public static PlantedTrees Current { get; private set; }
+    private static readonly List<PlantedTrees> loaded = new List<PlantedTrees>();
+
+    /// <summary>Whether a sapling takes root anywhere in the loaded place: at home, and nowhere else.</summary>
+    public static bool Anywhere => loaded.Count > 0;
+
+    /// <summary>The planted trees of the land under <paramref name="at"/>, or null off the land and away from home.</summary>
+    public static PlantedTrees At(Vector3 at)
+    {
+        foreach (PlantedTrees each in loaded)
+        {
+            if (each != null && each.Near(at, 0f))
+            {
+                return each;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Whether a sapling would take root at <paramref name="at"/>, with why not (<see cref="CanPlant(Vector3, SaplingDefinition, out string)"/>).</summary>
+    public static bool CanPlantAt(Vector3 at, SaplingDefinition sapling, out string problem)
+    {
+        PlantedTrees land = At(at);
+        problem = OffTheLand;
+        return land != null && land.CanPlant(at, sapling, out problem);
+    }
+
+    /// <summary>Plants a sapling on the land under <paramref name="at"/>; false, with why, where it can't.</summary>
+    public static bool TryPlantAt(Vector3 at, SaplingDefinition sapling, out string problem)
+    {
+        PlantedTrees land = At(at);
+        problem = OffTheLand;
+        return land != null && land.TryPlant(at, sapling, out problem);
+    }
+
+    private const string OffTheLand = "It won't take root there.";
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetForNewPlaySession() => Current = null;
+    private static void ResetForNewPlaySession() => loaded.Clear();
+
+    // On this terrain, or within `margin` metres of its edge.
+    private bool Near(Vector3 at, float margin)
+    {
+        Awake();
+        if (terrain.terrainData == null)
+        {
+            return false;
+        }
+
+        Vector3 local = at - terrain.GetPosition(), size = terrain.terrainData.size;
+        return local.x >= -margin && local.z >= -margin && local.x <= size.x + margin && local.z <= size.z + margin;
+    }
 
     public string SaveKey => "plantedTrees";
 
@@ -110,7 +158,7 @@ public sealed class PlantedTrees : MonoBehaviour, ISaveable
 
     private void OnEnable()
     {
-        Current = this;
+        loaded.Add(this);
         felling = TerrainTreeFelling.On(terrain);
         felling.TreeDown += OnTreeDown;
     }
@@ -122,10 +170,7 @@ public sealed class PlantedTrees : MonoBehaviour, ISaveable
             felling.TreeDown -= OnTreeDown;
         }
 
-        if (Current == this)
-        {
-            Current = null;
-        }
+        loaded.Remove(this);
     }
 
     /// <summary>
@@ -175,7 +220,7 @@ public sealed class PlantedTrees : MonoBehaviour, ISaveable
         var normalised = new Vector3(local.x / data.size.x, 0f, local.z / data.size.z);
         if (normalised.x < 0f || normalised.x > 1f || normalised.z < 0f || normalised.z > 1f)
         {
-            problem = "It won't take root there.";
+            problem = OffTheLand;
             return false;
         }
 
@@ -204,7 +249,7 @@ public sealed class PlantedTrees : MonoBehaviour, ISaveable
             return false;
         }
 
-        if (TreeNear(at, sapling.Spacing))
+        if (AnyTreeNear(at, sapling.Spacing))
         {
             problem = "Too close to another tree. It needs room to grow.";
             return false;
@@ -573,12 +618,31 @@ public sealed class PlantedTrees : MonoBehaviour, ISaveable
             }
 
             // A sapling standing as an object of its own: TreeNear says it is too close, as for any tree.
-            if (Current != null && Current.standInHolder != null && hit.transform.IsChildOf(Current.standInHolder))
+            if (loaded.Exists(each => each != null && each.standInHolder != null && hit.transform.IsChildOf(each.standInHolder)))
             {
                 continue;
             }
 
             return true;
+        }
+
+        return false;
+    }
+
+    // Any standing tree within the distance, on the next land too where the spot is by its edge.
+    private bool AnyTreeNear(Vector3 at, float distance)
+    {
+        if (TreeNear(at, distance))
+        {
+            return true;
+        }
+
+        foreach (PlantedTrees each in loaded)
+        {
+            if (each != null && each != this && each.Near(at, distance) && each.TreeNear(at, distance))
+            {
+                return true;
+            }
         }
 
         return false;

@@ -23,6 +23,8 @@ public sealed class AtmosphereFeature : ScriptableRendererFeature
     /// <summary>Fog areas per frame, nearest to the camera first.</summary>
     public const int MaxAreas = 8;
     public const int MaxMists = 4;
+    // Metres a mist's edge counts as away where the next tile's mist goes on: past any Edge Fade.
+    private const float JoinedEdge = 1000f;
     public const int MaxMistVolumes = 4;
     /// <summary>Haze landmarks per frame, nearest to the camera first.</summary>
     public const int MaxHazeLandmarks = 8;
@@ -402,6 +404,13 @@ public sealed class AtmosphereFeature : ScriptableRendererFeature
         private readonly List<VisibilitySource> sourceOrder = new List<VisibilitySource>();
         private readonly List<TerrainMist> mistOrder = new List<TerrainMist>();
         private readonly Vector4[] mistRects = new Vector4[MaxMists];
+        private readonly Vector4[] mistJoins = new Vector4[MaxMists];
+        private readonly Vector4[] mistRegions = new Vector4[MaxMists];
+        private static readonly int[] MistRegionTextures =
+        {
+            Shader.PropertyToID("_TerrainMistRegionTex0"), Shader.PropertyToID("_TerrainMistRegionTex1"),
+            Shader.PropertyToID("_TerrainMistRegionTex2"), Shader.PropertyToID("_TerrainMistRegionTex3"),
+        };
         private readonly Vector4[] mistShapes = new Vector4[MaxMists];
         private readonly Vector4[] mistClouds = new Vector4[MaxMists];
         private readonly Vector4[] mistWinds = new Vector4[MaxMists];
@@ -722,9 +731,7 @@ public sealed class AtmosphereFeature : ScriptableRendererFeature
                 byDistance.From = cameraPosition;
                 mistOrder.Sort(byDistance);
                 int mists = hasGround ? Mathf.Min(MaxMists, mistOrder.Count) : 0;
-                // One terrain's map of where mist always lies (the nearest that has one).
-                int regionIndex = -1;
-                // And one's map of the paths it lies thinner over (a raid's, RaidMap).
+                // One terrain's map of the paths its mist lies thinner over (a raid's, RaidMap).
                 int pathIndex = -1;
                 for (int i = 0; i < mists; i++)
                 {
@@ -736,14 +743,11 @@ public sealed class AtmosphereFeature : ScriptableRendererFeature
                         material.SetFloat("_TerrainMistPathThin", mist.PathThinning);
                     }
 
-                    if (regionIndex < 0 && mist.RegionDensity > 0f)
-                    {
-                        regionIndex = i;
-                        material.SetTexture("_TerrainMistRegionTex", mist.RegionMap);
-                        material.SetFloat("_TerrainMistRegionDensity", mist.RegionDensity * AtmosphereConditions.SceneFogScale);
-                        material.SetFloat("_TerrainMistRegionTinted", mist.RegionTinted ? 1f : 0f);
-                    }
-
+                    // Its map of where mist always lies, each tile of a world its own.
+                    float always = mist.RegionDensity;
+                    mistRegions[i] = new Vector4(always * AtmosphereConditions.SceneFogScale, mist.RegionTinted ? 1f : 0f, 0f, 0f);
+                    material.SetTexture(MistRegionTextures[i], always > 0f ? mist.RegionMap : Texture2D.blackTexture);
+                    mistJoins[i] = mist.Joins() * JoinedEdge;
                     Vector3 origin = mist.Terrain.transform.position;
                     Vector3 size = mist.Terrain.terrainData.size;
                     mistRects[i] = new Vector4(origin.x, origin.z, size.x, size.z);
@@ -760,7 +764,8 @@ public sealed class AtmosphereFeature : ScriptableRendererFeature
                 }
 
                 material.SetInt(MistCount, mists);
-                material.SetInt("_TerrainMistRegionIndex", regionIndex);
+                material.SetVectorArray("_TerrainMistRegions", mistRegions);
+                material.SetVectorArray("_TerrainMistJoins", mistJoins);
                 material.SetInt("_TerrainMistPathIndex", pathIndex);
                 if (pathIndex < 0)
                 {

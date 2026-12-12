@@ -163,7 +163,14 @@ public sealed class HavenLandTileTests
         StringAssert.StartsWith(folder, AssetDatabase.GetAssetPath(mist.AuthoredRegionMap), "the tile's mist has a map of its own");
         Assert.AreEqual(havenMistMap, AssetDatabase.GetAssetPath(haven.GetComponent<TerrainMist>().AuthoredRegionMap), "the Haven keeps its mist map");
         CollectionAssert.AreEqual(havenMistBytes, System.IO.File.ReadAllBytes(havenMistMap), "the Haven's mist map is read, never written");
-        Assert.IsNull(tile.GetComponent<GrassTerrainColour>(), "one grass colour map at a time: the Haven keeps it");
+        var colour = tile.GetComponent<GrassTerrainColour>();
+        Assert.IsNotNull(colour, "its grass takes its own ground's colour");
+        StringAssert.StartsWith(folder, AssetDatabase.GetAssetPath(colour.ColourMap));
+
+        // It remembers its own felled trees and planted saplings, under an id that is the same the next time it is made.
+        Assert.IsNotNull(tile.GetComponent<TerrainTreeMemory>());
+        Assert.IsNotNull(tile.GetComponent<PlantedTrees>());
+        Assert.AreEqual(HavenLandTile.SaveId(tile.name), tile.GetComponent<SaveableEntity>().Id);
 
         // The Haven's tile stays the scene's main terrain, and the two are neighbours.
         Assert.Less(haven.transform.GetSiblingIndex(), tile.transform.GetSiblingIndex());

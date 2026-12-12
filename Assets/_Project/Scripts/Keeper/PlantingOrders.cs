@@ -100,7 +100,7 @@ public static class PlantingOrders
             return "Saplings are planted in your own Haven.";
         }
 
-        if (PlantedTrees.Current == null)
+        if (!PlantedTrees.Anywhere)
         {
             return "Nothing takes root here.";
         }
@@ -185,7 +185,7 @@ public static class PlantingOrders
             return false;
         }
 
-        return PlantedTrees.Current.CanPlant(at, sapling.Sapling, out why);
+        return PlantedTrees.CanPlantAt(at, sapling.Sapling, out why);
     }
 
     /// <summary>The spot within <paramref name="radius"/> of <paramref name="at"/> nearest it, or null.</summary>

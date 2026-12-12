@@ -354,13 +354,12 @@ public sealed class PlayerKeeperWork : MonoBehaviour
     {
         PlantingOrders.Order order = planting;
         planting = null;
-        PlantedTrees trees = PlantedTrees.Current;
         if (!PlantingOrders.IsLaid(order))
         {
             return;
         }
 
-        if (trees == null || order.Sapling == null || !trees.CanPlant(order.Spot, order.Sapling.Sapling, out _))
+        if (order.Sapling == null || !PlantedTrees.CanPlantAt(order.Spot, order.Sapling.Sapling, out _))
         {
             PlantingOrders.Done(order);
             return;
@@ -373,7 +372,7 @@ public sealed class PlayerKeeperWork : MonoBehaviour
             return;
         }
 
-        if (!trees.TryPlant(order.Spot, order.Sapling.Sapling, out _))
+        if (!PlantedTrees.TryPlantAt(order.Spot, order.Sapling.Sapling, out _))
         {
             if (fromBag)
             {

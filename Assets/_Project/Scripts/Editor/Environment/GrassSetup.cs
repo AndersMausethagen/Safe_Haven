@@ -890,11 +890,8 @@ public static class GrassSetup
         preview.Whole = false;
         preview.Dirty = default;
         preview.Texture.Apply(false);
-        // Only the active ground colour feeds the grass; the serialized map keeps pointing at the PNG asset.
-        if (GrassTerrainColour.Current == colour || GrassTerrainColour.Current == null)
-        {
-            Shader.SetGlobalTexture("_GrassTerrainColor", preview.Texture);
-        }
+        // What the grass reads while painting; the serialized map keeps pointing at the PNG asset.
+        colour.Painting = preview.Texture;
     }
 
     /// <summary>Writes the colour maps of terrains painted since their last bake (in this scene, or all when null).

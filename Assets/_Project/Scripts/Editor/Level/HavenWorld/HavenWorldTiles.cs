@@ -256,16 +256,21 @@ public static partial class HavenWorldTiles
                 Undo.ClearAll();
             }
 
-            if (haven.TryGetComponent(out GrassTerrainColour havenColour))
-            {
-                havenColour.Apply();
-            }
-
             if (ways)
             {
                 Progress("The ways and the water", 0.85f);
                 report.AppendLine(LayWaysAndWater(map, haven, scene));
             }
+
+            // Last: the colour the grass takes, with the ways' paint in it and nothing growing under the new water.
+            Progress("The ground's colours", 0.92f);
+            var colourClock = Stopwatch.StartNew();
+            foreach (Terrain terrain in WorldTerrains(scene, haven))
+            {
+                GrassSetup.BakeGroundColour(terrain);
+            }
+
+            report.AppendLine($"ground colours in {colourClock.Elapsed.TotalSeconds:F0} s");
         }
         catch (Exception failure)
         {
@@ -371,13 +376,7 @@ public static partial class HavenWorldTiles
         report.Append(Paint(map, tile, planned)).Append("; ");
         report.Append(Woods(map, tile, seed)).Append("; ");
         int grown = GrassSetup.FillByGround(tile, grass, GrassSetup.DefaultFill(data), seed);
-        // One grass colour map lies over the whole world today (GrassTerrainColour.Current; per tile is step 3.4), and a map of this
-        // tile would take it from the Haven's, whose grass would then read this tile's edge: the Haven keeps it.
-        if (go.TryGetComponent(out GrassTerrainColour colour))
-        {
-            Object.DestroyImmediate(colour);
-        }
-
+        HavenLandTile.Remember(tile, haven);
         report.Append($"grass {grown} cells; mist: ").Append(Mist(map, tile, haven, havenMist, gladeMist, seed));
         return report.ToString();
     }

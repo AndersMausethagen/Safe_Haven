@@ -52,10 +52,12 @@ Shader "Hidden/Safe Haven/Atmosphere"
         float4 _TerrainMistPooling[MAX_TERRAIN_MISTS]; // lowland boost, depression depth, water boost
         float4 _TerrainMistClumps[MAX_TERRAIN_MISTS];  // amount, 1 / billow size, height (m), under-shade
         float4 _TerrainMistBillows[MAX_TERRAIN_MISTS]; // creep (share of the drift), thickness (times density), veil (share)
-        int _TerrainMistRegionIndex;                 // which mist has a region map (-1: none)
-        float _TerrainMistRegionDensity;             // its density where the map is white
-        float _TerrainMistRegionTinted;              // 1: the map's G, B, A are the mist's colour there (HavenLand)
-        TEXTURE2D(_TerrainMistRegionTex);            // white where its mist always lies
+        float4 _TerrainMistJoins[MAX_TERRAIN_MISTS]; // metres its west, south, east and north edges are past fading (the next tile's mist goes on there)
+        float4 _TerrainMistRegions[MAX_TERRAIN_MISTS]; // density where its region map is white (0: no map), 1: the map's G, B, A are the mist's colour (HavenLand)
+        TEXTURE2D(_TerrainMistRegionTex0);           // white where the first mist always lies, then the others' maps
+        TEXTURE2D(_TerrainMistRegionTex1);
+        TEXTURE2D(_TerrainMistRegionTex2);
+        TEXTURE2D(_TerrainMistRegionTex3);
         int _TerrainMistPathIndex;                   // which mist thins over a map of the paths (-1: none)
         float _TerrainMistPathThin;                  // how much thinner, a share, where that map is white
         TEXTURE2D(_TerrainMistPathTex);              // white on a path (RaidMap, from the path layer's paint)
@@ -391,6 +393,21 @@ Shader "Hidden/Safe Haven/Atmosphere"
                 return float3(wake.r, wake.g, wake.b) * edge;
             }
 
+            // The region map of mist i (each tile of a world has its own).
+            float4 MistRegion(int i, float2 uv)
+            {
+                float4 region = 0.0;
+                UNITY_BRANCH if (i == 0)
+                    region = SAMPLE_TEXTURE2D_LOD(_TerrainMistRegionTex0, sampler_LinearClamp, uv, 0);
+                else if (i == 1)
+                    region = SAMPLE_TEXTURE2D_LOD(_TerrainMistRegionTex1, sampler_LinearClamp, uv, 0);
+                else if (i == 2)
+                    region = SAMPLE_TEXTURE2D_LOD(_TerrainMistRegionTex2, sampler_LinearClamp, uv, 0);
+                else
+                    region = SAMPLE_TEXTURE2D_LOD(_TerrainMistRegionTex3, sampler_LinearClamp, uv, 0);
+                return region;
+            }
+
             float MistDensity(float3 p, out float3 tintDensity, out float3 skyDensity)
             {
                 tintDensity = 0.0;
@@ -409,19 +426,23 @@ Shader "Hidden/Safe Haven/Atmosphere"
                     {
                         float4 rect = _TerrainMistRects[i];
                         float2 local = p.xz - rect.xy;
-                        float edge = min(min(local.x, local.y), min(rect.z - local.x, rect.w - local.y));
+                        if (any(local < 0.0) || any(local >= rect.zw))
+                            continue;
+                        float4 join = _TerrainMistJoins[i];
+                        float edge = min(min(local.x + join.x, local.y + join.y), min(rect.z - local.x + join.z, rect.w - local.y + join.w));
                         float4 pooling = _TerrainMistPooling[i];
                         float pooled = 1.0 + pooling.x * saturate(habitat.a / max(0.1, pooling.y)) + pooling.z * habitat.b;
                         // Where this terrain's region map is white the mist lies whatever the weather.
                         float4 shape = _TerrainMistShapes[i];
                         // A runtime map (HavenLand) carries each place's mist colour in G, B and A.
                         float3 regionTint = float3(1.0, 1.0, 1.0);
-                        if (i == _TerrainMistRegionIndex)
+                        float4 regions = _TerrainMistRegions[i];
+                        UNITY_BRANCH if (regions.x > 0.0)
                         {
-                            float4 region = SAMPLE_TEXTURE2D_LOD(_TerrainMistRegionTex, sampler_LinearClamp, saturate(local / rect.zw), 0);
+                            float4 region = MistRegion(i, saturate(local / rect.zw));
                             // HavenLand's map (tinted) holds its density at half scale, so a forgotten region can be thicker than painted.
-                            shape.x = max(shape.x, _TerrainMistRegionDensity * region.r * (1.0 + _TerrainMistRegionTinted));
-                            regionTint = lerp(regionTint, region.gba, _TerrainMistRegionTinted);
+                            shape.x = max(shape.x, regions.x * region.r * (1.0 + regions.y));
+                            regionTint = lerp(regionTint, region.gba, regions.y);
                         }
                         // Low over the ground the wake parts the mist and curls its pattern aside; above Reach it drifts on.
                         float low = 1.0 - smoothstep(_MistWakeParams.z * 0.4, _MistWakeParams.z, p.y - supportHeight);

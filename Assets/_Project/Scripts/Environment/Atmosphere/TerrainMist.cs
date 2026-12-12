@@ -208,6 +208,44 @@ public sealed class TerrainMist : MonoBehaviour
         }
     }
 
+    // Metres two tiles' edges may lie apart and still be one ground.
+    private const float JoinGap = 0.5f;
+
+    /// <summary>Which sides of the terrain another tile's mist goes on at, all along them (x west, y south, z east, w north; 1 or 0): the
+    /// mist doesn't thin out toward those, so a world's tiles lie under one blanket.</summary>
+    public Vector4 Joins()
+    {
+        Vector4 joins = Vector4.zero;
+        if (terrain == null || terrain.terrainData == null)
+        {
+            return joins;
+        }
+
+        Vector3 low = terrain.transform.position, high = low + terrain.terrainData.size;
+        foreach (TerrainMist each in active)
+        {
+            if (each == null || each == this || each.terrain == null || each.terrain.terrainData == null || each.density <= 0f)
+            {
+                continue;
+            }
+
+            Vector3 from = each.terrain.transform.position, to = from + each.terrain.terrainData.size;
+            if (from.z <= low.z + JoinGap && to.z >= high.z - JoinGap)
+            {
+                joins.x = Mathf.Abs(to.x - low.x) <= JoinGap ? 1f : joins.x;
+                joins.z = Mathf.Abs(from.x - high.x) <= JoinGap ? 1f : joins.z;
+            }
+
+            if (from.x <= low.x + JoinGap && to.x >= high.x - JoinGap)
+            {
+                joins.y = Mathf.Abs(to.z - low.z) <= JoinGap ? 1f : joins.y;
+                joins.w = Mathf.Abs(from.z - high.z) <= JoinGap ? 1f : joins.w;
+            }
+        }
+
+        return joins;
+    }
+
     public float DistanceSquared(Vector3 point)
     {
         Terrain terrain = Terrain;

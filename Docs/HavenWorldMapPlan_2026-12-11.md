@@ -704,8 +704,16 @@ and saved positions. The user asked for more rivers and lakes (12-12), so water 
   - **Left for 3.8:** every layer's colour, normal and mask textures are shared assets already; only the settings textures are per tile.
 - **3.5 Per tile:** grass colour (`GrassTerrainColour`), ground light, `HavenLand`, mist, felled trees' memory, planting and moss.
   - **Seen in 3.4's pictures:** the lands' grass is a flat bright green, as only the Haven's tile has a ground colour map.
-  - **Mist:** only one tile's map of where mist lies can be drawn at a time, and each tile's mist fades out over the 5 m before its
-    edge, which leaves a clear stripe along every seam.
+  - **Built 2026-12-12 (code and tests; the prototype is not remade with it yet):**
+    - *Grass colour:* every tile bakes its own map, last of all, with the ways' paint in it. Maps of terrains that touch are laid
+      together into one texture as they load, so the grass reads one map as before and nothing is added per blade.
+    - *Felled trees, gathered rocks, saplings:* every tile has a `TerrainTreeMemory` and a `PlantedTrees` and a save id that stays
+      the same when it is made again ("world-tile-1-0"). A placed node belongs to the land it stands on. `PlantedTrees.Current` is
+      gone: callers ask for the land under the spot, and a sapling at an edge checks the next land's trees too.
+    - *Mist:* each of the four mists drawn has its own map of where mist lies (only one tile's could be drawn before), and a mist
+      no longer fades out along a side where another tile's joins (a clear stripe lay along every seam).
+    - *The Haven's look* (`HavenLand`: forgotten ground, tints) eases out over the last 45 m toward a side where another land begins.
+  - **Left:** ground light outside the Haven's tile, moss, and the prototype made again with a look at seams, grass and mist.
 - **3.6 The exploration map:** its origin at the world's south-west corner, and a 3:2 map.
 - **3.7 One NavMeshSurface** over all tiles, with its bake time and size measured.
 - **3.8 Measures and tests:**

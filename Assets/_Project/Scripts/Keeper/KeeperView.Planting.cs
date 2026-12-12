@@ -102,7 +102,7 @@ public sealed partial class KeeperView
 
         string plantWhy = PlantingOrders.WhyNot();
         ItemDefinition sapling = PlantingOrders.SaplingInStores(out int free);
-        if (plantWhy == null && PlantedTrees.Current != null && !PlantedTrees.Current.CanPlant(ground, sapling.Sapling, out string groundWhy))
+        if (plantWhy == null && !PlantedTrees.CanPlantAt(ground, sapling.Sapling, out string groundWhy))
         {
             plantWhy = groundWhy;
         }

@@ -321,18 +321,6 @@ public static class HavenLandTile
 
         List<GameObject> grass = GrassSetup.EnsureAssets();
         int grown = GrassSetup.FillByGround(tile, grass, GrassSetup.DefaultFill(data), recipe.seed);
-        // One grass colour map lies over the whole world today (GrassTerrainColour.Current, plan §2: per tile in step 3), and a map
-        // of this tile would take it from the Haven's, whose grass would then read this tile's edge: the Haven keeps it.
-        if (go.TryGetComponent(out GrassTerrainColour colour))
-        {
-            Object.DestroyImmediate(colour);
-        }
-
-        if (haven.TryGetComponent(out GrassTerrainColour havenColour))
-        {
-            havenColour.Apply();
-        }
-
         report.Append($"grass {grown} cells; ");
         var features = new GameObject(FeaturesName(recipe.tile));
         features.transform.SetParent(tile.transform.parent, false);
@@ -348,7 +336,29 @@ public static class HavenLandTile
         }
 
         report.Append("mist: ").Append(Mist(plan, tile, haven, true, wall)).Append("; ");
+        GrassSetup.BakeGroundColour(tile); // with the road's paint in it
+        Remember(tile, haven);
     }
+
+    // What the Haven's ground remembers each land remembers of its own: trees felled, rocks gathered, saplings planted. The same save id
+    // each time the tile is made, so a save of the prototype still finds it.
+    internal static void Remember(Terrain tile, Terrain haven)
+    {
+        var entity = tile.gameObject.AddComponent<SaveableEntity>();
+        if (haven.TryGetComponent(out SaveableEntity havens))
+        {
+            EditorUtility.CopySerialized(havens, entity);
+        }
+
+        var fields = new SerializedObject(entity);
+        fields.FindProperty("id").stringValue = SaveId(tile.name);
+        fields.ApplyModifiedPropertiesWithoutUndo();
+        tile.gameObject.AddComponent<TerrainTreeMemory>();
+        tile.gameObject.AddComponent<PlantedTrees>();
+    }
+
+    /// <summary>A land tile's id in saves: "world-tile-1-0" for World Tile 1,0.</summary>
+    public static string SaveId(string tileName) => tileName.ToLowerInvariant().Replace(' ', '-').Replace(',', '-');
 
     // ----- Ground -----
 

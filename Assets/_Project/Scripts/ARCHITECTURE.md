@@ -42,6 +42,11 @@ Terrain displacement setup disables instanced terrain patches, which the current
 a slice per ground), filled by `TerrainReliefBaker.SlicesOf` as `TerrainDisplacementEditor.Apply` runs on each terrain. The baked layer
 settings' row 2, blue, holds the slice + 1 (0: the layer's own number, a terrain with its own array); `DisplacementSlice` in
 `WorldTerrainDisplacement.hlsl` reads it. Slices are only added, never moved. No set: the terrain bakes its own array beside its data.
+**A world of several terrains, each with its own** (2026-12-12, map plan step 3.5): `GrassTerrainColour` lays the maps of terrains that
+touch (1 m or less apart) into one texture for the grass; `TerrainTreeMemory.Keeps` gives a placed node to the land it stands on (on none:
+the first land by x, then z); `PlantedTrees.At/CanPlantAt/TryPlantAt` find the land under a spot; `Atmosphere.shader` reads a region map
+for each of its four terrain mists and doesn't fade a side where another mist joins (`TerrainMist.Joins`); `HavenLand.Inland` eases the
+Haven's look out toward such a side. `HavenLandTile.Remember` gives a made tile its memory and a lasting save id.
 Profile controls own lifetime, sole shape, depth and flattening; baked per-layer response excludes hard surfaces.
 All terrain geometry passes and height-derived normals sample the same footprint field.
 The four nearest active footprint fields also feed `Safe Haven/Grass`, so trampled plants recover with the ground

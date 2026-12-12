@@ -9,6 +9,7 @@ using UnityEngine;
 /// SaveableEntity; the Haven world generator adds both. Felled trees are kept by their index among the trees the terrain was
 /// made with, so regenerating the woods starts them all standing again. The painted rocks gathered or quarried
 /// (TerrainNodeHarvesting) are kept the same way, with their time to grow back; saves from before keep none.
+/// In a world of several lands each terrain has its own, which keeps its own trees and the placed nodes that stand on it (Keeps).
 /// </summary>
 [RequireComponent(typeof(Terrain))]
 public sealed class TerrainTreeMemory : MonoBehaviour, ISaveable, ISharedState
@@ -49,11 +50,64 @@ public sealed class TerrainTreeMemory : MonoBehaviour, ISaveable, ISharedState
 
     public string SaveKey => "felledTrees";
 
+    private static readonly List<TerrainTreeMemory> loaded = new List<TerrainTreeMemory>();
+
+    // Entering Play doesn't reload scripts in this project, so statics are cleared when it starts.
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetForNewPlaySession() => loaded.Clear();
+
+    private Predicate<Vector3> keeps;
+
+    private void OnEnable()
+    {
+        keeps = Keeps;
+        loaded.Add(this);
+    }
+
+    private void OnDisable() => loaded.Remove(this);
+
+    /// <summary>
+    /// Whether a placed tree or rock at <paramref name="at"/> is this terrain's to keep: one that stands on it, and for the first of the
+    /// scene's terrains (by where they lie, so a friend's game says the same) those that stand on no terrain with a memory. Alone in
+    /// its scene it keeps them all.
+    /// </summary>
+    public bool Keeps(Vector3 at)
+    {
+        TerrainTreeMemory first = this;
+        foreach (TerrainTreeMemory each in loaded)
+        {
+            if (each == null || each == this || each.gameObject.scene != gameObject.scene)
+            {
+                continue;
+            }
+
+            if (each.Holds(at))
+            {
+                return false;
+            }
+
+            Vector3 mine = first.transform.position, other = each.transform.position;
+            if (other.x < mine.x || (Mathf.Approximately(other.x, mine.x) && other.z < mine.z))
+            {
+                first = each;
+            }
+        }
+
+        return first == this || Holds(at);
+    }
+
+    // On this terrain: its west and south edges are its own, its east and north ones the next terrain's.
+    private bool Holds(Vector3 at)
+    {
+        Vector3 corner = transform.position, size = GetComponent<Terrain>().terrainData.size;
+        return at.x >= corner.x && at.z >= corner.z && at.x < corner.x + size.x && at.z < corner.z + size.z;
+    }
+
     bool ISharedState.IsShared => true;
 
     int ISharedState.SharedMark =>
         (TryGetComponent(out TerrainTreeFelling felling) ? felling.FelledMark : 0) + (TryGetComponent(out TerrainNodeHarvesting rocks) ? rocks.GoneMark : 0)
-        + PlacedNodes.Mark(gameObject.scene);
+        + PlacedNodes.Mark(gameObject.scene, keeps ?? Keeps);
 
     // Placed nodes saved gathered and not found as the save was put back: looked for once a second while the place comes up.
     private float nextLook;
@@ -80,7 +134,7 @@ public sealed class TerrainTreeMemory : MonoBehaviour, ISaveable, ISharedState
         Terrain terrain = GetComponent<Terrain>();
         bool trees = terrain.TryGetComponent(out TerrainTreeFelling felling) && felling.FelledCount > 0;
         bool rocks = terrain.TryGetComponent(out TerrainNodeHarvesting harvesting) && harvesting.TakenCount > 0;
-        PlacedNodes.Gathered(gameObject.scene, placedKeys, placedStates);
+        PlacedNodes.Gathered(gameObject.scene, placedKeys, placedStates, keeps ?? Keeps);
         // Still looked for (their scene not up yet when this is saved again): kept as they were.
         foreach (KeyValuePair<string, string> waiting in pending)
         {
@@ -210,7 +264,7 @@ public sealed class TerrainTreeMemory : MonoBehaviour, ISaveable, ISharedState
         if (live && HavenVisit.InHostsHaven)
         {
             TerrainNodeHarvesting.On(terrain).GrowBackAllBut(new HashSet<int>(state.rocks ?? new List<int>()), SettledSeconds);
-            PlacedNodes.GrowBackAllBut(gameObject.scene, new HashSet<string>(state.placed ?? new List<string>()), SettledSeconds);
+            PlacedNodes.GrowBackAllBut(gameObject.scene, new HashSet<string>(state.placed ?? new List<string>()), SettledSeconds, keeps ?? Keeps);
         }
     }
 

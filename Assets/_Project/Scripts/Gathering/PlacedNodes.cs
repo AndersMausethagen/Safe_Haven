@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using UnityEngine;
@@ -44,14 +45,15 @@ public static class PlacedNodes
         return key;
     }
 
-    /// <summary>The placed nodes gathered in <paramref name="scene"/> now, by key, each with its own saved state.</summary>
-    public static void Gathered(Scene scene, List<string> into, List<string> states)
+    /// <summary>The placed nodes gathered in <paramref name="scene"/> now, by key, each with its own saved state: those that stand where
+    /// <paramref name="kept"/> says (each land of a world keeps its own: TerrainTreeMemory.Keeps).</summary>
+    public static void Gathered(Scene scene, List<string> into, List<string> states, Predicate<Vector3> kept)
     {
         into.Clear();
         states.Clear();
         foreach (ResourceNode node in ResourceNode.Active)
         {
-            if (node != null && node.IsDepleted && IsPlaced(node, scene))
+            if (node != null && node.IsDepleted && IsPlaced(node, scene) && kept(node.transform.position))
             {
                 into.Add(KeyOf(node));
                 states.Add(node.CaptureState());
@@ -59,15 +61,16 @@ public static class PlacedNodes
         }
     }
 
-    /// <summary>A number that changes when a placed node is gathered or grows back in <paramref name="scene"/> (co-op compares it).</summary>
-    public static int Mark(Scene scene)
+    /// <summary>A number that changes when a placed node is gathered or grows back in <paramref name="scene"/> where
+    /// <paramref name="kept"/> says (co-op compares it).</summary>
+    public static int Mark(Scene scene, Predicate<Vector3> kept)
     {
         unchecked
         {
             int mark = 0;
             foreach (ResourceNode node in ResourceNode.Active)
             {
-                if (node != null && node.IsDepleted && IsPlaced(node, scene))
+                if (node != null && node.IsDepleted && IsPlaced(node, scene) && kept(node.transform.position))
                 {
                     mark += KeyOf(node).GetHashCode() * 31 + 7;
                 }
@@ -119,14 +122,16 @@ public static class PlacedNodes
     /// <summary>
     /// In a friend's Haven (co-op): the placed nodes gathered here that the host's game has standing again (not among
     /// <paramref name="stillGone"/>) grow back, as theirs did. Only those gone longer than <paramref name="settled"/> seconds: one this
-    /// player gathered a moment ago may not have reached the host's list yet.
+    /// player gathered a moment ago may not have reached the host's list yet. Only where <paramref name="kept"/> says: the list is one
+    /// land's, and the others' nodes are not on it.
     /// </summary>
-    public static void GrowBackAllBut(Scene scene, ICollection<string> stillGone, float settled)
+    public static void GrowBackAllBut(Scene scene, ICollection<string> stillGone, float settled, Predicate<Vector3> kept)
     {
         var standing = new List<ResourceNode>();
         foreach (ResourceNode node in ResourceNode.Active)
         {
-            if (node != null && node.IsDepleted && Time.time - node.DepletedAt >= settled && node.gameObject.scene == scene)
+            if (node != null && node.IsDepleted && Time.time - node.DepletedAt >= settled && node.gameObject.scene == scene
+                && kept(node.transform.position))
             {
                 string key = KeyOf(node);
                 if (key != null && !stillGone.Contains(key))

@@ -2311,7 +2311,7 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
     {
         PlantingOrders.Order order = planting;
         // Taken away on the way (Don't plant here, Clear Area): not planted after all.
-        if (order == null || HavenVisit.IsVisiting || PlantedTrees.Current == null || !PlantingOrders.IsLaid(order))
+        if (order == null || HavenVisit.IsVisiting || !PlantedTrees.Anywhere || !PlantingOrders.IsLaid(order))
         {
             EndTrip();
             Rethink();
@@ -2343,9 +2343,9 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
         }
 
         bool planted = false;
-        if (PlantedTrees.Current.CanPlant(order.Spot, order.Sapling.Sapling, out _) && GameSession.Stash.Items.Remove(order.Sapling, 1) >= 1)
+        if (PlantedTrees.CanPlantAt(order.Spot, order.Sapling.Sapling, out _) && GameSession.Stash.Items.Remove(order.Sapling, 1) >= 1)
         {
-            planted = PlantedTrees.Current.TryPlant(order.Spot, order.Sapling.Sapling, out _);
+            planted = PlantedTrees.TryPlantAt(order.Spot, order.Sapling.Sapling, out _);
             if (!planted)
             {
                 GameSession.Stash.Items.Add(order.Sapling, 1);

@@ -30,6 +30,8 @@ public sealed class HavenLand : MonoBehaviour
     private Color32[] lookPixels;
     private Color32[] mistPixels;
     private float[] authored;
+    // How much of its look each texel has: all, easing to none toward a side where the next land begins.
+    private float[] inland;
     // For each texel, the regions it belongs to (at most PerTexel, -1 past the last) and how much of it each is, blurred at the
     // borders, so remaking the maps reads only the few regions each texel has.
     private const int PerTexel = 4;
@@ -127,16 +129,13 @@ public sealed class HavenLand : MonoBehaviour
         Current = this;
         settings = HavenRegionSettings.Current;
         atlas = Territory.Atlas;
-        foreach (TerrainMist terrainMist in TerrainMist.Active)
+        // The Haven's own ground, not another land's: in the wider world each tile has a mist map.
+        Terrain terrain = Terrains.LandAt(new Vector3(atlas.Area.center.x, 0f, atlas.Area.center.y));
+        if (terrain != null && terrain.TryGetComponent(out TerrainMist own) && own.AuthoredRegionMap != null)
         {
-            if (terrainMist != null && terrainMist.AuthoredRegionMap != null)
-            {
-                mist = terrainMist;
-                break;
-            }
+            mist = own;
         }
 
-        Terrain terrain = mist != null ? mist.Terrain : Terrains.LandAt(new Vector3(atlas.Area.center.x, 0f, atlas.Area.center.y));
         area = terrain != null && terrain.terrainData != null
             ? new Rect(terrain.transform.position.x, terrain.transform.position.z, terrain.terrainData.size.x, terrain.terrainData.size.z)
             : atlas.Area;
@@ -225,6 +224,7 @@ public sealed class HavenLand : MonoBehaviour
         }
 
         authored = ReadAuthored(mist != null ? mist.AuthoredRegionMap : null, MapSize);
+        inland = Inland(mist != null ? mist.Joins() : Vector4.zero, area, MapSize);
         remembered = new float[count];
         announced = new bool[count];
         for (int r = 0; r < count; r++)
@@ -362,6 +362,16 @@ public sealed class HavenLand : MonoBehaviour
                 density *= 1f - held[i];
             }
 
+            // By the next land it is as painted, as that land is: no line where the one's forgetting ends.
+            float own = inland[i];
+            if (own < 1f)
+            {
+                density = Mathf.Lerp(a, density, own);
+                forgotten *= own;
+                filter = Vector3.Lerp(Vector3.one, filter, own);
+                tint = Vector3.Lerp(Vector3.one, tint, own);
+            }
+
             lookPixels[i] = new Color32(Byte(filter.x * 0.5f), Byte(filter.y * 0.5f), Byte(filter.z * 0.5f), Byte(forgotten));
             // Density at half scale: Forgotten Mist above 1 thickens even fully painted mist (the shader doubles a tinted map's R).
             mistPixels[i] = new Color32(Byte(density * 0.5f), Byte(tint.x), Byte(tint.y), Byte(tint.z));
@@ -371,6 +381,31 @@ public sealed class HavenLand : MonoBehaviour
         lookTexture.Apply(false);
         mistTexture.SetPixels32(mistPixels);
         mistTexture.Apply(false);
+    }
+
+    /// <summary>Metres from the next land's border over which the Haven's look eases out.</summary>
+    public const float NextLandEase = 45f;
+
+    /// <summary>How much of the Haven's look each texel of its map has: 1, easing to 0 at the sides another land's tile joins
+    /// (<see cref="TerrainMist.Joins"/>: west, south, east, north). All 1 for the Haven alone. Public for tests.</summary>
+    public static float[] Inland(Vector4 joins, Rect area, int size)
+    {
+        var inland = new float[size * size];
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                float east = (x + 0.5f) / size * area.width, north = (y + 0.5f) / size * area.height;
+                float nearest = float.PositiveInfinity;
+                if (joins.x > 0f) nearest = Mathf.Min(nearest, east);
+                if (joins.y > 0f) nearest = Mathf.Min(nearest, north);
+                if (joins.z > 0f) nearest = Mathf.Min(nearest, area.width - east);
+                if (joins.w > 0f) nearest = Mathf.Min(nearest, area.height - north);
+                inland[y * size + x] = nearest >= NextLandEase ? 1f : Mathf.SmoothStep(0f, 1f, nearest / NextLandEase);
+            }
+        }
+
+        return inland;
     }
 
     private static byte Byte(float value) => (byte)Mathf.RoundToInt(Mathf.Clamp01(value) * 255f);

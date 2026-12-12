@@ -532,6 +532,61 @@ public sealed class AtmosphereTests
             Assert.Greater(extinction[0], extinction[1] * 10f, "Mist must be much denser at ankle height than near the top.");
             Assert.AreEqual(0f, extinction[2], 0.0001f, "Mist must not fill the air above its finite ground layer.");
 
+            // Two tiles side by side, seen along the ground from their seam: joined there, their mist is the one a single tile had;
+            // unjoined, each thins out by it (the map's outer edge).
+            Color[] Seen()
+            {
+                Graphics.Blit(Texture2D.blackTexture, target, material, 0);
+                pixels.ReadPixels(new Rect(0, 0, 16, 16), 0, 0);
+                return pixels.GetPixels();
+            }
+
+            Shader.SetGlobalVector("_WorldSpaceCameraPos", new Vector4(0f, 0.25f, 0f, 0f));
+            Shader.SetGlobalMatrix("unity_MatrixInvVP", Matrix4x4.TRS(new Vector3(0f, 0.25f, 0f), Quaternion.identity, new Vector3(32f, 0f, 1f)));
+            Color[] one = Seen();
+            var two = new Vector4[AtmosphereFeature.MaxMists];
+            two[0] = new Vector4(-100f, -100f, 100f, 200f);
+            two[1] = new Vector4(0f, -100f, 100f, 200f);
+            material.SetVectorArray("_TerrainMistRects", two);
+            foreach ((string name, Vector4[] of) in new[] { ("Shapes", shapes), ("Clouds", clouds), ("Winds", winds), ("Tints", tints) })
+            {
+                Vector4[] both = of.ToArray();
+                both[1] = both[0];
+                material.SetVectorArray("_TerrainMist" + name, both);
+            }
+
+            material.SetInt("_TerrainMistCount", 2);
+            Color[] apart = Seen();
+            var joins = new Vector4[AtmosphereFeature.MaxMists];
+            joins[0].z = joins[1].x = 1000f;
+            material.SetVectorArray("_TerrainMistJoins", joins);
+            Color[] joined = Seen();
+            Assert.Less(one.Zip(joined, (a, b) => Mathf.Abs(a.a - b.a)).Max(), 0.001f, "joined tiles lie under one mist");
+            Assert.Greater(one.Zip(apart, (a, b) => Mathf.Abs(a.a - b.a)).Max(), 0.005f, "and the fade they would have had is seen here");
+
+            // Each has its own map of where mist always lies: white on the east tile, black on the west.
+            material.SetVectorArray("_TerrainMistShapes", shapes.Select(shape => new Vector4(0f, shape.y, shape.z, shape.w)).Select((shape, i) => i < 2 ? new Vector4(0f, shapes[0].y, shapes[0].z, shapes[0].w) : shape).ToArray());
+            var regions = new Vector4[AtmosphereFeature.MaxMists];
+            regions[0].x = regions[1].x = 0.12f;
+            material.SetVectorArray("_TerrainMistRegions", regions);
+            material.SetTexture("_TerrainMistRegionTex0", Texture2D.blackTexture);
+            material.SetTexture("_TerrainMistRegionTex1", Texture2D.whiteTexture);
+            Color[] eastOnly = Seen();
+            float west = 0f, east = 0f;
+            for (int i = 0; i < eastOnly.Length; i++)
+            {
+                if (i % 16 < 8) west += 1f - eastOnly[i].a;
+                else east += 1f - eastOnly[i].a;
+            }
+
+            Assert.AreEqual(0f, west, 0.001f, "no mist always lies on the west tile");
+            Assert.Greater(east, 0.5f, "the east tile's own map puts it there");
+            material.SetVectorArray("_TerrainMistRegions", new Vector4[AtmosphereFeature.MaxMists]);
+            material.SetVectorArray("_TerrainMistJoins", new Vector4[AtmosphereFeature.MaxMists]);
+            material.SetInt("_TerrainMistCount", 1);
+            material.SetVectorArray("_TerrainMistRects", rects);
+            material.SetVectorArray("_TerrainMistShapes", shapes);
+
             var waves = new Vector4[AtmosphereFeature.MaxMists];
             waves[0] = new Vector4(0.5f, 12f, 0.6f, 0f);
             material.SetVectorArray("_TerrainMistWaves", waves);

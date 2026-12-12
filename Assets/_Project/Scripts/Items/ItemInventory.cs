@@ -461,8 +461,7 @@ public sealed class ItemInventory : MonoBehaviour
     private bool Plant(ItemContainer from, int slot, ItemDefinition item)
     {
         // One's own Haven only: in a friend's the sapling went into a copy that is thrown away when the visit ends.
-        PlantedTrees home = PlantedTrees.Current;
-        if (home == null || !Place.AtHome)
+        if (!PlantedTrees.Anywhere || !Place.AtHome)
         {
             GameMessages.Post($"A {item.DisplayName.ToLowerInvariant()} only takes root at home, in Safe Haven.", MessageKind.Warning);
             return false;
@@ -471,7 +470,7 @@ public sealed class ItemInventory : MonoBehaviour
         Vector3 ahead = transform.forward;
         ahead.y = 0f;
         Vector3 at = transform.position + (ahead.sqrMagnitude > 0.01f ? ahead.normalized : Vector3.forward) * 1.6f;
-        if (!home.TryPlant(at, item.Sapling, out string problem))
+        if (!PlantedTrees.TryPlantAt(at, item.Sapling, out string problem))
         {
             GameMessages.Post(problem, MessageKind.Warning);
             return false;
