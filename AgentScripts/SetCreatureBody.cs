@@ -5,13 +5,15 @@
 // (HumanDescription.skeleton): the spine tilted back, arms level, legs part straightened. The mesh itself is never bent.
 // Build: texture size, Mesh LOD levels, arm raise (degrees; more keeps arms off a cape), leg straightening (0-1), spine tilt (degrees).
 // Swap: the prefab's Model child gets the new body; its controller, colliders, height and FootGrounding settings stay.
-// Safe to run again.
+// Safe to run again: a prefab whose Model already is this FBX is left alone, since a new Model gets new file IDs and breaks what
+// scenes point at inside it (the prologue's SetTrigger("Attack") on the troll's Animator, 2026-12-12). After a first swap, look for
+// such references (git grep the old Animator's ID) and run Safe Haven > Tools > Fit Humanoid Strides.
 using System.Linq; using System.Collections.Generic; using UnityEngine; using UnityEditor;
 const string Root = "Assets/_Project/Art/Enemies/Downloaded/";
 var log = new System.Text.StringBuilder();
 AssetDatabase.Refresh();
 string P = "mixamorig:";
-void Build(string name, int texSize, int lods, float armRaise, float legStraight, float back)
+void Build(string name, int texSize, int lods, float armRaise, float legStraight, float back, string look)
 {
     string dir = Root + name + "/", path = dir + name + ".fbx";
     foreach (string k in new[] { "BaseColor", "Normal" })
@@ -50,16 +52,20 @@ void Build(string name, int texSize, int lods, float armRaise, float legStraight
     log.AppendLine($"{name}: avatar valid={av != null && av.isValid} human={av != null && av.isHuman} tris={sm.sharedMesh.triangles.Length / 3} lods={sm.sharedMesh.lodCount} verts={sm.sharedMesh.vertexCount} bounds={sm.bounds.size}");
     string mat = dir + name + ".mat";
     if (AssetDatabase.LoadAssetAtPath<Material>(mat) == null) AssetDatabase.CopyAsset(Root + "Trollkjerring/Trollkjerring Trollkjerring.mat", mat);
-    var m2 = AssetDatabase.LoadAssetAtPath<Material>(mat); m2.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(dir + name + "_BaseColor.png")); m2.SetTexture("_MainTex", m2.GetTexture("_BaseMap")); m2.SetTexture("_BumpMap", AssetDatabase.LoadAssetAtPath<Texture2D>(dir + name + "_Normal.png")); EditorUtility.SetDirty(m2); AssetDatabase.SaveAssetIfDirty(m2);
+    var m2 = AssetDatabase.LoadAssetAtPath<Material>(mat); m2.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(dir + name + "_BaseColor.png")); m2.SetTexture("_MainTex", m2.GetTexture("_BaseMap")); m2.SetTexture("_BumpMap", AssetDatabase.LoadAssetAtPath<Texture2D>(dir + name + "_Normal.png")); 
+    // The characters' look (CharacterLook, AgentScripts/BuildCharacterLook.cs): a rim, and light through skin.
+    m2.shader = Shader.Find("Safe Haven/Lit (See-Through)"); m2.DisableKeyword("_CHARACTER_SKIN"); m2.DisableKeyword("_CHARACTER_CLOTH"); m2.EnableKeyword(look); m2.EnableKeyword("_NORMALMAP");
+    EditorUtility.SetDirty(m2); AssetDatabase.SaveAssetIfDirty(m2);
 }
-Build("OldMossTroll", 2048, 4, 5f, 0.4f, 26f);
-Build("TrollkjerringV2", 1024, 3, 14f, 1f, 18f);
+Build("OldMossTroll", 2048, 4, 5f, 0.4f, 26f, "_CHARACTER_SKIN");
+Build("TrollkjerringV2", 1024, 3, 14f, 1f, 18f, "_CHARACTER_CLOTH");
 
 void Swap(string creature, string model, float height)
 {
     string pp = "Assets/_Project/Prefabs/Enemies/" + creature + ".prefab"; string mp = Root + model + "/" + model + ".fbx";
     GameObject root = PrefabUtility.LoadPrefabContents(pp);
-    Transform old = root.transform.Find("Model"); var oa = old.GetComponent<Animator>(); var of = old.GetComponent<FootGrounding>();
+    Transform old = root.transform.Find("Model");
+    if (PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(old.gameObject) == mp) { log.AppendLine(creature + ": already on this body"); PrefabUtility.UnloadPrefabContents(root); return; } var oa = old.GetComponent<Animator>(); var of = old.GetComponent<FootGrounding>();
     var ctl = oa.runtimeAnimatorController; var cull = oa.cullingMode; int index = old.GetSiblingIndex(); int layer = old.gameObject.layer; var olds = old.GetComponentInChildren<SkinnedMeshRenderer>();
     uint rl = olds.renderingLayerMask; int rlayer = olds.gameObject.layer; bool off = olds.updateWhenOffscreen; string extra = string.Join(",", old.GetComponents<Component>().Select(c => c.GetType().Name));
     string ofj = of != null ? EditorJsonUtility.ToJson(of) : null;

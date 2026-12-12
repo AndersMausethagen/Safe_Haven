@@ -195706,7 +195706,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MonsterAI
 --- !u!95 &1803281366 stripped
 Animator:
-  m_CorrespondingSourceObject: {fileID: 297188517582210254, guid: c62686ef298686e40ae6736dc586a03f, type: 3}
+  m_CorrespondingSourceObject: {fileID: 8575723441385544551, guid: c62686ef298686e40ae6736dc586a03f, type: 3}
   m_PrefabInstance: {fileID: 1803281362}
   m_PrefabAsset: {fileID: 0}
 --- !u!114 &1803281367
