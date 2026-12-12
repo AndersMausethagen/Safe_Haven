@@ -206,7 +206,8 @@ public static class WantedAtHome
     public const int MostAsked = 3;
 
     // What quests under way still ask to be built or raised, so a raid says what they need before it is missed at home (Yrsa's kitchen
-    // takes 4 Tin Bars: the rescue analysis, 2026-12-12). One already tracked or planned is counted there.
+    // takes 4 Tin Bars: the rescue analysis, 2026-12-12). One already tracked or planned is counted there, and one paid for and going up
+    // wants nothing more.
     private static void AddAsked(List<Target> targets, IHavenView settlement, CharacterProgress progress, QuestLog quests)
     {
         if (quests == null)
@@ -215,6 +216,7 @@ public static class WantedAtHome
         }
 
         int added = 0;
+        IReadOnlyList<string> underWay = settlement is SettlementState home ? home.UnderWay : System.Array.Empty<string>();
         var asked = new HashSet<string>();
         foreach (QuestLog.Entry entry in quests.Entries)
         {
@@ -231,8 +233,19 @@ public static class WantedAtHome
                     continue;
                 }
 
+                int wanted = step.Amount - entry.Counts[i];
+                foreach (string paid in underWay)
+                {
+                    wanted -= paid == key ? 1 : 0;
+                }
+
+                if (wanted <= 0)
+                {
+                    continue;
+                }
+
                 var target = new Target { Kind = TargetKind.Level, Name = raises ? $"{building.DisplayName} {Tiers.ToRoman(step.Tier)}" : $"the {building.DisplayName}" };
-                for (int left = step.Amount - entry.Counts[i]; left > 0; left--)
+                for (int left = wanted; left > 0; left--)
                 {
                     target.Items.AddRange(raises ? level.cost : building.ConstructionItems);
                     target.Resources.AddRange(raises ? level.essence : building.ConstructionCost);

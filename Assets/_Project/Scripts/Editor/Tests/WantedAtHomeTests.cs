@@ -82,6 +82,11 @@ public sealed class WantedAtHomeTests
         WantedAtHome.Target wanted = targets.Find(target => target.Name.Contains(yard.DisplayName));
         CollectionAssert.AreEqual(yard.ConstructionItems, wanted.Items);
 
+        // Paid for and going up, its materials are spent: asking for them again sent the player for a second load (review 2026-12-12).
+        var building = new SettlementState();
+        building.NotePlans(null, new[] { WantedAtHome.BuildingKey(yard, 1) });
+        Assert.AreEqual(without + 1, WantedAtHome.Targets(building, progress, Content, log).Count, "the scaffold stands: only the raise is wanted");
+
         var done = new int[quest.Objectives.Count];
         done[raise] = quest.Objectives[raise].Amount;
         done[build] = quest.Objectives[build].Amount;

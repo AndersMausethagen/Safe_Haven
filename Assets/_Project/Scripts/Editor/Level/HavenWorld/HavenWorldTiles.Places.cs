@@ -102,6 +102,12 @@ public static partial class HavenWorldTiles
 
         if (map.Recipe.raidWays.Count > 0)
         {
+            // One set in the scene (RaidTraceRules.Current is whichever was enabled last): the loop test's, or an older one, goes.
+            foreach (RaidTraceRules old in haven.gameObject.scene.GetRootGameObjects().SelectMany(each => each.GetComponentsInChildren<RaidTraceRules>(true)).ToList())
+            {
+                UnityEngine.Object.DestroyImmediate(old);
+            }
+
             var rules = new GameObject("Raid Trace Rules").AddComponent<RaidTraceRules>();
             rules.transform.SetParent(root, false);
             CopyRules(map.Recipe, rules);

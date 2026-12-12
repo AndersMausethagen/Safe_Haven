@@ -101,6 +101,15 @@ public static class RaidTraces
         }
     }
 
+    /// <summary>The way never opened (a launch that failed, its Trace given back).</summary>
+    public static void ForgetFollowed(CharacterProgress progress, RaidDefinition raid, int tier)
+    {
+        if (progress != null && raid != null)
+        {
+            progress.UnmarkStone(FollowedKey(raid, tier));
+        }
+    }
+
     /// <summary>The way the portal remembers to this tier by itself now (RaidTraceRules.Imprint), or null.</summary>
     public static RaidTraceRules.Imprint Remembered(RaidDefinition raid, RaidDifficulty difficulty) =>
         difficulty != null && Asked(raid) ? RaidTraceRules.Current.ImprintOf(raid, difficulty.tier, GameSession.Progress, GameSession.Quests) : null;

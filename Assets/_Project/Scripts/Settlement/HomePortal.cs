@@ -329,9 +329,15 @@ public sealed class HomePortal : MonoBehaviour, IArea, IBuildArea
             return;
         }
 
+        if (raid != null && !raid.IsRepaired)
+        {
+            GameMessages.Post("The portal sleeps. Waking it is done by its side.", MessageKind.Info);
+            return;
+        }
+
         menu ??= new HomePortalMenu(this, raid, station);
         // Not talked to: looking over its window from the view is no visit (quest deeds that ask for one stay in person).
-        PortalWindow.Show(() => menu.Build(user), user, transform, float.PositiveInfinity);
+        PortalWindow.Show(() => menu.Build(user, fromAfar: true), user, transform, float.PositiveInfinity);
     }
 
     private void OnUsed()
@@ -419,7 +425,8 @@ public sealed class HomePortal : MonoBehaviour, IArea, IBuildArea
 
     /// <summary>
     /// What the portal can tell next when asked (its window offers it): the moment of a quest the story gives at the portal
-    /// (QuestStart.ByQuestGiver) whose prerequisites are done. False when there is none, and in a friend's Haven.
+    /// (QuestStart.ByQuestGiver) whose prerequisites are done, also when the quest has begun some other way while the window stood open.
+    /// False when there is none, and in a friend's Haven.
     /// </summary>
     public bool CanTell(out QuestDefinition quest, out GameEventDefinition moment)
     {
@@ -437,7 +444,8 @@ public sealed class HomePortal : MonoBehaviour, IArea, IBuildArea
             QuestWhisper whisper = whispers[i];
             // Only a quest that waits for another: one with nothing before it is started by its own story, at its own time.
             if (whisper.quest != null && whisper.moment != null && whisper.quest.Start == QuestStart.ByQuestGiver && whisper.quest.Prerequisites.Count > 0
-                && log.StatusOf(whisper.quest) == QuestStatus.NotStarted && log.PrerequisitesMet(whisper.quest) && !log.IsClosed(whisper.quest)
+                && (log.StatusOf(whisper.quest) == QuestStatus.Active
+                    || (log.StatusOf(whisper.quest) == QuestStatus.NotStarted && log.PrerequisitesMet(whisper.quest) && !log.IsClosed(whisper.quest)))
                 && !log.HasHappened(whisper.moment))
             {
                 quest = whisper.quest;
@@ -459,7 +467,8 @@ public sealed class HomePortal : MonoBehaviour, IArea, IBuildArea
             return;
         }
 
-        if (QuestManager.Current != null && QuestManager.Current.TryStartQuest(quest, out _))
+        if (GameSession.Quests.StatusOf(quest) == QuestStatus.Active
+            || (QuestManager.Current != null && QuestManager.Current.TryStartQuest(quest, out _)))
         {
             TellMoment(moment, user);
         }

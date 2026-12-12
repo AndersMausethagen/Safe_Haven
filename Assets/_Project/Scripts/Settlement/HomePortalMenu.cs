@@ -21,7 +21,9 @@ public sealed class HomePortalMenu
         this.station = station;
     }
 
-    public MenuPage Build(GameObject user)
+    /// <summary>The window's page. <paramref name="fromAfar"/>: looked over from the Keeper's view, where nothing is told (a story is
+    /// heard by the portal's side).</summary>
+    public MenuPage Build(GameObject user, bool fromAfar = false)
     {
         SettlementSettings settings = SettlementSettings.Current;
         IHavenView settlement = GameSession.Here;
@@ -80,7 +82,7 @@ public sealed class HomePortalMenu
             page.Add(new MenuAction("Make Portal Sparks", "Queue them at the portal's own fire", true, () => station.OpenMenu(user), closesMenu: true) { Icon = "Spark" });
         }
 
-        if (!sleeping && portal.CanTell(out QuestDefinition toTell, out _))
+        if (!sleeping && !fromAfar && portal.CanTell(out QuestDefinition toTell, out _))
         {
             page.Add(new MenuAction($"Hear about {toTell.DisplayName}", "It has something to tell you", true, () => portal.TellNext(user), closesMenu: true) { Icon = "Book" });
         }

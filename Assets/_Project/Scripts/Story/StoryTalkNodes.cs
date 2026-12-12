@@ -61,10 +61,19 @@ public sealed class SayNode : StoryNode
         // Around a fight a conversation box stops the play: a word from someone is enough.
         if (aside || context.InFight)
         {
-            // Barks give way: the story waits only for lines that matter.
-            while (DialogueBox.IsSpeakingImportantly)
+            // Barks give way: the story waits only for lines that matter. One that calls the player to a quest also waits for a window to
+            // close, as the quest may be taken there (the portal's "Hear about", 2026-12-12); taken meanwhile, the call is left unsaid.
+            QuestDefinition callsTo = context.Script != null ? context.Script.QuestAhead(this) : null;
+            while (DialogueBox.IsSpeakingImportantly
+                   || (callsTo != null && UIStateManager.Current != null && UIStateManager.Current.IsAnyWindowOpen))
             {
                 yield return null;
+            }
+
+            if (callsTo != null && GameSession.Quests.StatusOf(callsTo) != QuestStatus.NotStarted)
+            {
+                context.Output = -1;
+                yield break;
             }
 
             box.Aside(speaker.ToSpeaker(), line, () => done = true);

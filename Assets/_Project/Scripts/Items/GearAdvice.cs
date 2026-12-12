@@ -34,7 +34,7 @@ public static class GearAdvice
         {
             foreach (RecipeDefinition recipe in crafting.KnownRecipes)
             {
-                if (recipe != null && recipe.Output != null && !made.ContainsKey(recipe.Output) && Stands(recipe.Station)
+                if (recipe != null && recipe.Output != null && !made.ContainsKey(recipe.Output) && CanBeMade(recipe)
                     && recipe.SkillProblem(GameSession.Progress) == null)
                 {
                     made[recipe.Output] = recipe;
@@ -113,16 +113,18 @@ public static class GearAdvice
         }
     }
 
-    private static bool Stands(CraftingStationType type)
+    // By hand, or at a station that stands, works and is of the tier and fitted as the recipe asks (StationCrafting would refuse it else).
+    private static bool CanBeMade(RecipeDefinition recipe)
     {
-        if (type == CraftingStationType.None)
+        if (recipe.IsHandcrafted)
         {
             return true;
         }
 
         foreach (CraftingStation station in CraftingStation.Active)
         {
-            if (station != null && station.Type == type)
+            if (station != null && station.Type == recipe.Station && station.Usable && station.Tier >= recipe.RequiredStationTier
+                && station.Queue.HasModule(recipe.NeedsModule))
             {
                 return true;
             }

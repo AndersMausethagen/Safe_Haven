@@ -110,6 +110,7 @@ public sealed partial class KeeperView : MonoBehaviour, PlayerCameraController.I
     private KeeperCameraRig rig;
     private KeeperHud hud;
     private bool open;
+    private bool wasEarly;
     private Player player;
     private SeeThrough seeThrough;
     private Material outlineMaterial;
@@ -276,6 +277,7 @@ public sealed partial class KeeperView : MonoBehaviour, PlayerCameraController.I
         hud.Show(true);
         warHeld = true;
         plantPlacing = false;
+        wasEarly = Early != null;
         Raise(Settings.OpenedEvent);
     }
 
@@ -576,6 +578,14 @@ public sealed partial class KeeperView : MonoBehaviour, PlayerCameraController.I
         }
 
         KeeperViewSettings.EarlyReach early = Early;
+        // Looked down from already as it comes to its full reach (The Keeper's Eye starts by itself): that is opening it too, or the quest's
+        // first step asks for it to be closed and opened again.
+        if (wasEarly && early == null)
+        {
+            Raise(Settings.OpenedEvent);
+        }
+
+        wasEarly = early != null;
         if (HomePortal.Current != null)
         {
             rig.KeepWithin(HomePortal.Current.transform.position, Bounds(early));

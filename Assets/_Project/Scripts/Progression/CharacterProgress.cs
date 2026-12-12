@@ -716,6 +716,9 @@ public sealed class CharacterProgress
 
     public bool HasUsedStone(string stoneId) => stones.Contains(stoneId);
 
+    /// <summary>A mark taken back: what it stood for did not happen after all (a launch that failed).</summary>
+    public void UnmarkStone(string stoneId) => stones.Remove(stoneId);
+
     /// <summary>The targets tracked (WantedAtHome keys), oldest first.</summary>
     public IReadOnlyList<string> Tracked => tracked;
 

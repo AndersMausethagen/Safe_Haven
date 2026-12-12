@@ -37,9 +37,13 @@ public sealed class LandFind : MonoBehaviour, IInteractionName, IInteractionVerb
     /// <summary>The key its taking is kept by (CharacterProgress' used stones).</summary>
     public string Key => $"SafeHaven:land:{id}";
 
-    /// <summary>Whether this character has taken it; a source that renews: whether they still hold what it gives.</summary>
+    /// <summary>Seconds a source stays empty after it was taken from, so a Trace laid on the ground (which nobody holds) is not a tap.</summary>
+    private const float RenewSeconds = 600f;
+    private float takenAt = float.NegativeInfinity;
+
+    /// <summary>Whether this character has taken it; a source that renews: whether they still hold what it gives, or took it just now.</summary>
     public bool IsTaken => Renews
-        ? Player.Current != null && RaidTraces.HoldsPlain(RaidTraces.StoresOf(Player.Current.gameObject), item.RaidTrace.Raid, item.RaidTrace.Tier)
+        ? Time.time < takenAt + RenewSeconds || Player.Current != null && RaidTraces.HoldsPlain(RaidTraces.StoresOf(Player.Current.gameObject), item.RaidTrace.Raid, item.RaidTrace.Tier)
         : GameSession.Progress != null && GameSession.Progress.HasUsedStone(Key);
 
     /// <summary>A Trace's known source: only a plain Trace renews (a tale is worth seeking again where it was found).</summary>
@@ -134,6 +138,7 @@ public sealed class LandFind : MonoBehaviour, IInteractionName, IInteractionVerb
             return;
         }
 
+        takenAt = Time.time;
         if (glints != null)
         {
             Destroy(glints.gameObject);

@@ -12,6 +12,7 @@ public sealed class BuildPlans : MonoBehaviour
 {
     private const float LookSeconds = 2f;
     private readonly List<BuildingDefinition> waiting = new List<BuildingDefinition>();
+    private readonly List<string> paid = new List<string>();
     private float nextLook;
 
     private float nextRingLook;
@@ -47,17 +48,25 @@ public sealed class BuildPlans : MonoBehaviour
             }
         }
         waiting.Clear();
+        paid.Clear();
         // The chests only: what the player carries is theirs to spend (they can hammer a plan with it themselves).
         var chests = new MaterialPool(null, null, GameSession.Stash.Resources, GameSession.Stash.Items);
         foreach (BuildingObject building in BuildingObject.Active)
         {
-            if (building == null || building.Definition == null || !building.TryGetComponent(out Construction construction) || !construction.IsPlan)
+            if (building == null || building.Definition == null || !building.TryGetComponent(out Construction construction))
             {
+                continue;
+            }
+
+            if (!construction.IsPlan)
+            {
+                NotePaid(construction, paid);
                 continue;
             }
 
             if (construction.TryPayPlan(chests))
             {
+                NotePaid(construction, paid);
                 GameMessages.Post($"The {building.Definition.DisplayName}'s materials are home: it is paid for, and the builders can start.", MessageKind.Gain);
             }
             else
@@ -66,7 +75,16 @@ public sealed class BuildPlans : MonoBehaviour
             }
         }
 
-        GameSession.Home.NotePlans(waiting);
+        GameSession.Home.NotePlans(waiting, paid);
+    }
+
+    // A level paid for and going up, so its materials are not asked for again before it is hammered together.
+    private static void NotePaid(Construction construction, List<string> into)
+    {
+        if (construction.IsBuilding && construction.Paid && !construction.IsPlan)
+        {
+            into.Add(WantedAtHome.BuildingKey(construction.Definition, construction.Target));
+        }
     }
 
     /// <summary>
@@ -87,14 +105,24 @@ public sealed class BuildPlans : MonoBehaviour
         }
 
         var plans = new List<BuildingDefinition>();
+        var paid = new List<string>();
         foreach (BuildingObject building in BuildingObject.Active)
         {
-            if (building != leaving && building != null && building.Definition != null && Construction.IsPlanned(building))
+            if (building == leaving || building == null || building.Definition == null)
+            {
+                continue;
+            }
+
+            if (Construction.IsPlanned(building))
             {
                 plans.Add(building.Definition);
             }
+            else if (building.TryGetComponent(out Construction construction))
+            {
+                NotePaid(construction, paid);
+            }
         }
 
-        GameSession.Home.NotePlans(plans);
+        GameSession.Home.NotePlans(plans, paid);
     }
 }

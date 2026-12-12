@@ -239,6 +239,29 @@ public sealed class StoryScript : MonoBehaviour, ISaveable, ISharedState
         }
     }
 
+    /// <summary>The quest the steps after <paramref name="node"/> start with nothing but lines between, or null: what it says is the way
+    /// into that quest, and means nothing once it has begun some other way.</summary>
+    public QuestDefinition QuestAhead(StoryNode node)
+    {
+        // As many steps as there are, so a graph that goes in a ring ends.
+        for (int i = 0; i < nodes.Count && node != null; i++)
+        {
+            StoryLink link = links.Find(each => each.from == node.id && each.output == 0);
+            node = link != null ? nodes.Find(each => each != null && each.id == link.to) : null;
+            if (node is StartQuestNode start)
+            {
+                return start.quest;
+            }
+
+            if (node is not SayNode)
+            {
+                return null;
+            }
+        }
+
+        return null;
+    }
+
     /// <summary>Runs the story from <paramref name="node"/> (testing a branch from the graph window).</summary>
     public void RunFrom(StoryNode node)
     {

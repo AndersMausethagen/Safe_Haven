@@ -54,6 +54,32 @@ public sealed class StoryTests
         Assert.IsEmpty(story.FindProblems());
     }
 
+    // A call to a quest the player has taken meanwhile is left unsaid (SayNode): the graph knows which lines are such a call.
+    [Test]
+    public void ALineThatLeadsIntoAQuest_KnowsWhich()
+    {
+        holder = new GameObject("Stories");
+        var quest = ScriptableObject.CreateInstance<QuestDefinition>();
+        try
+        {
+            StoryScript story = StoryBuilder.Fresh(holder.transform, "Story - Call");
+            var start = new WhenSceneStarts();
+            var call = new SayNode { line = "Come and sit by me.", aside = true };
+            var more = new SayNode { line = "There is something.", aside = true };
+            var begin = new StartQuestNode { quest = quest };
+            var after = new SayNode { line = "Off you go.", aside = true };
+            StoryBuilder.Link(story, (start, 0, call), (call, 0, more), (more, 0, begin), (begin, 0, after));
+            StoryBuilder.Finish();
+            Assert.AreSame(quest, story.QuestAhead(call));
+            Assert.AreSame(quest, story.QuestAhead(more));
+            Assert.IsNull(story.QuestAhead(after), "what is said once it has begun is said");
+        }
+        finally
+        {
+            Object.DestroyImmediate(quest);
+        }
+    }
+
     [Test]
     public void EveryStoryInTheGameFollowsItsLinks()
     {

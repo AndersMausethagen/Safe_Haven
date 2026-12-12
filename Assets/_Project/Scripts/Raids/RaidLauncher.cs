@@ -270,8 +270,10 @@ public static class RaidLauncher
         // The Trace is paid as a rune is, and given back with them if the way doesn't open. Where it was found sets the run's tale.
         var tales = new List<string>();
         MaterialPool.Payment tracePaid = null;
+        bool firstFollowed = false;
         if (traceUsed != null && MaterialPool.For(player).TrySpend(null, new[] { new ItemAmount(traceUsed, 1) }, out tracePaid))
         {
+            firstFollowed = !RaidTraces.HasFollowed(GameSession.Progress, raid, difficulty.tier);
             RaidTraces.NoteFollowed(GameSession.Progress, raid, difficulty.tier);
             RaidTrace spec = traceUsed.RaidTrace;
             if (spec.Darkness != null && !modifiers.Contains(spec.Darkness))
@@ -308,6 +310,11 @@ public static class RaidLauncher
             givenBack = true;
             MaterialPool.For(player).GiveBack(sparksPaid, player.transform);
             MaterialPool.For(player).GiveBack(tracePaid, player.transform);
+            if (firstFollowed)
+            {
+                RaidTraces.ForgetFollowed(GameSession.Progress, raid, difficulty.tier);
+            }
+
             foreach (ItemStack stack in modifierStacks)
             {
                 ItemDelivery.Give(inventory, stack, ArrivalCause.Refunded, toStash: true, player.transform);

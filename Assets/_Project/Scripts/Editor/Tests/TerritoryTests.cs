@@ -508,7 +508,9 @@ public sealed class TerritoryTests
         Assert.AreSame(cold, offered);
         Assert.AreSame(moment, told);
         log.TryStart(cold);
-        Assert.IsFalse(HomePortal.TryFindOffer(whispers, log, out _, out _), "asked for once: using the portal tells it from here");
+        Assert.IsTrue(HomePortal.TryFindOffer(whispers, log, out _, out _), "begun while its window stood open: the row stays");
+        log.Handle(new GameEvent(GameEventKind.Custom, moment));
+        Assert.IsFalse(HomePortal.TryFindOffer(whispers, log, out _, out _), "told once");
     }
 
     [Test]

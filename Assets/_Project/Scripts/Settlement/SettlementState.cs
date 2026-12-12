@@ -1529,13 +1529,27 @@ public sealed class SettlementState : IHavenView
     /// <summary>Plans laid out at home and not yet paid for (BuildPlans), so a raid can mark what they want (WantedAtHome).</summary>
     public IReadOnlyList<BuildingDefinition> Plans => plans;
 
-    /// <summary>Notes the plans standing at home (BuildPlans); not saved, as loading lands at home where they are noted again.</summary>
-    public void NotePlans(IEnumerable<BuildingDefinition> standing)
+    [NotSaved("what is paid for and going up at home, noted again by BuildPlans every few seconds there")]
+    private readonly List<string> underWay = new List<string>();
+
+    /// <summary>The levels paid for and not yet finished at home (WantedAtHome.BuildingKey), one for each building: nothing more is
+    /// wanted for them.</summary>
+    public IReadOnlyList<string> UnderWay => underWay;
+
+    /// <summary>Notes the plans standing at home and the levels <paramref name="paid"/> for there (BuildPlans); not saved, as loading lands
+    /// at home where they are noted again.</summary>
+    public void NotePlans(IEnumerable<BuildingDefinition> standing, IEnumerable<string> paid = null)
     {
         plans.Clear();
         if (standing != null)
         {
             plans.AddRange(standing);
+        }
+
+        underWay.Clear();
+        if (paid != null)
+        {
+            underWay.AddRange(paid);
         }
     }
 

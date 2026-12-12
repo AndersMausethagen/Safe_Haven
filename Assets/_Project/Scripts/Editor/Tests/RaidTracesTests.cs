@@ -172,6 +172,9 @@ public sealed class RaidTracesTests
         RaidTraces.NoteFollowed(progress, woods, 1);
         Assert.IsNotNull(rules.ImprintOf(woods, 1, progress, quests), "followed once: the portal holds on to it");
         Assert.IsNull(rules.ImprintOf(woods, 2, progress, quests), "tier II has no such gift");
+        RaidTraces.ForgetFollowed(progress, woods, 1);
+        Assert.IsNull(rules.ImprintOf(woods, 1, progress, quests), "the way never opened: nothing to remember");
+        RaidTraces.NoteFollowed(progress, woods, 1);
         quests.Restore(quest, QuestStatus.Completed, null);
         Assert.IsNull(rules.ImprintOf(woods, 1, progress, quests), "the story told: a Trace each time");
     }
