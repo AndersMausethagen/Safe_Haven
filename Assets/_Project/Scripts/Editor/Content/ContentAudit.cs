@@ -33,6 +33,8 @@ public static class ContentAudit
         "PrologueDefinition.stones", "ItemWorldObject.definition", "RaidLayoutRules.pondFillItem",
         // What is left to take once at a Haven place (PlaceFind).
         "HavenPlaceVerbs.finds[].item",
+        // A land's sure sources of plain Traces, stood by the world's tile maker (HavenWorldMapRecipe, Docs/WorldProgressionDesign_2026-12-12.md).
+        "HavenWorldMapRecipe.lands[].sources[].trace",
         // Inscriptions are made by drops, caches and rubbings from the one item (Inscriptions.Make).
         "EssenceSettings.inscription",
         // Lore the raids give at their rare moments (SkillLore: great creatures, elites, rare caches, Lost Ones, strange places).
@@ -124,6 +126,8 @@ public static class ContentAudit
         "BeastSettings.ravenEyeRing", "BeastSettings.houndHarness",
         // The goods a raid gives a little less of (RaidPacingSettings: the user's 2026-12-11 answer): named, neither made nor spent.
         "RaidPacingSettings.basicGoods",
+        // What a find gave before it was changed: only remembered, so a save that took it finds nothing new there (PlaceFind.Waiting).
+        "HavenPlaceVerbs.finds[].formerItem",
     };
 
     private static readonly string[] RecipeTeachers =

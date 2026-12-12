@@ -330,6 +330,13 @@ public sealed class TerritoryTests
     // The portal has told of the stones (the conversation's end).
     private static void Told() => GameSession.Quests.RestoreHappened(Settings.UnlockedWhen.Id);
 
+    // It has told of the road north, and now offers to tell of the stones.
+    private static bool Called()
+    {
+        GameSession.Quests.ForceComplete(QuestAt("TheRoadNorth"));
+        return GameSession.Quests.TryStart(Settings.UnlockedBy);
+    }
+
     private static QuestDefinition QuestAt(string file) => AssetDatabase.LoadAssetAtPath<QuestDefinition>($"Assets/_Project/Data/Quests/{file}.asset");
 
     [Test]
@@ -344,7 +351,7 @@ public sealed class TerritoryTests
             StringAssert.Contains("cold", why);
             StringAssert.Contains("cold", HavenLands.Summary(), "the Lands tab says so too");
 
-            Assert.IsTrue(GameSession.Quests.TryStart(Settings.UnlockedBy));
+            Assert.IsTrue(Called());
             Assert.IsFalse(Territory.Unlocked, "called, but not yet told");
             Assert.IsFalse(Territory.CanClaim(Region, null, out why));
             StringAssert.Contains("wants a word", why);
@@ -366,7 +373,7 @@ public sealed class TerritoryTests
         var user = new GameObject("Player at the stone");
         try
         {
-            GameSession.Quests.TryStart(Settings.UnlockedBy);
+            Called();
             Told();
             WorldAtlas.Region region = WorldAtlas.For("SafeHaven").Regions.First(r => r.name == Region);
             user.transform.position = new Vector3(region.stoneAt.x, 0f, region.stoneAt.y);
@@ -402,7 +409,7 @@ public sealed class TerritoryTests
         GameEvents.Raised += listen;
         try
         {
-            GameSession.Quests.TryStart(Settings.UnlockedBy);
+            Called();
             Told();
             foreach (WorldAtlas.Place place in Territory.PlacesIn(Region))
             {
@@ -469,6 +476,8 @@ public sealed class TerritoryTests
         }
 
         Assert.AreEqual(QuestStart.ByQuestGiver, cold.Start, "the portal starts it (Story - The Cold Stones)");
+        CollectionAssert.AreEqual(new[] { QuestAt("TheRoadNorth") }, cold.Prerequisites, "offered in the portal's window once the road north is told");
+        Assert.IsFalse(cold.AnnounceStart, "The Toll is the one thing asked after the victory");
         Assert.AreEqual(Settings.UnlockedWhen, cold.Objectives[0].QuestEvent, "heard only from the stones conversation: any other talk with the portal (its menu) must not tick it");
         Assert.IsTrue(cold.ObjectivesInOrder);
         Assert.AreEqual(Settings.StoneLit, cold.Objectives[Settings.StonesObjective - 1].QuestEvent, "the stones point the way for the objective that lights one");
@@ -478,6 +487,28 @@ public sealed class TerritoryTests
         Assert.AreEqual(Settings.ForestGathers, forest.StartEvent, "it starts when the forest first gathers");
         Assert.AreEqual(Settings.PushAnswered, forest.Objectives[0].QuestEvent);
         Assert.IsTrue(forest.Objectives[0].CountAlreadyOwned, "an answer in the seconds before it is announced counts (a friend's heart, live 2026-11-11)");
+    }
+
+    // After one talk at the portal the next is offered in the same visit (HomePortal.TryFindOffer), and never twice.
+    [Test]
+    public void ThePortal_OffersTheStones_OnceTheRoadNorthIsTold()
+    {
+        QuestDefinition cold = QuestAt("TheColdStones"), road = QuestAt("TheRoadNorth"), door = QuestAt("SteadyTheDoor");
+        var moment = AssetDatabase.LoadAssetAtPath<GameEventDefinition>("Assets/_Project/Data/Quests/Events/ColdStonesMoment.asset");
+        var whispers = new[]
+        {
+            new HomePortal.QuestWhisper { quest = door, moment = moment, text = "a quest that begins by itself" },
+            new HomePortal.QuestWhisper { quest = cold, moment = moment, text = "the stones" },
+            new HomePortal.QuestWhisper { quest = road, text = "the road" },
+        };
+        var log = new QuestLog();
+        Assert.IsFalse(HomePortal.TryFindOffer(whispers, log, out _, out _), "not before the road north is told");
+        log.ForceComplete(road);
+        Assert.IsTrue(HomePortal.TryFindOffer(whispers, log, out QuestDefinition offered, out GameEventDefinition told));
+        Assert.AreSame(cold, offered);
+        Assert.AreSame(moment, told);
+        log.TryStart(cold);
+        Assert.IsFalse(HomePortal.TryFindOffer(whispers, log, out _, out _), "asked for once: using the portal tells it from here");
     }
 
     [Test]

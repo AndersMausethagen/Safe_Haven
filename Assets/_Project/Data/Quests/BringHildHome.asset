@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: SafeHaven::QuestDefinition
   id: rescue.hild
   displayName: A Wall Round Nothing
-  description: 'Palisades burn and huts are cramped: the haven has outgrown wood. A mason has been seen in the deep woods, building walls round nothing at all. Bring her home.'
+  description: 'Palisades burn and huts are cramped: the haven has outgrown wood. A mason has been seen building walls round nothing at all, in the deep woods one night and by the old road in Troll Valley the next. Bring her home.'
   chain: The Lost Expedition
   journalNotes: Nobody knows what Hild was walling in, or out. She is a mason, not one of the expedition, and she builds in stone while everyone else builds in wood.
   rank: 3
@@ -26,6 +26,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 731e0d40a233f1542973718a0f2a3868, type: 2}
   - {fileID: 11400000, guid: 336ec86166557214baa58cda9d5a9f91, type: 2}
   startedFirst: []
+  bondWith: {fileID: 0}
+  bondAtLeast: 0
   start: 0
   startEvent: {fileID: 0}
   startWhen:
@@ -53,15 +55,18 @@ MonoBehaviour:
     greatOnly: 0
     onlySource: 0
     source: 2
+    otherPerson: {fileID: 0}
+    mark: {fileID: 0}
   closedBy: {fileID: 0}
   startDelay: 0
   startsInAFight: 0
   startsWithoutWaiting: 0
   onStarted: []
   objectivesInOrder: 1
+  formerStepCount: 0
   objectives:
   - type: 12
-    description: Find Hild in the Misty Woods
+    description: Find Hild in the Misty Woods or Troll Valley
     amount: 1
     item: {fileID: 0}
     resource: {fileID: 0}
@@ -84,6 +89,8 @@ MonoBehaviour:
     greatOnly: 0
     onlySource: 0
     source: 2
+    otherPerson: {fileID: 0}
+    mark: {fileID: 0}
   - type: 12
     description: Bring Hild home safely
     amount: 1
@@ -108,15 +115,24 @@ MonoBehaviour:
     greatOnly: 0
     onlySource: 0
     source: 2
+    otherPerson: {fileID: 0}
+    mark: {fileID: 0}
   unlocksBuildings: []
+  unlocksModules: []
   turnInToGiver: 0
   turnInTo: 
   rewardItems: []
+  takesOnTurnIn: []
   rewardResources: []
   rewardRecipes: []
+  rewardSkills: []
+  teachesAtStart: []
   rewardEnchantments: []
   rewardWorkFor: {fileID: 0}
   rewardWork: 0
+  rewardPassion: 0
+  rewardMark: {fileID: 0}
+  rewardOath: 0
   experience: 0
   completionEvent: {fileID: 0}
   onCompleted: []

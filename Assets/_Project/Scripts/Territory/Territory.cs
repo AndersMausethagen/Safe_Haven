@@ -277,7 +277,7 @@ public static class Territory
             bool called = Settings.UnlockedBy != null && GameSession.Quests.StatusOf(Settings.UnlockedBy) != QuestStatus.NotStarted;
             reason = called
                 ? "The stone is cold under your hand, and doesn't know you. The portal wants a word with you about these stones first."
-                : "The stone is cold under your hand, and doesn't know you. The portal knows what these stones are: it will speak of them once you have been through it a few times.";
+                : "The stone is cold under your hand, and doesn't know you. The portal knows what these stones are: it will speak of them once it has told you of the road north.";
             return false;
         }
 

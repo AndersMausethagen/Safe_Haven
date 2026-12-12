@@ -25,8 +25,9 @@ MonoBehaviour:
   prerequisites:
   - {fileID: 11400000, guid: f2e1f14cdaba5e04489fb71d9fe5ccb3, type: 2}
   - {fileID: 11400000, guid: bd7dd70969be8174c8acfefd449bf963, type: 2}
-  - {fileID: 11400000, guid: c7535789ff7f13f4f8940597f31f837d, type: 2}
   startedFirst: []
+  bondWith: {fileID: 0}
+  bondAtLeast: 0
   start: 2
   startEvent: {fileID: 0}
   startWhen:
@@ -62,6 +63,7 @@ MonoBehaviour:
   startsWithoutWaiting: 0
   onStarted: []
   objectivesInOrder: 1
+  formerStepCount: 0
   objectives:
   - type: 10
     description: Walk out to the Ruined Watchtower
@@ -120,6 +122,7 @@ MonoBehaviour:
   turnInToGiver: 0
   turnInTo: 
   rewardItems: []
+  takesOnTurnIn: []
   rewardResources: []
   rewardRecipes: []
   rewardSkills: []
@@ -129,6 +132,7 @@ MonoBehaviour:
   rewardWork: 0
   rewardPassion: 0
   rewardMark: {fileID: 0}
+  rewardOath: 0
   experience: 0
   completionEvent: {fileID: 0}
   onCompleted: []

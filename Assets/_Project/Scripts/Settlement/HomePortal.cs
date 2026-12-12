@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -68,6 +69,7 @@ public sealed class HomePortal : MonoBehaviour, IArea, IBuildArea
     private int whisperIndex;
     private int questLineIndex;
     private readonly List<string> questLines = new List<string>();
+    private Coroutine visit;
 
     /// <summary>The portal in the loaded scene, or null outside Safe Haven.</summary>
     public static HomePortal Current { get; private set; }
@@ -338,16 +340,129 @@ public sealed class HomePortal : MonoBehaviour, IArea, IBuildArea
         GameEventDefinition moment = PendingMoment();
         if (moment != null)
         {
-            GameEvents.Raise(moment, user);
+            TellMoment(moment, user);
             return;
         }
 
+        OpenWindow(user, true);
+    }
+
+    private void OpenWindow(GameObject user, bool speaks)
+    {
         questLineIndex = 0;
-        Speak();
+        if (speaks)
+        {
+            Speak();
+        }
+
         // Raised when the conversation ends, so the next quest doesn't appear while the portal is still speaking.
         menu ??= new HomePortalMenu(this, raid, station);
         // Its own window (PortalWindow: its painting, its words, what it offers), not the plain menu.
         PortalWindow.Show(() => menu.Build(user), user, transform, menuRange, () => RaiseTalked(user));
+    }
+
+    // A story moment at the portal, and the rest of the visit after it: what it can tell next is offered while the player still
+    // stands here, rather than asking them to walk off and be called back (Docs/AfterHeartrootAndKeepersView_2026-12-12.md §3).
+    private void TellMoment(GameEventDefinition moment, GameObject user)
+    {
+        QuestDefinition quest = null;
+        foreach (QuestWhisper whisper in questWhispers)
+        {
+            if (whisper.moment == moment)
+            {
+                quest = whisper.quest;
+            }
+        }
+
+        GameEvents.Raise(moment, user);
+        if (visit != null)
+        {
+            StopCoroutine(visit);
+        }
+
+        visit = quest != null && isActiveAndEnabled ? StartCoroutine(GoOnWithVisit(quest, user)) : null;
+    }
+
+    private IEnumerator GoOnWithVisit(QuestDefinition told, GameObject user)
+    {
+        var moment = new WaitForSeconds(0.25f);
+        while (GameSession.Quests.StatusOf(told) != QuestStatus.Completed)
+        {
+            yield return moment;
+            if (!StillHere(user))
+            {
+                visit = null;
+                yield break;
+            }
+        }
+
+        // The last line heard out, and a breath after it.
+        while (DialogueBox.IsSpeakingImportantly)
+        {
+            yield return moment;
+        }
+
+        yield return new WaitForSeconds(VisitBreath);
+        visit = null;
+        bool busy = UIStateManager.Current != null && UIStateManager.Current.IsAnyWindowOpen;
+        if (StillHere(user) && !busy && !DialogueBox.IsSpeakingImportantly && !MonsterAI.AnyHuntingPlayerSide() && CanTell(out _, out _))
+        {
+            // Without its voice: it has just spoken, and what it can tell next stands as a choice.
+            OpenWindow(user, false);
+        }
+    }
+
+    private const float VisitBreath = 1f;
+
+    private bool StillHere(GameObject user) =>
+        user != null && (user.transform.position - transform.position).sqrMagnitude <= menuRange * menuRange;
+
+    /// <summary>
+    /// What the portal can tell next when asked (its window offers it): the moment of a quest the story gives at the portal
+    /// (QuestStart.ByQuestGiver) whose prerequisites are done. False when there is none, and in a friend's Haven.
+    /// </summary>
+    public bool CanTell(out QuestDefinition quest, out GameEventDefinition moment)
+    {
+        quest = null;
+        moment = null;
+        return !HavenVisit.InHostsHaven && TryFindOffer(questWhispers, GameSession.Quests, out quest, out moment);
+    }
+
+    /// <summary>The offer among <paramref name="whispers"/>, the last in the list first as with everything the portal says. Plain, for
+    /// tests.</summary>
+    public static bool TryFindOffer(IReadOnlyList<QuestWhisper> whispers, QuestLog log, out QuestDefinition quest, out GameEventDefinition moment)
+    {
+        for (int i = whispers.Count - 1; i >= 0; i--)
+        {
+            QuestWhisper whisper = whispers[i];
+            // Only a quest that waits for another: one with nothing before it is started by its own story, at its own time.
+            if (whisper.quest != null && whisper.moment != null && whisper.quest.Start == QuestStart.ByQuestGiver && whisper.quest.Prerequisites.Count > 0
+                && log.StatusOf(whisper.quest) == QuestStatus.NotStarted && log.PrerequisitesMet(whisper.quest) && !log.IsClosed(whisper.quest)
+                && !log.HasHappened(whisper.moment))
+            {
+                quest = whisper.quest;
+                moment = whisper.moment;
+                return true;
+            }
+        }
+
+        quest = null;
+        moment = null;
+        return false;
+    }
+
+    /// <summary>Tells what <see cref="CanTell"/> offers: its quest starts, and the story listening for the moment has the conversation.</summary>
+    public void TellNext(GameObject user)
+    {
+        if (!CanTell(out QuestDefinition quest, out GameEventDefinition moment))
+        {
+            return;
+        }
+
+        if (QuestManager.Current != null && QuestManager.Current.TryStartQuest(quest, out _))
+        {
+            TellMoment(moment, user);
+        }
     }
 
     private void RaiseTalked(GameObject user)

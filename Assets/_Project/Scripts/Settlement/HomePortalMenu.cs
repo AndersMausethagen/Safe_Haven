@@ -80,6 +80,11 @@ public sealed class HomePortalMenu
             page.Add(new MenuAction("Make Portal Sparks", "Queue them at the portal's own fire", true, () => station.OpenMenu(user), closesMenu: true) { Icon = "Spark" });
         }
 
+        if (!sleeping && portal.CanTell(out QuestDefinition toTell, out _))
+        {
+            page.Add(new MenuAction($"Hear about {toTell.DisplayName}", "It has something to tell you", true, () => portal.TellNext(user), closesMenu: true) { Icon = "Book" });
+        }
+
         if (portal.HasMoreToSay)
         {
             page.Add(new MenuAction("Listen", "It has more to tell", true, portal.SayNext) { Icon = "Book" });

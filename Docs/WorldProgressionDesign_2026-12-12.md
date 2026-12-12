@@ -103,13 +103,26 @@ The Heartroot's Rest as a quiet quest.
 
 ## 7. What is left, in order
 
-1. **Story after Heartroot:** The Cold Stones offered in the same portal visit; a new outdoor goal is walked to the first time before "Go
-   there" works; a line from Bjarne about Tor; a line after two story trips without a rescue.
-2. **One lasting change that is seen:** Eirik's watchtower without the horse requirement.
-3. **Ravenwood** readable before, during and after Bjarne's work.
-4. **Hild in Troll Valley** as a second place to find her after Heartroot. The Misty Woods stay a way to find her.
-5. **The full bag:** one test with a full and an empty bag, and a delivery for Tor on a road made for wheels.
-6. **Step 5 of the map plan:** today's Haven moved over by section 5. Then `waysReplaceTheWard` can be tried.
+Built 2026-12-12, not yet played:
+
+- **Story after Heartroot.** When the portal has told of the road north, its window opens with "Hear about The Cold Stones", and the stones
+  begin without a banner: The Toll is the one thing asked. Whoever walks off is called back as before. A new outdoor goal is walked to the
+  first time where its waypoint says so (`QuestWaypoint`, Walk First).
+- **Words of those still missing** (`MissingWords`, data in `HomecomingSettings`). On the homecoming card, once each: Bjarne of Tor after the
+  Heartroot; a word after two raids where the one sought could not be found; after the Brukam and after the Black Pool, who is next before
+  Sigrid, or what has to be done first.
+- **Eirik's watchtower** no longer asks for a horse. The other three regions' stories do, so the difference can be seen.
+- **Ravenwood.** The quarry has words of its own for each stage: left, the first stone split, worked again. What Bjarne brings home is also
+  written in the home log.
+- **Hild in Troll Valley** too, by the old wall, on the same terms as in the Misty Woods.
+
+Left:
+
+1. **The full bag.** With a full bag, what is found anywhere in the land goes straight to the chests at home. In a world of 3 x 2 km that can
+   be the best transport there is. Kept as it is for now: it is also what keeps finds from being lost. Try one optional heavy load first (100
+   or 200 in weight, for a project of Tor's, on a road for wheels) and count trips before any rule changes.
+2. **Step 5 of the map plan:** today's Haven moved over by section 5. Then `waysReplaceTheWard` can be tried.
+3. **If playtests show four or more still missing at the Brukam:** Tor at a left work site in the valley, as Hild is now. Not before.
 
 ## 8. How to tell whether it works
 

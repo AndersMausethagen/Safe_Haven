@@ -81,3 +81,76 @@ MonoBehaviour:
   alongLines:
   - '"We made it back. I''ll tell it better at the fire."'
   - '"My legs still think we''re out there."'
+  missing:
+  - id: tor.road
+    rescue: {fileID: 11400000, guid: 6687458ccdb8cda4f99dd732ac5c7771, type: 2}
+    says: {fileID: 11400000, guid: de521ad7beeb20b49878a9b40c96bced, type: 2}
+    after: {fileID: 11400000, guid: 002e81b2272f9d94ba3274891dd390d6, type: 2}
+    passedBy: 0
+    line: '"So there''s a road north again," Bjarne says. "Fit for boots. It''s Tor who''d make it fit for a cart, and he''s still out in the Misty Woods."'
+  - id: bjarne.passed
+    rescue: {fileID: 11400000, guid: 43dd06446f4342e4f8f840d218d23a32, type: 2}
+    says: {fileID: 11400000, guid: 272895da9ba7e784b8a97bcd2be637c8, type: 2}
+    after: {fileID: 0}
+    passedBy: 2
+    line: '"I heard the hammer again last night," Ingrid says. "Slower. Bjarne mends what the woods break, and nobody here can."'
+  - id: tor.passed
+    rescue: {fileID: 11400000, guid: 6687458ccdb8cda4f99dd732ac5c7771, type: 2}
+    says: {fileID: 11400000, guid: de521ad7beeb20b49878a9b40c96bced, type: 2}
+    after: {fileID: 0}
+    passedBy: 2
+    line: '"Walls, a shed, a cart," Bjarne says. "All of it wants planks, and Tor is still sawing them for nobody in the Misty Woods."'
+  - id: eirik.passed
+    rescue: {fileID: 11400000, guid: 708a254e7ee8ac44a8a1e638c8e5010f, type: 2}
+    says: {fileID: 11400000, guid: 272895da9ba7e784b8a97bcd2be637c8, type: 2}
+    after: {fileID: 0}
+    passedBy: 2
+    line: '"He''s still holding that clearing alone," Ingrid says of Eirik. "Our wall would stand longer with him behind it."'
+  - id: yrsa.passed
+    rescue: {fileID: 11400000, guid: 86f33097a27087642862832f307a5258, type: 2}
+    says: {fileID: 11400000, guid: 272895da9ba7e784b8a97bcd2be637c8, type: 2}
+    after: {fileID: 0}
+    passedBy: 2
+    line: '"You can smell it on the wind from the Misty Woods," Ingrid says. "Whoever is cooking out there feeds you longer on one bowl than I do on three."'
+  - id: gunnar.passed
+    rescue: {fileID: 11400000, guid: be59c19618229784e81b674d1a4be681, type: 2}
+    says: {fileID: 11400000, guid: 15e2a45207d23dd49a4a3a93e8bb8161, type: 2}
+    after: {fileID: 0}
+    passedBy: 2
+    line: '"The hides are going bad in the chest," Yrsa says. "That hunter in the Misty Woods would have had them on your back by now."'
+  - id: liv.passed
+    rescue: {fileID: 11400000, guid: b710b538657bbd54c840e6e609c651eb, type: 2}
+    says: {fileID: 11400000, guid: 272895da9ba7e784b8a97bcd2be637c8, type: 2}
+    after: {fileID: 0}
+    passedBy: 2
+    line: '"The ring of stones is still humming," Ingrid says. "Liv could cut you a rune for whatever you keep meeting out there."'
+  - id: asa.passed
+    rescue: {fileID: 11400000, guid: f1b96fe47f40eef479aea49b70a020de, type: 2}
+    says: {fileID: 11400000, guid: 15e2a45207d23dd49a4a3a93e8bb8161, type: 2}
+    after: {fileID: 0}
+    passedBy: 2
+    line: '"I can''t feed this many on berries," Yrsa says. "The farmer in the Misty Woods has seed. I have a spade."'
+  - id: runa.passed
+    rescue: {fileID: 11400000, guid: 41e1053407fbbfc479b924896108ef07, type: 2}
+    says: {fileID: 11400000, guid: 33e7204287863854f8c6ad025490f531, type: 2}
+    after: {fileID: 0}
+    passedBy: 2
+    line: '"You went in blind again," Eirik says. "Runa would have told you what waited. Her marks show after dark, in the Misty Woods."'
+  - id: hild.passed
+    rescue: {fileID: 11400000, guid: 61a7534b28550c842a583b64051f4bbd, type: 2}
+    says: {fileID: 11400000, guid: df34e8e1df8ff0241a216bfddf9b631c, type: 2}
+    after: {fileID: 0}
+    passedBy: 2
+    line: '"Wood burns," Tor says. "There''s a mason out there who could put stone round us, in the Misty Woods or by the old wall in Troll Valley."'
+  - id: sigrid.brukam
+    rescue: {fileID: 0}
+    says: {fileID: 0}
+    after: {fileID: 11400000, guid: 5e68f3e2a126b6442ad860bda020e064, type: 2}
+    passedBy: 0
+    line: 'The portal, low: "The one whose voice was in my stones went in after the others. She won''t turn home before they have." {next}'
+  - id: sigrid.blackpool
+    rescue: {fileID: 0}
+    says: {fileID: 11400000, guid: 272895da9ba7e784b8a97bcd2be637c8, type: 2}
+    after: {fileID: 11400000, guid: ffa2fdcd52de08740b9d0a2ce621cb54, type: 2}
+    passedBy: 0
+    line: '"There are still empty places by the fire," Ingrid says. "Sigrid will have counted them too." {next}'

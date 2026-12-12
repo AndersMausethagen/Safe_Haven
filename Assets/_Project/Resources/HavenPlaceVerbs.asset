@@ -1142,6 +1142,22 @@ MonoBehaviour:
   - placeId: haven.old_quarry.0
     thoughts: []
     stages:
+    - note: 'The half-cut stone split (Where the Pact Stones Were Cut): work begun again, before the region is remembered.'
+      gate: 2
+      quest: {fileID: 11400000, guid: ddec661597421b24185a35a14896a28c, type: 2}
+      dressing: {fileID: 0}
+      offset: {x: -11, y: -4}
+      turn: 0
+      thoughts:
+      - One stone split, after all these years. Bjarne's wedges left clean marks beside the old ones. He'll want to see this himself.
+      smokeRise: 0
+      smokeAt: {x: 1.1, y: 0.6, z: 1.8}
+      clearsMist: 0
+      hidesEarlier: 0
+      worker: {fileID: 0}
+      workHours: {x: 18, y: 21.5}
+      workAt: {x: 1.5, y: -1.5}
+      creature: {fileID: 0}
     - note: 'Ravenwood remembered: the quarry worked again.'
       gate: 2
       quest: {fileID: 11400000, guid: e4198f41e072322478873d87c9852ccc, type: 2}

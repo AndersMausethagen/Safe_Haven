@@ -69,6 +69,12 @@ public sealed class HomecomingSettings : GameSettings<HomecomingSettings>
         "\"My legs still think we're out there.\"",
     };
 
+    [Header("Those still out there (MissingWords)")]
+    [Tooltip("What is said at home of someone who is still missing, once each: the rescues in the order they come, then the rest. At most " +
+             "one a homecoming, the first that is due.")]
+    [SerializeField] private List<MissingWord> missing = new List<MissingWord>();
+
+    public IReadOnlyList<MissingWord> Missing => missing;
     public float Chance => chance;
     public string[] BroughtLines => broughtLines;
     public string[] FellLines => fellLines;

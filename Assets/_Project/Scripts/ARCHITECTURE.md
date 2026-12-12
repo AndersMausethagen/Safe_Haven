@@ -734,6 +734,9 @@ visits, what they buy and refuse, stock entries by Smithy and standing tier, wan
 `SettlementState.Trade` (standing, what each was sold, ask, the visit's stock, wants, haggle, pack taken; saved as
 `SettlementSaveData.traders` by SaveMapper, round trip in `TradeTests.TheTraders_SurviveASave`).
 
+- `MissingWords` (data in `HomecomingSettings`): a word on the homecoming card of someone still out there, once each, after a quest or after
+  raids where their rescue could not be found. Counted and remembered as marks in the journal. The portal offers the next talk in the same
+  visit (`HomePortal.TryFindOffer`): a quest the story gives there, whose prerequisites are done and whose moment is untold.
 - `Caravans` rolls each homecoming's visits once (seeded by the homecoming, so a reload brings the same traders); the
   `TradingPost` component does it while the post stands and says who came. A visit lasts until the next raid survived.
   `RecordExtraction` makes the traders forget a share of what they were sold (`TradeState.AfterRaid`).

@@ -35,7 +35,10 @@ public sealed class HavenWayOutTests
         .Select(g => AssetDatabase.LoadAssetAtPath<ResidentDefinition>(AssetDatabase.GUIDToAssetPath(g)))
         .SelectMany(r => r.SideQuests).Where(o => o != null && o.Quest != null).Select(o => o.Quest)
         // A person's own quest (Bond With: raid callings) is no walk out into the land: it waits for their bond, not the horse.
-        .Where(q => !q.AsksBond).Distinct();
+        .Where(q => !q.AsksBond)
+        // Nor is work at home (Tor's Heavy Loads): built, raised and made, with nowhere to go.
+        .Where(q => q.Objectives.Any(o => o.Type != ObjectiveType.BuildStructure && o.Type != ObjectiveType.UpgradeBuilding && o.Type != ObjectiveType.CraftItem))
+        .Distinct();
 
     [Test]
     public void TheHorse_ComesAfterTheFirstWalk_AndEveryRegionArcWaitsForIt()
@@ -46,7 +49,11 @@ public sealed class HavenWayOutTests
         Assert.AreEqual(firstWalk, HorseSettings.Current.FirstHorseAfter, "and the calm first horse comes then, not only by its day");
         List<QuestDefinition> arcs = ResidentsArcs().ToList();
         Assert.GreaterOrEqual(arcs.Count, 20, "the residents' arcs");
-        foreach (QuestDefinition arc in arcs)
+        // But for Eirik's watchtower and what follows from it: a look at a place with nothing heavy to carry, so whoever never tamed a horse
+        // has one region's story too (Docs/AfterHeartrootAndKeepersView_2026-12-12.md §6: this one first, the others as they were).
+        QuestDefinition onFoot = Quest("TheWatchThatFled");
+        Assert.IsFalse(Before(onFoot).Contains(horse), "Eirik's is walked to");
+        foreach (QuestDefinition arc in arcs.Where(arc => arc != onFoot && !Before(arc).Contains(onFoot)))
         {
             Assert.IsTrue(Before(arc).Contains(horse), $"{arc.name}: a long walk out, so the horse first");
             Assert.IsFalse(Before(horse).Contains(arc), $"{arc.name} can't come before the horse it waits for");

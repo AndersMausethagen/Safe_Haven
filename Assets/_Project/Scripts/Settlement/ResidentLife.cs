@@ -1633,7 +1633,10 @@ public sealed class ResidentLife : MonoBehaviour, IHauler
             bool yieldIn = PutLoadAway();
             if (yieldIn && !string.IsNullOrEmpty(brought) && npc.Resident != null)
             {
-                GameMessages.Post($"{npc.Resident.DisplayName} brought {brought} home from {from}: it is in the chests.", MessageKind.Gain);
+                string told = $"{npc.Resident.DisplayName} brought {brought} home from {from}: it is in the chests.";
+                GameMessages.Post(told, MessageKind.Gain);
+                // Also in the home log: whoever was out when it came can still read why the place stands empty.
+                HavenLog.Note(told, Homecoming.LogIcon, ownHaven: true);
             }
 
             if (npc.Record != null && carriedWeight > 0f)

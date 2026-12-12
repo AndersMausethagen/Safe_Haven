@@ -168,6 +168,18 @@ public static class Homecoming
             }
         }
 
+        // A word of someone still missing, so the story doesn't run on past the people (MissingWords).
+        string missing = gifts != null ? MissingWords.Tell(gifts.Missing, GameSession.Home, GameSession.Quests, journal, FoundOnLastRaid) : null;
+        if (missing != null)
+        {
+            happened.Add(missing);
+            lines.Insert(System.Math.Min(1, lines.Count), missing);
+            if (lines.Count > MostLines)
+            {
+                lines.RemoveAt(lines.Count - 1);
+            }
+        }
+
         // The briar grove's seeds, grown while away (BriarWard, the Briar Ward's oath).
         string grove = BriarWard.GrowSeeds(GameSession.Home, GameSession.Stash);
         if (grove != null && lines.Count < MostLines)
@@ -184,6 +196,44 @@ public static class Homecoming
         GameSession.Home.MadeByWorkers.Clear();
         Log(lines, happened);
         HomecomingCard.Show(lines);
+        return true;
+    }
+
+    // Whether the raid just gone has this rescue among its rumours: gone there and not found is no passing by. A raid that isn't known
+    // (an older save, another game's) counts as one where it could be.
+    private static bool FoundOnLastRaid(RaidRumourDefinition rescue)
+    {
+        IReadOnlyList<RaidRecord> raids = GameSession.Progress.Journal.Raids;
+        string last = raids.Count > 0 ? raids[raids.Count - 1].RaidId : null;
+        RaidPortal ways = HomePortal.Current != null ? HomePortal.Current.GetComponent<RaidPortal>() : null;
+        if (string.IsNullOrEmpty(last) || ways == null)
+        {
+            return true;
+        }
+
+        foreach (RaidDefinition raid in ways.Destinations)
+        {
+            if (raid != null && raid.Id == last)
+            {
+                RaidRumoursSystem rumours = raid.GetSystem<RaidRumoursSystem>();
+                if (rumours == null)
+                {
+                    return false;
+                }
+
+                foreach (RaidRumourDefinition rumour in rumours.Pool)
+                {
+                    // Someone may be found in more than one land, each with a rumour of its own.
+                    if (rumour != null && rumour.Seeks == rescue.Seeks)
+                    {
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+        }
+
         return true;
     }
 
