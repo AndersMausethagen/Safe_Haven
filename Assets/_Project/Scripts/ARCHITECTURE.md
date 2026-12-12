@@ -1335,6 +1335,34 @@ Reworked 2026-11-10 for a camera that looks down (the thinking: [the Haven world
     layer and Not-Walkable volumes.
 
   `WorldPaint.Apply` paints a region by a share per cell, for eased seams.
+- **The Haven's world as lands** (2026-12-12, map plan step 2; plan only, nothing touches a scene; tests `HavenWorldMapTests`).
+  `HavenWorldMapRecipe` (runtime assembly, `Data/World/Lands/Haven World Map.asset`) holds:
+  - the world's rectangle of tiles;
+  - a land map PNG (`Haven World Lands.png`, a pixel per Metres Per Pixel from the south-west corner, each colour a land's key);
+  - the keep mask (the Haven's recipe and terrain, keep radius, the lake, keep points);
+  - bench, border, wall and way settings;
+  - a `WorldLand` per land: ring, levels, woods, paint rules, grounds, border grounds, mist, and its places, creatures, resources and
+    scenes (the Haven's own `HavenPointOfInterest`/`HavenCreatureBand`/`HavenResourceBand`).
+
+  `HavenWorldMap` (editor, plain C#, seeded; partial files Benches, Ways, Measures) plans it:
+  - **Benches:** the land tile's benches (`LandTilePlan`'s model) over the whole world. Each bench's land comes from the picture.
+    `RaiseBorders` steps one bench where two lands meet on one level. A point's land is its bench's (`LandOf`; the home land inside
+    the keep).
+  - **Keep:** `KeepWeight` blends today's Haven (`HavenWorldPlan.Height`) in and fades to nothing at the Haven tile's seams.
+    `KeepHavenWays` keeps its paths inside the mask and its roads up to the mask's edge.
+  - **Roads and borders:** `PlaceRoads` lays a trunk road to each stretch of a land, in ring order, ending at a boundary stone
+    (`Stones`). Then `CloseBorders` closes each border's scrambles except its crossings (where the roads cross, a few spread along).
+    The 5 m ground grid (`SampleGround`) is sampled again with the cliffs whole.
+  - **Content:** places, glades, spurs and trails (`RouteNear`, `LandTileRoute.Find` with `OnBorderCliff` barred, from a way in the
+    point's own land first), zones, nodes and scenes.
+  - **Measures:** reach, dull walks, dead ends and empty ground per land; crossings and open metres per border. Per tile, painted
+    layers and slots (`MeasureTiles`: all of the holder's layers, the others' border grounds, every tile's layers and the ways'
+    ground; on the Haven's tile the live terrain's painted layers, `TerrainLayerSlots.Painted`).
+
+  `HavenWorldMapPreview` draws it and writes the stats. `HavenWorldMapWindow` (Safe Haven › World › Haven World Map Planner) shows
+  them and replans on a change (the Haven's plan kept until its recipe changes). It also paints lands onto the PNG (Undo Stroke)
+  and takes keep points from the open Haven scene's story objects. `HavenWorldPreview.Canvas` (internal) draws on a picture of any
+  size and origin for both previews.
 
 What the Haven world keeps safe and remembers:
 - **Spawn zones near home** (`MobSpawnZone.ConfigureHome`): the generator's zones refill only at night (`NightSettings.IsDark`) and never while the ward's edge (`HomePortal.WardRadius`) plus 120 m reaches them, so the ward growing over a zone quietly turns it off.

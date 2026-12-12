@@ -139,7 +139,7 @@ public static class HavenWorldPreview
             }
         });
 
-        var canvas = new Canvas(pixels, size, metre, half);
+        var canvas = new Canvas(pixels, size, size, metre, new Vector2(-half, -half));
         if (water)
         {
             for (int r = 0; r < plan.Rivers.Count; r++)
@@ -316,33 +316,36 @@ public static class HavenWorldPreview
         return text.ToString();
     }
 
-    // Draws over the picture in pixels, taking places in world metres.
-    private sealed class Canvas
+    /// <summary>Draws over a picture in pixels, taking places in world metres (the picture's first pixel at <c>origin</c>,
+    /// <c>metre</c> pixels a metre, rows from the south).</summary>
+    internal sealed class Canvas
     {
         private readonly Color32[] pixels;
-        private readonly int size;
-        private readonly float metre, half;
+        private readonly int width, height;
+        private readonly float metre;
+        private readonly Vector2 origin;
 
-        public Canvas(Color32[] pixels, int size, float metre, float half)
+        public Canvas(Color32[] pixels, int width, int height, float metre, Vector2 origin)
         {
             this.pixels = pixels;
-            this.size = size;
+            this.width = width;
+            this.height = height;
             this.metre = metre;
-            this.half = half;
+            this.origin = origin;
         }
 
-        private Vector2 Pixel(Vector2 world) => new Vector2((world.x + half) * metre, (world.y + half) * metre);
+        private Vector2 Pixel(Vector2 world) => (world - origin) * metre;
 
         private void Blend(int x, int y, Color32 colour, float cover)
         {
-            if (x < 0 || y < 0 || x >= size || y >= size || cover <= 0f)
+            if (x < 0 || y < 0 || x >= width || y >= height || cover <= 0f)
             {
                 return;
             }
 
             float a = Mathf.Clamp01(cover) * colour.a / 255f;
-            Color32 under = pixels[y * size + x];
-            pixels[y * size + x] = new Color32((byte)Mathf.Lerp(under.r, colour.r, a), (byte)Mathf.Lerp(under.g, colour.g, a), (byte)Mathf.Lerp(under.b, colour.b, a), 255);
+            Color32 under = pixels[y * width + x];
+            pixels[y * width + x] = new Color32((byte)Mathf.Lerp(under.r, colour.r, a), (byte)Mathf.Lerp(under.g, colour.g, a), (byte)Mathf.Lerp(under.b, colour.b, a), 255);
         }
 
         public void Line(List<Vector2> line, Color32 colour, float width)
@@ -403,7 +406,7 @@ public static class HavenWorldPreview
 
         public void Cross(Vector2 centre, float radius, Color32 colour)
         {
-            Vector2 c = Pixel(centre) / metre - new Vector2(half, half);
+            Vector2 c = centre;
             float r = radius / metre;
             Line(new List<Vector2> { c + new Vector2(-r, -r), c + new Vector2(r, r) }, colour, 2f);
             Line(new List<Vector2> { c + new Vector2(-r, r), c + new Vector2(r, -r) }, colour, 2f);

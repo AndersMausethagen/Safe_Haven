@@ -1,0 +1,356 @@
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+
+/// <summary>
+/// The whole world's plan (HavenWorldMap, Docs/HavenWorldMapPlan_2026-12-11.md step 2). On a small world of two lands: a seed gives the
+/// same world; no two neighbouring benches are two steps apart, even between lands far apart in height; a border's cliff is climbed, on
+/// foot or by a way, only at its crossings; a tile counts its holder's layers and only its neighbours' border grounds; a colour that is
+/// no land's is not walked; every way stays inside the forest wall; every stretch of a land gets
+/// a road to its stone and every place a way to it. With the Haven's own plan: the kept Haven is its own ground and paths. On the real
+/// recipe: every tile keeps within the layer cap (the user: at most 16 layers, 14 painted) and a replan takes under five seconds.
+/// </summary>
+public class HavenWorldMapTests
+{
+    private const string RealRecipe = "Assets/_Project/Data/World/Lands/Haven World Map.asset";
+    private static readonly Color32 HomeKey = new Color32(150, 196, 96, 255), WoodsKey = new Color32(52, 112, 78, 255);
+    private readonly List<Object> made = new List<Object>();
+
+    [TearDown]
+    public void Clean()
+    {
+        foreach (Object thing in made)
+        {
+            Object.DestroyImmediate(thing);
+        }
+
+        made.Clear();
+    }
+
+    // Two tiles, 2 km by 1 km: the portal's tile and one east of it.
+    private HavenWorldMapRecipe Recipe(int woodsFirstLevel = 3)
+    {
+        var recipe = ScriptableObject.CreateInstance<HavenWorldMapRecipe>();
+        recipe.tiles = new Vector2Int(2, 1);
+        recipe.seed = 77;
+        recipe.lands.Add(Land("Home", HomeKey, 0, 0, 2));
+        recipe.lands.Add(Land("Woods", WoodsKey, 1, woodsFirstLevel, 3));
+        made.Add(recipe);
+        return recipe;
+    }
+
+    private static WorldLand Land(string name, Color32 key, int ring, int first, int levels)
+    {
+        var land = new WorldLand { name = name, key = key, ring = ring, firstLevel = first, levels = levels, gladeShare = 0.2f };
+        land.places.Add(new HavenPointOfInterest { name = name + " Ruin", count = 3, clearing = 10f, distance = Vector2.zero });
+        land.creatures.Add(new HavenCreatureBand { name = name + " Wolves", zones = 3, distance = Vector2.zero });
+        land.resources.Add(new HavenResourceBand { name = name + " Stone", clusters = 4, distance = Vector2.zero });
+        return land;
+    }
+
+    // The land map at 10 m a pixel, each pixel the colour the function gives its middle.
+    private static Color32[] Picture(HavenWorldMapRecipe recipe, System.Func<Vector2, Color32> colour, out int width, out int height)
+    {
+        width = Mathf.RoundToInt(recipe.Bounds.width / 10f);
+        height = Mathf.RoundToInt(recipe.Bounds.height / 10f);
+        var pixels = new Color32[width * height];
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                pixels[y * width + x] = colour(recipe.origin + new Vector2(x + 0.5f, y + 0.5f) * 10f);
+            }
+        }
+
+        return pixels;
+    }
+
+    // Home on the portal's tile, the woods east of it.
+    private HavenWorldMap TwoLands(HavenWorldMapRecipe recipe, int? seed = null, System.Func<Vector2, Color32> colour = null)
+    {
+        Color32[] pixels = Picture(recipe, colour ?? (point => point.x < 500f ? HomeKey : WoodsKey), out int width, out int height);
+        return HavenWorldMap.Make(recipe, pixels, width, height, null, seed);
+    }
+
+    private static IEnumerable<Vector2> Grid(Rect area, float spacing)
+    {
+        for (float y = area.yMin + spacing * 0.5f; y < area.yMax; y += spacing)
+        {
+            for (float x = area.xMin + spacing * 0.5f; x < area.xMax; x += spacing)
+            {
+                yield return new Vector2(x, y);
+            }
+        }
+    }
+
+    [Test]
+    public void ASeed_GivesTheSameWorld()
+    {
+        HavenWorldMapRecipe recipe = Recipe();
+        HavenWorldMap first = TwoLands(recipe), again = TwoLands(recipe), other = TwoLands(recipe, 78);
+        List<Vector2> points = Grid(recipe.Bounds, 97f).ToList();
+        Assert.IsTrue(points.All(point => first.Height(point) == again.Height(point)), "the same ground");
+        Assert.AreEqual(first.Ways.Count, again.Ways.Count, "the same ways");
+        Assert.IsTrue(first.Ways.Zip(again.Ways, (a, b) => a.SequenceEqual(b)).All(same => same), "each way the same line");
+        Assert.IsTrue(first.Places.Select(place => place.At).SequenceEqual(again.Places.Select(place => place.At)), "the same places");
+        Assert.IsTrue(points.Any(point => Mathf.Abs(first.Height(point) - other.Height(point)) > 1f), "another seed, another world");
+    }
+
+    [Test]
+    public void NeighbouringBenches_AreNeverTwoStepsApart_EvenBetweenLandsFarApart()
+    {
+        HavenWorldMap map = TwoLands(Recipe(woodsFirstLevel: 7));
+        Assert.Greater(map.Edges.Count, 200);
+        foreach (HavenWorldMap.Edge edge in map.Edges)
+        {
+            Assert.LessOrEqual(Mathf.Abs(map.Benches[edge.A].Level - map.Benches[edge.B].Level), 1, $"benches {edge.A} and {edge.B}");
+        }
+
+        Assert.GreaterOrEqual(map.Benches.Where(bench => bench.Land == 1).Max(bench => bench.Level), 7, "the woods still climb to their own levels");
+    }
+
+    // Where a walk over the ground or along a way passes from one land into the other up or down a cliff: it must be at a crossing.
+    [Test]
+    public void ABorder_IsClimbedOnFootOrByAWay_OnlyAtItsCrossings()
+    {
+        HavenWorldMapRecipe recipe = Recipe();
+        HavenWorldMap map = TwoLands(recipe);
+        List<Vector2> crossings = map.Crossings.Where(crossing => HavenWorldMap.Pair(crossing.a, crossing.b) == (0, 1)).Select(crossing => crossing.at).ToList();
+        Assert.GreaterOrEqual(crossings.Count, 1, "the border can be crossed");
+        Assert.Greater(map.Edges.Count(edge => edge.Closed), 0, "the rest of the border's scrambles are closed");
+        bool AtACrossing(Vector2 point) => crossings.Any(crossing => Vector2.Distance(crossing, point) < 40f);
+        bool Climbs(Vector2 a, Vector2 b) => map.LandOf(a) >= 0 && map.LandOf(b) >= 0 && map.LandOf(a) != map.LandOf(b) && map.Level(a) != map.Level(b);
+
+        // On foot: over a 5 m grid from the portal, onto ground no steeper than can be stood on, a step rising at most 3.4 m.
+        const float cell = 5f, rise = 3.4f;
+        Rect bounds = recipe.Bounds;
+        int columns = Mathf.FloorToInt(bounds.width / cell), rows = Mathf.FloorToInt(bounds.height / cell);
+        Vector2 Point(int k) => bounds.min + new Vector2(k % columns + 0.5f, k / columns + 0.5f) * cell;
+        var height = new float[columns * rows];
+        var open = new bool[columns * rows];
+        for (int k = 0; k < height.Length; k++)
+        {
+            height[k] = map.Height(Point(k));
+            open[k] = map.Playable(Point(k));
+        }
+
+        IEnumerable<int> Around(int k)
+        {
+            int x = k % columns, y = k / columns;
+            if (x + 1 < columns) yield return k + 1;
+            if (x > 0) yield return k - 1;
+            if (y + 1 < rows) yield return k + columns;
+            if (y > 0) yield return k - columns;
+        }
+
+        bool Standable(int k) => open[k] && Around(k).All(n => Mathf.Abs(height[n] - height[k]) <= rise);
+        var found = new bool[height.Length];
+        var queue = new Queue<int>();
+        int start = Enumerable.Range(0, height.Length).Where(Standable).OrderBy(k => Point(k).sqrMagnitude).First();
+        found[start] = true;
+        queue.Enqueue(start);
+        var entered = new List<Vector2>();
+        while (queue.Count > 0)
+        {
+            int k = queue.Dequeue();
+            foreach (int n in Around(k).Where(n => !found[n] && Standable(n) && Mathf.Abs(height[n] - height[k]) <= rise))
+            {
+                found[n] = true;
+                queue.Enqueue(n);
+                if (Climbs(Point(k), Point(n)))
+                {
+                    entered.Add((Point(k) + Point(n)) * 0.5f);
+                }
+            }
+        }
+
+        Assert.Greater(entered.Count, 0, "the woods are walked into");
+        foreach (Vector2 point in entered)
+        {
+            Assert.IsTrue(AtACrossing(point), $"walked up or down the border at {point}, no crossing near");
+        }
+
+        // By a way: every 2 m along each way, over a few worlds (a spur from the other land's road up the cliff came up in 3 of 5).
+        for (int seed = 77; seed < 82; seed++)
+        {
+            HavenWorldMap world = seed == 77 ? map : TwoLands(recipe, seed);
+            List<Vector2> at = world.Crossings.Select(crossing => crossing.at).ToList();
+            for (int w = 0; w < world.Ways.Count; w++)
+            {
+                List<Vector2> way = world.Ways[w];
+                for (int i = 0; i + 1 < way.Count; i++)
+                {
+                    float length = Vector2.Distance(way[i], way[i + 1]);
+                    for (float d = 0f; d + 2f <= length; d += 2f)
+                    {
+                        Vector2 a = Vector2.Lerp(way[i], way[i + 1], d / length), b = Vector2.Lerp(way[i], way[i + 1], (d + 2f) / length);
+                        bool climbs = world.LandOf(a) >= 0 && world.LandOf(b) >= 0 && world.LandOf(a) != world.LandOf(b) && world.Level(a) != world.Level(b);
+                        Assert.IsFalse(climbs && !at.Any(crossing => Vector2.Distance(crossing, a) < 40f),
+                                       $"seed {seed}: way {w} ({world.WayKinds[w]}) climbs the border at {a}, no crossing near");
+                    }
+                }
+            }
+        }
+    }
+
+    // A tile counts all the layers of the land that holds most of it, only the border grounds of the others, the layers every tile
+    // holds and the ways' ground; a land without border grounds counts whole, and a tile can then go over the cap.
+    [Test]
+    public void ATile_CountsItsHoldersLayers_AndOnlyItsNeighboursBorderGrounds()
+    {
+        HavenWorldMapRecipe recipe = Recipe();
+        List<TerrainLayer> home = Layers("Home", 8), woods = Layers("Woods", 9);
+        TerrainLayer rock = Layers("Cliff Rock", 1)[0], path = Layers("Path", 1)[0];
+        recipe.lands[0].grounds.AddRange(home);
+        recipe.lands[0].borderGrounds.Add(home[0]);
+        recipe.lands[1].grounds.AddRange(woods);
+        recipe.lands[1].borderGrounds.AddRange(woods.Take(2));
+        recipe.everyTile.Add(rock);
+        recipe.roadGround = path;
+        HavenWorldMap map = TwoLands(recipe);
+        HavenWorldMap.TileReport west = map.TileReports.Single(tile => tile.Tile == new Vector2Int(0, 0));
+        HavenWorldMap.TileReport east = map.TileReports.Single(tile => tile.Tile == new Vector2Int(1, 0));
+        Assert.AreEqual(0, west.Lands[0].land, "home holds the portal's tile");
+        Assert.AreEqual(1, east.Lands[0].land, "the woods hold the east tile");
+        Assert.IsTrue(west.Lands.Count > 1 || east.Lands.Count > 1, "the lands reach over the tiles' seam");
+
+        CollectionAssert.IsSubsetOf(home.Append(rock).Append(path).ToList(), west.Layers);
+        CollectionAssert.IsSubsetOf(woods.Append(rock).Append(path).ToList(), east.Layers);
+        Assert.IsFalse(west.Layers.Intersect(woods.Skip(2)).Any(), "only the woods' border grounds where home holds the tile");
+        Assert.IsFalse(east.Layers.Intersect(home.Skip(1)).Any(), "only home's border ground where the woods hold the tile");
+        Assert.LessOrEqual(Mathf.Max(west.Painted, east.Painted), 14);
+
+        recipe.lands[1].borderGrounds.Clear();
+        HavenWorldMap whole = TwoLands(recipe);
+        Assert.Greater(whole.TileReports.Max(tile => tile.Painted), 14, "the woods counted whole where they reach onto home's tile");
+    }
+
+    private List<TerrainLayer> Layers(string name, int count)
+    {
+        var list = new List<TerrainLayer>();
+        for (int i = 0; i < count; i++)
+        {
+            var layer = new TerrainLayer { name = $"{name} {i + 1}" };
+            made.Add(layer);
+            list.Add(layer);
+        }
+
+        return list;
+    }
+
+    [Test]
+    public void AColourThatIsNoLand_IsNotWalked()
+    {
+        var hole = new Rect(800f, -250f, 400f, 400f);
+        HavenWorldMap map = TwoLands(Recipe(), colour: point => hole.Contains(point) ? new Color32(0, 0, 0, 255) : point.x < 500f ? HomeKey : WoodsKey);
+        var inside = new Rect(hole.x + 110f, hole.y + 110f, hole.width - 220f, hole.height - 220f);
+        foreach (Vector2 point in Grid(inside, 20f))
+        {
+            Assert.AreEqual(-1, map.LandOf(point), $"no land at {point}");
+            Assert.IsFalse(map.Playable(point), $"not walked at {point}");
+        }
+
+        Assert.IsFalse(map.Ways.SelectMany(way => way).Any(point => inside.Contains(point)), "no way runs through it");
+    }
+
+    [Test]
+    public void EveryWay_StaysInsideTheForestWall()
+    {
+        HavenWorldMapRecipe recipe = Recipe();
+        HavenWorldMap map = TwoLands(recipe);
+        Assert.IsFalse(map.Playable(new Vector2(1000f, recipe.Bounds.yMin + 10f)), "the deep forest at the edge");
+        Assert.IsTrue(map.Playable(new Vector2(1000f, 0f)), "the middle of the world");
+        for (int w = 0; w < map.Ways.Count; w++)
+        {
+            foreach (Vector2 point in map.Ways[w])
+            {
+                Assert.IsTrue(map.Playable(point), $"way {w} ({map.WayKinds[w]}) at {point}");
+            }
+        }
+    }
+
+    [Test]
+    public void EveryStretchOfLand_GetsARoadToItsStone_AndEveryPlaceAWay()
+    {
+        HavenWorldMap map = TwoLands(Recipe());
+        Assert.IsTrue(map.Stones.Any(stone => stone.land == 1), "the woods have a stone");
+        Assert.IsFalse(map.Stones.Any(stone => stone.land == 0), "the home land's roads start at the portal");
+        foreach ((int land, Vector2 at) in map.Stones)
+        {
+            Assert.IsTrue(map.Ways.Where((way, w) => map.WayKinds[w] == HavenWorldMap.WayKind.Road).Any(way => Vector2.Distance(way[way.Count - 1], at) < 1f),
+                          $"a road ends at the stone of land {land}");
+        }
+
+        Assert.AreEqual(6, map.Places.Count, "every place found room");
+        foreach (HavenWorldPlan.Poi place in map.Places)
+        {
+            Assert.IsTrue(HavenWorldPlan.Near(map.Ways, place.At, 5f), $"a way to {place.Rule.name} at {place.At}");
+        }
+
+        foreach (HavenWorldMap.LandReport land in map.LandReports)
+        {
+            Assert.Greater(land.ReachableShare, 0.9f, $"share of {map.LandName(land.Land)} that can be walked to");
+        }
+    }
+
+    [Test]
+    public void TheKeptHaven_IsTheHavensOwnGroundAndPaths()
+    {
+        var real = AssetDatabase.LoadAssetAtPath<HavenWorldMapRecipe>(RealRecipe);
+        Assert.IsNotNull(real, RealRecipe);
+        HavenWorldMapRecipe recipe = Recipe();
+        recipe.keepPoints.Add(new Vector2(-380f, 300f));
+        HavenWorldPlan haven = HavenWorldPlan.Make(real.haven);
+        Color32[] pixels = Picture(recipe, point => point.x < 500f ? HomeKey : WoodsKey, out int width, out int height);
+        HavenWorldMap map = HavenWorldMap.Make(recipe, pixels, width, height, haven);
+
+        foreach (Vector2 point in Grid(new Rect(-240f, -240f, 480f, 480f), 23f).Where(point => point.magnitude < recipe.keepRadius - 1f)
+                                      .Append(new Vector2(-380f, 300f) + Vector2.one * (recipe.keepStamp - 2f) * 0.7f))
+        {
+            Assert.AreEqual(haven.Height(point), map.Height(point), 1e-4f, $"the Haven's ground at {point}");
+        }
+
+        List<Vector2> outer = Grid(new Rect(-450f, -450f, 900f, 900f), 31f).Where(point => map.KeepWeight(point) <= 0f).ToList();
+        Assert.Greater(outer.Count, 200);
+        Assert.Greater(outer.Count(point => Mathf.Abs(haven.Height(point) - map.Height(point)) > 1f), outer.Count / 4, "beyond the mask it is planned again");
+
+        int inside = haven.Paths.Count(path => path.TrueForAll(point => map.KeepWeight(point) >= 0.999f));
+        Assert.Greater(inside, 3);
+        Assert.AreEqual(inside + haven.PathKinds.Where((kind, p) => kind == HavenWorldPlan.PathKind.Road && !haven.Paths[p].TrueForAll(point => map.KeepWeight(point) >= 0.999f)).Count(),
+                        map.WayKinds.Count(kind => kind == HavenWorldMap.WayKind.Kept), "the Haven's paths inside the mask kept, its roads up to its edge");
+    }
+
+    [Test]
+    public void TheRealWorld_KeepsEveryTileWithinTheLayerCap_AndReplansInUnderFiveSeconds()
+    {
+        var recipe = AssetDatabase.LoadAssetAtPath<HavenWorldMapRecipe>(RealRecipe);
+        Assert.IsNotNull(recipe, RealRecipe);
+        Assert.IsTrue(HavenWorldMap.ReadLandMap(recipe, out _, out _, out _), "the land map can be read");
+        // The planner keeps the Haven's plan while only the world's recipe changes, so a replan is the world and its picture.
+        HavenWorldPlan haven = HavenWorldPlan.Make(recipe.haven);
+        long best = long.MaxValue;
+        HavenWorldMap map = null;
+        for (int run = 0; run < 2; run++)
+        {
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            map = HavenWorldMap.Make(recipe, haven);
+            HavenWorldMapPreview.Render(map, 1152, HavenWorldMapPreview.Layers.All);
+            best = System.Math.Min(best, clock.ElapsedMilliseconds);
+        }
+
+        Assert.AreEqual(recipe.tiles.x * recipe.tiles.y, map.TileReports.Count);
+        foreach (HavenWorldMap.TileReport tile in map.TileReports)
+        {
+            Assert.LessOrEqual(tile.Painted, 14, $"tile {tile.Tile}: painted layers ({string.Join(", ", tile.Layers.Select(layer => layer.name))})");
+            Assert.LessOrEqual(tile.Total, 16, $"tile {tile.Tile}: layer slots");
+        }
+
+        Assert.Less(best, 5000, "a replan with its picture, in milliseconds");
+        foreach (HavenWorldMap.LandReport land in map.LandReports.Where(land => land.Land != map.HomeLand))
+        {
+            Assert.Greater(land.Stones, 0, $"{map.LandName(land.Land)} has a road to it");
+        }
+    }
+}

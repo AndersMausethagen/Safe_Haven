@@ -485,6 +485,81 @@ the band dark, because the map is read off the NavMesh.
     - The pity-forced drop has been seen only in the test, not in play.
     - A human playtest.
 
+**Step 2, the world plan for lands. Built 2026-12-12** (code in ARCHITECTURE.md "The Haven's world as lands"; tests
+`HavenWorldMapTests`, 9). Safe Haven › World › Haven World Map Planner, with `Data/World/Lands/Haven World Map.asset` and its land
+map `Haven World Lands.png`. It plans only: nothing touches a scene.
+- **The recipe** (`HavenWorldMapRecipe`): the world's rectangle (origin (-500, -500), 3 × 2 tiles of 1000 m), the land map
+  (300 × 200 px, 1 px = 10 m, picture 1's layout), the keep mask, the benches, the forest wall, the ways and a section per land:
+  - its key colour, ring, levels, woods and grass, paint rules and grounds, and the few **border grounds** it paints on a tile
+    another land holds;
+  - its places, creatures, resources and scenes, the same kinds the Haven's recipe uses.
+
+  The four lands: Safe Haven Meadows (ring 0), Misty Woods (1), Troll Valley (2) and Frostpeak (3). Troll Valley and Frostpeak
+  hold stand-in places and resources only, until step 6.
+- **The plan** (`HavenWorldMap`), in this order:
+  - **Benches** over the whole world, the land tile's model: each bench takes its land from the picture and its level from the
+    land's range, and no two neighbours are more than a step apart. Where two lands meet on one level, one bench steps, so the
+    border reads by a cliff. A point's land is its bench's, so borders follow the cliff lines.
+  - **The keep mask**: today's Haven within 250 m of the portal, the lake with its bank, and a stamp round each story or quest
+    object beyond (Take From The Haven Scene fills these). Inside the mask the plan is the Haven's own ground and paths; it eases
+    out over 50 m, and to nothing at the Haven tile's seams.
+  - **Trunk roads**: from where the Haven's roads leave the mask, one to each stretch of a land, in ring order, each branching
+    from the nearest road. Each ends at the stretch's **boundary stone**.
+  - **Closed borders**: a border's cliff can be climbed only at its crossings, which are where the roads cross it plus a few
+    spread along it (2-3, at least 150 m apart).
+  - **The rest**, each land by its own rules: places, glades with trails, creature zones (lairs first), resource clusters, and
+    scenes where a walk passes nothing. A spur or trail starts from a way in its own land and never climbs a border's cliff off a
+    crossing (before the review fix, 1 spur and 1 trail did, in the real world).
+- **The measures**, per land: walkable area, the share reached from the portal, dull walks (longest, and how many are over
+  90 m), dead ends and empty ground. Per border: crossings, and metres on one level. Per tile: painted ground layers and slots,
+  each land counting all its layers where it holds the tile and only its border grounds elsewhere. On the Haven's tile the live
+  terrain's painted layers count, plus any home layer it does not hold yet.
+- **The planner window** shows the whole world at 1152 px (lands, relief, the Haven's own plan in the keep, ways, stones,
+  problems) beside the stats.
+  - **Paint Lands** paints onto the PNG; a stroke saves it and replans. Undo Stroke puts it back, only into the same file.
+  - Point at the map to read a spot: its land, bench, height, and whether it is past the wall or out of reach.
+  - Checked by hand in the editor: a stroke changed 652 pixels and replanned, Undo gave back the file to the byte, Take From
+    The Haven Scene found 38 story objects and the same two keep points, and the console showed no errors.
+- **Measured** (seed 1212; 792 benches, 744 scrambles, 8 crossings, 4 stones):
+  - **Replan:** 1.9-2.0 s for the world plus 1.1 s to draw it, so about 3 s while the Haven's plan is kept (the window keeps it
+    until the Haven's recipe changes) and 4.5 s cold. Within the gate (≤ 5 s).
+
+    | Land | Walkable | Reached | Longest dull walk (over 90 m) | Dead ends | Empty ground |
+    |---|---|---|---|---|---|
+    | Safe Haven Meadows | 0.60 km² | 100% | 60 m (0) | 0 | 35% |
+    | Misty Woods | 1.77 km² | 100% | 68 m (0) | 0 | 29% |
+    | Troll Valley | 1.82 km² | 100% | 476 m (23) | 0 | 46% |
+    | Frostpeak | 0.83 km² | 100% | 332 m (8) | 0 | 56% |
+
+  - **Tiles:** painted layers 14, 10, 7 (south row, west to east) and 10, 7, 4 (north row); slots 16 on the Haven's tile and the
+    same as painted elsewhere. All within the cap (≤ 14 painted, ≤ 16 in all).
+  - **Borders:**
+    - Meadows | Misty Woods: 3 crossings, 655 m on one level.
+    - Misty Woods | Troll Valley: 2 crossings, 205 m on one level.
+    - Troll Valley | Frostpeak: 3 crossings, 338 m on one level.
+    - Meadows | Troll Valley: they meet only at a corner.
+- **From the review, fixed:**
+  - Spurs and trails could climb a closed border from the other land's road.
+  - Routes starting deep in the keep mask could not get out; checked with keep radii 250-450 m: 4 stones and every place reached.
+  - Undo Stroke could write into another land map.
+  - A land map that is not PNG or JPEG was read as the stand-in picture; painting is now for PNG only.
+  - A stroke released outside the window was lost, and a replan could drop a stroke.
+  - Metres Per Pixel was ignored (the picture was stretched over the world); the planner now warns when the sizes differ.
+  - The keep mask stopped hard at the Haven tile's seams.
+  - A road that climbs a border off a scramble did not count as a crossing.
+  - The border test only mirrored the plan's bookkeeping. It now walks the ground and every way of five worlds.
+
+  Found in the hand check: after a script reload the window lost the Haven's plan.
+- **Not yet:**
+  - **Generation:** step 3 must paint the border grounds on tiles a land does not hold, as counted here.
+  - **Haven Old Moss:** the Meadows land's Old-Growth rules ask for it. The Haven terrain holds it in a slot but paints nothing
+    with it today (Fit keeps the Haven at 14 painted). Step 3 or 5 chooses on purpose.
+  - **Water:** rivers, lakes and meres across lands.
+  - **Open borders:** the metres where two lands still meet on one level (655 m Meadows | Misty Woods).
+  - **Content (step 6):** Troll Valley and Frostpeak have no creatures or scenes yet; empty ground is 29-56%.
+  - **Frostpeak's art.**
+  - **Timing:** the replan time is measured on this PC only.
+
 In all, R takes **about 2-3 months** of work plus Frostpeak's art [E]. After step 1 a stop costs little, and the prototype tile
 stays useful.
 
