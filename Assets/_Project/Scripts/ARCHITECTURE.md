@@ -2411,6 +2411,11 @@ Journal portraits: `creature_portraits.json` (`generate_ui_art.py creatures`), t
 `BuildJournal.Apply` rebuilds the journal's creature list from its own table and writes its notes over quests: run only
 `PaintedPortraits`, or add every creature to its table first (the undead knights aren't in it).
 
+**Bodies that can't be put in a T-pose** (2026-12-12: the Old Moss Troll and the Trollkjerring's new body, `Art/Enemies/Downloaded/OldMossTroll`
+and `TrollkjerringV2`, concepts in `Tools/LocalSpawn/Creatures`): Make-It-Animatable broke a deep stoop and a cape, so
+`Tools/Blender/rig_own_pose.py` keeps the mesh in its own pose with joints placed by hand, and `AgentScripts/SetCreatureBody.cs` tells the
+Avatar the T-pose (`HumanDescription.skeleton`) and swaps the prefab's Model, its controller, colliders and height kept.
+
 **World props** (`Tools/LocalSpawn/props_manifest.json`, `generate_gathering.py --group props all`, baked to `Art/World/Props`):
 Rune Stone and Rune Cairn (blue runes glowing from the baked emission), Offering Stone, God Post, Sleeping Troll Rock.
 `AgentScripts/BuildWorldProps.cs` makes `Prefabs/World/Props/<Name>`: Layered Lit with every map, moss, snow and rain, a LODGroup
