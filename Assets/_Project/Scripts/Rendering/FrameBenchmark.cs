@@ -988,10 +988,11 @@ public sealed class FrameBenchmark : MonoBehaviour
         Terrain[] terrains = Terrain.activeTerrains;
         Camera camera = Camera.main;
         UniversalAdditionalCameraData cameraData = camera != null ? camera.GetUniversalAdditionalCameraData() : null;
+        bool[] treesDrawn = Array.ConvertAll(terrains, t => t != null && t.drawTreesAndFoliage); // TileTrees hides the far tiles' and must find them so
         var steps = new List<(string label, Action off, Action on)>
         {
             ("everything", () => { }, () => { }),
-            ("terrain trees off", () => Each(terrains, t => t.drawTreesAndFoliage = false), () => Each(terrains, t => t.drawTreesAndFoliage = true)),
+            ("terrain trees off", () => Each(terrains, t => t.drawTreesAndFoliage = false), () => { for (int i = 0; i < terrains.Length; i++) if (terrains[i] != null) terrains[i].drawTreesAndFoliage = treesDrawn[i]; }),
             ("terrain tree shadows off", () => Each(terrains, t => t.shadowCastingMode = ShadowCastingMode.Off), () => Each(terrains, t => t.shadowCastingMode = ShadowCastingMode.On)),
             ("terrain ground off", () => Each(terrains, t => t.drawHeightmap = false), () => Each(terrains, t => t.drawHeightmap = true)),
             ("terrain grass off", () => Each(terrains, t => t.detailObjectDistance *= 0.0001f), () => Each(terrains, t => t.detailObjectDistance *= 10000f)),

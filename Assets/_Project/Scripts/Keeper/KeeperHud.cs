@@ -343,7 +343,7 @@ public sealed class KeeperHud : MonoBehaviour
     private static string HintFor(KeeperTarget target)
     {
         KeeperView view = KeeperView.Current;
-        if (view == null || view.IsLookOnly)
+        if (view == null || (view.IsLookOnly && KeeperActions.For(target, view).Count == 0))
         {
             return "";
         }

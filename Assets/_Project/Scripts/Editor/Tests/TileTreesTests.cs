@@ -14,7 +14,7 @@ public class TileTreesTests
     [TearDown]
     public void Clean() => Object.DestroyImmediate(holder);
 
-    private bool Needed(Vector3 eye, float pitch, float yaw, float farthest)
+    private bool Needed(Vector3 eye, float pitch, float yaw, float farthest, float pad = TileTrees.Pad)
     {
         holder = holder != null ? holder : new GameObject("TileTreesTests camera", typeof(Camera));
         holder.GetComponent<Camera>().enabled = false;
@@ -23,7 +23,8 @@ public class TileTreesTests
         camera.aspect = 32f / 9f;
         camera.farClipPlane = farthest;
         camera.transform.SetPositionAndRotation(eye, Quaternion.Euler(pitch, yaw, 0f));
-        return TileTrees.Needed(GeometryUtility.CalculateFrustumPlanes(camera), TileTrees.Seen(camera, East.min.y), eye, East, 680f);
+        return TileTrees.Needed(GeometryUtility.CalculateFrustumPlanes(camera), TileTrees.Seen(camera, East.min.y), eye, East, 680f,
+            TileTrees.NearFor(camera.transform.forward), pad);
     }
 
     [TestCase(0f, false, TestName = "From above, by the portal: not the next tile")]
@@ -39,6 +40,17 @@ public class TileTreesTests
         var eye = new Vector3(200f, 4f, 0f);
         Assert.IsTrue(Needed(eye, 5f, 90f, 1000f), "300 m off, looked at");
         Assert.IsFalse(Needed(eye, 5f, 270f, 1000f), "behind the camera");
+        Assert.IsTrue(Needed(new Vector3(380f, 4f, 0f), 5f, 270f, 1000f), "behind it, but near enough to stand mirrored in the water");
         Assert.IsFalse(Needed(new Vector3(-300f, 4f, 0f), 5f, 90f, 2000f), "800 m off: past the trees' distance, whatever the camera sees");
+    }
+
+    // A tile out of view whose trees' shadows still fall into it: the evening sun's are long.
+    [Test]
+    public void ALowSun_BringsTheNextTilesShadowsIntoView()
+    {
+        float noon = TileTrees.PadUnder(Quaternion.Euler(60f, 90f, 0f) * Vector3.forward), dusk = TileTrees.PadUnder(Quaternion.Euler(12f, 90f, 0f) * Vector3.forward);
+        var eye = new Vector3(350f, 37f, 0f);
+        Assert.IsFalse(Needed(eye, 60f, 0f, 250f, noon));
+        Assert.IsTrue(Needed(eye, 60f, 0f, 250f, dusk));
     }
 }

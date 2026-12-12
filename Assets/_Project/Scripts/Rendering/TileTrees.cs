@@ -11,11 +11,16 @@ using UnityEngine;
 [DefaultExecutionOrder(1000)] // after the cameras have moved
 public sealed class TileTrees : MonoBehaviour
 {
-    /// <summary>A tile this near a camera (metres, on the ground plane) is always shown: its trees' shadows and reflections, a quick turn.</summary>
+    /// <summary>A tile this near a camera that looks down (metres, on the ground plane) is always shown: a quick turn.</summary>
     public const float Near = 80f;
-    /// <summary>Metres a tile's box is grown by when the view is asked for it: crowns over its edge, shadows cast in from outside the view.</summary>
-    public const float Pad = 40f;
+    /// <summary>The same for a camera that looks out: low over the water it sees the trees round it mirrored, as far as the reflection
+    /// probe draws them (FollowReflectionProbe).</summary>
+    public const float NearLookingOut = 160f;
+    /// <summary>The least and the most metres a tile's box is grown by when the view is asked for it: crowns over its edge, and shadows cast
+    /// in from outside the view (<see cref="PadUnder"/>).</summary>
+    public const float Pad = 40f, MostPad = 130f;
     private const float TallestTree = 45f;
+    private const float ShadeTree = 27f; // a tall cedar, for how far the shadows fall
     private const float KeptSeconds = 2f;
 
     private sealed class Tile
@@ -101,14 +106,26 @@ public sealed class TileTrees : MonoBehaviour
         return Rect.MinMaxRect(low.x, low.y, high.x, high.y);
     }
 
+    /// <summary>How near a tile is always shown to a camera that looks this way.</summary>
+    public static float NearFor(Vector3 forward) => forward.y > -0.5f ? NearLookingOut : Near;
+
+    /// <summary>How far a tall tree's shadow falls under a light shining this way, between <see cref="Pad"/> and <see cref="MostPad"/>: long
+    /// at dawn and dusk.</summary>
+    public static float PadUnder(Vector3 light)
+    {
+        float down = Mathf.Max(0.01f, -light.y), along = new Vector2(light.x, light.z).magnitude;
+        return Mathf.Clamp(ShadeTree * along / down, Pad, MostPad);
+    }
+
     /// <summary>Whether a camera at <paramref name="eye"/> with this view could show a tile's trees, or their shadows.
-    /// <paramref name="seen"/>: <see cref="Seen"/>.</summary>
-    public static bool Needed(Plane[] view, Rect seen, Vector3 eye, Bounds tile, float treeDistance)
+    /// <paramref name="seen"/>: <see cref="Seen"/>; <paramref name="near"/>: <see cref="NearFor"/>; <paramref name="pad"/>:
+    /// <see cref="PadUnder"/>.</summary>
+    public static bool Needed(Plane[] view, Rect seen, Vector3 eye, Bounds tile, float treeDistance, float near, float pad)
     {
         float x = Mathf.Max(0f, Mathf.Abs(eye.x - tile.center.x) - tile.extents.x);
         float z = Mathf.Max(0f, Mathf.Abs(eye.z - tile.center.z) - tile.extents.z);
         float away = x * x + z * z;
-        if (away <= Near * Near)
+        if (away <= near * near)
         {
             return true;
         }
@@ -118,7 +135,7 @@ public sealed class TileTrees : MonoBehaviour
             return false;
         }
 
-        tile.Expand(new Vector3(Pad * 2f, 0f, Pad * 2f));
+        tile.Expand(new Vector3(pad * 2f, 0f, pad * 2f));
         return tile.min.x <= seen.xMax && tile.max.x >= seen.xMin && tile.min.z <= seen.yMax && tile.max.z >= seen.yMin &&
                GeometryUtility.TestPlanesAABB(view, tile);
     }
@@ -165,15 +182,18 @@ public sealed class TileTrees : MonoBehaviour
         }
 
         float now = Time.unscaledTime;
+        Light sun = RenderSettings.sun;
+        float pad = sun != null ? PadUnder(sun.transform.forward) : Pad;
         int count = Camera.GetAllCameras(cameras);
         for (int c = 0; c < count; c++)
         {
             GeometryUtility.CalculateFrustumPlanes(cameras[c], view);
             Vector3 eye = cameras[c].transform.position;
             Rect seen = Seen(cameras[c], lowest);
+            float near = NearFor(cameras[c].transform.forward);
             foreach (Tile tile in tiles)
             {
-                if (tile.LastNeeded < now && tile.Terrain != null && Needed(view, seen, eye, tile.Box, tile.Terrain.treeDistance))
+                if (tile.LastNeeded < now && tile.Terrain != null && Needed(view, seen, eye, tile.Box, tile.Terrain.treeDistance, near, pad))
                 {
                     tile.LastNeeded = now;
                 }

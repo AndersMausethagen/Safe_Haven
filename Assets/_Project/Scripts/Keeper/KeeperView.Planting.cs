@@ -107,25 +107,33 @@ public sealed partial class KeeperView
             plantWhy = groundWhy;
         }
 
-        choices.Add(new MenuAction(sapling != null ? $"Plant a {sapling.DisplayName.ToLowerInvariant()}" : "Plant a sapling",
-            plantWhy ?? $"{free} in the stores; someone free plants it", plantWhy == null, () =>
-            {
-                if (PlantingOrders.PlaceOne(ground, out string why))
+        // Only looking: no orders yet, but one's own feet go where they are sent.
+        if (!IsLookOnly)
+        {
+            choices.Add(new MenuAction(sapling != null ? $"Plant a {sapling.DisplayName.ToLowerInvariant()}" : "Plant a sapling",
+                plantWhy ?? $"{free} in the stores; someone free plants it", plantWhy == null, () =>
                 {
-                    GameMessages.Post("A sapling to plant there: whoever is free fetches one from a chest.", MessageKind.Info);
-                }
-                else
-                {
-                    GameMessages.Post(why, MessageKind.Warning);
-                }
-            }) { Icon = "Wheat" });
-        choices.Add(new MenuAction("Plant saplings by box", "Drag a box: planted evenly over it", plantWhy == null || sapling != null, TogglePlanting) { Icon = "Pencil" });
+                    if (PlantingOrders.PlaceOne(ground, out string why))
+                    {
+                        GameMessages.Post("A sapling to plant there: whoever is free fetches one from a chest.", MessageKind.Info);
+                    }
+                    else
+                    {
+                        GameMessages.Post(why, MessageKind.Warning);
+                    }
+                }) { Icon = "Wheat" });
+            choices.Add(new MenuAction("Plant saplings by box", "Drag a box: planted evenly over it", plantWhy == null || sapling != null, TogglePlanting) { Icon = "Pencil" });
+        }
+
         if (playerWork != null)
         {
             choices.Add(new MenuAction("Go there yourself", "Your own feet walk there and wait", true, () => playerWork.GoTo(ground)) { Icon = "Lead" });
         }
 
-        ChoiceMenu.Show("Here", choices, gameObject);
+        if (choices.Count > 0)
+        {
+            ChoiceMenu.Show("Here", choices, gameObject);
+        }
     }
 
     /// <summary>Sends the player's own hands to raise or mend <paramref name="construction"/> now.</summary>

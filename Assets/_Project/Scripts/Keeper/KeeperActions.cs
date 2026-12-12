@@ -10,6 +10,9 @@ public sealed class KeeperAction
     public string Title;
     public string Why;
     public bool IsDefault;
+    /// <summary>True for what gives nobody an order: looking (Follow, a window) and the player's own hands. It stays while the view is
+    /// only for looking (KeeperView.IsLookOnly).</summary>
+    public bool IsOwn;
     public System.Action Run;
     /// <summary>When set, the command is a pick of one of these (a row of portraits over the card, a page of the pad's radial: Docs/
     /// KeepersViewUX_2026-11-30.md step 6) rather than a deed of its own; Run is then unused.</summary>
@@ -37,15 +40,31 @@ public sealed class KeeperChoice
 /// </summary>
 public static class KeeperActions
 {
-    /// <summary>The commands on <paramref name="target"/>, the default first; empty for nothing, and while the view is only for looking.</summary>
+    /// <summary>The commands on <paramref name="target"/>, the default first; empty for nothing. While the view is only for looking
+    /// (KeeperViewSettings › Early) no orders are among them, only what looks and what the player's own hands do.</summary>
     public static List<KeeperAction> For(KeeperTarget target, KeeperView view)
     {
-        var actions = new List<KeeperAction>();
-        // Nothing to order while the view is only for looking (KeeperViewSettings › Early).
-        if (view == null || !target.IsSet || view.IsLookOnly)
+        if (view == null || !target.IsSet)
         {
-            return actions;
+            return new List<KeeperAction>();
         }
+
+        List<KeeperAction> actions = All(target, view);
+        if (view.IsLookOnly)
+        {
+            actions.RemoveAll(action => !action.IsOwn);
+            if (!actions.Exists(action => action.IsDefault) && actions.Count > 0)
+            {
+                actions[0].IsDefault = true; // the default was an order: the first left is
+            }
+        }
+
+        return actions;
+    }
+
+    private static List<KeeperAction> All(KeeperTarget target, KeeperView view)
+    {
+        var actions = new List<KeeperAction>();
 
         string visiting = HavenVisit.IsVisiting ? "Your friend's Haven is theirs to run." : null;
         ResidentNpc person = view.PickedPerson;
@@ -103,10 +122,10 @@ public static class KeeperActions
         Component thing = target.Thing;
         if (thing is ResidentNpc resident)
         {
-            Add(actions, "Eye", "Follow", "The view follows them", null, () => view.FollowPerson(resident.transform));
+            AddOwn(actions, "Eye", "Follow", "The view follows them", null, () => view.FollowPerson(resident.transform));
             Add(actions, "Lead", "Order", "Then click what they should do: a tree or rock, a scaffold, a workplace (or right-click it)",
                 visiting ?? view.WhyNoOrder(), view.BeginOrder);
-            Add(actions, "Book", "Page", "Their page: work, home, kit, friends", null, () => view.OpenTarget(target));
+            AddOwn(actions, "Book", "Page", "Their page: work, home, kit, friends", null, () => view.OpenTarget(target));
             // Their work from here, as from their page (HavenPeople's Work as and Pause their work).
             AddChoices(actions, "Hammer", "Job…", "Give them other work: the trades open to them, the ones they love marked", visiting, JobChoices(resident));
             ResidentRecord record = resident.Resident != null ? GameSession.Here.Find(resident.Resident) : null;
@@ -124,23 +143,23 @@ public static class KeeperActions
         if (thing is PlayerKeeperWork self)
         {
             bool helping = self.Doing == PlayerKeeperWork.Mode.Help;
-            Add(actions, "Hammer", "Help", "Raise scaffolds, mend what was ordered and plant saplings, as the builders do",
+            AddOwn(actions, "Hammer", "Help", "Raise scaffolds, mend what was ordered and plant saplings, as the builders do",
                 helping ? "Helping out already." : null, self.HelpOut);
-            Add(actions, "Stay", "Stay", "Finish what you are at, then wait where you stand", self.Doing == PlayerKeeperWork.Mode.Stay ? "Waiting already." : null, self.Stay);
-            Add(actions, "Lead", "Go", "Walk to the middle of the view and wait there", null, () => self.GoTo(view.ViewMiddle));
-            Add(actions, "Eye", "Follow", "The view follows you", null, () => view.FollowThing(self.transform));
+            AddOwn(actions, "Stay", "Stay", "Finish what you are at, then wait where you stand", self.Doing == PlayerKeeperWork.Mode.Stay ? "Waiting already." : null, self.Stay);
+            AddOwn(actions, "Lead", "Go", "Walk to the middle of the view and wait there", null, () => self.GoTo(view.ViewMiddle));
+            AddOwn(actions, "Eye", "Follow", "The view follows you", null, () => view.FollowThing(self.transform));
             return actions;
         }
 
         if (thing is Horse horse)
         {
-            Add(actions, "Eye", "Follow", "The view follows it", null, () => view.FollowThing(horse.transform));
+            AddOwn(actions, "Eye", "Follow", "The view follows it", null, () => view.FollowThing(horse.transform));
             return actions;
         }
 
         if (thing is Haulable cart)
         {
-            Add(actions, "Eye", "Follow", "The view follows it", null, () => view.FollowThing(cart.transform));
+            AddOwn(actions, "Eye", "Follow", "The view follows it", null, () => view.FollowThing(cart.transform));
             return actions;
         }
 
@@ -152,7 +171,7 @@ public static class KeeperActions
 
         if (thing is HomePortal)
         {
-            Add(actions, "Spark", "Open", "Plan a raid, the ward and the portal's tier", null, () => view.OpenTarget(target));
+            AddOwn(actions, "Spark", "Open", "Plan a raid, the ward and the portal's tier", null, () => view.OpenTarget(target));
             int hurt = BuildingRepairs.NeedingRepair().Count;
             if (hurt > 0)
             {
@@ -176,7 +195,7 @@ public static class KeeperActions
             }
             else
             {
-                Add(actions, building.Definition.Icon != null ? "House" : "Info", "Open", "Its window: what it makes, its upgrades and fittings", null,
+                AddOwn(actions, building.Definition.Icon != null ? "House" : "Info", "Open", "Its window: what it makes, its upgrades and fittings", null,
                     () => view.OpenTarget(target));
             }
 
@@ -281,7 +300,7 @@ public static class KeeperActions
                 && (construction.WantsHands || (construction.IsBuilding && construction.CanWork(view.Player.gameObject, out _))))
             {
                 Construction raise = construction;
-                Add(actions, "Hammer", "You", construction.IsRepairing ? "Go and mend it with your own hands" : "Go and raise it with your own hands",
+                AddOwn(actions, "Hammer", "You", construction.IsRepairing ? "Go and mend it with your own hands" : "Go and raise it with your own hands",
                     visiting, () => view.SendPlayerTo(raise));
             }
 
@@ -525,6 +544,12 @@ public static class KeeperActions
     }
 
     // The first added is the default; one added with first goes in front and is the default (a hurt building's repair).
+    private static void AddOwn(List<KeeperAction> actions, string icon, string word, string title, string why, System.Action run)
+    {
+        Add(actions, icon, word, title, why, run);
+        actions[actions.Count - 1].IsOwn = true;
+    }
+
     private static void Add(List<KeeperAction> actions, string icon, string word, string title, string why, System.Action run, bool first = false)
     {
         var action = new KeeperAction { Icon = icon, Word = word, Title = title, Why = why, Run = run };

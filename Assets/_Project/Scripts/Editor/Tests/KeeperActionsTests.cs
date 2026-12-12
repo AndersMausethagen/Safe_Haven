@@ -55,7 +55,7 @@ public sealed class KeeperActionsTests
     }
 
     [Test]
-    public void WhileTheViewIsOnlyForLooking_NothingHasCommands()
+    public void WhileTheViewIsOnlyForLooking_NoOrdersAreOffered_ButThePlayersOwnHandsAre()
     {
         KeeperView view = View(settled: false);
         Assert.IsTrue(view.IsLookOnly, "a new game: the hearth is cold");
@@ -63,6 +63,16 @@ public sealed class KeeperActionsTests
         GameSession.Home.AddRing(ring);
         Assert.IsEmpty(KeeperActions.For(KeeperTarget.OfRing(ring), view));
         Assert.IsNull(KeeperActions.Default(KeeperTarget.OfRing(ring), view), "nor a right-click");
+
+        var body = new GameObject("A test's player");
+        body.transform.SetParent(holder.transform);
+        PlayerKeeperWork hands = body.AddComponent<PlayerKeeperWork>();
+        hands.Begin();
+        var own = KeeperActions.For(KeeperTarget.OfThing(hands), view);
+        CollectionAssert.AreEqual(new[] { "Help", "Stay", "Go", "Follow" }, own.ConvertAll(a => a.Word), "they can still be told to wait");
+        own.Find(a => a.Word == "Stay").Run();
+        Assert.AreEqual(PlayerKeeperWork.Mode.Stay, hands.Doing);
+        StringAssert.Contains("only look", view.WhyNoOrder());
     }
 
     [Test]

@@ -188,7 +188,8 @@ public sealed partial class KeeperView : MonoBehaviour, PlayerCameraController.I
     private KeeperViewSettings.EarlyReach Early =>
         Cheats.NoRequirements || HavenVisit.IsVisiting ? null : Settings.EarlyNow(GameSession.Quests);
 
-    /// <summary>True while the view is only for looking (EarlyReach › Look Only): no orders' bar, no keys of theirs.</summary>
+    /// <summary>True while the view is only for looking (EarlyReach › Look Only): no orders' bar, no keys of theirs, no orders among the commands
+    /// (KeeperAction.IsOwn).</summary>
     public bool IsLookOnly => Early is { lookOnly: true };
 
     private float Bounds(KeeperViewSettings.EarlyReach early) => early != null ? Mathf.Min(early.boundsRadius, Settings.BoundsRadius) : Settings.BoundsRadius;
@@ -2274,6 +2275,11 @@ public sealed partial class KeeperView : MonoBehaviour, PlayerCameraController.I
         if (HavenVisit.IsVisiting)
         {
             return "Orders are given in your own Haven.";
+        }
+
+        if (IsLookOnly)
+        {
+            return "You can only look for now.";
         }
 
         ResidentNpc person = PickedPerson;

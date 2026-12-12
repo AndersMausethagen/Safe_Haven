@@ -68,10 +68,8 @@ public static partial class HavenWorldTiles
 
                 List<(TerrainPaintRules, Func<Vector2, float>)> sets = SetsOf(map, beyond, land, own)
                     .Select(set => (Held(set.rules, own), set.amount)).Where(set => set.Item1 != null).ToList();
-                if (sets.Count > 0)
-                {
-                    mixed.Add(new LandPaint { Within = cells, Share = point => share[Along(point)], Sets = sets });
-                }
+                // Also with nothing of its own to paint here: its share keeps the ground that was there, not the neighbour's.
+                mixed.Add(new LandPaint { Within = cells, Share = point => share[Along(point)], Sets = sets });
             }
 
             PaintMixed(haven, cells, mixed, ease);
