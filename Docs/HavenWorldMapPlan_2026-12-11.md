@@ -407,8 +407,31 @@ the band dark, because the map is read off the NavMesh.
   - **Found and fixed:** the tile's road painted three Haven layers in after its displacement was made (masks for 5 of its 8
     layers: the road lay flat on the tile and displaced on the Haven, a step at the seam). The make now rebuilds the tile's
     displacement after the road; the editor's watch on layers only knew terrains seen before.
-  - **Still to measure:** GPU top-down at a cell, a cliff edge, the wall and the seam (the editor's Play mode, the far woods as the
-    reference: a dev build only on request), the action camera, the seam close-ups, scene load time.
+  - **Measured 2026-12-12, after the tile was remade with the 1.3 fixes** (61 s; seam error 0.000 m; the NavMesh baked again in
+    4.0 s, 179,339 vertices, 15.9 MB):
+    - **Conditions:** a quiet PC (no game, LocalSpawn paused), the editor's Play (isolated saves) at 1628×916, two rounds after a
+      thrown-away warm-up. GPU is from FrameTimingManager, median of 120 frames. The editor adds its own cost, so the spots are
+      compared with the Haven's far woods (FrameBenchmark "far", 260, 180), not read as absolute.
+
+      | Spot | Top-down GPU | Main thread | Triangles | Action GPU | Triangles |
+      |---|---|---|---|---|---|
+      | Far woods, Haven (the reference) | 12.9-13.3 ms | 14.7 ms | 17 M | 22.1-22.3 ms | 54 M |
+      | Cell (760, 120) | 12.1-12.8 ms | 14.6-14.8 ms | 28 M | 23.5-23.6 ms | 97 M |
+      | Cliff edge, the ravine (938, -110) | 13.6-13.8 ms | 15.1-15.4 ms | 29-30 M | 20.4-21.0 ms | 80 M |
+      | Wall (800, -405), facing it | 11.7 ms | 14.2-14.8 ms | 17-18 M | 22.4-22.5 ms | 97 M |
+      | Seam on the road (500, -220) | 12.3 ms | 14.4-14.5 ms | 15 M | 20.4 ms | 58 M |
+
+    - **The gate holds.** Top-down, the wall costs less GPU than the far woods (11.7 against 12.9-13.3 ms). With the action
+      camera it costs the same (22.5 against 22.2 ms, within the 2 ms noise). The cliff edge is 0.5 ms over the far woods top-down,
+      also within noise.
+    - **To watch:**
+      - The land's woods draw 1.7× the far woods' triangles top-down at a cell or the ravine, and 1.8× with the action camera at
+        the cell and the wall (97 M against 54 M). On this GPU it costs little time; on a weaker one triangles weigh more.
+      - Before step 6, measure a dev build on a lower-end setting and try the woods' LOD distances or density first. The trees
+        deep past the wall still cast shadows (1.3's open point).
+    - **The seam close-ups,** top-down and action, on the road and in the woods: no step, crack or line in paint or grass.
+    - **Load:** from Play to the prototype's scene entered, about 9 s in the editor (the scene file is now 34.4 MB; the
+      prototype's folder 265 MB). A build's load time waits for a dev build, on request.
 - **1.5 The loop test** (added 2026-12-11; the user agreed to every recommended answer in
   [WorldAndRaidsResearch_2026-12-11.md](WorldAndRaidsResearch_2026-12-11.md) §7). Run it in the prototype before step 2, so the lands are
   designed around it:
