@@ -287,7 +287,6 @@ public sealed class AmbientLife : MonoBehaviour
     public static bool OpenWaterAt(Vector3 point, out Vector3 water)
     {
         water = default;
-        Terrain terrain = Terrains.Under(point);
         foreach (WaterSurface surface in WaterSurface.Surfaces)
         {
             if (surface == null || surface.IsFrozen)
@@ -296,7 +295,7 @@ public sealed class AmbientLife : MonoBehaviour
             }
 
             Vector3 near = surface.NearestPoint(point);
-            if (new Vector2(near.x - point.x, near.z - point.z).sqrMagnitude < 1f && !PlacedAmbience.Buried(terrain, near))
+            if (new Vector2(near.x - point.x, near.z - point.z).sqrMagnitude < 1f && !PlacedAmbience.Buried(near))
             {
                 water = near;
                 return true;

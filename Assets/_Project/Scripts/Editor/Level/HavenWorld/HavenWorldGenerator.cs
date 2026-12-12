@@ -103,7 +103,7 @@ public static class HavenWorldGenerator
 
         var clock = Stopwatch.StartNew();
         var report = new System.Text.StringBuilder("Haven world: ");
-        Terrain terrain = Terrains.Main;
+        Terrain terrain = HavenLandTile.HavenTile(EditorSceneManager.GetActiveScene());
         WorldTerrain world = terrain != null ? terrain.GetComponent<WorldTerrain>() : null;
         if (terrain == null || world == null)
         {
@@ -1106,7 +1106,7 @@ public static class HavenWorldGenerator
         }
 
         var clock = Stopwatch.StartNew();
-        Terrain terrain = Terrains.Main;
+        Terrain terrain = HavenLandTile.HavenTile(EditorSceneManager.GetActiveScene());
         HavenWorldPlan plan = HavenWorldPlan.Make(recipe);
         Transform content = ContentRoot();
         // The still water is laid again as well: it costs nothing, and a Finish run alone then always leaves the lake, the meres, the

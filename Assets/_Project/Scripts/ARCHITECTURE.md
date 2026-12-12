@@ -340,9 +340,10 @@ Scenes can have several terrains, even one over another (a deck tile over a vall
 `Terrains.SurfaceBelow(point)` is the ground under a point, the highest surface at or a little above it (`Terrains.Reach`) that has
 no hole there. `Terrains.At`, `Under`, `GroundHeight` and `GroundSeenFromAbove` (for x-z-only points: maps, overlay rings, yard
 spots) build on it, and the hot callers use it: footprints, hoof prints, ground impacts and marks, decal rings, deep water, placement,
-paths, cinematics. Use it, not `Terrain.activeTerrain` (only one of them) or a rectangle test; `Terrains.Main` is the scene's main
-terrain (never a deck; ConventionTests keeps runtime code off `Terrain.activeTerrain`), and `Terrains.HeightUnder` the height under a
-point that may be off every tile. `Terrains.Active` is gathered once a frame in play (`Terrains.Invalidate()` after swapping terrain
+paths, cinematics. `Terrains.LandAt`, `LandHeight` and `RaycastLand` answer for the land itself, the tile under a point and never a
+deck (building, meadow fluff, placed sounds). Use them, not a rectangle test, `Terrain.activeTerrain` or `Terrains.Main`: in a world
+of several tiles those two are any one of them, so only the World Tools fall back on `Terrains.Main` (ConventionTests keeps the rest
+off both). `Terrains.HeightUnder` is the height under a point that may be off every tile. `Terrains.Active` is gathered once a frame in play (`Terrains.Invalidate()` after swapping terrain
 data) and on every call in edit mode, where `Time.frameCount` stays 0. **Overpass** (World Tools › Ravine/Wall row) lays such a deck:
 `OverpassBuilder` makes a holed terrain tile at bank height along a line (marked `OverpassDeck`, which the World Builder skips), settles
 its edges into the ground where it lies close over it, and dresses it with a rock underside, side rocks and edge cover; the valley's

@@ -165,10 +165,9 @@ public static class WaterSetup
     private static Vector3 PlacementPoint()
     {
         Vector3 point = SceneView.lastActiveSceneView != null ? SceneView.lastActiveSceneView.pivot : Vector3.zero;
-        Terrain terrain = Terrains.Main;
-        if (terrain != null && terrain.terrainData != null)
+        if (Terrains.LandHeight(point, out float ground))
         {
-            point.y = terrain.SampleHeight(point) + terrain.transform.position.y;
+            point.y = ground;
         }
 
         return point;

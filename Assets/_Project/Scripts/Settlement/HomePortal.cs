@@ -60,7 +60,6 @@ public sealed class HomePortal : MonoBehaviour, IArea, IBuildArea
     private WorldAtlas atlas;
     private WorldAtlas.Region homeRegion;
     private bool atlasRead;
-    private Terrain ground;
 
     private Interactable interactable;
     private RaidPortal raid;
@@ -137,8 +136,6 @@ public sealed class HomePortal : MonoBehaviour, IArea, IBuildArea
         homeRegion = atlas != null ? atlas.RegionAt(transform.position) : null;
     }
 
-    private Terrain Ground => ground != null ? ground : ground = Terrains.Main;
-
     string IBuildArea.WhyClosed => null;
     string IBuildArea.Guidance => $"Build anywhere in {BuildLandName}. Inside the portal's ward ({WardRadius:0} m) it is safe at night. ";
     bool IBuildArea.AllowsChanges => true;
@@ -158,9 +155,7 @@ public sealed class HomePortal : MonoBehaviour, IArea, IBuildArea
     // The ground under the pointer: the terrain as it lies (the meadows rise and fall), else the portal's level.
     bool IBuildArea.TryGetGroundPoint(Camera view, out Vector3 point)
     {
-        Terrain terrain = Ground;
-        if (terrain != null && CameraPointer.TryGetRay(view, out Ray ray) && terrain.TryGetComponent(out TerrainCollider collider)
-            && collider.Raycast(ray, out RaycastHit hit, 600f))
+        if (CameraPointer.TryGetRay(view, out Ray ray) && Terrains.RaycastLand(ray, 600f, out RaycastHit hit))
         {
             point = hit.point;
             return true;
@@ -173,10 +168,9 @@ public sealed class HomePortal : MonoBehaviour, IArea, IBuildArea
 
     private Vector3 OnGround(Vector3 point)
     {
-        Terrain terrain = Ground;
-        if (terrain != null)
+        if (Terrains.LandHeight(point, out float height))
         {
-            point.y = terrain.SampleHeight(point) + terrain.transform.position.y;
+            point.y = height;
         }
 
         return point;

@@ -38,11 +38,17 @@ public sealed class PlacedAmbience : MonoBehaviour
     // A face this steep (degrees) is a cliff; looked for this many metres apart round the player.
     private const float CliffSlope = 45f;
     private const float CliffStep = 4f;
-    private readonly Dictionary<Vector2Int, List<Vector3>> deadTrees = new Dictionary<Vector2Int, List<Vector3>>();
-    // Generated raid maps paint their trees during loading, after Start: the index is made when first needed, and again if the trees change.
-    private int indexedTrees = -1;
+    // The trees by cell, a terrain at a time: in a world of several tiles only the ones round the player are ever read.
+    private readonly Dictionary<Terrain, TreeIndex> trees = new Dictionary<Terrain, TreeIndex>();
     private MobSpawnZone[] zones;
     private float due;
+
+    // Generated raid maps paint their trees during loading, after Start: the index is made when first needed, and again if the trees change.
+    private sealed class TreeIndex
+    {
+        public int Count = -1;
+        public readonly Dictionary<Vector2Int, List<Vector3>> Cells = new Dictionary<Vector2Int, List<Vector3>>();
+    }
 
     public void Configure(Source from, SoundDefinition played, Vector2 seconds, AnimationCurve hours, float radius)
     {
@@ -103,12 +109,6 @@ public sealed class PlacedAmbience : MonoBehaviour
     private bool HighGround(Vector3 at, out Vector3 from)
     {
         from = default;
-        Terrain terrain = Terrains.Main;
-        if (terrain == null)
-        {
-            return false;
-        }
-
         float best = at.y + 5f;
         bool found = false;
         for (int i = 0; i < 16; i++)
@@ -117,11 +117,10 @@ public sealed class PlacedAmbience : MonoBehaviour
             for (float distance = 12f; distance <= searchRadius; distance += 12f)
             {
                 var point = new Vector3(at.x + Mathf.Cos(angle) * distance, 0f, at.z + Mathf.Sin(angle) * distance);
-                point.y = terrain.SampleHeight(point) + terrain.transform.position.y;
-                if (point.y > best)
+                if (Terrains.LandHeight(point, out float ground) && ground > best)
                 {
-                    best = point.y;
-                    from = point + Vector3.up * 2f;
+                    best = ground;
+                    from = new Vector3(point.x, ground + 2f, point.z);
                     found = true;
                 }
             }
@@ -130,22 +129,21 @@ public sealed class PlacedAmbience : MonoBehaviour
         return found;
     }
 
-    private void IndexTrees()
+    private Dictionary<Vector2Int, List<Vector3>> TreesOf(Terrain terrain)
     {
-        Terrain terrain = Terrains.Main;
-        if (terrain == null || terrain.terrainData == null)
+        if (!trees.TryGetValue(terrain, out TreeIndex index))
         {
-            return;
+            trees[terrain] = index = new TreeIndex();
         }
 
         TerrainData data = terrain.terrainData;
-        if (data.treeInstanceCount == indexedTrees)
+        if (data.treeInstanceCount == index.Count)
         {
-            return;
+            return index.Cells;
         }
 
-        indexedTrees = data.treeInstanceCount;
-        deadTrees.Clear();
+        index.Count = data.treeInstanceCount;
+        index.Cells.Clear();
         TreePrototype[] prototypes = data.treePrototypes;
         var dead = new bool[prototypes.Length];
         for (int i = 0; i < prototypes.Length; i++)
@@ -163,20 +161,44 @@ public sealed class PlacedAmbience : MonoBehaviour
 
             var point = new Vector3(origin.x + tree.position.x * size.x, origin.y + tree.position.y * size.y + 4f, origin.z + tree.position.z * size.z);
             var cell = new Vector2Int(Mathf.FloorToInt(point.x / CellSize), Mathf.FloorToInt(point.z / CellSize));
-            if (!deadTrees.TryGetValue(cell, out List<Vector3> list))
+            if (!index.Cells.TryGetValue(cell, out List<Vector3> list))
             {
-                deadTrees[cell] = list = new List<Vector3>();
+                index.Cells[cell] = list = new List<Vector3>();
             }
 
             list.Add(point);
         }
+
+        return index.Cells;
     }
 
     private bool NearestTree(Vector3 at, out Vector3 from)
     {
         from = default;
-        IndexTrees();
         float best = searchRadius * searchRadius;
+        bool found = false;
+        IReadOnlyList<Terrain> terrains = Terrains.Active;
+        for (int i = 0; i < terrains.Count; i++)
+        {
+            Terrain terrain = terrains[i];
+            if (terrain != null && terrain.terrainData != null && InReach(terrain, at))
+            {
+                found |= NearestTree(TreesOf(terrain), at, ref best, ref from);
+            }
+        }
+
+        return found;
+    }
+
+    private bool InReach(Terrain terrain, Vector3 at)
+    {
+        Vector3 origin = terrain.GetPosition(), size = terrain.terrainData.size;
+        return at.x > origin.x - searchRadius && at.x < origin.x + size.x + searchRadius
+            && at.z > origin.z - searchRadius && at.z < origin.z + size.z + searchRadius;
+    }
+
+    private bool NearestTree(Dictionary<Vector2Int, List<Vector3>> cells, Vector3 at, ref float best, ref Vector3 from)
+    {
         int reach = Mathf.CeilToInt(searchRadius / CellSize);
         var centre = new Vector2Int(Mathf.FloorToInt(at.x / CellSize), Mathf.FloorToInt(at.z / CellSize));
         bool found = false;
@@ -184,7 +206,7 @@ public sealed class PlacedAmbience : MonoBehaviour
         {
             for (int y = -reach; y <= reach; y++)
             {
-                if (!deadTrees.TryGetValue(centre + new Vector2Int(x, y), out List<Vector3> list))
+                if (!cells.TryGetValue(centre + new Vector2Int(x, y), out List<Vector3> list))
                 {
                     continue;
                 }
@@ -240,14 +262,6 @@ public sealed class PlacedAmbience : MonoBehaviour
     private bool NearestCliff(Vector3 at, out Vector3 from)
     {
         from = default;
-        Terrain terrain = Terrains.Main;
-        if (terrain == null || terrain.terrainData == null)
-        {
-            return false;
-        }
-
-        TerrainData data = terrain.terrainData;
-        Vector3 origin = terrain.transform.position, size = data.size;
         float best = float.MaxValue;
         bool found = false;
         for (int i = 0; i < 16; i++)
@@ -255,19 +269,20 @@ public sealed class PlacedAmbience : MonoBehaviour
             float angle = i * Mathf.PI / 8f;
             for (float distance = 6f; distance <= searchRadius; distance += CliffStep)
             {
-                float x = at.x + Mathf.Cos(angle) * distance, z = at.z + Mathf.Sin(angle) * distance;
-                float u = (x - origin.x) / size.x, v = (z - origin.z) / size.z;
-                if (u < 0f || v < 0f || u > 1f || v > 1f)
+                var point = new Vector3(at.x + Mathf.Cos(angle) * distance, 0f, at.z + Mathf.Sin(angle) * distance);
+                Terrain terrain = Terrains.LandAt(point);
+                if (terrain == null)
                 {
                     break;
                 }
 
-                if (data.GetSteepness(u, v) >= CliffSlope)
+                TerrainData data = terrain.terrainData;
+                Vector3 origin = terrain.GetPosition(), size = data.size;
+                if (data.GetSteepness((point.x - origin.x) / size.x, (point.z - origin.z) / size.z) >= CliffSlope)
                 {
                     if (distance < best)
                     {
                         best = distance;
-                        var point = new Vector3(x, 0f, z);
                         point.y = terrain.SampleHeight(point) + origin.y + 1f;
                         from = point;
                         found = true;
@@ -286,7 +301,6 @@ public sealed class PlacedAmbience : MonoBehaviour
         from = default;
         float best = searchRadius * searchRadius;
         bool found = false;
-        Terrain terrain = Terrains.Main;
         foreach (WaterSurface water in WaterSurface.Surfaces)
         {
             if (water == null || !water.IsStill || water.IsFrozen)
@@ -295,7 +309,7 @@ public sealed class PlacedAmbience : MonoBehaviour
             }
 
             Vector3 point = water.NearestPoint(at);
-            if (Buried(terrain, point) && !OpenWaterNear(water, terrain, at, out point))
+            if (Buried(point) && !OpenWaterNear(water, at, out point))
             {
                 continue;
             }
@@ -314,7 +328,7 @@ public sealed class PlacedAmbience : MonoBehaviour
 
     // A sheet laid under the whole map (the Moss Marsh's fen) lies under the ground in most places, so its nearest point is often below
     // the listener's feet: the sound comes from the nearest place where its water shows instead, along 16 directions.
-    private bool OpenWaterNear(WaterSurface water, Terrain terrain, Vector3 at, out Vector3 open)
+    private bool OpenWaterNear(WaterSurface water, Vector3 at, out Vector3 open)
     {
         open = default;
         float best = float.MaxValue;
@@ -325,7 +339,7 @@ public sealed class PlacedAmbience : MonoBehaviour
             for (float distance = CliffStep; distance <= searchRadius; distance += CliffStep)
             {
                 Vector3 point = water.NearestPoint(new Vector3(at.x + Mathf.Cos(angle) * distance, at.y, at.z + Mathf.Sin(angle) * distance));
-                if (Buried(terrain, point))
+                if (Buried(point))
                 {
                     continue;
                 }
@@ -345,7 +359,6 @@ public sealed class PlacedAmbience : MonoBehaviour
         return found;
     }
 
-    /// <summary>Whether the ground stands over a water surface's point (the water doesn't show there). Pure, for tests.</summary>
-    public static bool Buried(Terrain terrain, Vector3 point) =>
-        terrain != null && terrain.SampleHeight(point) + terrain.transform.position.y > point.y + 0.05f;
+    /// <summary>Whether the land stands over a water surface's point (the water doesn't show there). A deck over it does not bury it.</summary>
+    public static bool Buried(Vector3 point) => Terrains.LandHeight(point, out float ground) && ground > point.y + 0.05f;
 }

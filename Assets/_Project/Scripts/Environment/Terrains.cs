@@ -23,6 +23,7 @@ public static class Terrains
         public TerrainData Data;
         public Vector3 Origin, Size;
         public int HolesResolution;
+        public bool Deck;
     }
 
     private static List<Terrain> active = new List<Terrain>();
@@ -80,6 +81,7 @@ public static class Terrains
                 tiles.Add(new Tile
                 {
                     Terrain = terrain, Data = data, Origin = terrain.GetPosition(), Size = data.size, HolesResolution = data.holesResolution,
+                    Deck = OverpassDeck.Is(terrain),
                 });
             }
         }
@@ -110,8 +112,10 @@ public static class Terrains
     }
 
     /// <summary>
-    /// The scene's main ground, for code that wants "the" terrain (its trees, its area, the portal's ground): Unity's active terrain,
-    /// unless that is an overpass deck (a small tile over a valley, <see cref="OverpassDeck"/>), then the largest other loaded terrain.
+    /// A terrain for a tool with nothing better to go by (nothing selected, nothing in view): Unity's active terrain, unless that is an
+    /// overpass deck (a small tile over a valley, <see cref="OverpassDeck"/>), then the largest other loaded terrain. In a world of
+    /// several tiles it is any of them, so code that plays asks for the ground where it stands (<see cref="SurfaceBelow"/>,
+    /// <see cref="LandAt"/>): ConventionTests keeps it out.
     /// </summary>
     public static Terrain Main
     {
@@ -130,7 +134,7 @@ public static class Terrains
             {
                 Tile tile = tiles[i];
                 float area = tile.Size.x * tile.Size.z;
-                if (tile.Terrain != null && area > bestArea && !OverpassDeck.Is(tile.Terrain))
+                if (tile.Terrain != null && area > bestArea && !tile.Deck)
                 {
                     best = tile.Terrain;
                     bestArea = area;
@@ -143,6 +147,51 @@ public static class Terrains
 
     /// <summary>As <see cref="Under"/>, but null when no terrain's area holds the point (no fallback to the active terrain).</summary>
     public static Terrain At(Vector3 point) => SurfaceBelow(point, out Terrain terrain, out _) ? terrain : FirstHolding(point);
+
+    /// <summary>The land itself at (x, z), whatever height the point has: the terrain whose area holds it, never an overpass deck; null
+    /// off every terrain.</summary>
+    public static Terrain LandAt(Vector3 point)
+    {
+        Gather();
+        for (int i = 0; i < tiles.Count; i++)
+        {
+            if (!tiles[i].Deck && Holds(tiles[i], point, out _) && tiles[i].Terrain != null)
+            {
+                return tiles[i].Terrain;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>The height of the land itself at (x, z) (<see cref="LandAt"/>): false, and the point's own height, off every terrain.</summary>
+    public static bool LandHeight(Vector3 point, out float height)
+    {
+        Terrain land = LandAt(point);
+        height = land != null ? land.SampleHeight(point) + land.GetPosition().y : point.y;
+        return land != null;
+    }
+
+    /// <summary>The nearest place a ray meets the land itself (<see cref="LandAt"/>: any tile, never an overpass deck).</summary>
+    public static bool RaycastLand(Ray ray, float distance, out RaycastHit hit)
+    {
+        Gather();
+        hit = default;
+        bool found = false;
+        for (int i = 0; i < tiles.Count; i++)
+        {
+            if (tiles[i].Deck || tiles[i].Terrain == null || !tiles[i].Terrain.TryGetComponent(out TerrainCollider collider)
+                || !collider.Raycast(ray, out RaycastHit on, found ? hit.distance : distance))
+            {
+                continue;
+            }
+
+            hit = on;
+            found = true;
+        }
+
+        return found;
+    }
 
     /// <summary>
     /// The height of the ground <see cref="Under"/> takes for <paramref name="point"/>, in one lookup where there is a surface: false

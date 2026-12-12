@@ -136,7 +136,7 @@ public sealed class HavenLand : MonoBehaviour
             }
         }
 
-        Terrain terrain = mist != null ? mist.Terrain : Terrains.Main;
+        Terrain terrain = mist != null ? mist.Terrain : Terrains.LandAt(new Vector3(atlas.Area.center.x, 0f, atlas.Area.center.y));
         area = terrain != null && terrain.terrainData != null
             ? new Rect(terrain.transform.position.x, terrain.transform.position.z, terrain.terrainData.size.x, terrain.terrainData.size.z)
             : atlas.Area;

@@ -220,8 +220,9 @@ public sealed class ConventionTests
     }
 
     // Terrain over terrain (Docs/TerrainOverpasses_2026-12-11.md): with a deck tile over a valley, Unity's active terrain may be the
-    // deck. The ground under a point is asked of Terrains (SurfaceBelow, GroundHeight, At), "the" terrain of a scene of Terrains.Main,
-    // which never hands out a deck.
+    // deck. And in a world of several tiles (Docs/HavenWorldMapPlan_2026-12-11.md, step 3.3) it is any one of them, Terrains.Main too. The
+    // ground under a point is asked of Terrains (SurfaceBelow, GroundHeight, At), the land under a deck of LandAt and LandHeight. Only
+    // the World Tools fall back on Terrains.Main, for a tool with nothing selected and nothing in view.
     [Test]
     public void TheMainTerrain_IsAskedOfTerrains()
     {
@@ -236,14 +237,16 @@ public sealed class ConventionTests
         foreach ((string path, string source) in RuntimeScripts().Concat(tools))
         {
             read++;
-            if (!path.EndsWith("/Environment/Terrains.cs") && Regex.IsMatch(source, @"\bTerrain\.activeTerrain\b(?!s)"))
+            if (!path.EndsWith("/Environment/Terrains.cs") && Regex.IsMatch(source, @"\bTerrain\.activeTerrain\b(?!s)")
+                || !path.EndsWith("/Environment/Terrains.cs") && !path.EndsWith("/Tools/WorldToolsWindow.cs") && Regex.IsMatch(source, @"\bTerrains\.Main\b"))
             {
                 offenders.Add(path);
             }
         }
 
         Assert.Greater(read, 1000, "the runtime scripts and the editor's tools were read");
-        CollectionAssert.IsEmpty(offenders, "use Terrains.Main (or Terrains.SurfaceBelow for the ground under a point), not Terrain.activeTerrain");
+        CollectionAssert.IsEmpty(offenders, "ask for the ground where it is wanted (Terrains.SurfaceBelow, LandAt, LandHeight), not for Terrain.activeTerrain " +
+                                            "or Terrains.Main: in a world of several tiles they are any one of them");
     }
 
     // Guard 7 of Docs/BugPatterns.md: a player's blow from the shadows (a sure critical, Ambush Damage) is worked out in PlayerBlows for

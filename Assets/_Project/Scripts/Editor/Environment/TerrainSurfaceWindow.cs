@@ -25,7 +25,7 @@ public sealed class TerrainSurfaceWindow : EditorWindow
     {
         if (Selection.activeGameObject != null && Selection.activeGameObject.TryGetComponent(out Terrain selected))
             terrain = selected;
-        if (terrain == null) terrain = Terrains.Main;
+        if (terrain == null) terrain = WorldToolsWindow.FocusTerrain();
     }
 
     private void OnGUI()

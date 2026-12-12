@@ -943,30 +943,25 @@ public sealed partial class WardBreachDirector : MonoBehaviour
         }
 
         var points = new List<Vector3>();
-        Terrain terrain = Terrains.Main;
         for (int i = 0; i < road.Length - 1; i++)
         {
             float length = Vector3.Distance(road[i], road[i + 1]);
             int steps = Mathf.Max(1, Mathf.CeilToInt(length / MarkerStep));
             for (int step = 0; step < steps; step++)
             {
-                points.Add(OnGround(Vector3.Lerp(road[i], road[i + 1], step / (float)steps), terrain));
+                points.Add(OnGround(Vector3.Lerp(road[i], road[i + 1], step / (float)steps)));
             }
         }
 
-        points.Add(OnGround(road[road.Length - 1], terrain));
+        points.Add(OnGround(road[road.Length - 1]));
         line.useWorldSpace = true;
         line.positionCount = points.Count;
         line.SetPositions(points.ToArray());
     }
 
-    private static Vector3 OnGround(Vector3 point, Terrain terrain)
+    private static Vector3 OnGround(Vector3 point)
     {
-        if (terrain != null)
-        {
-            point.y = terrain.SampleHeight(point) + terrain.transform.position.y;
-        }
-
+        point.y = Terrains.GroundHeight(point, point.y);
         return point + Vector3.up * MarkerHeight;
     }
 }

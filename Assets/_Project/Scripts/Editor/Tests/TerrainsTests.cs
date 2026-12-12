@@ -93,7 +93,7 @@ public class TerrainsTests
     private const float Side = 64f, PathFrom = 28f, PathTo = 36f;
     private readonly List<Object> made = new List<Object>();
 
-    private Terrain MakeTile(string name, float top, bool pathOnly)
+    private Terrain MakeTile(string name, float top, bool pathOnly, float east = 0f)
     {
         var data = new TerrainData { heightmapResolution = 33 };
         data.size = new Vector3(Side, 50f, Side);
@@ -113,7 +113,7 @@ public class TerrainsTests
 
         GameObject tile = Terrain.CreateTerrainGameObject(data);
         tile.name = name;
-        tile.transform.position = Corner;
+        tile.transform.position = Corner + new Vector3(east, 0f, 0f);
         made.Add(tile);
         made.Add(data);
         return tile.GetComponent<Terrain>();
@@ -180,6 +180,49 @@ public class TerrainsTests
         Assert.AreEqual(DeckTop, under, 0.01f);
         Assert.IsTrue(Terrains.HeightUnder(At(5f, ValleyFloor + 1f, 32f), out under));
         Assert.AreEqual(ValleyFloor, under, 0.01f);
+    }
+
+    // A world of several tiles (Docs/HavenWorldMapPlan_2026-12-11.md, step 3.3): the land is the tile under the point, whichever Unity
+    // calls active, and never the deck over it.
+    [Test]
+    public void TilesSideBySide_TheLandIsTheTileUnderThePoint_NeverTheDeck()
+    {
+        (Terrain valley, Terrain deck) = MakeBoth();
+        deck.gameObject.AddComponent<OverpassDeck>();
+        const float HighLand = 20f;
+        Terrain next = MakeTile("Test Next Tile", HighLand, false, Side);
+
+        Assert.AreSame(valley, Terrains.LandAt(At(5f, 300f, 32f)), "from far over the deck's path, the valley is still the land");
+        Assert.IsTrue(Terrains.LandHeight(At(5f, 300f, 32f), out float height));
+        Assert.AreEqual(ValleyFloor, height, 0.01f);
+        Assert.AreSame(next, Terrains.LandAt(At(Side + 5f, 0f, 32f)), "past the seam, the next tile");
+        Assert.IsTrue(Terrains.LandHeight(At(Side + 5f, 0f, 32f), out height));
+        Assert.AreEqual(HighLand, height, 0.01f);
+
+        Assert.IsNull(Terrains.LandAt(At(Side * 2f + 1f, 0f, 32f)), "past both tiles");
+        Assert.IsFalse(Terrains.LandHeight(At(Side * 2f + 1f, 3f, 32f), out height));
+        Assert.AreEqual(3f, height, "off every tile the point keeps its height");
+    }
+
+    [Test]
+    public void APointer_MeetsTheLandOfEitherTile_ThroughTheDeck()
+    {
+        (_, Terrain deck) = MakeBoth();
+        deck.gameObject.AddComponent<OverpassDeck>();
+        const float HighLand = 20f;
+        MakeTile("Test Next Tile", HighLand, false, Side);
+        Physics.SyncTransforms();
+
+        Assert.IsTrue(Terrains.RaycastLand(new Ray(At(5f, 100f, 32f), Vector3.down), 600f, out RaycastHit hit), "over the deck's path");
+        Assert.AreEqual(ValleyFloor, hit.point.y, 0.05f, "the land under the deck");
+        Assert.IsTrue(Terrains.RaycastLand(new Ray(At(Side + 20f, 100f, 32f), Vector3.down), 600f, out hit));
+        Assert.AreEqual(HighLand, hit.point.y, 0.05f, "the next tile's land");
+
+        // From the next tile's side, low and flat towards the valley: its own ground first, not the farther tile's.
+        var down = new Ray(At(Side + 30f, 30f, 32f), new Vector3(-1f, -0.5f, 0f).normalized);
+        Assert.IsTrue(Terrains.RaycastLand(down, 600f, out hit));
+        Assert.AreEqual(HighLand, hit.point.y, 0.05f, "the nearer of the two grounds on the ray");
+        Assert.IsFalse(Terrains.RaycastLand(new Ray(At(5f, 100f, 32f), Vector3.down), 50f, out _), "not past the distance asked for");
     }
 
     [Test]

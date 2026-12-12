@@ -50,8 +50,7 @@ public sealed class MeadowFluff : MonoBehaviour
     private void Update()
     {
         Camera camera = Camera.main;
-        Terrain terrain = Terrains.Main;
-        if (camera == null || terrain == null)
+        if (camera == null)
         {
             return;
         }
@@ -85,7 +84,12 @@ public sealed class MeadowFluff : MonoBehaviour
                 continue;
             }
 
-            at.y = terrain.SampleHeight(at) + terrain.transform.position.y + Random.Range(height.x, height.y);
+            if (!Terrains.LandHeight(at, out float ground))
+            {
+                continue;
+            }
+
+            at.y = ground + Random.Range(height.x, height.y);
             emit.position = at;
             emit.velocity = velocity * Random.Range(0.7f, 1.3f);
             system.Emit(emit, 1);

@@ -678,12 +678,21 @@ and saved positions. The user asked for more rivers and lakes (12-12), so water 
     - South Water's second stretch is 1.5 km on one level, with no fall.
     - Fish need no work: they live in any open water.
     - The plunges' foam and mist only run in Play.
-- **3.3 `Terrains.Main` call sites:** 11 files take the Haven as the one terrain and must ask for the terrain under a point or
-  loop over all.
-  - Runtime: `PlacedAmbience`, `MeadowFluff`, `HavenLand`, `HomePortal`, `WardBreachDirector`, `FrameBenchmark`.
-  - Editor: `HavenWorldGenerator`, `GrassSetup`, `TerrainSurfaceWindow`, `WaterSetup`, `WorldToolsWindow`.
+- **3.3 `Terrains.Main` call sites. Done 2026-12-12.** In Play in the world prototype `Terrains.Main` was World Tile 1,0, not the
+  Haven, so all 11 files would have read the wrong ground.
+  - **New lookups** in `Terrains`: `LandAt` and `LandHeight` (the tile under a point, never an overpass deck) and `RaycastLand`
+    (a pointer against every tile).
+  - **Runtime:** placed sounds (high ground, trees, cliffs, still water), meadow fluff, building from the portal, the breach's road
+    line, `HavenLand`'s area and the frame benchmark ask for the land where they need it. Trees are indexed a tile at a time, only
+    the tiles in hearing range.
+  - **Editor:** the Haven's generator takes the Haven's own tile (the one over the portal). The grass, surface and water tools take
+    the selected terrain or the one in view.
+  - **Guard:** `ConventionTests.TheMainTerrain_IsAskedOfTerrains` now fails on `Terrains.Main` outside the World Tools too. Tests:
+    two in `TerrainsTests` (tiles side by side with a deck, the pointer).
+  - **Found, for 3.5:** the lands' tiles have no `TerrainTreeMemory` or `PlantedTrees` (a tree felled there is forgotten on a
+    reload, and nothing can be planted there), no `TerrainMoss` and no `GrassTerrainColour`.
 - **3.4 One displacement array per look:** each tile keeps its own displacement masks today, about 56 MB a tile.
-- **3.5 Per tile:** grass colour (`GrassTerrainColour`), ground light, `HavenLand` and mist.
+- **3.5 Per tile:** grass colour (`GrassTerrainColour`), ground light, `HavenLand`, mist, felled trees' memory, planting and moss.
 - **3.6 The exploration map:** its origin at the world's south-west corner, and a 3:2 map.
 - **3.7 One NavMeshSurface** over all tiles, with its bake time and size measured.
 - **3.8 Measures and tests:**

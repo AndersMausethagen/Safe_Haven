@@ -110,9 +110,12 @@ public sealed class PlaceSoundTests
     public void StillWaterUnderTheLandDoesNotShow()
     {
         Ground(out Terrain terrain, 2f);
-        Assert.IsTrue(PlacedAmbience.Buried(terrain, new Vector3(10f, 1.5f, 10f)), "a sheet half a metre under the ground");
-        Assert.IsFalse(PlacedAmbience.Buried(terrain, new Vector3(10f, 2.5f, 10f)), "water over the ground shows");
-        Assert.IsFalse(PlacedAmbience.Buried(null, new Vector3(10f, -5f, 10f)), "no terrain: nothing buries it");
+        // Far from anything the open scene might hold: the land is looked up at the point.
+        var corner = new Vector3(30000f, 0f, 30000f);
+        terrain.transform.position = corner;
+        Assert.IsTrue(PlacedAmbience.Buried(corner + new Vector3(10f, 1.5f, 10f)), "a sheet half a metre under the ground");
+        Assert.IsFalse(PlacedAmbience.Buried(corner + new Vector3(10f, 2.5f, 10f)), "water over the ground shows");
+        Assert.IsFalse(PlacedAmbience.Buried(corner + new Vector3(-10f, -5f, 10f)), "no terrain there: nothing buries it");
     }
 
     // A 32 m flat terrain at the given height.
