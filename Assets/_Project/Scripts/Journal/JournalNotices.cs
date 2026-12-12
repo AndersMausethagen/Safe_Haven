@@ -189,7 +189,16 @@ public static class JournalNotices
             Seconds = Mathf.RoundToInt(report.TimeSpent),
             Value = report.Extracted ? report.ValueGained : report.ValueLost,
             BroughtDownBy = broughtDownBy,
+            RaidId = report.Definition != null ? report.Definition.Id : null,
+            Tier = report.Tier,
         };
+        foreach (RaidModifierDefinition rule in report.Modifiers)
+        {
+            if (rule != null)
+            {
+                raid.Omens.Add(rule.Id);
+            }
+        }
 
         if (report.Events != null)
         {

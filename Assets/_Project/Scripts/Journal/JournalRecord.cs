@@ -48,6 +48,12 @@ public sealed class RaidRecord
     public int Seconds;
     public int Value;
     public string BroughtDownBy;
+    /// <summary>The raid's id and the tier it was run at (I = 1), for what asks whether a place has been mastered (Forays, once Ways take
+    /// over from the ward). Older saves: empty and 0, never guessed.</summary>
+    public string RaidId;
+    public int Tier;
+    /// <summary>The Omens, runes and darkness it was run under, by id.</summary>
+    public List<string> Omens = new List<string>();
     public List<string> Lines = new List<string>();
 }
 

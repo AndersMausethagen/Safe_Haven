@@ -2093,6 +2093,14 @@ public sealed class KeeperHud : MonoBehaviour
         if (Time.unscaledTime >= nextBarRead)
         {
             nextBarRead = Time.unscaledTime + 0.25f;
+            // Nobody to order about yet (the opening): the bar stays away (KeeperViewSettings › Early › Look Only).
+            bool orders = KeeperView.Current == null || !KeeperView.Current.IsLookOnly;
+            if (bar.Root.gameObject.activeSelf != orders)
+            {
+                bar.Root.gameObject.SetActive(orders);
+                keysChanges = -1;
+            }
+
             bar.Refresh();
             RefreshFilter();
         }
@@ -2116,7 +2124,12 @@ public sealed class KeeperHud : MonoBehaviour
             keysChanges = changes;
             // New words are shown again for a while (a rebind, a pad picked up).
             keysShownAt = Time.unscaledTime;
-            keys.text = InputDevices.UsingGamepad
+            keys.text = !bar.Root.gameObject.activeSelf
+                ? (InputDevices.UsingGamepad
+                    ? $"{Key(GameInput.KeeperPan)} pan   ·   {Key(GameInput.CameraLookStick)} turn and zoom   ·   {Key(GameInput.Back)} back"
+                    : $"{Key(GameInput.KeeperPan)} pan   ·   {Key(GameInput.KeeperTurn)} turn   ·   wheel zoom   ·   " +
+                      $"{Key(GameInput.KeeperView)} back down")
+                : InputDevices.UsingGamepad
                 ? $"{Key(GameInput.KeeperPan)} pan   ·   {Key(GameInput.CameraLookStick)} turn and zoom   ·   {Key(GameInput.KeeperSelect)} pick   ·   " +
                   $"{Pair(GameInput.KeeperCommand)} orders   ·   {Pair(GameInput.KeeperPerson)} people   ·   {Pair(GameInput.KeeperAlert)} alerts   ·   " +
                   $"{Key(GameInput.KeeperFindMe)} your character   ·   {Key(GameInput.Back)} back"

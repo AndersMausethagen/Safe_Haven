@@ -95,6 +95,12 @@ public sealed partial class KeeperView : MonoBehaviour, PlayerCameraController.I
             return;
         }
 
+        if (Early != null)
+        {
+            GameMessages.Post("There is little to see from higher up yet.", MessageKind.Warning);
+            return;
+        }
+
         rig.Zoom = IsAtMap ? Settings.StartZoom : KeeperCameraRig.ZoomFor(Settings, Mathf.Lerp(Settings.StrategicFrom, Settings.StrategicDistance, 0.5f));
     }
 
@@ -177,6 +183,15 @@ public sealed partial class KeeperView : MonoBehaviour, PlayerCameraController.I
 
     private KeeperViewSettings Settings => settings != null ? settings : settings = KeeperViewSettings.Current;
 
+    // The view's early stage, or null when it reaches all it can (a cheat, a friend's Haven: no stage, its owner's to show).
+    private KeeperViewSettings.EarlyReach Early =>
+        Cheats.NoRequirements || HavenVisit.IsVisiting ? null : Settings.EarlyNow(GameSession.Quests);
+
+    /// <summary>True while the view is only for looking (EarlyReach › Look Only): no orders' bar, no keys of theirs.</summary>
+    public bool IsLookOnly => Early is { lookOnly: true };
+
+    private float Bounds(KeeperViewSettings.EarlyReach early) => early != null ? Mathf.Min(early.boundsRadius, Settings.BoundsRadius) : Settings.BoundsRadius;
+
     // ----- Opening and closing -----
 
     /// <summary>Why the view can't open now (said to the player; empty: nothing to say), or null when it can.</summary>
@@ -214,7 +229,10 @@ public sealed partial class KeeperView : MonoBehaviour, PlayerCameraController.I
 
         if (playerWork != null)
         {
-            playerWork.Begin();
+            // Far out in the lands the character stays where it stands until told: it would set off home on its own for a scaffold.
+            Vector3 fromHome = player.transform.position - HomePortal.Current.transform.position;
+            fromHome.y = 0f;
+            playerWork.Begin(fromHome.sqrMagnitude > Settings.BoundsRadius * Settings.BoundsRadius);
         }
 
         // Where it was left (the user's pick of 2026-12-01: re-open where you left it), else over the player. The spot is one's own
@@ -557,9 +575,15 @@ public sealed partial class KeeperView : MonoBehaviour, PlayerCameraController.I
             rig.Target = following.position;
         }
 
+        KeeperViewSettings.EarlyReach early = Early;
         if (HomePortal.Current != null)
         {
-            rig.KeepWithin(HomePortal.Current.transform.position, Settings.BoundsRadius);
+            rig.KeepWithin(HomePortal.Current.transform.position, Bounds(early));
+        }
+
+        if (early != null)
+        {
+            rig.Zoom = Mathf.Min(rig.Zoom, Mathf.Min(1f, KeeperCameraRig.ZoomFor(Settings, early.maxDistance)));
         }
 
         rig.Target = Ground(rig.Target);
@@ -680,7 +704,7 @@ public sealed partial class KeeperView : MonoBehaviour, PlayerCameraController.I
 
         // A controller's way to the HUD: the d-pad along the orders and through the people, the bumpers through the alerts; A gives the
         // order lit instead of picking.
-        if (!placing && hud != null)
+        if (!placing && hud != null && !IsLookOnly)
         {
             if (Pressed(GameInput.KeeperCommand, out int along))
             {
@@ -1117,6 +1141,11 @@ public sealed partial class KeeperView : MonoBehaviour, PlayerCameraController.I
     // The orders' own keys (GameInput.Keeper*): true when one was pressed this frame.
     private bool Shortcuts()
     {
+        if (IsLookOnly)
+        {
+            return false;
+        }
+
         // The Ctrl ones first: Ctrl+6 and Ctrl+4 press 6 and 4 too, which are Clear an area and the post.
         if (Tapped(GameInput.KeeperClearRings))
         {

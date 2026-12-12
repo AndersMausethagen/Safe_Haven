@@ -542,6 +542,10 @@ public sealed class RaidRecordSaveData
     public int seconds;
     public int value;
     public string broughtDownBy;
+    /// <summary>Missing in saves before 2026-12-12: empty and 0.</summary>
+    public string raidId;
+    public int tier;
+    public List<string> omens = new List<string>();
     public List<string> lines = new List<string>();
 }
 

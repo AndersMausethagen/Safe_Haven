@@ -19,12 +19,14 @@ MonoBehaviour:
   journalNotes: 'The Heartroot''s Rest is in the build menu''s Decorations now (the Heartroot carries its plans out of the hollow too). It wants the heartwood the Heartroot leaves: if yours is gone, it gives another when you meet it in the hollow once more.'
   rank: 4
   availableObjective: 
-  announceStart: 1
+  announceStart: 0
   announceCompletion: 1
   showTimerInHud: 0
   prerequisites:
   - {fileID: 11400000, guid: bd7dd70969be8174c8acfefd449bf963, type: 2}
   startedFirst: []
+  bondWith: {fileID: 0}
+  bondAtLeast: 0
   start: 0
   startEvent: {fileID: 0}
   startWhen:
@@ -94,6 +96,7 @@ MonoBehaviour:
   turnInToGiver: 0
   turnInTo: 
   rewardItems: []
+  takesOnTurnIn: []
   rewardResources: []
   rewardRecipes: []
   rewardSkills: []
@@ -103,6 +106,7 @@ MonoBehaviour:
   rewardWork: 0
   rewardPassion: 0
   rewardMark: {fileID: 0}
+  rewardOath: 0
   experience: 0
   completionEvent: {fileID: 0}
   onCompleted: []

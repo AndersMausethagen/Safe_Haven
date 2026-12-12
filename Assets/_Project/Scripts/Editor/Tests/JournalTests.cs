@@ -297,7 +297,7 @@ public sealed class JournalTests
         progress.Journal.NoteFound("A Letter, Unsent");
         progress.Journal.NoteKilledBy("wolf");
         progress.Journal.PinnedQuest = "quest";
-        progress.Journal.AddRaid(new RaidRecord { Raid = "Misty Woods", Outcome = "Extracted!", Seconds = 90, Value = 12, Lines = { "Took a chest." } });
+        progress.Journal.AddRaid(new RaidRecord { Raid = "Misty Woods", Outcome = "Extracted!", Seconds = 90, Value = 12, RaidId = "woods", Tier = 2, Omens = { "wolf_moon" }, Lines = { "Took a chest." } });
         var saved = new ProgressSaveData();
         const BindingFlags Hidden = BindingFlags.NonPublic | BindingFlags.Static;
         typeof(SaveMapper).GetMethod("WriteProgress", Hidden).Invoke(null, new object[] { progress, saved });
@@ -310,6 +310,8 @@ public sealed class JournalTests
         Assert.AreEqual("quest", loaded.Journal.PinnedQuest);
         Assert.AreEqual(1, loaded.Journal.Raids.Count);
         Assert.AreEqual("Took a chest.", loaded.Journal.Raids[0].Lines[0]);
+        Assert.AreEqual(("woods", 2, "wolf_moon"), (loaded.Journal.Raids[0].RaidId, loaded.Journal.Raids[0].Tier, loaded.Journal.Raids[0].Omens[0]),
+            "which place, at what tier, under what: a return is proof of mastering it");
         JournalContent.Raids(loaded, out string summary);
         StringAssert.Contains("1 came home", summary);
     }

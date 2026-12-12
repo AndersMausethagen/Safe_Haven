@@ -2770,7 +2770,11 @@ and approved with additions (memory: the NPC hauling, work speed, longer builds 
 
 - **Opening.** System › Keeper View (`, rebindable; in the System map so it works while the view holds the player's keys), the
   Haven window's "Look over the Haven" button, or the pad's windows wheel. `KeeperViewRules`: only at home, once
-  `KeeperViewSettings` › Unlocked By (The Road North) has started (Cheats › No Requirements opens it anyway); never in a breach's
+  `KeeperViewSettings` › Unlocked By (A Light in the Wood, the first talk with the portal; The Keeper's Eye until 2026-12-12) has
+  started. At first it is a look over the clearing (`Early`: 50 m round the portal and 35 m up until the hearth is lit, 110 and
+  50 until The Keeper's Eye starts; `IsLookOnly`: no orders' bar or keys), so it shows nothing yet to be found; the orders' lesson
+  stays with Bjarne, and tidings ask their own quest (`HavenTidingSettings` › Starts After). Opened from far out in the lands, the
+  character stays where it stands. (Cheats › No Requirements opens it anyway); never in a breach's
   fight, a cinematic, a conversation, swimming or riding. It closes when the player themselves is hunted (`MonsterAI.AnyEngaging`,
   not a friend) or hurt, a breach's fight starts, or a cinematic or conversation begins. Escape closes windows first (BackHandlers
   priority 60). H stays the Haven window.

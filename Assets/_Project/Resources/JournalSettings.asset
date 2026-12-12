@@ -1070,6 +1070,23 @@ MonoBehaviour:
     - '[{key:Build}] Open the build menu'
     - '[{key:Interact}] Hammer a scaffold'
   - group: Safe Haven
+    title: The Haven from Above
+    line: What the portal sees
+    body: '"I can show you the clearing from above, little one. You needn''t stay up there. It is only easier to see what stands near what."
+
+
+      Press ({key:System/KeeperView}) at home and the portal lifts your eyes over the Haven. Look round, zoom with the wheel, and press it again to come back down. It is a look and nothing more to begin with: it reaches farther as the Haven grows, and orders come with the first hands to give them to.'
+    unlockedByQuest: {fileID: 11400000, guid: f89173a9aeb790c4f9aeb1cc56e0e655, type: 2}
+    unlockedByCreature: {fileID: 0}
+    unlockedByResident: {fileID: 0}
+    foundInRaids: 0
+    unlockedBySkill: {fileID: 0}
+    unlockedByTechnique: 
+    art: {fileID: 21300000, guid: b8881e57aaf87664791862c7672142d4, type: 3}
+    summary: Look over the clearing from above, whenever you are home and nothing is after you.
+    steps:
+    - '[{key:System/KeeperView}] Look over the Haven from above'
+  - group: Safe Haven
     title: Stations and Work
     line: It goes on without you
     body: 'Stations keep working while you are away. Pay on queuing, leave for a raid, and come back to a finished output slot. Crops on a Farm Plot grow the same way.

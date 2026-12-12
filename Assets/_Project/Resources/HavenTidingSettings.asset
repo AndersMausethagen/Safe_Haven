@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c3fdf4d042a49954ab1addc55f8ca845, type: 3}
   m_Name: HavenTidingSettings
   m_EditorClassIdentifier: SafeHaven::HavenTidingSettings
-  startsAfter: {fileID: 0}
+  startsAfter: {fileID: 11400000, guid: 544226e80b648dd4db5445ec6cd11254, type: 2}
   dayChance: 0.45
   gapDays: 1
   dayHours: {x: 9, y: 19}

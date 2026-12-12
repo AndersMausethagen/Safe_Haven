@@ -12,7 +12,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4867d13e46b72734fa713fecf6e9c7ed, type: 3}
   m_Name: KeeperViewSettings
   m_EditorClassIdentifier: SafeHaven::KeeperViewSettings
-  unlockedBy: {fileID: 11400000, guid: 544226e80b648dd4db5445ec6cd11254, type: 2}
+  unlockedBy: {fileID: 11400000, guid: f89173a9aeb790c4f9aeb1cc56e0e655, type: 2}
+  early:
+  - until: {fileID: 11400000, guid: f89173a9aeb790c4f9aeb1cc56e0e655, type: 2}
+    untilDone: 1
+    boundsRadius: 50
+    maxDistance: 35
+    lookOnly: 1
+  - until: {fileID: 11400000, guid: 544226e80b648dd4db5445ec6cd11254, type: 2}
+    untilDone: 0
+    boundsRadius: 110
+    maxDistance: 50
+    lookOnly: 1
   glideSeconds: 0.6
   hurtGraceSeconds: 4
   look: {fileID: 0}
@@ -42,6 +53,8 @@ MonoBehaviour:
   landsDecal: {fileID: 2100000, guid: 4c7cd7c937bfca045b07e190dc77e8ff, type: 2}
   pickRange: 400
   padSnapRadius: 4
+  logLines: 60
+  latelyDays: 3
   earHeight: 7
   stores:
   - {fileID: 11400000, guid: 8ae2883815327b74fa7975309c803f92, type: 2}

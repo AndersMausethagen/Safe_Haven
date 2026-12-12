@@ -55,6 +55,7 @@ public sealed class RaidReport
     {
         Definition = session.Definition;
         RaidName = session.Definition.DisplayName;
+        Tier = session.Tier;
         Outcome = session.Outcome;
         TimeSpent = session.Elapsed;
         Modifiers = session.Modifiers;
@@ -98,6 +99,8 @@ public sealed class RaidReport
     /// <summary>The raid events met and the choices made, in order.</summary>
     public IReadOnlyList<string> Events { get; }
     public string RaidName { get; }
+    /// <summary>The tier it was run at (I = 1).</summary>
+    public int Tier { get; }
     /// <summary>The scene the player goes back to after reading the report.</summary>
     public string ReturnScene { get; }
     public RaidOutcome Outcome { get; }

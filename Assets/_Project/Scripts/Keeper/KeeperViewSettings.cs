@@ -10,9 +10,12 @@ using UnityEngine;
 public sealed class KeeperViewSettings : GameSettings<KeeperViewSettings>
 {
     [Header("Opening")]
-    [Tooltip("The view opens once this quest has started: The Road North, when the Heartroot names the player Hearth-keeper. " +
-             "Empty: it opens at home from the start.")]
+    [Tooltip("The view opens once this quest has started: A Light in the Wood, right after the first talk with the portal (the user, " +
+             "2026-12-12; it was The Keeper's Eye, with Bjarne home, whose lesson in orders stays there). Empty: it opens at home from the start.")]
     [SerializeField] private QuestDefinition unlockedBy;
+    [Tooltip("How far the view reaches before the Haven is settled, the first stage that still holds: a look over the clearing at first, so " +
+             "it shows no place the player has yet to find and nothing there is no use for. Empty: all of it at once.")]
+    [SerializeField] private System.Collections.Generic.List<EarlyReach> early = new System.Collections.Generic.List<EarlyReach>();
     [Tooltip("Seconds the camera takes to rise from the player into the view, and to come back down.")]
     [SerializeField, Min(0.05f)] private float glideSeconds = 0.6f;
     [Tooltip("Seconds after the player is hurt in which the view won't open.")]
@@ -121,6 +124,49 @@ public sealed class KeeperViewSettings : GameSettings<KeeperViewSettings>
     [SerializeField] private System.Collections.Generic.List<ItemDefinition> stores = new System.Collections.Generic.List<ItemDefinition>();
 
     public QuestDefinition UnlockedBy => unlockedBy;
+    public System.Collections.Generic.IReadOnlyList<EarlyReach> Early => early;
+
+    /// <summary>The early stage the view is in by <paramref name="log"/>, or null when it reaches all it can.</summary>
+    public EarlyReach EarlyNow(QuestLog log)
+    {
+        foreach (EarlyReach stage in early)
+        {
+            if (stage != null && stage.Holds(log))
+            {
+                return stage;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>A stage of the view before the Haven is settled: how far it may look and rise, until a quest.</summary>
+    [System.Serializable]
+    public sealed class EarlyReach
+    {
+        [Tooltip("The stage lasts until this quest.")]
+        public QuestDefinition until;
+        [Tooltip("On: until the quest is done. Off: until it has started.")]
+        public bool untilDone;
+        [Tooltip("Metres from the portal the view may look.")]
+        [Min(10f)] public float boundsRadius = 50f;
+        [Tooltip("Metres from the camera to the ground, zoomed fully out (no step up to the map).")]
+        [Min(5f)] public float maxDistance = 35f;
+        [Tooltip("The orders' bar and their keys stay away: a look over the clearing, until there is somebody to give orders to and " +
+                 "Bjarne's lesson in them. Things can still be picked, and the player's own hands sent.")]
+        public bool lookOnly = true;
+
+        public bool Holds(QuestLog log)
+        {
+            if (until == null || log == null)
+            {
+                return false;
+            }
+
+            QuestStatus status = log.StatusOf(until);
+            return untilDone ? status != QuestStatus.Completed : status == QuestStatus.NotStarted;
+        }
+    }
 
     [Header("The Keeper's Eye (its quest's steps)")]
     [Tooltip("Raised when the view opens.")]

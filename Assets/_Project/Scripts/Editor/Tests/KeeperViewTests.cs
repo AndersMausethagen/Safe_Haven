@@ -67,6 +67,38 @@ public sealed class KeeperViewTests : InputTestFixture
         StringAssert.Contains("later in the story", KeeperViewRules.WhyNot(Calm(unlocked: false)));
     }
 
+    // The user, 2026-12-12: the view from the first talk with the portal. A look over the clearing at first, so it shows nothing yet to
+    // be found; the rest comes with Bjarne's lesson. Tidings stay where they were: they began with the view, and would come in the opening.
+    [Test]
+    public void FromTheFirstTalkWithThePortal_ItLooksOverTheClearing_AndReachesFartherLater()
+    {
+        KeeperViewSettings settings = KeeperViewSettings.Current;
+        QuestDefinition camp = Quest("FirstCamp");
+        QuestDefinition eye = Quest("TheKeepersEye");
+        Assert.AreEqual(camp, settings.UnlockedBy);
+        var log = new QuestLog();
+        log.TryStart(camp, true);
+        KeeperViewSettings.EarlyReach clearing = settings.EarlyNow(log);
+        Assert.IsNotNull(clearing, "the hearth still cold: a look over the clearing");
+        Assert.IsTrue(clearing.lookOnly, "nobody to order about");
+        Assert.LessOrEqual(clearing.boundsRadius, 60f);
+        Assert.Less(clearing.maxDistance, settings.StrategicDistance, "no step up to the map of the lands");
+
+        var lit = new QuestLog();
+        lit.Restore(camp, QuestStatus.Completed, null);
+        KeeperViewSettings.EarlyReach meadows = settings.EarlyNow(lit);
+        Assert.IsNotNull(meadows, "the hearth lit, Bjarne not home: farther, not all");
+        Assert.Greater(meadows.boundsRadius, clearing.boundsRadius);
+        Assert.Less(meadows.boundsRadius, settings.BoundsRadius);
+
+        lit.TryStart(eye, true);
+        Assert.IsNull(settings.EarlyNow(lit), "The Keeper's Eye has started: all of it");
+        Assert.AreEqual(eye, HavenTidingSettings.Current.StartsAfter, "tidings wait for a settled Haven, not for the camera");
+    }
+
+    private static QuestDefinition Quest(string name) =>
+        AssetDatabase.LoadAssetAtPath<QuestDefinition>($"Assets/_Project/Data/Quests/{name}.asset");
+
     [Test]
     public void DoesNotOpen_InAFight_Afloat_OrWhileSomethingElseHasThePlayer()
     {

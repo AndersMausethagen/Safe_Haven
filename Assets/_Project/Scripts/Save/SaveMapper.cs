@@ -1421,7 +1421,8 @@ public static class SaveMapper
         }
         foreach (RaidRecord raid in journal.Raids)
         {
-            into.journal.raids.Add(new RaidRecordSaveData { raid = raid.Raid, outcome = raid.Outcome, extracted = raid.Extracted, seconds = raid.Seconds, value = raid.Value, broughtDownBy = raid.BroughtDownBy ?? "", lines = new List<string>(raid.Lines) });
+            into.journal.raids.Add(new RaidRecordSaveData { raid = raid.Raid, outcome = raid.Outcome, extracted = raid.Extracted, seconds = raid.Seconds, value = raid.Value, broughtDownBy = raid.BroughtDownBy ?? "",
+                raidId = raid.RaidId ?? "", tier = raid.Tier, omens = new List<string>(raid.Omens), lines = new List<string>(raid.Lines) });
         }
 
         WriteLostOnes(progress.LostOnes, into.lostOnes = new LostRosterSaveData());
@@ -1723,7 +1724,8 @@ public static class SaveMapper
         foreach (RaidRecordSaveData raid in journal.raids ?? new List<RaidRecordSaveData>())
         {
             raids.Add(new RaidRecord { Raid = raid.raid, Outcome = raid.outcome,
-                Extracted = raid.extracted || (raid.outcome ?? "").StartsWith("Extracted", System.StringComparison.OrdinalIgnoreCase), Seconds = raid.seconds, Value = raid.value, BroughtDownBy = string.IsNullOrEmpty(raid.broughtDownBy) ? null : raid.broughtDownBy, Lines = raid.lines ?? new List<string>() });
+                Extracted = raid.extracted || (raid.outcome ?? "").StartsWith("Extracted", System.StringComparison.OrdinalIgnoreCase), Seconds = raid.seconds, Value = raid.value, BroughtDownBy = string.IsNullOrEmpty(raid.broughtDownBy) ? null : raid.broughtDownBy,
+                RaidId = string.IsNullOrEmpty(raid.raidId) ? null : raid.raidId, Tier = raid.tier, Omens = raid.omens ?? new List<string>(), Lines = raid.lines ?? new List<string>() });
         }
 
         progress.Journal.Restore(journal.read ?? new List<string>(), journal.announced ?? new List<string>(), journal.found ?? new List<string>(), journal.killedBy ?? new List<string>(), raids, string.IsNullOrEmpty(journal.pinned) ? null : journal.pinned,

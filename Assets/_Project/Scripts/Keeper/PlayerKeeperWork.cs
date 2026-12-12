@@ -80,10 +80,11 @@ public sealed class PlayerKeeperWork : MonoBehaviour
         enabled = false;
     }
 
-    /// <summary>The view opened: it carries on with what it was at, then helps out.</summary>
-    public void Begin()
+    /// <summary>The view opened: it carries on with what it was at, then helps out, or stays where it is when it stands far from home
+    /// (<paramref name="stay"/>).</summary>
+    public void Begin(bool stay = false)
     {
-        Doing = Mode.Help;
+        Doing = stay ? Mode.Stay : Mode.Help;
         ordered = null;
         enabled = true;
     }
