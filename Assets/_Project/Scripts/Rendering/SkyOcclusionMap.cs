@@ -320,10 +320,12 @@ public sealed class SkyOcclusionMap : MonoBehaviour
         try
         {
             QualitySettings.lodBias = lodBias * settings.SkyOcclusionLodBias;
+            TileTrees.ShowOver(new Rect(at.x - area * 0.5f, at.z - area * 0.5f, area, area));
             above.Render();
         }
         finally
         {
+            TileTrees.Restore();
             QualitySettings.lodBias = lodBias;
         }
         Shader.SetGlobalTexture(MapId, map);
@@ -378,10 +380,14 @@ public sealed class SkyOcclusionMap : MonoBehaviour
                 Hide(part);
             }
 
+            Vector3 over = above.transform.position;
+            float halfWidth = halfHeight * above.aspect;
+            TileTrees.ShowOver(new Rect(over.x - halfWidth, over.z - halfHeight, halfWidth * 2f, halfHeight * 2f));
             above.Render();
         }
         finally
         {
+            TileTrees.Restore();
             QualitySettings.lodBias = lodBias;
             for (int i = 0; i < terrains.Length; i++)
             {

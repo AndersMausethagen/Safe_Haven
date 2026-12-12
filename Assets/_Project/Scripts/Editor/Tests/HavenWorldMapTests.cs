@@ -462,6 +462,14 @@ public class HavenWorldMapTests
         Assert.AreEqual(recipe.tiles.x * recipe.tiles.y, map.TileReports.Count);
         foreach (HavenWorldMap.TileReport tile in map.TileReports)
         {
+            // A land lies whole on each tile it reaches, or a straight line of other ground shows at the seam (the meadows next to the Haven
+            // have more grounds than there is room for).
+            foreach ((int land, float _) in tile.Lands.Where(pair => pair.land != map.HomeLand && tile.Tile != Vector2Int.zero))
+            {
+                Assert.IsTrue(tile.Whole.Contains(land), $"tile {tile.Tile}: {map.LandName(land)} with all its grounds");
+                CollectionAssert.IsSubsetOf(HavenWorldMap.LayersOf(recipe.lands[land]).ToList(), tile.Layers);
+            }
+
             Assert.LessOrEqual(tile.Painted, 14, $"tile {tile.Tile}: painted layers ({string.Join(", ", tile.Layers.Select(layer => layer.name))})");
             Assert.LessOrEqual(tile.Total, 16, $"tile {tile.Tile}: layer slots");
         }

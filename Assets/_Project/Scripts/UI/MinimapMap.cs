@@ -1,6 +1,8 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Diagnostics;
+using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.AI;
 using Object = UnityEngine.Object;
@@ -51,8 +53,18 @@ public static class MinimapMap
     {
         Vector2Int size = SizeFor(area, settings.MapSize);
         var pixels = new Color32[size.x * size.y];
-        bool[] walkable = WalkableCells(area, size);
-        bool[] wet = WaterCells(area, size);
+        // The meshes are fetched here and filled in on a worker thread: over a world of tiles that is a third of a second's work.
+        NavMeshTriangulation ground = NavMesh.CalculateTriangulation();
+        List<(Vector3[] Vertices, int[] Indices, Matrix4x4 ToWorld)> water = WaterMeshes();
+        Task<(bool[] Walkable, bool[] Wet)> cells = Task.Run(() =>
+            (ground.indices.Length == 0 ? null : Fill(area, size, ground.vertices, ground.indices), WaterCells(area, size, water)));
+        while (!cells.IsCompleted)
+        {
+            yield return null;
+        }
+
+        // Walkable is null when the scene has no NavMesh: then nothing is painted as blocked.
+        (bool[] walkable, bool[] wet) = cells.Result;
         foreach (Terrain terrain in Terrain.activeTerrains)
         {
             IEnumerator rows = PaintTerrain(terrain, area, size, pixels, walkable, wet, settings);
@@ -113,34 +125,36 @@ public static class MinimapMap
 
     // Where water might be, from its meshes. WaterSurface.TryFind is exact but walks a river's whole centre line, so asking it
     // of every pixel takes seconds; asked only of these it takes a moment.
-    private static bool[] WaterCells(Rect area, Vector2Int size)
+    private static List<(Vector3[] Vertices, int[] Indices, Matrix4x4 ToWorld)> WaterMeshes()
     {
-        var cells = new bool[size.x * size.y];
+        var meshes = new List<(Vector3[], int[], Matrix4x4)>();
         foreach (WaterSurface surface in WaterSurface.Surfaces)
         {
             Mesh mesh = surface.TryGetComponent(out MeshFilter filter) ? filter.sharedMesh : null;
-            if (mesh == null || !mesh.isReadable)
+            if (mesh != null && mesh.isReadable)
             {
-                continue;
+                meshes.Add((mesh.vertices, mesh.triangles, surface.transform.localToWorldMatrix));
             }
+        }
 
-            Vector3[] vertices = mesh.vertices;
+        return meshes;
+    }
+
+    // On a worker thread: no Unity objects.
+    private static bool[] WaterCells(Rect area, Vector2Int size, List<(Vector3[] Vertices, int[] Indices, Matrix4x4 ToWorld)> meshes)
+    {
+        var cells = new bool[size.x * size.y];
+        foreach ((Vector3[] vertices, int[] indices, Matrix4x4 toWorld) in meshes)
+        {
             for (int i = 0; i < vertices.Length; i++)
             {
-                vertices[i] = surface.transform.TransformPoint(vertices[i]);
+                vertices[i] = toWorld.MultiplyPoint3x4(vertices[i]);
             }
 
-            FillInto(cells, area, size, vertices, mesh.triangles);
+            FillInto(cells, area, size, vertices, indices);
         }
 
         return cells;
-    }
-
-    // Null when the scene has no NavMesh: then nothing is painted as blocked.
-    private static bool[] WalkableCells(Rect area, Vector2Int size)
-    {
-        NavMeshTriangulation mesh = NavMesh.CalculateTriangulation();
-        return mesh.indices.Length == 0 ? null : Fill(area, size, mesh.vertices, mesh.indices);
     }
 
     private static Vector2 Cell(Vector3 point, Rect area, float perMetreX, float perMetreY) =>

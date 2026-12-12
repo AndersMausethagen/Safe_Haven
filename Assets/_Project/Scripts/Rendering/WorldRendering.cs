@@ -18,6 +18,7 @@ public sealed class WorldRendering : MonoBehaviour, IGameSystem
     private GroundWear wear;
     private SkyOcclusionMap occlusion;
     private GroundLightMap groundLight;
+    private TileTrees tileTrees;
 
     public void Initialise(RenderingSettings rules)
     {
@@ -30,6 +31,7 @@ public sealed class WorldRendering : MonoBehaviour, IGameSystem
             reflections.Initialise(settings);
         }
 
+        tileTrees = gameObject.AddComponent<TileTrees>();
         var decals = new GameObject("World Decals");
         decals.transform.SetParent(transform, false);
         decals.AddComponent<DecalPool>().Initialise(settings.DecalPoolSize);
@@ -84,6 +86,7 @@ public sealed class WorldRendering : MonoBehaviour, IGameSystem
             terrain.treeMotionVectorModeOverride = TreeMotionVectorModeOverride.PerObjectMotion;
         }
 
+        tileTrees.Gather();
         lights.Rescan();
         if (reflections != null)
         {

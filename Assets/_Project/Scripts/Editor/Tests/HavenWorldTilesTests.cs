@@ -303,6 +303,67 @@ public class HavenWorldTilesTests
         Assert.AreEqual(0, none.width, "a land not on the tile reaches nothing");
     }
 
+    private TerrainPaintRules Rules(params (TerrainLayer layer, Vector2 slope)[] grounds)
+    {
+        var rules = ScriptableObject.CreateInstance<TerrainPaintRules>();
+        made.Add(rules);
+        rules.Rules.Clear();
+        rules.Rules.AddRange(grounds.Select(ground => new TerrainPaintRules.Rule
+        {
+            layer = ground.layer, strength = 1f, slope = ground.slope, softness = 1f, patchiness = 0f, patchSize = 8f,
+        }));
+        return rules;
+    }
+
+    // Three lands half and half and a quarter over a terrain whose east half is a cliff: the first has a rock of its own there.
+    // The mix is the lands' shares of their own paint, whoever comes first: painted over each other, the first land's rock covered the
+    // others' ground, and the last one painted always had the most, so two tiles that meet showed a line.
+    [Test]
+    public void LandsThatMeet_AreMixedByTheirShares_InWhateverOrderTheyCome()
+    {
+        var layers = Enumerable.Range(0, 4).Select(_ => new TerrainLayer()).ToArray();
+        made.AddRange(layers);
+        TerrainLayer moss = layers[0], rock = layers[1], grass = layers[2], snow = layers[3];
+        float[,,] Painted(params int[] order)
+        {
+            var data = new TerrainData { heightmapResolution = 33, alphamapResolution = 32, baseMapResolution = 16 };
+            made.Add(data);
+            data.size = new Vector3(64f, 100f, 64f);
+            var heights = new float[33, 33];
+            for (int y = 0; y < 33; y++)
+            {
+                for (int x = 0; x < 33; x++)
+                {
+                    heights[y, x] = Mathf.Max(0, x - 16) * 0.06f;
+                }
+            }
+
+            data.SetHeights(0, 0, heights);
+            data.terrainLayers = layers;
+            GameObject terrain = Terrain.CreateTerrainGameObject(data);
+            made.Add(terrain);
+            var flat = new Vector2(0f, 90f);
+            HavenWorldTiles.LandPaint Land(float share, TerrainPaintRules rules) => new HavenWorldTiles.LandPaint
+            {
+                Within = new RectInt(0, 0, 32, 32), Share = _ => share,
+                Sets = new List<(TerrainPaintRules, System.Func<Vector2, float>)> { (rules, null) },
+            };
+            var lands = new[] { Land(0.5f, Rules((moss, flat), (rock, new Vector2(40f, 90f)))), Land(0.5f, Rules((grass, flat))), Land(0.25f, Rules((snow, flat))) };
+            HavenWorldTiles.PaintMixed(terrain.GetComponent<Terrain>(), new RectInt(0, 0, 32, 32), order.Select(i => lands[i]).ToList(), null);
+            return data.GetAlphamaps(0, 0, 32, 32);
+        }
+
+        float[,,] one = Painted(0, 1, 2), other = Painted(2, 1, 0);
+        foreach ((int x, float[] want, string where) in new[] { (5, new[] { 0.4f, 0f, 0.4f, 0.2f }, "level ground"), (26, new[] { 0f, 0.4f, 0.4f, 0.2f }, "the cliff") })
+        {
+            for (int l = 0; l < 4; l++)
+            {
+                Assert.AreEqual(want[l], one[10, x, l], 0.01f, $"{where}, ground {l}");
+                Assert.AreEqual(want[l], other[10, x, l], 0.01f, $"{where}, ground {l}, the other way round");
+            }
+        }
+    }
+
     [Test]
     public void OnTheRealRecipe_ATilePaintsOnlyTheLayersThePlannerCounted()
     {
@@ -318,6 +379,8 @@ public class HavenWorldTilesTests
             made.Add(main);
             made.Add(edge);
             Assert.NotNull(main, $"{land.name} is painted where it holds a tile");
+            Assert.IsTrue(main.Rules[0].strength >= 0.99f && main.Rules[0].slope.x <= 0f && main.Rules[0].slope.y >= 89f && main.Rules[0].patchiness <= 0.01f,
+                $"{land.name} in full lies on a floor of its own: each land is painted by itself, so nothing else is under it");
             Assert.IsTrue(main.Rules.All(rule => own.Contains(rule.layer)), $"{land.name} in full: its own layers and every tile's");
             Assert.IsTrue(land.paint.Where(rules => rules != null).SelectMany(rules => rules.Rules).All(rule => rule.layer == null || own.Contains(rule.layer)),
                 $"{land.name}'s other rules: its own layers");

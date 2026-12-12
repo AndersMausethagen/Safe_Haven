@@ -74,6 +74,40 @@ public sealed class WaterTests
         Assert.Less(ReadHeights().Max(Mathf.Abs), 0.05f, "the waves fade");
     }
 
+    // The box the ripples go by before they ask a surface itself: were it smaller than the water, whoever wades its rim would make none.
+    [TestCase(0f)]
+    [TestCase(37f)]
+    [TestCase(-120f)]
+    public void AWatersBoxHoldsAllOfItAndLittleMore(float yaw)
+    {
+        WaterSurface water = Water(new Vector3(640f, 3f, -410f), new Vector3(30f, 1f, 8f), yaw).GetComponent<WaterSurface>();
+        Rect box = water.WorldBox();
+        int wet = 0;
+        for (float x = 620f; x <= 660f; x += 0.25f)
+        {
+            for (float z = -430f; z <= -390f; z += 0.25f)
+            {
+                if (water.Contains(new Vector3(x, 3.4f, z), 0.5f, out _))
+                {
+                    wet++;
+                    Assert.IsTrue(box.Contains(new Vector2(x, z)), $"({x}, {z}) is in the water and outside its box {box}");
+                }
+            }
+        }
+
+        Assert.Greater(wet, 3000, "the water was found at all");
+        Assert.Less(box.width, 31.1f);
+        Assert.Less(box.height, 31.1f);
+    }
+
+    [Test]
+    public void AWaterThatLeansIsAlwaysAsked()
+    {
+        GameObject go = Water(new Vector3(640f, 3f, -410f), new Vector3(30f, 1f, 8f));
+        go.transform.rotation = Quaternion.Euler(0f, 0f, 20f);
+        Assert.IsTrue(go.GetComponent<WaterSurface>().WorldBox().Contains(new Vector2(-900f, 900f)));
+    }
+
     private static Color[] ReadField()
     {
         RenderTexture texture = WaterRipples.Texture;

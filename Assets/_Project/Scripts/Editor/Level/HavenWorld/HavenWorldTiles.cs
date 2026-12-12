@@ -42,7 +42,7 @@ public static partial class HavenWorldTiles
     public const string WaysName = "World Ways";
     private const int WoodsResolution = 512;
     private const int MistSize = 256;
-    private const float LandBlend = 6f;        // metres over which two lands' paint meet
+    private const float LandBlend = HavenWorldMap.LandBlend;        // metres over which two lands' paint meet
     private const float SteepRock = 40f;       // degrees from which every tile's rock shows on the cliffs
     private const float LandRock = 32f;        // degrees from which a land's own rock shows
     private const float PlaceClearing = 12f;   // metres kept free of trees round a planned place or boundary stone

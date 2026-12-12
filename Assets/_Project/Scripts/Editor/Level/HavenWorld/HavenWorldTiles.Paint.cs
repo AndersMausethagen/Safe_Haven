@@ -17,8 +17,8 @@ public static partial class HavenWorldTiles
 {
     // ----- Paint -----
 
-    // The Haven's opened rim, painted in the same order as the tile beyond: its holder's rules, then each other land's border rules
-    // where that land lies just across the seam, every tile's rock on the steep, all eased in by the rim's ease. Only in the layers
+    // The Haven's opened rim, painted as the tile beyond: the lands that lie just across the seam, each by its share (PaintMixed), every
+    // tile's rock on the steep, all eased in by the rim's ease. Only in the layers
     // the Haven terrain holds already (it paints 14 of its 16): a rule for any other is left out and named in skipped.
     private static void PaintAcross(HavenWorldMap map, Terrain haven, HavenWorldMap.TileReport beyond, bool north, RectInt cells,
                                     Func<Vector2, float> ease, List<string> skipped)
@@ -47,23 +47,12 @@ public static partial class HavenWorldTiles
             return Track(made, Filtered(rules, held));
         }
 
-        int holder = beyond.Lands.Count > 0 ? beyond.Lands[0].land : -1;
         var own = new List<TerrainPaintRules>();
         try
         {
-            WorldLand holding = map.Land(holder);
-            if (holding != null)
-            {
-                List<TerrainPaintRules> sets = holding.paint.Where(set => set != null).ToList();
-                Apply(haven, Held(sets.Count > 0 ? sets[0] : Track(own, MainRules(holding, recipe)), own), cells, ease);
-                for (int i = 1; i < sets.Count; i++)
-                {
-                    Apply(haven, Held(sets[i], own), cells, point => ease(point) * ThickStands(point, map.Seed));
-                }
-            }
-
             int radius = Mathf.Max(1, Mathf.RoundToInt(LandBlend / cell));
-            foreach ((int land, float _) in beyond.Lands.Where(pair => pair.land != holder))
+            var mixed = new List<LandPaint>();
+            foreach ((int land, float _) in beyond.Lands)
             {
                 var share = new float[resolution];
                 for (int i = 0; i < resolution; i++)
@@ -77,9 +66,15 @@ public static partial class HavenWorldTiles
                     share[i] = count / (2f * radius + 1f);
                 }
 
-                Apply(haven, Held(Track(own, BorderRules(map.Land(land), recipe)), own), cells, point => ease(point) * share[Along(point)]);
+                List<(TerrainPaintRules, Func<Vector2, float>)> sets = SetsOf(map, beyond, land, own)
+                    .Select(set => (Held(set.rules, own), set.amount)).Where(set => set.Item1 != null).ToList();
+                if (sets.Count > 0)
+                {
+                    mixed.Add(new LandPaint { Within = cells, Share = point => share[Along(point)], Sets = sets });
+                }
             }
 
+            PaintMixed(haven, cells, mixed, ease);
             Apply(haven, Held(Track(own, Steep(recipe.everyTile.Where(layer => layer != null), SteepRock, 1f)), own), cells, ease);
         }
         finally
@@ -119,8 +114,9 @@ public static partial class HavenWorldTiles
         return $"{shared} terrain(s) now read the world's one set of height maps";
     }
 
-    // The layers the planner counted for the tile, then each land's paint: the holder's in full, the others' by their border grounds
-    // where they lie (eased over LandBlend), every tile's rock on the steep last.
+    // The layers the planner counted for the tile, then each land's paint where it lies (eased over LandBlend, its edges past the tile's
+    // own counted in, so both sides of a seam have the same shares): a land that fits whole by all its grounds, the others by their
+    // border grounds, mixed by their shares (PaintMixed); every tile's rock on the steep last.
     private static string Paint(HavenWorldMap map, Terrain tile, HavenWorldMap.TileReport planned)
     {
         TerrainData data = tile.terrainData;
@@ -137,72 +133,48 @@ public static partial class HavenWorldTiles
         int resolution = data.alphamapResolution;
         Vector3 origin = tile.GetPosition();
         float cell = data.size.x / resolution;
-        var lands = new int[resolution * resolution];
-        Parallel.For(0, resolution, y =>
+        int radius = Mathf.Max(1, Mathf.RoundToInt(LandBlend / cell));
+        int wide = resolution + 2 * radius;
+        var lands = new int[wide * wide];
+        Vector2 low = new Vector2(origin.x + cell * 0.5f, origin.z + cell * 0.5f);
+        Vector2 high = new Vector2(origin.x + data.size.x - cell * 0.5f, origin.z + data.size.z - cell * 0.5f);
+        Parallel.For(0, wide, y =>
         {
-            for (int x = 0; x < resolution; x++)
+            for (int x = 0; x < wide; x++)
             {
-                lands[y * resolution + x] = map.LandOf(new Vector2(origin.x + (x + 0.5f) * cell, origin.z + (y + 0.5f) * cell));
+                var point = new Vector2(low.x + (x - radius) * cell, low.y + (y - radius) * cell);
+                // The Haven's rim is painted as the land across it (PaintAcross), so there the tile's own edge goes on, as where the world ends.
+                lands[y * wide + x] = map.LandOf(map.OnHavenTile(point) || !map.Bounds.Contains(point)
+                    ? new Vector2(Mathf.Clamp(point.x, low.x, high.x), Mathf.Clamp(point.y, low.y, high.y)) : point);
             }
         });
 
-        int Cell(Vector2 point) => Mathf.Clamp(Mathf.FloorToInt((point.y - origin.z) / cell), 0, resolution - 1) * resolution +
-                                   Mathf.Clamp(Mathf.FloorToInt((point.x - origin.x) / cell), 0, resolution - 1);
+        int Cell(Vector2 point) => (Mathf.Clamp(Mathf.FloorToInt((point.y - origin.z) / cell), 0, resolution - 1) + radius) * wide +
+                                   Mathf.Clamp(Mathf.FloorToInt((point.x - origin.x) / cell), 0, resolution - 1) + radius;
 
         var full = new RectInt(0, 0, resolution, resolution);
         var painted = new List<string>();
         var made = new List<TerrainPaintRules>();
         try
         {
+            var mixed = new List<LandPaint>();
             foreach ((int land, float _) in planned.Lands)
             {
-                WorldLand rules = map.Land(land);
-                if (rules == null)
+                float[] share = Share(lands, wide, land, radius, out RectInt reached);
+                RectInt within = Inside(reached, radius, resolution);
+                List<(TerrainPaintRules, Func<Vector2, float>)> sets = SetsOf(map, planned, land, made);
+                if (within.width <= 0 || within.height <= 0 || sets.Count == 0)
                 {
                     continue;
                 }
 
-                if (land == holder)
-                {
-                    // In full, the first rules over the whole tile; a second set (the meadows' old-growth floor) where the stands are thick.
-                    List<TerrainPaintRules> own = rules.paint.Where(set => set != null).ToList();
-                    TerrainPaintRules main = own.Count > 0 ? own[0] : Track(made, MainRules(rules, recipe));
-                    Apply(tile, main, full, null);
-                    for (int i = 1; i < own.Count; i++)
-                    {
-                        Apply(tile, own[i], full, point => ThickStands(point, map.Seed));
-                    }
-
-                    // Its own rock on its steep ground (a river's bed among its grounds is no rock).
-                    TerrainPaintRules rock = own.Count > 0
-                        ? Track(made, Steep(rules.grounds.Where(layer => layer != null && !recipe.everyTile.Contains(layer) &&
-                                                                         TerrainSurfaceProfile.RockOf(layer) != TerrainSurfaceProfile.RockKind.None), LandRock, 0.85f))
-                        : null;
-                    if (rock != null)
-                    {
-                        Apply(tile, rock, full, null);
-                    }
-
-                    painted.Add($"{rules.name} in full");
-                    continue;
-                }
-
-                // A neighbour land: its border grounds, where it lies.
-                float[] share = Share(lands, resolution, land, Mathf.Max(1, Mathf.RoundToInt(LandBlend / cell)), out RectInt within);
-                if (within.width <= 0)
-                {
-                    continue;
-                }
-
-                TerrainPaintRules border = Track(made, BorderRules(rules, recipe));
-                Apply(tile, border, within, point => share[Cell(point)]);
-                painted.Add($"{rules.name} at its border");
+                mixed.Add(new LandPaint { Within = within, Share = point => share[Cell(point)], Sets = sets });
+                painted.Add($"{map.LandName(land)} {(planned.Whole.Contains(land) ? "in full" : "at its border")}");
             }
 
-            if (holding == null)
-            {
-                Apply(tile, Track(made, Generated(recipe.everyTile, recipe)), full, null);
-            }
+            // Ground of no land, and what every land lies on.
+            Apply(tile, Track(made, Generated(recipe.everyTile, recipe)), full, null);
+            PaintMixed(tile, full, mixed, null);
 
             TerrainPaintRules cliffs = Track(made, Steep(recipe.everyTile.Where(layer => layer != null), SteepRock, 1f));
             if (cliffs != null)
@@ -217,6 +189,141 @@ public static partial class HavenWorldTiles
 
         bool[] used = TerrainLayerSlots.Painted(data);
         return $"paint {string.Join(", ", painted)}: {used.Count(u => u)} painted of {data.terrainLayers.Length} layers";
+    }
+
+    /// <summary>One land's paint on a terrain: the cells it reaches, how much of each is its own, and its rules in order, each with how
+    /// much of them shows where (null: all).</summary>
+    public struct LandPaint
+    {
+        public RectInt Within;
+        public Func<Vector2, float> Share;
+        public List<(TerrainPaintRules rules, Func<Vector2, float> amount)> Sets;
+    }
+
+    // A land's rules on a tile: all its own when the tile has room for the land whole, its border grounds' otherwise; none for a land
+    // with nothing to paint. Rules made here go in made.
+    private static List<(TerrainPaintRules rules, Func<Vector2, float> amount)> SetsOf(HavenWorldMap map, HavenWorldMap.TileReport tile, int land,
+                                                                                       List<TerrainPaintRules> made)
+    {
+        var sets = new List<(TerrainPaintRules rules, Func<Vector2, float> amount)>();
+        WorldLand rules = map.Land(land);
+        if (rules == null)
+        {
+            return sets;
+        }
+
+        if (!tile.Whole.Contains(land))
+        {
+            sets.Add((Track(made, BorderRules(rules, map.Recipe)), null));
+        }
+        else
+        {
+            // The first rules; a second set (the meadows' old-growth floor) where the stands are thick.
+            List<TerrainPaintRules> own = rules.paint.Where(set => set != null).ToList();
+            sets.Add((own.Count > 0 ? own[0] : Track(made, MainRules(rules, map.Recipe)), null));
+            sets.AddRange(own.Skip(1).Select(set => (set, (Func<Vector2, float>)(point => ThickStands(point, map.Seed)))));
+            if (own.Count > 0)
+            {
+                // Its own rock on its steep ground (a river's bed among its grounds is no rock).
+                sets.Add((Track(made, Steep(rules.grounds.Where(layer => layer != null && !map.Recipe.everyTile.Contains(layer) &&
+                    TerrainSurfaceProfile.RockOf(layer) != TerrainSurfaceProfile.RockKind.None), LandRock, 0.85f)), null));
+            }
+        }
+
+        sets.RemoveAll(set => set.rules == null || set.rules.Rules.Count == 0);
+        return sets;
+    }
+
+    /// <summary>
+    /// Several lands' paint on one terrain: each land is painted whole by itself on the ground as it was, and the cells are the lands'
+    /// paint mixed by their shares. So it does not matter in which order they come or which of them holds the tile, and two tiles that
+    /// meet show the same on both sides of the seam. Where no land has a share the ground stays. <paramref name="ease"/>: how much of it
+    /// all shows (null: all).
+    /// </summary>
+    public static void PaintMixed(Terrain terrain, RectInt cells, List<LandPaint> lands, Func<Vector2, float> ease)
+    {
+        TerrainData data = terrain.terrainData;
+        int resolution = data.alphamapResolution, count = data.alphamapLayers;
+        cells.ClampToBounds(new RectInt(0, 0, resolution, resolution));
+        if (lands.Count == 0 || cells.width <= 0 || cells.height <= 0)
+        {
+            return;
+        }
+
+        Vector3 origin = terrain.GetPosition(), size = data.size;
+        Vector2 At(int x, int y) => new Vector2(origin.x + (x + 0.5f) / resolution * size.x, origin.z + (y + 0.5f) / resolution * size.z);
+        float[,,] before = data.GetAlphamaps(cells.x, cells.y, cells.width, cells.height);
+        var mix = new float[cells.height, cells.width, count];
+        var total = new float[cells.height, cells.width];
+        foreach (LandPaint land in lands)
+        {
+            RectInt within = land.Within;
+            within.ClampToBounds(cells);
+            if (within.width <= 0 || within.height <= 0)
+            {
+                continue;
+            }
+
+            int left = within.x - cells.x, low = within.y - cells.y;
+            var ground = new float[within.height, within.width, count];
+            Parallel.For(0, within.height, y =>
+            {
+                for (int x = 0; x < within.width; x++)
+                {
+                    for (int l = 0; l < count; l++)
+                    {
+                        ground[y, x, l] = before[low + y, left + x, l];
+                    }
+                }
+            });
+            data.SetAlphamaps(within.x, within.y, ground);
+            foreach ((TerrainPaintRules rules, Func<Vector2, float> amount) in land.Sets)
+            {
+                Apply(terrain, rules, within, amount);
+            }
+
+            float[,,] painted = data.GetAlphamaps(within.x, within.y, within.width, within.height);
+            Parallel.For(0, within.height, y =>
+            {
+                for (int x = 0; x < within.width; x++)
+                {
+                    float share = land.Share != null ? Mathf.Clamp01(land.Share(At(within.x + x, within.y + y))) : 1f;
+                    if (share <= 0f)
+                    {
+                        continue;
+                    }
+
+                    total[low + y, left + x] += share;
+                    for (int l = 0; l < count; l++)
+                    {
+                        mix[low + y, left + x, l] += painted[y, x, l] * share;
+                    }
+                }
+            });
+        }
+
+        for (int y = 0; y < cells.height; y++)
+        {
+            for (int x = 0; x < cells.width; x++)
+            {
+                // A thousandth of a share is a rounding of the blur, no ground of its own.
+                float shown = total[y, x] > 0.001f ? ease != null ? Mathf.Clamp01(ease(At(cells.x + x, cells.y + y))) : 1f : 0f;
+                for (int l = 0; l < count; l++)
+                {
+                    mix[y, x, l] = shown > 0f ? Mathf.Lerp(before[y, x, l], mix[y, x, l] / total[y, x], shown) : before[y, x, l];
+                }
+            }
+        }
+
+        data.SetAlphamaps(cells.x, cells.y, mix);
+        EditorUtility.SetDirty(data);
+    }
+
+    // The part of a grid widened by radius that lies on the tile itself, in the tile's cells.
+    private static RectInt Inside(RectInt wide, int radius, int resolution)
+    {
+        int xMin = Mathf.Max(0, wide.xMin - radius), yMin = Mathf.Max(0, wide.yMin - radius);
+        return new RectInt(xMin, yMin, Mathf.Min(resolution, wide.xMax - radius) - xMin, Mathf.Min(resolution, wide.yMax - radius) - yMin);
     }
 
     // The prototype's own copy of rules that lie in the Haven's folders (the scene must reach no Haven file), or the rules themselves.

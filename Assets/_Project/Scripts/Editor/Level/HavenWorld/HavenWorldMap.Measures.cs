@@ -64,6 +64,9 @@ public sealed partial class HavenWorldMap
         /// <summary>The lands on it, the most first, with their share of its ground.</summary>
         public readonly List<(int land, float share)> Lands = new List<(int, float)>();
         public readonly List<TerrainLayer> Layers = new List<TerrainLayer>();
+        /// <summary>The lands painted here with all their grounds: the one that holds most of it, and each other whose grounds all fit. The
+        /// same land then looks the same on both sides of a seam; a land that does not fit shows its border grounds only.</summary>
+        public readonly HashSet<int> Whole = new HashSet<int>();
         /// <summary>The ground layers that get paint (at most 14 in one pass).</summary>
         public int Painted => Layers.Count;
         /// <summary>Its slots with the kept terrain's empty ones (at most 16; empty slots are reused when one is needed).</summary>
@@ -76,6 +79,9 @@ public sealed partial class HavenWorldMap
     public readonly List<(Vector2 from, Vector2 to, float length, int land)> DullWalks = new List<(Vector2, Vector2, float, int)>();
     public readonly List<Vector2> DeadEnds = new List<Vector2>();
     public readonly List<Vector2> EmptyGround = new List<Vector2>();
+
+    /// <summary>The most ground layers painted on a tile: what one pass of the terrain shader reads.</summary>
+    public const int PaintedMost = 14;
 
     private int groundColumns, groundRows;
     private float[] groundHeights, groundRoom, groundKeep, groundKeepDepth;
@@ -577,6 +583,9 @@ public sealed partial class HavenWorldMap
         }
     }
 
+    /// <summary>Metres over which two lands' paint meet.</summary>
+    public const float LandBlend = 6f;
+
     // Each tile's lands (over its whole ground, the deep forest too: it is painted as well) and the layers they need: the land that
     // holds most of it all of its own, the others only their border layers. On the Haven's tile the home land is the Haven's own
     // terrain, whose painted layers it keeps; its empty slots count towards the 16 until something takes them.
@@ -611,6 +620,30 @@ public sealed partial class HavenWorldMap
                     }
                 }
 
+                // A land that lies just past a seam, or in a sliver along it, is eased in over the seam from the tile beyond: it is
+                // painted here too, or the ease would end in a line.
+                if (!kept)
+                {
+                    for (float along = 0f; along <= rect.width; along += 2f)
+                    {
+                        for (float off = -LandBlend; off <= LandBlend; off += 3f)
+                        {
+                            Meets(new Vector2(rect.xMin + along, rect.yMin + off));
+                            Meets(new Vector2(rect.xMin + along, rect.yMax + off));
+                            Meets(new Vector2(rect.xMin + off, rect.yMin + along));
+                            Meets(new Vector2(rect.xMax + off, rect.yMin + along));
+                        }
+                    }
+
+                    void Meets(Vector2 point)
+                    {
+                        if (Bounds.Contains(point) && !OnHavenTile(point) && SiteLand(point) is int land && land >= 0)
+                        {
+                            counts.TryAdd(land, 0);
+                        }
+                    }
+                }
+
                 var report = new TileReport { Tile = tile };
                 foreach (KeyValuePair<int, int> pair in counts.Where(pair => pair.Key >= 0).OrderByDescending(pair => pair.Value))
                 {
@@ -639,6 +672,23 @@ public sealed partial class HavenWorldMap
                 }
 
                 layers.UnionWith(WaterGrounds(rect));
+
+                // Then what room is left goes to the other lands' own grounds, the one that holds most first, each land whole or not at all.
+                // Not on the Haven's tile, whose paint is its own.
+                if (holder >= 0)
+                {
+                    report.Whole.Add(holder);
+                }
+
+                foreach ((int land, float _) in report.Lands.Where(pair => pair.land != holder && !kept))
+                {
+                    List<TerrainLayer> all = LayersOf(Recipe.lands[land]).ToList();
+                    if (layers.Union(all).Count() <= PaintedMost)
+                    {
+                        layers.UnionWith(all);
+                        report.Whole.Add(land);
+                    }
+                }
 
                 report.Layers.AddRange(layers.OrderBy(layer => layer.name));
                 report.Total = kept ? layers.Union(havenSlots).Count() : report.Painted;

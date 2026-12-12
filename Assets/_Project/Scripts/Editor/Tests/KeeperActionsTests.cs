@@ -21,8 +21,15 @@ public sealed class KeeperActionsTests
         GameSession.StartNewGame();
     }
 
-    private KeeperView View()
+    // The Haven settled: in the opening the view is only for looking, with no commands.
+    private KeeperView View(bool settled = true)
     {
+        if (settled)
+        {
+            GameSession.Quests.Restore(UnityEditor.AssetDatabase.LoadAssetAtPath<QuestDefinition>("Assets/_Project/Data/Quests/FirstCamp.asset"), QuestStatus.Completed, null);
+            GameSession.Quests.TryStart(UnityEditor.AssetDatabase.LoadAssetAtPath<QuestDefinition>("Assets/_Project/Data/Quests/TheKeepersEye.asset"), true);
+        }
+
         holder = new GameObject("KeeperActionsTests view");
         return holder.AddComponent<KeeperView>();
     }
@@ -45,6 +52,17 @@ public sealed class KeeperActionsTests
 
         KeeperActions.Default(KeeperTarget.OfRing(ring), view).Run();
         CollectionAssert.DoesNotContain(GameSession.Home.Rings, ring, "a right-click took it away");
+    }
+
+    [Test]
+    public void WhileTheViewIsOnlyForLooking_NothingHasCommands()
+    {
+        KeeperView view = View(settled: false);
+        Assert.IsTrue(view.IsLookOnly, "a new game: the hearth is cold");
+        var ring = new RingOrder(new Vector3(10f, 0f, 10f), 8f, RingKind.Fell);
+        GameSession.Home.AddRing(ring);
+        Assert.IsEmpty(KeeperActions.For(KeeperTarget.OfRing(ring), view));
+        Assert.IsNull(KeeperActions.Default(KeeperTarget.OfRing(ring), view), "nor a right-click");
     }
 
     [Test]

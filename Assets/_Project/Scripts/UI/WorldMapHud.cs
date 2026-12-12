@@ -612,12 +612,14 @@ public sealed class WorldMapHud : MonoBehaviour
         mark.Icon.color = colour;
         mark.Label.color = colour;
         mark.Label.text = label;
+        // Held at the sheet's edge for a place that lies past it: only the picture, its name would be cut.
+        mark.Label.enabled = !view.IsClose || OnView(Flat(position));
         // Names that would print over each other stack instead: they are wide and low.
         int under = 0;
         for (int i = 0; i < index; i++)
         {
             Vector2 apart = questMarks[i].Root.anchoredPosition - mark.Root.anchoredPosition;
-            if (Mathf.Abs(apart.x) < LabelWide && Mathf.Abs(apart.y) < LabelCrowd)
+            if (questMarks[i].Label.enabled && Mathf.Abs(apart.x) < LabelWide && Mathf.Abs(apart.y) < LabelCrowd)
             {
                 under++;
             }
@@ -1079,6 +1081,12 @@ public sealed class WorldMapHud : MonoBehaviour
     {
         Vector2 at = view.On(new Vector2(Mathf.Clamp(world.x, area.xMin, area.xMax), Mathf.Clamp(world.y, area.yMin, area.yMax)));
         return new Vector2((at.x - 0.5f) * width, (at.y - 0.5f) * height);
+    }
+
+    private bool OnView(Vector2 world)
+    {
+        Vector2 at = view.On(world);
+        return at.x >= 0f && at.x <= 1f && at.y >= 0f && at.y <= 1f;
     }
 
     // Who and what is followed (the player, the raven, a quest's goal): kept on the sheet, at its edge towards where it is.

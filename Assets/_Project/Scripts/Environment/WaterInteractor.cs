@@ -116,7 +116,7 @@ public sealed class WaterInteractor : MonoBehaviour
             return false;
         }
 
-        bool surfaceWater = WaterSurface.TryFind(point + Vector3.up * 0.1f, 0.3f, out float height);
+        bool surfaceWater = WaterSurface.TryFindInPlay(point + Vector3.up * 0.1f, 0.3f, out float height);
         if (!surfaceWater && !TerrainPuddles.TryFind(point, out height))
         {
             return false;
@@ -242,7 +242,7 @@ public sealed class WaterInteractor : MonoBehaviour
         Vector3 velocity = hasLast && deltaTime > 0f ? (point - lastPoint) / deltaTime : Vector3.zero;
         lastPoint = point;
         hasLast = true;
-        bool wet = WaterSurface.TryFind(point, radius, out float height);
+        bool wet = WaterSurface.TryFindInPlay(point, radius, out float height);
         float horizontal = new Vector2(velocity.x, velocity.z).magnitude;
         spotStrength = 0f;
         if (!wet)

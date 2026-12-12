@@ -668,13 +668,12 @@ and saved positions. The user asked for more rivers and lakes (12-12), so water 
     - The RTX 4090 ran at about 1.7-1.9 of 3.1 GHz, so at full clock it costs less. At 5120×1440 (3.6× the pixels) expect at most
       0.8 ms top-down and 1.5 ms with the action camera [E].
     - **In scripts:** `WaterInteractor` takes about 0.5 ms with the profiler on: 46 interactors each ask all 69 water surfaces. The
-      lands added about half of them. Improve in 3.8 (a world rectangle per surface, tested first).
+      lands added about half of them. Done in 3.8 (a world box per surface, asked first).
     - **How not to measure:** the editor is held up by the main thread here (17-20 ms), and `FrameTimingManager`'s GPU time then
       follows the main thread, not the GPU's work. It hid the water in ±1 ms. Ask each pass instead (`ProfilerRecorder` with
       `GpuRecorder`). Step 1.4's GPU numbers have the same weakness.
-    - **The main thread:** 17-20 ms against 14-15 in step 1's prototype, even in empty Frostpeak. The profiler shows the culling of the
-      whole world: 50,900 renderers and 14,000 LOD groups, of which the Haven's own tile has 28,200 and 7,400. `CullScriptable` takes
-      8.4-8.8 ms, the LOD part 3.5. For 3.8, in a build first.
+    - **The main thread:** 17-20 ms against 14-15 in step 1's prototype, even in empty Frostpeak. `CullScriptable` takes 8.4-8.8 ms.
+      This was first blamed on the world's 50,900 renderers. 3.8 measured it: it is the 800,000 painted trees, and it is fixed there.
   - **Found while building, fixed:**
     - **Seam corners (a defect of 3.1):** the tile north of the Haven had a step of up to 54 m between its first two columns. Each
       edge's ease was spread by itself, so a corner had two widths. The four edges are one ring now.
@@ -731,19 +730,51 @@ and saved positions. The user asked for more rivers and lakes (12-12), so water 
       over a little each frame.
     - *Moss on the stones* (`TerrainMoss`): **not on the new tiles.** Its surface is one sheet of 128 x 128 cells over the whole
       terrain, 8 m a cell on a kilometre, which can't follow rough ground. The lands' moss is painted ground.
-  - **Left:** the prototype made again with a look at seams, grass, mist and the moved field.
-- **3.6 The exploration map. Built 2026-12-12 (code and tests; not seen in the prototype yet).**
+  - **Seen in Play 2026-12-12** in the prototype made again (255 s, height seams 0.000 m): grass, mist and light join over the seams. A
+    move of the light field takes 7.6-9.3 s beside the game; its slowest frame costs 17-24 ms (29-38 before the cover was drawn in
+    8 x 8 blocks).
+  - **Paint over a land border, fixed 2026-12-12:** each land's rules used to be laid over the last one's, so the order decided what
+    showed, and a tile could lack the land just past its seam. Every land is now painted by itself on the ground as it was, and the
+    results are mixed by their shares (`PaintMixed`). A land within 6 m of a tile counts on it. Where the total stays within 14
+    painted layers a land brings all its grounds, else only its border grounds. The tiles paint 10 / 8 / 10 / 8 / 4. The paint's step
+    over a seam is 0.036-0.090, against 0.031-0.071 between ordinary neighbouring cells.
+- **3.6 The exploration map. Built 2026-12-12 and seen in Play.**
   - It lies over all the world's terrains from their south-west corner, in cells of 2 m over 3 x 2 km (the Haven alone keeps its size).
     A save from the Haven's own map keeps what it knew, where it lies.
   - Insight for explored ground is counted by area, so a finer or coarser cell gives the same.
   - The painted map is 1536 x 1024 for the 3:2 world, read terrain by terrain and a row of paint at a time.
   - The whole world is too dense in one picture, so the world map can be looked at closer: the wheel or the right stick goes to
     the pointer, the middle button drags (`WorldMapView`).
-- **3.7 One NavMeshSurface** over all tiles, with its bake time and size measured.
-- **3.8 Measures and tests:**
-  - Memory, load time and frame time, top-down first, on a quiet PC and never in the LocalSpawn GPU window.
-  - A one-pass layers test.
-  - A saved-positions test: buildings, found places and residents keep their places across the tiles.
+- **3.7 One NavMeshSurface** over all tiles. **Done 2026-12-12:** baked in 11.2 s; 31.8 MB, 327,142 vertices, 139,880 triangles, 2,235
+  deep-water marks. Of 530 legs along the ways 519 are whole. The other 11 are spurs that end inside a seter's house, on its step or
+  at a small cliff, and one way that lies wholly on the Haven's tile and is not built before step 5. Nothing to fix.
+- **3.8 Measures and tests. Done 2026-12-12 in the editor; a build is still to be measured.** Quiet PC, LocalSpawn paused.
+  - **Painted trees were the main thread's cost.** Unity goes through every painted tree of every terrain for every camera, also of a
+    tile three kilometres away. `TileTrees` (new) stops drawing the trees of the tiles no camera can show. Main thread, ms:
+
+    | Spot | Top-down before | after | Action before | after |
+    |---|---|---|---|---|
+    | The portal | 23.8 | 13.3 | 26.3 | 16.0 |
+    | Far woods, Haven | 21.5 | 14.1 | 32.2 | 25.4 |
+    | Misty Woods | 22.3 | 14.5 | 32.8 | 25.5 |
+    | Misty Woods, deep | 21.3 | 13.9 | 34.5 | 29.1 |
+    | Troll Valley, where four tiles meet | 20.7 | 15.9 | 23.2 | 19.5 |
+    | Troll Valley, east | 18.8 | 11.1 | 19.4 | 11.3 |
+    | Frostpeak | 18.6 | 11.2 | 19.5 | 11.2 |
+
+    `CullScriptable` fell from 8-11 to 0.8-6 ms. A tile's trees coming or going gives no hitch that can be told from the noise. The
+    tile the player stands on still costs 2-3 ms, the Haven's 131,000 trees as before.
+  - **Far renderers:** switching off 57,000 of them saved less than 1 ms. They need no work.
+  - **While riding** over a seam (12 m/s) every tenth frame takes 40-60 ms in the editor. The same ride wholly inside the Haven does
+    the same, so it is not the world's size. The profiler's shares in the slow frames: the editor's own loop about 9 ms; the reflection
+    probe following the player 4-9 ms; physics about 5 ms, most of it the broad phase (`BpSAP.postUpdateWork`).
+    *Suggested, not done:* Physics › Broadphase Type to Automatic Box Pruning. It is a setting for the whole project, so it is the user's call.
+  - **Memory in the editor:** graphics 5.9-6.0 GB, of which textures 1.7-1.9 GB.
+  - **Saved positions:** a copy of a mid-game Haven save loaded in the six-tile world. 463 saved things found, none missing, 18
+    destroyed as saved; buildings within 0.10 m of the ground; the five residents on the NavMesh; a stable set down in Frostpeak
+    stood there after a save and a load. Loading took about 21-25 s in the editor.
+  - **One-pass layers:** `HavenWorldMapTests` holds every tile to 14 painted layers, for five seeds.
+  - **Still to measure:** frame time, load time and memory in a Windows build at 5120 x 1440. Builds are made when the user asks.
 
 In all, R takes **about 2-3 months** of work plus Frostpeak's art [E]. After step 1 a stop costs little, and the prototype tile
 stays useful.

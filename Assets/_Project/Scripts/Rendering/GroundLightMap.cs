@@ -97,7 +97,7 @@ public sealed class GroundLightMap : MonoBehaviour, ISceneSetup
     // Where the field fades to open ground (GroundLightWindow.OpenEdges), for patches drawn again there.
     private Vector4 fieldEdges;
     /// <summary>The blocks a side the next square's cover is drawn in, one a frame, while the game goes on (Move).</summary>
-    private const int MoveBlocks = 4;
+    private const int MoveBlocks = 8;
     /// <summary>The most worker threads a field being worked out in play may take.</summary>
     private const int MoveThreads = 2;
     // The thrown-back light's tint × strength and the sunflecks, as bound; in a scene whose hours turn the bounce follows the

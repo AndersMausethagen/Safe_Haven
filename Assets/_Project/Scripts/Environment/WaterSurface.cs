@@ -69,6 +69,8 @@ public sealed class WaterSurface : MonoBehaviour
     private static void ResetForNewPlaySession()
     {
         All.Clear();
+        Boxes.Clear();
+        boxedAt = -1;
         Unhook();
     }
 
@@ -91,6 +93,75 @@ public sealed class WaterSurface : MonoBehaviour
 
         height = 0f;
         return false;
+    }
+
+    // Where each surface lies on the ground plane, this frame (TryFindInPlay).
+    private static readonly List<Rect> Boxes = new List<Rect>();
+    private static int boxedAt = -1;
+
+    /// <summary>
+    /// <see cref="TryFind"/> for what asks every frame (<see cref="WaterInteractor"/>): a surface whose box on the ground plane doesn't
+    /// hold the point is passed by without a call into the engine, as a world of lands has tens of them. The boxes are measured once a
+    /// frame, so a surface moved within this one is found where it was. Outside play it is <see cref="TryFind"/> itself.
+    /// </summary>
+    public static bool TryFindInPlay(Vector3 point, float reach, out float height)
+    {
+        if (!Application.isPlaying)
+        {
+            return TryFind(point, reach, out height);
+        }
+
+        if (boxedAt != Time.frameCount)
+        {
+            Boxes.Clear();
+            foreach (WaterSurface surface in All)
+            {
+                Boxes.Add(surface != null ? surface.WorldBox() : default);
+            }
+
+            boxedAt = Time.frameCount;
+        }
+
+        var flat = new Vector2(point.x, point.z);
+        for (int i = 0; i < All.Count; i++)
+        {
+            if (Boxes[i].Contains(flat) && All[i].takesRipples && !All[i].IsFrozen && All[i].Contains(point, reach, out height))
+            {
+                return true;
+            }
+        }
+
+        height = 0f;
+        return false;
+    }
+
+    /// <summary>The box on the ground plane (world x and z) that holds every point <see cref="Contains"/> can say yes to: empty
+    /// without a mesh, everywhere for a surface that leans, as how high a point lies then moves it across the water.</summary>
+    public Rect WorldBox()
+    {
+        if (filter == null)
+        {
+            filter = GetComponent<MeshFilter>();
+        }
+
+        Mesh mesh = filter != null ? filter.sharedMesh : null;
+        if (mesh == null)
+        {
+            return default;
+        }
+
+        Matrix4x4 toWorld = transform.localToWorldMatrix;
+        if (Mathf.Abs(toWorld.m01) + Mathf.Abs(toWorld.m21) > 1e-4f || Mathf.Abs(toWorld.m10) + Mathf.Abs(toWorld.m12) > 1e-4f)
+        {
+            return Rect.MinMaxRect(float.MinValue, float.MinValue, float.MaxValue, float.MaxValue);
+        }
+
+        Bounds bounds = mesh.bounds;
+        Vector3 centre = toWorld.MultiplyPoint3x4(bounds.center);
+        // A hair over, for points on the edge itself.
+        float x = Mathf.Abs(toWorld.m00) * bounds.extents.x + Mathf.Abs(toWorld.m02) * bounds.extents.z + 0.01f;
+        float z = Mathf.Abs(toWorld.m20) * bounds.extents.x + Mathf.Abs(toWorld.m22) * bounds.extents.z + 0.01f;
+        return Rect.MinMaxRect(centre.x - x, centre.z - z, centre.x + x, centre.z + z);
     }
 
     /// <summary>The point of the surface nearest <paramref name="point"/> (on its top, inside its outline), for sounds.</summary>
@@ -512,6 +583,7 @@ public sealed class WaterSurface : MonoBehaviour
     private void OnEnable()
     {
         filter = GetComponent<MeshFilter>();
+        boxedAt = -1;
         if (!All.Contains(this))
         {
             All.Add(this);
@@ -526,6 +598,7 @@ public sealed class WaterSurface : MonoBehaviour
 
     private void OnDisable()
     {
+        boxedAt = -1;
         All.Remove(this);
         if (All.Count == 0)
         {

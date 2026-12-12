@@ -37,11 +37,12 @@ public sealed class KeeperChoice
 /// </summary>
 public static class KeeperActions
 {
-    /// <summary>The commands on <paramref name="target"/>, the default first; empty for nothing.</summary>
+    /// <summary>The commands on <paramref name="target"/>, the default first; empty for nothing, and while the view is only for looking.</summary>
     public static List<KeeperAction> For(KeeperTarget target, KeeperView view)
     {
         var actions = new List<KeeperAction>();
-        if (view == null || !target.IsSet)
+        // Nothing to order while the view is only for looking (KeeperViewSettings › Early).
+        if (view == null || !target.IsSet || view.IsLookOnly)
         {
             return actions;
         }

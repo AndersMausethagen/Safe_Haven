@@ -1232,6 +1232,11 @@ numbers in `Resources/RenderingSettings`. `WorldRendering` (an `IGameSystem`) ow
   the player: `GroundLightWindow` (plain C#) says where, in steps of 500 m from the world's corner, and which edges are open (the
   field fades to open ground there). `GroundLightMap.Move` draws the cover a block a frame (`SkyOcclusionMap.StartNext`), builds
   on two threads, uploads over three frames and then swaps, so the old field stands until the new one is whole.
+- **Painted trees in a world of tiles** (`TileTrees`, made by `WorldRendering`; 2026-12-12, map plan step 3.8). Unity goes through every
+  painted tree of every terrain for each camera, however far off: 8-11 ms of main thread with 800,000 trees. `TileTrees` turns
+  `Terrain.drawTreesAndFoliage` off on the tiles no camera can show, and keeps a tile 2 s after it was last needed. `SkyOcclusionMap`
+  asks for the tiles under its own draws (`ShowOver`, `Restore`). With fewer than two terrains with trees it does nothing, so the
+  Haven of one terrain and the raids are as they were. A new camera that sees far must be one it knows.
 - **Weather on surfaces.** `Shaders/SurfaceWetness.hlsl` soaks whatever has "Weather Settles On It" (the old snow toggle) plus trees
   and grass; the terrain's puddles are its own (`GenerateWorldTerrainShader.py`). Include SurfaceWetness before SeasonSnow, and in
   ASE shaders after URP's Lighting.hlsl (it needs `_Time`). Characters (URP Lit) soak per character instead (`CharacterWetness`,
@@ -1323,7 +1328,7 @@ Result: the woods went from 28–31 ms to 13–18 ms, and home from 13.3 ms to 1
 Profiled again on 2026-11-10 after the Haven's rework (Editor profiler, main thread; read the hierarchy, not summed marker recorders: those add in worker threads' job time, which made shadow culling look like 6 ms of the frame when it was none of the main thread's):
 - **Props are one renderer a LOD level** (`VegetationPackConverter.Optimise`, run by `Prop` and by **Safe Haven › World › Optimise Props**): `MergeLodParts` joins a level's pieces into one mesh (a pile of pebbles was 33 renderers, a crag 24; the scene went from 49,000 objects to 31,300), `TrimShadows` stops levels only seen past any shadow from casting, and `DropStaticObstacle` takes the NavMeshObstacle off what can never be mined or felled. Unity's bake leaves out anything carrying an obstacle, so those rocks were only steered round frame by frame; without one the bake cuts round their colliders (2,353 obstacles to 811, the NavMesh's update 1.8 ms to 0.6 ms). Traps: set a joined mesh's index format before combining (changing it after empties the mesh), and switch `MeshSurface` off while a renderer's mesh changes, or it pads the old piece's bounds and the LOD group is measured from them.
 - **The sky-occlusion camera's terrain data is kept** (`SkyOcclusionMap`: `Terrain.keepUnusedRenderingResources`). The camera draws only when the player has moved 12 m, and a terrain throws away what it built for a camera that has not drawn for a few frames: with 130,000 trees each draw rebuilt it, a 160 ms frame every couple of seconds of walking. Kept, the draw is 6 ms.
-- **A river answers "is this point in me" from the stretches near it** (`WaterSurface.NearestInReach`): its centreline in runs of 12 points with a box each. It used to walk the whole line (1,400-1,800 points) for every `WaterInteractor` every frame, 2.1 ms.
+- **A river answers "is this point in me" from the stretches near it** (`WaterSurface.NearestInReach`): its centreline in runs of 12 points with a box each. It used to walk the whole line (1,400-1,800 points) for every `WaterInteractor` every frame, 2.1 ms. In Play each water's box is asked first (`WaterSurface.TryFindInPlay`, the boxes worked out once a frame; 2026-12-12).
 - Left as found: the terrain's mask maps stay uncompressed (block compression steps the height, which tessellation shows); triangles in the woods follow the tessellation target and the screen's size, not the LOD bias; about 2 KB of garbage a frame (`ExperienceHud.LateUpdate` 768 B of it).
 
 Also: `TerrainDisplacementEditor.Apply` displaces the first 16 layers of a terrain with more, instead of refusing it. The refusal had left the Haven's relief tiled for its old 400 m size at 1 km.
@@ -1406,8 +1411,11 @@ Reworked 2026-11-10 for a camera that looks down (the thinking: [the Haven world
     corner's beyond it). `HavenWorldTiles.Seam` sets how far: at least 60 m, wider where the Haven stands high above the benches,
     so the flank is no steeper than 30° (up to 250 m, spread along the edge). A tile next to one already built is stitched to its
     edge over a 30 m band.
-  - **Paint**, within the layers the planner counted (`TileReport.Layers`): the holding land's rules in full, each other land's
-    border grounds by a blurred share of the tile (`Share`), a steep rock rule, then the land's own rock.
+  - **Paint**, within the layers the planner counted (`TileReport.Layers`): the every-tile rock under everything, then each land that
+    reaches the tile or lies within `HavenWorldMap.LandBlend` (6 m) of it, painted by itself on the ground as it was and mixed by
+    blurred shares that add up to 1 (`PaintMixed`; no land's order matters, so two tiles agree at a seam), cliffs last. A land brings
+    all its grounds while the tile stays within `HavenWorldMap.PaintedMost` (14) painted layers (`TileReport.Whole`), else its border
+    grounds only.
   - **Woods:** each land's map definition scattered (`RaidMapSurface.Scatter`) and kept on that land's ground, with glades,
     places, stones, ways and cliff feet kept clear; grass by ground; mist per land, eased into the Haven's.
   - **What stands there** (`.Places`, under "World Places", laid after the ways and water): the plan's places, boundary stones, signs and
@@ -2793,7 +2801,7 @@ and approved with additions (memory: the NPC hauling, work speed, longer builds 
   Haven window's "Look over the Haven" button, or the pad's windows wheel. `KeeperViewRules`: only at home, once
   `KeeperViewSettings` › Unlocked By (A Light in the Wood, the first talk with the portal; The Keeper's Eye until 2026-12-12) has
   started. At first it is a look over the clearing (`Early`: 50 m round the portal and 35 m up until the hearth is lit, 110 and
-  50 until The Keeper's Eye starts; `IsLookOnly`: no orders' bar or keys), so it shows nothing yet to be found; the orders' lesson
+  50 until The Keeper's Eye starts; `IsLookOnly`: no orders' bar or keys, no commands on what is pointed at), so it shows nothing yet to be found; the orders' lesson
   stays with Bjarne, and tidings ask their own quest (`HavenTidingSettings` › Starts After). Opened from far out in the lands, the
   character stays where it stands. (Cheats › No Requirements opens it anyway); never in a breach's
   fight, a cinematic, a conversation, swimming or riding. It closes when the player themselves is hunted (`MonsterAI.AnyEngaging`,
