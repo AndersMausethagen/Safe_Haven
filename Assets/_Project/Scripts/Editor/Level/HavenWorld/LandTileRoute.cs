@@ -20,10 +20,12 @@ public static class LandTileRoute
     /// The way from <paramref name="from"/> to <paramref name="to"/> within <paramref name="bounds"/>, over the ground
     /// <paramref name="height"/> gives (metres at a world point), as points about <paramref name="spacing"/> metres apart, the ends
     /// included. Cells are <paramref name="cell"/> metres; a rise steeper than <paramref name="steepest"/> (rise over run) is a cliff.
-    /// No way enters a cell <paramref name="barred"/> says is closed (a forest wall's bands). Null when the ends do not meet.
+    /// No way enters a cell <paramref name="barred"/> says is closed (a forest wall's bands), and one where <paramref name="dearer"/> is
+    /// over 1 costs that many times as much (a river but at its crossings). Null when the ends do not meet.
     /// </summary>
     public static List<Vector2> Find(Func<Vector2, float> height, Rect bounds, Vector2 from, Vector2 to, float cell = 5f,
-                                     float steepest = 0.4f, float spacing = 20f, Func<Vector2, bool> barred = null)
+                                     float steepest = 0.4f, float spacing = 20f, Func<Vector2, bool> barred = null,
+                                     Func<Vector2, float> dearer = null)
     {
         int columns = Mathf.Max(2, Mathf.CeilToInt(bounds.width / cell) + 1);
         int rows = Mathf.Max(2, Mathf.CeilToInt(bounds.height / cell) + 1);
@@ -124,7 +126,8 @@ public static class LandTileRoute
 
                     float run = cell * ((di != 0 && dj != 0) ? 1.41421356f : 1f);
                     float slope = Mathf.Abs(ground[next] - ground[current]) / run;
-                    float total = cost[current] + run * Cost(slope, steepest) * Nearness(away[next]);
+                    float total = cost[current] + run * Cost(slope, steepest) * Nearness(away[next]) *
+                                  (dearer != null ? Mathf.Max(1f, dearer(Point(bounds, cell, ni, nj))) : 1f);
                     if (total < cost[next])
                     {
                         if (cost[next] < float.MaxValue)

@@ -8,7 +8,8 @@ using UnityEngine;
 /// The world's tiles (HavenWorldTiles, Docs/HavenWorldMapPlan_2026-12-11.md step 3.1): the ground meets the Haven tile's edge with no
 /// step, eases into the map's benches and is one ground where two new tiles meet; below a Haven edge high above the benches the
 /// ground falls as a flank no steeper than the seam's slope, not a wall; a rim answers with its nearest edge's value, and a
-/// corner's beyond a corner; a land's paint share is whole inside it, softened at its edge and nothing past the blur; and on the real
+/// corner's beyond a corner; a river laid as a feature keeps its width and depth at each of its knots (a ford is shallow), and its
+/// water lies to its lower bank, or at the plan's level where no terrain lies; a land's paint share is whole inside it, softened at its edge and nothing past the blur; and on the real
 /// recipe, a tile paints only the layers the planner counted for it (its holder's own, a neighbour's border grounds, every tile's rock).
 /// </summary>
 public class HavenWorldTilesTests
@@ -62,6 +63,92 @@ public class HavenWorldTilesTests
         int width = Mathf.RoundToInt(recipe.Bounds.width / 10f), height = Mathf.RoundToInt(recipe.Bounds.height / 10f);
         var pixels = Enumerable.Repeat(HomeKey, width * height).ToArray();
         return HavenWorldMap.Make(recipe, pixels, width, height, null);
+    }
+
+    private static HavenWorldMap.River TestRiver(Vector2 from, params float[] levels)
+    {
+        var river = new HavenWorldMap.River { Name = "Test River", Depth = 1.3f };
+        for (int k = 0; k < levels.Length; k++)
+        {
+            river.Line.Add(from + new Vector2(0f, k * 12f));
+            river.Levels.Add(levels[k]);
+            river.Widths.Add(4f + k);
+            river.Depths.Add(k == 2 ? 0.2f : 1f);
+        }
+
+        return river;
+    }
+
+    [Test]
+    public void ARiverLaidAsAFeature_KeepsItsWidthAndDepthAtEachKnot()
+    {
+        Assume.That(UnityEngine.SceneManagement.SceneManager.GetActiveScene().path, Is.Empty, "only in the test runner's own scene");
+        var go = new GameObject("Test River", typeof(UnityEngine.Splines.SplineContainer));
+        made.Add(go);
+        go.GetComponent<UnityEngine.Splines.SplineContainer>().Spline.Clear();
+        var feature = go.AddComponent<RiverFeature>();
+        HavenWorldMap.River river = TestRiver(Vector2.zero, 20f, 20f, 20f, 13f, 13f);
+        HavenWorldTiles.ShapeRiver(feature, river, river.Levels);
+        for (int k = 0; k < river.Line.Count; k++)
+        {
+            Assert.AreEqual(river.Widths[k], feature.Width * feature.WidthAtKnots[k], 0.001f, $"the width at knot {k}");
+            Assert.AreEqual(river.Depths[k], feature.DepthAtKnots[k], 0.001f, $"the depth's share at knot {k}");
+            Assert.AreEqual(river.Levels[k], feature.Spline[k].Position.y, 0.001f, $"the level at knot {k}");
+        }
+    }
+
+    [Test]
+    public void ARiversWater_LiesToItsLowerBank_AndAtThePlansLevelWhereNoTerrainLies()
+    {
+        Assume.That(UnityEngine.SceneManagement.SceneManager.GetActiveScene().path, Is.Empty, "only in the test runner's own scene");
+        HavenWorldMap map = ThreeTiles();
+        // A tile that falls to the east, a rise of 0.1 in 1: 10 m up at the river's line, 0.6 m lower at its far bank.
+        var data = new TerrainData { heightmapResolution = 33, size = new Vector3(200f, 40f, 200f) };
+        made.Add(data);
+        var heights = new float[33, 33];
+        for (int y = 0; y < 33; y++)
+        {
+            for (int x = 0; x < 33; x++)
+            {
+                heights[y, x] = (20f - x * 6.25f * 0.1f) / 40f;
+            }
+        }
+
+        data.SetHeights(0, 0, heights);
+        GameObject ground = Terrain.CreateTerrainGameObject(data);
+        made.Add(ground);
+        var terrain = ground.GetComponent<Terrain>();
+        HavenWorldMap.River river = TestRiver(new Vector2(100f, 150f), 30f, 29f, 28f, 27f, 8f, 7f, 6f);
+        List<float> levels = HavenWorldTiles.LevelsOnGround(map, river, terrain);
+        for (int k = 0; k < river.Line.Count; k++)
+        {
+            float bank = 10f - (river.Widths[k] * 0.5f + 3f) * 0.1f;
+            if (terrain.terrainData.bounds.Contains(new Vector3(river.Line[k].x, 5f, river.Line[k].y)))
+            {
+                Assert.Less(levels[k], bank, $"knot {k}: under its lower bank");
+                Assert.Greater(levels[k], bank - 1f, $"knot {k}: not in a gorge");
+            }
+            else
+            {
+                Assert.AreEqual(river.Levels[k], levels[k], 0.001f, $"knot {k}: no terrain there, so the plan's level");
+            }
+        }
+
+        Assert.AreEqual(6f, levels[levels.Count - 1], 0.001f, "the last knots lie past the tile");
+
+        // On a new tile (the Haven's is another) the plan's level holds where the ground has room for it, else the lower bank's; at a
+        // fall only the ground under its middle counts.
+        var home = new TerrainData { heightmapResolution = 33, size = new Vector3(200f, 40f, 200f) };
+        made.Add(home);
+        GameObject haven = Terrain.CreateTerrainGameObject(home);
+        made.Add(haven);
+        haven.transform.position = new Vector3(-5000f, 0f, 0f);
+        river = TestRiver(new Vector2(100f, 120f), 30f, 30f, 9f, 9f);
+        map.Falls.Add(river.Line[0]);
+        levels = HavenWorldTiles.LevelsOnGround(map, river, haven.GetComponent<Terrain>());
+        Assert.AreEqual(9.9f, levels[0], 0.02f, "at the fall");
+        Assert.AreEqual(10f - (river.Widths[1] * 0.5f + 3f) * 0.1f - 0.1f, levels[1], 0.02f, "a little under the lower bank");
+        Assert.AreEqual(9f, levels[2], 0.001f, "the plan's level");
     }
 
     [Test]
@@ -170,6 +257,29 @@ public class HavenWorldTilesTests
         Assert.AreEqual(21f, rim.At(new Vector2(50f, 90f)), 1e-4f, "inside: the nearest edge");
         Assert.AreEqual(Mathf.Sqrt(50f * 50f * 2f), rim.Distance(new Vector2(150f, 150f)), 1e-3f);
         Assert.AreEqual(0f, rim.Distance(new Vector2(50f, 50f)));
+    }
+
+    [Test]
+    public void ASpreadRim_HasOneValueAtACorner_WhateverItsTwoEdgesAsked()
+    {
+        // North asks for a wide ease, the other edges for none, as at the Haven's north-west corner: nothing lies west of the world.
+        var rim = new HavenWorldTiles.Rim(new Rect(0f, 0f, 1000f, 1000f), new float[101, 101]);
+        HavenWorldTiles.Rim spread = rim.Along((_, outward, __) => outward == Vector2.up ? 250f : outward == Vector2.down ? 120f : 60f, 80f);
+        foreach (Vector2 beyond in new[] { new Vector2(0f, 1060f), new Vector2(1000f, 1060f), new Vector2(0f, -60f), new Vector2(1000f, -60f) })
+        {
+            float inward = beyond.x > 500f ? -1f : 1f;
+            Assert.AreEqual(spread.At(beyond), spread.At(beyond + new Vector2(inward * 0.01f, 0f)), 0.05f, $"no step beside the corner at {beyond}");
+            float step = Mathf.Abs(spread.At(beyond) - spread.At(beyond + new Vector2(inward * 10f, 0f)));
+            Assert.Less(step, 15f, $"and it eases along the edge at {beyond}");
+        }
+
+        for (float t = 0f; t <= 1000f; t += 50f)
+        {
+            Assert.GreaterOrEqual(spread.At(new Vector2(t, 1001f)), 250f - 0.01f, $"north keeps at least its own at {t}");
+            Assert.GreaterOrEqual(spread.At(new Vector2(t, -1f)), 120f - 0.01f, $"south keeps at least its own at {t}");
+        }
+
+        Assert.AreEqual(60f, spread.At(new Vector2(-1f, 500f)), 0.01f, "far from the wide edges the west keeps its own");
     }
 
     [Test]

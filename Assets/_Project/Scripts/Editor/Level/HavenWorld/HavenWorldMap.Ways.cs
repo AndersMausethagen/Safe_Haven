@@ -137,7 +137,7 @@ public sealed partial class HavenWorldMap
         return KeepWeight(middle) <= 0f && Playable(middle, 20f);
     }
 
-    // The middle of a stretch: the bench nearest its centre that is no glade and has room from its cliffs.
+    // The middle of a stretch: the bench nearest its centre that is no glade and has room from its cliffs and water.
     private Vector2 Heart(List<int> stretch)
     {
         Vector2 centre = Vector2.zero;
@@ -147,8 +147,9 @@ public sealed partial class HavenWorldMap
         }
 
         centre /= stretch.Count;
-        IEnumerable<int> roomy = stretch.Where(bench => !Benches[bench].Glade && CliffDistance(BenchMiddle(bench)) >= 12f);
-        IEnumerable<int> pool = roomy.Any() ? roomy : stretch;
+        IEnumerable<int> roomy = stretch.Where(bench => !Benches[bench].Glade && CliffDistance(BenchMiddle(bench)) >= 12f && WaterDistance(BenchMiddle(bench)) >= 14f);
+        IEnumerable<int> dry = stretch.Where(bench => WaterDistance(BenchMiddle(bench)) >= 8f);
+        IEnumerable<int> pool = roomy.Any() ? roomy : dry.Any() ? dry : stretch;
         return BenchMiddle(pool.OrderBy(bench => (BenchMiddle(bench) - centre).sqrMagnitude).First());
     }
 
@@ -178,15 +179,15 @@ public sealed partial class HavenWorldMap
         return best;
     }
 
-    // The nearest point to start a spur or trail from: on a way, in the given land (any: -1), and never deeper in the keep mask than a
-    // route leaves. Its distance is float.MaxValue when there is none.
+    // The nearest point to start a spur or trail from: on a way, in the given land (any: -1), never in a river it crosses (on a bridge's
+    // deck), and never deeper in the keep mask than a route leaves. Its distance is float.MaxValue when there is none.
     private Vector2 NearestOnWays(Vector2 point, int land, out float distance)
     {
         Vector2 best = point;
         float closest = float.MaxValue;
         foreach (List<Vector2> way in Ways)
         {
-            ClosestOn(way, point, on => GridKeepDepth(on) <= KeepEscape && (land < 0 || LandOf(on) == land), ref best, ref closest);
+            ClosestOn(way, point, on => GridKeepDepth(on) <= KeepEscape && (land < 0 || LandOf(on) == land) && WaterDistance(on) > 2f, ref best, ref closest);
         }
 
         distance = closest < float.MaxValue ? Mathf.Sqrt(closest) : float.MaxValue;
@@ -223,9 +224,16 @@ public sealed partial class HavenWorldMap
     {
         bounds = Rect.MinMaxRect(Mathf.Max(bounds.xMin, Bounds.xMin), Mathf.Max(bounds.yMin, Bounds.yMin),
                                  Mathf.Min(bounds.xMax, Bounds.xMax), Mathf.Min(bounds.yMax, Bounds.yMax));
-        return LandTileRoute.Find(GridHeight, bounds, from, to, cell, 0.4f, spacing,
-            point => !GridPlayable(point, margin) || (keepToLands && GridBorderCliff(point))
-                     || (GridKeep(point) >= 0.999f && (point - from).sqrMagnitude > 900f && (point - to).sqrMagnitude > 900f));
+        List<Vector2> line = LandTileRoute.Find(GridHeight, bounds, from, to, cell, 0.4f, spacing,
+            point => !GridPlayable(point, margin) || InLake(point) || (keepToLands && GridBorderCliff(point))
+                     || (GridKeep(point) >= 0.999f && (point - from).sqrMagnitude > 900f && (point - to).sqrMagnitude > 900f),
+            Rivers.Count > 0 ? point => WaterCost(point, cell) : (System.Func<Vector2, float>)null);
+        if (line != null)
+        {
+            KeepOffLakes(line, Recipe.roadWidth * 0.5f + 2.5f);
+        }
+
+        return line;
     }
 
     // A spur or trail between two points near each other, within a box round them (wider when the first finds no way). It climbs a
@@ -277,7 +285,7 @@ public sealed partial class HavenWorldMap
 
     private bool PlaceFits(HavenPointOfInterest rule, int land, Vector2 at) =>
         LandOf(at) == land && KeepWeight(at) <= 0f && Playable(at, rule.clearing + 12f) && InBand(rule.distance, at) && Reachable(at)
-        && CliffDistance(at) >= rule.clearing + 4f && !NearWays(at, rule.clearing + 6f)
+        && CliffDistance(at) >= rule.clearing + 4f && WaterDistance(at) >= rule.clearing + 5f && !NearWays(at, rule.clearing + 6f)
         && !Places.Exists(other => (other.At - at).sqrMagnitude < 90f * 90f)
         && !Stones.Exists(stone => (stone.at - at).sqrMagnitude < 40f * 40f);
 
@@ -300,7 +308,8 @@ public sealed partial class HavenWorldMap
 
     private Vector2 Random2(float radius) => HavenWorldPlan.Dir(Range(0f, 360f)) * Mathf.Sqrt(Range(0f, 1f)) * radius;
 
-    // A glade on each glade bench that can be walked to, on its flat middle, clear of the places and stones.
+    // A glade on each glade bench that can be walked to, on its flat middle (beside the water where some lies there), clear of the places
+    // and stones.
     private void PlaceGlades()
     {
         for (int k = 0; k < Benches.Length; k++)
@@ -310,9 +319,9 @@ public sealed partial class HavenWorldMap
                 continue;
             }
 
-            Vector2 centre = BenchMiddle(k);
+            Vector2 centre = BesideWater(BenchMiddle(k), Benches[k].Level);
             float radius = Range(Recipe.gladeRadius.x, Recipe.gladeRadius.y);
-            radius = Mathf.Min(radius, CliffDistance(centre) * 0.9f);
+            radius = Mathf.Min(radius, Mathf.Min(CliffDistance(centre) * 0.9f, WaterDistance(centre) - 3f));
             if (radius < Recipe.gladeRadius.x * 0.7f || KeepWeight(centre) > 0f || !Playable(centre, radius + 10f) || !Reachable(centre)
                 || Places.Exists(place => Vector2.Distance(place.At, centre) < place.Rule.clearing + radius + 20f)
                 || Stones.Exists(stone => Vector2.Distance(stone.at, centre) < radius + 20f))
@@ -335,6 +344,31 @@ public sealed partial class HavenWorldMap
 
             Glades.Add(glade);
         }
+    }
+
+    // The point of a bench with the most room from its cliffs and its water; its middle when no water is near.
+    private Vector2 BesideWater(Vector2 middle, int level)
+    {
+        float Room(Vector2 point) => Mathf.Min(CliffDistance(point) * 0.9f, WaterDistance(point) - 3f);
+        if (WaterDistance(middle) >= Recipe.gladeRadius.y + 3f)
+        {
+            return middle;
+        }
+
+        Vector2 best = middle;
+        float most = Room(middle);
+        for (int i = 0; i < 24; i++)
+        {
+            Vector2 at = middle + HavenWorldPlan.Dir(i * 30f) * Recipe.cellSpacing * (i < 12 ? 0.18f : 0.32f);
+            float room = Level(at) == level ? Room(at) : 0f;
+            if (room > most)
+            {
+                most = room;
+                best = at;
+            }
+        }
+
+        return best;
     }
 
     // A spur to each place and a trail to each glade from the nearest way; some glades a second trail on to the next glade.
@@ -443,7 +477,7 @@ public sealed partial class HavenWorldMap
     }
 
     private bool ZoneFits(Vector2 at, int land, HavenCreatureBand band) =>
-        LandOf(at) == land && KeepWeight(at) <= 0f && Playable(at, 20f) && InBand(band.distance, at) && Reachable(at) && CliffDistance(at) >= 8f
+        LandOf(at) == land && KeepWeight(at) <= 0f && Playable(at, 20f) && InBand(band.distance, at) && Reachable(at) && CliffDistance(at) >= 8f && WaterDistance(at) >= 6f
         && !Zones.Exists(zone => (zone.At - at).sqrMagnitude < 70f * 70f)
         && !Places.Exists(place => Vector2.Distance(place.At, at) < place.Rule.clearing + 20f)
         && !Stones.Exists(stone => (stone.at - at).sqrMagnitude < 50f * 50f);
@@ -492,7 +526,7 @@ public sealed partial class HavenWorldMap
     }
 
     private bool NodeFits(Vector2 at, int land, Vector2 distance) =>
-        LandOf(at) == land && KeepWeight(at) <= 0f && Playable(at, 12f) && InBand(distance, at) && Reachable(at) && CliffDistance(at) >= 4f
+        LandOf(at) == land && KeepWeight(at) <= 0f && Playable(at, 12f) && InBand(distance, at) && Reachable(at) && CliffDistance(at) >= 4f && WaterDistance(at) >= 2f
         && !NearWays(at, 6f) && !Places.Exists(place => Vector2.Distance(place.At, at) < place.Rule.clearing + 6f);
 
     // Along every way outside the Haven, a scene beside the tread wherever a walk has passed nothing for a while, sides taking turns,
@@ -551,7 +585,7 @@ public sealed partial class HavenWorldMap
     }
 
     private bool SceneFits(Vector2 at) =>
-        !NearWays(at, 3.5f) && KeepWeight(at) <= 0f && Playable(at, 4f) && Reachable(at) && CliffDistance(at) >= 4f
+        !NearWays(at, 3.5f) && KeepWeight(at) <= 0f && Playable(at, 4f) && Reachable(at) && CliffDistance(at) >= 4f && WaterDistance(at) >= 3f
         && !Glades.Exists(glade => glade.Open(at) > 0.05f)
         && !Places.Exists(place => Vector2.Distance(place.At, at) < place.Rule.clearing + 8f)
         && !Nodes.Exists(node => (node.At - at).sqrMagnitude < 25f)

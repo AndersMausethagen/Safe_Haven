@@ -1344,18 +1344,30 @@ Reworked 2026-11-10 for a camera that looks down (the thinking: [the Haven world
   - a `WorldLand` per land: ring, levels, woods, paint rules, grounds, border grounds, mist, and its places, creatures, resources and
     scenes (the Haven's own `HavenPointOfInterest`/`HavenCreatureBand`/`HavenResourceBand`).
 
-  `HavenWorldMap` (editor, plain C#, seeded; partial files Benches, Ways, Measures) plans it:
+  `HavenWorldMap` (editor, plain C#, seeded; partial files Benches, Water, Rivers, Fords, Ways, Measures) plans it:
   - **Benches:** the land tile's benches (`LandTilePlan`'s model) over the whole world. Each bench's land comes from the picture.
     `RaiseBorders` steps one bench where two lands meet on one level. A point's land is its bench's (`LandOf`; the home land inside
     the keep).
   - **Keep:** `KeepWeight` blends today's Haven (`HavenWorldPlan.Height`) in and fades to nothing at the Haven tile's seams.
     `KeepHavenWays` keeps its paths inside the mask and its roads up to the mask's edge.
+  - **Water** (step 3.2; tests `HavenWorldMapWaterTests`). The recipe's rivers (stops, lakes at stops, into the Haven's lake or not) and
+    each land's meres and springs. It has its own random stream, so water changes nothing else a seed places.
+    - **Levels:** `RunWater` takes each river over the bench graph (climbs are dear), then `SettleLevels` only lowers benches until a
+      river never rises, a lake's benches are level and neighbours are a step apart. Wet benches stay out of `RaiseBorders`.
+    - **Lines:** `DrawRivers` draws lakes by marching out over level ground (`ShapeLakes`), then the rivers, with four knots at each
+      fall. An edge water falls over has no scramble (`Closed`).
+    - **Grid:** `SampleWater` puts the distance to water and the too-deep cells on the ground grid. Routes bar lakes, find rivers dear
+      except at crossings (`LandTileRoute.Find`'s `dearer`) and bend round shores (`KeepOffLakes`). Places, glades and zones keep clear.
+    - **Crossings:** `CrossWater` lays a way square over deep water: a trunk road on a bridge (`BridgeSpans`, `RaidBridgeFit`), others on
+      a ford, and near an existing crossing over that one. `FordRivers` adds the rivers' own fords. `ShapeFords` runs last, because it
+      moves the rivers' knots.
+    - What was asked for and not found is in `WaterProblems`.
   - **Roads and borders:** `PlaceRoads` lays a trunk road to each stretch of a land, in ring order, ending at a boundary stone
     (`Stones`). Then `CloseBorders` closes each border's scrambles except its crossings (where the roads cross, a few spread along).
     The 5 m ground grid (`SampleGround`) is sampled again with the cliffs whole.
   - **Content:** places, glades, spurs and trails (`RouteNear`, `LandTileRoute.Find` with `OnBorderCliff` barred, from a way in the
     point's own land first), zones, nodes and scenes.
-  - **Measures:** reach, dull walks, dead ends and empty ground per land; crossings and open metres per border. Per tile, painted
+  - **Measures:** reach, dull walks, dead ends, empty ground and water (share, lakes, falls, fords, bridges, ways in deep water) per land; crossings and open metres per border. Per tile, painted
     layers and slots (`MeasureTiles`: all of the holder's layers, the others' border grounds, every tile's layers and the ways'
     ground; on the Haven's tile the live terrain's painted layers, `TerrainLayerSlots.Painted`).
 
@@ -1363,9 +1375,9 @@ Reworked 2026-11-10 for a camera that looks down (the thinking: [the Haven world
   them and replans on a change (the Haven's plan kept until its recipe changes). It also paints lands onto the PNG (Undo Stroke)
   and takes keep points from the open Haven scene's story objects. `HavenWorldPreview.Canvas` (internal) draws on a picture of any
   size and origin for both previews.
-- **The world's tiles** (2026-12-12, map plan step 3.1; tests `HavenWorldTilesTests`). Safe Haven › World › Haven Prototype ›
+- **The world's tiles** (2026-12-12, map plan steps 3.1 and 3.2; tests `HavenWorldTilesTests`). Safe Haven › World › Haven Prototype ›
   Make World Prototype Scene makes a second prototype, `Prototypes/Haven World R/HavenWorldR.unity` (step 1's prototype stays for
-  its loop test). **Make World Tiles** (`HavenWorldTiles`, partial files Paint and Woods) builds a terrain for every tile of the plan
+  its loop test). **Make World Tiles** (`HavenWorldTiles`, partial files Paint, Woods and Water) builds a terrain for every tile of the plan
   beside the Haven's, in that prototype only, each with its own data, material and stash under `World Tiles/World Tile x,y`:
   - **Ground:** `HavenWorldMap.Height`, eased from the Haven terrain's edge (`HavenWorldTiles.Rim`: the nearest edge's height, a
     corner's beyond it). `HavenWorldTiles.Seam` sets how far: at least 60 m, wider where the Haven stands high above the benches,
@@ -1377,11 +1389,15 @@ Reworked 2026-11-10 for a camera that looks down (the thinking: [the Haven world
     places, stones, ways and cliff feet kept clear; grass by ground; mist per land, eased into the Haven's.
   - **The Haven's east and north rims** are opened once each (`HavenLandTile.OpenRim`, here with a paint callback that paints the
     land just across the seam), marked by a text file.
-  - **Ways:** a `PathFeature` for each way that reaches past the Haven's tile, built once by the World Builder without undo
-    (`WorldBuilder.WithoutUndo`: whole-terrain records of six 1 km terrains overflowed Unity's undo stack).
+  - **Ways and water:** a `PathFeature` for each way that reaches past the Haven's tile, and under "World Water" a `LakeFeature` or
+    `RiverFeature` for each lake, river and stream. The World Builder builds them together, once, without undo
+    (`WorldBuilder.WithoutUndo`: whole-terrain records of six 1 km terrains overflowed Unity's undo stack). Paths build first, so a
+    ford lies over its path. `LevelsOnGround` brings the plan's water levels down to the lower bank of the ground as made. A river's
+    line is laid before its knot values (`ShapeRiver`): the World Builder moves the values with each knot put in. Bridges
+    ("World Bridges") are set on the built ground.
 
-  It makes all tiles, or only the selected one, after taking what stands as built (`WorldBuilder.SettleAndResume`). The ways and
-  every tile to be made again are removed first, so a new tile is stitched only to ground that stays. Undo is cleared after each
+  It makes all tiles, or only the selected one, after taking what stands as built (`WorldBuilder.SettleAndResume`). The ways, the
+  water and every tile to be made again are removed first, so a new tile is stitched only to ground that stays. Undo is cleared after each
   tile. A failure saves what was made and says so.
 
 What the Haven world keeps safe and remembers:
@@ -1451,7 +1467,7 @@ From Docs/WorldAndRaidsResearch_2026-12-11.md §4.1 and §7 (the user agreed to 
 - **Land camps** (`LandCamp`) stand when the player first comes within Wake Distance (80 m), on the NavMesh and out of the light (`AvoidArea = IsLit`). Refill Minutes (15) after they are cleared they stand again, but only with the player Refill Away Distance (120 m) away. When a camp was cleared is kept across scene loads (a raid's return reloads home) for the session, not saved. A camp counts as stood only when a creature stood. The elite is an `EliteCreature` with `PaysRaidPrize = false`; the creatures withhold essence. Camps sleep while the player visits a friend.
 - **Fewer basic goods from raids** (the user: "let's try lowering it a little bit. We can always tune that later"): `RaidPacingSettings` › Raid Basic Goods (0.85) on its Basic Goods list (oak wood, grey stone, sticks, small rocks, nettle fibre). `ResourceSource` cuts them by chance in `GrantTo`, `GrantItems` and `GrantExtra` while `RaidDirector.Current` is set; a harvest that gave some keeps at least one, and the lucky bonus (`GrantBonus`) is not cut.
 - **Logging:** `PlaytestLog` rows LandEntered (first or again: the session's lands are kept across scene loads), LandLeft (`LandTileLog`, a Rect over the land, so remaking the tile keeps it), LandCampCleared, TraceFound (when a kill or find rolls it), TraceUsed (once the launch went).
-- **Playing it:** Safe Haven › World › Haven Prototype › Play Loop Test (Isolated Saves) (`HavenPrototypePlay`): saves in a temp folder (set again if scripts reload during Play), and the prototype is put on the build list for the session (a raid's launch and return load scenes by name). The editor's state before is kept in `Library/HavenPrototypePlay.json` and put back when Play stops, when Play didn't start, on quitting, or on the next load after a crash; `SafeHavenBuild` leaves anything under `Assets/_Project/Prototypes/` out regardless. `ProloguePreview` sets its own isolated saves again after a reload too.
+- **Playing it:** Safe Haven › World › Haven Prototype › Play Loop Test (Isolated Saves), or Play World (Isolated Saves) for the world's tiles (`HavenPrototypePlay`): saves in a temp folder of its own (set again if scripts reload during Play), and the prototype is put on the build list for the session (a raid's launch and return load scenes by name). The editor's state before is kept in `Library/HavenPrototypePlay.json` and put back when Play stops, when Play didn't start, on quitting, or on the next load after a crash; `SafeHavenBuild` leaves anything under `Assets/_Project/Prototypes/` out regardless. `ProloguePreview` sets its own isolated saves again after a reload too.
 
 ## The user's batch of 2026-11-22 (spiders, breaches, the portal's tier II, home regrowth, bars)
 

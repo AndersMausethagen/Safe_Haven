@@ -96,7 +96,9 @@ public sealed partial class HavenWorldMap
 
         FindEdges();
         KeepNeighboursOneStepApart();
+        RunWater();
         RaiseBorders();
+        DrawRivers();
         ListScrambles();
     }
 
@@ -204,8 +206,8 @@ public sealed partial class HavenWorldMap
     }
 
     // Where two lands meet on one level there is no cliff to read the border by: the bench of the higher land steps up, or else the
-    // lower land's steps down, where that keeps it within a step of every neighbour. A step can open another such stretch beside it,
-    // so it goes round a few times.
+    // lower land's steps down, where that keeps it within a step of every neighbour and no water lies on it. A step can open another such
+    // stretch beside it, so it goes round a few times.
     private void RaiseBorders()
     {
         for (int pass = 0; pass < 6; pass++)
@@ -220,12 +222,12 @@ public sealed partial class HavenWorldMap
                 }
 
                 int high = Loftier(a.Land, b.Land) ? edge.A : edge.B, low = edge.Other(high);
-                if (CanStep(high, 1))
+                if (!wet[high] && CanStep(high, 1))
                 {
                     Benches[high].Level++;
                     changed = true;
                 }
-                else if (CanStep(low, -1))
+                else if (!wet[low] && CanStep(low, -1))
                 {
                     Benches[low].Level--;
                     changed = true;

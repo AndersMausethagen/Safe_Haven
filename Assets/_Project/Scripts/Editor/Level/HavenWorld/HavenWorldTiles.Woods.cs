@@ -18,8 +18,8 @@ public static partial class HavenWorldTiles
     // ----- Woods -----
 
     // Each land's forest, scattered on the tile with its forest only where the land lies, its trees and rocks kept where they fell in
-    // it; none in the glades, round places and stones, on the scrambles, by the cliffs or on the ways (undergrowth stays by the cliffs,
-    // scrambles and verges); thick past the wall line.
+    // it; none in the glades, round places and stones, on the scrambles, by the cliffs and the water or on the ways (undergrowth stays by
+    // the cliffs, shores, scrambles and verges); thick past the wall line.
     private static string Woods(HavenWorldMap map, Terrain terrain, int seed)
     {
         TerrainData data = terrain.terrainData;
@@ -40,7 +40,12 @@ public static partial class HavenWorldTiles
                 bool deep = map.EdgeDistance(point) < map.WallInset(point);
                 WorldLand land = map.Land(lands[i]);
                 forest[i] = deep ? 1f : land != null ? land.woodsDensity * Stands(point, map.Seed) : 0f;
-                if (!deep && map.CliffDistance(point) < CliffClearing)
+                float water = map.WaterDistance(point);
+                if (water < 0f)
+                {
+                    clearing[i] = 255;
+                }
+                else if (!deep && (map.CliffDistance(point) < CliffClearing || water < WaterClearing * (0.5f + Stands(point, map.Seed + 7))))
                 {
                     clearing[i] = 115;
                 }

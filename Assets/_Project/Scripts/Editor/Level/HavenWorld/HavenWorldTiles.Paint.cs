@@ -189,10 +189,16 @@ public static partial class HavenWorldTiles
     }
 
     // The prototype's own copy of rules that lie in the Haven's folders (the scene must reach no Haven file), or the rules themselves.
-    private static TerrainPaintRules Local(TerrainPaintRules rules)
+    private static T Local<T>(T asset) where T : Object
     {
-        string copy = rules != null ? HavenPrototypeScene.CopyPath(AssetDatabase.GetAssetPath(rules), HavenPrototypeScene.FoldersFor(Folder, SceneName)) : null;
-        return copy == null ? rules : AssetDatabase.LoadAssetAtPath<TerrainPaintRules>(copy);
+        string path = asset != null ? HavenPrototypeScene.CopyPath(AssetDatabase.GetAssetPath(asset), HavenPrototypeScene.FoldersFor(Folder, SceneName)) : null;
+        T copy = path != null ? AssetDatabase.LoadAssetAtPath<T>(path) : null;
+        if (path != null && copy == null)
+        {
+            Debug.LogWarning($"World tiles: the prototype has no copy of {AssetDatabase.GetAssetPath(asset)} (looked for {path}), so it uses the Haven's own. Editing it there changes the Haven.");
+        }
+
+        return copy != null ? copy : asset;
     }
 
     private static void Apply(Terrain tile, TerrainPaintRules rules, RectInt cells, Func<Vector2, float> amount)

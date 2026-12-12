@@ -606,6 +606,7 @@ and saved positions. The user asked for more rivers and lakes (12-12), so water 
     - Other open scenes would have been built too. Make now refuses while another scene is open.
     - A land's own rock rule also painted its soft grounds. It now paints rock grounds only.
     - The tile's paint rules pointed at the Haven's copy instead of the prototype's.
+  - **Fixed in 3.2:** a step in the ground at the Haven's north-west corner (see there).
   - **Not yet:**
     - **Frostpeak:** grey rock only, with no woods (its art is step 6).
     - **Meadow Grass:** Troll Valley's border ground is not among the Haven's 16 layers, so the opened rims leave it out.
@@ -614,17 +615,69 @@ and saved positions. The user asked for more rivers and lakes (12-12), so water 
       before step 6.
     - **The plan and the flank:** the plan's ways and reach measures do not see the flank below the mountain.
     - **The forest wall:** step 4.
-- **3.2 Water: rivers and lakes across the lands.**
-  - **Rivers:** one river from Frostpeak's snow down through Troll Valley and Misty Woods to the Haven's lake, with 2-3 side
-    streams. The planner routes them down the benches, with waterfalls where they leave a bench over its cliff.
-  - **Lakes:** one in each land's own style: a big valley lake in Troll Valley, a dark tarn and bog meres in Misty Woods, small
-    tarns in Frostpeak (frozen once its art comes).
-  - **Crossings:** where a way meets water it gets a ford or a bridge (Overpass, and the raids' bridges).
-  - **Built from what exists:** the World Builder's rivers (flow, waterfall plunges), and the Haven generator's ponds and water
-    surfaces.
-  - **Measures:** the water share of each land, a ford or bridge at every crossing, and every place still reached. Fishing
-    spots by the water.
-  - **Gate:** water from above measured top-down first.
+- **3.2 Water: rivers and lakes across the lands. Built 2026-12-12** (code in ARCHITECTURE.md, the planner's and the tiles'
+  bullets; tests `HavenWorldMapWaterTests`, 10, and two in `HavenWorldTilesTests`). **The gate holds:** water seen from above costs
+  0.17-0.22 ms of GPU (below).
+  - **What the world has now** (seed 1212):
+
+    | Land | Water's share | Lakes | Rivers and streams | Falls | Fords | Bridges |
+    |---|---|---|---|---|---|---|
+    | Safe Haven Meadows (new ground only) | 0.2% | 0 | 0.2 km | 1 | 1 | 0 |
+    | Misty Woods | 2.8% | 6 | 3.6 km | 6 | 18 | 0 |
+    | Troll Valley | 3.9% | 5 | 4.1 km | 12 | 20 | 0 |
+    | Frostpeak Mountains | 1.3% | 3 | 2.0 km | 6 | 4 | 1 |
+
+    - **Cold Water** runs from a tarn in Frostpeak through Troll Valley's big lake (about 100 m from middle to shore) and a lake in
+      Misty Woods to the Haven's lake.
+    - **North Water** ends in a lake north of the Haven, **South Water** in one south-east of it.
+    - Seven meres and five springs each send a stream to the nearest water.
+    - Every land is still 100% reached.
+  - **How it lies:** water runs over the benches, so it never climbs. The benches beside it step down to it, and it falls a whole
+    cliff (7 m) where it leaves one. Lakes lie on level benches, clear of the cliffs.
+  - **Crossings:** deep water (over 0.7 m) is crossed at fords and bridges only. A trunk road gets a stone bridge where one spans the
+    river bank to bank; every other way gets a ford: a gravel bar 0.3 m deep, 10 m long. A river nothing crosses for 160 m gets a ford
+    of its own.
+  - **Amounts are data:** rivers and their stops, meres, springs, widths and ford spacing are on the Haven World Map recipe, the
+    lakes' water and shore ground on each land. The planner shows the result in about 3 s and reports what there was no room for.
+  - **Measured on the remake:** all in 274 s, the slowest tile 37 s, ways and water 111 s. Seams 0.000 m, no console errors. No
+    river knot is dry, and the bank lies under the water at 4 of 623. Tiles paint 14 / 13 / 9 / 13 / 10 / 6 layers or fewer.
+  - **Water from above, measured 2026-12-12** (the world prototype in the editor's Play, 1920×1080, LocalSpawn paused, no game
+    running; the water pass on the GPU with every water renderer shown and hidden, two pairs a spot):
+
+    | Spot | Top-down | Action |
+    |---|---|---|
+    | Far woods, Haven (no water in view) | 0.01 ms | 0.00 ms |
+    | The big lake's shore, Troll Valley | 0.19 ms | 0.08 ms |
+    | The largest lake's shore, Misty Woods | 0.19 ms | 0.02 ms |
+    | Below a fall, Frostpeak | 0.20 ms | 0.16 ms |
+    | A ford | 0.22 ms | 0.32 ms |
+    | The bridge | 0.17 ms | 0.40 ms |
+
+    - The RTX 4090 ran at about 1.7-1.9 of 3.1 GHz, so at full clock it costs less. At 5120×1440 (3.6× the pixels) expect at most
+      0.8 ms top-down and 1.5 ms with the action camera [E].
+    - **In scripts:** `WaterInteractor` takes about 0.5 ms with the profiler on: 46 interactors each ask all 69 water surfaces. The
+      lands added about half of them. Improve in 3.8 (a world rectangle per surface, tested first).
+    - **How not to measure:** the editor is held up by the main thread here (17-20 ms), and `FrameTimingManager`'s GPU time then
+      follows the main thread, not the GPU's work. It hid the water in ±1 ms. Ask each pass instead (`ProfilerRecorder` with
+      `GpuRecorder`). Step 1.4's GPU numbers have the same weakness.
+    - **The main thread:** 17-20 ms against 14-15 in step 1's prototype, even in empty Frostpeak. The profiler shows the culling of the
+      whole world: 50,900 renderers and 14,000 LOD groups, of which the Haven's own tile has 28,200 and 7,400. `CullScriptable` takes
+      8.4-8.8 ms, the LOD part 3.5. For 3.8, in a build first.
+  - **Found while building, fixed:**
+    - **Seam corners (a defect of 3.1):** the tile north of the Haven had a step of up to 54 m between its first two columns. Each
+      edge's ease was spread by itself, so a corner had two widths. The four edges are one ring now.
+    - **Fords as deep as the river:** the World Builder moves a feature's knot values when a knot is put into its line, so values set
+      before the line were lost: no ford was shallow and no river grew wider. The line is laid first now.
+    - **Falls without foam:** at 61° the water shader shows almost none. Falls stand at 70-78° now and run white.
+    - **Trails beside a bridge or a ford:** a way that meets a river within 16 m of a crossing goes over that crossing.
+    - **Perched water** by the Haven's seam: the river lies to its lower bank now.
+    - **The prototype used two of the Haven's own palettes.** It uses its copies now.
+  - **To know:**
+    - River valleys run through the lands' borders, so more of a border has no cliff: Misty Woods | Troll Valley 205 → 667 m, Troll
+      Valley | Frostpeak 338 → 647 m. The boundary stones and step 4 must allow for it.
+    - South Water's second stretch is 1.5 km on one level, with no fall.
+    - Fish need no work: they live in any open water.
+    - The plunges' foam and mist only run in Play.
 - **3.3 `Terrains.Main` call sites:** 11 files take the Haven as the one terrain and must ask for the terrain under a point or
   loop over all.
   - Runtime: `PlacedAmbience`, `MeadowFluff`, `HavenLand`, `HomePortal`, `WardBreachDirector`, `FrameBenchmark`.

@@ -35,6 +35,12 @@ public sealed partial class HavenWorldMap
         public float LongestDullWalk;
         public int DullWalks, DeadEnds;
         public float EmptyShare;
+        /// <summary>The share of its ground inside the forest wall under its lakes, rivers and streams.</summary>
+        public float WaterShare;
+        public int Lakes, Fords, Bridges, Falls;
+        public float RiverMetres;
+        /// <summary>Metres of its ways in water too deep to wade, no ford or bridge there (there should be none).</summary>
+        public float DrownedMetres;
     }
 
     /// <summary>A border's measures: its crossings, and the metres where its two lands meet on one level.</summary>
@@ -166,7 +172,7 @@ public sealed partial class HavenWorldMap
     private void FindReachable()
     {
         int count = groundColumns * groundRows;
-        var deep = new bool[count];
+        var deep = (bool[])groundDeep.Clone();
         if (Haven != null)
         {
             Parallel.For(0, groundRows, j =>
@@ -180,7 +186,7 @@ public sealed partial class HavenWorldMap
                     }
 
                     Vector2 point = GroundPoint(i, j);
-                    deep[k] = Haven.Lake != null && Haven.Lake.Edge(point) < 0f && Haven.Lake.Level - groundHeights[k] > WadeDepth
+                    deep[k] |= Haven.Lake != null && Haven.Lake.Edge(point) < 0f && Haven.Lake.Level - groundHeights[k] > WadeDepth
                               || Haven.Meres.Exists(mere => mere.Edge(point) < 0f && mere.Level - groundHeights[k] > WadeDepth);
                 }
             });
@@ -248,10 +254,10 @@ public sealed partial class HavenWorldMap
     // ------------------------------------------------------------------ along the ways
 
     /// <summary>True when a walker on a way here has something to come across: the Haven, a stone, a glade, a place, a scene, something
-    /// to fight, hunt or gather, a cliff beside the way or its way up, a crossing, or a fork.</summary>
+    /// to fight, hunt or gather, a cliff beside the way or its way up, water, a crossing, or a fork.</summary>
     public bool Interesting(Vector2 point, int way = -1)
     {
-        if (KeepWeight(point) > 0.3f || CliffDistance(point) < 5f
+        if (KeepWeight(point) > 0.3f || CliffDistance(point) < 5f || WaterDistance(point) < 10f
             || Stones.Exists(stone => (stone.at - point).sqrMagnitude < 25f * 25f)
             || Glades.Exists(glade => glade.Open(point) > 0.15f)
             || Places.Exists(place => (place.At - point).sqrMagnitude < (place.Rule.clearing + 14f) * (place.Rule.clearing + 14f))
@@ -313,11 +319,16 @@ public sealed partial class HavenWorldMap
                 Zones = Zones.Count(zone => LandOf(zone.At) == land),
                 Nodes = Nodes.Count(node => LandOf(node.At) == land),
                 Scenes = Scenes.Count(scene => scene.Set == land),
+                Lakes = Lakes.Count(lake => lake.Land == land && !lake.Spring),
+                Fords = WaterCrossings.Count(crossing => crossing.Kind == CrossingKind.Ford && LandOf(crossing.At) == land),
+                Bridges = WaterCrossings.Count(crossing => crossing.Kind == CrossingKind.Bridge && LandOf(crossing.At) == land),
+                Falls = Falls.Count(fall => LandOf(fall) == land),
             });
         }
 
         MeasureGround();
         MeasureWays();
+        MeasureRivers();
         MeasureBorders();
         MeasureTiles();
     }
@@ -328,18 +339,27 @@ public sealed partial class HavenWorldMap
         int lands = Recipe.lands.Count;
         var dry = new int[lands];
         var walked = new int[lands];
+        var ground = new int[lands];
+        var water = new int[lands];
         for (int j = 0; j < groundRows; j++)
         {
             for (int i = 0; i < groundColumns; i++)
             {
                 int k = j * groundColumns + i;
-                if (groundKeep[k] > 0f || !groundOnLand[k] || groundRoom[k] <= 0f || reachDeep[k])
+                if (groundKeep[k] > 0f || !groundOnLand[k] || groundRoom[k] <= 0f)
                 {
                     continue;
                 }
 
                 int land = SiteLand(GroundPoint(i, j));
                 if (land < 0)
+                {
+                    continue;
+                }
+
+                ground[land]++;
+                water[land] += Mathf.Min(groundLake[k], groundRiver[k]) < 0f ? 1 : 0;
+                if (reachDeep[k])
                 {
                     continue;
                 }
@@ -391,13 +411,14 @@ public sealed partial class HavenWorldMap
         foreach (LandReport report in LandReports)
         {
             report.Area = dry[report.Land] * GroundCell * GroundCell / 1e6f;
+            report.WaterShare = ground[report.Land] > 0 ? water[report.Land] / (float)ground[report.Land] : 0f;
             report.ReachableShare = dry[report.Land] > 0 ? walked[report.Land] / (float)dry[report.Land] : 1f;
             report.EmptyShare = counted[report.Land] > 0 ? emptyCount[report.Land] / (float)counted[report.Land] : 0f;
         }
     }
 
     private bool SomethingNear(Vector2 point, float within) =>
-        CliffDistance(point) < within * 0.5f
+        CliffDistance(point) < within * 0.5f || WaterDistance(point) < within * 0.5f
         || Stones.Exists(stone => (stone.at - point).sqrMagnitude < within * within)
         || Glades.Exists(glade => Vector2.Distance(glade.Centre, point) < glade.Radius + within)
         || Places.Exists(place => Vector2.Distance(place.At, point) < place.Rule.clearing + within)
@@ -429,6 +450,7 @@ public sealed partial class HavenWorldMap
                     if (report != null)
                     {
                         report.WayMetres += Mathf.Min(WaySample, length - d);
+                        report.DrownedMetres += DeepAt(on) && WaterDistance(on) < 0f ? Mathf.Min(WaySample, length - d) : 0f;
                     }
 
                     if (Interesting(on, w))
@@ -457,6 +479,40 @@ public sealed partial class HavenWorldMap
                 }
             }
         }
+    }
+
+    private void MeasureRivers()
+    {
+        foreach (River river in Rivers)
+        {
+            for (int i = 0; i + 1 < river.Line.Count; i++)
+            {
+                LandReport report = ReportAt((river.Line[i] + river.Line[i + 1]) * 0.5f);
+                if (report != null)
+                {
+                    report.RiverMetres += Vector2.Distance(river.Line[i], river.Line[i + 1]);
+                }
+            }
+        }
+    }
+
+    // The beds and banks of the world's own water on a tile.
+    private IEnumerable<TerrainLayer> WaterGrounds(Rect rect)
+    {
+        var wide = new Rect(rect.x - 10f, rect.y - 10f, rect.width + 20f, rect.height + 20f);
+        List<TerrainLayer> grounds = Lakes.Where(lake => lake.Shore.Exists(wide.Contains)).Select(BankOf).ToList();
+        bool rivers = Rivers.Exists(river => river.Line.Exists(wide.Contains));
+        if (rivers)
+        {
+            grounds.Add(Recipe.riverBank);
+        }
+
+        if (rivers || grounds.Count > 0)
+        {
+            grounds.Add(Recipe.riverBed);
+        }
+
+        return grounds.Where(layer => layer != null);
     }
 
     private LandReport ReportAt(Vector2 point)
@@ -565,6 +621,8 @@ public sealed partial class HavenWorldMap
                 {
                     layers.Add(Recipe.roadGround);
                 }
+
+                layers.UnionWith(WaterGrounds(rect));
 
                 report.Layers.AddRange(layers.OrderBy(layer => layer.name));
                 report.Total = kept ? layers.Union(havenSlots).Count() : report.Painted;

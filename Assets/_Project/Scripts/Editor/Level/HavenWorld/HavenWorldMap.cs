@@ -5,14 +5,15 @@ using UnityEngine;
 /// The Haven's whole world planned as lands (Docs/HavenWorldMapPlan_2026-12-11.md, step 2), from a <see cref="HavenWorldMapRecipe"/>,
 /// its land map and a seed, before anything touches a scene. Inside the keep mask (the Haven's middle, its lake and the ground round
 /// its story objects) the world is the Haven's own plan; outside, every land climbs in benches (V Rising's cells) a terrace step apart,
-/// a land's border is a cliff line with a few crossings, a trunk road runs from the Haven's roads to each land's boundary stone in ring
+/// rivers run down them through lakes into the Haven's (the land lies lowest along them), a land's border is a cliff line with a few
+/// crossings, a trunk road runs from the Haven's roads to each land's boundary stone in ring
 /// order, and places, glades, trails, creatures and resources fill each land. The world is closed by the forest wall, a line inside its
 /// edge. Each land is measured as the Haven's planner measures it (what can be walked to, walks that pass nothing, paths that end at
 /// nothing) and each tile counts its ground layers against the 14 one pass paints. Plain C#; the same recipe, picture and seed give
 /// the same world.
 /// <para>
-/// Here: what a world holds, Make and the shared helpers. The benches are in .Benches, the ways and what stands by them in .Ways,
-/// the measures in .Measures.
+/// Here: what a world holds, Make and the shared helpers. The benches are in .Benches, the water on them in .Water, its lines in
+/// .Rivers and their crossings in .Fords, the ways and what stands by them in .Ways, the measures in .Measures.
 /// </para>
 /// </summary>
 public sealed partial class HavenWorldMap
@@ -82,9 +83,12 @@ public sealed partial class HavenWorldMap
 
         map.PlaceBenches();
         map.SampleGround();
-        Lap("benches");
+        map.SampleWater();
+        Lap("benches and water");
         map.KeepHavenWays();
         map.PlaceRoads();
+        map.CrossWater(0);
+        map.FordRivers();
         Lap("roads");
         // The borders close round the roads' crossings, and the ground is sampled again with their cliffs whole.
         map.CloseBorders();
@@ -93,12 +97,16 @@ public sealed partial class HavenWorldMap
         Lap("borders");
         map.PlacePlaces();
         map.PlaceGlades();
+        int linked = map.Ways.Count;
         map.LinkPlaces();
+        map.CrossWater(linked);
         map.FindReachable();
         Lap("places and trails");
         map.PlaceZones();
         map.PlaceNodes();
         map.PlaceScenes();
+        map.ShapeFords();
+        map.CheckShores();
         Lap("creatures, resources, scenes");
         map.Measure();
         Lap("measures");

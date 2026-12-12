@@ -963,17 +963,22 @@ public static class HavenLandTile
     }
 
     /// <summary>The ground's height at a point: a tile's, never an overpass deck's over it.</summary>
-    internal static float Ground(Vector2 point)
+    internal static float Ground(Vector2 point) => TryGround(point, out float ground) ? ground : 0f;
+
+    /// <summary>The ground's height at a point, or false where no terrain lies (a tile not made yet).</summary>
+    internal static bool TryGround(Vector2 point, out float ground)
     {
         foreach (Terrain terrain in Terrain.activeTerrains)
         {
             if (!WorldBuilder.NotGround(terrain) && Area(terrain).Contains(point))
             {
-                return terrain.SampleHeight(new Vector3(point.x, 0f, point.y)) + terrain.GetPosition().y;
+                ground = terrain.SampleHeight(new Vector3(point.x, 0f, point.y)) + terrain.GetPosition().y;
+                return true;
             }
         }
 
-        return 0f;
+        ground = 0f;
+        return false;
     }
 
     internal static float DistanceToSegment(Vector2 point, Vector2 a, Vector2 b)

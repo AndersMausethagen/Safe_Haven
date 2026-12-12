@@ -6,8 +6,8 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 /// <summary>
-/// Plays the Haven world prototype for the loop test (map-plan step 1.5) on throwaway saves, as ProloguePreview plays the Haven: the
-/// player's real save is never written. A raid can only be launched from, and come home to, a scene in the build's list, so for the
+/// Plays the Haven world prototypes on throwaway saves, as ProloguePreview plays the Haven: step 1's one land tile (the loop test, 1.5),
+/// and step 3's whole world. The player's real save is never written, and each prototype has its own saves. A raid can only be launched from, and come home to, a scene in the build's list, so for the
 /// Play session the prototype is added to that list in memory. What the editor had before is kept in a file under Library (it outlives a
 /// quit or a crash, which the session's own store does not): it is put back when Play stops, when the editor quits, when Play didn't start
 /// after all, and otherwise the next time the editor loads. The build also leaves prototypes out (SafeHavenBuild), whatever the list says.
@@ -15,7 +15,8 @@ using UnityEngine;
 [InitializeOnLoad]
 public static class HavenPrototypePlay
 {
-    private const string SavesFolder = "HavenLoopTest";
+    private const string LoopTestSaves = "HavenLoopTest";
+    private const string WorldSaves = "HavenWorldTest";
 
     static HavenPrototypePlay()
     {
@@ -43,23 +44,27 @@ public static class HavenPrototypePlay
 
     private static bool IsArmed => File.Exists(BackupPath);
 
-    /// <summary>The throwaway saves' folder: delete it for a fresh start.</summary>
-    public static string Saves => Path.Combine(Application.temporaryCachePath, SavesFolder);
-
     [MenuItem("Safe Haven/World/Haven Prototype/Play Loop Test (Isolated Saves)")]
-    public static void Play()
+    public static void Play() => Play(HavenPrototypeScene.ScenePath, LoopTestSaves, "Make Prototype Scene");
+
+    [MenuItem("Safe Haven/World/Haven Prototype/Play World (Isolated Saves)")]
+    public static void PlayWorld() => Play(HavenWorldTiles.ScenePath, WorldSaves, "Make World Prototype Scene");
+
+    /// <param name="saves">The folder of throwaway saves, in the temporary cache: delete it for a fresh start.</param>
+    /// <param name="make">The menu item that makes the scene, named when there is none.</param>
+    private static void Play(string path, string saves, string make)
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode)
         {
-            Debug.LogWarning("Stop Play mode before playing the loop test.");
+            Debug.LogWarning("Stop Play mode before playing a prototype.");
             return;
         }
 
-        var scene = AssetDatabase.LoadAssetAtPath<SceneAsset>(HavenPrototypeScene.ScenePath);
+        var scene = AssetDatabase.LoadAssetAtPath<SceneAsset>(path);
         if (scene == null)
         {
-            EditorUtility.DisplayDialog("Play Loop Test", "There is no Haven world prototype yet: Safe Haven › World › Haven Prototype › " +
-                "Make Prototype Scene.", "OK");
+            EditorUtility.DisplayDialog("Play Prototype", $"There is no {Path.GetFileNameWithoutExtension(path)} yet: Safe Haven › World › " +
+                $"Haven Prototype › {make}.", "OK");
             return;
         }
 
@@ -73,10 +78,11 @@ public static class HavenPrototypePlay
             Backup before = Backup.Of(EditorBuildSettings.scenes);
             before.startScene = AssetDatabase.GetAssetPath(EditorSceneManager.playModeStartScene);
             before.runInBackground = PlayerSettings.runInBackground;
+            before.saves = saves;
             File.WriteAllText(BackupPath, JsonUtility.ToJson(before));
         }
 
-        EditorBuildSettings.scenes = WithScene(EditorBuildSettings.scenes, HavenPrototypeScene.ScenePath);
+        EditorBuildSettings.scenes = WithScene(EditorBuildSettings.scenes, path);
         EditorSceneManager.playModeStartScene = scene;
         EditorApplication.isPlaying = true;
         // Play refused (compile errors): put everything back, or the next ordinary Play would start the prototype.
@@ -110,7 +116,9 @@ public static class HavenPrototypePlay
             return;
         }
 
-        SaveGameService.Storage = new SaveStorage(Saves);
+        Backup armed = Read();
+        string saves = string.IsNullOrEmpty(armed?.saves) ? LoopTestSaves : armed.saves;
+        SaveGameService.Storage = new SaveStorage(Path.Combine(Application.temporaryCachePath, saves));
         Application.runInBackground = true;
     }
 
@@ -132,16 +140,7 @@ public static class HavenPrototypePlay
 
     private static void Restore()
     {
-        Backup before = null;
-        try
-        {
-            before = JsonUtility.FromJson<Backup>(File.ReadAllText(BackupPath));
-        }
-        catch (Exception problem)
-        {
-            Debug.LogWarning($"The loop test's backup could not be read ({problem.Message}); the build's list keeps the prototype off anyway.");
-        }
-
+        Backup before = Read();
         SaveGameService.Storage = new SaveStorage();
         if (before != null)
         {
@@ -157,8 +156,21 @@ public static class HavenPrototypePlay
         File.Delete(BackupPath);
     }
 
-    /// <summary>The editor before the loop test: the build's list (EditorBuildSettingsScene isn't serializable), the scene Play started
-    /// with, and Run In Background.</summary>
+    private static Backup Read()
+    {
+        try
+        {
+            return JsonUtility.FromJson<Backup>(File.ReadAllText(BackupPath));
+        }
+        catch (Exception problem)
+        {
+            Debug.LogWarning($"The prototype Play's backup could not be read ({problem.Message}); the build leaves prototypes out anyway.");
+            return null;
+        }
+    }
+
+    /// <summary>The editor before the prototype was played: the build's list (EditorBuildSettingsScene isn't serializable), the scene Play
+    /// started with, and Run In Background; and the folder this Play saves in.</summary>
     [Serializable]
     private sealed class Backup
     {
@@ -166,6 +178,7 @@ public static class HavenPrototypePlay
         public List<bool> enabled = new List<bool>();
         public string startScene;
         public bool runInBackground;
+        public string saves;
 
         public static Backup Of(EditorBuildSettingsScene[] scenes)
         {

@@ -83,7 +83,7 @@ public static partial class HavenWorldTiles
 
         Vector2Int? selected = SelectedTile();
         string ask = "Make every tile of the world the Haven World Map plans, beside the Haven's, in this prototype? It replaces tiles made " +
-                     "before, lays the map's ways again, opens the Haven tile's rims where the world goes on (once) and saves the prototype. It " +
+                     "before, lays the map's ways and water again, opens the Haven tile's rims where the world goes on (once) and saves the prototype. It " +
                      "takes about four minutes (a tile alone, one and a half), writes only the prototype's files and cannot be undone: the undo " +
                      "history is cleared.";
         int choice = selected.HasValue
@@ -156,7 +156,7 @@ public static partial class HavenWorldTiles
 
     /// <summary>
     /// Makes the map's tiles (all but the Haven's, or only <paramref name="only"/>) in the open world prototype, replacing those made
-    /// before, then lays the map's ways over them all again (unless <paramref name="ways"/> is false: a tile tried alone). Returns a
+    /// before, then lays the map's ways and water over them all again (unless <paramref name="ways"/> is false: a tile tried alone). Returns a
     /// report. Throws when it may not run here (<see cref="Refusal"/>), or the prototype's Haven tile is missing, not the prototype's
     /// own copy or not where the map puts it.
     /// </summary>
@@ -260,8 +260,8 @@ public static partial class HavenWorldTiles
 
             if (ways)
             {
-                Progress("The ways", 0.85f);
-                report.AppendLine(LayWays(map, haven, scene));
+                Progress("The ways and the water", 0.85f);
+                report.AppendLine(LayWaysAndWater(map, haven, scene));
             }
         }
         catch (Exception failure)
@@ -628,37 +628,48 @@ public static partial class HavenWorldTiles
         return report.ToString().TrimEnd(' ', ';');
     }
 
-    // ----- Ways -----
+    // ----- Ways and water -----
 
     private static void RemoveWays(Scene scene)
     {
         List<GameObject> old = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<Transform>(true))
-            .Where(t => t.name == WaysName).Select(t => t.gameObject).ToList();
+            .Where(t => t.name == WaysName || t.name == WaterName || t.name == BridgesName).Select(t => t.gameObject).ToList();
         if (old.Count == 0)
         {
             return;
         }
 
+        bool held = old.Exists(root => root.GetComponentInChildren<WorldFeature>(true) != null);
         foreach (GameObject root in old)
         {
             Object.DestroyImmediate(root);
         }
 
         // Their ground goes back now, before the tiles they crossed are replaced and stitched to the Haven's edge.
+        BuildFeatures("the old ways' and water's ground was not given back", held);
+        Undo.ClearAll();
+    }
+
+    // Builds what changed, without undo (the history is cleared after: recorded, six whole terrains overflowed the undo stack). A
+    // build that paused, failed or (where something is there to build) did not run stops the making: Build itself only reports it.
+    private static void BuildFeatures(string failure, bool expected)
+    {
+        string before = WorldBuilder.LastReport;
         using (WorldBuilder.WithoutUndo())
         {
             WorldBuilder.BuildChanged(false);
         }
 
-        Undo.ClearAll();
-        if (WorldBuilder.Paused)
+        bool ran = !ReferenceEquals(before, WorldBuilder.LastReport);
+        if (WorldBuilder.Paused || expected && !ran || ran && WorldBuilder.LastReport.Contains("failed: "))
         {
-            throw new InvalidOperationException("the old ways' ground was not given back: the World Builder paused.");
+            throw new InvalidOperationException($"{failure} ({(WorldBuilder.Paused ? "the World Builder paused" : WorldBuilder.LastReport)}).");
         }
     }
 
-    // The map's ways that reach past the Haven's tile, as World Builder paths in the Haven's path ground (its own ways stay its own).
-    private static string LayWays(HavenWorldMap map, Terrain haven, Scene scene)
+    // The map's ways that reach past the Haven's tile, as World Builder paths in the Haven's path ground (its own ways stay its own), and
+    // its water, built together.
+    private static string LayWaysAndWater(HavenWorldMap map, Terrain haven, Scene scene)
     {
         var root = new GameObject(WaysName);
         root.transform.SetParent(haven.transform.parent, false);
@@ -682,25 +693,18 @@ public static partial class HavenWorldTiles
         }
 
         var clock = Stopwatch.StartNew();
-        string before = WorldBuilder.LastReport;
-        using (WorldBuilder.WithoutUndo()) // the history is cleared after: recorded, six whole terrains overflowed the undo stack
-        {
-            WorldBuilder.BuildChanged(false);
-        }
+        string water = LayWater(map, haven);
+        BuildFeatures("the ways and the water were not built", laid > 0 || map.Lakes.Count + map.Rivers.Count > 0);
+        water += ", " + LayBridges(map, haven);
 
-        if (laid > 0 && (WorldBuilder.Paused || ReferenceEquals(before, WorldBuilder.LastReport) || WorldBuilder.LastReport.Contains("failed: ")))
-        {
-            throw new InvalidOperationException($"the ways were not built ({(WorldBuilder.Paused ? "the World Builder paused" : WorldBuilder.LastReport)}).");
-        }
-
-        // The paths painted the Haven's path ground in: its displacement too, or the path would lie flat on one tile and displaced on
-        // the next (the editor's watch on layers only knows terrains seen before).
+        // The paths painted the Haven's path ground in, the water its beds and banks: their displacement too, or they would lie flat on
+        // one tile and displaced on the next (the editor's watch on layers only knows terrains seen before).
         foreach (Terrain terrain in WorldTerrains(scene, haven))
         {
             GroundLayerPainter.RefreshDisplacement(terrain);
         }
 
-        return $"ways: {laid} paths, {metres / 1000f:F1} km, built in {clock.Elapsed.TotalSeconds:F0} s ({WorldBuilder.LastReport})";
+        return $"ways: {laid} paths, {metres / 1000f:F1} km; {water}; built in {clock.Elapsed.TotalSeconds:F0} s ({WorldBuilder.LastReport})";
     }
 
     /// <summary>A way's width: a road's, a trail's, and a spur between the two.</summary>
@@ -792,27 +796,51 @@ public static partial class HavenWorldTiles
 
         /// <summary>
         /// A rim of other values on the same edges: <paramref name="value"/> of each edge point, the way out of the terrain there and
-        /// this rim's value, then each the largest within <paramref name="spread"/> m along its edge, smoothed over as far (never
-        /// below its own value).
+        /// this rim's value, then each the largest within <paramref name="spread"/> m round the rim, smoothed over as far (never
+        /// below its own value). The four edges are spread as one closed ring, a corner worth the larger of its two ways out: spread
+        /// each by itself, the two edges at a corner ended in different values, and the ground beyond the corner stepped between them.
         /// </summary>
         public Rim Along(Func<Vector2, Vector2, float, float> value, float spread)
         {
-            float[] Make(float[] edge, Func<float, Vector2> at, Vector2 outward, float length)
+            int rows = west.Length - 1, columns = south.Length - 1;
+            // Round it with the sun: up the west edge, along the north, down the east, back along the south.
+            var ring = new float[2 * (rows + columns)];
+            for (int i = 0; i < ring.Length; i++)
             {
-                var made = new float[edge.Length];
-                for (int i = 0; i < edge.Length; i++)
-                {
-                    made[i] = value(at(i / (edge.Length - 1f)), outward, edge[i]);
-                }
-
-                return Spread(made, Mathf.RoundToInt(spread / (length / (edge.Length - 1))));
+                ring[i] = float.MinValue;
             }
 
-            return new Rim(Rect,
-                Make(west, t => new Vector2(Rect.xMin, Mathf.Lerp(Rect.yMin, Rect.yMax, t)), Vector2.left, Rect.height),
-                Make(east, t => new Vector2(Rect.xMax, Mathf.Lerp(Rect.yMin, Rect.yMax, t)), Vector2.right, Rect.height),
-                Make(south, t => new Vector2(Mathf.Lerp(Rect.xMin, Rect.xMax, t), Rect.yMin), Vector2.down, Rect.width),
-                Make(north, t => new Vector2(Mathf.Lerp(Rect.xMin, Rect.xMax, t), Rect.yMax), Vector2.up, Rect.width));
+            void Take(int at, Vector2 point, Vector2 outward, float own) =>
+                ring[at % ring.Length] = Mathf.Max(ring[at % ring.Length], value(point, outward, own));
+            for (int y = 0; y <= rows; y++)
+            {
+                float z = Mathf.Lerp(Rect.yMin, Rect.yMax, y / (float)rows);
+                Take(y, new Vector2(Rect.xMin, z), Vector2.left, west[y]);
+                Take(rows + columns + (rows - y), new Vector2(Rect.xMax, z), Vector2.right, east[y]);
+            }
+
+            for (int x = 0; x <= columns; x++)
+            {
+                float across = Mathf.Lerp(Rect.xMin, Rect.xMax, x / (float)columns);
+                Take(rows + x, new Vector2(across, Rect.yMax), Vector2.up, north[x]);
+                Take(2 * rows + columns + (columns - x), new Vector2(across, Rect.yMin), Vector2.down, south[x]);
+            }
+
+            ring = Spread(ring, Mathf.RoundToInt(spread / (Rect.height / rows)));
+            float[] newWest = new float[rows + 1], newEast = new float[rows + 1], newSouth = new float[columns + 1], newNorth = new float[columns + 1];
+            for (int y = 0; y <= rows; y++)
+            {
+                newWest[y] = ring[y];
+                newEast[y] = ring[rows + columns + (rows - y)];
+            }
+
+            for (int x = 0; x <= columns; x++)
+            {
+                newNorth[x] = ring[rows + x];
+                newSouth[x] = ring[(2 * rows + columns + (columns - x)) % ring.Length];
+            }
+
+            return new Rim(Rect, newWest, newEast, newSouth, newNorth);
         }
 
         private Rim(Rect rect, float[] west, float[] east, float[] south, float[] north)
@@ -824,34 +852,35 @@ public static partial class HavenWorldTiles
             this.north = north;
         }
 
-        // Each value the largest within reach, then the mean of those within reach: at a peak every value averaged is at least the
-        // peak's, so the result never falls below a value it started with.
-        private static float[] Spread(float[] values, int reach)
+        // Round a closed ring: each value the largest within reach, then the mean of those within reach. At a peak every value
+        // averaged is at least the peak's, so the result never falls below a value it started with.
+        private static float[] Spread(float[] ring, int reach)
         {
-            int count = values.Length;
+            int count = ring.Length;
+            reach = Mathf.Min(reach, (count - 1) / 2);
             var widest = new float[count];
             for (int i = 0; i < count; i++)
             {
                 float most = float.MinValue;
-                for (int k = Mathf.Max(0, i - reach); k <= Mathf.Min(count - 1, i + reach); k++)
+                for (int k = -reach; k <= reach; k++)
                 {
-                    most = Mathf.Max(most, values[k]);
+                    most = Mathf.Max(most, ring[(i + k + count) % count]);
                 }
 
                 widest[i] = most;
             }
 
-            var sums = new double[count + 1];
-            for (int i = 0; i < count; i++)
+            double sum = 0;
+            for (int k = -reach; k <= reach; k++)
             {
-                sums[i + 1] = sums[i] + widest[i];
+                sum += widest[(k + count) % count];
             }
 
             var smooth = new float[count];
             for (int i = 0; i < count; i++)
             {
-                int low = Mathf.Max(0, i - reach), high = Mathf.Min(count - 1, i + reach);
-                smooth[i] = (float)((sums[high + 1] - sums[low]) / (high - low + 1));
+                smooth[i] = (float)(sum / (2 * reach + 1));
+                sum += widest[(i + reach + 1) % count] - widest[(i - reach + count) % count];
             }
 
             return smooth;

@@ -6,8 +6,8 @@ using UnityEngine;
 
 /// <summary>
 /// Draws a <see cref="HavenWorldMap"/> as a map, north up, and writes its measures: each land in its colour, shaded by its benches
-/// like a relief map, the deep forest past the wall dark, the Haven's own plan inside the keep mask, the tiles, the ways, crossings,
-/// stones, places, glades, creatures, resources and scenes, and what is wrong (ground nothing climbs to, walks that pass nothing, ways
+/// like a relief map, the deep forest past the wall dark, the Haven's own plan inside the keep mask, the water with its falls, fords and bridges, the
+/// tiles, the ways, crossings, stones, places, glades, creatures, resources and scenes, and what is wrong (ground nothing climbs to, walks that pass nothing, ways
 /// that end at nothing, empty ground). Nothing here touches a scene (HavenWorldMapWindow shows it).
 /// </summary>
 public static class HavenWorldMapPreview
@@ -25,6 +25,7 @@ public static class HavenWorldMapPreview
         Scenes = 128,
         Tiles = 256,
         Problems = 512,
+        Water = 1024,
         All = ~0,
     }
 
@@ -39,6 +40,9 @@ public static class HavenWorldMapPreview
     private static readonly Color32 Wrong = new Color32(255, 40, 40, 255);
     private static readonly Color32 White = new Color32(255, 255, 255, 255);
     private static readonly Color32 Dark = new Color32(24, 22, 20, 255);
+    private static readonly Color32 Water = new Color32(58, 116, 158, 255);
+    private static readonly Color32 Shallows = new Color32(150, 206, 226, 255);
+    private static readonly Color32 Planks = new Color32(120, 78, 44, 255);
 
     /// <summary>The map as a picture <paramref name="width"/> pixels wide (its height keeps the world's shape), north up.</summary>
     public static Texture2D Texture(HavenWorldMap map, int width, Layers layers)
@@ -77,7 +81,7 @@ public static class HavenWorldMapPreview
         }
 
         var pixels = new Color32[width * height];
-        bool problems = (layers & Layers.Problems) != 0, cliffs = (layers & Layers.Cliffs) != 0;
+        bool problems = (layers & Layers.Problems) != 0, cliffs = (layers & Layers.Cliffs) != 0, water = (layers & Layers.Water) != 0;
         Parallel.For(0, height, y =>
         {
             for (int x = 0; x < width; x++)
@@ -115,6 +119,18 @@ public static class HavenWorldMapPreview
                     colour = Color.Lerp(colour, Rock, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(30f, 48f, slope)) * 0.85f);
                 }
 
+                if (water)
+                {
+                    foreach (HavenWorldMap.Lake lake in map.Lakes)
+                    {
+                        float far = lake.Radius * 1.6f + 10f;
+                        if ((lake.Centre - point).sqrMagnitude < far * far && lake.Edge(point) < 0f)
+                        {
+                            colour = Color.Lerp(Shallows, Water, Mathf.Clamp01(-lake.Edge(point) / 6f));
+                        }
+                    }
+                }
+
                 float keep = map.KeepWeight(point);
                 if (haven != null && keep > 0f)
                 {
@@ -132,7 +148,7 @@ public static class HavenWorldMapPreview
                     colour *= 0.45f;
                 }
 
-                if (problems && playable && keep <= 0f && !map.Reachable(point) && (x + y) % 6 < 3)
+                if (problems && playable && keep <= 0f && !map.Reachable(point) && !map.DeepAt(point) && (x + y) % 6 < 3)
                 {
                     colour = Color.Lerp(colour, (Color)Wrong, 0.6f);
                 }
@@ -161,6 +177,22 @@ public static class HavenWorldMapPreview
             {
                 float y = map.Recipe.origin.y + ty * map.Recipe.tileSize;
                 canvas.Line(new List<Vector2> { new Vector2(map.Bounds.xMin, y), new Vector2(map.Bounds.xMax, y) }, grid, 1f);
+            }
+        }
+
+        if (water)
+        {
+            foreach (HavenWorldMap.River river in map.Rivers)
+            {
+                for (int i = 0; i + 1 < river.Line.Count; i++)
+                {
+                    canvas.Line(new List<Vector2> { river.Line[i], river.Line[i + 1] }, Water, Mathf.Max(1.4f, (river.Widths[i] + river.Widths[i + 1]) * 0.5f * metre));
+                }
+            }
+
+            foreach (Vector2 fall in map.Falls)
+            {
+                canvas.Disc(fall, 2.6f, White);
             }
         }
 
@@ -200,6 +232,22 @@ public static class HavenWorldMapPreview
 
                 bool road = kind == HavenWorldMap.WayKind.Road || kind == HavenWorldMap.WayKind.Kept;
                 canvas.Line(map.Ways[w], road ? Road : Trail, road ? Mathf.Max(2f, map.Recipe.roadWidth * metre) : 1.2f);
+            }
+        }
+
+        if (water)
+        {
+            foreach (HavenWorldMap.WaterCrossing crossing in map.WaterCrossings)
+            {
+                if (crossing.Kind == HavenWorldMap.CrossingKind.Bridge)
+                {
+                    Vector2 half = crossing.Over * (crossing.Width * 0.5f + 4f);
+                    canvas.Line(new List<Vector2> { crossing.At - half, crossing.At + half }, Planks, 5f);
+                }
+                else
+                {
+                    canvas.Disc(crossing.At, crossing.Way < 0 ? 2.4f : 1.8f, Shallows);
+                }
             }
         }
 
@@ -289,6 +337,14 @@ public static class HavenWorldMapPreview
                             $", {land.Glades} glades, {land.Zones} creature zones, {land.Nodes} resource points, {land.Scenes} scenes");
             text.AppendLine($"  ways {land.WayMetres / 1000f:0.0} km; longest dull walk {land.LongestDullWalk:0} m ({land.DullWalks} over {recipe.longestDullWalk:0} m); " +
                             $"{land.DeadEnds} dead ends; empty ground {land.EmptyShare * 100f:0.0}%");
+            text.AppendLine($"  water {land.WaterShare * 100f:0.0}%: {land.Lakes} lakes, {land.RiverMetres / 1000f:0.0} km of rivers and streams, {land.Falls} falls, " +
+                            $"{land.Fords} fords, {land.Bridges} bridges" + (land.DrownedMetres > 0f ? $"; {land.DrownedMetres:0} m OF WAY IN DEEP WATER" : ""));
+        }
+
+        foreach (string problem in map.WaterProblems)
+        {
+            text.AppendLine();
+            text.Append("WATER: " + problem);
         }
 
         if (map.BorderReports.Count > 0)

@@ -620,7 +620,8 @@ public sealed partial class HavenWorldPlan
         return found;
     }
 
-    private static bool Intersect(Vector2 a, Vector2 b, Vector2 c, Vector2 d, out Vector2 at)
+    /// <summary>Where two stretches cross, if they do.</summary>
+    public static bool Intersect(Vector2 a, Vector2 b, Vector2 c, Vector2 d, out Vector2 at)
     {
         Vector2 r = b - a, s = d - c;
         float cross = r.x * s.y - r.y * s.x;

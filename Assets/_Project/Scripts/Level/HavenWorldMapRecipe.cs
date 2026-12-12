@@ -41,6 +41,20 @@ public sealed class WorldLand
     [Tooltip("How much mist always lies over it, 0 to 1.")]
     [Range(0f, 1f)] public float mist = 0.55f;
 
+    [Header("Still water")]
+    [Tooltip("Small lakes of its own (a tarn, a bog mere), each on one bench; a stream runs from each to the nearest water when one is " +
+             "near enough and lies no higher. The large lakes lie on the world's rivers (Rivers).")]
+    [Min(0)] public int meres;
+    [Tooltip("A mere's radius, least and most, in metres (no larger than its bench has room for).")]
+    public Vector2 mereRadius = new Vector2(14f, 24f);
+    [Min(0.5f)] public float mereDepth = 1.8f;
+    [Tooltip("Springs on its higher benches: a pool where the water rises and a stream down to the nearest water.")]
+    [Min(0)] public int springs;
+    [Tooltip("Its lakes' water. Empty: the Haven's.")]
+    public Material stillWater;
+    [Tooltip("The ground of its lakes' shores. Empty: the rivers' banks'.")]
+    public TerrainLayer lakeBank;
+
     [Header("What is found there")]
     public List<HavenPointOfInterest> places = new List<HavenPointOfInterest>();
     public List<HavenCreatureBand> creatures = new List<HavenCreatureBand>();
@@ -48,6 +62,35 @@ public sealed class WorldLand
     [Tooltip("Small scenes set beside its paths wherever a walk would pass nothing (a fallen giant, a waystone). Empty: none, and the " +
              "planner shows its dull walks.")]
     public List<GameObject> trailScenes = new List<GameObject>();
+}
+
+/// <summary>A point a world river runs by, or a lake it runs through there.</summary>
+[Serializable]
+public sealed class WorldRiverStop
+{
+    [Tooltip("World x and z; the river takes the nearest bench water can lie on.")]
+    public Vector2 at;
+    [Tooltip("A lake there, about this many metres from its middle to its shore (it fits itself to the benches round it). 0: the river " +
+             "only runs by.")]
+    [Min(0f)] public float lakeRadius;
+    [Min(0.5f)] public float lakeDepth = 3f;
+}
+
+/// <summary>
+/// A river of the world: the stops it runs by from where it rises, through their lakes, down the benches between them. The benches it
+/// runs over are brought down where they must be, so it never climbs, lies in a valley and falls where it leaves a bench.
+/// </summary>
+[Serializable]
+public sealed class WorldRiver
+{
+    public string name = "River";
+    [Tooltip("Metres of water across where it rises and where it ends.")]
+    public Vector2 width = new Vector2(4.5f, 8f);
+    [Tooltip("Metres deep: past 0.7 it is waded only at its fords and crossed on its bridges.")]
+    [Min(0.1f)] public float depth = 1.3f;
+    public List<WorldRiverStop> stops = new List<WorldRiverStop>();
+    [Tooltip("It runs on from its last stop into the Haven's lake, over the Haven tile's nearest open side. Off: it ends at its last stop.")]
+    public bool intoHavenLake;
 }
 
 /// <summary>
@@ -131,6 +174,20 @@ public sealed class HavenWorldMapRecipe : ScriptableObject
     public Vector2 trailSceneSpacing = new Vector2(45f, 70f);
     [Tooltip("The longest walk along a path with nothing to come across, in metres: the planner marks any longer one in red.")]
     [Min(20f)] public float longestDullWalk = 90f;
+
+    [Header("Water")]
+    public List<WorldRiver> rivers = new List<WorldRiver>();
+    [Tooltip("A stream's width, least and most, in metres (from the lands' meres and springs).")]
+    public Vector2 streamWidth = new Vector2(1.8f, 2.6f);
+    [Tooltip("The longest stream, in metres over the benches: a mere farther from other water keeps its own.")]
+    [Min(50f)] public float longestStream = 700f;
+    [Tooltip("Metres of river with no crossing before a ford is laid, beside those where the ways cross.")]
+    [Min(40f)] public float fordSpacing = 160f;
+    [Tooltip("Where a trunk road crosses a river it goes over the bridge of these rules' valley (Troll Valley's). Empty: fords only.")]
+    public RaidLayoutRules bridgeRules;
+    [Tooltip("The beds' and the banks' ground: counted on each tile water lies on.")]
+    public TerrainLayer riverBed;
+    public TerrainLayer riverBank;
 
     [Header("Ground on every tile")]
     [Tooltip("Layers every tile holds whatever its lands (Cliff Rock on the cliffs).")]
