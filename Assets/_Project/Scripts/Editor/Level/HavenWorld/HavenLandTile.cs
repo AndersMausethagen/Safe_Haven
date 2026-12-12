@@ -77,6 +77,11 @@ public static class HavenLandTile
             return "Land tiles are made in the Haven prototype only (Safe Haven › World › Haven Prototype › Make Prototype Scene), never in the Haven.";
         }
 
+        if (SceneManager.GetActiveScene().path == HavenWorldTiles.ScenePath)
+        {
+            return "The world prototype's tiles are made by Safe Haven › World › Haven Prototype › Make World Tiles.";
+        }
+
         if (HavenPrototypeScene.HavenOpenBesideAPrototype())
         {
             return "The Haven is open beside the prototype: close it first, so nothing made here can reach it.";
@@ -412,24 +417,15 @@ public static class HavenLandTile
     }
 
     /// <summary>
-    /// Opens the Haven tile's east rim, from a little inside its foot to the edge, as the land beside it carries on: the ground just
-    /// inside runs out to the seam, its rises spreading into slopes on the way (so a bench's cliff never runs on as a straight step);
-    /// the woods' paint by <paramref name="rules"/>, eased in (world-placed, so it meets the tile's own paint); the undergrowth and
-    /// trees of the band just inside, moved out over the rim. Done as a hand edit, so the World Builder moves what stood there with
-    /// the ground and takes it as built. Returns a summary.
+    /// Opens the Haven tile's east rim (north: its north rim), from a little inside its foot to the edge, as the land beside it carries
+    /// on: the ground just inside runs out to the seam, its rises spreading into slopes on the way (so a bench's cliff never runs on as
+    /// a straight step); the woods' paint by <paramref name="rules"/>, eased in (world-placed, so it meets the tile's own paint); the
+    /// undergrowth and trees of the band just inside, moved out over the rim. Done as a hand edit, so the World Builder moves what
+    /// stood there with the ground and takes it as built. Returns a summary.
     /// </summary>
-    public static string OpenRim(Terrain haven, TerrainPaintRules rules, float rimWidth)
+    public static string OpenRim(Terrain haven, TerrainPaintRules rules, float rimWidth, bool north = false)
     {
         TerrainData data = haven.terrainData;
-        Vector3 size = data.size;
-        Vector3 corner = haven.GetPosition();
-        float from = size.x - rimWidth - RimMargin; // metres from the terrain's west edge
-        float band = size.x - from;
-        if (band > from)
-        {
-            throw new System.ArgumentException($"A rim of {rimWidth} m is wider than half the {size.x} m tile.");
-        }
-
         int layers = data.terrainLayers.Union(rules.Rules.Where(rule => rule.layer != null).Select(rule => rule.layer)).Count();
         if (layers > data.terrainLayers.Length && layers > 16)
         {
@@ -437,70 +433,111 @@ public static class HavenLandTile
             throw new System.InvalidOperationException($"The woods' rules would give the Haven tile {layers} ground layers; past 16 its displacement does not read them.");
         }
 
+        return OpenRim(haven, (cells, ease) => WorldPaint.Apply(haven, rules, cells, ease), rimWidth, north);
+    }
+
+    /// <summary>The same, the opened ground painted by <paramref name="paint"/>: given the paint cells and how much to paint at a world
+    /// point (the rim's ease, 0 inside the rim's foot to 1 by the seam), as the world's tiles paint it to match the land beyond.</summary>
+    internal static string OpenRim(Terrain haven, System.Action<RectInt, System.Func<Vector2, float>> paint, float rimWidth, bool north)
+    {
+        TerrainData data = haven.terrainData;
+        Vector3 size = data.size;
+        Vector3 corner = haven.GetPosition();
+        float across = north ? size.z : size.x;
+        float from = across - rimWidth - RimMargin; // metres from the terrain's west (south) edge
+        float band = across - from;
+        if (band > from)
+        {
+            throw new System.ArgumentException($"A rim of {rimWidth} m is wider than half the {across} m tile.");
+        }
+
         float Ease(float x) => Mathf.SmoothStep(0f, 1f, (x - from) / RimEase);
 
-        // Heights: the ground at the rim's foot, spread along the edge more the nearer the seam.
+        // Heights: the ground at the rim's foot, spread along the edge more the nearer the seam. Indexed along the edge and across it
+        // (towards the edge): a heightmap's row and column on the east, its column and row on the north.
         HandEdits.See(haven);
         int resolution = data.heightmapResolution;
-        float cell = size.z / (resolution - 1);
+        float cell = (north ? size.x : size.z) / (resolution - 1);
         float[,] heights = data.GetHeights(0, 0, resolution, resolution);
-        int inner = Mathf.FloorToInt(from / size.x * (resolution - 1));
-        var sums = new double[resolution + 1];
-        for (int row = 0; row < resolution; row++)
+        float Get(int along, int at) => north ? heights[at, along] : heights[along, at];
+        void Put(int along, int at, float value)
         {
-            sums[row + 1] = sums[row] + heights[row, inner];
+            if (north)
+            {
+                heights[at, along] = value;
+            }
+            else
+            {
+                heights[along, at] = value;
+            }
+        }
+
+        int inner = Mathf.FloorToInt(from / across * (resolution - 1));
+        var sums = new double[resolution + 1];
+        for (int along = 0; along < resolution; along++)
+        {
+            sums[along + 1] = sums[along] + Get(along, inner);
         }
 
         float lowered = 0f;
-        for (int column = inner + 1; column < resolution; column++)
+        for (int at = inner + 1; at < resolution; at++)
         {
-            float x = column / (resolution - 1f) * size.x;
-            int reach = Mathf.RoundToInt(Mathf.Clamp01((x - from) / band) * SeamSpread / cell);
-            float ease = Ease(x);
-            for (int row = 0; row < resolution; row++)
+            float d = at / (resolution - 1f) * across;
+            int reach = Mathf.RoundToInt(Mathf.Clamp01((d - from) / band) * SeamSpread / cell);
+            float ease = Ease(d);
+            for (int along = 0; along < resolution; along++)
             {
-                int low = Mathf.Max(0, row - reach), high = Mathf.Min(resolution - 1, row + reach);
+                int low = Mathf.Max(0, along - reach), high = Mathf.Min(resolution - 1, along + reach);
                 float ground = (float)((sums[high + 1] - sums[low]) / (high - low + 1));
-                float opened = Mathf.Lerp(heights[row, column], ground, ease);
-                lowered = Mathf.Max(lowered, (heights[row, column] - opened) * size.y);
-                heights[row, column] = opened;
+                float opened = Mathf.Lerp(Get(along, at), ground, ease);
+                lowered = Mathf.Max(lowered, (Get(along, at) - opened) * size.y);
+                Put(along, at, opened);
             }
         }
 
         data.SetHeights(0, 0, heights);
         // Told to the World Builder as a hand edit itself: right after a build (or an undo) it lets heightmap changes pass unnoted.
-        HandEdits.Note(haven, new RectInt(inner, 0, resolution - inner, resolution));
+        HandEdits.Note(haven, north ? new RectInt(0, inner, resolution, resolution - inner) : new RectInt(inner, 0, resolution - inner, resolution));
 
         // Paint: the woods' rules over the opened ground, by world position as the tile's own.
-        int paint = data.alphamapResolution;
-        int innerPaint = Mathf.FloorToInt(from / size.x * paint);
-        WorldPaint.Apply(haven, rules, new RectInt(innerPaint, 0, paint - innerPaint, paint), point => Ease(point.x - corner.x));
+        int cellsAcross = data.alphamapResolution;
+        int innerPaint = Mathf.FloorToInt(from / across * cellsAcross);
+        paint(north ? new RectInt(0, innerPaint, cellsAcross, cellsAcross - innerPaint) : new RectInt(innerPaint, 0, cellsAcross - innerPaint, cellsAcross),
+            point => Ease(north ? point.y - corner.z : point.x - corner.x));
 
         // Undergrowth: the band just inside, moved out over the rim.
         int detail = data.detailResolution;
-        int innerDetail = Mathf.FloorToInt(from / size.x * detail);
+        int innerDetail = Mathf.FloorToInt(from / across * detail);
         int width = detail - innerDetail;
         for (int layer = 0; layer < data.detailPrototypes.Length; layer++)
         {
-            int[,] inside = data.GetDetailLayer(innerDetail - width, 0, width, detail, layer);
-            data.SetDetailLayer(innerDetail, 0, layer, inside);
+            if (north)
+            {
+                data.SetDetailLayer(0, innerDetail, layer, data.GetDetailLayer(0, innerDetail - width, detail, width, layer));
+            }
+            else
+            {
+                data.SetDetailLayer(innerDetail, 0, layer, data.GetDetailLayer(innerDetail - width, 0, width, detail, layer));
+            }
         }
 
         // Trees: the rim's go, and the band's just inside are moved out over it (the woods carry on to the seam).
-        float edge = from / size.x, shift = band / size.x;
+        float edge = from / across, shift = band / across;
         var trees = new List<TreeInstance>(data.treeInstances.Length);
         int moved = 0;
         foreach (TreeInstance tree in data.treeInstances)
         {
-            if (tree.position.x <= edge)
+            float position = north ? tree.position.z : tree.position.x;
+            if (position <= edge)
             {
                 trees.Add(tree);
             }
 
-            if (tree.position.x > edge - shift && tree.position.x <= edge)
+            if (position > edge - shift && position <= edge)
             {
                 TreeInstance copy = tree;
-                copy.position = new Vector3(tree.position.x + shift, tree.position.y, tree.position.z);
+                copy.position = north ? new Vector3(tree.position.x, tree.position.y, tree.position.z + shift)
+                                      : new Vector3(tree.position.x + shift, tree.position.y, tree.position.z);
                 trees.Add(copy);
                 moved++;
             }
@@ -511,7 +548,7 @@ public static class HavenLandTile
         EditorUtility.SetDirty(data);
         string followed = HandEdits.FinishAll() ? $"{HandEdits.LastMoved} objects moved with the ground" : "the World Builder saw no edit: nothing moved with the ground";
         GroundLayerPainter.RefreshDisplacement(haven);
-        return $"Haven rim opened over its last {band:F0} m (lowered up to {lowered:F1} m; {gone} rim trees and rocks gone, {moved} woods trees carried out; {followed})";
+        return $"Haven {(north ? "north" : "east")} rim opened over its last {band:F0} m (lowered up to {lowered:F1} m; {gone} rim trees and rocks gone, {moved} woods trees carried out; {followed})";
     }
 
     // ----- Woods -----
@@ -799,7 +836,12 @@ public static class HavenLandTile
         return report + $"road {length:F0} m in {parts.Count} part(s), {line.Count} knots, built in {build.Elapsed.TotalSeconds:F1} s ({WorldBuilder.LastReport})";
     }
 
-    private static void MakeRoad(Transform parent, LandTileRecipe recipe, List<Vector2> line, string name)
+    private static void MakeRoad(Transform parent, LandTileRecipe recipe, List<Vector2> line, string name) =>
+        MakePath(parent, line, name, recipe.roadWidth, recipe.seed + 100, false);
+
+    /// <summary>A World Builder path on the ground as it is, in the Haven's path ground, worn as the Haven's: a road graded over 30 m,
+    /// a trail narrower, frayed and graded over 20 m (as HavenWorldGenerator's).</summary>
+    internal static PathFeature MakePath(Transform parent, List<Vector2> line, string name, float width, int seed, bool trail)
     {
         var go = new GameObject(name, typeof(UnityEngine.Splines.SplineContainer));
         go.transform.SetParent(parent, false);
@@ -807,17 +849,19 @@ public static class HavenLandTile
         spline.Clear();
         var road = go.AddComponent<PathFeature>();
         road.Configure(WorldLook.ForestLake.PathGround, null);
-        road.ConfigureLook(recipe.roadWidth, 0.5f, 0.4f, 0.09f, 0.7f, 1.2f, 30f);
+        road.ConfigureLook(width, trail ? 0.7f : 0.5f, trail ? 0.6f : 0.4f, trail ? 0.06f : 0.09f, trail ? 0.9f : 0.7f, trail ? 0.8f : 1.2f, trail ? 20f : 30f);
         var data = new SerializedObject(road);
         data.FindProperty("edgeScatter").objectReferenceValue = WorldLook.MossyForest.Palette("Path Edge");
-        data.FindProperty("sink").floatValue = 0.12f;
-        data.FindProperty("seed").intValue = recipe.seed + 100;
+        data.FindProperty("sink").floatValue = trail ? 0.08f : 0.12f;
+        data.FindProperty("seed").intValue = seed;
         data.ApplyModifiedPropertiesWithoutUndo();
         foreach (Vector2 point in line)
         {
             spline.Add(new UnityEngine.Splines.BezierKnot(new Unity.Mathematics.float3(point.x, Ground(point), point.y)),
                 UnityEngine.Splines.TangentMode.AutoSmooth);
         }
+
+        return road;
     }
 
     private static GameObject MakeRavine(Transform parent, LandTileRecipe recipe, Crossing crossing, WorldLook look)
@@ -919,7 +963,7 @@ public static class HavenLandTile
     }
 
     /// <summary>The ground's height at a point: a tile's, never an overpass deck's over it.</summary>
-    private static float Ground(Vector2 point)
+    internal static float Ground(Vector2 point)
     {
         foreach (Terrain terrain in Terrain.activeTerrains)
         {
@@ -932,7 +976,7 @@ public static class HavenLandTile
         return 0f;
     }
 
-    private static float DistanceToSegment(Vector2 point, Vector2 a, Vector2 b)
+    internal static float DistanceToSegment(Vector2 point, Vector2 a, Vector2 b)
     {
         Vector2 ab = b - a;
         float t = ab.sqrMagnitude > 1e-6f ? Mathf.Clamp01(Vector2.Dot(point - a, ab) / ab.sqrMagnitude) : 0f;
@@ -1001,7 +1045,7 @@ public static class HavenLandTile
     }
 
     // A readable copy of a picture (its file read again), or null.
-    private static Texture2D Readable(Texture2D map)
+    internal static Texture2D Readable(Texture2D map)
     {
         string path = map != null ? AssetDatabase.GetAssetPath(map) : null;
         if (string.IsNullOrEmpty(path) || !File.Exists(path))
@@ -1015,16 +1059,16 @@ public static class HavenLandTile
 
     // ----- Helpers -----
 
-    private static IEnumerable<Terrain> Tiles(Scene scene) => Object.FindObjectsByType<Terrain>(FindObjectsInactive.Include)
+    internal static IEnumerable<Terrain> Tiles(Scene scene) => Object.FindObjectsByType<Terrain>(FindObjectsInactive.Include)
         .Where(terrain => terrain.gameObject.scene == scene && terrain.terrainData != null && !WorldBuilder.NotGround(terrain));
 
-    private static Rect Area(Terrain terrain)
+    internal static Rect Area(Terrain terrain)
     {
         Vector3 position = terrain.GetPosition(), size = terrain.terrainData.size;
         return new Rect(position.x, position.z, size.x, size.z);
     }
 
-    private static void EnsureFolder(string folder)
+    internal static void EnsureFolder(string folder)
     {
         if (AssetDatabase.IsValidFolder(folder))
         {

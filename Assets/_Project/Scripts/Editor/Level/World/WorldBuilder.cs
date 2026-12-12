@@ -1283,11 +1283,42 @@ public static class WorldBuilder
     // The terrains' data recorded by their changes so far this build, and how many.
     private static readonly Dictionary<Object, int> changesByDiff = new Dictionary<Object, int>();
 
+    // Builds run inside WithoutUndo record nothing of the terrains for undo.
+    private static int withoutUndo;
+
+    /// <summary>True unless a build runs inside <see cref="WithoutUndo"/>.</summary>
+    internal static bool RecordsUndo => withoutUndo == 0;
+
+    /// <summary>
+    /// Builds inside the returned scope record no terrain and no generated object for undo: for a generator that makes a whole world and clears the undo
+    /// history after anyway (HavenWorldTiles), where the records of every terrain at once overflowed Unity's undo stack ("Action
+    /// caused undo stack overflow", 2026-12-12: 94 paths over six 1 km terrains of 130 000-200 000 trees each).
+    /// </summary>
+    public static IDisposable WithoutUndo()
+    {
+        withoutUndo++;
+        return new UndoScope();
+    }
+
+    private sealed class UndoScope : IDisposable
+    {
+        private bool done;
+
+        public void Dispose()
+        {
+            if (!done)
+            {
+                done = true;
+                withoutUndo--;
+            }
+        }
+    }
+
     /// <summary>Records <paramref name="part"/> for undo before this build changes it (once a build), with
     /// <paramref name="changes"/> heights or trees about to change in it (a TerrainData; anything else is recorded whole).</summary>
     private static void RecordBeforeChange(Object part, int changes = 0)
     {
-        if (part == null || !EditorUtility.IsPersistent(part))
+        if (part == null || !EditorUtility.IsPersistent(part) || withoutUndo > 0)
         {
             if (part != null) recorded.Add(part);
             return;
@@ -1652,6 +1683,11 @@ public static class WorldBuilder
 
     private static void Record(Terrain terrain, WorldTerrain world, string name)
     {
+        if (withoutUndo > 0)
+        {
+            return;
+        }
+
         // The stash whole (some 5 MB a build): its lists close up where cells go, which by changes could cost Ctrl+Z as
         // much as the trees did (MostChangesByDiff). The record and transform are small.
         var objects = new List<Object> { world, world.Stash, terrain.transform };
@@ -1725,7 +1761,7 @@ public static class WorldBuilder
         if (old == null)
         {
             Transform root = builder.Feature.GeneratedRoot(true);
-            Undo.RegisterCreatedObjectUndo(root.gameObject, "Build World");
+            GeneratedObjects.Created(root.gameObject);
             FeatureEdits.BeginBuild(builder.Feature); // hand edits (cleared, replaced, moved spots) applied as it places
             try
             {
@@ -1734,7 +1770,7 @@ public static class WorldBuilder
             catch
             {
                 FeatureEdits.AbortBuild(); // its partial spots are not what stands
-                Undo.DestroyObjectImmediate(root.gameObject); // nothing half made left behind
+                GeneratedObjects.Destroy(root.gameObject); // nothing half made left behind
                 throw;
             }
 
@@ -1749,11 +1785,15 @@ public static class WorldBuilder
         // objects keep their file ids, so the scene's diff is the real change, and their save ids.
         string name = old.name;
         bool wasActive = old.gameObject.activeSelf;
-        Undo.RecordObject(old.gameObject, "Build World");
+        if (RecordsUndo)
+        {
+            Undo.RecordObject(old.gameObject, "Build World");
+        }
+
         old.name = name + " (previous)";
         old.gameObject.SetActive(false);
         Transform fresh = builder.Feature.GeneratedRoot(true);
-        Undo.RegisterCreatedObjectUndo(fresh.gameObject, "Build World");
+        GeneratedObjects.Created(fresh.gameObject);
         FeatureEdits.BeginBuild(builder.Feature); // hand edits (cleared, replaced, moved spots) applied as it places
         try
         {
@@ -1764,7 +1804,7 @@ public static class WorldBuilder
             // The half-made objects gone and the old ones back as they were: left "(previous)" and switched off beside a
             // half-made "Generated", they were never found again (looked up by name) and their save ids came twice.
             FeatureEdits.AbortBuild();
-            Undo.DestroyObjectImmediate(fresh.gameObject);
+            GeneratedObjects.Destroy(fresh.gameObject);
             old.name = name;
             old.gameObject.SetActive(wasActive);
             throw;
@@ -1775,7 +1815,7 @@ public static class WorldBuilder
         FeatureEdits.ApplyFeatureSurface(builder.Feature, fresh); // the feature's surface on its rocks (B5)
         if (!GeneratedObjects.CanReconcile(old, fresh))
         {
-            Undo.DestroyObjectImmediate(old.gameObject);
+            GeneratedObjects.Destroy(old.gameObject);
             return;
         }
 
@@ -2246,7 +2286,7 @@ public static class WorldBuilder
 
         var changedRect = new RectInt(rect.x + px0, rect.y + py0, px1 - px0 + 1, py1 - py0 + 1);
         long texturesCost = touchedTextures.Count * (long)data.alphamapWidth * data.alphamapHeight * 4;
-        if (EditorUtility.IsPersistent(data) && PaintUndoStep.Cost(changedRect, layers) < texturesCost)
+        if (withoutUndo == 0 && EditorUtility.IsPersistent(data) && PaintUndoStep.Cost(changedRect, layers) < texturesCost)
         {
             PaintUndoStep.Record(data, changedRect, data.GetAlphamaps(changedRect.x, changedRect.y, changedRect.width, changedRect.height),
                                  changed, "Build World");

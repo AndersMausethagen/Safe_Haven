@@ -31,11 +31,15 @@ public static class HavenPrototypeScene
     /// The Haven's own folders and where their copies go. What the Haven scene uses from these is the Haven's alone, and builds
     /// write some of it. The scene's folder goes to the prototype's scene-named folder, where a NavMesh bake puts its asset.
     /// </summary>
-    public static IReadOnlyList<KeyValuePair<string, string>> HavenFolders => new[]
+    public static IReadOnlyList<KeyValuePair<string, string>> HavenFolders => FoldersFor(Folder, SceneName);
+
+    /// <summary>The Haven's own folders and where their copies go for a prototype in <paramref name="folder"/> (the world
+    /// prototype, HavenWorldTiles, is another).</summary>
+    public static IReadOnlyList<KeyValuePair<string, string>> FoldersFor(string folder, string sceneName) => new[]
     {
-        new KeyValuePair<string, string>("Assets/_Project/Art/Terrain/SafeHaven", $"{Folder}/Terrain"),
-        new KeyValuePair<string, string>("Assets/_Project/Data/World/Safe Haven", $"{Folder}/World Data"),
-        new KeyValuePair<string, string>("Assets/_Project/Scenes/SafeHaven", $"{Folder}/{SceneName}"),
+        new KeyValuePair<string, string>("Assets/_Project/Art/Terrain/SafeHaven", $"{folder}/Terrain"),
+        new KeyValuePair<string, string>("Assets/_Project/Data/World/Safe Haven", $"{folder}/World Data"),
+        new KeyValuePair<string, string>("Assets/_Project/Scenes/SafeHaven", $"{folder}/{sceneName}"),
     };
 
     public sealed class Result
@@ -132,9 +136,11 @@ public static class HavenPrototypeScene
     }
 
     /// <summary>Makes the Haven prototype (the command-line way in); a report.</summary>
-    public static string MakeHaven()
+    public static string MakeHaven() => Describe(Make(HavenScenePath, ScenePath, HavenFolders));
+
+    /// <summary>A prototype's making, told: what was copied and pointed at the copies, or why it was not kept.</summary>
+    public static string Describe(Result result)
     {
-        Result result = Make(HavenScenePath, ScenePath, HavenFolders);
         return result.Kept
             ? $"Haven Prototype: {result.Scene} made, {result.Copies.Count} of the Haven's files copied beside it, {result.Repointed.Count} files pointed at the copies, no file of the Haven's reached." +
               (result.Cleared.Count > 0 ? $" Not copied (bake them in the prototype): {string.Join(", ", result.Cleared.Select(Path.GetFileName))}." : "")

@@ -1,0 +1,230 @@
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+
+/// <summary>
+/// The world's tiles (HavenWorldTiles, Docs/HavenWorldMapPlan_2026-12-11.md step 3.1): the ground meets the Haven tile's edge with no
+/// step, eases into the map's benches and is one ground where two new tiles meet; below a Haven edge high above the benches the
+/// ground falls as a flank no steeper than the seam's slope, not a wall; a rim answers with its nearest edge's value, and a
+/// corner's beyond a corner; a land's paint share is whole inside it, softened at its edge and nothing past the blur; and on the real
+/// recipe, a tile paints only the layers the planner counted for it (its holder's own, a neighbour's border grounds, every tile's rock).
+/// </summary>
+public class HavenWorldTilesTests
+{
+    private const string RealRecipe = "Assets/_Project/Data/World/Lands/Haven World Map.asset";
+    private static readonly Color32 HomeKey = new Color32(150, 196, 96, 255), WoodsKey = new Color32(52, 112, 78, 255);
+    private readonly List<Object> made = new List<Object>();
+
+    [TearDown]
+    public void Clean()
+    {
+        foreach (Object thing in made)
+        {
+            if (thing != null && !AssetDatabase.Contains(thing))
+            {
+                Object.DestroyImmediate(thing);
+            }
+        }
+
+        made.Clear();
+    }
+
+    // Three tiles in a row, 3 km by 1 km: home on the portal's tile, the woods east of it.
+    private HavenWorldMap ThreeTiles()
+    {
+        var recipe = ScriptableObject.CreateInstance<HavenWorldMapRecipe>();
+        recipe.tiles = new Vector2Int(3, 1);
+        recipe.seed = 77;
+        recipe.lands.Add(new WorldLand { name = "Home", key = HomeKey, ring = 0, firstLevel = 0, levels = 2 });
+        recipe.lands.Add(new WorldLand { name = "Woods", key = WoodsKey, ring = 1, firstLevel = 3, levels = 3 });
+        made.Add(recipe);
+        int width = Mathf.RoundToInt(recipe.Bounds.width / 10f), height = Mathf.RoundToInt(recipe.Bounds.height / 10f);
+        var pixels = new Color32[width * height];
+        for (int i = 0; i < pixels.Length; i++)
+        {
+            pixels[i] = recipe.origin.x + (i % width + 0.5f) * 10f < 500f ? HomeKey : WoodsKey;
+        }
+
+        return HavenWorldMap.Make(recipe, pixels, width, height, null);
+    }
+
+    // The same three tiles, one land on one level with no roll: flat benches, so any slope is the seam's own.
+    private HavenWorldMap FlatTiles()
+    {
+        var recipe = ScriptableObject.CreateInstance<HavenWorldMapRecipe>();
+        recipe.tiles = new Vector2Int(3, 1);
+        recipe.seed = 77;
+        recipe.benchRoll = 0f;
+        recipe.lands.Add(new WorldLand { name = "Home", key = HomeKey, ring = 0, firstLevel = 0, levels = 1 });
+        made.Add(recipe);
+        int width = Mathf.RoundToInt(recipe.Bounds.width / 10f), height = Mathf.RoundToInt(recipe.Bounds.height / 10f);
+        var pixels = Enumerable.Repeat(HomeKey, width * height).ToArray();
+        return HavenWorldMap.Make(recipe, pixels, width, height, null);
+    }
+
+    [Test]
+    public void TheWorldsGround_MeetsTheHavensEdge_EasesIntoTheBenches_AndIsOneGroundAtANewSeam()
+    {
+        HavenWorldMap map = ThreeTiles();
+        // The Haven tile's edge, made up: about 60 m up, far above the benches beside it, so a seam without easing would be a cliff.
+        const int resolution = 513;
+        var edge = new float[resolution, resolution];
+        for (int y = 0; y < resolution; y++)
+        {
+            for (int x = 0; x < resolution; x++)
+            {
+                edge[y, x] = 60f + 4f * Mathf.Sin(y * 0.05f);
+            }
+        }
+
+        var rim = new HavenWorldTiles.Rim(map.TileRect(Vector2Int.zero), edge);
+        var seam = new HavenWorldTiles.Seam(map, rim);
+        var data = new TerrainData { heightmapResolution = resolution };
+        data.size = new Vector3(1000f, 150f, 1000f);
+        made.Add(data);
+        var first = new Vector3(500f, -30f, -500f);
+        var second = new Vector3(1500f, -30f, -500f);
+        float[,] near = HavenWorldTiles.Heights(map, seam, data, first, out int clampedNear);
+        float[,] far = HavenWorldTiles.Heights(map, seam, data, second, out int clampedFar);
+        Assert.AreEqual(0, clampedNear + clampedFar, "every height within the terrain's");
+        float cell = 1000f / (resolution - 1);
+        float Metres(float value) => value * data.size.y + first.y;
+        float steepestBeside = 0f;
+        for (int row = 0; row < resolution; row++)
+        {
+            float z = first.z + row * cell;
+            Assert.AreEqual(rim.At(new Vector2(500f, z)), Metres(near[row, 0]), 0.001f, $"the Haven's edge at z {z}");
+            steepestBeside = Mathf.Max(steepestBeside, Mathf.Abs(Metres(near[row, 1]) - Metres(near[row, 0])));
+            Assert.AreEqual(near[row, resolution - 1], far[row, 0], $"one ground at the new tiles' seam, z {z}");
+            float ease = seam.Ease.At(new Vector2(500f, z));
+            Assert.That(ease, Is.InRange(HavenWorldTiles.SeamBlend, HavenWorldTiles.MostSeamEase), $"the ease's width at z {z}");
+            for (int column = Mathf.CeilToInt(ease / cell); column < resolution; column += 37)
+            {
+                var point = new Vector2(first.x + column * cell, z);
+                Assert.AreEqual(map.Height(point), Metres(near[row, column]), 0.001f, $"the benches' own ground past the easing at {point}");
+            }
+        }
+
+        Assert.Less(steepestBeside, 0.5f, "no step beside the Haven's edge (the benches lie tens of metres below it)");
+    }
+
+    [Test]
+    public void AHavenEdgeHighAboveTheBenches_MeetsThemByAFlank_NoSteeperThanTheSeamSlope()
+    {
+        HavenWorldMap map = FlatTiles();
+        // The Haven's mountain at its edge: 70 m above flat benches, rising and falling a little along it.
+        const int resolution = 257;
+        var edge = new float[resolution, resolution];
+        for (int y = 0; y < resolution; y++)
+        {
+            for (int x = 0; x < resolution; x++)
+            {
+                edge[y, x] = 70f + 3f * Mathf.Sin(y * 0.1f);
+            }
+        }
+
+        var seam = new HavenWorldTiles.Seam(map, new HavenWorldTiles.Rim(map.TileRect(Vector2Int.zero), edge));
+        float Ground(float x, float z) => HavenWorldTiles.WorldHeight(map, seam, new Vector2(x, z));
+        float Bench(float x, float z) => map.Height(new Vector2(x, z));
+        float steepest = 0f, benchSteepest = 0f;
+        for (float z = -400f; z <= 400f; z += 4f)
+        {
+            Assert.AreEqual(seam.Edge.At(new Vector2(500f, z)), Ground(500f, z), 0.001f, $"the Haven's edge at z {z}");
+            Assert.AreEqual(Bench(500f + HavenWorldTiles.MostSeamEase, z), Ground(500f + HavenWorldTiles.MostSeamEase, z), 0.001f,
+                $"the benches past the widest ease at z {z}");
+            for (float x = 501f; x <= 500f + HavenWorldTiles.MostSeamEase; x += 2f)
+            {
+                float across = (Ground(x + 1f, z) - Ground(x - 1f, z)) / 2f, along = (Ground(x, z + 1f) - Ground(x, z - 1f)) / 2f;
+                steepest = Mathf.Max(steepest, Mathf.Sqrt(across * across + along * along));
+                benchSteepest = Mathf.Max(benchSteepest, Mathf.Abs(Bench(x + 1f, z) - Bench(x - 1f, z)) / 2f);
+            }
+        }
+
+        Assert.Less(benchSteepest, 0.05f, "the benches here are flat, so the slope measured is the seam's");
+        float degrees = Mathf.Atan(steepest) * Mathf.Rad2Deg;
+        Assert.LessOrEqual(degrees, HavenWorldTiles.SeamSlope + 1.5f,
+            "the ground below a high Haven edge falls as a flank (a 60 m ease of 70 m was a wall of about 60 degrees)");
+        Assert.Greater(degrees, HavenWorldTiles.SeamSlope - 6f, "and the flank is no wider than it must be");
+    }
+
+    [Test]
+    public void ARim_GivesItsNearestEdgesValue_AndACornersBeyondIt()
+    {
+        var values = new float[3, 3];
+        for (int y = 0; y < 3; y++)
+        {
+            for (int x = 0; x < 3; x++)
+            {
+                values[y, x] = 10f * y + x;
+            }
+        }
+
+        var rim = new HavenWorldTiles.Rim(new Rect(0f, 0f, 100f, 100f), values);
+        Assert.AreEqual(12f, rim.At(new Vector2(150f, 50f)), 1e-4f, "east of it: the east edge");
+        Assert.AreEqual(10f, rim.At(new Vector2(-10f, 50f)), 1e-4f, "west of it: the west edge");
+        Assert.AreEqual(1f, rim.At(new Vector2(50f, -20f)), 1e-4f, "south of it: the south edge");
+        Assert.AreEqual(22f, rim.At(new Vector2(150f, 150f)), 1e-4f, "beyond the north-east corner: the corner");
+        Assert.AreEqual(17f, rim.At(new Vector2(130f, 75f)), 1e-4f, "between two samples: between their values");
+        Assert.AreEqual(21f, rim.At(new Vector2(50f, 90f)), 1e-4f, "inside: the nearest edge");
+        Assert.AreEqual(Mathf.Sqrt(50f * 50f * 2f), rim.Distance(new Vector2(150f, 150f)), 1e-3f);
+        Assert.AreEqual(0f, rim.Distance(new Vector2(50f, 50f)));
+    }
+
+    [Test]
+    public void ALandsShare_IsWholeInside_SoftAtItsEdge_AndNothingPastTheBlur()
+    {
+        const int resolution = 64;
+        var lands = new int[resolution * resolution];
+        for (int i = 0; i < lands.Length; i++)
+        {
+            lands[i] = i % resolution < 32 ? 0 : 1;
+        }
+
+        float[] share = HavenWorldTiles.Share(lands, resolution, 1, 4, out RectInt within);
+        int row = 10 * resolution;
+        Assert.AreEqual(1f, share[row + 50], 1e-5f, "inside");
+        Assert.AreEqual(0f, share[row + 20], 1e-5f, "past the blur");
+        Assert.AreEqual(4f / 9f, share[row + 31], 1e-4f, "just outside its edge");
+        Assert.AreEqual(5f / 9f, share[row + 32], 1e-4f, "just inside its edge");
+        Assert.AreEqual(new RectInt(28, 0, 36, 64), within, "the cells it reaches");
+        HavenWorldTiles.Share(lands, resolution, 2, 4, out RectInt none);
+        Assert.AreEqual(0, none.width, "a land not on the tile reaches nothing");
+    }
+
+    [Test]
+    public void OnTheRealRecipe_ATilePaintsOnlyTheLayersThePlannerCounted()
+    {
+        var recipe = AssetDatabase.LoadAssetAtPath<HavenWorldMapRecipe>(RealRecipe);
+        Assert.NotNull(recipe, RealRecipe);
+        var every = new HashSet<TerrainLayer>(recipe.everyTile.Where(layer => layer != null));
+        int borders = 0;
+        foreach (WorldLand land in recipe.lands)
+        {
+            var own = new HashSet<TerrainLayer>(HavenWorldMap.LayersOf(land).Concat(every));
+            var border = new HashSet<TerrainLayer>(HavenWorldMap.BorderLayersOf(land).Concat(every));
+            TerrainPaintRules main = HavenWorldTiles.MainRules(land, recipe), edge = HavenWorldTiles.BorderRules(land, recipe);
+            made.Add(main);
+            made.Add(edge);
+            Assert.NotNull(main, $"{land.name} is painted where it holds a tile");
+            Assert.IsTrue(main.Rules.All(rule => own.Contains(rule.layer)), $"{land.name} in full: its own layers and every tile's");
+            Assert.IsTrue(land.paint.Where(rules => rules != null).SelectMany(rules => rules.Rules).All(rule => rule.layer == null || own.Contains(rule.layer)),
+                $"{land.name}'s other rules: its own layers");
+            if (edge == null)
+            {
+                Assert.AreEqual(0, HavenWorldMap.BorderLayersOf(land).Count(), $"{land.name} has border grounds, so rules for them");
+                continue;
+            }
+
+            borders++;
+            Assert.IsTrue(edge.Rules.All(rule => border.Contains(rule.layer)), $"{land.name} at a border: only its border grounds " +
+                $"({string.Join(", ", edge.Rules.Select(rule => rule.layer.name))})");
+            TerrainPaintRules.Rule floor = edge.Rules[0];
+            Assert.IsTrue(floor.strength >= 0.99f && floor.slope.x <= 0f && floor.slope.y >= 89f && floor.patchiness <= 0.01f,
+                $"{land.name} at a border lies on a floor of its own, not on the holder's ground showing through");
+        }
+
+        Assert.GreaterOrEqual(borders, 3, "the meadows, the woods and the valley paint at their borders");
+    }
+}

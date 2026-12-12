@@ -311,7 +311,7 @@ the band dark, because the map is read off the NavMesh.
 | 0 | The user answers §9 | - | - |
 | 1 | **Prototype, one tile.** A scratch scene, never the live Haven. One new 1000 m tile of Misty Woods land: cells on 3 levels, a road with ramps, one Overpass, a 300 m stretch of forest wall (all four bands). Then the seam with a copy of the Haven tile | 3-4 days | **Top-down first** (quiet PC, FrameBenchmark spots at a cell, a cliff edge, the wall and the seam). GPU at the wall must be no worse than the far woods (≤ 14.8 ms at 5120×1440). Then the action camera. Also: tile memory, load time, NavMesh bake time and size. Probes: the horse, hound and a resident never path past the wall. No step or crack at the seam in close-ups. A build across the seam ≤ 4 s, undo ≤ 40 MB |
 | 2 | **World plan for lands**: a rectangle; the lands painted on a small picture (1 px = 10 m) that the planner reads; a recipe section per land; the keep mask; the planner shows the whole world | 1-2 weeks | replans in ≤ 5 s; reachable share, dull walks and dead ends per land; painted layers per tile ≤ 14 and all layers ≤ 16 (the user, 12-11) |
-| 3 | **Multi-tile generator** and the single-terrain fixes (§2): per-tile output and regeneration, a shared displacement array per look, `Terrains.Main` call sites, grass colour and ground light per tile, `HavenLand`/mist per tile, exploration map origin, a 3:2 world map, one NavMeshSurface | 1-2 weeks | generate R; per tile ≤ 2 min; tests: no seam step (as `PrologueMeadowTests`), one-pass layers, saved positions |
+| 3 | **Multi-tile generator** and the single-terrain fixes (§2): per-tile output and regeneration, a shared displacement array per look, `Terrains.Main` call sites, grass colour and ground light per tile, `HavenLand`/mist per tile, exploration map origin, a 3:2 world map, one NavMeshSurface; rivers and lakes across the lands (the user, 12-12) | 2-3 weeks | generate R; per tile ≤ 2 min; tests: no seam step (as `PrologueMeadowTests`), one-pass layers, saved positions |
 | 4 | **World Edge feature** in the World Builder: a closed spline gives walls, Not-Walkable volumes, the three bands, mist and the skirt | 3-5 days | targeted tests: player blocked; agents never beyond; raven clamped; top-down screenshots at the wall |
 | 5 | **Haven migration** (§7) | about 1 week | Hakon's save copy loads: buildings, found places, lit stones and residents in place; the exploration map is kept |
 | 6 | **Lands, in ring order**: Misty Woods land, then Troll Valley, then Frostpeak. Each with places, creatures by distance band, resources, one region arc, and its kit (Frostpeak's art is new: snow layers, kit, trees) | 2-3 weeks a land, plus art | per land: FrameBenchmark spots, the dull-walk rule, a reason to go (what home needs from it), a playtest log of walking |
@@ -554,11 +554,89 @@ map `Haven World Lands.png`. It plans only: nothing touches a scene.
   - **Generation:** step 3 must paint the border grounds on tiles a land does not hold, as counted here.
   - **Haven Old Moss:** the Meadows land's Old-Growth rules ask for it. The Haven terrain holds it in a slot but paints nothing
     with it today (Fit keeps the Haven at 14 painted). Step 3 or 5 chooses on purpose.
-  - **Water:** rivers, lakes and meres across lands.
+  - **Water:** rivers, lakes and meres across lands. Now step 3.2.
   - **Open borders:** the metres where two lands still meet on one level (655 m Meadows | Misty Woods).
   - **Content (step 6):** Troll Valley and Frostpeak have no creatures or scenes yet; empty ground is 29-56%.
   - **Frostpeak's art.**
   - **Timing:** the replan time is measured on this PC only.
+
+**Step 3, broken down (2026-12-12).** The gate: generate R; each tile in 2 min or less; tests for no seam step, one-pass layers
+and saved positions. The user asked for more rivers and lakes (12-12), so water comes in as 3.2, before the lands get content.
+- **3.1 The generator. Built 2026-12-12** (code in ARCHITECTURE.md "The world's tiles"; tests `HavenWorldTilesTests`, 5). It runs
+  in a second prototype, `Prototypes/Haven World R`, so step 1's prototype keeps its loop test. To use it, run Safe Haven › World ›
+  Haven Prototype › Make World Prototype Scene, then Make World Tiles there.
+  - **What each tile gets:**
+    - ground from the plan's benches, eased into the Haven's edge;
+    - paint within the layers the planner counted: the holding land in full, the others' border grounds, rock on the steep;
+    - each land's woods on its own ground, grass by ground, and mist per land;
+    - the Haven's east and north rims opened once.
+
+    The plan's ways become World Builder paths over all six terrains.
+  - **Measured** (seed 1212, the quiet PC; plan 3.4 s, all in 194 s):
+
+    | Tile | Holder | Time | Layers painted / held | Trees, undergrowth and rocks |
+    |---|---|---|---|---|
+    | 1,0 | Misty Woods | 32 s | 9 / 10 | 196,852 |
+    | 2,0 | Troll Valley | 19 s | 6 / 7 | 139,560 |
+    | 0,1 | Misty Woods | 32 s | 9 / 10 | 199,962 |
+    | 1,1 | Troll Valley | 19 s | 6 / 7 | 138,487 |
+    | 2,1 | Frostpeak | 11 s | 3 / 4 | 7,779 |
+
+    - **Ways:** 94 paths, 19.6 km, built in 51 s.
+    - **Tiles:** every tile well inside the gate (2 min or less).
+    - **Seams:** all seven at 0.000 m.
+    - **Layers:** after the ways, each tile paints all it holds; the Haven still paints 14 of 16.
+    - **Checks:** no prototype file reaches the Haven, nor the other way; the console showed no errors.
+  - **Found while building, fixed:**
+    - **Undo:** Unity's undo stack overflowed when the World Builder recorded six 1 km terrains, and the groves' thousands of
+      objects, in one build. The generator's builds now record no undo (`WorldBuilder.WithoutUndo`). The history is cleared
+      after each tile.
+    - **East seam:** the opened rim was painted with the holding land's ground, which drew a straight line where the land just
+      across is Meadows. The rim now paints the land just across the seam.
+    - **The mountain's flank:** the Haven's mountain meets its north edge (x -500 to -80) 40-70 m above the benches beyond. There a
+      60 m ease made a straight 60° wall of rock 420 m long, with a trail down it. The ease now widens as far as keeps the
+      flank at 30° or less, up to 250 m; measured, 28° at its steepest.
+    - **Paused builder:** opening a fresh prototype pauses the World Builder, because every feature looks changed. Make takes
+      that as built itself.
+  - **From the review, fixed:**
+    - Making a tile again stitched it to the old ground of tiles also being made again. All of them are removed first now, and a
+      stitch eases over 30 m and is reported.
+    - A failure halfway left half a world unsaved. It now saves what was made and says so.
+    - The ways' build outcome was not checked.
+    - Other open scenes would have been built too. Make now refuses while another scene is open.
+    - A land's own rock rule also painted its soft grounds. It now paints rock grounds only.
+    - The tile's paint rules pointed at the Haven's copy instead of the prototype's.
+  - **Not yet:**
+    - **Frostpeak:** grey rock only, with no woods (its art is step 6).
+    - **Meadow Grass:** Troll Valley's border ground is not among the Haven's 16 layers, so the opened rims leave it out.
+    - **Haven Old Moss:** still unused.
+    - **Trees:** a Misty Woods tile has about 200,000 trees, undergrowth and rocks (the Haven has 131,000). Measure this in 3.8
+      before step 6.
+    - **The plan and the flank:** the plan's ways and reach measures do not see the flank below the mountain.
+    - **The forest wall:** step 4.
+- **3.2 Water: rivers and lakes across the lands.**
+  - **Rivers:** one river from Frostpeak's snow down through Troll Valley and Misty Woods to the Haven's lake, with 2-3 side
+    streams. The planner routes them down the benches, with waterfalls where they leave a bench over its cliff.
+  - **Lakes:** one in each land's own style: a big valley lake in Troll Valley, a dark tarn and bog meres in Misty Woods, small
+    tarns in Frostpeak (frozen once its art comes).
+  - **Crossings:** where a way meets water it gets a ford or a bridge (Overpass, and the raids' bridges).
+  - **Built from what exists:** the World Builder's rivers (flow, waterfall plunges), and the Haven generator's ponds and water
+    surfaces.
+  - **Measures:** the water share of each land, a ford or bridge at every crossing, and every place still reached. Fishing
+    spots by the water.
+  - **Gate:** water from above measured top-down first.
+- **3.3 `Terrains.Main` call sites:** 11 files take the Haven as the one terrain and must ask for the terrain under a point or
+  loop over all.
+  - Runtime: `PlacedAmbience`, `MeadowFluff`, `HavenLand`, `HomePortal`, `WardBreachDirector`, `FrameBenchmark`.
+  - Editor: `HavenWorldGenerator`, `GrassSetup`, `TerrainSurfaceWindow`, `WaterSetup`, `WorldToolsWindow`.
+- **3.4 One displacement array per look:** each tile keeps its own displacement masks today, about 56 MB a tile.
+- **3.5 Per tile:** grass colour (`GrassTerrainColour`), ground light, `HavenLand` and mist.
+- **3.6 The exploration map:** its origin at the world's south-west corner, and a 3:2 map.
+- **3.7 One NavMeshSurface** over all tiles, with its bake time and size measured.
+- **3.8 Measures and tests:**
+  - Memory, load time and frame time, top-down first, on a quiet PC and never in the LocalSpawn GPU window.
+  - A one-pass layers test.
+  - A saved-positions test: buildings, found places and residents keep their places across the tiles.
 
 In all, R takes **about 2-3 months** of work plus Frostpeak's art [E]. After step 1 a stop costs little, and the prototype tile
 stays useful.

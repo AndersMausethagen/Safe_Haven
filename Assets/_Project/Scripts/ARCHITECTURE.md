@@ -1363,6 +1363,26 @@ Reworked 2026-11-10 for a camera that looks down (the thinking: [the Haven world
   them and replans on a change (the Haven's plan kept until its recipe changes). It also paints lands onto the PNG (Undo Stroke)
   and takes keep points from the open Haven scene's story objects. `HavenWorldPreview.Canvas` (internal) draws on a picture of any
   size and origin for both previews.
+- **The world's tiles** (2026-12-12, map plan step 3.1; tests `HavenWorldTilesTests`). Safe Haven › World › Haven Prototype ›
+  Make World Prototype Scene makes a second prototype, `Prototypes/Haven World R/HavenWorldR.unity` (step 1's prototype stays for
+  its loop test). **Make World Tiles** (`HavenWorldTiles`, partial files Paint and Woods) builds a terrain for every tile of the plan
+  beside the Haven's, in that prototype only, each with its own data, material and stash under `World Tiles/World Tile x,y`:
+  - **Ground:** `HavenWorldMap.Height`, eased from the Haven terrain's edge (`HavenWorldTiles.Rim`: the nearest edge's height, a
+    corner's beyond it). `HavenWorldTiles.Seam` sets how far: at least 60 m, wider where the Haven stands high above the benches,
+    so the flank is no steeper than 30° (up to 250 m, spread along the edge). A tile next to one already built is stitched to its
+    edge over a 30 m band.
+  - **Paint**, within the layers the planner counted (`TileReport.Layers`): the holding land's rules in full, each other land's
+    border grounds by a blurred share of the tile (`Share`), a steep rock rule, then the land's own rock.
+  - **Woods:** each land's map definition scattered (`RaidMapSurface.Scatter`) and kept on that land's ground, with glades,
+    places, stones, ways and cliff feet kept clear; grass by ground; mist per land, eased into the Haven's.
+  - **The Haven's east and north rims** are opened once each (`HavenLandTile.OpenRim`, here with a paint callback that paints the
+    land just across the seam), marked by a text file.
+  - **Ways:** a `PathFeature` for each way that reaches past the Haven's tile, built once by the World Builder without undo
+    (`WorldBuilder.WithoutUndo`: whole-terrain records of six 1 km terrains overflowed Unity's undo stack).
+
+  It makes all tiles, or only the selected one, after taking what stands as built (`WorldBuilder.SettleAndResume`). The ways and
+  every tile to be made again are removed first, so a new tile is stitched only to ground that stays. Undo is cleared after each
+  tile. A failure saves what was made and says so.
 
 What the Haven world keeps safe and remembers:
 - **Spawn zones near home** (`MobSpawnZone.ConfigureHome`): the generator's zones refill only at night (`NightSettings.IsDark`) and never while the ward's edge (`HomePortal.WardRadius`) plus 120 m reaches them, so the ward growing over a zone quietly turns it off.

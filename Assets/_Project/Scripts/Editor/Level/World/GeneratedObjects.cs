@@ -11,11 +11,34 @@ using UnityEngine;
 /// contents are kept the same way. So a rebuild changes only what changed: unchanged objects keep their place in the
 /// scene file (the same file ids, so a diff shows the real change instead of every object renumbered) and their save
 /// ids (a save's felled trees and mined rocks still find them). Anything else (procedural meshes, water strips) is
-/// replaced as before. All steps join the build's undo group.
+/// replaced as before. All steps join the build's undo group, except in a build that records no undo
+/// (<see cref="WorldBuilder.WithoutUndo"/>).
 /// </summary>
 public static class GeneratedObjects
 {
     private const string SaveIdPath = "id";
+
+    /// <summary>Destroys <paramref name="target"/>, for undo unless the build records none.</summary>
+    internal static void Destroy(GameObject target)
+    {
+        if (WorldBuilder.RecordsUndo)
+        {
+            Undo.DestroyObjectImmediate(target);
+        }
+        else
+        {
+            Object.DestroyImmediate(target);
+        }
+    }
+
+    /// <summary>Registers a made object for undo unless the build records none.</summary>
+    internal static void Created(GameObject made)
+    {
+        if (WorldBuilder.RecordsUndo)
+        {
+            Undo.RegisterCreatedObjectUndo(made, "Build World");
+        }
+    }
 
     /// <summary>What a reconcile did.</summary>
     public struct Result
@@ -36,7 +59,7 @@ public static class GeneratedObjects
     {
         var result = new Result();
         Merge(old, fresh, ref result);
-        Undo.DestroyObjectImmediate(fresh.gameObject);
+        Destroy(fresh.gameObject);
         return result;
     }
 
@@ -84,11 +107,19 @@ public static class GeneratedObjects
                     result.Kept++;
                 }
 
-                Undo.DestroyObjectImmediate(child.gameObject);
+                Destroy(child.gameObject);
             }
             else
             {
-                Undo.SetTransformParent(child, old, false, "Build World");
+                if (WorldBuilder.RecordsUndo)
+                {
+                    Undo.SetTransformParent(child, old, false, "Build World");
+                }
+                else
+                {
+                    child.SetParent(old, false);
+                }
+
                 order.Add(child);
                 result.Added++;
             }
@@ -99,15 +130,24 @@ public static class GeneratedObjects
             if (!kept.Contains(child))
             {
                 result.Removed++;
-                Undo.DestroyObjectImmediate(child.gameObject);
+                Destroy(child.gameObject);
             }
         }
 
         for (int i = 0; i < order.Count; i++)
         {
-            if (order[i].GetSiblingIndex() != i)
+            if (order[i].GetSiblingIndex() == i)
+            {
+                continue;
+            }
+
+            if (WorldBuilder.RecordsUndo)
             {
                 Undo.SetSiblingIndex(order[i], i, "Build World");
+            }
+            else
+            {
+                order[i].SetSiblingIndex(i);
             }
         }
     }
