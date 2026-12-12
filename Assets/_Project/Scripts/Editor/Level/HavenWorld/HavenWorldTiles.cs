@@ -48,6 +48,8 @@ public static partial class HavenWorldTiles
     private const float PlaceClearing = 12f;   // metres kept free of trees round a planned place or boundary stone
     private const float WayVerge = 3f;         // metres beside a way's tread kept free of trees
     private const float CliffClearing = 4.5f;  // metres from a cliff line kept free of trees (from above, its line shows through)
+    /// <summary>The height maps the world's tiles share (named as the terrains' own, for Git LFS).</summary>
+    public const string ReliefPath = Folder + "/World Displacement Masks.asset";
     private const string RimMarker = "Haven Rim Opened ({0}).txt";
     private const float StitchBand = 30f;      // metres over which a neighbour's edge is eased in
     private const float StitchWarning = 0.05f; // metres a neighbour's edge may lie off a tile's own ground before the report says so
@@ -226,6 +228,7 @@ public static partial class HavenWorldTiles
                 RemoveTile(scene, at, $"{tilesFolder}/{TileName(at)}");
             }
 
+            report.AppendLine(ShareRelief(scene));
             report.AppendLine(OpenRims(map, haven, scene, tiles));
             var havenEdges = new Seam(map, new Rim(haven, HeightsOf(haven)));
             Rim havenMist = MistOf(haven);
@@ -276,6 +279,9 @@ public static partial class HavenWorldTiles
         Progress("Saving", 0.95f);
         List<Terrain> world = Save(scene, haven);
         report.AppendLine(Seams(world));
+        TerrainReliefSet relief = TerrainReliefBaker.EnsureSet(ReliefPath);
+        report.AppendLine($"height maps: {relief.Slices.Count} grounds at {relief.Resolution}, shared by {world.Count} tiles that paint " +
+                          $"{world.Sum(terrain => Mathf.Min(16, terrain.terrainData.terrainLayers.Length))} layers between them");
         report.Append($"in all {clock.Elapsed.TotalSeconds:F0} s");
         return report.ToString();
     }

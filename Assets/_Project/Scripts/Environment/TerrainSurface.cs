@@ -8,6 +8,9 @@ public sealed class TerrainSurface : MonoBehaviour
     public enum DetailQuality { Off, Low, Balanced, Ultra }
 
     [SerializeField] private TerrainSurfaceProfile profile;
+    [Tooltip("The height maps this terrain shares with the other tiles of its world. Empty: it has an array of its own. Enable or Refresh " +
+             "Displacement after changing it.")]
+    [SerializeField] private TerrainReliefSet relief;
     [SerializeField] private DetailQuality quality = DetailQuality.Ultra;
     [Tooltip("Draw every painted layer in one pass (up to 14) instead of four to a pass. Each pass is tessellated again, so " +
              "ground painted across three passes cost three times as much; the picture is the same.")]
@@ -31,6 +34,7 @@ public sealed class TerrainSurface : MonoBehaviour
     private bool ownsBounds;
 
     public TerrainSurfaceProfile Profile { get => profile; set => profile = value; }
+    public TerrainReliefSet Relief { get => relief; set => relief = value; }
     public DetailQuality Quality => quality;
 
     public void SetQuality(DetailQuality value)

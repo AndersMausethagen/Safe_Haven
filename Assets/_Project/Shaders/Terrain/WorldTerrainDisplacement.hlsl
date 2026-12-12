@@ -2,10 +2,16 @@
 #define SAFE_HAVEN_TERRAIN_DISPLACEMENT_INCLUDED
 
 TEXTURE2D_ARRAY(_DisplacementMasks); SAMPLER(sampler_DisplacementMasks);
-// Per layer: tiling, height remap, footprint response and rock kind, three rows of 16 (baked by TerrainDisplacementEditor
+// Per layer: tiling, height remap, then footprint response, rock kind and slice, three rows of 16 (baked by TerrainDisplacementEditor
 // into a small texture on the material, passed in by TerrainSurface as numbers: this shader may read only 64 textures).
 float4 _DisplacementLayerData[48];
 float4 DisplacementLayerData(int layer, int row) { return layer < 16 ? _DisplacementLayerData[row * 16 + layer] : 0; }
+// The layer's slice in the height array: its own number, unless the terrain shares a set of them (TerrainReliefSet: one past the slice).
+uint DisplacementSlice(uint layer)
+{
+    float slice = DisplacementLayerData(layer, 2).b;
+    return slice > 0.5 ? (uint)(slice - 0.5) : layer;
+}
 TEXTURE2D(_FootprintField); SAMPLER(sampler_FootprintField);
 float4 _FootprintArea, _FootprintSettings;
 float _FootprintDarkening;
@@ -64,7 +70,7 @@ float WorldDisplacementHeightLOD(float2 uv, float mip, out float footprintRespon
         float4 remap = DisplacementLayerData(layer, 1);
         float midpoint = _DisplacementDataVersion > 0 ? remap.w : 0.5;
         float amplitude = _DisplacementDataVersion > 0 ? remap.z : 1;
-        float sampleHeight = SAMPLE_TEXTURE2D_ARRAY_LOD(_DisplacementMasks, sampler_DisplacementMasks, uv * tiling.xy + tiling.zw, layer, mip).r;
+        float sampleHeight = SAMPLE_TEXTURE2D_ARRAY_LOD(_DisplacementMasks, sampler_DisplacementMasks, uv * tiling.xy + tiling.zw, DisplacementSlice(layer), mip).r;
         float h = sampleHeight * remap.x + remap.y;
         // Height-aware weighting is shared by ALL geometry passes, never normalized separately per add pass.
         weight *= exp2(clamp((h - 0.5) * _HeightBlendSharpness, -8, 8));

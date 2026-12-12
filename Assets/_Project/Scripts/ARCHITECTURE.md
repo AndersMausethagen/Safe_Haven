@@ -38,6 +38,10 @@ boot tread without changing source assets; a stamp can carry its own `FootprintS
 `PlayerTerrainFootprints`, which raycasts the actual surface before stamping (not through bridges or water).
 `PlayerAudio` ensures that contact routing exists on every runtime player, including players in other scenes.
 Terrain displacement setup disables instanced terrain patches, which the current domain passes do not support.
+**Terrains of one world share their height maps** (2026-12-12): `TerrainSurface` › Relief names a `TerrainReliefSet` (one half-float array,
+a slice per ground), filled by `TerrainReliefBaker.SlicesOf` as `TerrainDisplacementEditor.Apply` runs on each terrain. The baked layer
+settings' row 2, blue, holds the slice + 1 (0: the layer's own number, a terrain with its own array); `DisplacementSlice` in
+`WorldTerrainDisplacement.hlsl` reads it. Slices are only added, never moved. No set: the terrain bakes its own array beside its data.
 Profile controls own lifetime, sole shape, depth and flattening; baked per-layer response excludes hard surfaces.
 All terrain geometry passes and height-derived normals sample the same footprint field.
 The four nearest active footprint fields also feed `Safe Haven/Grass`, so trampled plants recover with the ground
@@ -1376,7 +1380,7 @@ Reworked 2026-11-10 for a camera that looks down (the thinking: [the Haven world
   them and replans on a change (the Haven's plan kept until its recipe changes). It also paints lands onto the PNG (Undo Stroke)
   and takes keep points from the open Haven scene's story objects. `HavenWorldPreview.Canvas` (internal) draws on a picture of any
   size and origin for both previews.
-- **The world's tiles** (2026-12-12, map plan steps 3.1 and 3.2; tests `HavenWorldTilesTests`). Safe Haven › World › Haven Prototype ›
+- **The world's tiles** (2026-12-12, map plan steps 3.1, 3.2 and 3.4; tests `HavenWorldTilesTests`). Safe Haven › World › Haven Prototype ›
   Make World Prototype Scene makes a second prototype, `Prototypes/Haven World R/HavenWorldR.unity` (step 1's prototype stays for
   its loop test). **Make World Tiles** (`HavenWorldTiles`, partial files Paint, Woods and Water) builds a terrain for every tile of the plan
   beside the Haven's, in that prototype only, each with its own data, material and stash under `World Tiles/World Tile x,y`:

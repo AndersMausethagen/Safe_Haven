@@ -691,8 +691,21 @@ and saved positions. The user asked for more rivers and lakes (12-12), so water 
     two in `TerrainsTests` (tiles side by side with a deck, the pointer).
   - **Found, for 3.5:** the lands' tiles have no `TerrainTreeMemory` or `PlantedTrees` (a tree felled there is forgotten on a
     reload, and nothing can be planted there), no `TerrainMoss` and no `GrassTerrainColour`.
-- **3.4 One displacement array per look:** each tile keeps its own displacement masks today, about 56 MB a tile.
+- **3.4 One set of height maps for the world. Done 2026-12-12.** Each tile kept an array of its own with the displacement height of
+  every ground it paints, so the same ground lay in up to six of them.
+  - **Now:** a `TerrainReliefSet` (`World Displacement Masks.asset`) holds each ground's heights once. A terrain with a set on its
+    `TerrainSurface` › Relief reads that, and its baked layer settings say which slice each layer is. The set grows when a tile paints
+    a ground it lacks, and never moves a slice, so the tiles already reading it stay right. A changed map is baked again in place.
+  - **Who uses it:** the prototype's Haven copy, its overpass decks (a deck takes its ground's set) and the five land tiles. A
+    terrain without a set keeps its own array as before (today's Haven, raids, the prologue, arenas).
+  - **Measured:** 19 grounds for 6 tiles that paint 67 layers between them. On disk 386 MB became 53 MB; in GPU memory about 190 MB
+    became 53 MB [E from the slice counts; 3.8 measures it in a build]. The world is made in 251 s (274 s before).
+  - **Tests:** `TerrainReliefSetTests` (3) and, in `TerrainDisplacementTests`, a layer told to read another slice draws as that slice.
+  - **Left for 3.8:** every layer's colour, normal and mask textures are shared assets already; only the settings textures are per tile.
 - **3.5 Per tile:** grass colour (`GrassTerrainColour`), ground light, `HavenLand`, mist, felled trees' memory, planting and moss.
+  - **Seen in 3.4's pictures:** the lands' grass is a flat bright green, as only the Haven's tile has a ground colour map.
+  - **Mist:** only one tile's map of where mist lies can be drawn at a time, and each tile's mist fades out over the 5 m before its
+    edge, which leaves a clear stripe along every seam.
 - **3.6 The exploration map:** its origin at the world's south-west corner, and a 3:2 map.
 - **3.7 One NavMeshSurface** over all tiles, with its bake time and size measured.
 - **3.8 Measures and tests:**

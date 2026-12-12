@@ -104,62 +104,45 @@ public static class TerrainDisplacementEditor
                 throw new InvalidOperationException("Height maps must be imported with sRGB disabled: " + AssetDatabase.GetAssetPath(entry.heightMap));
         }
 
-        var masks = new Texture2DArray(resolution, resolution, layers.Length, TextureFormat.RHalf, true, true)
+        TerrainReliefSet.Source[] sources = layers.Select(layer => TerrainReliefBaker.SourceOf(layer, profile.Find(layer))).ToArray();
+        // Where each layer's heights lie: in the set this terrain shares with others, or in an array of its own, one slice a layer.
+        Texture2DArray savedMasks;
+        int[] slices = null;
+        if (surface.Relief != null)
         {
-            name = data.name + " Displacement Masks",
-            wrapMode = TextureWrapMode.Repeat,
-            filterMode = FilterMode.Trilinear
-        };
+            slices = TerrainReliefBaker.SlicesOf(surface.Relief, sources);
+            savedMasks = surface.Relief.Masks;
+        }
+        else
+        {
+            Texture2DArray masks = TerrainReliefBaker.NewMasks(resolution, layers.Length, data.name + " Displacement Masks");
+            using (var baker = new TerrainReliefBaker(resolution))
+                for (int i = 0; i < layers.Length; i++)
+                    baker.Bake(sources[i], masks, i);
+            masks.Apply(true, false);
+            savedMasks = SaveResource(masks, maskPath);
+        }
+
         var layerData = new Texture2D(16, 3, TextureFormat.RGBAFloat, false, true)
         {
             name = data.name + " Displacement Layers",
             filterMode = FilterMode.Point,
             wrapMode = TextureWrapMode.Clamp
         };
-        RenderTexture previous = RenderTexture.active;
-        RenderTexture target = RenderTexture.GetTemporary(resolution, resolution, 0,
-            RenderTextureFormat.ARGBFloat, RenderTextureReadWrite.Linear);
-        var readback = new Texture2D(resolution, resolution, TextureFormat.RGBAFloat, false, true);
-        var heights = new ushort[resolution * resolution];
-        try
+        for (int i = 0; i < layers.Length; i++)
         {
-            for (int i = 0; i < layers.Length; i++)
-            {
-                TerrainLayer layer = layers[i];
-                TerrainSurfaceProfile.Layer entry = profile.Find(layer);
-                Texture2D source = entry.heightMap != null ? entry.heightMap : layer.maskMapTexture;
-                // A mask's height is read from its file, at full precision, not from the imported texture: the masks are
-                // block-compressed for the game (BC7), and compression steps the height, which tessellation shows.
-                Texture2D fromFile = entry.heightMap == null ? SourcePixels(source) : null;
-                Graphics.Blit(fromFile != null ? fromFile : source != null ? source : Texture2D.grayTexture, target);
-                if (fromFile != null) UnityEngine.Object.DestroyImmediate(fromFile);
-                RenderTexture.active = target;
-                readback.ReadPixels(new Rect(0, 0, resolution, resolution), 0, 0);
-                readback.Apply(false);
-                Color[] pixels = readback.GetPixels();
-                int channel = entry.heightMap != null ? (int)entry.channel : 2;
-                for (int p = 0; p < pixels.Length; p++)
-                    heights[p] = Mathf.FloatToHalf(Mathf.Clamp01((pixels[p][channel] - 0.5f) * entry.contrast + 0.5f));
-                masks.SetPixelData(heights, 0, i);
-                layerData.SetPixel(i, 0, new Color(data.size.x / layer.tileSize.x, data.size.z / layer.tileSize.y,
-                    layer.tileOffset.x / layer.tileSize.x, layer.tileOffset.y / layer.tileSize.y));
-                layerData.SetPixel(i, 1, source != null
-                    ? new Color(entry.heightMap != null ? 1 : layer.maskMapRemapMax.z - layer.maskMapRemapMin.z,
-                        entry.heightMap != null ? 0 : layer.maskMapRemapMin.z, entry.amplitude, entry.midpoint)
-                    : new Color(0, entry.midpoint, 0, entry.midpoint));
-                layerData.SetPixel(i, 2, new Color(entry.footprintResponse, (float)entry.rock, 0, 0));
-            }
-            masks.Apply(true, false);
-            layerData.Apply(false, false);
+            TerrainLayer layer = layers[i];
+            TerrainSurfaceProfile.Layer entry = profile.Find(layer);
+            layerData.SetPixel(i, 0, new Color(data.size.x / layer.tileSize.x, data.size.z / layer.tileSize.y,
+                layer.tileOffset.x / layer.tileSize.x, layer.tileOffset.y / layer.tileSize.y));
+            layerData.SetPixel(i, 1, sources[i].map != null
+                ? new Color(entry.heightMap != null ? 1 : layer.maskMapRemapMax.z - layer.maskMapRemapMin.z,
+                    entry.heightMap != null ? 0 : layer.maskMapRemapMin.z, entry.amplitude, entry.midpoint)
+                : new Color(0, entry.midpoint, 0, entry.midpoint));
+            // Blue: one past the layer's slice in a shared set; 0 is the layer's own (WorldTerrainDisplacement.hlsl).
+            layerData.SetPixel(i, 2, new Color(entry.footprintResponse, (float)entry.rock, slices != null ? slices[i] + 1 : 0, 0));
         }
-        finally
-        {
-            RenderTexture.active = previous;
-            RenderTexture.ReleaseTemporary(target);
-            UnityEngine.Object.DestroyImmediate(readback);
-        }
-
-        Texture2DArray savedMasks = SaveResource(masks, maskPath);
+        layerData.Apply(false, false);
         Texture2D savedLayers = SaveResource(layerData, layerPath);
         Material material = AssetDatabase.LoadAssetAtPath<Material>(materialPath);
         if (material == null)

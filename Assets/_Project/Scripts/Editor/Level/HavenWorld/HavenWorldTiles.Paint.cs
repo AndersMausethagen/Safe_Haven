@@ -89,6 +89,36 @@ public static partial class HavenWorldTiles
     }
 
 
+    // Every ground's height map once for the whole world (TerrainReliefSet), not an array of them per tile: the prototype's Haven tile and
+    // its overpass decks give up their own, whose files go.
+    private static string ShareRelief(Scene scene)
+    {
+        TerrainReliefSet relief = TerrainReliefBaker.EnsureSet(ReliefPath);
+        int shared = 0;
+        foreach (TerrainSurface surface in Object.FindObjectsByType<TerrainSurface>(FindObjectsInactive.Include)
+                     .Where(surface => surface.gameObject.scene == scene && surface.Relief != relief))
+        {
+            var terrain = surface.GetComponent<Terrain>();
+            string data = AssetDatabase.GetAssetPath(terrain.terrainData);
+            if (!data.StartsWith(Folder + "/", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            surface.Relief = relief;
+            if (!GroundLayerPainter.RefreshDisplacement(terrain))
+            {
+                surface.Relief = null;
+                continue;
+            }
+
+            AssetDatabase.DeleteAsset(Path.ChangeExtension(data, null) + " Displacement Masks.asset");
+            shared++;
+        }
+
+        return $"{shared} terrain(s) now read the world's one set of height maps";
+    }
+
     // The layers the planner counted for the tile, then each land's paint: the holder's in full, the others' by their border grounds
     // where they lie (eased over LandBlend), every tile's rock on the steep last.
     private static string Paint(HavenWorldMap map, Terrain tile, HavenWorldMap.TileReport planned)
@@ -101,6 +131,7 @@ public static partial class HavenWorldTiles
         var world = tile.gameObject.AddComponent<WorldTerrain>();
         WorldLand holding = map.Land(holder);
         world.PaintRules = Local(holding != null ? holding.paint.FirstOrDefault(rules => rules != null) : null);
+        tile.gameObject.AddComponent<TerrainSurface>().Relief = TerrainReliefBaker.EnsureSet(ReliefPath);
         TerrainDisplacementEditor.Apply(tile);
 
         int resolution = data.alphamapResolution;

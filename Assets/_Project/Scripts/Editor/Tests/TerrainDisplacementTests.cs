@@ -152,7 +152,7 @@ public sealed class TerrainDisplacementTests
                 Assert.AreEqual(0, original.Zip(hardGround, (a, b) => (a.a > 128) != (b.a > 128) ? 1 : 0).Sum(),
                     "Hard painted layers must not retain impressions.");
 
-                for (int i = 0; i < 9; i++) layerData.SetPixel(i, 2, Color.white);
+                for (int i = 0; i < 9; i++) layerData.SetPixel(i, 2, new Color(1, 1, 0, 1)); // blue 0: each layer its own slice
                 layerData.Apply();
                 material.SetVector("_FootprintSettings", Vector4.zero);
                 masks.SetPixels(Enumerable.Repeat(Color.black, 4).ToArray(), layer);
@@ -213,6 +213,15 @@ public sealed class TerrainDisplacementTests
             Color32[] distant = Render(0.2f, true);
             Assert.AreEqual(0, flat.Zip(distant, (a, b) => (a.a > 128) != (b.a > 128) ? 1 : 0).Sum(),
                 "Geometry must return to the original surface beyond the 35-metre fade distance.");
+
+            // A set of heights shared with other terrains (TerrainReliefSet): the layer reads the slice its settings name, not its own.
+            int other = (layer + 5) % 9;
+            masks.SetPixels(Enumerable.Repeat(Color.black, 4).ToArray(), layer);
+            masks.Apply();
+            Assert.Greater(displaced.Zip(Render(0.2f), (a, b) => (a.a > 128) != (b.a > 128) ? 1 : 0).Sum(), 100, "its own slice is black now");
+            layerData.SetPixel(layer, 2, new Color(1, 0, other + 1, 0));
+            layerData.Apply();
+            CollectionAssert.AreEqual(displaced, Render(0.2f), "a layer told to read another slice stands as that slice does");
 
             Color32[] Render(float strength, bool far = false)
             {

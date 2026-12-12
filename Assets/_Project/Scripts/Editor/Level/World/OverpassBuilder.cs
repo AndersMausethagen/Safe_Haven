@@ -599,8 +599,18 @@ public sealed class OverpassBuilder : FeatureBuilder
             return;
         }
 
-        if (StaleDisplacement(deck))
+        // Its heights come from where the ground's do: the set the ground shares with its world's other tiles, if it does.
+        TerrainReliefSet relief = ground.TryGetComponent(out TerrainSurface under) ? under.Relief : null;
+        bool moved = (deck.TryGetComponent(out TerrainSurface over) ? over.Relief : null) != relief;
+        if (moved || StaleDisplacement(deck))
         {
+            if (moved)
+            {
+                over = over != null ? over : Undo.AddComponent<TerrainSurface>(deck.gameObject);
+                Undo.RecordObject(over, "Build World");
+                over.Relief = relief;
+            }
+
             if (deck.materialTemplate == null || deck.materialTemplate.shader.name != TerrainDisplacementEditor.ShaderName)
             {
                 deck.materialTemplate = groundMaterial; // copied by Apply into the deck's own material the first time
