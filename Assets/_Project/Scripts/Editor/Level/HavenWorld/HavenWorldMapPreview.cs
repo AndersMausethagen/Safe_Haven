@@ -35,6 +35,7 @@ public static class HavenWorldMapPreview
     private static readonly Color32 Trail = new Color32(200, 174, 132, 255);
     private static readonly Color32 Scramble = new Color32(214, 190, 120, 255);
     private static readonly Color32 Place = new Color32(238, 84, 204, 255);
+    private static readonly Color32 Source = new Color32(255, 206, 64, 255);
     private static readonly Color32 Hostile = new Color32(232, 62, 50, 255);
     private static readonly Color32 Game = new Color32(96, 232, 132, 255);
     private static readonly Color32 Wrong = new Color32(255, 40, 40, 255);
@@ -290,6 +291,17 @@ public static class HavenWorldMapPreview
                 canvas.Diamond(at, 5f, White);
             }
 
+            foreach (HavenWorldMap.WaySign sign in map.Signs)
+            {
+                canvas.Disc(sign.At, sign.Fore ? 1.2f : 2f, White);
+            }
+
+            foreach (HavenWorldMap.Source source in map.Sources)
+            {
+                canvas.Disc(source.At, 5.5f, Dark);
+                canvas.Disc(source.At, 4f, Source);
+            }
+
             canvas.Disc(Vector2.zero, 3f, White);
         }
 
@@ -337,8 +349,27 @@ public static class HavenWorldMapPreview
                             $", {land.Glades} glades, {land.Zones} creature zones, {land.Nodes} resource points, {land.Scenes} scenes");
             text.AppendLine($"  ways {land.WayMetres / 1000f:0.0} km; longest dull walk {land.LongestDullWalk:0} m ({land.DullWalks} over {recipe.longestDullWalk:0} m); " +
                             $"{land.DeadEnds} dead ends; empty ground {land.EmptyShare * 100f:0.0}%");
+            text.AppendLine($"  {land.Forks} forks of the roads ({land.MarkedForks} marked); longest road without a choice {land.LongestWithoutChoice:0} m; " +
+                            $"at least {land.FewestWaysAtStone} ways at a stone; {land.Sources} of {land.SourcesAsked} Trace sources");
             text.AppendLine($"  water {land.WaterShare * 100f:0.0}%: {land.Lakes} lakes, {land.RiverMetres / 1000f:0.0} km of rivers and streams, {land.Falls} falls, " +
                             $"{land.Fords} fords, {land.Bridges} bridges" + (land.DrownedMetres > 0f ? $"; {land.DrownedMetres:0} m OF WAY IN DEEP WATER" : ""));
+        }
+
+        if (map.Sources.Count + map.SourceProblems.Count > 0)
+        {
+            text.AppendLine();
+            text.AppendLine("The ways into the Mist:");
+            foreach (HavenWorldMap.Source source in map.Sources)
+            {
+                RaidTrace way = source.Rule.trace.RaidTrace;
+                text.AppendLine($"  {(way.Raid != null ? way.Raid.DisplayName : "no raid")} {way.Tier}: {source.Rule.name}, {map.LandName(source.Land)} ({source.At.x:0}, {source.At.y:0}), " +
+                                $"{source.Into:0} m into the land, {source.FromHome:0} m of road from home");
+            }
+
+            foreach (string problem in map.SourceProblems)
+            {
+                text.AppendLine("  MISSING: " + problem);
+            }
         }
 
         foreach (string problem in map.WaterProblems)

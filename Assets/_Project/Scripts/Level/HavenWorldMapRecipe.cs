@@ -2,6 +2,42 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
+/// <summary>Where in a land a way's source is looked for.</summary>
+public enum WorldSourceSpot
+{
+    /// <summary>On the verge of a trunk road, seen from it.</summary>
+    ByTheRoad,
+    /// <summary>On the bank at a ford the road comes by.</summary>
+    AtAFord,
+    /// <summary>By a lake or a river.</summary>
+    ByTheWater,
+    /// <summary>In the woods off the road, with a path of its own.</summary>
+    OffTheRoad,
+}
+
+/// <summary>
+/// A way's known source in a land (the progression plan of 2026-12-12, Docs/WorldProgressionDesign_2026-12-12.md): the one place a raid's
+/// tier is found for certain, without a fight, a wait or luck. It stands in the world as a LandFind that renews.
+/// </summary>
+[Serializable]
+public sealed class WorldTraceSource
+{
+    [Tooltip("What it is called at the prompt: \"Moss by the first cedar\".")]
+    public string name = "Source";
+    [Tooltip("The plain Trace it gives (a raid and a tier, no tale).")]
+    public ItemDefinition trace;
+    public WorldSourceSpot spot;
+    [Tooltip("Metres along the land's roads from where they come into it, least and most. 0, 0: anywhere in the land.")]
+    public Vector2 into;
+    [Tooltip("Metres off the road (off the water, for By The Water), least and most.")]
+    public Vector2 away = new Vector2(6f, 10f);
+    public string verb = "Take";
+    [Tooltip("What the player says on taking it, or empty.")]
+    [TextArea] public string takenLine;
+    [Tooltip("What stands there: a thing that is told from its surroundings at a distance.")]
+    public GameObject look;
+}
+
 /// <summary>
 /// One land of the Haven's world (Docs/HavenWorldMapPlan_2026-12-11.md, step 2): its colour on the land map, the ring that opens it,
 /// the benches it climbs in, its ground and forest, and what is found there. Distances in its places, creatures and resources are
@@ -62,6 +98,17 @@ public sealed class WorldLand
     [Tooltip("Small scenes set beside its paths wherever a walk would pass nothing (a fallen giant, a waystone). Empty: none, and the " +
              "planner shows its dull walks.")]
     public List<GameObject> trailScenes = new List<GameObject>();
+
+    [Header("The ways into the Mist, and the roads' forks")]
+    [Tooltip("The known sources of the raids' Traces that lie in this land.")]
+    public List<WorldTraceSource> sources = new List<WorldTraceSource>();
+    [Tooltip("Roads that run on from its stone to the parts of it farthest from any road, each ending at one of its At Road End places: a " +
+             "wide land is travelled by road, not only reached by one.")]
+    [Min(0)] public int roadsOn;
+    [Tooltip("What marks a fork of its roads (a signpost, a waystone). Empty: forks are not marked.")]
+    public List<GameObject> forkMarks = new List<GameObject>();
+    [Tooltip("What stands by the road a little before a fork, on the side the branch leaves. Empty: nothing tells of it.")]
+    public List<GameObject> foreSigns = new List<GameObject>();
 }
 
 /// <summary>A point a world river runs by, or a lake it runs through there.</summary>
@@ -174,6 +221,23 @@ public sealed class HavenWorldMapRecipe : ScriptableObject
     public Vector2 trailSceneSpacing = new Vector2(45f, 70f);
     [Tooltip("The longest walk along a path with nothing to come across, in metres: the planner marks any longer one in red.")]
     [Min(20f)] public float longestDullWalk = 90f;
+
+    [Tooltip("How far before a fork the sign that tells of it stands, in metres, least and most.")]
+    public Vector2 foreSignDistance = new Vector2(25f, 35f);
+    [Tooltip("How far along the road a high place's second way comes back to it, least and most, in metres: the high way beside the low. " +
+             "0, 0: high places have one way only.")]
+    public Vector2 highWay = new Vector2(80f, 180f);
+    [Tooltip("The fewest ways at a boundary stone, the road that comes to it counted: a lit stone is worth going to only when it leads on.")]
+    [Min(1)] public int waysAtStone = 3;
+    [Tooltip("What stands at a boundary stone on the world's tiles until the territory's own stones move there (step 5).")]
+    public GameObject stoneLook;
+
+    [Header("The ways into the Mist")]
+    [Tooltip("What the world's Raid Trace Rules say: each raid that asks for a Trace, where its Traces are found, and the ways the portal " +
+             "remembers for a while.")]
+    public List<RaidTraceRules.Entry> raidWays = new List<RaidTraceRules.Entry>();
+    [Tooltip("The ways answer in the ward's place (RaidTraceRules): only when every tier of every raid above has a source.")]
+    public bool waysReplaceTheWard;
 
     [Header("Water")]
     public List<WorldRiver> rivers = new List<WorldRiver>();

@@ -1354,7 +1354,7 @@ Reworked 2026-11-10 for a camera that looks down (the thinking: [the Haven world
   - a `WorldLand` per land: ring, levels, woods, paint rules, grounds, border grounds, mist, and its places, creatures, resources and
     scenes (the Haven's own `HavenPointOfInterest`/`HavenCreatureBand`/`HavenResourceBand`).
 
-  `HavenWorldMap` (editor, plain C#, seeded; partial files Benches, Water, Rivers, Fords, Ways, Measures) plans it:
+  `HavenWorldMap` (editor, plain C#, seeded; partial files Benches, Water, Rivers, Fords, Ways, Sources, Measures) plans it:
   - **Benches:** the land tile's benches (`LandTilePlan`'s model) over the whole world. Each bench's land comes from the picture.
     `RaiseBorders` steps one bench where two lands meet on one level. A point's land is its bench's (`LandOf`; the home land inside
     the keep).
@@ -1376,7 +1376,13 @@ Reworked 2026-11-10 for a camera that looks down (the thinking: [the Haven world
     (`Stones`). Then `CloseBorders` closes each border's scrambles except its crossings (where the roads cross, a few spread along).
     The 5 m ground grid (`SampleGround`) is sampled again with the cliffs whole.
   - **Content:** places, glades, spurs and trails (`RouteNear`, `LandTileRoute.Find` with `OnBorderCliff` barred, from a way in the
-    point's own land first), zones, nodes and scenes.
+    point's own land first), zones, nodes and scenes. A land's Roads On run out to its At Road End places.
+  - **What leads on** (`.Sources`; Docs/WorldProgressionDesign_2026-12-12.md). From a random row of its own:
+    - `PlaceSources` puts each land's `WorldTraceSource`s (the raids' known Trace sources) where its spot asks: by the road, at a ford, by
+      the water or off the road, so many metres into the land. `ZoneFits` keeps creatures `SourceCalm` away. One without a spot is in
+      `SourceProblems`.
+    - `LinkHighPlaces` gives a lookout a second way back to the road. `LinkStones` gives each boundary stone at least Ways At Stone.
+    - `MarkForks` finds where roads and spurs leave a trunk road, puts a Fork Mark in the widest gap and a Fore Sign 25-35 m before it.
   - **Measures:** reach, dull walks, dead ends, empty ground and water (share, lakes, falls, fords, bridges, ways in deep water) per land; crossings and open metres per border. Per tile, painted
     layers and slots (`MeasureTiles`: all of the holder's layers, the others' border grounds, every tile's layers and the ways'
     ground; on the Haven's tile the live terrain's painted layers, `TerrainLayerSlots.Painted`).
@@ -1387,7 +1393,7 @@ Reworked 2026-11-10 for a camera that looks down (the thinking: [the Haven world
   size and origin for both previews.
 - **The world's tiles** (2026-12-12, map plan steps 3.1, 3.2 and 3.4; tests `HavenWorldTilesTests`). Safe Haven › World › Haven Prototype ›
   Make World Prototype Scene makes a second prototype, `Prototypes/Haven World R/HavenWorldR.unity` (step 1's prototype stays for
-  its loop test). **Make World Tiles** (`HavenWorldTiles`, partial files Paint, Woods and Water) builds a terrain for every tile of the plan
+  its loop test). **Make World Tiles** (`HavenWorldTiles`, partial files Paint, Woods, Water and Places) builds a terrain for every tile of the plan
   beside the Haven's, in that prototype only, each with its own data, material and stash under `World Tiles/World Tile x,y`:
   - **Ground:** `HavenWorldMap.Height`, eased from the Haven terrain's edge (`HavenWorldTiles.Rim`: the nearest edge's height, a
     corner's beyond it). `HavenWorldTiles.Seam` sets how far: at least 60 m, wider where the Haven stands high above the benches,
@@ -1397,6 +1403,9 @@ Reworked 2026-11-10 for a camera that looks down (the thinking: [the Haven world
     border grounds by a blurred share of the tile (`Share`), a steep rock rule, then the land's own rock.
   - **Woods:** each land's map definition scattered (`RaidMapSurface.Scatter`) and kept on that land's ground, with glades,
     places, stones, ways and cliff feet kept clear; grass by ground; mist per land, eased into the Haven's.
+  - **What stands there** (`.Places`, under "World Places", laid after the ways and water): the plan's places, boundary stones, signs and
+    scenes; each source as its look and a renewing `LandFind` (id `source.<trace id>`); and `RaidTraceRules` from the recipe's Raid Ways.
+    Nothing on the Haven's own tile before step 5.
   - **The Haven's east and north rims** are opened once each (`HavenLandTile.OpenRim`, here with a paint callback that paints the
     land just across the seam), marked by a text file.
   - **Ways and water:** a `PathFeature` for each way that reaches past the Haven's tile, and under "World Water" a `LakeFeature` or

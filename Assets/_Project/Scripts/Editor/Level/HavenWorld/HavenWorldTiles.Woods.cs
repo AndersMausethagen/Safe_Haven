@@ -85,6 +85,22 @@ public static partial class HavenWorldTiles
             Stamp(at, PlaceClearing, _ => 255);
         }
 
+        // What a traveller is to see from the road: a source wide enough for its surroundings to show it, signs and small scenes their own room.
+        foreach (HavenWorldMap.Source source in map.Sources)
+        {
+            Stamp(source.At, SourceClearing, _ => 255);
+        }
+
+        foreach (HavenWorldMap.WaySign sign in map.Signs)
+        {
+            Stamp(sign.At, SignClearing, _ => 255);
+        }
+
+        foreach (HavenWorldPlan.Placed scene in map.Scenes)
+        {
+            Stamp(scene.At, SceneClearing, _ => 255);
+        }
+
         foreach (Vector2 scramble in map.Scrambles)
         {
             Stamp(scramble, map.Recipe.scrambleWidth * 0.5f + 2f, _ => 115);

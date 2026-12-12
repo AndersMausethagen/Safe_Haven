@@ -30,6 +30,12 @@ public sealed partial class HavenWorldMap
         /// <summary>Square kilometres of ground inside the forest wall, outside the keep mask.</summary>
         public float Area;
         public float ReachableShare = 1f;
+        /// <summary>The Traces' sources in it and how many its recipe asks for; the forks of its roads, and how many are marked.</summary>
+        public int Sources, SourcesAsked, Forks, MarkedForks;
+        /// <summary>The longest stretch of road with no choice on it (a fork, a path that leaves, a stone), in metres.</summary>
+        public float LongestWithoutChoice;
+        /// <summary>The fewest ways that meet at one of its stones.</summary>
+        public int FewestWaysAtStone;
         public int Stones, Places, PlacesAsked, PlacesWithoutPrefab, Glades, Zones, Nodes, Scenes;
         public float WayMetres;
         public float LongestDullWalk;
@@ -262,6 +268,8 @@ public sealed partial class HavenWorldMap
             || Glades.Exists(glade => glade.Open(point) > 0.15f)
             || Places.Exists(place => (place.At - point).sqrMagnitude < (place.Rule.clearing + 14f) * (place.Rule.clearing + 14f))
             || Scenes.Exists(scene => (scene.At - point).sqrMagnitude < 13f * 13f)
+            || Sources.Exists(source => (source.At - point).sqrMagnitude < 18f * 18f)
+            || Signs.Exists(sign => (sign.At - point).sqrMagnitude < 11f * 11f)
             || Zones.Exists(zone => (zone.At - point).sqrMagnitude < (zone.Radius + 10f) * (zone.Radius + 10f))
             || Nodes.Exists(node => (node.At - point).sqrMagnitude < 9f * 9f)
             || Scrambles.Exists(scramble => (scramble - point).sqrMagnitude < 18f * 18f)
@@ -286,7 +294,8 @@ public sealed partial class HavenWorldMap
     private bool LeadsSomewhere(int way, Vector2 end)
     {
         if (KeepWeight(end) > 0.5f || Stones.Exists(stone => (stone.at - end).sqrMagnitude < 100f) || Glades.Exists(glade => glade.Open(end) > 0.15f)
-            || Places.Exists(place => Vector2.Distance(place.At, end) < place.Rule.clearing + 10f))
+            || Places.Exists(place => Vector2.Distance(place.At, end) < place.Rule.clearing + 10f)
+            || Sources.Exists(source => (source.At - end).sqrMagnitude < 144f))
         {
             return true;
         }
@@ -311,6 +320,11 @@ public sealed partial class HavenWorldMap
             LandReports.Add(new LandReport
             {
                 Land = land,
+                Sources = Sources.Count(source => source.Land == land),
+                SourcesAsked = Recipe.lands[land].sources.Count(source => source != null && source.trace != null),
+                Forks = Forks.Count(fork => fork.Land == land),
+                MarkedForks = Forks.Count(fork => fork.Land == land && fork.Marked),
+                FewestWaysAtStone = Stones.Where(stone => stone.land == land).Select(stone => WaysAt(stone.at)).DefaultIfEmpty(0).Min(),
                 Stones = Stones.Count(stone => stone.land == land),
                 Places = PlaceLands.Count(l => l == land),
                 PlacesAsked = Recipe.lands[land].places.Where(rule => rule != null).Sum(rule => rule.count),
@@ -328,6 +342,7 @@ public sealed partial class HavenWorldMap
 
         MeasureGround();
         MeasureWays();
+        MeasureChoices();
         MeasureRivers();
         MeasureBorders();
         MeasureTiles();
@@ -423,6 +438,7 @@ public sealed partial class HavenWorldMap
         || Glades.Exists(glade => Vector2.Distance(glade.Centre, point) < glade.Radius + within)
         || Places.Exists(place => Vector2.Distance(place.At, point) < place.Rule.clearing + within)
         || Scenes.Exists(scene => (scene.At - point).sqrMagnitude < within * within)
+        || Sources.Exists(source => (source.At - point).sqrMagnitude < within * within)
         || Zones.Exists(zone => Vector2.Distance(zone.At, point) < zone.Radius + within)
         || Nodes.Exists(node => (node.At - point).sqrMagnitude < within * within);
 

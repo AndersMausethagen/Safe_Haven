@@ -322,6 +322,125 @@ public class HavenWorldMapTests
                         map.WayKinds.Count(kind => kind == HavenWorldMap.WayKind.Kept), "the Haven's paths inside the mask kept, its roads up to its edge");
     }
 
+    // A source stands where its land asks for it, at most its own distance off the road and no nearer, far from what prowls; one whose
+    // spot the land does not have is reported, not left out in silence.
+    [Test]
+    public void ASource_StandsByTheRoadItsLandAsksFor_AndOneWithoutASpotIsReported()
+    {
+        HavenWorldMapRecipe recipe = Recipe();
+        recipe.lands[1].creatures[0].zones = 12;
+        recipe.lands[1].sources.Add(Source("Moss", WorldSourceSpot.ByTheRoad, new Vector2(20f, 200f), new Vector2(6f, 10f)));
+        recipe.lands[1].sources.Add(Source("Bark", WorldSourceSpot.OffTheRoad, Vector2.zero, new Vector2(40f, 90f)));
+        recipe.lands[1].sources.Add(Source("Peat", WorldSourceSpot.ByTheWater, Vector2.zero, new Vector2(4f, 9f)));
+        HavenWorldMap map = TwoLands(recipe);
+        Assert.AreEqual(2, map.Sources.Count, "the small world has no water");
+        Assert.AreEqual(1, map.SourceProblems.Count);
+        StringAssert.Contains("Peat", map.SourceProblems[0]);
+
+        List<List<Vector2>> roads = map.Ways.Where((way, w) => map.WayKinds[w] == HavenWorldMap.WayKind.Road).ToList();
+        HavenWorldMap.Source moss = map.Sources.Single(source => source.Rule.name == "Moss"), bark = map.Sources.Single(source => source.Rule.name == "Bark");
+        Assert.IsTrue(HavenWorldPlan.Near(roads, moss.At, 10.5f), "on the road's verge");
+        Assert.IsFalse(HavenWorldPlan.Near(roads, moss.At, 4f), "not on its tread");
+        Assert.That(moss.Into, Is.InRange(20f, 200f), "as far into the land as asked");
+        Assert.IsFalse(HavenWorldPlan.Near(roads, bark.At, 15f), "off the road");
+        Assert.IsTrue(HavenWorldPlan.Near(map.Ways, bark.At, 6f), "with a path of its own");
+        foreach (HavenWorldMap.Source source in map.Sources)
+        {
+            Assert.AreEqual(1, map.LandOf(source.At));
+            Assert.IsTrue(map.Reachable(source.At), $"{source.Rule.name} can be walked to");
+        }
+
+        Assert.Greater(map.Zones.Count(zone => zone.Band == recipe.lands[1].creatures[0]), 6, "the woods are full of wolves");
+        AssertCalmRoundSources(map);
+    }
+
+    private static void AssertCalmRoundSources(HavenWorldMap map)
+    {
+        foreach (HavenWorldMap.Source source in map.Sources)
+        {
+            Assert.IsFalse(map.Zones.Any(zone => Vector2.Distance(zone.At, source.At) < HavenWorldMap.SourceCalm), $"nothing prowls at {source.Rule.name}");
+        }
+    }
+
+    private WorldTraceSource Source(string name, WorldSourceSpot spot, Vector2 into, Vector2 away)
+    {
+        var item = ScriptableObject.CreateInstance<ItemDefinition>();
+        item.name = name;
+        made.Add(item);
+        return new WorldTraceSource { name = name, trace = item, spot = spot, into = into, away = away };
+    }
+
+    // A choice of road is seen before it is made: a mark between the ways at each fork, clear of their treads, and a sign on the road
+    // before it; and a boundary stone is a place with ways on, not the end of one.
+    [Test]
+    public void AForkOfTheRoads_IsMarked_WithASignBeforeIt_AndAStoneLeadsOn()
+    {
+        HavenWorldMapRecipe recipe = Recipe();
+        var post = new GameObject("Post");
+        var cairn = new GameObject("Cairn");
+        made.Add(post);
+        made.Add(cairn);
+        foreach (WorldLand land in recipe.lands)
+        {
+            land.forkMarks.Add(post);
+            land.foreSigns.Add(cairn);
+        }
+
+        HavenWorldMap map = TwoLands(recipe);
+        Assert.Greater(map.Forks.Count, 1);
+        Assert.IsTrue(map.Forks.All(fork => fork.Arms.Count >= 3), "a fork is a choice of at least two ways on");
+        foreach (HavenWorldMap.Fork fork in map.Forks)
+        {
+            Assert.IsTrue(fork.Marked, $"the fork at {fork.At} is marked");
+        }
+
+        foreach (HavenWorldMap.WaySign sign in map.Signs)
+        {
+            Assert.IsFalse(HavenWorldPlan.Near(map.Ways, sign.At, recipe.roadWidth * 0.5f), $"no sign on a tread ({sign.At})");
+            float away = map.Forks.Min(fork => Vector2.Distance(fork.At, sign.At));
+            Assert.That(away, sign.Fore ? Is.InRange(12f, recipe.foreSignDistance.y + 6f) : Is.LessThan(10f), $"{(sign.Fore ? "before" : "at")} its fork ({sign.At})");
+        }
+
+        Assert.Greater(map.Signs.Count(sign => sign.Fore), map.Forks.Count / 2, "most forks are told of");
+        foreach ((int _, Vector2 at) in map.Stones)
+        {
+            Assert.GreaterOrEqual(map.WaysAt(at), recipe.waysAtStone, $"ways at the stone {at}");
+        }
+    }
+
+    // The progression plan's table (2026-12-12): every way the portal will ask a Trace for has one sure source in the world, the first
+    // of each raid in the land its story opens, and none of it stands among what prowls.
+    [Test]
+    public void TheRealWorld_HoldsASureSourceForEveryWay_AndMarksItsForks()
+    {
+        var recipe = AssetDatabase.LoadAssetAtPath<HavenWorldMapRecipe>(RealRecipe);
+        HavenWorldMap map = HavenWorldMap.Make(recipe, HavenWorldPlan.Make(recipe.haven));
+        CollectionAssert.IsEmpty(map.SourceProblems);
+        CollectionAssert.IsEmpty(map.WaterProblems);
+        Assert.Greater(recipe.raidWays.Count, 0);
+        foreach (RaidTraceRules.Entry entry in recipe.raidWays)
+        {
+            foreach (int tier in entry.raid.Difficulties.Select(difficulty => difficulty.tier))
+            {
+                List<HavenWorldMap.Source> own = map.Sources.Where(source => source.Rule.trace.RaidTrace.Opens(entry.raid, tier)).ToList();
+                Assert.AreEqual(1, own.Count, $"{entry.raid.name} {tier}");
+                Assert.IsTrue(own[0].Rule.trace.RaidTrace.IsPlain, $"{entry.raid.name} {tier}: a source that renews gives a plain Trace");
+                Assert.AreEqual(0, own[0].Rule.trace.Value, $"{entry.raid.name} {tier}: what renews is worth nothing to a trader");
+            }
+        }
+
+        HavenWorldMap.Source first = map.Sources.OrderBy(source => source.FromHome).First();
+        Assert.AreEqual(1, first.Rule.trace.RaidTrace.Tier, "the nearest source is the first way's");
+        AssertCalmRoundSources(map);
+        Assert.IsTrue(map.Forks.All(fork => fork.Marked), "every fork of its roads is marked");
+        Assert.IsTrue(map.Stones.All(stone => map.WaysAt(stone.at) >= recipe.waysAtStone), "every stone leads on");
+        foreach (HavenWorldMap.LandReport land in map.LandReports)
+        {
+            Assert.AreEqual(land.PlacesAsked, land.Places, $"{map.LandName(land.Land)}: every place found room");
+            Assert.AreEqual(0, land.DullWalks, $"{map.LandName(land.Land)}: no walk passes nothing");
+        }
+    }
+
     [Test]
     public void TheRealWorld_KeepsEveryTileWithinTheLayerCap_AndReplansInUnderFiveSeconds()
     {

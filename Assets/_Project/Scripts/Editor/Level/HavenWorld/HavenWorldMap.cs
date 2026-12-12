@@ -13,7 +13,8 @@ using UnityEngine;
 /// the same world.
 /// <para>
 /// Here: what a world holds, Make and the shared helpers. The benches are in .Benches, the water on them in .Water, its lines in
-/// .Rivers and their crossings in .Fords, the ways and what stands by them in .Ways, the measures in .Measures.
+/// .Rivers and their crossings in .Fords, the ways and what stands by them in .Ways, the Traces' sources and the roads' forks in .Sources, the
+/// measures in .Measures.
 /// </para>
 /// </summary>
 public sealed partial class HavenWorldMap
@@ -97,10 +98,15 @@ public sealed partial class HavenWorldMap
         Lap("borders");
         map.PlacePlaces();
         map.PlaceGlades();
+        map.PlaceSources();
         int linked = map.Ways.Count;
         map.LinkPlaces();
+        map.LinkSources();
+        map.LinkHighPlaces();
+        map.LinkStones();
         map.CrossWater(linked);
         map.FindReachable();
+        map.MarkForks();
         Lap("places and trails");
         map.PlaceZones();
         map.PlaceNodes();

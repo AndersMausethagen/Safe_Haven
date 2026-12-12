@@ -483,6 +483,8 @@ public sealed class HavenWorldMapWindow : EditorWindow
             return;
         }
 
+        // Points set by hand (Old Quarry, the Tarn Shrine: places, not story objects) stay beside those the scene gives.
+        points.AddRange(points.Count > 0 ? recipe.keepPoints.Where(kept => !points.Exists(p => (p - kept).sqrMagnitude < 15f * 15f)).ToList() : new List<Vector2>());
         Undo.RecordObject(recipe, "Take Keep Points From The Haven Scene");
         recipe.keepPoints = points.OrderBy(p => p.x).ThenBy(p => p.y).ToList();
         EditorUtility.SetDirty(recipe);
@@ -497,6 +499,14 @@ public sealed class HavenWorldMapWindow : EditorWindow
             if (Vector2.Distance(at, point) < 25f)
             {
                 return $"Boundary stone of {map.LandName(land)}";
+            }
+        }
+
+        foreach (HavenWorldMap.Source source in map.Sources)
+        {
+            if (Vector2.Distance(source.At, point) < 12f)
+            {
+                return $"{source.Rule.name}: {source.Rule.trace.DisplayName}";
             }
         }
 

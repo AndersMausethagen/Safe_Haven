@@ -21,6 +21,8 @@ public sealed partial class HavenWorldMap
 
     // Where the Haven's roads leave the keep mask: the trunk roads go on from there.
     private readonly List<Vector2> roadEnds = new List<Vector2>();
+    // Where a land's roads on run out to: its At Road End places stand there.
+    private readonly List<(int land, Vector2 at)> roadEndPlaces = new List<(int, Vector2)>();
 
     // The Haven's paths that lie inside the keep mask, whole; its roads up to where the mask ends.
     private void KeepHavenWays()
@@ -129,6 +131,42 @@ public sealed partial class HavenWorldMap
                 Stones.Add((land, heart));
             }
         }
+
+        for (int land = 0; land < Recipe.lands.Count; land++)
+        {
+            for (int n = 0; n < Recipe.lands[land].roadsOn; n++)
+            {
+                RoadOn(land);
+            }
+        }
+    }
+
+    // A road on to the roomy bench of a land farthest from its roads, ending at the edge of the place that will stand there.
+    private void RoadOn(int land)
+    {
+        const float far = 250f, room = 9f;
+        Vector2 From(Vector2 at) => NearestOnRoads(at, on => LandOf(on) == land && !roadEndPlaces.Exists(end => (end.at - on).sqrMagnitude < 80f * 80f));
+        foreach (Vector2 end in BenchesOf(land).Select(BenchMiddle).Where(at => CliffDistance(at) >= 16f && WaterDistance(at) >= 18f && Playable(at, 40f))
+                     .Select(at => (at, away: Vector2.Distance(at, From(at)))).Where(bench => bench.away >= far)
+                     .OrderByDescending(bench => bench.away).Take(6).Select(bench => bench.at))
+        {
+            List<Vector2> line = Route(From(end), end, Bounds, RoadCell, 20f, 12f);
+            if (line == null)
+            {
+                continue;
+            }
+
+            while (line.Count > 2 && Vector2.Distance(line[line.Count - 2], end) < room)
+            {
+                line.RemoveAt(line.Count - 1);
+            }
+
+            line[line.Count - 1] = Vector2.MoveTowards(end, line[line.Count - 2], room);
+            Ways.Add(line);
+            WayKinds.Add(WayKind.Road);
+            roadEndPlaces.Add((land, end));
+            return;
+        }
     }
 
     private bool Usable(int bench)
@@ -155,13 +193,13 @@ public sealed partial class HavenWorldMap
 
     // The nearest point to start a trunk road from: the end of a Haven road or a point on a trunk road. When no Haven road leaves the
     // mask (a keep radius past the roads' ends), a kept path near the mask's edge; the portal when there is none.
-    private Vector2 NearestOnRoads(Vector2 point)
+    private Vector2 NearestOnRoads(Vector2 point, System.Func<Vector2, bool> fits = null)
     {
         Vector2 best = Vector2.zero;
         float closest = float.MaxValue;
         foreach (Vector2 end in roadEnds)
         {
-            if ((end - point).sqrMagnitude < closest)
+            if ((end - point).sqrMagnitude < closest && (fits == null || fits(end)))
             {
                 closest = (end - point).sqrMagnitude;
                 best = end;
@@ -172,7 +210,7 @@ public sealed partial class HavenWorldMap
         {
             if (WayKinds[w] == WayKind.Road || (roadEnds.Count == 0 && WayKinds[w] == WayKind.Kept))
             {
-                ClosestOn(Ways[w], point, on => GridKeepDepth(on) <= KeepEscape, ref best, ref closest);
+                ClosestOn(Ways[w], point, on => GridKeepDepth(on) <= KeepEscape && (fits == null || fits(on)), ref best, ref closest);
             }
         }
 
@@ -266,12 +304,23 @@ public sealed partial class HavenWorldMap
 
             foreach (HavenPointOfInterest rule in Recipe.lands[land].places)
             {
+                int top = Recipe.lands[land].firstLevel + Recipe.lands[land].levels - 1;
                 for (int n = 0; rule != null && n < rule.count; n++)
                 {
+                    int end = rule.atRoadEnd ? roadEndPlaces.FindIndex(road => road.land == land && !Places.Exists(place => (place.At - road.at).sqrMagnitude < 1f)) : -1;
+                    if (end >= 0)
+                    {
+                        Vector2 at = roadEndPlaces[end].at;
+                        Places.Add(new HavenWorldPlan.Poi { Rule = rule, At = at, Turn = Range(0f, 360f), Land = Height(at) });
+                        PlaceLands.Add(land);
+                        continue;
+                    }
+
                     for (int tries = 0; tries < 200; tries++)
                     {
-                        Vector2 at = BenchMiddle(benches[random.Next(benches.Count)]) + Random2(Recipe.cellSpacing * 0.3f);
-                        if (PlaceFits(rule, land, at))
+                        Vector2 at = rule.onShore ? ByALake(land, rule.clearing + 7f) : BenchMiddle(benches[random.Next(benches.Count)]) + Random2(Recipe.cellSpacing * 0.3f);
+                        // A high place looks for the land's top bench first, then takes any.
+                        if ((!rule.high || tries >= 140 || Level(at) >= top) && PlaceFits(rule, land, at))
                         {
                             Places.Add(new HavenWorldPlan.Poi { Rule = rule, At = at, Turn = Range(0f, 360f), Land = Height(at) });
                             PlaceLands.Add(land);
@@ -281,6 +330,20 @@ public sealed partial class HavenWorldMap
                 }
             }
         }
+    }
+
+    // A point some metres out from the shore of one of a land's lakes; the portal (where nothing fits) when it has none.
+    private Vector2 ByALake(int land, float off)
+    {
+        List<Lake> lakes = Lakes.Where(lake => lake.Land == land && !lake.Spring && lake.Shore.Count > 0).ToList();
+        if (lakes.Count == 0)
+        {
+            return Vector2.zero;
+        }
+
+        Lake by = lakes[random.Next(lakes.Count)];
+        Vector2 shore = by.Shore[random.Next(by.Shore.Count)];
+        return shore + (shore - by.Centre).normalized * off;
     }
 
     private bool PlaceFits(HavenPointOfInterest rule, int land, Vector2 at) =>
@@ -480,6 +543,7 @@ public sealed partial class HavenWorldMap
         LandOf(at) == land && KeepWeight(at) <= 0f && Playable(at, 20f) && InBand(band.distance, at) && Reachable(at) && CliffDistance(at) >= 8f && WaterDistance(at) >= 6f
         && !Zones.Exists(zone => (zone.At - at).sqrMagnitude < 70f * 70f)
         && !Places.Exists(place => Vector2.Distance(place.At, at) < place.Rule.clearing + 20f)
+        && !Sources.Exists(source => (source.At - at).sqrMagnitude < SourceCalm * SourceCalm)
         && !Stones.Exists(stone => (stone.at - at).sqrMagnitude < 50f * 50f);
 
     // Each land's resources, in clusters off the ways.
@@ -527,7 +591,8 @@ public sealed partial class HavenWorldMap
 
     private bool NodeFits(Vector2 at, int land, Vector2 distance) =>
         LandOf(at) == land && KeepWeight(at) <= 0f && Playable(at, 12f) && InBand(distance, at) && Reachable(at) && CliffDistance(at) >= 4f && WaterDistance(at) >= 2f
-        && !NearWays(at, 6f) && !Places.Exists(place => Vector2.Distance(place.At, at) < place.Rule.clearing + 6f);
+        && !NearWays(at, 6f) && !Places.Exists(place => Vector2.Distance(place.At, at) < place.Rule.clearing + 6f)
+        && !Sources.Exists(source => (source.At - at).sqrMagnitude < 64f) && !Signs.Exists(sign => (sign.At - at).sqrMagnitude < 16f);
 
     // Along every way outside the Haven, a scene beside the tread wherever a walk has passed nothing for a while, sides taking turns,
     // from the land's own kit.
@@ -589,5 +654,6 @@ public sealed partial class HavenWorldMap
         && !Glades.Exists(glade => glade.Open(at) > 0.05f)
         && !Places.Exists(place => Vector2.Distance(place.At, at) < place.Rule.clearing + 8f)
         && !Nodes.Exists(node => (node.At - at).sqrMagnitude < 25f)
+        && !Sources.Exists(source => (source.At - at).sqrMagnitude < 100f) && !Signs.Exists(sign => (sign.At - at).sqrMagnitude < 100f)
         && !Scenes.Exists(scene => (scene.At - at).sqrMagnitude < 400f);
 }

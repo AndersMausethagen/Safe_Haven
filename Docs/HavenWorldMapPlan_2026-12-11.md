@@ -556,9 +556,21 @@ map `Haven World Lands.png`. It plans only: nothing touches a scene.
     with it today (Fit keeps the Haven at 14 painted). Step 3 or 5 chooses on purpose.
   - **Water:** rivers, lakes and meres across lands. Now step 3.2.
   - **Open borders:** the metres where two lands still meet on one level (655 m Meadows | Misty Woods).
-  - **Content (step 6):** Troll Valley and Frostpeak have no creatures or scenes yet; empty ground is 29-56%.
+  - **Content (step 6):** Troll Valley and Frostpeak have no creatures or scenes yet; empty ground is 29-56%. *Planned since (see
+    "Progression" below); their creatures and resources are still not in the world itself.*
   - **Frostpeak's art.**
   - **Timing:** the replan time is measured on this PC only.
+
+**Progression in the plan. Built 2026-12-12** (the user: "Tilpass world design og spilloppbygning"; the design and its reasons are in
+`WorldProgressionDesign_2026-12-12.md`; tests in `HavenWorldMapTests`).
+- **Sources:** the twelve known places of the raids' Traces, with nothing hostile within 60 m. The tile maker stands them as finds that
+  renew, with the portal's rules.
+- **Choices:** every fork of the roads is marked, with a cairn 25-35 m before it. Lookouts have a second way back to the road. Each
+  boundary stone has at least three ways. Roads run on through Troll Valley and the Misty Woods.
+- **Content planned:** Troll Valley 19 places, 21 creature zones; Frostpeak 8 and 9. Iron is the valley's; the woods show three small seams.
+- **Ground kept for step 5:** nine more keep points, so act II's places and five territory stones stay where they are.
+- **Changes to the steps below.** Step 5 also gives each place that loses its mountain a high bench, with its id. Step 6 places the planned
+  creatures and resources. Step 7 already has its stones' ways.
 
 **Step 3, broken down (2026-12-12).** The gate: generate R; each tile in 2 min or less; tests for no seam step, one-pass layers
 and saved positions. The user asked for more rivers and lakes (12-12), so water comes in as 3.2, before the lands get content.

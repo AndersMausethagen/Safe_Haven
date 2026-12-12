@@ -27,6 +27,15 @@ MonoBehaviour:
   keepPoints:
   - {x: 288.5702, y: 186.46103}
   - {x: 306.82773, y: -41.069077}
+  - {x: 28, y: 289}
+  - {x: 109, y: 267}
+  - {x: -15, y: 287}
+  - {x: 108, y: 323}
+  - {x: -3, y: -267}
+  - {x: -118, y: -340}
+  - {x: -61, y: -385}
+  - {x: -90, y: -331}
+  - {x: 335.5, y: 175}
   step: 7
   cellSpacing: 105
   cellJitter: 0.38
@@ -47,6 +56,25 @@ MonoBehaviour:
   gladeLinks: 0.55
   trailSceneSpacing: {x: 45, y: 70}
   longestDullWalk: 90
+  foreSignDistance: {x: 25, y: 35}
+  highWay: {x: 80, y: 180}
+  waysAtStone: 3
+  stoneLook: {fileID: 6253381937994354546, guid: 4ade6f357f6d3cb46aff2417551611f6, type: 3}
+  raidWays:
+  - raid: {fileID: 11400000, guid: 4c3002f5090022648994d853c2583c8b, type: 2}
+    whereToLook: 'in the woods: moss at their edge by the first road, the fallen cedar deeper in'
+    imprints:
+    - tier: 1
+      until: {fileID: 11400000, guid: f7e615034e347bc438f7fdf1f08bd615, type: 2}
+  - raid: {fileID: 11400000, guid: cf0ccb14a6b57b643943133b2b29878a, type: 2}
+    whereToLook: 'in the valley north of the woods: the toll post at the first ford, then off the road'
+    imprints:
+    - tier: 2
+      until: {fileID: 11400000, guid: 1090953ec0461964394a6ccdbe619504, type: 2}
+  - raid: {fileID: 11400000, guid: 1db618a31f9ad294ba8fe8cc857a15f3, type: 2}
+    whereToLook: 'by the still water in Troll Valley: the peat stack, the sunken boards'
+    imprints: []
+  waysReplaceTheWard: 0
   rivers:
   - name: Cold Water
     width: {x: 4.5, y: 8.5}
@@ -205,6 +233,21 @@ MonoBehaviour:
       rewards: 0
       rewardKind: 4
       rewardTiers: {x: 0, y: 0}
+    - name: Mother Maple
+      prefab: {fileID: 5277958212656880909, guid: 205da1323b2d32446a798c7b39777f57, type: 3}
+      distance: {x: 0, y: 0}
+      count: 1
+      clearing: 14
+      high: 0
+      onIsland: 0
+      path: 1
+      atRoadEnd: 0
+      inBog: 0
+      onShore: 0
+      inMeadows: 0
+      rewards: 3
+      rewardKind: 4
+      rewardTiers: {x: 1, y: 2}
     creatures:
     - name: Woodland game
       distance: {x: 0, y: 0}
@@ -297,7 +340,6 @@ MonoBehaviour:
       mountainOnly: 0
       bogOnly: 0
     trailScenes:
-    - {fileID: 5247349096305433117, guid: 169de01e057a8b8458f1cfeb3775e60d, type: 3}
     - {fileID: 3370448384768982715, guid: f1ce51d927f87b645b848eaed9dac672, type: 3}
     - {fileID: 7024032891297042690, guid: cd8fcbe4cbc3940419a89342c9bb9f2e, type: 3}
     - {fileID: 5566532530764483944, guid: 2f972b73b43c2794aa59c6c7f0afffa0, type: 3}
@@ -306,6 +348,12 @@ MonoBehaviour:
     - {fileID: 6253381937994354546, guid: 4ade6f357f6d3cb46aff2417551611f6, type: 3}
     - {fileID: 5327954161451364447, guid: d4a383034aadd6d468ff730796b8ba18, type: 3}
     - {fileID: 8008296470320194651, guid: 10805448c6f7e3e42b58190ebd1a6238, type: 3}
+    sources: []
+    roadsOn: 0
+    forkMarks:
+    - {fileID: 5247349096305433117, guid: 169de01e057a8b8458f1cfeb3775e60d, type: 3}
+    foreSigns:
+    - {fileID: 4905383062814407678, guid: b911fd387739c60428056fbbd56b1048, type: 3}
   - name: Misty Woods
     key:
       serializedVersion: 2
@@ -332,6 +380,21 @@ MonoBehaviour:
     stillWater: {fileID: 2100000, guid: 0a1a5c2d21a5fd147b0dc252f548fd8f, type: 2}
     lakeBank: {fileID: 8574412962073106934, guid: 089cfd9135814f84a888e75dd12911b5, type: 2}
     places:
+    - name: Standing Stones
+      prefab: {fileID: 8565077372226898001, guid: 7b6e33233f2f82c4883bc305b27b3661, type: 3}
+      distance: {x: 0, y: 0}
+      count: 1
+      clearing: 12
+      high: 1
+      onIsland: 0
+      path: 1
+      atRoadEnd: 1
+      inBog: 0
+      onShore: 0
+      inMeadows: 0
+      rewards: 0
+      rewardKind: 4
+      rewardTiers: {x: 0, y: 0}
     - name: Old Barrow
       prefab: {fileID: 1795259351188993423, guid: 9c6e4c351415c1444b0b73c5e60ebed3, type: 3}
       distance: {x: 0, y: 0}
@@ -437,21 +500,21 @@ MonoBehaviour:
       rewards: 0
       rewardKind: 4
       rewardTiers: {x: 0, y: 0}
-    - name: Standing Stones
-      prefab: {fileID: 8565077372226898001, guid: 7b6e33233f2f82c4883bc305b27b3661, type: 3}
+    - name: Fisher's Rest
+      prefab: {fileID: 8964754456068251636, guid: a092a0b5a280e9a4c9e893121c1d7230, type: 3}
       distance: {x: 0, y: 0}
       count: 1
-      clearing: 12
-      high: 1
+      clearing: 8
+      high: 0
       onIsland: 0
       path: 1
       atRoadEnd: 0
       inBog: 0
-      onShore: 0
+      onShore: 1
       inMeadows: 0
       rewards: 0
-      rewardKind: 4
-      rewardTiers: {x: 0, y: 0}
+      rewardKind: 2
+      rewardTiers: {x: 2, y: 3}
     creatures:
     - name: Misty Woods
       distance: {x: 0, y: 0}
@@ -596,7 +659,7 @@ MonoBehaviour:
       distance: {x: 0, y: 0}
       kind: 2
       tiers: {x: 1, y: 2}
-      clusters: 10
+      clusters: 16
       perCluster: {x: 2, y: 4}
       mountainOnly: 0
       bogOnly: 0
@@ -604,9 +667,9 @@ MonoBehaviour:
       distance: {x: 0, y: 0}
       kind: 2
       tiers: {x: 2, y: 3}
-      clusters: 12
-      perCluster: {x: 2, y: 4}
-      mountainOnly: 0
+      clusters: 3
+      perCluster: {x: 1, y: 2}
+      mountainOnly: 1
       bogOnly: 0
     trailScenes:
     - {fileID: 753853000388544552, guid: 57caefaa61c0de94b81f7cf499a12fa9, type: 3}
@@ -614,6 +677,44 @@ MonoBehaviour:
     - {fileID: 6253381937994354546, guid: 4ade6f357f6d3cb46aff2417551611f6, type: 3}
     - {fileID: 5327954161451364447, guid: d4a383034aadd6d468ff730796b8ba18, type: 3}
     - {fileID: 8008296470320194651, guid: 10805448c6f7e3e42b58190ebd1a6238, type: 3}
+    sources:
+    - name: Moss at the woods' edge
+      trace: {fileID: 11400000, guid: 3711684cc74f5104aa930d3f71e02a5e, type: 2}
+      spot: 0
+      into: {x: 70, y: 170}
+      away: {x: 6, y: 9}
+      verb: Gather
+      takenLine: Cold. As if it remembered the other side.
+      look: {fileID: 8008296470320194651, guid: 10805448c6f7e3e42b58190ebd1a6238, type: 3}
+    - name: The fallen cedar
+      trace: {fileID: 11400000, guid: bc9c041b73f69254bacd770b8190425a, type: 2}
+      spot: 3
+      into: {x: 100, y: 330}
+      away: {x: 30, y: 70}
+      verb: Peel
+      takenLine: It fell towards the Haven. Away from something.
+      look: {fileID: 753853000388544552, guid: 57caefaa61c0de94b81f7cf499a12fa9, type: 3}
+    - name: The hunter's cold fire
+      trace: {fileID: 11400000, guid: 29fccfb4ffd68f0429eadbdcb3ec0b4f, type: 2}
+      spot: 3
+      into: {x: 450, y: 1200}
+      away: {x: 60, y: 130}
+      verb: Take
+      takenLine: Two cups. One of them still full.
+      look: {fileID: 5327954161451364447, guid: d4a383034aadd6d468ff730796b8ba18, type: 3}
+    - name: The dead bloomery
+      trace: {fileID: 11400000, guid: da93c897a4a142f45ace5a47fa517bd3, type: 2}
+      spot: 3
+      into: {x: 700, y: 1800}
+      away: {x: 130, y: 260}
+      verb: Break off
+      takenLine: Who makes iron this deep in?
+      look: {fileID: 6838606159674886688, guid: d2ea87819ce54b741b7521d4eb228522, type: 3}
+    roadsOn: 1
+    forkMarks:
+    - {fileID: 5247349096305433117, guid: 169de01e057a8b8458f1cfeb3775e60d, type: 3}
+    foreSigns:
+    - {fileID: 4905383062814407678, guid: b911fd387739c60428056fbbd56b1048, type: 3}
   - name: Troll Valley
     key:
       serializedVersion: 2
@@ -642,6 +743,36 @@ MonoBehaviour:
     stillWater: {fileID: 0}
     lakeBank: {fileID: 0}
     places:
+    - name: Bog-Iron Bloomery
+      prefab: {fileID: 5551725516018605077, guid: 974e0a64730dab94fad5d5f27225d858, type: 3}
+      distance: {x: 0, y: 0}
+      count: 1
+      clearing: 9
+      high: 0
+      onIsland: 0
+      path: 1
+      atRoadEnd: 1
+      inBog: 0
+      onShore: 0
+      inMeadows: 0
+      rewards: 3
+      rewardKind: 2
+      rewardTiers: {x: 2, y: 3}
+    - name: Petrified Trolls
+      prefab: {fileID: 8192102220339549115, guid: 9546d94dc3f27ac4aadbf9422a96dc93, type: 3}
+      distance: {x: 0, y: 0}
+      count: 1
+      clearing: 13
+      high: 0
+      onIsland: 0
+      path: 1
+      atRoadEnd: 1
+      inBog: 0
+      onShore: 0
+      inMeadows: 0
+      rewards: 0
+      rewardKind: 2
+      rewardTiers: {x: 2, y: 3}
     - name: Lookout Cairn
       prefab: {fileID: 6570838499332300780, guid: b0783d50d74367140a8b80475ae901ea, type: 3}
       distance: {x: 0, y: 0}
@@ -687,7 +818,190 @@ MonoBehaviour:
       rewards: 0
       rewardKind: 4
       rewardTiers: {x: 0, y: 0}
-    creatures: []
+    - name: Empty Seter
+      prefab: {fileID: 9155878243640407993, guid: 6d45c718a62fe2c41af50c25ca0b63b4, type: 3}
+      distance: {x: 0, y: 0}
+      count: 3
+      clearing: 9
+      high: 0
+      onIsland: 0
+      path: 1
+      atRoadEnd: 0
+      inBog: 0
+      onShore: 0
+      inMeadows: 0
+      rewards: 0
+      rewardKind: 2
+      rewardTiers: {x: 2, y: 3}
+    - name: Shepherd's Fold
+      prefab: {fileID: 5400174762019959134, guid: c3cf24da625157342a3bc26a517b62eb, type: 3}
+      distance: {x: 0, y: 0}
+      count: 2
+      clearing: 9
+      high: 0
+      onIsland: 0
+      path: 1
+      atRoadEnd: 0
+      inBog: 0
+      onShore: 0
+      inMeadows: 0
+      rewards: 0
+      rewardKind: 2
+      rewardTiers: {x: 2, y: 3}
+    - name: Old Quarry
+      prefab: {fileID: 8389995454061840656, guid: 2ffe5ce1d4e509443a6417b33b063470, type: 3}
+      distance: {x: 0, y: 0}
+      count: 2
+      clearing: 10
+      high: 0
+      onIsland: 0
+      path: 1
+      atRoadEnd: 0
+      inBog: 0
+      onShore: 0
+      inMeadows: 0
+      rewards: 4
+      rewardKind: 2
+      rewardTiers: {x: 2, y: 3}
+    - name: Fisher's Rest
+      prefab: {fileID: 8964754456068251636, guid: a092a0b5a280e9a4c9e893121c1d7230, type: 3}
+      distance: {x: 0, y: 0}
+      count: 2
+      clearing: 8
+      high: 0
+      onIsland: 0
+      path: 1
+      atRoadEnd: 0
+      inBog: 0
+      onShore: 1
+      inMeadows: 0
+      rewards: 0
+      rewardKind: 2
+      rewardTiers: {x: 2, y: 3}
+    - name: Wolf Den
+      prefab: {fileID: 1188941405601281374, guid: a1c672ed8d66fd641983fc204e5d0fba, type: 3}
+      distance: {x: 0, y: 0}
+      count: 1
+      clearing: 12
+      high: 0
+      onIsland: 0
+      path: 1
+      atRoadEnd: 0
+      inBog: 0
+      onShore: 0
+      inMeadows: 0
+      rewards: 0
+      rewardKind: 2
+      rewardTiers: {x: 2, y: 3}
+    creatures:
+    - name: Valley floor
+      distance: {x: 0, y: 0}
+      zones: 7
+      group: {x: 2, y: 3}
+      respawnSeconds: 600
+      peaceful: 0
+      bogOnly: 0
+      creatures:
+      - prefab: {fileID: 7477446688404098989, guid: 237fc76d161bb114aa2049a864298943, type: 3}
+        weight: 1.5
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 8653230728158633359, guid: a661dc05d2e43f943a476376f636ef9a, type: 3}
+        weight: 1.2
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 6267209934607442583, guid: 3c524ee8a21d0aa48b70eb5f371bba06, type: 3}
+        weight: 1.5
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 6267209934607442583, guid: 76a470aa63338604b9110596e079afc3, type: 3}
+        weight: 0.6
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 4830014356063024607, guid: a8600aa8041d7044c9a3afddd7102a7b, type: 3}
+        weight: 0.6
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+    - name: Trolls of the valley
+      distance: {x: 0, y: 0}
+      zones: 7
+      group: {x: 1, y: 2}
+      respawnSeconds: 900
+      peaceful: 0
+      bogOnly: 0
+      creatures:
+      - prefab: {fileID: 6267209934607442583, guid: bb37a42ef72f5274d807155e3d054529, type: 3}
+        weight: 1
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 9066855856663566298, guid: b5588ad5014ebf942bef2c3337e69810, type: 3}
+        weight: 1
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 3643037256157110189, guid: d94956478a8532d4bbe4d3da4f3f3bd5, type: 3}
+        weight: 0.8
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 6267209934607442583, guid: 3c524ee8a21d0aa48b70eb5f371bba06, type: 3}
+        weight: 1
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+    - name: Valley game
+      distance: {x: 0, y: 0}
+      zones: 7
+      group: {x: 2, y: 4}
+      respawnSeconds: 480
+      peaceful: 1
+      bogOnly: 0
+      creatures:
+      - prefab: {fileID: 1525303727578722730, guid: b01b74895410fa947980a46c9cb2a0ce, type: 3}
+        weight: 1.5
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 8653230728158633359, guid: e880d4ea2b9be22409acdbd5bf1e6f9e, type: 3}
+        weight: 1.2
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 521656396065286680, guid: 448df709229bff54d8d806dc72659cb7, type: 3}
+        weight: 1
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
     resources:
     - name: Stone and copper
       distance: {x: 0, y: 0}
@@ -705,7 +1019,83 @@ MonoBehaviour:
       perCluster: {x: 2, y: 4}
       mountainOnly: 0
       bogOnly: 0
-    trailScenes: []
+    - name: Hard wood
+      distance: {x: 0, y: 0}
+      kind: 1
+      tiers: {x: 2, y: 3}
+      clusters: 12
+      perCluster: {x: 1, y: 3}
+      mountainOnly: 0
+      bogOnly: 0
+    - name: Valley forage
+      distance: {x: 0, y: 0}
+      kind: 4
+      tiers: {x: 1, y: 3}
+      clusters: 12
+      perCluster: {x: 2, y: 4}
+      mountainOnly: 0
+      bogOnly: 0
+    - name: Fibre plants
+      distance: {x: 0, y: 0}
+      kind: 3
+      tiers: {x: 1, y: 2}
+      clusters: 6
+      perCluster: {x: 2, y: 4}
+      mountainOnly: 0
+      bogOnly: 0
+    trailScenes:
+    - {fileID: 7024032891297042690, guid: cd8fcbe4cbc3940419a89342c9bb9f2e, type: 3}
+    - {fileID: 8008296470320194651, guid: 10805448c6f7e3e42b58190ebd1a6238, type: 3}
+    - {fileID: 753853000388544552, guid: 57caefaa61c0de94b81f7cf499a12fa9, type: 3}
+    - {fileID: 2269726820070725017, guid: cac709e05e0b120449586c0237e3cb09, type: 3}
+    - {fileID: 5327954161451364447, guid: d4a383034aadd6d468ff730796b8ba18, type: 3}
+    - {fileID: 1568604950879383849, guid: 5aeb77e5fc7452a4aad2a53322d2dd74, type: 3}
+    sources:
+    - name: The toll post at the ford
+      trace: {fileID: 11400000, guid: 401513e472c022744877a3397c5e3f27, type: 2}
+      spot: 1
+      into: {x: 0, y: 600}
+      away: {x: 5, y: 10}
+      verb: Split off
+      takenLine: The last notch is new.
+      look: {fileID: 2146703572263754759, guid: 50e0debd57bc4f348b1dcb1eea564172, type: 3}
+    - name: The bone heap
+      trace: {fileID: 11400000, guid: cd53f30808410064abbb04d4ab4c6541, type: 2}
+      spot: 3
+      into: {x: 200, y: 1400}
+      away: {x: 50, y: 110}
+      verb: Take
+      takenLine: A cow. I hope that was a cow.
+      look: {fileID: 1568604950879383849, guid: 5aeb77e5fc7452a4aad2a53322d2dd74, type: 3}
+    - name: The leaning stone
+      trace: {fileID: 11400000, guid: 423c4fa0475170e4b886d7f53ffda625, type: 2}
+      spot: 3
+      into: {x: 0, y: 0}
+      away: {x: 120, y: 260}
+      verb: Chip off
+      takenLine: Sorry.
+      look: {fileID: 5247349096305433117, guid: 169de01e057a8b8458f1cfeb3775e60d, type: 3}
+    - name: The peat stack
+      trace: {fileID: 11400000, guid: 843fcf6a47cf1fb4e83d53ed29251789, type: 2}
+      spot: 2
+      into: {x: 0, y: 0}
+      away: {x: 4, y: 10}
+      verb: Take
+      takenLine: Cut this year. By whom?
+      look: {fileID: 8794269225546236960, guid: f0f3900761d2db042a439c73275f7d7c, type: 3}
+    - name: The sunken boards
+      trace: {fileID: 11400000, guid: d151c9cbecf3d3745b840504d602082a, type: 2}
+      spot: 2
+      into: {x: 0, y: 0}
+      away: {x: 4, y: 8}
+      verb: Pry up
+      takenLine: It was longer once.
+      look: {fileID: 8267056832490960424, guid: 2091e81e57d96624bb955892f003e568, type: 3}
+    roadsOn: 2
+    forkMarks:
+    - {fileID: 2146703572263754759, guid: 50e0debd57bc4f348b1dcb1eea564172, type: 3}
+    foreSigns:
+    - {fileID: 4905383062814407678, guid: b911fd387739c60428056fbbd56b1048, type: 3}
   - name: Frostpeak Mountains
     key:
       serializedVersion: 2
@@ -758,7 +1148,133 @@ MonoBehaviour:
       rewards: 0
       rewardKind: 4
       rewardTiers: {x: 0, y: 0}
-    creatures: []
+    - name: Wayfarer's Stones
+      prefab: {fileID: 3962568519174778497, guid: 00a2eedf4d471cd4292c182b7baeebf6, type: 3}
+      distance: {x: 0, y: 0}
+      count: 1
+      clearing: 8
+      high: 1
+      onIsland: 0
+      path: 1
+      atRoadEnd: 0
+      inBog: 0
+      onShore: 0
+      inMeadows: 0
+      rewards: 0
+      rewardKind: 2
+      rewardTiers: {x: 2, y: 3}
+    - name: Empty Seter
+      prefab: {fileID: 9155878243640407993, guid: 6d45c718a62fe2c41af50c25ca0b63b4, type: 3}
+      distance: {x: 0, y: 0}
+      count: 2
+      clearing: 9
+      high: 0
+      onIsland: 0
+      path: 1
+      atRoadEnd: 0
+      inBog: 0
+      onShore: 0
+      inMeadows: 0
+      rewards: 0
+      rewardKind: 2
+      rewardTiers: {x: 2, y: 3}
+    - name: Shepherd's Fold
+      prefab: {fileID: 5400174762019959134, guid: c3cf24da625157342a3bc26a517b62eb, type: 3}
+      distance: {x: 0, y: 0}
+      count: 1
+      clearing: 9
+      high: 0
+      onIsland: 0
+      path: 1
+      atRoadEnd: 0
+      inBog: 0
+      onShore: 0
+      inMeadows: 0
+      rewards: 0
+      rewardKind: 2
+      rewardTiers: {x: 2, y: 3}
+    - name: Old Quarry
+      prefab: {fileID: 8389995454061840656, guid: 2ffe5ce1d4e509443a6417b33b063470, type: 3}
+      distance: {x: 0, y: 0}
+      count: 1
+      clearing: 10
+      high: 0
+      onIsland: 0
+      path: 1
+      atRoadEnd: 0
+      inBog: 0
+      onShore: 0
+      inMeadows: 0
+      rewards: 4
+      rewardKind: 2
+      rewardTiers: {x: 2, y: 3}
+    creatures:
+    - name: Mountain pack
+      distance: {x: 0, y: 0}
+      zones: 3
+      group: {x: 2, y: 4}
+      respawnSeconds: 600
+      peaceful: 0
+      bogOnly: 0
+      creatures:
+      - prefab: {fileID: 7477446688404098989, guid: 237fc76d161bb114aa2049a864298943, type: 3}
+        weight: 2
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 4830014356063024607, guid: a8600aa8041d7044c9a3afddd7102a7b, type: 3}
+        weight: 0.8
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+    - name: Stone and frost
+      distance: {x: 0, y: 0}
+      zones: 3
+      group: {x: 1, y: 1}
+      respawnSeconds: 900
+      peaceful: 0
+      bogOnly: 0
+      creatures:
+      - prefab: {fileID: 9066855856663566298, guid: b5588ad5014ebf942bef2c3337e69810, type: 3}
+        weight: 1.5
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 9066855856663566298, guid: c0e33cebb61125d4ba5a3326b87987f6, type: 3}
+        weight: 1
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+    - name: Mountain game
+      distance: {x: 0, y: 0}
+      zones: 3
+      group: {x: 1, y: 3}
+      respawnSeconds: 480
+      peaceful: 1
+      bogOnly: 0
+      creatures:
+      - prefab: {fileID: 1525303727578722730, guid: b01b74895410fa947980a46c9cb2a0ce, type: 3}
+        weight: 1.5
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 5304832244727438513, guid: d77378d760129e84293e440d8b7bfe2b, type: 3}
+        weight: 1
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
     resources:
     - name: Iron
       distance: {x: 0, y: 0}
@@ -768,4 +1284,54 @@ MonoBehaviour:
       perCluster: {x: 2, y: 4}
       mountainOnly: 1
       bogOnly: 0
-    trailScenes: []
+    - name: Loose stone
+      distance: {x: 0, y: 0}
+      kind: 2
+      tiers: {x: 1, y: 2}
+      clusters: 6
+      perCluster: {x: 2, y: 3}
+      mountainOnly: 0
+      bogOnly: 0
+    - name: Mountain forage
+      distance: {x: 0, y: 0}
+      kind: 4
+      tiers: {x: 2, y: 3}
+      clusters: 5
+      perCluster: {x: 1, y: 3}
+      mountainOnly: 0
+      bogOnly: 0
+    trailScenes:
+    - {fileID: 7024032891297042690, guid: cd8fcbe4cbc3940419a89342c9bb9f2e, type: 3}
+    - {fileID: 5327954161451364447, guid: d4a383034aadd6d468ff730796b8ba18, type: 3}
+    - {fileID: 1568604950879383849, guid: 5aeb77e5fc7452a4aad2a53322d2dd74, type: 3}
+    - {fileID: 2269726820070725017, guid: cac709e05e0b120449586c0237e3cb09, type: 3}
+    sources:
+    - name: Logs under the snow
+      trace: {fileID: 11400000, guid: ab7c6882aa7f8fa418ed38aa6475c18a, type: 2}
+      spot: 3
+      into: {x: 0, y: 0}
+      away: {x: 25, y: 120}
+      verb: Take
+      takenLine: Who carried cedar up here? And why did they stop?
+      look: {fileID: 2269726820070725017, guid: cac709e05e0b120449586c0237e3cb09, type: 3}
+    - name: Stones in a ring
+      trace: {fileID: 11400000, guid: 83986dc201275864e80f052ba495e32e, type: 2}
+      spot: 3
+      into: {x: 0, y: 0}
+      away: {x: 25, y: 120}
+      verb: Lift out
+      takenLine: Once. I counted to ninety. Then once more.
+      look: {fileID: 7024032891297042690, guid: cd8fcbe4cbc3940419a89342c9bb9f2e, type: 3}
+    - name: The boat in the ice
+      trace: {fileID: 11400000, guid: 257702f18ac1fcf4c91f5241e73f4276, type: 2}
+      spot: 2
+      into: {x: 0, y: 0}
+      away: {x: 4, y: 10}
+      verb: Take
+      takenLine: There is no marsh for a day's walk.
+      look: {fileID: 5772790694926547386, guid: 5dc13adc8ad08a943a1d7b0ec583e107, type: 3}
+    roadsOn: 0
+    forkMarks:
+    - {fileID: 5247349096305433117, guid: 169de01e057a8b8458f1cfeb3775e60d, type: 3}
+    foreSigns:
+    - {fileID: 4905383062814407678, guid: b911fd387739c60428056fbbd56b1048, type: 3}
