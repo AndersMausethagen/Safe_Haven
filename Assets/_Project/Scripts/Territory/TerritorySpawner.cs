@@ -11,7 +11,7 @@ public static class TerritorySpawner
 {
     public static void Begin(string sceneName)
     {
-        if (sceneName != Territory.HomeScene || Territory.Atlas == null || GameObject.Find("Boundary Stones") != null)
+        if (!HavenStandIn.IsHome(sceneName) || Territory.Atlas == null || GameObject.Find("Boundary Stones") != null)
         {
             return;
         }

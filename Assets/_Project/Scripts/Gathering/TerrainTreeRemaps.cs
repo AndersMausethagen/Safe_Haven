@@ -30,7 +30,7 @@ public sealed class TerrainTreeRemaps : ScriptableObject
     /// <summary>The remap from a save of <paramref name="savedCount"/> trees to the terrain as it is, or null.</summary>
     public static int[] Find(TerrainData terrain, int savedCount, int currentCount)
     {
-        TerrainTreeRemaps all = Resources.Load<TerrainTreeRemaps>(ResourcePath);
+        TerrainTreeRemaps all = HavenStandIn.Trees != null ? HavenStandIn.Trees : Resources.Load<TerrainTreeRemaps>(ResourcePath);
         if (all == null || terrain == null)
         {
             return null;
@@ -59,9 +59,10 @@ public sealed class TerrainTreeRemaps : ScriptableObject
     /// Matches the trees before and after an edit: each old tree is the new one of the same prototype and size standing where it
     /// stood (its height may follow reshaped ground), wherever it now lies in the list, or gone. A World Builder rebuild restores the
     /// trees under a changed feature out of order (the outcrops' rebuild, 2026-12-04, moved some 50,000 of the Haven's in the list):
-    /// matching in order lost them all. Returns null when fewer than half are found (a regenerated world), so nothing wrong is restored.
+    /// matching in order lost them all. Returns null when fewer than <paramref name="least"/> of them are found (half: a regenerated world
+    /// keeps next to none), so nothing wrong is restored.
     /// </summary>
-    public static int[] Build(IReadOnlyList<TreeInstance> before, IReadOnlyList<TreeInstance> after)
+    public static int[] Build(IReadOnlyList<TreeInstance> before, IReadOnlyList<TreeInstance> after, float least = 0.5f)
     {
         var standing = new Dictionary<(int, int, int, int), Queue<int>>(after.Count);
         for (int i = 0; i < after.Count; i++)
@@ -84,7 +85,7 @@ public sealed class TerrainTreeRemaps : ScriptableObject
         }
 
         // An edit keeps most trees; a regenerated world keeps next to none: no remap, rather than a wrong one.
-        return found >= before.Count / 2 ? map : null;
+        return found >= before.Count * least ? map : null;
     }
 
     // Prototype, place on the ground (to a millionth of the terrain, a millimetre on the Haven's) and size: not its height.

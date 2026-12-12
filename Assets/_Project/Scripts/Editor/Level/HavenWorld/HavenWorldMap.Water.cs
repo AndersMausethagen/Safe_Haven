@@ -25,8 +25,6 @@ public sealed partial class HavenWorldMap
     private const float SpringRadius = 4.5f;
     // Metres from any other lake a mere keeps.
     private const float MereSpacing = 220f;
-    // Metres from the Haven's tile a mere or a spring keeps: nearer, the benches ease into its edge (HavenWorldTiles.Seam) and lie on a slope.
-    private const float FromHaven = 250f;
 
     /// <summary>A lake: its middle, its shore (world points round it, against the clock), its water's level (metres above the portal's
     /// ground) and the benches it lies on, all on one level.</summary>
@@ -171,6 +169,9 @@ public sealed partial class HavenWorldMap
         public readonly List<int> Benches = new List<int>();
         public Lake From, To;
         public bool IntoHaven, Stream;
+        // Into the Haven: the line from the last bench over its ground to its lake or river, and the level of the water met there.
+        public List<Vector2> Tail;
+        public float TailLevel;
         // The course it is a part of (a river's stretches between its lakes), for its width along the way.
         public int Course;
         public Vector2 Width;
@@ -186,8 +187,6 @@ public sealed partial class HavenWorldMap
     // Benches water runs over or stands on: their level is the water's, so nothing raises or lowers them after.
     private bool[] wet;
     private System.Random waterRandom;
-    // Where a river into the Haven's lake passes onto the Haven's tile, and into the lake.
-    private Vector2 havenGate, havenMouth;
 
     private float WaterRange(float min, float max) => min + (float)waterRandom.NextDouble() * (max - min);
 
@@ -219,7 +218,7 @@ public sealed partial class HavenWorldMap
         }
     }
 
-    // A bench water may lie on: in a land, inside the forest wall, off the Haven's tile (its ground is the Haven's own).
+    // A bench water may lie on: in a land, inside the forest wall, off the kept ground and what eases into it.
     private bool HoldsWater(int bench)
     {
         if (Benches[bench].Land < 0)
@@ -228,7 +227,7 @@ public sealed partial class HavenWorldMap
         }
 
         Vector2 middle = BenchMiddle(bench);
-        return HavenTileDistance(middle) > 40f && Playable(middle, 25f);
+        return !NearHaven(middle, Haven == null ? 40f : 8f) && Playable(middle, 25f);
     }
 
     /// <summary>Metres from a point to the Haven's tile (0 on it).</summary>
@@ -242,7 +241,9 @@ public sealed partial class HavenWorldMap
     private void RunRiver(WorldRiver rule)
     {
         int course = runs.Count > 0 ? runs.Max(run => run.Course) + 1 : 0;
-        Run Start(Lake from) => new Run { Name = rule.name, From = from, Course = course, Width = rule.width, Depth = rule.depth };
+        bool upper = rule.havenRiver > 0 && Haven != null && rule.havenRiver <= Haven.Rivers.Count;
+        float lower = upper ? Haven.RiverWidths[rule.havenRiver - 1] : rule.width.y, depth = upper ? Haven.RiverDepths[rule.havenRiver - 1] : rule.depth;
+        Run Start(Lake from) => new Run { Name = rule.name, From = from, Course = course, Width = new Vector2(Mathf.Min(rule.width.x, lower), lower), Depth = depth };
         Run current = null;
         Lake lake = null;
         int last = -1;
@@ -256,9 +257,9 @@ public sealed partial class HavenWorldMap
                 continue;
             }
 
-            if (stop.lakeRadius > 0f && HavenTileDistance(BenchMiddle(bench)) < FromHaven)
+            if (stop.lakeRadius > 0f && NearHaven(BenchMiddle(bench), Haven == null ? 250f : stop.lakeRadius))
             {
-                WaterProblems.Add($"{rule.name}: its lake at {stop.at} lies on the slope to the Haven's tile (less than {FromHaven:F0} m from it)");
+                WaterProblems.Add($"{rule.name}: its lake at {stop.at} lies on the slope to the Haven's ground");
             }
 
             Lake here = stop.lakeRadius > 0f ? LakeOn(bench, stop.lakeRadius, stop.lakeDepth) : null;
@@ -314,24 +315,42 @@ public sealed partial class HavenWorldMap
             return;
         }
 
-        if (rule.intoHavenLake && FindHavenGate(out int gate, out int level))
+        bool into = false;
+        int gate = -1;
+        if (rule.intoHavenLake && FindHavenGate(out gate, out int level, out Vector2 entry, out Vector2 mouth))
         {
-            List<int> from = current.Benches.Count > 0 ? new List<int> { last } : lake.Benches;
-            List<int> way = BenchWay(from, k => k == gate, k => (HoldsWater(k) || k == gate) && !wet[k], float.MaxValue);
-            if (way != null)
-            {
-                current.Benches.AddRange(current.Benches.Count > 0 ? way.Skip(1) : way);
-                current.IntoHaven = true;
-                Benches[gate].Level = Mathf.Min(Benches[gate].Level, level);
-            }
-            else
-            {
-                WaterProblems.Add($"{rule.name}: no way over the benches to the Haven's lake");
-            }
+            into = true;
+            current.Tail = TailOver(entry, mouth);
+            current.TailLevel = Haven.Lake.Level;
+            Benches[gate].Level = Mathf.Min(Benches[gate].Level, level);
         }
         else if (rule.intoHavenLake)
         {
             WaterProblems.Add($"{rule.name}: the Haven's lake is not kept, or its tile has no open side");
+        }
+        else if (rule.havenRiver > 0)
+        {
+            into = FindRiverGate(rule.havenRiver - 1, out gate, out current.Tail, out current.TailLevel);
+            if (!into)
+            {
+                WaterProblems.Add($"{rule.name}: no open bench by the Haven's river {rule.havenRiver} to come into it from");
+            }
+        }
+
+        if (into)
+        {
+            int goal = gate;
+            List<int> from = current.Benches.Count > 0 ? new List<int> { last } : lake.Benches;
+            List<int> way = BenchWay(from, k => k == goal, k => (HoldsWater(k) || k == goal) && !wet[k], float.MaxValue);
+            if (way != null)
+            {
+                current.Benches.AddRange(current.Benches.Count > 0 ? way.Skip(1) : way);
+                current.IntoHaven = true;
+            }
+            else
+            {
+                WaterProblems.Add($"{rule.name}: no way over the benches to the Haven's {(rule.intoHavenLake ? "lake" : "river")}");
+            }
         }
 
         if (current.Benches.Count > 1 || current.IntoHaven)
@@ -402,10 +421,11 @@ public sealed partial class HavenWorldMap
 
     // Where a river comes onto the Haven's tile: of the benches beside its open sides, the one from whose edge the Haven's lake is nearest
     // over low ground. The level is the highest the bench may stand for the water to run on down from it.
-    private bool FindHavenGate(out int bench, out int level)
+    private bool FindHavenGate(out int bench, out int level, out Vector2 gate, out Vector2 mouth)
     {
         bench = -1;
         level = 0;
+        gate = mouth = default;
         if (Haven == null || Haven.Lake == null || !Recipe.keepLake)
         {
             return false;
@@ -431,12 +451,28 @@ public sealed partial class HavenWorldMap
                 least = cost;
                 bench = k;
                 level = Mathf.FloorToInt((ground + 1.5f) / Recipe.step);
-                havenGate = edge;
-                havenMouth = shore + (Haven.Lake.Position - shore).normalized * 8f;
+                gate = edge;
+                mouth = shore + (Haven.Lake.Position - shore).normalized * 8f;
             }
         }
 
         return bench >= 0;
+    }
+
+    // Over the Haven's own ground: nearly straight down to the lake, a bend either way.
+    private List<Vector2> TailOver(Vector2 gate, Vector2 mouth)
+    {
+        var tail = new List<Vector2>();
+        Vector2 over = mouth - gate, side = Vector2.Perpendicular(over.normalized);
+        float swing = waterRandom.Next(2) == 0 ? 7f : -7f;
+        for (float d = 0f; d < over.magnitude; d += 4f)
+        {
+            float t = d / over.magnitude;
+            tail.Add(gate + over * t + side * (swing * Mathf.Sin(t * Mathf.PI * 2f) * Smooth(t / 0.2f) * Smooth((1f - t) / 0.2f)));
+        }
+
+        tail.Add(mouth);
+        return tail;
     }
 
     // The way water takes over the benches from any of some to the first that fits: short, and dear where it climbs (the benches after a
@@ -581,7 +617,7 @@ public sealed partial class HavenWorldMap
 
             Vector2 middle = BenchMiddle(k);
             float radius = Mathf.Min(WaterRange(rules.mereRadius.x, rules.mereRadius.y), BenchRoom(k) - ShoreRoom);
-            if (radius < rules.mereRadius.x || !FarFromWater(k) || HavenTileDistance(middle) < FromHaven
+            if (radius < rules.mereRadius.x || !FarFromWater(k) || NearHaven(middle, Haven == null ? 250f : radius + 10f)
                 || Lakes.Exists(lake => Vector2.Distance(lake.Centre, middle) < MereSpacing + lake.Radius))
             {
                 continue;
@@ -620,7 +656,7 @@ public sealed partial class HavenWorldMap
             }
 
             Vector2 middle = BenchMiddle(k);
-            if (!FarFromWater(k) || HavenTileDistance(middle) < FromHaven || BenchRoom(k) < SpringRadius + ShoreRoom + 10f
+            if (!FarFromWater(k) || NearHaven(middle, Haven == null ? 250f : 25f) || BenchRoom(k) < SpringRadius + ShoreRoom + 10f
                 || Lakes.Exists(lake => Vector2.Distance(lake.Centre, middle) < MereSpacing * 0.7f + lake.Radius))
             {
                 continue;

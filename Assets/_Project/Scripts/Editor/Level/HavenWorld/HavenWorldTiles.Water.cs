@@ -61,12 +61,48 @@ public static partial class HavenWorldTiles
             bool stream = river.Stream;
             Set(feature, ("depth", river.Depth), ("bankWidth", stream ? 1.6f : 3f), ("bankPaint", stream ? 1.2f : 2f),
                 ("stonesPer10m", stream ? 1f : 2f), ("bankScatterPer10m", stream ? 1.5f : 3f));
-            ShapeRiver(feature, river, LevelsOnGround(map, river, haven));
+            List<float> levels = LevelsOnGround(map, river, haven);
+            if (river.IntoHaven && map.RemakesHaven)
+            {
+                RunInto(river, levels, haven.gameObject.scene);
+            }
+
+            ShapeRiver(feature, river, levels);
         }
 
         return $"water: {map.Lakes.Count(lake => !lake.Spring)} lakes, {map.Lakes.Count(lake => lake.Spring)} springs, " +
                $"{map.Rivers.Count(river => !river.Stream)} stretches of river and {map.Rivers.Count(river => river.Stream)} streams " +
                $"({map.Rivers.Sum(river => river.Length) / 1000f:F1} km), {map.Falls.Count} falls";
+    }
+
+    // A new upper course ends in the first knot of the Haven's river it runs into, then goes on a little way under that river's own water, so
+    // no bed shows between the two.
+    private static void RunInto(HavenWorldMap.River river, List<float> levels, Scene scene)
+    {
+        const float under = 2.5f;
+        int last = river.Line.Count - 1;
+        foreach (RiverFeature own in Object.FindObjectsByType<RiverFeature>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+        {
+            if (own.gameObject.scene != scene || own.transform.parent.name == WaterName || own.Spline == null || own.Spline.Count < 2)
+            {
+                continue;
+            }
+
+            Vector3 first = own.transform.TransformPoint(own.Spline[0].Position);
+            if (Vector2.Distance(Flat(first), river.Line[last]) > 3f)
+            {
+                continue;
+            }
+
+            Vector3 on = own.transform.TransformPoint(own.Spline.EvaluatePosition(Mathf.Clamp01(under / Mathf.Max(under, own.Spline.GetLength()))));
+            river.Line[last] = Flat(first);
+            levels[last] = first.y;
+            river.Line.Add(Flat(on));
+            levels.Add(Mathf.Min(first.y, on.y) - 0.04f);
+            river.Widths.Add(river.Widths[last]);
+            river.Depths.Add(river.Depths[last]);
+            return;
+        }
     }
 
     /// <summary>A river's line on a feature at some levels, then its width and depth at each knot: in that order, for the World Builder
@@ -106,7 +142,7 @@ public static partial class HavenWorldTiles
         for (int k = 0; k < river.Line.Count; k++)
         {
             Vector2 at = river.Line[k];
-            bool own = HavenLandTile.Area(haven).Contains(at);
+            bool own = HavenLandTile.Area(haven).Contains(at) && (!map.RemakesHaven || map.KeepWeight(at) > 0f);
             if (!HavenLandTile.TryGround(at, out float ground))
             {
                 water = Mathf.Min(water, river.Levels[k]);
@@ -132,7 +168,7 @@ public static partial class HavenWorldTiles
 
             // The benches roll a little: off the Haven's tile only ground that would leave the water standing over it brings it down.
             water = Mathf.Min(water, own ? ground - HavenWorldMap.WaterBelow : Mathf.Min(river.Levels[k], ground - 0.1f));
-            levels.Add(river.IntoHaven ? Mathf.Max(water, map.Haven.Lake.Level) : water);
+            levels.Add(river.IntoHaven ? Mathf.Max(water, river.MouthLevel) : water);
         }
 
         return levels;

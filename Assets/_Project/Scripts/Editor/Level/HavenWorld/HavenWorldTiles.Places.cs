@@ -34,7 +34,7 @@ public static partial class HavenWorldTiles
 
         GameObject Stand(GameObject prefab, Transform parent, string name, Vector2 at, float turn)
         {
-            if (prefab == null || map.OnHavenTile(at))
+            if (prefab == null || map.KeepsHaven(at))
             {
                 return null;
             }
@@ -64,13 +64,14 @@ public static partial class HavenWorldTiles
 
         int places = 0, scenes = 0, signs = 0, stones = 0, sources = 0;
         Transform under = Group("Places");
-        foreach (HavenWorldPlan.Poi place in map.Places)
+        foreach (HavenWorldPlan.Poi place in map.Places.Where(place => !map.Todays.ContainsKey(place)))
         {
             places += Stand(place.Rule.prefab, under, place.Rule.name, place.At, place.Turn) != null ? 1 : 0;
         }
 
         under = Group("Boundary Stones");
-        foreach ((int land, Vector2 at) in map.Stones)
+        // The Haven's parts have their stones from the atlas, stood by the game (TerritorySpawner).
+        foreach ((int land, Vector2 at) in map.Stones.Where(stone => !map.OfTheHaven(stone.land)))
         {
             stones += Stand(map.Recipe.stoneLook, under, $"Stone of {map.LandName(land)}", at, 0f) != null ? 1 : 0;
         }
@@ -92,7 +93,7 @@ public static partial class HavenWorldTiles
         under = Group("Trace Sources");
         foreach (HavenWorldMap.Source source in map.Sources)
         {
-            if (!map.OnHavenTile(source.At))
+            if (!map.KeepsHaven(source.At))
             {
                 GameObject look = Stand(source.Rule.look, under, source.Rule.name, source.At, source.Turn);
                 StandFind(source, look, Ground, under);
@@ -113,7 +114,8 @@ public static partial class HavenWorldTiles
             CopyRules(map.Recipe, rules);
         }
 
-        return $"stood: {places} places, {stones} boundary stones, {signs} signs, {scenes} scenes, {sources} Trace sources";
+        string ring = map.RemakesHaven ? "; " + StandRing(map, haven, scene, Ground) : "";
+        return $"stood: {places} places, {stones} boundary stones, {signs} signs, {scenes} scenes, {sources} Trace sources{ring}";
     }
 
     // The thing to take, at the side of its look that faces the road (the look itself stays when it is taken).

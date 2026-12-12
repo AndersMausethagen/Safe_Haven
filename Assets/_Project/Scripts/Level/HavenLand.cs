@@ -116,7 +116,7 @@ public sealed class HavenLand : MonoBehaviour
     /// <summary>Stands it in the Haven (ExperienceTracker, beside TerritorySpawner); anywhere else, or without an atlas, nothing.</summary>
     public static void Begin(string sceneName)
     {
-        if (sceneName != Territory.HomeScene || Territory.Atlas == null || Current != null)
+        if (!HavenStandIn.IsHome(sceneName) || Territory.Atlas == null || Current != null)
         {
             return;
         }

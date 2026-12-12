@@ -75,10 +75,10 @@ public sealed class NodeStreaming : MonoBehaviour
     }
 
     /// <summary>
-    /// The live nodes of the streamed trees in <paramref name="scene"/> whose PlacedNodes keys are among <paramref name="wanted"/>, made
-    /// live now (a felled one is laid down on it, and keeps it while it is down), each with its key.
+    /// The live nodes of the streamed trees in <paramref name="scene"/> that <paramref name="wanted"/> has a saved key for (given their
+    /// PlacedNodes key; null: none), made live now (a felled one is laid down on it, and keeps it while it is down), each with that key.
     /// </summary>
-    public static List<(ResourceNode node, string key)> WakeAll(Scene scene, ICollection<string> wanted)
+    public static List<(ResourceNode node, string key)> WakeAll(Scene scene, System.Func<string, string> wanted)
     {
         var woken = new List<(ResourceNode, string)>();
         foreach (NodeStreaming streaming in active)
@@ -96,13 +96,14 @@ public sealed class NodeStreaming : MonoBehaviour
                     entry.Key = kind != null && kind.Definition != null ? PlacedNodes.KeyOf(kind.Definition, entry.Foot) : "";
                 }
 
-                if (entry.Key.Length > 0 && wanted.Contains(entry.Key))
+                string key = entry.Key.Length > 0 ? wanted(entry.Key) : null;
+                if (key != null)
                 {
                     GameObject copy = streaming.MakeLive(entry, Time.time + WantedSeconds);
                     ResourceNode node = copy != null ? copy.GetComponent<ResourceNode>() : null;
                     if (node != null)
                     {
-                        woken.Add((node, entry.Key));
+                        woken.Add((node, key));
                     }
                 }
             }

@@ -359,14 +359,28 @@ public class HavenWorldMapWaterTests
         HavenWorldPlan haven = HavenWorldPlan.Make(recipe.haven);
         HavenWorldMap map = HavenWorldMap.Make(recipe, haven);
         CollectionAssert.IsEmpty(map.WaterProblems);
-        HavenWorldMap.River last = map.Rivers.Single(river => river.IntoHaven);
-        Assert.Less(haven.Lake.Edge(last.Line[last.Line.Count - 1]), 0f, "it ends in the Haven's lake");
+        HavenWorldMap.River last = map.Rivers.Single(river => river.IntoHaven && haven.Lake.Edge(river.Line[river.Line.Count - 1]) < 0f);
         Assert.AreEqual(haven.Lake.Level, last.Levels[last.Levels.Count - 1], 0.05f, "at the lake's level");
         foreach (HavenWorldMap.LandReport land in map.LandReports)
         {
             Assert.AreEqual(0f, land.DrownedMetres, $"ways of {map.LandName(land.Land)} through deep water");
             Assert.Greater(land.ReachableShare, 0.97f, $"{map.LandName(land.Land)} is walked to");
-            Assert.IsTrue(land.Land == map.HomeLand || land.Lakes > 0 && land.RiverMetres > 300f, $"{map.LandName(land.Land)} has its water");
+            Assert.IsTrue(land.Land == map.HomeLand || map.OfTheHaven(land.Land) || land.Lakes > 0 && land.RiverMetres > 300f, $"{map.LandName(land.Land)} has its water");
+        }
+
+        // Today's rivers of the Haven that rise past the kept ground run on from a new upper course, into the knot it is kept from.
+        foreach (WorldRiver joined in recipe.rivers.Where(river => river.havenRiver > 0))
+        {
+            int own = joined.havenRiver - 1;
+            HavenWorldMap.River upper = map.Rivers.Single(river => river.Name == joined.name && river.IntoHaven);
+            Vector2 mouth = upper.Line[upper.Line.Count - 1], knot = haven.Rivers[own][map.KeptFrom(own)];
+            Assert.Less(Vector2.Distance(mouth, knot), 1f, $"{joined.name} ends where today's river {own + 1} is kept from");
+            Assert.AreEqual(haven.RiverLevel(own, map.KeptFrom(own)) - HavenWorldGenerator.RiverBelow, upper.Levels[upper.Levels.Count - 1], 0.05f, $"{joined.name} comes in at its level");
+            Assert.Greater(map.KeepWeight(knot), 0.49f, $"{joined.name} joins it on kept ground");
+            for (int k = 1; k < upper.Levels.Count; k++)
+            {
+                Assert.LessOrEqual(upper.Levels[k], upper.Levels[k - 1], $"{joined.name} never climbs");
+            }
         }
     }
 }

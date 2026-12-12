@@ -14,7 +14,6 @@ using UnityEngine.SceneManagement;
 /// </summary>
 public sealed class HorseHerd : MonoBehaviour
 {
-    private const string HavenScene = "SafeHaven";
     private const string FirstHorseFlag = "horse:first";
     private const string FirstHorseToldFlag = "horse:first:told";
     private Horse promised;
@@ -40,7 +39,7 @@ public sealed class HorseHerd : MonoBehaviour
 
     private static void OnLoaded(Scene scene, LoadSceneMode mode)
     {
-        if (scene.name != HavenScene || Current != null || HorseSettings.Current.WildHorse == null || HorseSettings.Current.WildHorse.Prefab == null)
+        if (!HavenStandIn.IsHome(scene.name) || Current != null || HorseSettings.Current.WildHorse == null || HorseSettings.Current.WildHorse.Prefab == null)
         {
             return;
         }

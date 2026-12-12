@@ -852,7 +852,7 @@ public static class HavenWorldGenerator
             for (int k = 0; k < spline.Count; k++)
             {
                 BezierKnot knot = spline[k];
-                knot.Position = new Unity.Mathematics.float3(knot.Position.x, plan.RiverLevel(i, k) - 0.35f, knot.Position.z);
+                knot.Position = new Unity.Mathematics.float3(knot.Position.x, plan.RiverLevel(i, k) - RiverBelow, knot.Position.z);
                 spline.SetKnot(k, knot);
             }
 
@@ -973,6 +973,9 @@ public static class HavenWorldGenerator
     }
 
     /// <summary>The tread's width of a kind of path, from the recipe.</summary>
+    /// <summary>Metres the water of the Haven's rivers lies under the level the plan gives their ground.</summary>
+    public const float RiverBelow = 0.35f;
+
     public static float PathWidth(HavenWorldRecipe recipe, HavenWorldPlan.PathKind kind) => kind switch
     {
         HavenWorldPlan.PathKind.Road => recipe.roadWidth,
@@ -1163,121 +1166,20 @@ public static class HavenWorldGenerator
 
         var zones = new GameObject("Spawn Zones").transform;
         zones.SetParent(content, false);
-        foreach (HavenWorldPlan.Zone zone in plan.Zones)
-        {
-            var go = new GameObject(zone.Band.peaceful ? $"Game ({zone.Band.name})" : $"Spawn Zone ({zone.Band.name})");
-            go.transform.SetParent(zones, false);
-            go.transform.position = Ground(zone.At);
-            var spawner = go.AddComponent<MobSpawnZone>();
-            var corners = new List<Vector3>();
-            for (int k = 0; k < 6; k++)
-            {
-                Vector2 offset = HavenWorldPlan.Dir(k * 60f) * zone.Radius;
-                corners.Add(new Vector3(offset.x, Ground(zone.At + offset).y - go.transform.position.y, offset.y));
-            }
-
-            spawner.SetCorners(corners);
-            var data = new SerializedObject(spawner);
-            SerializedProperty creatures = data.FindProperty("creatures");
-            creatures.arraySize = zone.Band.creatures.Count;
-            for (int k = 0; k < zone.Band.creatures.Count; k++)
-            {
-                SerializedProperty entry = creatures.GetArrayElementAtIndex(k);
-                entry.FindPropertyRelative("prefab").objectReferenceValue = zone.Band.creatures[k].prefab;
-                entry.FindPropertyRelative("weight").floatValue = zone.Band.creatures[k].weight;
-                entry.FindPropertyRelative("maxPerGroup").intValue = zone.Band.creatures[k].maxPerGroup;
-            }
-
-            data.FindProperty("count").vector2IntValue = zone.Band.group;
-            data.FindProperty("trigger").enumValueIndex = (int)MobSpawnTrigger.PlayerNear;
-            data.FindProperty("wakeDistance").floatValue = 30f;
-            data.FindProperty("respawn").boolValue = zone.Band.respawnSeconds > 0f;
-            data.FindProperty("respawnSeconds").floatValue = zone.Band.respawnSeconds;
-            data.ApplyModifiedPropertiesWithoutUndo();
-            // Home stays safe: what hunts is refilled only at night, and never within reach of the ward as it grows. Game comes back
-            // by day too, and grazes right up to the ward.
-            if (!zone.Band.peaceful)
-            {
-                spawner.ConfigureHome(true, WardKeepAway);
-            }
-        }
+        MakeZones(plan.Zones, zones, Ground);
 
         var resources = new GameObject("Resources").transform;
         resources.SetParent(content, false);
-        foreach (HavenWorldPlan.Node node in plan.Nodes)
-        {
-            var go = new GameObject($"Resource ({node.Band.name})");
-            go.transform.SetParent(resources, false);
-            go.transform.position = Ground(node.At);
-            var point = go.AddComponent<RandomResourceNode>();
-            var data = new SerializedObject(point);
-            data.FindProperty("kind").enumValueIndex = (int)node.Band.kind;
-            data.FindProperty("tiers").vector2IntValue = node.Band.tiers;
-            data.FindProperty("stablePick").boolValue = true;
-            data.ApplyModifiedPropertiesWithoutUndo();
-        }
+        MakeResources(plan.Nodes, resources, Ground);
 
         var gladeRoot = new GameObject("Glades").transform;
         gladeRoot.SetParent(content, false);
-        int marked = 0;
-        foreach (HavenWorldPlan.Glade glade in plan.Glades)
-        {
-            GameObject mark = glade.Landmark && glade.LandmarkKind < recipe.gladeLandmarks.Count ? recipe.gladeLandmarks[glade.LandmarkKind] : null;
-            if (mark == null)
-            {
-                continue;
-            }
-
-            var made = (GameObject)PrefabUtility.InstantiatePrefab(mark, gladeRoot);
-            made.name = $"{glade.Kind} Glade Landmark";
-            Vector2 at = glade.Centre + HavenWorldPlan.Dir(glade.Radius * 37f) * glade.Radius * 0.15f;
-            made.transform.SetPositionAndRotation(Ground(at), Quaternion.Euler(0f, glade.Radius * 53f % 360f, 0f));
-            foreach (Transform part in made.transform)
-            {
-                Vector3 position = part.position;
-                position.y = Ground(new Vector2(position.x, position.z)).y + part.localPosition.y;
-                part.position = position;
-            }
-
-            marked++;
-        }
+        int marked = MarkGlades(recipe, plan.Glades, gladeRoot, Ground);
 
         var strewn = new GameObject("Mountain Rocks").transform;
         strewn.SetParent(content, false);
-        var facings = new Dictionary<GameObject, Vector2>();
         var footprints = new List<Bounds>();
-        foreach (HavenWorldPlan.Rock rock in plan.Rocks)
-        {
-            GameObject prefab = recipe.mountainRocks[rock.Kind];
-            if (prefab == null)
-            {
-                continue;
-            }
-
-            if (!facings.TryGetValue(prefab, out Vector2 facing))
-            {
-                facings[prefab] = facing = Facing(prefab);
-            }
-
-            var made = (GameObject)PrefabUtility.InstantiatePrefab(prefab, strewn);
-            Vector3 at = Ground(rock.At);
-            Vector3 normal = terrain.terrainData.GetInterpolatedNormal((rock.At.x - terrain.transform.position.x) / recipe.size,
-                                                                       (rock.At.y - terrain.transform.position.z) / recipe.size);
-            var downhill = new Vector2(normal.x, normal.z);
-            // A face turns its open side down the slope (its back into the hill); a lump just turns at random.
-            float yaw = downhill.sqrMagnitude > 0.01f && facing.sqrMagnitude > 0.09f
-                ? HavenWorldPlan.BearingOf(downhill) - HavenWorldPlan.BearingOf(facing) + rock.Turn
-                : rock.Turn * 5f;
-            Quaternion lean = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(Vector3.up, normal), 0.5f);
-            float height = Height(prefab) * rock.Scale;
-            made.transform.SetPositionAndRotation(at - normal * (height * 0.2f), lean * Quaternion.Euler(0f, yaw, 0f));
-            made.transform.localScale = Vector3.one * rock.Scale;
-            Renderer drawn = made.GetComponentInChildren<Renderer>();
-            if (drawn != null)
-            {
-                footprints.Add(drawn.bounds);
-            }
-        }
+        StrewRocks(recipe, terrain, plan.Rocks.Select(rock => (rock.Kind, rock.At, rock.Turn, rock.Scale)), strewn, Ground, footprints);
 
         int along = PlaceAlongTheWay(plan, terrain, content, Ground, footprints);
         int herds = recipe.sceneryHerds ? PlaceWildlife(plan, content, Ground) : 0;
@@ -1310,6 +1212,134 @@ public static class HavenWorldGenerator
         EditorSceneManager.MarkSceneDirty(terrain.gameObject.scene);
         return $"Placed {plan.Pois.Count} places, {plan.Zones.Count} spawn zones, {plan.Nodes.Count} resource points, {marked} glade landmarks, {along} scenes, markers, dressing and rim stones, {herds} wildlife herds, {plan.Rocks.Count} mountain rocks ({cleared} trees cleared from under them) in {placed} ms; moss, displacement, " +
                $"ground colour and navmesh ({navmesh}: it bakes on in the background, so save once it is done) in {clock.ElapsedMilliseconds - placed} ms; {mist}.";
+    }
+
+    /// <summary>The places creatures are made at, each with its band's kinds, numbers and hours.</summary>
+    internal static void MakeZones(IEnumerable<HavenWorldPlan.Zone> zones, Transform parent, System.Func<Vector2, Vector3> ground)
+    {
+        foreach (HavenWorldPlan.Zone zone in zones)
+        {
+            var go = new GameObject(zone.Band.peaceful ? $"Game ({zone.Band.name})" : $"Spawn Zone ({zone.Band.name})");
+            go.transform.SetParent(parent, false);
+            go.transform.position = ground(zone.At);
+            var spawner = go.AddComponent<MobSpawnZone>();
+            var corners = new List<Vector3>();
+            for (int k = 0; k < 6; k++)
+            {
+                Vector2 offset = HavenWorldPlan.Dir(k * 60f) * zone.Radius;
+                corners.Add(new Vector3(offset.x, ground(zone.At + offset).y - go.transform.position.y, offset.y));
+            }
+
+            spawner.SetCorners(corners);
+            var data = new SerializedObject(spawner);
+            SerializedProperty creatures = data.FindProperty("creatures");
+            creatures.arraySize = zone.Band.creatures.Count;
+            for (int k = 0; k < zone.Band.creatures.Count; k++)
+            {
+                SerializedProperty entry = creatures.GetArrayElementAtIndex(k);
+                entry.FindPropertyRelative("prefab").objectReferenceValue = zone.Band.creatures[k].prefab;
+                entry.FindPropertyRelative("weight").floatValue = zone.Band.creatures[k].weight;
+                entry.FindPropertyRelative("maxPerGroup").intValue = zone.Band.creatures[k].maxPerGroup;
+            }
+
+            data.FindProperty("count").vector2IntValue = zone.Band.group;
+            data.FindProperty("trigger").enumValueIndex = (int)MobSpawnTrigger.PlayerNear;
+            data.FindProperty("wakeDistance").floatValue = 30f;
+            data.FindProperty("respawn").boolValue = zone.Band.respawnSeconds > 0f;
+            data.FindProperty("respawnSeconds").floatValue = zone.Band.respawnSeconds;
+            data.ApplyModifiedPropertiesWithoutUndo();
+            // Home stays safe: what hunts is refilled only at night, and never within reach of the ward as it grows. Game comes back
+            // by day too, and grazes right up to the ward.
+            if (!zone.Band.peaceful)
+            {
+                spawner.ConfigureHome(true, WardKeepAway);
+            }
+        }
+    }
+
+    /// <summary>The spots something to gather stands at, its kind picked by each from its band.</summary>
+    internal static void MakeResources(IEnumerable<HavenWorldPlan.Node> nodes, Transform parent, System.Func<Vector2, Vector3> ground)
+    {
+        foreach (HavenWorldPlan.Node node in nodes)
+        {
+            var go = new GameObject($"Resource ({node.Band.name})");
+            go.transform.SetParent(parent, false);
+            go.transform.position = ground(node.At);
+            var point = go.AddComponent<RandomResourceNode>();
+            var data = new SerializedObject(point);
+            data.FindProperty("kind").enumValueIndex = (int)node.Band.kind;
+            data.FindProperty("tiers").vector2IntValue = node.Band.tiers;
+            data.FindProperty("stablePick").boolValue = true;
+            data.ApplyModifiedPropertiesWithoutUndo();
+        }
+    }
+
+    /// <summary>The landmarks of the glades that have one, each part on the ground where it stands; how many.</summary>
+    internal static int MarkGlades(HavenWorldRecipe recipe, IEnumerable<HavenWorldPlan.Glade> glades, Transform parent, System.Func<Vector2, Vector3> ground)
+    {
+        int marked = 0;
+        foreach (HavenWorldPlan.Glade glade in glades)
+        {
+            GameObject mark = glade.Landmark && glade.LandmarkKind < recipe.gladeLandmarks.Count ? recipe.gladeLandmarks[glade.LandmarkKind] : null;
+            if (mark == null)
+            {
+                continue;
+            }
+
+            var made = (GameObject)PrefabUtility.InstantiatePrefab(mark, parent);
+            made.name = $"{glade.Kind} Glade Landmark";
+            Vector2 at = glade.Centre + HavenWorldPlan.Dir(glade.Radius * 37f) * glade.Radius * 0.15f;
+            made.transform.SetPositionAndRotation(ground(at), Quaternion.Euler(0f, glade.Radius * 53f % 360f, 0f));
+            foreach (Transform part in made.transform)
+            {
+                Vector3 position = part.position;
+                position.y = ground(new Vector2(position.x, position.z)).y + part.localPosition.y;
+                part.position = position;
+            }
+
+            marked++;
+        }
+
+        return marked;
+    }
+
+    /// <summary>Rocks strewn on sloping ground, sunk a little and leaning with it; where they lie is added to the footprints.</summary>
+    internal static void StrewRocks(HavenWorldRecipe recipe, Terrain terrain, IEnumerable<(int kind, Vector2 at, float turn, float scale)> rocks,
+                                    Transform parent, System.Func<Vector2, Vector3> ground, List<Bounds> footprints)
+    {
+        var facings = new Dictionary<GameObject, Vector2>();
+        foreach ((int kind, Vector2 spot, float turn, float scale) in rocks)
+        {
+            GameObject prefab = recipe.mountainRocks[kind];
+            if (prefab == null)
+            {
+                continue;
+            }
+
+            if (!facings.TryGetValue(prefab, out Vector2 facing))
+            {
+                facings[prefab] = facing = Facing(prefab);
+            }
+
+            var made = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
+            Vector3 at = ground(spot);
+            Vector3 normal = terrain.terrainData.GetInterpolatedNormal((spot.x - terrain.transform.position.x) / recipe.size,
+                                                                       (spot.y - terrain.transform.position.z) / recipe.size);
+            var downhill = new Vector2(normal.x, normal.z);
+            // A face turns its open side down the slope (its back into the hill); a lump just turns at random.
+            float yaw = downhill.sqrMagnitude > 0.01f && facing.sqrMagnitude > 0.09f
+                ? HavenWorldPlan.BearingOf(downhill) - HavenWorldPlan.BearingOf(facing) + turn
+                : turn * 5f;
+            Quaternion lean = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(Vector3.up, normal), 0.5f);
+            float height = Height(prefab) * scale;
+            made.transform.SetPositionAndRotation(at - normal * (height * 0.2f), lean * Quaternion.Euler(0f, yaw, 0f));
+            made.transform.localScale = Vector3.one * scale;
+            Renderer drawn = made.GetComponentInChildren<Renderer>();
+            if (drawn != null)
+            {
+                footprints.Add(drawn.bounds);
+            }
+        }
     }
 
     public const string MistMapPath = "Assets/_Project/Data/World/Safe Haven/Haven World Mist.png";
@@ -1393,6 +1423,34 @@ public static class HavenWorldGenerator
         return string.IsNullOrEmpty(dataPath) ? null : $"{System.IO.Path.GetDirectoryName(dataPath).Replace('\\', '/')}/{terrainData.name} Mist.png";
     }
 
+    /// <summary>One prop or small scene, each of its parts on the ground where it stands; where it lies is added to the footprints.</summary>
+    internal static bool PutDown(GameObject prefab, Vector2 at, float turn, float scale, Transform parent, System.Func<Vector2, Vector3> ground,
+                                 List<Bounds> footprints, float sink = 0f)
+    {
+        if (prefab == null)
+        {
+            return false;
+        }
+
+        var made = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
+        made.transform.SetPositionAndRotation(ground(at) - Vector3.up * sink, Quaternion.Euler(0f, turn, 0f));
+        made.transform.localScale = Vector3.one * scale;
+        // Each part of a scene on the ground where it stands.
+        foreach (Transform part in made.transform)
+        {
+            Vector3 position = part.position;
+            position.y = ground(new Vector2(position.x, position.z)).y + part.localPosition.y * scale - sink;
+            part.position = position;
+        }
+
+        foreach (Renderer drawn in made.GetComponentsInChildren<Renderer>())
+        {
+            footprints.Add(drawn.bounds);
+        }
+
+        return true;
+    }
+
     // What makes the way between places worth walking and readable from above: scenes beside the paths, a cairn where a trail
     // turns off, each glade dressed for its kind, and stones along every ravine's lip.
     private static int PlaceAlongTheWay(HavenWorldPlan plan, Terrain terrain, Transform content, System.Func<Vector2, Vector3> ground, List<Bounds> footprints)
@@ -1402,31 +1460,8 @@ public static class HavenWorldGenerator
         root.SetParent(content, false);
         int placed = 0;
 
-        void Put(GameObject prefab, Vector2 at, float turn, float scale, Transform parent, float sink = 0f)
-        {
-            if (prefab == null)
-            {
-                return;
-            }
-
-            var made = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
-            made.transform.SetPositionAndRotation(ground(at) - Vector3.up * sink, Quaternion.Euler(0f, turn, 0f));
-            made.transform.localScale = Vector3.one * scale;
-            // Each part of a scene on the ground where it stands.
-            foreach (Transform part in made.transform)
-            {
-                Vector3 position = part.position;
-                position.y = ground(new Vector2(position.x, position.z)).y + part.localPosition.y * scale - sink;
-                part.position = position;
-            }
-
-            foreach (Renderer drawn in made.GetComponentsInChildren<Renderer>())
-            {
-                footprints.Add(drawn.bounds);
-            }
-
-            placed++;
-        }
+        void Put(GameObject prefab, Vector2 at, float turn, float scale, Transform parent, float sink = 0f) =>
+            placed += PutDown(prefab, at, turn, scale, parent, ground, footprints, sink) ? 1 : 0;
 
         var scenes = new GameObject("Trail Scenes").transform;
         scenes.SetParent(root, false);
@@ -1577,7 +1612,7 @@ public static class HavenWorldGenerator
     }
 
     // The woods are painted before the rocks are placed: no terrain tree grows up through one.
-    private static int ClearTreesUnder(Terrain terrain, List<Bounds> footprints)
+    internal static int ClearTreesUnder(Terrain terrain, List<Bounds> footprints)
     {
         if (footprints.Count == 0)
         {

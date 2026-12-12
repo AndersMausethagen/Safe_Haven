@@ -88,7 +88,10 @@ public sealed class WorldAtlas : ScriptableObject
     }
 
     /// <summary>The atlas of a scene, or null when it has none.</summary>
-    public static WorldAtlas For(string sceneName) => string.IsNullOrEmpty(sceneName) ? null : Resources.Load<WorldAtlas>("Atlases/" + sceneName);
+    public static WorldAtlas For(string sceneName) =>
+        string.IsNullOrEmpty(sceneName) ? null
+        : HavenStandIn.Atlas != null && HavenStandIn.IsHome(sceneName) ? HavenStandIn.Atlas
+        : Resources.Load<WorldAtlas>("Atlases/" + sceneName);
 
     /// <summary>The region's index at a cell, or NoRegion.</summary>
     public byte RegionAtCell(int x, int y) =>

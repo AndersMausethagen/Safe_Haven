@@ -17,11 +17,13 @@ MonoBehaviour:
   tileSize: 1000
   landMap: {fileID: 2800000, guid: 99deae9cfb26b1c4c8f9a29aa94728d0, type: 3}
   metresPerPixel: 10
-  seed: 1212
+  seed: 1246
   haven: {fileID: 11400000, guid: 7b60384ad1889c24a9a5a4ef03423eff, type: 2}
   havenTerrain: {fileID: 15600000, guid: 232e14177c0d56843bd183afdeb5b754, type: 2}
   keepRadius: 250
+  atlas: {fileID: 11400000, guid: de6e99ed41787e6428b51f45cbca3e06, type: 2}
   keepLake: 1
+  keepBog: 1
   keepBlend: 50
   keepStamp: 20
   keepPoints:
@@ -36,6 +38,7 @@ MonoBehaviour:
   - {x: -61, y: -385}
   - {x: -90, y: -331}
   - {x: 335.5, y: 175}
+  - {x: -154, y: -231}
   step: 7
   cellSpacing: 105
   cellJitter: 0.38
@@ -50,6 +53,9 @@ MonoBehaviour:
   wallInset: 70
   havenWallInset: 45
   wallWander: 15
+  thicketDepth: 10
+  fringeDepth: 18
+  deepSpacing: 3.2
   roadWidth: 3
   trailWidth: 1.7
   gladeRadius: {x: 16, y: 30}
@@ -90,6 +96,7 @@ MonoBehaviour:
       lakeRadius: 50
       lakeDepth: 3
     intoHavenLake: 1
+    havenRiver: 0
   - name: North Water
     width: {x: 4, y: 6.5}
     depth: 1.2
@@ -107,6 +114,7 @@ MonoBehaviour:
       lakeRadius: 75
       lakeDepth: 4
     intoHavenLake: 0
+    havenRiver: 0
   - name: South Water
     width: {x: 3.5, y: 6}
     depth: 1.1
@@ -121,6 +129,43 @@ MonoBehaviour:
       lakeRadius: 60
       lakeDepth: 3.5
     intoHavenLake: 0
+    havenRiver: 0
+  - name: Greyfell Water
+    width: {x: 3.5, y: 6}
+    depth: 1.3
+    stops:
+    - at: {x: -290, y: 330}
+      lakeRadius: 0
+      lakeDepth: 2
+    intoHavenLake: 0
+    havenRiver: 1
+  - name: West Water
+    width: {x: 3.5, y: 6}
+    depth: 1.3
+    stops:
+    - at: {x: -378, y: 205}
+      lakeRadius: 0
+      lakeDepth: 2
+    intoHavenLake: 0
+    havenRiver: 2
+  - name: Steading Beck
+    width: {x: 1.6, y: 6}
+    depth: 1.3
+    stops:
+    - at: {x: 400, y: -330}
+      lakeRadius: 0
+      lakeDepth: 2
+    intoHavenLake: 0
+    havenRiver: 5
+  - name: Pine Beck
+    width: {x: 1.6, y: 6}
+    depth: 1.3
+    stops:
+    - at: {x: 250, y: -400}
+      lakeRadius: 18
+      lakeDepth: 2
+    intoHavenLake: 0
+    havenRiver: 7
   streamWidth: {x: 1.8, y: 2.6}
   longestStream: 700
   fordSpacing: 160
@@ -136,8 +181,9 @@ MonoBehaviour:
       serializedVersion: 2
       rgba: 4284531862
     ring: 0
+    ofTheHaven: 1
     firstLevel: 0
-    levels: 2
+    levels: 4
     levelScale: 300
     gladeShare: 0.22
     woods: {fileID: 11400000, guid: f8e72667c076c3349ab8ddaa5bb747a5, type: 2}
@@ -157,188 +203,9 @@ MonoBehaviour:
     springs: 0
     stillWater: {fileID: 0}
     lakeBank: {fileID: 0}
-    places:
-    - name: Ruined Watchtower
-      prefab: {fileID: 3890292879020267311, guid: 950d02f776d4a294fa75449c13c351ba, type: 3}
-      distance: {x: 0, y: 0}
-      count: 1
-      clearing: 12
-      high: 1
-      onIsland: 0
-      path: 1
-      atRoadEnd: 0
-      inBog: 0
-      onShore: 0
-      inMeadows: 0
-      rewards: 0
-      rewardKind: 4
-      rewardTiers: {x: 0, y: 0}
-    - name: Standing Stones
-      prefab: {fileID: 8565077372226898001, guid: 7b6e33233f2f82c4883bc305b27b3661, type: 3}
-      distance: {x: 0, y: 0}
-      count: 1
-      clearing: 12
-      high: 1
-      onIsland: 0
-      path: 1
-      atRoadEnd: 0
-      inBog: 0
-      onShore: 0
-      inMeadows: 0
-      rewards: 0
-      rewardKind: 4
-      rewardTiers: {x: 0, y: 0}
-    - name: Lookout Cairn
-      prefab: {fileID: 6570838499332300780, guid: b0783d50d74367140a8b80475ae901ea, type: 3}
-      distance: {x: 0, y: 0}
-      count: 1
-      clearing: 7
-      high: 1
-      onIsland: 0
-      path: 1
-      atRoadEnd: 0
-      inBog: 0
-      onShore: 0
-      inMeadows: 0
-      rewards: 0
-      rewardKind: 4
-      rewardTiers: {x: 0, y: 0}
-    - name: Burnt Farmstead
-      prefab: {fileID: 6129885625216382527, guid: d549f8510f79ec8498b5133f630e19d5, type: 3}
-      distance: {x: 0, y: 0}
-      count: 1
-      clearing: 14
-      high: 0
-      onIsland: 0
-      path: 1
-      atRoadEnd: 0
-      inBog: 0
-      onShore: 0
-      inMeadows: 0
-      rewards: 0
-      rewardKind: 4
-      rewardTiers: {x: 0, y: 0}
-    - name: Woodland Camp
-      prefab: {fileID: 2497257881728789026, guid: aad4d9e512db2d54a9843a73ec6a551a, type: 3}
-      distance: {x: 0, y: 0}
-      count: 2
-      clearing: 9
-      high: 0
-      onIsland: 0
-      path: 1
-      atRoadEnd: 0
-      inBog: 0
-      onShore: 0
-      inMeadows: 0
-      rewards: 0
-      rewardKind: 4
-      rewardTiers: {x: 0, y: 0}
-    - name: Mother Maple
-      prefab: {fileID: 5277958212656880909, guid: 205da1323b2d32446a798c7b39777f57, type: 3}
-      distance: {x: 0, y: 0}
-      count: 1
-      clearing: 14
-      high: 0
-      onIsland: 0
-      path: 1
-      atRoadEnd: 0
-      inBog: 0
-      onShore: 0
-      inMeadows: 0
-      rewards: 3
-      rewardKind: 4
-      rewardTiers: {x: 1, y: 2}
-    creatures:
-    - name: Woodland game
-      distance: {x: 0, y: 0}
-      zones: 4
-      group: {x: 2, y: 4}
-      respawnSeconds: 480
-      peaceful: 1
-      bogOnly: 0
-      creatures:
-      - prefab: {fileID: 521656396065286680, guid: 448df709229bff54d8d806dc72659cb7, type: 3}
-        weight: 2
-        maxPerGroup: 0
-        minPerGroup: 0
-        fromTier: 0
-        toTier: 0
-        alone: 0
-      - prefab: {fileID: 1525303727578722730, guid: b01b74895410fa947980a46c9cb2a0ce, type: 3}
-        weight: 1
-        maxPerGroup: 0
-        minPerGroup: 0
-        fromTier: 0
-        toTier: 0
-        alone: 0
-      - prefab: {fileID: 5304832244727438513, guid: d77378d760129e84293e440d8b7bfe2b, type: 3}
-        weight: 0.8
-        maxPerGroup: 0
-        minPerGroup: 0
-        fromTier: 0
-        toTier: 0
-        alone: 0
-      - prefab: {fileID: 8653230728158633359, guid: e880d4ea2b9be22409acdbd5bf1e6f9e, type: 3}
-        weight: 1.2
-        maxPerGroup: 0
-        minPerGroup: 0
-        fromTier: 0
-        toTier: 0
-        alone: 0
-    - name: Edge of the woods
-      distance: {x: 0, y: 0}
-      zones: 3
-      group: {x: 1, y: 2}
-      respawnSeconds: 600
-      peaceful: 0
-      bogOnly: 0
-      creatures:
-      - prefab: {fileID: 7477446688404098989, guid: 237fc76d161bb114aa2049a864298943, type: 3}
-        weight: 2
-        maxPerGroup: 0
-        minPerGroup: 0
-        fromTier: 0
-        toTier: 0
-        alone: 0
-      - prefab: {fileID: 8653230728158633359, guid: a661dc05d2e43f943a476376f636ef9a, type: 3}
-        weight: 1
-        maxPerGroup: 0
-        minPerGroup: 0
-        fromTier: 0
-        toTier: 0
-        alone: 0
-      - prefab: {fileID: 3085881180223279310, guid: 049004d8140885f4db2790503b4ab12d, type: 3}
-        weight: 1
-        maxPerGroup: 0
-        minPerGroup: 0
-        fromTier: 0
-        toTier: 0
-        alone: 0
-    resources:
-    - name: Loose stone
-      distance: {x: 0, y: 0}
-      kind: 2
-      tiers: {x: 1, y: 1}
-      clusters: 6
-      perCluster: {x: 2, y: 3}
-      mountainOnly: 0
-      bogOnly: 0
-    - name: Forage
-      distance: {x: 0, y: 0}
-      kind: 4
-      tiers: {x: 0, y: 1}
-      clusters: 8
-      perCluster: {x: 2, y: 4}
-      mountainOnly: 0
-      bogOnly: 0
-    - name: Fibre plants
-      distance: {x: 0, y: 0}
-      kind: 3
-      tiers: {x: 1, y: 2}
-      clusters: 6
-      perCluster: {x: 2, y: 4}
-      mountainOnly: 0
-      bogOnly: 0
+    places: []
+    creatures: []
+    resources: []
     trailScenes:
     - {fileID: 3370448384768982715, guid: f1ce51d927f87b645b848eaed9dac672, type: 3}
     - {fileID: 7024032891297042690, guid: cd8fcbe4cbc3940419a89342c9bb9f2e, type: 3}
@@ -348,6 +215,7 @@ MonoBehaviour:
     - {fileID: 6253381937994354546, guid: 4ade6f357f6d3cb46aff2417551611f6, type: 3}
     - {fileID: 5327954161451364447, guid: d4a383034aadd6d468ff730796b8ba18, type: 3}
     - {fileID: 8008296470320194651, guid: 10805448c6f7e3e42b58190ebd1a6238, type: 3}
+    rocks: 0
     sources: []
     roadsOn: 0
     forkMarks:
@@ -359,6 +227,7 @@ MonoBehaviour:
       serializedVersion: 2
       rgba: 4283330612
     ring: 1
+    ofTheHaven: 0
     firstLevel: 2
     levels: 3
     levelScale: 380
@@ -677,6 +546,7 @@ MonoBehaviour:
     - {fileID: 6253381937994354546, guid: 4ade6f357f6d3cb46aff2417551611f6, type: 3}
     - {fileID: 5327954161451364447, guid: d4a383034aadd6d468ff730796b8ba18, type: 3}
     - {fileID: 8008296470320194651, guid: 10805448c6f7e3e42b58190ebd1a6238, type: 3}
+    rocks: 0
     sources:
     - name: Moss at the woods' edge
       trace: {fileID: 11400000, guid: 3711684cc74f5104aa930d3f71e02a5e, type: 2}
@@ -720,6 +590,7 @@ MonoBehaviour:
       serializedVersion: 2
       rgba: 4284520112
     ring: 2
+    ofTheHaven: 0
     firstLevel: 3
     levels: 4
     levelScale: 300
@@ -1050,6 +921,7 @@ MonoBehaviour:
     - {fileID: 2269726820070725017, guid: cac709e05e0b120449586c0237e3cb09, type: 3}
     - {fileID: 5327954161451364447, guid: d4a383034aadd6d468ff730796b8ba18, type: 3}
     - {fileID: 1568604950879383849, guid: 5aeb77e5fc7452a4aad2a53322d2dd74, type: 3}
+    rocks: 0
     sources:
     - name: The toll post at the ford
       trace: {fileID: 11400000, guid: 401513e472c022744877a3397c5e3f27, type: 2}
@@ -1101,6 +973,7 @@ MonoBehaviour:
       serializedVersion: 2
       rgba: 4293978338
     ring: 3
+    ofTheHaven: 0
     firstLevel: 5
     levels: 5
     levelScale: 260
@@ -1305,6 +1178,7 @@ MonoBehaviour:
     - {fileID: 5327954161451364447, guid: d4a383034aadd6d468ff730796b8ba18, type: 3}
     - {fileID: 1568604950879383849, guid: 5aeb77e5fc7452a4aad2a53322d2dd74, type: 3}
     - {fileID: 2269726820070725017, guid: cac709e05e0b120449586c0237e3cb09, type: 3}
+    rocks: 0
     sources:
     - name: Logs under the snow
       trace: {fileID: 11400000, guid: ab7c6882aa7f8fa418ed38aa6475c18a, type: 2}
@@ -1330,6 +1204,1371 @@ MonoBehaviour:
       verb: Take
       takenLine: There is no marsh for a day's walk.
       look: {fileID: 5772790694926547386, guid: 5dc13adc8ad08a943a1d7b0ec583e107, type: 3}
+    roadsOn: 0
+    forkMarks:
+    - {fileID: 5247349096305433117, guid: 169de01e057a8b8458f1cfeb3775e60d, type: 3}
+    foreSigns:
+    - {fileID: 4905383062814407678, guid: b911fd387739c60428056fbbd56b1048, type: 3}
+  - name: Greyfell
+    key:
+      serializedVersion: 2
+      rgba: 4288714390
+    ring: 2
+    ofTheHaven: 1
+    firstLevel: 1
+    levels: 6
+    levelScale: 300
+    gladeShare: 0.55
+    woods: {fileID: 11400000, guid: f8e72667c076c3349ab8ddaa5bb747a5, type: 2}
+    woodsDensity: 0.3
+    paint:
+    - {fileID: 11400000, guid: 11c3982d76d91d64393722d95c28da6e, type: 2}
+    grounds: []
+    borderGrounds: []
+    mist: 0.3
+    meres: 1
+    mereRadius: {x: 14, y: 24}
+    mereDepth: 1.8
+    springs: 0
+    stillWater: {fileID: 0}
+    lakeBank: {fileID: 0}
+    places:
+    - name: Empty Seter
+      prefab: {fileID: 9155878243640407993, guid: 6d45c718a62fe2c41af50c25ca0b63b4, type: 3}
+      distance: {x: 0, y: 0}
+      count: 1
+      clearing: 9
+      high: 0
+      onIsland: 0
+      path: 1
+      atRoadEnd: 0
+      inBog: 0
+      onShore: 0
+      inMeadows: 0
+      rewards: 0
+      rewardKind: 2
+      rewardTiers: {x: 2, y: 3}
+    - name: Shepherd's Fold
+      prefab: {fileID: 5400174762019959134, guid: c3cf24da625157342a3bc26a517b62eb, type: 3}
+      distance: {x: 0, y: 0}
+      count: 1
+      clearing: 8
+      high: 0
+      onIsland: 0
+      path: 1
+      atRoadEnd: 0
+      inBog: 0
+      onShore: 0
+      inMeadows: 0
+      rewards: 2
+      rewardKind: 3
+      rewardTiers: {x: 1, y: 1}
+    creatures:
+    - name: Mountain game
+      distance: {x: 0, y: 0}
+      zones: 3
+      group: {x: 1, y: 3}
+      respawnSeconds: 480
+      peaceful: 1
+      bogOnly: 0
+      creatures:
+      - prefab: {fileID: 1525303727578722730, guid: b01b74895410fa947980a46c9cb2a0ce, type: 3}
+        weight: 1.5
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 5304832244727438513, guid: d77378d760129e84293e440d8b7bfe2b, type: 3}
+        weight: 1
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+    - name: Edge of the woods
+      distance: {x: 0, y: 0}
+      zones: 3
+      group: {x: 1, y: 2}
+      respawnSeconds: 600
+      peaceful: 0
+      bogOnly: 0
+      creatures:
+      - prefab: {fileID: 7477446688404098989, guid: 237fc76d161bb114aa2049a864298943, type: 3}
+        weight: 2
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 8653230728158633359, guid: a661dc05d2e43f943a476376f636ef9a, type: 3}
+        weight: 1
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 3085881180223279310, guid: 049004d8140885f4db2790503b4ab12d, type: 3}
+        weight: 1
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+    resources:
+    - name: Loose stone
+      distance: {x: 0, y: 0}
+      kind: 2
+      tiers: {x: 1, y: 1}
+      clusters: 4
+      perCluster: {x: 2, y: 3}
+      mountainOnly: 0
+      bogOnly: 0
+    - name: Stone and copper
+      distance: {x: 0, y: 0}
+      kind: 2
+      tiers: {x: 1, y: 2}
+      clusters: 11
+      perCluster: {x: 2, y: 4}
+      mountainOnly: 0
+      bogOnly: 0
+    - name: Iron
+      distance: {x: 0, y: 0}
+      kind: 2
+      tiers: {x: 2, y: 3}
+      clusters: 2
+      perCluster: {x: 2, y: 4}
+      mountainOnly: 0
+      bogOnly: 0
+    - name: Mountain forage
+      distance: {x: 0, y: 0}
+      kind: 4
+      tiers: {x: 2, y: 3}
+      clusters: 3
+      perCluster: {x: 1, y: 3}
+      mountainOnly: 0
+      bogOnly: 0
+    - name: Hard wood
+      distance: {x: 0, y: 0}
+      kind: 1
+      tiers: {x: 2, y: 3}
+      clusters: 3
+      perCluster: {x: 1, y: 3}
+      mountainOnly: 0
+      bogOnly: 0
+    trailScenes:
+    - {fileID: 7024032891297042690, guid: cd8fcbe4cbc3940419a89342c9bb9f2e, type: 3}
+    - {fileID: 8008296470320194651, guid: 10805448c6f7e3e42b58190ebd1a6238, type: 3}
+    - {fileID: 5327954161451364447, guid: d4a383034aadd6d468ff730796b8ba18, type: 3}
+    - {fileID: 6253381937994354546, guid: 4ade6f357f6d3cb46aff2417551611f6, type: 3}
+    - {fileID: 2269726820070725017, guid: cac709e05e0b120449586c0237e3cb09, type: 3}
+    rocks: 45
+    sources: []
+    roadsOn: 0
+    forkMarks:
+    - {fileID: 5247349096305433117, guid: 169de01e057a8b8458f1cfeb3775e60d, type: 3}
+    foreSigns:
+    - {fileID: 4905383062814407678, guid: b911fd387739c60428056fbbd56b1048, type: 3}
+  - name: Westwood
+    key:
+      serializedVersion: 2
+      rgba: 4285434940
+    ring: 2
+    ofTheHaven: 1
+    firstLevel: 0
+    levels: 5
+    levelScale: 300
+    gladeShare: 0.7
+    woods: {fileID: 11400000, guid: f8e72667c076c3349ab8ddaa5bb747a5, type: 2}
+    woodsDensity: 0.8
+    paint:
+    - {fileID: 11400000, guid: 09a4e09c05d506d4ab25347f9adcc9b9, type: 2}
+    grounds: []
+    borderGrounds: []
+    mist: 0.35
+    meres: 0
+    mereRadius: {x: 14, y: 24}
+    mereDepth: 1.8
+    springs: 0
+    stillWater: {fileID: 0}
+    lakeBank: {fileID: 0}
+    places:
+    - name: Woodland Camp
+      prefab: {fileID: 2497257881728789026, guid: aad4d9e512db2d54a9843a73ec6a551a, type: 3}
+      distance: {x: 0, y: 0}
+      count: 1
+      clearing: 9
+      high: 0
+      onIsland: 0
+      path: 1
+      atRoadEnd: 0
+      inBog: 0
+      onShore: 0
+      inMeadows: 0
+      rewards: 0
+      rewardKind: 4
+      rewardTiers: {x: 0, y: 0}
+    - name: Shepherd's Fold
+      prefab: {fileID: 5400174762019959134, guid: c3cf24da625157342a3bc26a517b62eb, type: 3}
+      distance: {x: 0, y: 0}
+      count: 1
+      clearing: 8
+      high: 0
+      onIsland: 0
+      path: 1
+      atRoadEnd: 0
+      inBog: 0
+      onShore: 0
+      inMeadows: 0
+      rewards: 2
+      rewardKind: 3
+      rewardTiers: {x: 1, y: 1}
+    creatures:
+    - name: Woodland game
+      distance: {x: 0, y: 0}
+      zones: 4
+      group: {x: 2, y: 4}
+      respawnSeconds: 480
+      peaceful: 1
+      bogOnly: 0
+      creatures:
+      - prefab: {fileID: 521656396065286680, guid: 448df709229bff54d8d806dc72659cb7, type: 3}
+        weight: 2
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 1525303727578722730, guid: b01b74895410fa947980a46c9cb2a0ce, type: 3}
+        weight: 1
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 5304832244727438513, guid: d77378d760129e84293e440d8b7bfe2b, type: 3}
+        weight: 0.8
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 8653230728158633359, guid: e880d4ea2b9be22409acdbd5bf1e6f9e, type: 3}
+        weight: 1.2
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+    - name: Misty Woods
+      distance: {x: 0, y: 0}
+      zones: 3
+      group: {x: 2, y: 3}
+      respawnSeconds: 600
+      peaceful: 0
+      bogOnly: 0
+      creatures:
+      - prefab: {fileID: 7477446688404098989, guid: 237fc76d161bb114aa2049a864298943, type: 3}
+        weight: 2
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 8653230728158633359, guid: a661dc05d2e43f943a476376f636ef9a, type: 3}
+        weight: 1.5
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 4999243170976522981, guid: 07a704aacccfef242886f2875ff4fcdf, type: 3}
+        weight: 1
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 3643037256157110189, guid: 8af413a8c10dbdc4f89f0537152651dc, type: 3}
+        weight: 0.6
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 4830014356063024607, guid: a8600aa8041d7044c9a3afddd7102a7b, type: 3}
+        weight: 0.8
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+    resources:
+    - name: Hard wood
+      distance: {x: 0, y: 0}
+      kind: 1
+      tiers: {x: 2, y: 3}
+      clusters: 6
+      perCluster: {x: 1, y: 3}
+      mountainOnly: 0
+      bogOnly: 0
+    - name: Deep forage
+      distance: {x: 0, y: 0}
+      kind: 4
+      tiers: {x: 1, y: 3}
+      clusters: 6
+      perCluster: {x: 2, y: 4}
+      mountainOnly: 0
+      bogOnly: 0
+    - name: Stone and copper
+      distance: {x: 0, y: 0}
+      kind: 2
+      tiers: {x: 1, y: 2}
+      clusters: 6
+      perCluster: {x: 2, y: 4}
+      mountainOnly: 0
+      bogOnly: 0
+    - name: Fibre plants
+      distance: {x: 0, y: 0}
+      kind: 3
+      tiers: {x: 1, y: 2}
+      clusters: 4
+      perCluster: {x: 2, y: 4}
+      mountainOnly: 0
+      bogOnly: 0
+    trailScenes:
+    - {fileID: 753853000388544552, guid: 57caefaa61c0de94b81f7cf499a12fa9, type: 3}
+    - {fileID: 2269726820070725017, guid: cac709e05e0b120449586c0237e3cb09, type: 3}
+    - {fileID: 6253381937994354546, guid: 4ade6f357f6d3cb46aff2417551611f6, type: 3}
+    - {fileID: 5327954161451364447, guid: d4a383034aadd6d468ff730796b8ba18, type: 3}
+    - {fileID: 8008296470320194651, guid: 10805448c6f7e3e42b58190ebd1a6238, type: 3}
+    rocks: 0
+    sources: []
+    roadsOn: 0
+    forkMarks:
+    - {fileID: 5247349096305433117, guid: 169de01e057a8b8458f1cfeb3775e60d, type: 3}
+    foreSigns:
+    - {fileID: 4905383062814407678, guid: b911fd387739c60428056fbbd56b1048, type: 3}
+  - name: The Wolfwood
+    key:
+      serializedVersion: 2
+      rgba: 4282142760
+    ring: 2
+    ofTheHaven: 1
+    firstLevel: 0
+    levels: 5
+    levelScale: 300
+    gladeShare: 0.5
+    woods: {fileID: 11400000, guid: f8e72667c076c3349ab8ddaa5bb747a5, type: 2}
+    woodsDensity: 0.95
+    paint:
+    - {fileID: 11400000, guid: 2956e8b72b2da0640883164fa9f270d0, type: 2}
+    grounds: []
+    borderGrounds: []
+    mist: 0.6
+    meres: 0
+    mereRadius: {x: 14, y: 24}
+    mereDepth: 1.8
+    springs: 0
+    stillWater: {fileID: 0}
+    lakeBank: {fileID: 0}
+    places: []
+    creatures:
+    - name: Deep game
+      distance: {x: 0, y: 0}
+      zones: 2
+      group: {x: 2, y: 4}
+      respawnSeconds: 540
+      peaceful: 1
+      bogOnly: 0
+      creatures:
+      - prefab: {fileID: 1525303727578722730, guid: b01b74895410fa947980a46c9cb2a0ce, type: 3}
+        weight: 1.5
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 8653230728158633359, guid: e880d4ea2b9be22409acdbd5bf1e6f9e, type: 3}
+        weight: 1.5
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 521656396065286680, guid: 448df709229bff54d8d806dc72659cb7, type: 3}
+        weight: 1
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+    - name: Deep woods
+      distance: {x: 0, y: 0}
+      zones: 3
+      group: {x: 2, y: 4}
+      respawnSeconds: 600
+      peaceful: 0
+      bogOnly: 0
+      creatures:
+      - prefab: {fileID: 6267209934607442583, guid: bb37a42ef72f5274d807155e3d054529, type: 3}
+        weight: 0.8
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 9066855856663566298, guid: 97081eb09fb8f7849ae5c54b28b63420, type: 3}
+        weight: 1
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 7112812444035070341, guid: e6646a32ac93d664c950e5e95fd45e0e, type: 3}
+        weight: 0.8
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 5318185529198269020, guid: d281dc652b3e50445a465365ff40b433, type: 3}
+        weight: 0.6
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 1361258407523271697, guid: 280a30c33cf4c3444a326b93e937de36, type: 3}
+        weight: 0.4
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 4999243170976522981, guid: 07a704aacccfef242886f2875ff4fcdf, type: 3}
+        weight: 1
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+    - name: Edge of the woods
+      distance: {x: 0, y: 0}
+      zones: 2
+      group: {x: 1, y: 2}
+      respawnSeconds: 600
+      peaceful: 0
+      bogOnly: 0
+      creatures:
+      - prefab: {fileID: 7477446688404098989, guid: 237fc76d161bb114aa2049a864298943, type: 3}
+        weight: 2
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 8653230728158633359, guid: a661dc05d2e43f943a476376f636ef9a, type: 3}
+        weight: 1
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 3085881180223279310, guid: 049004d8140885f4db2790503b4ab12d, type: 3}
+        weight: 1
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+    resources:
+    - name: Hard wood
+      distance: {x: 0, y: 0}
+      kind: 1
+      tiers: {x: 2, y: 3}
+      clusters: 6
+      perCluster: {x: 1, y: 3}
+      mountainOnly: 0
+      bogOnly: 0
+    - name: Deep forage
+      distance: {x: 0, y: 0}
+      kind: 4
+      tiers: {x: 1, y: 3}
+      clusters: 5
+      perCluster: {x: 2, y: 4}
+      mountainOnly: 0
+      bogOnly: 0
+    - name: Stone and copper
+      distance: {x: 0, y: 0}
+      kind: 2
+      tiers: {x: 1, y: 2}
+      clusters: 5
+      perCluster: {x: 2, y: 4}
+      mountainOnly: 0
+      bogOnly: 0
+    trailScenes:
+    - {fileID: 753853000388544552, guid: 57caefaa61c0de94b81f7cf499a12fa9, type: 3}
+    - {fileID: 1568604950879383849, guid: 5aeb77e5fc7452a4aad2a53322d2dd74, type: 3}
+    - {fileID: 5327954161451364447, guid: d4a383034aadd6d468ff730796b8ba18, type: 3}
+    - {fileID: 8008296470320194651, guid: 10805448c6f7e3e42b58190ebd1a6238, type: 3}
+    rocks: 0
+    sources: []
+    roadsOn: 0
+    forkMarks:
+    - {fileID: 5247349096305433117, guid: 169de01e057a8b8458f1cfeb3775e60d, type: 3}
+    foreSigns:
+    - {fileID: 4905383062814407678, guid: b911fd387739c60428056fbbd56b1048, type: 3}
+  - name: The Hollow Pines
+    key:
+      serializedVersion: 2
+      rgba: 4282155610
+    ring: 1
+    ofTheHaven: 1
+    firstLevel: 0
+    levels: 5
+    levelScale: 300
+    gladeShare: 0.55
+    woods: {fileID: 11400000, guid: f8e72667c076c3349ab8ddaa5bb747a5, type: 2}
+    woodsDensity: 0.75
+    paint:
+    - {fileID: 11400000, guid: 895ee3b3c577a0545845553e59bcb871, type: 2}
+    grounds: []
+    borderGrounds: []
+    mist: 0.35
+    meres: 0
+    mereRadius: {x: 14, y: 24}
+    mereDepth: 1.8
+    springs: 0
+    stillWater: {fileID: 0}
+    lakeBank: {fileID: 0}
+    places:
+    - name: Burnt Farmstead
+      prefab: {fileID: 6129885625216382527, guid: d549f8510f79ec8498b5133f630e19d5, type: 3}
+      distance: {x: 0, y: 0}
+      count: 1
+      clearing: 14
+      high: 0
+      onIsland: 0
+      path: 1
+      atRoadEnd: 0
+      inBog: 0
+      onShore: 0
+      inMeadows: 0
+      rewards: 0
+      rewardKind: 4
+      rewardTiers: {x: 0, y: 0}
+    - name: Old Barrow
+      prefab: {fileID: 1795259351188993423, guid: 9c6e4c351415c1444b0b73c5e60ebed3, type: 3}
+      distance: {x: 0, y: 0}
+      count: 1
+      clearing: 12
+      high: 0
+      onIsland: 0
+      path: 1
+      atRoadEnd: 0
+      inBog: 0
+      onShore: 0
+      inMeadows: 0
+      rewards: 0
+      rewardKind: 4
+      rewardTiers: {x: 0, y: 0}
+    - name: Lookout Cairn
+      prefab: {fileID: 6570838499332300780, guid: b0783d50d74367140a8b80475ae901ea, type: 3}
+      distance: {x: 0, y: 0}
+      count: 1
+      clearing: 7
+      high: 1
+      onIsland: 0
+      path: 1
+      atRoadEnd: 0
+      inBog: 0
+      onShore: 0
+      inMeadows: 0
+      rewards: 0
+      rewardKind: 4
+      rewardTiers: {x: 0, y: 0}
+    - name: Woodland Camp
+      prefab: {fileID: 2497257881728789026, guid: aad4d9e512db2d54a9843a73ec6a551a, type: 3}
+      distance: {x: 0, y: 0}
+      count: 1
+      clearing: 9
+      high: 0
+      onIsland: 0
+      path: 1
+      atRoadEnd: 0
+      inBog: 0
+      onShore: 0
+      inMeadows: 0
+      rewards: 0
+      rewardKind: 4
+      rewardTiers: {x: 0, y: 0}
+    - name: Wolf Den
+      prefab: {fileID: 1188941405601281374, guid: a1c672ed8d66fd641983fc204e5d0fba, type: 3}
+      distance: {x: 0, y: 0}
+      count: 1
+      clearing: 12
+      high: 0
+      onIsland: 0
+      path: 1
+      atRoadEnd: 0
+      inBog: 0
+      onShore: 0
+      inMeadows: 0
+      rewards: 0
+      rewardKind: 4
+      rewardTiers: {x: 0, y: 0}
+    creatures:
+    - name: Meadow game
+      distance: {x: 0, y: 0}
+      zones: 1
+      group: {x: 2, y: 3}
+      respawnSeconds: 420
+      peaceful: 1
+      bogOnly: 0
+      creatures:
+      - prefab: {fileID: 521656396065286680, guid: 448df709229bff54d8d806dc72659cb7, type: 3}
+        weight: 3
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 1525303727578722730, guid: b01b74895410fa947980a46c9cb2a0ce, type: 3}
+        weight: 0.6
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 5304832244727438513, guid: d77378d760129e84293e440d8b7bfe2b, type: 3}
+        weight: 0.8
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+    - name: Woodland game
+      distance: {x: 0, y: 0}
+      zones: 3
+      group: {x: 2, y: 4}
+      respawnSeconds: 480
+      peaceful: 1
+      bogOnly: 0
+      creatures:
+      - prefab: {fileID: 521656396065286680, guid: 448df709229bff54d8d806dc72659cb7, type: 3}
+        weight: 2
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 1525303727578722730, guid: b01b74895410fa947980a46c9cb2a0ce, type: 3}
+        weight: 1
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 5304832244727438513, guid: d77378d760129e84293e440d8b7bfe2b, type: 3}
+        weight: 0.8
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 8653230728158633359, guid: e880d4ea2b9be22409acdbd5bf1e6f9e, type: 3}
+        weight: 1.2
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+    - name: Deep game
+      distance: {x: 0, y: 0}
+      zones: 1
+      group: {x: 2, y: 4}
+      respawnSeconds: 540
+      peaceful: 1
+      bogOnly: 0
+      creatures:
+      - prefab: {fileID: 1525303727578722730, guid: b01b74895410fa947980a46c9cb2a0ce, type: 3}
+        weight: 1.5
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 8653230728158633359, guid: e880d4ea2b9be22409acdbd5bf1e6f9e, type: 3}
+        weight: 1.5
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 521656396065286680, guid: 448df709229bff54d8d806dc72659cb7, type: 3}
+        weight: 1
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+    - name: Misty Woods
+      distance: {x: 0, y: 0}
+      zones: 3
+      group: {x: 2, y: 3}
+      respawnSeconds: 600
+      peaceful: 0
+      bogOnly: 0
+      creatures:
+      - prefab: {fileID: 7477446688404098989, guid: 237fc76d161bb114aa2049a864298943, type: 3}
+        weight: 2
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 8653230728158633359, guid: a661dc05d2e43f943a476376f636ef9a, type: 3}
+        weight: 1.5
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 4999243170976522981, guid: 07a704aacccfef242886f2875ff4fcdf, type: 3}
+        weight: 1
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 3643037256157110189, guid: 8af413a8c10dbdc4f89f0537152651dc, type: 3}
+        weight: 0.6
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 4830014356063024607, guid: a8600aa8041d7044c9a3afddd7102a7b, type: 3}
+        weight: 0.8
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+    - name: Deep woods
+      distance: {x: 0, y: 0}
+      zones: 2
+      group: {x: 2, y: 4}
+      respawnSeconds: 600
+      peaceful: 0
+      bogOnly: 0
+      creatures:
+      - prefab: {fileID: 6267209934607442583, guid: bb37a42ef72f5274d807155e3d054529, type: 3}
+        weight: 0.8
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 9066855856663566298, guid: 97081eb09fb8f7849ae5c54b28b63420, type: 3}
+        weight: 1
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 7112812444035070341, guid: e6646a32ac93d664c950e5e95fd45e0e, type: 3}
+        weight: 0.8
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 5318185529198269020, guid: d281dc652b3e50445a465365ff40b433, type: 3}
+        weight: 0.6
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 1361258407523271697, guid: 280a30c33cf4c3444a326b93e937de36, type: 3}
+        weight: 0.4
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 4999243170976522981, guid: 07a704aacccfef242886f2875ff4fcdf, type: 3}
+        weight: 1
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+    resources:
+    - name: Hard wood
+      distance: {x: 0, y: 0}
+      kind: 1
+      tiers: {x: 2, y: 3}
+      clusters: 9
+      perCluster: {x: 1, y: 3}
+      mountainOnly: 0
+      bogOnly: 0
+    - name: Deep forage
+      distance: {x: 0, y: 0}
+      kind: 4
+      tiers: {x: 1, y: 3}
+      clusters: 8
+      perCluster: {x: 2, y: 4}
+      mountainOnly: 0
+      bogOnly: 0
+    - name: Forage
+      distance: {x: 0, y: 0}
+      kind: 4
+      tiers: {x: 0, y: 1}
+      clusters: 5
+      perCluster: {x: 2, y: 4}
+      mountainOnly: 0
+      bogOnly: 0
+    - name: Fibre plants
+      distance: {x: 0, y: 0}
+      kind: 3
+      tiers: {x: 1, y: 2}
+      clusters: 6
+      perCluster: {x: 2, y: 4}
+      mountainOnly: 0
+      bogOnly: 0
+    - name: Stone and copper
+      distance: {x: 0, y: 0}
+      kind: 2
+      tiers: {x: 1, y: 2}
+      clusters: 9
+      perCluster: {x: 2, y: 4}
+      mountainOnly: 0
+      bogOnly: 0
+    trailScenes:
+    - {fileID: 5566532530764483944, guid: 2f972b73b43c2794aa59c6c7f0afffa0, type: 3}
+    - {fileID: 753853000388544552, guid: 57caefaa61c0de94b81f7cf499a12fa9, type: 3}
+    - {fileID: 2269726820070725017, guid: cac709e05e0b120449586c0237e3cb09, type: 3}
+    - {fileID: 6253381937994354546, guid: 4ade6f357f6d3cb46aff2417551611f6, type: 3}
+    - {fileID: 5327954161451364447, guid: d4a383034aadd6d468ff730796b8ba18, type: 3}
+    - {fileID: 8008296470320194651, guid: 10805448c6f7e3e42b58190ebd1a6238, type: 3}
+    rocks: 0
+    sources: []
+    roadsOn: 0
+    forkMarks:
+    - {fileID: 5247349096305433117, guid: 169de01e057a8b8458f1cfeb3775e60d, type: 3}
+    foreSigns:
+    - {fileID: 4905383062814407678, guid: b911fd387739c60428056fbbd56b1048, type: 3}
+  - name: Eastwood
+    key:
+      serializedVersion: 2
+      rgba: 4282821240
+    ring: 2
+    ofTheHaven: 1
+    firstLevel: 0
+    levels: 5
+    levelScale: 300
+    gladeShare: 0.55
+    woods: {fileID: 11400000, guid: f8e72667c076c3349ab8ddaa5bb747a5, type: 2}
+    woodsDensity: 0.7
+    paint:
+    - {fileID: 11400000, guid: e5632ae865267fe41ae9dbf260714e3f, type: 2}
+    grounds: []
+    borderGrounds: []
+    mist: 0.3
+    meres: 0
+    mereRadius: {x: 14, y: 24}
+    mereDepth: 1.8
+    springs: 0
+    stillWater: {fileID: 0}
+    lakeBank: {fileID: 0}
+    places:
+    - name: Ruined Watchtower
+      prefab: {fileID: 3890292879020267311, guid: 950d02f776d4a294fa75449c13c351ba, type: 3}
+      distance: {x: 0, y: 0}
+      count: 1
+      clearing: 12
+      high: 1
+      onIsland: 0
+      path: 1
+      atRoadEnd: 0
+      inBog: 0
+      onShore: 0
+      inMeadows: 0
+      rewards: 0
+      rewardKind: 4
+      rewardTiers: {x: 0, y: 0}
+    creatures:
+    - name: Woodland game
+      distance: {x: 0, y: 0}
+      zones: 3
+      group: {x: 2, y: 4}
+      respawnSeconds: 480
+      peaceful: 1
+      bogOnly: 0
+      creatures:
+      - prefab: {fileID: 521656396065286680, guid: 448df709229bff54d8d806dc72659cb7, type: 3}
+        weight: 2
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 1525303727578722730, guid: b01b74895410fa947980a46c9cb2a0ce, type: 3}
+        weight: 1
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 5304832244727438513, guid: d77378d760129e84293e440d8b7bfe2b, type: 3}
+        weight: 0.8
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 8653230728158633359, guid: e880d4ea2b9be22409acdbd5bf1e6f9e, type: 3}
+        weight: 1.2
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+    - name: Edge of the woods
+      distance: {x: 0, y: 0}
+      zones: 2
+      group: {x: 1, y: 2}
+      respawnSeconds: 600
+      peaceful: 0
+      bogOnly: 0
+      creatures:
+      - prefab: {fileID: 7477446688404098989, guid: 237fc76d161bb114aa2049a864298943, type: 3}
+        weight: 2
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 8653230728158633359, guid: a661dc05d2e43f943a476376f636ef9a, type: 3}
+        weight: 1
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 3085881180223279310, guid: 049004d8140885f4db2790503b4ab12d, type: 3}
+        weight: 1
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+    - name: Misty Woods
+      distance: {x: 0, y: 0}
+      zones: 3
+      group: {x: 2, y: 3}
+      respawnSeconds: 600
+      peaceful: 0
+      bogOnly: 0
+      creatures:
+      - prefab: {fileID: 7477446688404098989, guid: 237fc76d161bb114aa2049a864298943, type: 3}
+        weight: 2
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 8653230728158633359, guid: a661dc05d2e43f943a476376f636ef9a, type: 3}
+        weight: 1.5
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 4999243170976522981, guid: 07a704aacccfef242886f2875ff4fcdf, type: 3}
+        weight: 1
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 3643037256157110189, guid: 8af413a8c10dbdc4f89f0537152651dc, type: 3}
+        weight: 0.6
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 4830014356063024607, guid: a8600aa8041d7044c9a3afddd7102a7b, type: 3}
+        weight: 0.8
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+    resources:
+    - name: Hard wood
+      distance: {x: 0, y: 0}
+      kind: 1
+      tiers: {x: 2, y: 3}
+      clusters: 5
+      perCluster: {x: 1, y: 3}
+      mountainOnly: 0
+      bogOnly: 0
+    - name: Deep forage
+      distance: {x: 0, y: 0}
+      kind: 4
+      tiers: {x: 1, y: 3}
+      clusters: 4
+      perCluster: {x: 2, y: 4}
+      mountainOnly: 0
+      bogOnly: 0
+    - name: Stone and copper
+      distance: {x: 0, y: 0}
+      kind: 2
+      tiers: {x: 1, y: 2}
+      clusters: 5
+      perCluster: {x: 2, y: 4}
+      mountainOnly: 0
+      bogOnly: 0
+    - name: Fibre plants
+      distance: {x: 0, y: 0}
+      kind: 3
+      tiers: {x: 1, y: 2}
+      clusters: 3
+      perCluster: {x: 2, y: 4}
+      mountainOnly: 0
+      bogOnly: 0
+    trailScenes:
+    - {fileID: 3370448384768982715, guid: f1ce51d927f87b645b848eaed9dac672, type: 3}
+    - {fileID: 2269726820070725017, guid: cac709e05e0b120449586c0237e3cb09, type: 3}
+    - {fileID: 6253381937994354546, guid: 4ade6f357f6d3cb46aff2417551611f6, type: 3}
+    - {fileID: 5327954161451364447, guid: d4a383034aadd6d468ff730796b8ba18, type: 3}
+    - {fileID: 8008296470320194651, guid: 10805448c6f7e3e42b58190ebd1a6238, type: 3}
+    rocks: 0
+    sources: []
+    roadsOn: 0
+    forkMarks:
+    - {fileID: 5247349096305433117, guid: 169de01e057a8b8458f1cfeb3775e60d, type: 3}
+    foreSigns:
+    - {fileID: 4905383062814407678, guid: b911fd387739c60428056fbbd56b1048, type: 3}
+  - name: The Grey Pines
+    key:
+      serializedVersion: 2
+      rgba: 4284774510
+    ring: 1
+    ofTheHaven: 1
+    firstLevel: 0
+    levels: 5
+    levelScale: 300
+    gladeShare: 0.55
+    woods: {fileID: 11400000, guid: f8e72667c076c3349ab8ddaa5bb747a5, type: 2}
+    woodsDensity: 0.7
+    paint:
+    - {fileID: 11400000, guid: 33d0b1931c8de8d4681c8d56b791c12a, type: 2}
+    grounds: []
+    borderGrounds: []
+    mist: 0.35
+    meres: 0
+    mereRadius: {x: 14, y: 24}
+    mereDepth: 1.8
+    springs: 0
+    stillWater: {fileID: 0}
+    lakeBank: {fileID: 0}
+    places: []
+    creatures: []
+    resources:
+    - name: Hard wood
+      distance: {x: 0, y: 0}
+      kind: 1
+      tiers: {x: 2, y: 3}
+      clusters: 2
+      perCluster: {x: 1, y: 3}
+      mountainOnly: 0
+      bogOnly: 0
+    trailScenes:
+    - {fileID: 2269726820070725017, guid: cac709e05e0b120449586c0237e3cb09, type: 3}
+    - {fileID: 6253381937994354546, guid: 4ade6f357f6d3cb46aff2417551611f6, type: 3}
+    - {fileID: 8008296470320194651, guid: 10805448c6f7e3e42b58190ebd1a6238, type: 3}
+    rocks: 0
+    sources: []
+    roadsOn: 0
+    forkMarks:
+    - {fileID: 5247349096305433117, guid: 169de01e057a8b8458f1cfeb3775e60d, type: 3}
+    foreSigns:
+    - {fileID: 4905383062814407678, guid: b911fd387739c60428056fbbd56b1048, type: 3}
+  - name: Ravenwood
+    key:
+      serializedVersion: 2
+      rgba: 4284113990
+    ring: 1
+    ofTheHaven: 1
+    firstLevel: 0
+    levels: 5
+    levelScale: 300
+    gladeShare: 0.62
+    woods: {fileID: 11400000, guid: f8e72667c076c3349ab8ddaa5bb747a5, type: 2}
+    woodsDensity: 0.85
+    paint:
+    - {fileID: 11400000, guid: fd664a2959dae3c4f87ad9f5975dbd14, type: 2}
+    grounds: []
+    borderGrounds: []
+    mist: 0.45
+    meres: 1
+    mereRadius: {x: 14, y: 24}
+    mereDepth: 1.8
+    springs: 0
+    stillWater: {fileID: 0}
+    lakeBank: {fileID: 0}
+    places:
+    - name: Lookout Cairn
+      prefab: {fileID: 6570838499332300780, guid: b0783d50d74367140a8b80475ae901ea, type: 3}
+      distance: {x: 0, y: 0}
+      count: 1
+      clearing: 7
+      high: 1
+      onIsland: 0
+      path: 1
+      atRoadEnd: 0
+      inBog: 0
+      onShore: 0
+      inMeadows: 0
+      rewards: 0
+      rewardKind: 4
+      rewardTiers: {x: 0, y: 0}
+    - name: Elder Cedar
+      prefab: {fileID: 6380532574696431489, guid: e651b2a31d734734f8a1ce0e56180ff3, type: 3}
+      distance: {x: 0, y: 0}
+      count: 1
+      clearing: 10
+      high: 0
+      onIsland: 0
+      path: 1
+      atRoadEnd: 0
+      inBog: 0
+      onShore: 0
+      inMeadows: 0
+      rewards: 3
+      rewardKind: 4
+      rewardTiers: {x: 2, y: 3}
+    - name: Woodland Camp
+      prefab: {fileID: 2497257881728789026, guid: aad4d9e512db2d54a9843a73ec6a551a, type: 3}
+      distance: {x: 0, y: 0}
+      count: 1
+      clearing: 9
+      high: 0
+      onIsland: 0
+      path: 1
+      atRoadEnd: 0
+      inBog: 0
+      onShore: 0
+      inMeadows: 0
+      rewards: 0
+      rewardKind: 4
+      rewardTiers: {x: 0, y: 0}
+    creatures:
+    - name: Woodland game
+      distance: {x: 0, y: 0}
+      zones: 3
+      group: {x: 2, y: 4}
+      respawnSeconds: 480
+      peaceful: 1
+      bogOnly: 0
+      creatures:
+      - prefab: {fileID: 521656396065286680, guid: 448df709229bff54d8d806dc72659cb7, type: 3}
+        weight: 2
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 1525303727578722730, guid: b01b74895410fa947980a46c9cb2a0ce, type: 3}
+        weight: 1
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 5304832244727438513, guid: d77378d760129e84293e440d8b7bfe2b, type: 3}
+        weight: 0.8
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 8653230728158633359, guid: e880d4ea2b9be22409acdbd5bf1e6f9e, type: 3}
+        weight: 1.2
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+    - name: Deep game
+      distance: {x: 0, y: 0}
+      zones: 2
+      group: {x: 2, y: 4}
+      respawnSeconds: 540
+      peaceful: 1
+      bogOnly: 0
+      creatures:
+      - prefab: {fileID: 1525303727578722730, guid: b01b74895410fa947980a46c9cb2a0ce, type: 3}
+        weight: 1.5
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 8653230728158633359, guid: e880d4ea2b9be22409acdbd5bf1e6f9e, type: 3}
+        weight: 1.5
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 521656396065286680, guid: 448df709229bff54d8d806dc72659cb7, type: 3}
+        weight: 1
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+    - name: Misty Woods
+      distance: {x: 0, y: 0}
+      zones: 3
+      group: {x: 2, y: 3}
+      respawnSeconds: 600
+      peaceful: 0
+      bogOnly: 0
+      creatures:
+      - prefab: {fileID: 7477446688404098989, guid: 237fc76d161bb114aa2049a864298943, type: 3}
+        weight: 2
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 8653230728158633359, guid: a661dc05d2e43f943a476376f636ef9a, type: 3}
+        weight: 1.5
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 4999243170976522981, guid: 07a704aacccfef242886f2875ff4fcdf, type: 3}
+        weight: 1
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 3643037256157110189, guid: 8af413a8c10dbdc4f89f0537152651dc, type: 3}
+        weight: 0.6
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 4830014356063024607, guid: a8600aa8041d7044c9a3afddd7102a7b, type: 3}
+        weight: 0.8
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+    - name: Deep woods
+      distance: {x: 0, y: 0}
+      zones: 3
+      group: {x: 2, y: 4}
+      respawnSeconds: 600
+      peaceful: 0
+      bogOnly: 0
+      creatures:
+      - prefab: {fileID: 6267209934607442583, guid: bb37a42ef72f5274d807155e3d054529, type: 3}
+        weight: 0.8
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 9066855856663566298, guid: 97081eb09fb8f7849ae5c54b28b63420, type: 3}
+        weight: 1
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 7112812444035070341, guid: e6646a32ac93d664c950e5e95fd45e0e, type: 3}
+        weight: 0.8
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 5318185529198269020, guid: d281dc652b3e50445a465365ff40b433, type: 3}
+        weight: 0.6
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 1361258407523271697, guid: 280a30c33cf4c3444a326b93e937de36, type: 3}
+        weight: 0.4
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+      - prefab: {fileID: 4999243170976522981, guid: 07a704aacccfef242886f2875ff4fcdf, type: 3}
+        weight: 1
+        maxPerGroup: 0
+        minPerGroup: 0
+        fromTier: 0
+        toTier: 0
+        alone: 0
+    resources:
+    - name: Hard wood
+      distance: {x: 0, y: 0}
+      kind: 1
+      tiers: {x: 2, y: 3}
+      clusters: 7
+      perCluster: {x: 1, y: 3}
+      mountainOnly: 0
+      bogOnly: 0
+    - name: Deep forage
+      distance: {x: 0, y: 0}
+      kind: 4
+      tiers: {x: 1, y: 3}
+      clusters: 7
+      perCluster: {x: 2, y: 4}
+      mountainOnly: 0
+      bogOnly: 0
+    - name: Stone and copper
+      distance: {x: 0, y: 0}
+      kind: 2
+      tiers: {x: 1, y: 2}
+      clusters: 7
+      perCluster: {x: 2, y: 4}
+      mountainOnly: 0
+      bogOnly: 0
+    - name: Fibre plants
+      distance: {x: 0, y: 0}
+      kind: 3
+      tiers: {x: 1, y: 2}
+      clusters: 4
+      perCluster: {x: 2, y: 4}
+      mountainOnly: 0
+      bogOnly: 0
+    trailScenes:
+    - {fileID: 753853000388544552, guid: 57caefaa61c0de94b81f7cf499a12fa9, type: 3}
+    - {fileID: 2269726820070725017, guid: cac709e05e0b120449586c0237e3cb09, type: 3}
+    - {fileID: 6253381937994354546, guid: 4ade6f357f6d3cb46aff2417551611f6, type: 3}
+    - {fileID: 5327954161451364447, guid: d4a383034aadd6d468ff730796b8ba18, type: 3}
+    - {fileID: 8008296470320194651, guid: 10805448c6f7e3e42b58190ebd1a6238, type: 3}
+    rocks: 0
+    sources: []
     roadsOn: 0
     forkMarks:
     - {fileID: 5247349096305433117, guid: 169de01e057a8b8458f1cfeb3775e60d, type: 3}

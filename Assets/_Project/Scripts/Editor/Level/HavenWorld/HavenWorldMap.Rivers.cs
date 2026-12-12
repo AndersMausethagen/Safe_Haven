@@ -24,8 +24,9 @@ public sealed partial class HavenWorldMap
         public string Name;
         public bool Stream;
         public float Depth;
-        /// <summary>It ends in the Haven's lake.</summary>
+        /// <summary>It ends in the Haven's lake or runs on into one of its rivers, whose water there stands at Mouth Level.</summary>
         public bool IntoHaven;
+        public float MouthLevel;
         public List<Vector2> Line = new List<Vector2>();
         public List<float> Levels = new List<float>();
         public List<float> Widths = new List<float>();
@@ -68,7 +69,7 @@ public sealed partial class HavenWorldMap
                 continue;
             }
 
-            run.River = new River { Name = run.Name, Stream = run.Stream, Depth = run.Depth, IntoHaven = run.IntoHaven };
+            run.River = new River { Name = run.Name, Stream = run.Stream, Depth = run.Depth, IntoHaven = run.IntoHaven, MouthLevel = run.TailLevel };
             Rivers.Add(run.River);
             PlaceKnots(run, line);
         }
@@ -141,16 +142,7 @@ public sealed partial class HavenWorldMap
         List<Vector2> course = Swing(Even(line, 4f), run.Stream ? 5f : 10f, run.Stream ? 42f : 75f).ConvertAll(Unwandered);
         if (run.IntoHaven)
         {
-            // Over the Haven's own ground: nearly straight down to the lake, a bend either way.
-            Vector2 over = havenMouth - havenGate, side = Vector2.Perpendicular(over.normalized);
-            float swing = waterRandom.Next(2) == 0 ? 7f : -7f;
-            for (float d = 0f; d < over.magnitude; d += 4f)
-            {
-                float t = d / over.magnitude;
-                course.Add(havenGate + over * t + side * (swing * Mathf.Sin(t * Mathf.PI * 2f) * Smooth(t / 0.2f) * Smooth((1f - t) / 0.2f)));
-            }
-
-            course.Add(havenMouth);
+            course.AddRange(run.Tail);
         }
 
         return Even(course, 2f);
@@ -210,7 +202,7 @@ public sealed partial class HavenWorldMap
             float step = Vector2.Distance(line[i - 1], on);
             walked += step;
             since += step;
-            bool haven = OnHavenTile(on);
+            bool haven = KeepWeight(on) > 0f;
             int level = haven ? lowest : Level(on);
             if (level < lowest)
             {
@@ -244,8 +236,13 @@ public sealed partial class HavenWorldMap
         float water = float.MaxValue;
         foreach (Vector2 knot in knots)
         {
-            water = Mathf.Min(water, (OnHavenTile(knot) ? Height(knot) : Level(knot) * Recipe.step) - WaterBelow);
-            run.River.Levels.Add(run.IntoHaven ? Mathf.Max(water, Haven.Lake.Level) : water);
+            water = Mathf.Min(water, (KeepWeight(knot) > 0f ? Height(knot) : Level(knot) * Recipe.step) - WaterBelow);
+            run.River.Levels.Add(run.IntoHaven ? Mathf.Max(water, run.TailLevel) : water);
+        }
+
+        if (run.IntoHaven)
+        {
+            run.River.Levels[knots.Count - 1] = run.TailLevel; // what it runs into
         }
 
         run.River.Line = knots;

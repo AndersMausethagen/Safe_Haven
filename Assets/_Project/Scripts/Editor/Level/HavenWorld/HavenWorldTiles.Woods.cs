@@ -210,7 +210,7 @@ public static partial class HavenWorldTiles
 
     // The Haven's mist settings, with a map of the tile's own: each land's mist in patches, thinner in the glades, easing into the
     // Haven's own map at its edge, and thick in the deep forest past the wall (WallMist).
-    private static string Mist(HavenWorldMap map, WorldEdgeLine edge, Terrain tile, Terrain haven, Rim havenMist, float gladeMist, int seed)
+    private static string Mist(HavenWorldMap map, WorldEdgeLine edge, Terrain tile, Terrain haven, Rim havenMist, float gladeMist)
     {
         if (!haven.TryGetComponent(out TerrainMist source))
         {
@@ -222,17 +222,13 @@ public static partial class HavenWorldTiles
         var pixels = new Color32[MistSize * MistSize];
         Vector3 origin = tile.GetPosition();
         float size = tile.terrainData.size.x;
-        var salt = new Vector2(seed * 0.137f % 1000f, seed * 0.291f % 1000f);
         List<HavenWorldPlan.Glade> glades = map.Glades.Where(glade => Overlaps(glade, origin, size)).ToList();
         Parallel.For(0, MistSize, y =>
         {
             for (int x = 0; x < MistSize; x++)
             {
                 var point = new Vector2(origin.x + (x + 0.5f) / MistSize * size, origin.z + (y + 0.5f) / MistSize * size);
-                WorldLand land = map.Land(map.LandOf(point));
-                float patches = 0.7f + 0.6f * Mathf.PerlinNoise((point.x + salt.x) / 95f, (point.y + salt.y) / 95f);
-                float amount = (land != null ? land.mist : 0.5f) * patches * (glades.Exists(glade => glade.Open(point) > 0.15f) ? gladeMist : 1f);
-                amount = Mathf.Max(amount, WallMist(edge.Depth(point)));
+                float amount = MistAt(map, edge, point, glades, gladeMist);
                 if (havenMist != null)
                 {
                     amount = Mathf.Lerp(havenMist.At(point), amount, Smooth(havenMist.Distance(point) / SeamBlend));
@@ -244,6 +240,15 @@ public static partial class HavenWorldTiles
         });
 
         return HavenWorldGenerator.WriteMistMap(mist, pixels, MistSize);
+    }
+
+    // The mist of the lands at a point: in patches (the same on both sides of a seam), thin in the glades, thick past the forest wall's line.
+    private static float MistAt(HavenWorldMap map, WorldEdgeLine edge, Vector2 point, List<HavenWorldPlan.Glade> glades, float gladeMist)
+    {
+        WorldLand land = map.Land(map.LandOf(point));
+        float patches = 0.7f + 0.6f * Mathf.PerlinNoise((point.x + map.Seed * 0.137f % 1000f) / 95f + 20f, (point.y + map.Seed * 0.291f % 1000f) / 95f + 20f);
+        float amount = (land != null ? land.mist : 0.5f) * patches * (glades.Exists(glade => glade.Open(point) > 0.15f) ? gladeMist : 1f);
+        return Mathf.Max(amount, WallMist(edge.Depth(point)));
     }
 
     private static bool Overlaps(HavenWorldPlan.Glade glade, Vector3 origin, float size) =>

@@ -436,8 +436,98 @@ public class HavenWorldMapTests
         Assert.IsTrue(map.Stones.All(stone => map.WaysAt(stone.at) >= recipe.waysAtStone), "every stone leads on");
         foreach (HavenWorldMap.LandReport land in map.LandReports)
         {
-            Assert.AreEqual(land.PlacesAsked, land.Places, $"{map.LandName(land.Land)}: every place found room");
+            // The parts of the Haven ask for more than may fit on their little ground: TheHavensRing_... counts theirs.
+            Assert.IsTrue(map.OfTheHaven(land.Land) || land.Places == land.PlacesAsked, $"{map.LandName(land.Land)}: every place found room");
             Assert.AreEqual(0, land.DullWalks, $"{map.LandName(land.Land)}: no walk passes nothing");
+            Assert.AreEqual(0, land.DeadEnds, $"{map.LandName(land.Land)}: every way ends at something");
+            Assert.LessOrEqual(land.LongestToAFind, HavenWorldMap.LongestToAFind, $"{map.LandName(land.Land)}: metres from one find to the next");
+        }
+    }
+
+    // The user's terms for the Haven's new ring (the map plan's step 5): no poorer than the ground it takes the place of, and nothing of
+    // today's lost: each place stands again near its old spot with its id, each region has its stone, each river its upper course.
+    [Test]
+    public void TheHavensRing_HoldsAtLeastAsMuchAsTodays_AndEveryPlaceOfIt()
+    {
+        var recipe = AssetDatabase.LoadAssetAtPath<HavenWorldMapRecipe>(RealRecipe);
+        HavenWorldPlan haven = HavenWorldPlan.Make(recipe.haven);
+        HavenWorldMap map = HavenWorldMap.Make(recipe, haven);
+        var tile = new Rect(-500f, -500f, 1000f, 1000f);
+        bool Ring(Vector2 point) => tile.Contains(point) && map.KeepWeight(point) < 0.5f;
+        CollectionAssert.IsEmpty(map.HavenProblems);
+
+        Assert.GreaterOrEqual(map.Places.Count(place => Ring(place.At)), haven.Pois.Count(place => Ring(place.At)), "places");
+        Assert.GreaterOrEqual(map.Glades.Count(glade => Ring(glade.Centre)), haven.Glades.Count(glade => Ring(glade.Centre)), "glades");
+        Assert.GreaterOrEqual(map.Zones.Count(zone => Ring(zone.At)), haven.Zones.Count(zone => Ring(zone.At)), "creature zones");
+        Assert.GreaterOrEqual(map.Nodes.Count(node => Ring(node.At)), haven.Nodes.Count(node => Ring(node.At)), "things to gather");
+        Assert.GreaterOrEqual(map.Scenes.Count(scene => Ring(scene.At)), haven.TrailScenes.Count(scene => Ring(scene.At)), "small scenes by the ways");
+
+        foreach (WorldAtlas.Place today in recipe.atlas.Places.Where(place => tile.Contains(place.at)))
+        {
+            List<HavenWorldPlan.Poi> again = map.Todays.Where(pair => pair.Value.id == today.id).Select(pair => pair.Key).ToList();
+            if (again.Count == 0)
+            {
+                Assert.Greater(map.KeepWeight(today.at), 0.89f, $"{today.name} stands on kept ground, or it is stood again");
+                continue;
+            }
+
+            Assert.AreEqual(1, again.Count, today.name);
+            Assert.Less(Vector2.Distance(again[0].At, today.at), 100f, $"{today.name} is found about where it was");
+            Assert.IsTrue(HavenWorldPlan.Near(map.Ways, again[0].At, again[0].Rule.clearing + 12f), $"a way to {today.name}");
+            Assert.IsTrue(map.OfTheHaven(map.LandOf(again[0].At)), $"{today.name} in a part of the Haven");
+        }
+
+        foreach (WorldAtlas.Region region in recipe.atlas.Regions.Where(region => region.stoneAt != Vector2.zero))
+        {
+            int land = recipe.lands.FindIndex(rules => rules.name == region.name);
+            if (land < 0)
+            {
+                // The fen, the lake and the high tarn lie on kept ground, and so do their stones.
+                Assert.GreaterOrEqual(map.KeepWeight(region.stoneAt), 0.79f, $"{region.name} is no land of the new ring, so its stone stays");
+                continue;
+            }
+
+            Assert.IsTrue(recipe.lands[land].ofTheHaven, region.name);
+            Assert.AreEqual(map.KeepWeight(region.stoneAt) >= 0.8f ? 0 : 1, map.Stones.Count(stone => stone.land == land), $"{region.name} has its one stone, kept or new");
+        }
+
+        Assert.AreEqual(0f, map.KeepWeight(new Vector2(0f, 450f)), "this far north the ground is new");
+        Assert.AreEqual(1f, map.KeepWeight(haven.BogCentre), "the bog stays");
+        Assert.AreEqual(1f, map.KeepWeight(haven.Lake.Position), "and the lake");
+    }
+
+    // What a save holds of the Haven's lands is known by these ids and names.
+    [Test]
+    public void TheNewAtlas_KeepsEveryPlaceAndRegionOfTodays_WhereTheMapStandsThem()
+    {
+        var recipe = AssetDatabase.LoadAssetAtPath<HavenWorldMapRecipe>(RealRecipe);
+        HavenWorldMap map = HavenWorldMap.Make(recipe, HavenWorldPlan.Make(recipe.haven));
+        WorldAtlas today = recipe.atlas, baked = ScriptableObject.CreateInstance<WorldAtlas>();
+        string Region(WorldAtlas atlas, Vector2 at) => atlas.RegionAt(new Vector3(at.x, 0f, at.y))?.name;
+        try
+        {
+            Assert.Throws<System.ArgumentException>(() => HavenWorldAtlas.Bake(map, today, today));
+            HavenWorldAtlas.Bake(map, today, baked);
+            CollectionAssert.AreEqual(today.Regions.Select(region => region.name), baked.Regions.Select(region => region.name));
+            CollectionAssert.AllItemsAreUnique(baked.Places.Select(place => place.id));
+            CollectionAssert.AllItemsAreUnique(baked.Places.Select(place => place.name));
+            Assert.Greater(baked.Places.Count, today.Places.Count, "the ring has places of its own");
+            Assert.AreEqual(Region(today, Vector2.zero), Region(baked, Vector2.zero), "home is home");
+            foreach (WorldAtlas.Place place in today.Places)
+            {
+                WorldAtlas.Place now = baked.Places.Single(each => each.id == place.id);
+                Assert.AreEqual((place.name, place.kind), (now.name, now.kind));
+                Assert.AreEqual(Region(today, place.at), Region(baked, now.at), $"{place.name} counts for the region it did");
+            }
+
+            foreach (WorldAtlas.Region region in baked.Regions.Where(region => region.stoneAt != Vector2.zero))
+            {
+                Assert.AreEqual(region.name, Region(baked, region.stoneAt), $"the stone of {region.name} stands in it");
+            }
+        }
+        finally
+        {
+            Object.DestroyImmediate(baked);
         }
     }
 
@@ -475,7 +565,7 @@ public class HavenWorldMapTests
         }
 
         Assert.Less(best, 5000, "a replan with its picture, in milliseconds");
-        foreach (HavenWorldMap.LandReport land in map.LandReports.Where(land => land.Land != map.HomeLand))
+        foreach (HavenWorldMap.LandReport land in map.LandReports.Where(land => land.Land != map.HomeLand && !map.OfTheHaven(land.Land)))
         {
             Assert.Greater(land.Stones, 0, $"{map.LandName(land.Land)} has a road to it");
         }

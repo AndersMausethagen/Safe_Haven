@@ -231,7 +231,7 @@ public sealed partial class HavenWorldMap
                     continue;
                 }
 
-                if (since < Recipe.fordSpacing || OnHavenTile(at) || !Playable(at, 10f) || groundLake[GroundIndex(at)] < 18f || CliffDistance(at) < 14f
+                if (since < Recipe.fordSpacing || KeepWeight(at) > 0f || !Playable(at, 10f) || groundLake[GroundIndex(at)] < 18f || CliffDistance(at) < 14f
                     || Falls.Exists(fall => (fall - at).sqrMagnitude < 22f * 22f))
                 {
                     continue;

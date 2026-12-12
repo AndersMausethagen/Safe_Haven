@@ -349,6 +349,7 @@ public static class HavenWorldMapPreview
                             $", {land.Glades} glades, {land.Zones} creature zones, {land.Nodes} resource points, {land.Scenes} scenes");
             text.AppendLine($"  ways {land.WayMetres / 1000f:0.0} km; longest dull walk {land.LongestDullWalk:0} m ({land.DullWalks} over {recipe.longestDullWalk:0} m); " +
                             $"{land.DeadEnds} dead ends; empty ground {land.EmptyShare * 100f:0.0}%");
+            text.AppendLine($"  longest walk to the next find {land.LongestToAFind:0} m (at most {HavenWorldMap.LongestToAFind:0}: forty seconds)");
             text.AppendLine($"  {land.Forks} forks of the roads ({land.MarkedForks} marked); longest road without a choice {land.LongestWithoutChoice:0} m; " +
                             $"at least {land.FewestWaysAtStone} ways at a stone; {land.Sources} of {land.SourcesAsked} Trace sources");
             text.AppendLine($"  water {land.WaterShare * 100f:0.0}%: {land.Lakes} lakes, {land.RiverMetres / 1000f:0.0} km of rivers and streams, {land.Falls} falls, " +
@@ -370,6 +371,12 @@ public static class HavenWorldMapPreview
             {
                 text.AppendLine("  MISSING: " + problem);
             }
+        }
+
+        foreach (string problem in map.HavenProblems)
+        {
+            text.AppendLine();
+            text.Append("TODAY'S HAVEN: " + problem);
         }
 
         foreach (string problem in map.WaterProblems)

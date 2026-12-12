@@ -33,7 +33,7 @@ public static partial class HavenWorldTiles
         for (int i = 0; i < resolution; i++)
         {
             float along = start + (i + 0.5f) * cell;
-            across[i] = map.LandOf(north ? new Vector2(along, area.yMax + 0.5f) : new Vector2(area.xMax + 0.5f, along));
+            across[i] = map.PaintLandOf(north ? new Vector2(along, area.yMax + 0.5f) : new Vector2(area.xMax + 0.5f, along));
         }
 
         int Along(Vector2 point) => Mathf.Clamp(Mathf.FloorToInt(((north ? point.x : point.y) - start) / cell), 0, resolution - 1);
@@ -129,27 +129,7 @@ public static partial class HavenWorldTiles
         TerrainDisplacementEditor.Apply(tile);
 
         int resolution = data.alphamapResolution;
-        Vector3 origin = tile.GetPosition();
-        float cell = data.size.x / resolution;
-        int radius = Mathf.Max(1, Mathf.RoundToInt(LandBlend / cell));
-        int wide = resolution + 2 * radius;
-        var lands = new int[wide * wide];
-        Vector2 low = new Vector2(origin.x + cell * 0.5f, origin.z + cell * 0.5f);
-        Vector2 high = new Vector2(origin.x + data.size.x - cell * 0.5f, origin.z + data.size.z - cell * 0.5f);
-        Parallel.For(0, wide, y =>
-        {
-            for (int x = 0; x < wide; x++)
-            {
-                var point = new Vector2(low.x + (x - radius) * cell, low.y + (y - radius) * cell);
-                // The Haven's rim is painted as the land across it (PaintAcross), so there the tile's own edge goes on, as where the world ends.
-                lands[y * wide + x] = map.LandOf(map.OnHavenTile(point) || !map.Bounds.Contains(point)
-                    ? new Vector2(Mathf.Clamp(point.x, low.x, high.x), Mathf.Clamp(point.y, low.y, high.y)) : point);
-            }
-        });
-
-        int Cell(Vector2 point) => (Mathf.Clamp(Mathf.FloorToInt((point.y - origin.z) / cell), 0, resolution - 1) + radius) * wide +
-                                   Mathf.Clamp(Mathf.FloorToInt((point.x - origin.x) / cell), 0, resolution - 1) + radius;
-
+        LandGrid lands = LandsOf(map, tile);
         var full = new RectInt(0, 0, resolution, resolution);
         var painted = new List<string>();
         var made = new List<TerrainPaintRules>();
@@ -158,15 +138,14 @@ public static partial class HavenWorldTiles
             var mixed = new List<LandPaint>();
             foreach ((int land, float _) in planned.Lands)
             {
-                float[] share = Share(lands, wide, land, radius, out RectInt reached);
-                RectInt within = Inside(reached, radius, resolution);
+                Func<Vector2, float> share = lands.ShareOf(land, out RectInt within);
                 List<(TerrainPaintRules, Func<Vector2, float>)> sets = SetsOf(map, planned, land, made);
                 if (within.width <= 0 || within.height <= 0 || sets.Count == 0)
                 {
                     continue;
                 }
 
-                mixed.Add(new LandPaint { Within = within, Share = point => share[Cell(point)], Sets = sets });
+                mixed.Add(new LandPaint { Within = within, Share = share, Sets = sets });
                 painted.Add($"{map.LandName(land)} {(planned.Whole.Contains(land) ? "in full" : "at its border")}");
             }
 
@@ -187,6 +166,50 @@ public static partial class HavenWorldTiles
 
         bool[] used = TerrainLayerSlots.Painted(data);
         return $"paint {string.Join(", ", painted)}: {used.Count(u => u)} painted of {data.terrainLayers.Length} layers";
+    }
+
+    // Which land each paint cell of a terrain is, and of a margin round it (as wide as two lands' paint meet over), so both sides of a seam
+    // have the same shares.
+    private sealed class LandGrid
+    {
+        public int[] Lands;
+        public int Resolution, Radius, Wide;
+        public Vector3 Origin;
+        public float Cell;
+
+        // How much of each point's ground is a land's; within: the terrain's cells it reaches.
+        public Func<Vector2, float> ShareOf(int land, out RectInt within)
+        {
+            float[] share = Share(Lands, Wide, land, Radius, out RectInt reached);
+            within = Inside(reached, Radius, Resolution);
+            return point => share[(Mathf.Clamp(Mathf.FloorToInt((point.y - Origin.z) / Cell), 0, Resolution - 1) + Radius) * Wide +
+                                  Mathf.Clamp(Mathf.FloorToInt((point.x - Origin.x) / Cell), 0, Resolution - 1) + Radius];
+        }
+    }
+
+    private static LandGrid LandsOf(HavenWorldMap map, Terrain terrain)
+    {
+        TerrainData data = terrain.terrainData;
+        int resolution = data.alphamapResolution;
+        float cell = data.size.x / resolution;
+        int radius = Mathf.Max(1, Mathf.RoundToInt(LandBlend / cell));
+        var grid = new LandGrid { Resolution = resolution, Radius = radius, Wide = resolution + 2 * radius, Origin = terrain.GetPosition(), Cell = cell };
+        grid.Lands = new int[grid.Wide * grid.Wide];
+        Vector3 origin = grid.Origin;
+        Vector2 low = new Vector2(origin.x + cell * 0.5f, origin.z + cell * 0.5f);
+        Vector2 high = new Vector2(origin.x + data.size.x - cell * 0.5f, origin.z + data.size.z - cell * 0.5f);
+        bool rim = !map.RemakesHaven;
+        Parallel.For(0, grid.Wide, y =>
+        {
+            for (int x = 0; x < grid.Wide; x++)
+            {
+                var point = new Vector2(low.x + (x - radius) * cell, low.y + (y - radius) * cell);
+                // A rim of the Haven's is painted as the land across it (PaintAcross), so there the tile's own edge goes on, as where the world ends.
+                grid.Lands[y * grid.Wide + x] = map.PaintLandOf(rim && map.OnHavenTile(point) || !map.Bounds.Contains(point)
+                    ? new Vector2(Mathf.Clamp(point.x, low.x, high.x), Mathf.Clamp(point.y, low.y, high.y)) : point);
+            }
+        });
+        return grid;
     }
 
     /// <summary>One land's paint on a terrain: the cells it reaches, how much of each is its own, and its rules in order, each with how

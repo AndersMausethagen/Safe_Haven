@@ -51,6 +51,9 @@ public sealed class WorldLand
     public Color32 key = new Color32(60, 120, 70, 255);
     [Tooltip("The ring that opens it (HavenRings): 0 home, 1 the near ring, 2 the outer ring, 3 the last.")]
     [Range(0, 3)] public int ring = 1;
+    [Tooltip("A part of the Haven's own tile, past the kept ground (one of today's regions, by its name): its benches follow the ground " +
+             "that lies there today, no cliff parts it from the other parts, and its boundary stone stands where the region's does.")]
+    public bool ofTheHaven;
 
     [Header("Benches")]
     [Tooltip("The lowest bench's level, in terrace steps above the portal's ground.")]
@@ -98,6 +101,8 @@ public sealed class WorldLand
     [Tooltip("Small scenes set beside its paths wherever a walk would pass nothing (a fallen giant, a waystone). Empty: none, and the " +
              "planner shows its dull walks.")]
     public List<GameObject> trailScenes = new List<GameObject>();
+    [Tooltip("Rocks strewn on its ground (the Haven recipe's Mountain Rocks), in a part of the Haven.")]
+    [Min(0)] public int rocks;
 
     [Header("The ways into the Mist, and the roads' forks")]
     [Tooltip("The known sources of the raids' Traces that lie in this land.")]
@@ -138,6 +143,9 @@ public sealed class WorldRiver
     public List<WorldRiverStop> stops = new List<WorldRiverStop>();
     [Tooltip("It runs on from its last stop into the Haven's lake, over the Haven tile's nearest open side. Off: it ends at its last stop.")]
     public bool intoHavenLake;
+    [Tooltip("It is the upper course of one of the Haven's own rivers, cut where the kept ground ends: 1 is the first river of the Haven's " +
+             "plan, 2 the second, streams after them. It takes that river's width and depth. 0: none.")]
+    [Min(0)] public int havenRiver;
 }
 
 /// <summary>
@@ -168,8 +176,13 @@ public sealed class HavenWorldMapRecipe : ScriptableObject
     public TerrainData havenTerrain;
     [Tooltip("Metres round the portal kept as the Haven is: the yard, shelves, knolls, stream, pond and buildings.")]
     [Min(0f)] public float keepRadius = 250f;
-    [Tooltip("The Haven's lake, its shore and islands are kept too: it is the world's low point, where the water runs.")]
+    [Tooltip("The atlas of today's Haven: its places beyond the kept ground are stood again near where they were, with their ids, names and " +
+             "regions, and the regions' stones near theirs.")]
+    public WorldAtlas atlas;
+    [Tooltip("The Haven's lake and meres, their shores and islands are kept too: the lake is the world's low point, where the water runs.")]
     public bool keepLake = true;
+    [Tooltip("The Haven's bog is kept whole, with its pools.")]
+    public bool keepBog = true;
     [Tooltip("Metres over which the kept ground blends into the new.")]
     [Min(1f)] public float keepBlend = 50f;
     [Tooltip("Metres kept round each of the Keep Points.")]

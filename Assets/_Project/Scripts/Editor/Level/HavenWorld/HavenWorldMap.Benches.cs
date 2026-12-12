@@ -82,7 +82,11 @@ public sealed partial class HavenWorldMap
                 int land = PictureLand(Unwandered(site));
                 WorldLand rules = Land(land);
                 var bench = new Bench { Site = site, Land = land };
-                if (rules != null)
+                if (rules != null && rules.ofTheHaven && Haven != null)
+                {
+                    bench.Level = TodaysLevel(Unwandered(site), rules);
+                }
+                else if (rules != null)
                 {
                     float rise = Mathf.InverseLerp(0.25f, 0.75f, Mathf.PerlinNoise(site.x / rules.levelScale + noise.x * 0.01f + land * 17.3f,
                                                                                    site.y / rules.levelScale + noise.y * 0.01f));
@@ -121,29 +125,32 @@ public sealed partial class HavenWorldMap
                 Vector2 middle = (a + b) * 0.5f;
                 Vector2 across = (b - a).normalized;
                 var along = new Vector2(-across.y, across.x);
-                float first = float.NaN, last = float.NaN;
-                for (float t = -reach; t <= reach; t += 1f)
+                // How far along the line a third site comes nearer: each cuts it off at one point.
+                float first = -reach, last = reach;
+                foreach (int other in Around(middle))
                 {
-                    Vector2 point = middle + along * t;
-                    float toA = (point - a).sqrMagnitude;
-                    bool shared = true;
-                    foreach (int other in Around(point))
+                    if (other == k || other == n)
                     {
-                        if (other != k && other != n && (point - Benches[other].Site).sqrMagnitude < toA - 1e-3f)
-                        {
-                            shared = false;
-                            break;
-                        }
+                        continue;
                     }
 
-                    if (shared)
+                    Vector2 to = Benches[other].Site - a;
+                    float slope = 2f * Vector2.Dot(along, to), room = to.sqrMagnitude - 2f * Vector2.Dot(middle - a, to);
+                    if (slope > 1e-4f)
                     {
-                        first = float.IsNaN(first) ? t : first;
-                        last = t;
+                        last = Mathf.Min(last, room / slope);
+                    }
+                    else if (slope < -1e-4f)
+                    {
+                        first = Mathf.Max(first, room / slope);
+                    }
+                    else if (room < 0f)
+                    {
+                        last = float.MinValue;
                     }
                 }
 
-                if (!float.IsNaN(first) && last - first >= 1f)
+                if (last - first >= 1f)
                 {
                     list.Add(new Edge { A = k, B = n, Middle = middle + along * ((first + last) * 0.5f), Along = along, HalfLength = (last - first) * 0.5f });
                 }
@@ -216,7 +223,7 @@ public sealed partial class HavenWorldMap
             foreach (Edge edge in Edges)
             {
                 Bench a = Benches[edge.A], b = Benches[edge.B];
-                if (a.Land < 0 || b.Land < 0 || a.Land == b.Land || a.Level != b.Level)
+                if (a.Land < 0 || b.Land < 0 || OpenBetween(a.Land, b.Land) || a.Level != b.Level)
                 {
                     continue;
                 }
@@ -269,7 +276,7 @@ public sealed partial class HavenWorldMap
         foreach (Edge edge in Edges)
         {
             Bench a = Benches[edge.A], b = Benches[edge.B];
-            if (a.Land < 0 || b.Land < 0 || a.Land == b.Land)
+            if (a.Land < 0 || b.Land < 0 || OpenBetween(a.Land, b.Land))
             {
                 continue;
             }
@@ -409,7 +416,7 @@ public sealed partial class HavenWorldMap
             {
                 Vector2 on = Vector2.Lerp(line[i], line[i + 1], d / Mathf.Max(length, 0.001f));
                 int land = KeepWeight(on) > 0f ? -2 : SiteLand(on);
-                if (last >= 0 && land >= 0 && land != last)
+                if (last >= 0 && land >= 0 && !OpenBetween(land, last))
                 {
                     yield return ((previous + on) * 0.5f, last, land, Level(previous) != Level(on));
                 }
@@ -465,7 +472,7 @@ public sealed partial class HavenWorldMap
         foreach (Edge edge in bench.Edges)
         {
             Bench other = Benches[edge.Other(nearest)];
-            if (other.Land < 0 || other.Land == bench.Land || other.Level == bench.Level)
+            if (other.Land < 0 || OpenBetween(other.Land, bench.Land) || other.Level == bench.Level)
             {
                 continue;
             }

@@ -13,8 +13,8 @@ using UnityEngine;
 /// the same world.
 /// <para>
 /// Here: what a world holds, Make and the shared helpers. The benches are in .Benches, the water on them in .Water, its lines in
-/// .Rivers and their crossings in .Fords, the ways and what stands by them in .Ways, the Traces' sources and the roads' forks in .Sources, the
-/// measures in .Measures.
+/// .Rivers and their crossings in .Fords, the ways and what stands by them in .Ways, the Traces' sources and the roads' forks in .Sources,
+/// today's Haven past the keep mask in .Haven, the measures in .Measures.
 /// </para>
 /// </summary>
 public sealed partial class HavenWorldMap
@@ -96,10 +96,13 @@ public sealed partial class HavenWorldMap
         map.SampleGround();
         map.FindReachable();
         Lap("borders");
+        map.StandTodaysPlaces();
         map.PlacePlaces();
         map.PlaceGlades();
+        map.FillTheGlades();
         map.PlaceSources();
         int linked = map.Ways.Count;
+        map.LinkKept();
         map.LinkPlaces();
         map.LinkSources();
         map.LinkHighPlaces();
@@ -110,7 +113,9 @@ public sealed partial class HavenWorldMap
         Lap("places and trails");
         map.PlaceZones();
         map.PlaceNodes();
+        map.KeepThePace();
         map.PlaceScenes();
+        map.DressTheRing();
         map.ShapeFords();
         map.CheckShores();
         Lap("creatures, resources, scenes");
@@ -158,6 +163,14 @@ public sealed partial class HavenWorldMap
 
     /// <summary>The land a point lies in: the land of its bench, so a border follows the cliff lines between benches. -1: none.</summary>
     public int LandOf(Vector2 point) => KeepWeight(point) >= 0.5f ? HomeLand : SiteLand(point);
+
+    /// <summary>The land a point of the ground is painted as: borders wander a few metres about the benches' straight edges.</summary>
+    public int PaintLandOf(Vector2 point)
+    {
+        float Wave(float metres, float salt) => Mathf.PerlinNoise((point.x - Bounds.xMin) / metres + salt, (point.y - Bounds.yMin) / metres + salt * 0.7f) - 0.5f;
+        var off = new Vector2(Wave(34f, 11.3f), Wave(34f, 47.9f)) * 22f + new Vector2(Wave(11f, 83.1f), Wave(11f, 29.7f)) * 7f;
+        return LandOf(point + off * (1f - KeepWeight(point)));
+    }
 
     /// <summary>The land under a point on the picture itself (a pixel per Metres Per Pixel from the world's south-west corner), -1
     /// where its colour is no land's or the picture does not reach. A point past the world's edge reads the edge's pixel.</summary>
@@ -255,19 +268,7 @@ public sealed partial class HavenWorldMap
             seam = Mathf.Min(seam, havenTile.yMax - point.y);
         }
 
-        float outside = point.magnitude - Recipe.keepRadius;
-        if (Recipe.keepLake && Haven.Lake != null)
-        {
-            // The lake with its bank and the islands in it.
-            outside = Mathf.Min(outside, Haven.Lake.Edge(point) - 30f);
-        }
-
-        foreach (Vector2 kept in Recipe.keepPoints)
-        {
-            outside = Mathf.Min(outside, Vector2.Distance(kept, point) - Recipe.keepStamp);
-        }
-
-        float weight = 1f - Smooth(outside / Recipe.keepBlend);
+        float weight = 1f - Smooth(KeepOutside(point) / Recipe.keepBlend);
         return seam < float.MaxValue ? weight * Smooth(seam / Recipe.keepBlend) : weight;
     }
 

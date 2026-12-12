@@ -213,7 +213,8 @@ public static partial class HavenWorldTiles
     // tile too; with a word of anything planned that lies outside it.
     private static string LayEdge(HavenWorldMap map, WorldEdgeLine edge, Terrain haven)
     {
-        string thicket = PlantHavenThicket(map, edge, haven);
+        // With its ring made anew the Haven's tile has the whole wall, planted with its woods.
+        string thicket = map.RemakesHaven ? "" : PlantHavenThicket(map, edge, haven);
         List<Vector2> stop = StopLine(map, edge);
         var root = new GameObject(EdgeName);
         root.transform.SetParent(haven.transform.parent, false);
@@ -262,7 +263,7 @@ public static partial class HavenWorldTiles
             .Concat(map.Signs.Where(sign => !within.Contains(sign.At)).Select(sign => $"a sign at {sign.At}"))
             .Concat(map.Scenes.Where(scene => !within.Contains(scene.At)).Select(scene => $"a scene at {scene.At}")).ToList();
         int ways = map.Ways.Count(way => way.Exists(point => !within.Contains(point)));
-        return $"on the Haven's tile {thicket}forest wall {edge.Length:F0} m round the world, {count} Not-Walkable volumes" +
+        return $"{(thicket.Length > 0 ? "on the Haven's tile " + thicket : "")}forest wall {edge.Length:F0} m round the world, {count} Not-Walkable volumes" +
                (outside.Count + ways > 0 ? $"; OUTSIDE IT: {ways} ways{string.Concat(outside.Select(thing => ", " + thing))}" : "; everything planned lies inside it");
     }
 

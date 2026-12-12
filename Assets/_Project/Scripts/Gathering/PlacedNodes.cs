@@ -27,6 +27,14 @@ public static class PlacedNodes
     public static string KeyOf(GatheringNodeDefinition kind, Vector3 at) =>
         $"{kind.name}@{Mathf.RoundToInt(at.x * Grid)},{Mathf.RoundToInt(at.y * Grid)},{Mathf.RoundToInt(at.z * Grid)}";
 
+    /// <summary>A key without its height: the ground under a tree or a rock may have been shaped anew since it was saved (the Haven's outer
+    /// ring, the world map's step 5), and no two of a kind stand on one spot.</summary>
+    public static string WithoutHeight(string key)
+    {
+        int first = key.LastIndexOf('@') is int at && at >= 0 ? key.IndexOf(',', at) : -1, last = key.LastIndexOf(',');
+        return first >= 0 && last > first ? key.Remove(first, last - first) : key;
+    }
+
     /// <summary>True for a node in <paramref name="scene"/> that keeps no save of its own and is no terrain's stand-in.</summary>
     public static bool IsPlaced(ResourceNode node, Scene scene) => node != null && node.gameObject.scene == scene && KeyOf(node) != null;
 
@@ -87,6 +95,24 @@ public static class PlacedNodes
     /// </summary>
     public static void Restore(Scene scene, Dictionary<string, string> wanted, bool seen = false)
     {
+        LayDown(scene, wanted, key => wanted.ContainsKey(key) ? key : null, seen);
+        if (wanted.Count == 0)
+        {
+            return;
+        }
+
+        var byPlace = new Dictionary<string, string>();
+        foreach (string key in wanted.Keys)
+        {
+            byPlace[WithoutHeight(key)] = key;
+        }
+
+        LayDown(scene, wanted, key => byPlace.TryGetValue(WithoutHeight(key), out string saved) && wanted.ContainsKey(saved) ? saved : null, seen);
+    }
+
+    // savedKey: the saved key a node's own key answers to, or null.
+    private static void LayDown(Scene scene, Dictionary<string, string> wanted, Func<string, string> savedKey, bool seen)
+    {
         if (wanted.Count == 0)
         {
             return;
@@ -95,8 +121,9 @@ public static class PlacedNodes
         var found = new List<(ResourceNode node, string key)>();
         foreach (ResourceNode node in ResourceNode.Active)
         {
-            string key = node != null && node.gameObject.scene == scene ? KeyOf(node) : null;
-            if (key != null && wanted.ContainsKey(key))
+            string own = node != null && node.gameObject.scene == scene ? KeyOf(node) : null;
+            string key = own != null ? savedKey(own) : null;
+            if (key != null)
             {
                 found.Add((node, key));
             }
@@ -104,17 +131,23 @@ public static class PlacedNodes
 
         foreach ((ResourceNode node, string key) in found)
         {
-            LayDown(node, wanted[key], seen);
-            wanted.Remove(key);
+            if (wanted.TryGetValue(key, out string state))
+            {
+                LayDown(node, state, seen);
+                wanted.Remove(key);
+            }
         }
 
         // Trees drawn as bare meshes: woken to be laid down (each keeps its live copy while it is down).
         if (wanted.Count > 0)
         {
-            foreach ((ResourceNode node, string key) in NodeStreaming.WakeAll(scene, wanted.Keys))
+            foreach ((ResourceNode node, string key) in NodeStreaming.WakeAll(scene, savedKey))
             {
-                LayDown(node, wanted[key], seen);
-                wanted.Remove(key);
+                if (wanted.TryGetValue(key, out string state))
+                {
+                    LayDown(node, state, seen);
+                    wanted.Remove(key);
+                }
             }
         }
     }

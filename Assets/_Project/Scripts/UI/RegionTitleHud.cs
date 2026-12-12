@@ -33,7 +33,7 @@ public sealed class RegionTitleHud : MonoBehaviour
 
     public static void Create(string sceneName)
     {
-        if (Current != null || sceneName != Territory.HomeScene || Territory.Atlas == null)
+        if (Current != null || !HavenStandIn.IsHome(sceneName) || Territory.Atlas == null)
         {
             return;
         }

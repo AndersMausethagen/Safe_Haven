@@ -120,6 +120,12 @@ public static class HavenPrototypePlay
         string saves = string.IsNullOrEmpty(armed?.saves) ? LoopTestSaves : armed.saves;
         SaveGameService.Storage = new SaveStorage(Path.Combine(Application.temporaryCachePath, saves));
         Application.runInBackground = true;
+        if (saves == WorldSaves)
+        {
+            // The world prototype is home while it is played: its regions, stones, places and horses are the Haven's.
+            HavenStandIn.Set(HavenWorldTiles.SceneName, AssetDatabase.LoadAssetAtPath<WorldAtlas>(HavenWorldTiles.AtlasPath),
+                             AssetDatabase.LoadAssetAtPath<TerrainTreeRemaps>(HavenWorldTiles.TreeRemapPath));
+        }
     }
 
     private static void OnPlayModeChanged(PlayModeStateChange state)
@@ -142,6 +148,7 @@ public static class HavenPrototypePlay
     {
         Backup before = Read();
         SaveGameService.Storage = new SaveStorage();
+        HavenStandIn.Clear();
         if (before != null)
         {
             PlayerSettings.runInBackground = before.runInBackground;

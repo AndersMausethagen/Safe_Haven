@@ -40,6 +40,8 @@ public sealed partial class HavenWorldMap
         public float WayMetres;
         public float LongestDullWalk;
         public int DullWalks, DeadEnds;
+        /// <summary>The longest walk along its ways from one thing worth stopping for to the next, in metres (WorthStopping).</summary>
+        public float LongestToAFind;
         public float EmptyShare;
         /// <summary>The share of its ground inside the forest wall under its lakes, rivers and streams.</summary>
         public float WaterShare;
@@ -333,8 +335,9 @@ public sealed partial class HavenWorldMap
                 FewestWaysAtStone = Stones.Where(stone => stone.land == land).Select(stone => WaysAt(stone.at)).DefaultIfEmpty(0).Min(),
                 Stones = Stones.Count(stone => stone.land == land),
                 Places = PlaceLands.Count(l => l == land),
-                PlacesAsked = Recipe.lands[land].places.Where(rule => rule != null).Sum(rule => rule.count),
-                PlacesWithoutPrefab = Places.Where((place, i) => PlaceLands[i] == land && place.Rule.prefab == null).Count(),
+                PlacesAsked = Recipe.lands[land].places.Where(rule => rule != null).Sum(rule => rule.count) +
+                              Places.Where((place, i) => PlaceLands[i] == land && Todays.ContainsKey(place)).Count(),
+                PlacesWithoutPrefab = Places.Where((place, i) => PlaceLands[i] == land && place.Rule.prefab == null && !Todays.ContainsKey(place)).Count(),
                 Glades = Glades.Count(glade => LandOf(glade.Centre) == land),
                 Zones = Zones.Count(zone => LandOf(zone.At) == land),
                 Nodes = Nodes.Count(node => LandOf(node.At) == land),
@@ -348,6 +351,7 @@ public sealed partial class HavenWorldMap
 
         MeasureGround();
         MeasureWays();
+        MeasureFinds();
         MeasureChoices();
         MeasureRivers();
         MeasureBorders();
@@ -565,7 +569,7 @@ public sealed partial class HavenWorldMap
         foreach (Edge edge in Edges)
         {
             int a = Benches[edge.A].Land, b = Benches[edge.B].Land;
-            if (a >= 0 && b >= 0 && a != b && KeepWeight(Unwandered(edge.Middle)) <= 0f)
+            if (a >= 0 && b >= 0 && !OpenBetween(a, b) && KeepWeight(Unwandered(edge.Middle)) <= 0f)
             {
                 pairs.Add(Pair(a, b));
             }
@@ -622,7 +626,7 @@ public sealed partial class HavenWorldMap
 
                 // A land that lies just past a seam, or in a sliver along it, is eased in over the seam from the tile beyond: it is
                 // painted here too, or the ease would end in a line.
-                if (!kept)
+                if (!kept || RemakesHaven)
                 {
                     for (float along = 0f; along <= rect.width; along += 2f)
                     {
@@ -637,7 +641,7 @@ public sealed partial class HavenWorldMap
 
                     void Meets(Vector2 point)
                     {
-                        if (Bounds.Contains(point) && !OnHavenTile(point) && SiteLand(point) is int land && land >= 0)
+                        if (Bounds.Contains(point) && PaintLandOf(point) is int land && land >= 0)
                         {
                             counts.TryAdd(land, 0);
                         }
@@ -663,7 +667,7 @@ public sealed partial class HavenWorldMap
                 foreach ((int land, float _) in report.Lands)
                 {
                     IEnumerable<TerrainLayer> own = land == holder ? LayersOf(Recipe.lands[land]) : BorderLayersOf(Recipe.lands[land]);
-                    layers.UnionWith(kept && land == HomeLand ? own.Where(layer => !havenSlots.Contains(layer)) : own);
+                    layers.UnionWith(kept && (land == HomeLand || OfTheHaven(land)) ? own.Where(layer => !havenSlots.Contains(layer)) : own);
                 }
 
                 if (Recipe.roadGround != null && Ways.Where((way, w) => WayKinds[w] != WayKind.Kept).Any(way => way.Exists(point => rect.Contains(point))))

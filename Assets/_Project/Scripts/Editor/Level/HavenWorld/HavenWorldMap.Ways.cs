@@ -114,9 +114,22 @@ public sealed partial class HavenWorldMap
                 }
             }
 
-            if (stretch.Count >= StretchBenches)
+            // The kept ground cuts the Haven's parts small: each still has its stone.
+            if (stretch.Count >= StretchBenches || OfTheHaven(land))
             {
                 stretches.Add((land, Heart(stretch)));
+            }
+        }
+
+        // A part of the Haven is one region with one stone, however the kept ground cuts it: where it stands today or as near as there is
+        // room, unless that stone is kept.
+        foreach (int part in stretches.Select(stretch => stretch.land).Distinct().Where(OfTheHaven).ToList())
+        {
+            Vector2 heart = StoneSpot(part) ?? stretches.First(stretch => stretch.land == part).heart;
+            stretches.RemoveAll(stretch => stretch.land == part);
+            if (!StoneKept(part))
+            {
+                stretches.Add((part, heart));
             }
         }
 
@@ -346,10 +359,10 @@ public sealed partial class HavenWorldMap
         return shore + (shore - by.Centre).normalized * off;
     }
 
-    private bool PlaceFits(HavenPointOfInterest rule, int land, Vector2 at) =>
-        LandOf(at) == land && KeepWeight(at) <= 0f && Playable(at, rule.clearing + 12f) && InBand(rule.distance, at) && Reachable(at)
+    private bool PlaceFits(HavenPointOfInterest rule, int land, Vector2 at, float spacing = 90f, bool anywhere = false) =>
+        LandOf(at) == land && KeepWeight(at) <= 0f && Playable(at, rule.clearing + 12f) && (anywhere || InBand(rule.distance, at)) && Reachable(at)
         && CliffDistance(at) >= rule.clearing + 4f && WaterDistance(at) >= rule.clearing + 5f && !NearWays(at, rule.clearing + 6f)
-        && !Places.Exists(other => (other.At - at).sqrMagnitude < 90f * 90f)
+        && !Places.Exists(other => (other.At - at).sqrMagnitude < spacing * spacing)
         && !Stones.Exists(stone => (stone.at - at).sqrMagnitude < 40f * 40f);
 
     private static bool InBand(Vector2 distance, Vector2 at) => distance.y <= 0f || (at.magnitude >= distance.x && at.magnitude <= distance.y);
@@ -392,21 +405,26 @@ public sealed partial class HavenWorldMap
                 continue;
             }
 
-            float roll = Range(0f, 1f);
-            var glade = new HavenWorldPlan.Glade
-            {
-                Centre = centre,
-                Radius = radius,
-                Kind = roll < 0.35f ? HavenWorldPlan.GladeKind.Meadow : roll < 0.55f ? HavenWorldPlan.GladeKind.Rocky : roll < 0.8f ? HavenWorldPlan.GladeKind.Lair : HavenWorldPlan.GladeKind.Wet,
-                Wobble = new float[8],
-            };
-            for (int i = 0; i < glade.Wobble.Length; i++)
-            {
-                glade.Wobble[i] = Range(0.75f, 1.15f);
-            }
-
-            Glades.Add(glade);
+            Glades.Add(NewGlade(centre, radius));
         }
+    }
+
+    private HavenWorldPlan.Glade NewGlade(Vector2 centre, float radius)
+    {
+        float roll = Range(0f, 1f);
+        var glade = new HavenWorldPlan.Glade
+        {
+            Centre = centre,
+            Radius = radius,
+            Kind = roll < 0.35f ? HavenWorldPlan.GladeKind.Meadow : roll < 0.55f ? HavenWorldPlan.GladeKind.Rocky : roll < 0.8f ? HavenWorldPlan.GladeKind.Lair : HavenWorldPlan.GladeKind.Wet,
+            Wobble = new float[8],
+        };
+        for (int i = 0; i < glade.Wobble.Length; i++)
+        {
+            glade.Wobble[i] = Range(0.75f, 1.15f);
+        }
+
+        return glade;
     }
 
     // The point of a bench with the most room from its cliffs and its water; its middle when no water is near.
@@ -439,7 +457,8 @@ public sealed partial class HavenWorldMap
     {
         foreach (HavenWorldPlan.Poi place in Places)
         {
-            Link(place.At, WayKind.Spur);
+            // Today's stones at a road's end keep a road to them.
+            Link(place.At, place.Rule.atRoadEnd && Todays.ContainsKey(place) ? WayKind.Road : WayKind.Spur);
         }
 
         foreach (HavenWorldPlan.Glade glade in Glades)
@@ -525,9 +544,9 @@ public sealed partial class HavenWorldMap
                         continue;
                     }
 
-                    for (int tries = 0; tries < 120; tries++)
+                    for (int tries = 0; tries < 400; tries++)
                     {
-                        Vector2 at = BenchMiddle(benches[random.Next(benches.Count)]) + Random2(Recipe.cellSpacing * 0.3f);
+                        Vector2 at = BenchMiddle(benches[random.Next(benches.Count)]) + Random2(Recipe.cellSpacing * 0.4f);
                         if (ZoneFits(at, land, band))
                         {
                             Zones.Add(new HavenWorldPlan.Zone { Band = band, At = at, Radius = Range(10f, 16f) });
@@ -572,19 +591,24 @@ public sealed partial class HavenWorldMap
                             continue;
                         }
 
-                        int count = random.Next(band.perCluster.x, Mathf.Max(band.perCluster.x, band.perCluster.y) + 1);
-                        for (int n = 0; n < count; n++)
-                        {
-                            Vector2 at = n == 0 ? centre : centre + Random2(8f);
-                            if (n == 0 || (NodeFits(at, land, band.distance) && !Nodes.Exists(node => (node.At - at).sqrMagnitude < 9f)))
-                            {
-                                Nodes.Add(new HavenWorldPlan.Node { Band = band, At = at });
-                            }
-                        }
-
+                        AddCluster(band, centre, land);
                         break;
                     }
                 }
+            }
+        }
+    }
+
+    // A band's points round a spot that fits.
+    private void AddCluster(HavenResourceBand band, Vector2 centre, int land)
+    {
+        int count = random.Next(band.perCluster.x, Mathf.Max(band.perCluster.x, band.perCluster.y) + 1);
+        for (int n = 0; n < count; n++)
+        {
+            Vector2 at = n == 0 ? centre : centre + Random2(8f);
+            if (n == 0 || (NodeFits(at, land, band.distance) && !Nodes.Exists(node => (node.At - at).sqrMagnitude < 9f)))
+            {
+                Nodes.Add(new HavenWorldPlan.Node { Band = band, At = at });
             }
         }
     }
@@ -595,9 +619,10 @@ public sealed partial class HavenWorldMap
         && !Sources.Exists(source => (source.At - at).sqrMagnitude < 64f) && !Signs.Exists(sign => (sign.At - at).sqrMagnitude < 16f);
 
     // Along every way outside the Haven, a scene beside the tread wherever a walk has passed nothing for a while, sides taking turns,
-    // from the land's own kit.
+    // from the land's own kit. Near home they stand closer, as they always have.
     private void PlaceScenes()
     {
+        const float nearHome = 0.7f;
         const float sample = 4f;
         for (int w = 0; w < Ways.Count; w++)
         {
@@ -607,7 +632,7 @@ public sealed partial class HavenWorldMap
             }
 
             List<Vector2> line = Ways[w];
-            float next = Range(Recipe.trailSceneSpacing.x, Recipe.trailSceneSpacing.y) * 0.6f;
+            float next = Range(Recipe.trailSceneSpacing.x, Recipe.trailSceneSpacing.y) * (OfTheHaven(LandOf(line[line.Count / 2])) ? nearHome * 0.6f : 0.6f);
             float since = 0f;
             float side = Range(0f, 1f) < 0.5f ? 1f : -1f;
             for (int i = 0; i + 1 < line.Count; i++)
@@ -641,7 +666,7 @@ public sealed partial class HavenWorldMap
                         Scenes.Add(new HavenWorldPlan.Placed { Kind = random.Next(Land(land).trailScenes.Count), Set = land, At = at, Turn = HavenWorldPlan.BearingOf(on - at) + Range(-25f, 25f) });
                         side = -turn;
                         since = 0f;
-                        next = Range(Recipe.trailSceneSpacing.x, Recipe.trailSceneSpacing.y);
+                        next = Range(Recipe.trailSceneSpacing.x, Recipe.trailSceneSpacing.y) * (OfTheHaven(land) ? nearHome : 1f);
                         break;
                     }
                 }

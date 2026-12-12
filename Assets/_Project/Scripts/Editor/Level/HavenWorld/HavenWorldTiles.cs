@@ -15,7 +15,8 @@ using Object = UnityEngine.Object;
 /// <summary>
 /// Safe Haven › World › Haven Prototype › Make World Tiles (Docs/HavenWorldMapPlan_2026-12-11.md, step 3.1): the whole world the map
 /// plans, as terrain tiles in a prototype of its own (Haven World R), beside a copy of the Haven's tile. That tile stays as it is
-/// until the Haven moves over (step 5), but for its rims where the world now goes on, which are opened. Each other tile gets:
+/// inside the map's keep mask, and is made anew past it (.Haven); a map with no lands of the Haven's leaves it whole, but for its rims
+/// where the world now goes on, which are opened. Each other tile gets:
 /// <list type="bullet">
 /// <item>its ground from the map's benches, easing into the Haven's edge over at least <see cref="SeamBlend"/> m, further where the
 /// Haven stands high above them (its mountain: a flank, not a wall), and one function for every tile, so neighbours share their
@@ -214,6 +215,7 @@ public static partial class HavenWorldTiles
             throw new InvalidOperationException($"The Haven tile covers {area}, but the map puts tile (0, 0) at {havenRect}: the map's origin and tile size must fit the Haven's terrain.");
         }
 
+        CheckRing(map);
         report.AppendLine($"plan {clock.Elapsed.TotalSeconds:F1} s (seed {map.Seed})");
         List<Vector2Int> tiles = map.TileReports.Select(tile => tile.Tile).Where(tile => tile != Vector2Int.zero)
             .Where(tile => only == null || only.Contains(tile)).OrderBy(tile => tile.y).ThenBy(tile => tile.x).ToList();
@@ -232,13 +234,15 @@ public static partial class HavenWorldTiles
             }
 
             report.AppendLine(ShareRelief(scene));
-            report.AppendLine(OpenRims(map, haven, scene, tiles));
-            var havenEdges = new Seam(map, new Rim(haven, HeightsOf(haven)));
             WorldEdgeLine edge = WorldEdgeLine.Of(map);
-            Rim havenMist = MistOf(haven);
             List<GameObject> grass = GrassSetup.EnsureAssets();
             var havenRecipe = AssetDatabase.LoadAssetAtPath<HavenWorldRecipe>(HavenWorldGenerator.RecipePath);
             float gladeMist = havenRecipe != null ? havenRecipe.gladeMist : 0.35f;
+            // With its ring made anew the Haven's tile is the map's own ground at its seams, and nothing has to ease into it.
+            bool ring = map.RemakesHaven;
+            report.AppendLine(ring ? RemakeHaven(map, edge, haven, scene, grass, gladeMist) : OpenRims(map, haven, scene, tiles));
+            Seam havenEdges = ring ? null : new Seam(map, new Rim(haven, HeightsOf(haven)));
+            Rim havenMist = ring ? null : MistOf(haven);
             for (int i = 0; i < tiles.Count; i++)
             {
                 Vector2Int at = tiles[i];
@@ -265,6 +269,8 @@ public static partial class HavenWorldTiles
                 Progress("The ways and the water", 0.85f);
                 report.AppendLine(LayWaysAndWater(map, haven, scene));
                 report.AppendLine(StandPlaces(map, haven, scene));
+                report.AppendLine(RememberTrees(map, haven));
+                report.AppendLine(BakeAtlas(map));
             }
 
             report.AppendLine(LayEdge(map, edge, haven)); // RemoveWays took the old one, also where only a tile is tried
@@ -391,7 +397,7 @@ public static partial class HavenWorldTiles
         report.Append(PlantEdge(map, edge, tile, clearing));
         int grown = GrassSetup.FillByGround(tile, grass, GrassSetup.DefaultFill(data), seed);
         HavenLandTile.Remember(tile, haven);
-        report.Append($"grass {grown} cells; mist: ").Append(Mist(map, edge, tile, haven, havenMist, gladeMist, seed));
+        report.Append($"grass {grown} cells; mist: ").Append(Mist(map, edge, tile, haven, havenMist, gladeMist));
         return report.ToString();
     }
 
@@ -424,9 +430,15 @@ public static partial class HavenWorldTiles
         return heights;
     }
 
-    /// <summary>The world's ground at a point, world y: the map's benches, easing into the Haven tile's edge near it.</summary>
+    /// <summary>The world's ground at a point, world y: the map's benches, easing into the Haven tile's edge near it (none: the Haven's
+    /// tile is the map's own ground there).</summary>
     public static float WorldHeight(HavenWorldMap map, Seam haven, Vector2 point)
     {
+        if (haven == null)
+        {
+            return map.Height(point);
+        }
+
         float distance = haven.Edge.Distance(point);
         float ground = map.Height(point);
         float width = haven.Ease.At(point);
@@ -652,7 +664,7 @@ public static partial class HavenWorldTiles
     private static void RemoveWays(Scene scene)
     {
         List<GameObject> old = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<Transform>(true))
-            .Where(t => t.name == WaysName || t.name == WaterName || t.name == BridgesName || t.name == PlacesName || t.name == EdgeName).Select(t => t.gameObject).ToList();
+            .Where(t => t.name == WaysName || t.name == WaterName || t.name == BridgesName || t.name == PlacesName || t.name == EdgeName || t.name == RingName).Select(t => t.gameObject).ToList();
         if (old.Count == 0)
         {
             return;
@@ -686,8 +698,8 @@ public static partial class HavenWorldTiles
         }
     }
 
-    // The map's ways that reach past the Haven's tile, as World Builder paths in the Haven's path ground (its own ways stay its own), and
-    // its water, built together.
+    // The map's ways that reach past the Haven's tile (all but the kept ones, where its ring is made anew), as World Builder paths in the
+    // Haven's path ground (its own ways stay its own), and its water, built together.
     private static string LayWaysAndWater(HavenWorldMap map, Terrain haven, Scene scene)
     {
         var root = new GameObject(WaysName);
@@ -698,7 +710,7 @@ public static partial class HavenWorldTiles
         {
             HavenWorldMap.WayKind kind = map.WayKinds[w];
             List<Vector2> line = map.Ways[w];
-            if (kind == HavenWorldMap.WayKind.Kept || line.Count < 2 || line.TrueForAll(map.OnHavenTile))
+            if (kind == HavenWorldMap.WayKind.Kept || line.Count < 2 || !map.RemakesHaven && line.TrueForAll(map.OnHavenTile))
             {
                 continue;
             }

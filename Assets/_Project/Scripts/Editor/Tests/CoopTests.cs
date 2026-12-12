@@ -159,6 +159,11 @@ public sealed class CoopTests
             Assert.AreEqual(key, PlacedNodes.KeyOf(boulder, new Vector3(12.3105f, 4.0195f, -7.6605f)), "the same rock, a hair apart");
             Assert.AreNotEqual(key, PlacedNodes.KeyOf(boulder, new Vector3(12.6f, 4.02f, -7.66f)), "the rock beside it");
             Assert.AreNotEqual(key, PlacedNodes.KeyOf(tree, new Vector3(12.31f, 4.02f, -7.66f)), "a tree on the same spot");
+            // Ground shaped anew under it since the save: known by its spot.
+            string place = PlacedNodes.WithoutHeight(key);
+            Assert.AreEqual(place, PlacedNodes.WithoutHeight(PlacedNodes.KeyOf(boulder, new Vector3(12.31f, -9.5f, -7.66f))), "the same rock, lower");
+            Assert.AreNotEqual(place, PlacedNodes.WithoutHeight(PlacedNodes.KeyOf(boulder, new Vector3(12.31f, 4.02f, -7.1f))), "the rock behind it");
+            Assert.AreNotEqual(place, PlacedNodes.WithoutHeight(PlacedNodes.KeyOf(tree, new Vector3(12.31f, 4.02f, -7.66f))), "still not the tree");
         }
         finally
         {
