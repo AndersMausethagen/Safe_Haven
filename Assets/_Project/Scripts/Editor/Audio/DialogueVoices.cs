@@ -167,7 +167,7 @@ public static class DialogueVoices
                 continue;
             }
 
-            Add(HomePortal.SpeakerName, line.text, line.moment == PortalMoment.HomeStay ? "portal home line" : "portal raid line", "PortalVoiceSettings");
+            Add(HomePortal.SpeakerName, line.text, line.moment == PortalMoment.HomeStay || line.moment == PortalMoment.WorldEdge ? "portal home line" : "portal raid line", "PortalVoiceSettings");
             string id = VoiceBank.Id(HomePortal.SpeakerName, GameInput.DefaultKeys(line.text));
             if (line.clip != null && found.ContainsKey(id))
             {

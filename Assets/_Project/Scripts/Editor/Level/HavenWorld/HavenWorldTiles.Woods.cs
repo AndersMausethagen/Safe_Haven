@@ -20,7 +20,8 @@ public static partial class HavenWorldTiles
     // Each land's forest, scattered on the tile with its forest only where the land lies, its trees and rocks kept where they fell in
     // it; none in the glades, round places and stones, on the scrambles, by the cliffs and the water or on the ways (undergrowth stays by
     // the cliffs, shores, scrambles and verges); thick past the wall line.
-    private static string Woods(HavenWorldMap map, Terrain terrain, int seed)
+    // clearing: what is kept clear of trees (255) or of all but undergrowth (115), by cells of the tile, for the forest wall after it.
+    private static string Woods(HavenWorldMap map, Terrain terrain, int seed, out byte[] clearing)
     {
         TerrainData data = terrain.terrainData;
         const int resolution = WoodsResolution;
@@ -29,7 +30,8 @@ public static partial class HavenWorldTiles
         var lands = new int[resolution * resolution];
         var forest = new float[resolution * resolution];
         var path = new byte[resolution * resolution];
-        var clearing = new byte[resolution * resolution];
+        var clear = new byte[resolution * resolution];
+        clearing = clear;
         Parallel.For(0, resolution, y =>
         {
             for (int x = 0; x < resolution; x++)
@@ -43,11 +45,11 @@ public static partial class HavenWorldTiles
                 float water = map.WaterDistance(point);
                 if (water < 0f)
                 {
-                    clearing[i] = 255;
+                    clear[i] = 255;
                 }
                 else if (!deep && (map.CliffDistance(point) < CliffClearing || water < WaterClearing * (0.5f + Stands(point, map.Seed + 7))))
                 {
-                    clearing[i] = 115;
+                    clear[i] = 115;
                 }
             }
         });
@@ -64,7 +66,7 @@ public static partial class HavenWorldTiles
                     if ((point - centre).sqrMagnitude <= radius * radius)
                     {
                         int i = y * resolution + x;
-                        clearing[i] = (byte)Mathf.Max(clearing[i], value(point));
+                        clear[i] = (byte)Mathf.Max(clear[i], value(point));
                     }
                 }
             }
@@ -127,11 +129,11 @@ public static partial class HavenWorldTiles
                         if (distance < tread)
                         {
                             path[i] = 255;
-                            clearing[i] = 255;
+                            clear[i] = 255;
                         }
                         else if (distance < reach)
                         {
-                            clearing[i] = (byte)Mathf.Max(clearing[i], 115);
+                            clear[i] = (byte)Mathf.Max(clear[i], 115);
                         }
                     }
                 }
@@ -159,7 +161,7 @@ public static partial class HavenWorldTiles
             RaidMapDefinition scaled = rules.woods.ScaledBy(size / rules.woods.Size);
             try
             {
-                scaled.UseGenerated(resolution, path, own, clearing, new RaidMapMood(), seed + land * 31);
+                scaled.UseGenerated(resolution, path, own, clear, new RaidMapMood(), seed + land * 31);
                 RaidMapSurface.Scatter(data, scaled, new List<RaidMapSurface.Clearing>(), out _);
                 TreePrototype[] these = data.treePrototypes;
                 var index = new int[these.Length];
@@ -207,8 +209,8 @@ public static partial class HavenWorldTiles
     // ----- Mist -----
 
     // The Haven's mist settings, with a map of the tile's own: each land's mist in patches, thinner in the glades, easing into the
-    // Haven's own map at its edge.
-    private static string Mist(HavenWorldMap map, Terrain tile, Terrain haven, Rim havenMist, float gladeMist, int seed)
+    // Haven's own map at its edge, and thick in the deep forest past the wall (WallMist).
+    private static string Mist(HavenWorldMap map, WorldEdgeLine edge, Terrain tile, Terrain haven, Rim havenMist, float gladeMist, int seed)
     {
         if (!haven.TryGetComponent(out TerrainMist source))
         {
@@ -230,6 +232,7 @@ public static partial class HavenWorldTiles
                 WorldLand land = map.Land(map.LandOf(point));
                 float patches = 0.7f + 0.6f * Mathf.PerlinNoise((point.x + salt.x) / 95f, (point.y + salt.y) / 95f);
                 float amount = (land != null ? land.mist : 0.5f) * patches * (glades.Exists(glade => glade.Open(point) > 0.15f) ? gladeMist : 1f);
+                amount = Mathf.Max(amount, WallMist(edge.Depth(point)));
                 if (havenMist != null)
                 {
                     amount = Mathf.Lerp(havenMist.At(point), amount, Smooth(havenMist.Distance(point) / SeamBlend));

@@ -18,6 +18,8 @@ public enum PortalMoment
     OvertimeClosing,
     /// <summary>A long stay at home while someone still waits to be rescued (PortalHomeVoice).</summary>
     HomeStay,
+    /// <summary>The first time a character comes up against the edge of the Haven's world (WorldEdge).</summary>
+    WorldEdge,
 }
 
 /// <summary>One line of the portal's own: when it is said, where, and the words. Its recording is found by the words, as every line's

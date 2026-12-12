@@ -125,6 +125,13 @@ MonoBehaviour:
     someoneFreed: 0
     text: <i>I can open the way, little one. Someone still waits for you in the mist.</i>
     clip: {fileID: 0}
+  - id: world-edge
+    moment: 7
+    raid: {fileID: 0}
+    stage: 0
+    someoneFreed: 0
+    text: <i>No further, little one. Past these trees the forest has forgotten itself, and I could not find you there.</i>
+    clip: {fileID: 0}
   restRaids: 2
   waitSeconds: 10
   gapSeconds: 15

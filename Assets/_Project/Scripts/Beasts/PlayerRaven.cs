@@ -281,6 +281,7 @@ public sealed class PlayerRaven : MonoBehaviour
         Vector3 spot = picked.HasValue
             ? RavenRules.Target(from, pointed, settings.MapReach)
             : RavenRules.Target(from, RavenRules.FlyOn(from, pointed, settings.NearPoint, settings.RavenReach), settings.RavenReach);
+        spot = WorldEdge.Keep(spot); // past the world's edge the forest has forgotten itself: nothing to see there
         flightCounts = false;
         flying = prey != null
             ? RavenFlight.Dive(player.transform, prey, Struck, CameBack)

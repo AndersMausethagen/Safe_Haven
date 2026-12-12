@@ -181,25 +181,26 @@ public static class LandTileWall
 
     // ----- Trees -----
 
-    private static readonly (string Name, float Weight)[] Tall =
+    // The kinds of each band, and their picking, are HavenWorldTiles.Edge's too: the whole world's wall is this one.
+    internal static readonly (string Name, float Weight)[] Tall =
     {
         ("Cedar Giant A", 1f), ("Cedar Giant B", 1f), ("Cedar Tall A", 2f), ("Cedar Tall B", 2f), ("Cedar Spire", 2f), ("Cedar C", 1.5f),
         ("Cedar D", 1.5f), ("Cedar A", 1f), ("Cedar B", 1f), ("Cedar Slender", 1.5f), ("Dead Cedar", 0.4f),
     };
 
-    private static readonly (string Name, float Weight)[] Logs =
+    internal static readonly (string Name, float Weight)[] Logs =
     {
         ("Fallen Cedar A", 2f), ("Fallen Cedar B", 2f), ("Fallen Trunk", 2f), ("Rotten Log A", 1.5f), ("Rotten Log B", 1f), ("Mossy Log", 1f),
         ("Mossy Rotten Log", 0.6f),
     };
 
-    private static readonly (string Name, float Weight)[] Rubble =
+    internal static readonly (string Name, float Weight)[] Rubble =
     {
         ("Stump A", 1f), ("Stump B", 1f), ("Stump C", 1f), ("Snag Stump", 0.8f), ("Mossy Boulder A", 0.8f), ("Mossy Boulder B", 0.8f),
         ("Forest Shrub A", 1.5f), ("Forest Shrub B", 1.5f), ("Broadleaf Shrub", 1.2f), ("Young Cedar Bushy", 1.5f),
     };
 
-    private static readonly (string Name, float Weight)[] Young =
+    internal static readonly (string Name, float Weight)[] Young =
     {
         ("Young Cedar", 2f), ("Young Cedar Small", 1.5f), ("Young Cedar Bushy", 1.5f), ("Cedar Sapling", 1.5f), ("Maple Sapling A", 0.5f),
         ("Maple Sapling B", 0.5f), ("Forest Shrub A", 1f), ("Forest Shrub B", 1f), ("Broadleaf Shrub", 1f),
@@ -350,7 +351,7 @@ public static class LandTileWall
         return $"forest wall {line.Length:F0} m: {removed} woods trees taken away, {deep} deep, {thicket} in the thicket, {fringe} in the fringe";
     }
 
-    private static (int[] Index, float[] Weight) Pick(TerrainData data, (string Name, float Weight)[] wanted)
+    internal static (int[] Index, float[] Weight) Pick(TerrainData data, (string Name, float Weight)[] wanted)
     {
         TreePrototype[] prototypes = data.treePrototypes;
         var index = new List<int>();
@@ -368,7 +369,7 @@ public static class LandTileWall
         return (index.ToArray(), weight.ToArray());
     }
 
-    private static int Choose((int[] Index, float[] Weight) set, System.Random random)
+    internal static int Choose((int[] Index, float[] Weight) set, System.Random random)
     {
         float total = set.Weight.Sum(), pick = (float)random.NextDouble() * total;
         for (int i = 0; i < set.Index.Length; i++)

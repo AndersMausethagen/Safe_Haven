@@ -25,8 +25,8 @@ using Object = UnityEngine.Object;
 /// <item>the woods of each land, clear of glades, places, scrambles, cliffs and ways;</item>
 /// <item>grass by ground, and the mist of its lands, eased into the Haven's own.</item>
 /// </list>
-/// The map's ways become World Builder paths over all tiles, and what stands by them is stood (.Places). The forest wall at the world's edge is step 4: past the wall line the
-/// woods only grow thick. Nothing here can reach the Haven: it runs in the world prototype only, whose files are its own.
+/// The map's ways become World Builder paths over all tiles, and what stands by them is stood (.Places). The forest wall
+/// closes the world (.Edge). Nothing here can reach the Haven: it runs in the world prototype only, whose files are its own.
 /// </summary>
 public static partial class HavenWorldTiles
 {
@@ -234,6 +234,7 @@ public static partial class HavenWorldTiles
             report.AppendLine(ShareRelief(scene));
             report.AppendLine(OpenRims(map, haven, scene, tiles));
             var havenEdges = new Seam(map, new Rim(haven, HeightsOf(haven)));
+            WorldEdgeLine edge = WorldEdgeLine.Of(map);
             Rim havenMist = MistOf(haven);
             List<GameObject> grass = GrassSetup.EnsureAssets();
             var havenRecipe = AssetDatabase.LoadAssetAtPath<HavenWorldRecipe>(HavenWorldGenerator.RecipePath);
@@ -246,7 +247,7 @@ public static partial class HavenWorldTiles
                 var tileClock = Stopwatch.StartNew();
                 try
                 {
-                    report.Append($"{TileName(at)}: ").Append(BuildTile(map, at, haven, havenEdges, havenMist, folder, grass, gladeMist));
+                    report.Append($"{TileName(at)}: ").Append(BuildTile(map, edge, at, haven, havenEdges, havenMist, folder, grass, gladeMist));
                 }
                 catch
                 {
@@ -264,6 +265,7 @@ public static partial class HavenWorldTiles
                 Progress("The ways and the water", 0.85f);
                 report.AppendLine(LayWaysAndWater(map, haven, scene));
                 report.AppendLine(StandPlaces(map, haven, scene));
+                report.AppendLine(LayEdge(map, edge, haven));
             }
 
             // Last: the colour the grass takes, with the ways' paint in it and nothing growing under the new water.
@@ -325,7 +327,7 @@ public static partial class HavenWorldTiles
 
     // ----- Tiles -----
 
-    private static string BuildTile(HavenWorldMap map, Vector2Int at, Terrain haven, Seam havenEdges, Rim havenMist, string folder,
+    private static string BuildTile(HavenWorldMap map, WorldEdgeLine edge, Vector2Int at, Terrain haven, Seam havenEdges, Rim havenMist, string folder,
                                     List<GameObject> grass, float gladeMist)
     {
         HavenLandTile.EnsureFolder(folder);
@@ -384,10 +386,11 @@ public static partial class HavenWorldTiles
 
         HavenWorldMap.TileReport planned = map.TileReports.First(r => r.Tile == at);
         report.Append(Paint(map, tile, planned)).Append("; ");
-        report.Append(Woods(map, tile, seed)).Append("; ");
+        report.Append(Woods(map, tile, seed, out byte[] clearing)).Append("; ");
+        report.Append(PlantEdge(map, edge, tile, clearing));
         int grown = GrassSetup.FillByGround(tile, grass, GrassSetup.DefaultFill(data), seed);
         HavenLandTile.Remember(tile, haven);
-        report.Append($"grass {grown} cells; mist: ").Append(Mist(map, tile, haven, havenMist, gladeMist, seed));
+        report.Append($"grass {grown} cells; mist: ").Append(Mist(map, edge, tile, haven, havenMist, gladeMist, seed));
         return report.ToString();
     }
 
@@ -648,7 +651,7 @@ public static partial class HavenWorldTiles
     private static void RemoveWays(Scene scene)
     {
         List<GameObject> old = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<Transform>(true))
-            .Where(t => t.name == WaysName || t.name == WaterName || t.name == BridgesName || t.name == PlacesName).Select(t => t.gameObject).ToList();
+            .Where(t => t.name == WaysName || t.name == WaterName || t.name == BridgesName || t.name == PlacesName || t.name == EdgeName).Select(t => t.gameObject).ToList();
         if (old.Count == 0)
         {
             return;
